@@ -1,0 +1,124 @@
+# 后端开发与设计契约
+
+本文档约束 Roamly-cloud 的架构、接口状态、数据演进和阶段验收。运行时 OpenAPI 是 HTTP 契约真源；各服务 Flyway 历史是数据库结构真源。
+
+version: 1
+updatedAt: 2026-09-18
+scope: Roamly 单体到独立微服务的等价迁移
+reviewStatus: confirmed
+implementationStatus: 开发中
+singleMonolithBaseline: 61530c8
+
+## 1. 维护规则
+
+- 阶段开始将目标能力标记为开发中；仅在实现、权限、校验、测试、OpenAPI、编译和文档一致后标记为已实现。
+- 服务只写入本服务数据库的表。禁止跨库 Join、跨服务 Mapper、共享 Entity 和共享可写表。
+- 公开 HTTP 接口保持单体 v1 路径、DTO、VO、字符串 ID、错误码和认证语义；网关对外提供 api v1 路径。
+- internal v1 路径仅允许携带服务身份和追踪上下文的内部调用；网关拒绝外部请求。
+- Flyway 已执行版本不可修改；结构调整只能新增有序迁移。
+- 每阶段必须更新本文件、DATABASE_SCHEMA.md、OpenAPI、测试记录，并在验证通过后独立提交。
+
+## 2. 当前工程事实
+
+- 基线单体：Java 21、Spring Boot 3.5.15、MyBatis-Plus、Sa-Token、Redis、Redisson、MySQL、S3、WebSocket、SSE、Spring Scheduling。
+- 目标运行时：Java 21、Spring Boot 4.0.8、Spring Cloud 2025.1.3、Spring Cloud Alibaba 2025.1.0.0。
+- 目标中间件：Nacos、RocketMQ、Seata AT、XXL-JOB、MySQL 8.4、Redis 7.4、MinIO、OpenTelemetry、Prometheus、Grafana、Loki、Tempo。
+- 单体 51 张业务表和全部 REST 行为为唯一业务基线。
+- 当前工程尚未实现应用、数据库迁移、接口或部署配置。
+
+## 3. 接口状态
+
+### 已实现
+
+| 能力 | 路径 | 证据 |
+|---|---|---|
+| 无 | 无 | 阶段 1 仅建立架构契约 |
+
+### 开发中
+
+| 能力 | 路径 | 缺口 |
+|---|---|---|
+| 单体兼容网关 | api v1 | 尚未建立 Gateway 与路由映射 |
+| 微服务业务能力 | 单体全部 v1 | 尚未迁移服务、Flyway 和 OpenAPI |
+
+### 未实现或未确认
+
+| 能力 | 目标边界 | 状态 |
+|---|---|---|
+| identity | 消费者、资料、管理员、认证 | 未实现 |
+| merchant | 商户、门店、地域、点评 | 未实现 |
+| platform | 媒体、审计、实时基础能力 | 未实现 |
+| content | 分区、动态、评论、互动 | 未实现 |
+| product | 商品、券型、审核、补贴、库存 | 未实现 |
+| trade | 订单、用户券、核销 | 未实现 |
+| finance | 支付、退款、账本、结算 | 未实现 |
+| support | 客服工单与附件 | 未实现 |
+| discovery | 店铺发现和展示投影 | 未实现 |
+
+## 4. 架构与数据流
+
+- gateway 是唯一外部入口；identity、merchant、platform、content、product、trade、finance、support、discovery 拥有独立数据边界；roamly-api 仅存放内部 DTO、事件与客户端契约。
+- 外部三登录域保持 Sa-Token 语义；服务间使用独立服务身份；每个业务服务继续执行资源归属、角色、门店范围和状态校验。
+- trade 编排下单、支付、核销；finance 编排退款与结算。Seata 仅覆盖短数据库事务，外部渠道和消息发送位于事务外。
+- Redis 用于会话、锁、限流和短缓存；Caffeine 仅用于低频字典。权威业务判断不依赖最终一致投影。
+- Outbox 在本地事务内保存；Seata 全局提交后通过 RocketMQ 发布。投影、实时刷新、延迟关单和退款执行允许至少一次投递与去重。
+
+## 5. 数据库演进
+
+| 迁移 | 内容 | 状态 |
+|---|---|---|
+| 服务初始 V1 | 从单体结构真源拆分 51 张表到独立数据库 | 未实现 |
+| 服务技术表 V1 | undo log、Outbox、消费去重、命令去重 | 未实现 |
+| discovery V1 | 门店与商品展示投影、检查点 | 未实现 |
+
+## 6. 配置与敏感信息
+
+- 公共 application.yml，本地 application-dev.yml，测试 application-test.yml，虚拟机 application-prod.yml。
+- 数据库、Redis、Nacos、RocketMQ、Seata、MinIO、服务身份密钥和外部渠道参数仅从环境变量读取。
+- 真实 .env 只存在本机或虚拟机受限目录，仓库只保存 .env.example。
+- 日志禁止记录密码、JWT、Sa-Token、服务身份令牌、数据库密码、S3 密钥、完整手机号、证件和完整请求体。
+
+## 7. 实施阶段
+
+| 阶段 | 交付内容 | 状态 |
+|---|---|---|
+| 1 | Git 仓库、开发契约、数据库归属文档 | 已实现 |
+| 2 | 单体 OpenAPI、接口与样例基线 | 未实现 |
+| 3 | Boot 4 依赖与最小应用验证 | 未实现 |
+| 4-5 | 本地与虚拟机中间件环境 | 未实现 |
+| 6-20 | 公共组件、网关及九个业务服务迁移 | 未实现 |
+| 21 | 单体与微服务全量对齐验收 | 未实现 |
+| 22 | 部署、回滚、恢复与运维文档 | 未实现 |
+
+## 8. 验收条件
+
+- 功能：对外行为与单体基线一致。
+- 权限：消费者、商户、管理员 Token 不可跨域使用；资源与门店范围由所属服务校验。
+- 数据：一表一写服务；金额精确到分；账本和审计只追加。
+- 接口：网关保持 api v1；内部接口不可从外部访问。
+- 兼容：依赖通过 Maven 依赖树、最小启动、OpenAPI 和运行时验证后才可采用。
+
+## 9. 验证记录
+
+| 日期 | 范围 | 命令或证据 | 结果 |
+|---|---|---|---|
+| 2026-09-18 | 阶段 1 | 单体 schema-init.sql 静态扫描 | 发现并归属 51 张业务表 |
+| 2026-09-18 | 阶段 1 | 新工程目录与 Git 初始化 | 通过 |
+
+## 10. 决策与风险
+
+### 已确定
+
+- 新工程独立 Git、独立数据库、独立 Redis；单体不修改且不参与双写。
+- 使用 192.168.126.129 的虚拟机进行可运行阶段部署测试，Gateway 测试端口为 18080。
+- 处理逻辑可服务化、消息化、分布式化；业务逻辑和公开接口暂不改变。
+
+### 待确认
+
+- 阶段 3 必须根据实际兼容验证锁定 Knife4j 与 Springdoc 组合。
+
+### 当前风险
+
+- Boot 4 与 Alibaba 周边 Starter、Knife4j 的组合尚未实测。
+- 单体初始化 SQL 包含 DROP TABLE，不得作为任何保留数据环境的迁移来源。
+- 远程 Docker、磁盘、端口和权限尚未预检。

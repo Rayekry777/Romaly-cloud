@@ -1,0 +1,16 @@
+.env
+.env.*
+!.env.example
+target/
+**/target/
+build/
+**/build/
+.idea/
+*.iml
+.vscode/
+*.log
+*.pid
+uploads/
+data/
+secrets/
+compose.override.yaml
