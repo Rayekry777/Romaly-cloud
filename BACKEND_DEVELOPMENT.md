@@ -24,7 +24,7 @@ singleMonolithBaseline: 61530c8
 - 目标运行时：Java 21、Spring Boot 4.0.8、Spring Cloud 2025.1.3、Spring Cloud Alibaba 2025.1.0.0。
 - 目标中间件：Nacos、RocketMQ、Seata AT、XXL-JOB、MySQL 8.4、Redis 7.4、MinIO、OpenTelemetry、Prometheus、Grafana、Loki、Tempo。
 - 单体 51 张业务表和全部 REST 行为为唯一业务基线。
-- 当前工程尚未实现应用、数据库迁移、接口或部署配置。
+- 已建立聚合模块、214 项 MVC/OpenAPI 基线和 Boot 4 独立兼容探针；业务服务尚未迁移。
 
 ## 3. 接口状态
 
@@ -38,8 +38,7 @@ singleMonolithBaseline: 61530c8
 
 | 能力 | 路径 | 缺口 |
 |---|---|---|
-| 单体兼容网关 | api v1 | 尚未建立 Gateway 与路由映射 |
-| 微服务业务能力 | 单体全部 v1 | 尚未迁移服务、Flyway 和 OpenAPI |
+| 兼容验证探针 | compatibility、v3/api-docs、doc.html | HTTP 验证通过，基础设施运行验证待完成；不是业务接口 |
 
 ### 未实现或未确认
 
@@ -84,9 +83,24 @@ singleMonolithBaseline: 61530c8
 |---|---|---|
 | 1 | Git 仓库、开发契约、数据库归属文档 | 已实现 |
 | 2 | 单体 OpenAPI、接口与样例基线 | 开发中 |
-| 3 | Boot 4 依赖与最小应用验证 | 未实现 |
-| 4-5 | 本地与虚拟机中间件环境 | 未实现 |
-| 6-20 | 公共组件、网关及九个业务服务迁移 | 未实现 |
+| 3 | Boot 4 依赖与最小应用验证 | 开发中 |
+| 4 | 中间件 Compose、数据库与账号 | 开发中 |
+| 5 | 虚拟机预检、公钥与部署基线 | 开发中 |
+| 6 | 事务、身份、事件与去重组件 | 未实现 |
+| 7 | 精确路由网关与安全过滤 | 未实现 |
+| 8 | 消费者与管理员身份域 | 未实现 |
+| 9 | 商户、门店、地域与点评 | 未实现 |
+| 10 | 媒体、审计与实时连接 | 未实现 |
+| 11 | 内容与互动 | 未实现 |
+| 12 | 商品、审核、库存与销量 | 未实现 |
+| 13 | 店铺发现投影 | 未实现 |
+| 14 | 下单、库存预占与关单 | 未实现 |
+| 15 | 支付、发券与冻结账本 | 未实现 |
+| 16 | 核销、次卡与撤销 | 未实现 |
+| 17 | 退款、租约与恢复 | 未实现 |
+| 18 | 账本、结算与导出 | 未实现 |
+| 19 | 客服与服务等级 | 未实现 |
+| 20 | 任务与观测 | 未实现 |
 | 21 | 单体与微服务全量对齐验收 | 未实现 |
 | 22 | 部署、回滚、恢复与运维文档 | 未实现 |
 
@@ -115,17 +129,18 @@ singleMonolithBaseline: 61530c8
 
 ### 待确认
 
-- 阶段 3 必须根据实际兼容验证锁定 Knife4j 与 Springdoc 组合。
+- 阶段 3 的基础文档组合已验证；事务、注册、消息和数据库仍需集成验证。
 
 ### 当前风险
 
-- Boot 4 与 Alibaba 周边 Starter、Knife4j 的组合尚未实测。
+- Boot 4 与 Alibaba 周边 Starter 的完整运行集成尚未实测；详见依赖兼容记录。
 - 单体初始化 SQL 包含 DROP TABLE，不得作为任何保留数据环境的迁移来源。
-- 远程 Docker、磁盘、端口和权限尚未预检。
+- 远程预检已完成，8 GB 内存需要分组限额验证；完整微服务环境尚未部署。
 
 ### 实施规范索引
 
 - [实施规则及取舍](docs/IMPLEMENTATION_RULES.md)：消息事务、服务依赖、实际 SSH 账户、失败恢复与分阶段验收。
+- [依赖兼容验证](docs/DEPENDENCY_COMPATIBILITY.md)：基础 HTTP 已验证范围和基础设施待验证项。
 - [逐操作迁移表](docs/baseline/API_ALIGNMENT.md)：214 个实际 HTTP 操作的所有者、状态与 operationId。
 - [完整字段及索引基线](docs/baseline/schema.json)：51 张表字段、主键、唯一约束与索引，来源为当前单体 SQL。
 - [证据清单](docs/baseline/manifest.json)：源提交、文件哈希、MVC OpenAPI 采集范围；业务运行验证另行记录。

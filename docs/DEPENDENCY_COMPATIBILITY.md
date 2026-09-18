@@ -1,0 +1,35 @@
+# 依赖兼容性验收
+
+2026-09-18。Java 21、Maven 3.9.11；以仓库 POM 和实际依赖树为准。
+
+| 组件 | 选择 | 验证范围 |
+|---|---|---|
+| Spring Boot / Framework | 4.0.8 / 7.0.9 | 实际 Tomcat 启动与 HTTP 测试通过 |
+| Spring Cloud | 2025.1.3 | 官方 BOM 解析通过；Feign 运行验证待完成 |
+| Spring Cloud Alibaba | 2025.1.0.0 | 官方 BOM 解析通过；Nacos、Seata、Sentinel 运行验证待完成 |
+| Jackson | Boot 管理的 Jackson 3，兼容依赖保留 Jackson 2 | 请求 record 反序列化、校验错误及 OpenAPI 序列化通过 |
+| Sa-Token | 1.46.0，Boot 4 starter | 缺失/非法 opaque Bearer 返回 401；Redis 会话与三登录域待验证 |
+| Springdoc / Knife4j | 3.0.3 / 5.2.1 纯 UI | `/v3/api-docs`、全部引用、`/doc.html`、swagger-config 通过；其他 UI 返回 404 |
+| MyBatis-Plus | 3.5.17，Boot 4 starter | 依赖解析通过；MySQL 运行待验证 |
+| RocketMQ / Seata | Alibaba BOM 管理 | 依赖解析通过；消息和分布式回滚待验证 |
+| Flyway / MySQL driver | Boot BOM 管理 | 依赖解析通过；真实迁移待验证 |
+| Redisson / XXL-JOB | 3.52.0 / 3.2.0 | 依赖解析通过；真实锁与调度待验证 |
+
+## 依据与取舍
+
+- [Spring Cloud 官方版本说明](https://spring.io/projects/spring-cloud#overview)：Cloud 2025.1 对应 Boot 4.0；补丁版本锁定在父 POM。
+- [Alibaba 发布说明](https://github.com/alibaba/spring-cloud-alibaba/releases)：采用 2025.1.0.0 BOM，不手工混配其事务、注册和消息客户端版本。
+- [Springdoc 兼容说明](https://springdoc.org/)：Boot 4 使用 Springdoc 3。
+- [MyBatis-Plus 安装说明](https://baomidou.com/getting-started/install/)：使用独立 Boot 4 starter。
+- Knife4j 使用纯静态 UI 资源，不加载 Boot 3 自动配置；swagger-config 由验证应用显式提供。
+- 固定可复现版本不等于永远追随最新版本；升级必须重跑以下运行时验收。
+
+## 可复现验证
+
+```powershell
+mvn -B -pl verification/boot4-probe -am test compile
+mvn -B -pl verification/boot4-probe -am dependency:tree
+mvn -B -pl verification/boot4-probe -am -Pinfrastructure-dependencies dependency:tree
+```
+
+基础 HTTP 测试 3 项通过。探针不实现业务能力，不作为阶段 3 全部完成的依据；基础设施 profile 仅代表引入依赖，不代表集成通过。运行输出位于各模块 target，未提交到 Git。
