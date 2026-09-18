@@ -5,17 +5,19 @@
 ## 已验证子项
 
 - 短信场景：仅已注册用户可请求LOGIN，REGISTRATION拒绝已有手机号，60秒发送间隔，验证码2分钟有效且仅可使用一次。
-- 注册在identity本地事务写入user与user_profile；BCrypt成本10，会话保留opaque Bearer。
+- 注册在identity本地事务写入user、user_profile及UserRegistered Outbox；载荷只有字符串userId，不含手机号、密码或Token。事件写入失败时账号和资料一并回滚，原验证码可重试。BCrypt成本10，会话保留opaque Bearer。
 - 密码登录按手机号与客户端地址累计失败，15分钟内达到5次后锁定；正确密码也不能绕过锁定窗口。
 - 注销仅使当前Token失效；无Token、伪造Token、重复登出返回原401结构。
-- 真实MySQL/Redis运行测试2项通过；另移植原ConsumerAuthServiceImplTest，7项业务边界断言通过。
+- 真实MySQL/Redis与生产配置运行测试4项通过；另移植原ConsumerAuthServiceImplTest，7项业务边界断言通过，共11项。
 - 实际 `/doc.html`、swagger-config、`/v3/api-docs` 通过；5项operationId、安全声明、响应状态集合对齐完整单体运行结果，所有Schema引用可解析。
 - 独立V1由专属账号校验；未新建或改写其他服务表。只添加隔离测试账号，不重置数据库。
 
 ## 未完成能力
 
-管理员身份与治理、资料更新与账号安全、权威内部身份接口、服务身份校验、注册Outbox与跨服务事件尚未迁移；不能把这5项认证验证作为完整identity域已实现的证据。没有启用任何无身份保护的内部接口。
+管理员身份与治理、资料更新与账号安全、权威内部身份接口、服务身份校验、Outbox实际消息发布与跨服务消费尚未迁移；不能把这5项认证验证作为完整identity域已实现的证据。没有启用任何无身份保护的内部接口。
 
 本地使用IDEA运行 `IdentityApplication`，设置独立数据库和Redis环境变量。默认dev使用Mock短信；prod关闭短信发送与OpenAPI数据。虚拟机为隔离测试环境，显式dev，仍关闭SQL自动初始化且由Flyway校验V1。
+
+生产配置运行验收覆盖doc.html、API数据、swagger-config与其他UI均404，Mock短信503。当前Flyway同时校验V1/V2。业务源码的唯一处理扩展为注册事务内调用事件端口；来源清单哈希表示原单体文件，不代表加入Outbox后文件仍逐字相同。
 
 接入Gateway后，密码失败窗口的客户端地址必须由可信入口转发和服务端明确校验，不能直接相信任意外部X-Forwarded-For；该跨进程地址对齐仍待完成，不因直连HTTP测试通过而宣称网关登录限流已对齐。

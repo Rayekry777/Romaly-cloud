@@ -45,7 +45,8 @@ class ConsumerAuthServiceImplTest {
         values = mock(ValueOperations.class);
         when(redis.opsForValue()).thenReturn(values);
         service = new ConsumerAuthServiceImpl(
-                userMapper, profileMapper, redis, properties(SmsProperties.Mode.MOCK, "654321"));
+                userMapper, profileMapper, redis, properties(SmsProperties.Mode.MOCK, "654321"),
+                mock(com.roamly.identity.ConsumerRegistrationEvents.class));
     }
 
     @Test

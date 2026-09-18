@@ -20,6 +20,7 @@ import tools.jackson.databind.json.JsonMapper;
 class IdentityRuntimeTest {
     @Value("${local.server.port}") int port;
     @Autowired JdbcTemplate jdbc;
+    @org.springframework.test.context.bean.override.mockito.MockitoSpyBean OutboxConsumerRegistrationEvents events;
     final JsonMapper json=JsonMapper.builder().build();
     final HttpClient client=HttpClient.newHttpClient();
 
@@ -46,6 +47,10 @@ class IdentityRuntimeTest {
         assertFalse(token.isBlank());
         assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM user u JOIN user_profile p ON p.user_id=u.id WHERE u.phone=?",Integer.class,phone));
         assertTrue(jdbc.queryForObject("SELECT password_hash FROM user WHERE phone=?",String.class,phone).startsWith("$2a$10$"));
+        Long userId=jdbc.queryForObject("SELECT id FROM user WHERE phone=?",Long.class,phone);
+        assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM event_outbox WHERE aggregate_id=? AND event_type='UserRegistered' AND global_outcome='COMMITTED' AND delivery_state='PENDING'",Integer.class,userId.toString()));
+        var eventPayload=json.readTree(jdbc.queryForObject("SELECT payload FROM event_outbox WHERE aggregate_id=? AND event_type='UserRegistered'",String.class,userId.toString()));
+        assertEquals(Set.of("userId"),eventPayload.propertyNames());
         call("POST","/v1/auth/sms-codes",Map.of("phone",phone,"scene","REGISTRATION"),null,409);
         call("POST","/v1/auth/registrations",Map.of("phone",phone,"code","123456",
                 "password","TestPass123","confirmPassword","TestPass123"),null,400);
@@ -80,6 +85,17 @@ class IdentityRuntimeTest {
         call("GET","/internal/v1/users",null,null,404);
         var target=Path.of("../docs/openapi/identity.json");
         Files.createDirectories(target.getParent()); Files.writeString(target,json.writerWithDefaultPrettyPrinter().writeValueAsString(document)+"\n");
+    }
+    @Test void eventFailureRollsBackAccountAndProfileAndAllowsTheOriginalCodeToRetry() throws Exception {
+        String phone="137"+String.format("%08d",new java.security.SecureRandom().nextInt(100_000_000));
+        call("POST","/v1/auth/sms-codes",Map.of("phone",phone,"scene","REGISTRATION"),null,204);
+        org.mockito.Mockito.doThrow(new IllegalStateException("test outbox failure")).when(events).registered(org.mockito.ArgumentMatchers.anyLong());
+        var body=Map.of("phone",phone,"code","123456","password","TestPass123","confirmPassword","TestPass123");
+        call("POST","/v1/auth/registrations",body,null,500);
+        assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM user WHERE phone=?",Integer.class,phone));
+        org.mockito.Mockito.doCallRealMethod().when(events).registered(org.mockito.ArgumentMatchers.anyLong());
+        call("POST","/v1/auth/registrations",body,null,200);
+        assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM user u JOIN user_profile p ON p.user_id=u.id WHERE u.phone=?",Integer.class,phone));
     }
     void validateRefs(JsonNode root,JsonNode node) {
         if(node.isObject()) for(var entry:node.properties()) {

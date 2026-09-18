@@ -20,6 +20,8 @@ import org.springframework.web.servlet.config.annotation.*;
 /** Preserves opaque consumer sessions and the monolith's documentation error contract. */
 @Configuration
 public class IdentityWebConfiguration implements WebMvcConfigurer {
+    private final org.springframework.core.env.Environment environment;
+    public IdentityWebConfiguration(org.springframework.core.env.Environment environment) { this.environment=environment; }
     @Bean public org.springdoc.core.customizers.OperationCustomizer stableRuntimeOperationIds() {
         // The monolith's enabled Knife4j extension publishes Controller_method, overriding annotation IDs.
         return (operation,handler)->operation.operationId(handler.getBeanType().getSimpleName()+"_"+handler.getMethod().getName());
@@ -33,6 +35,12 @@ public class IdentityWebConfiguration implements WebMvcConfigurer {
                 response.setStatus(404); return false;
             }
         }).addPathPatterns("/internal/**","/swagger-ui/**","/swagger-ui.html");
+        if(environment.matchesProfiles("prod")) registry.addInterceptor(new HandlerInterceptor() {
+            @Override public boolean preHandle(jakarta.servlet.http.HttpServletRequest request,
+                    jakarta.servlet.http.HttpServletResponse response,Object handler) {
+                response.setStatus(404); return false;
+            }
+        }).addPathPatterns("/doc.html","/webjars/**","/v3/api-docs","/v3/api-docs/**");
     }
     @Override public void addResourceHandlers(ResourceHandlerRegistry registry) {
         registry.addResourceHandler("/doc.html").addResourceLocations("classpath:/META-INF/resources/");

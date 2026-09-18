@@ -48,16 +48,19 @@ public class ConsumerAuthServiceImpl implements ConsumerAuthService {
     private final UserProfileMapper profileMapper;
     private final StringRedisTemplate redis;
     private final SmsProperties smsProperties;
+    private final com.roamly.identity.ConsumerRegistrationEvents registrationEvents;
 
     public ConsumerAuthServiceImpl(
             UserMapper userMapper,
             UserProfileMapper profileMapper,
             StringRedisTemplate redis,
-            SmsProperties smsProperties) {
+            SmsProperties smsProperties,
+            com.roamly.identity.ConsumerRegistrationEvents registrationEvents) {
         this.userMapper = userMapper;
         this.profileMapper = profileMapper;
         this.redis = redis;
         this.smsProperties = smsProperties;
+        this.registrationEvents = registrationEvents;
     }
 
     /** 校验账号存在性并按业务场景保存单次验证码。 */
@@ -97,6 +100,7 @@ public class ConsumerAuthServiceImpl implements ConsumerAuthService {
                     .setUserId(user.getId())
                     .setGender(UserGender.UNDISCLOSED.name())
                     .setCurrentCityCode("330100"));
+            registrationEvents.registered(user.getId());
             consumeCode(scene, request.phone());
             log.info("[消费者注册] 注册成功，userId={}，手机号={}", user.getId(), maskPhone(user.getPhone()));
             return login(user.getId());

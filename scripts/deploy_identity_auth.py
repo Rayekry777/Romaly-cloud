@@ -84,7 +84,7 @@ with connect() as client:
     evidence={'gitSha':sha,'imageId':image_id,'gatewayGitSha':gateway['gitSha'],'release':release,
         'externalUrl':f'http://{HOST}:18080/api/v1/auth','publishedService':'gateway',
         'verified':['400 validation','404 unknown account','204 mock SMS','200 registration','204 logout','401 revoked token','409 duplicate registration','404 internal path'],
-        'fullIdentityDomainImplemented':False,'outboxImplemented':False,'rollbackDrillCompleted':False}
+        'fullIdentityDomainImplemented':False,'outboxStorageImplemented':True,'brokerPublishingImplemented':False,'rollbackDrillCompleted':False}
     with client.open_sftp() as sftp:
         with sftp.open(REMOTE_ROOT+'/identity-verified.json','w') as f: f.write(json.dumps(evidence,indent=2))
     (ROOT/'docs/verification/identity-deployment.json').write_text(json.dumps(evidence,indent=2)+'\n',encoding='utf-8')
