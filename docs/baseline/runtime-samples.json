@@ -1,0 +1,587 @@
+{
+  "sourceCommit": "61530c8a4d9f3557f0c91f51f0f092d8ddeb4e36",
+  "kind": "REAL_MONOLITH_ISOLATED_MYSQL_REDIS",
+  "scheduledJobsEnabled": false,
+  "fullBusinessParityVerified": false,
+  "cases": [
+    {
+      "name": "public-cities",
+      "method": "GET",
+      "path": "/v1/cities",
+      "status": 200,
+      "response": {
+        "code": "OK",
+        "message": "操作成功",
+        "data": [
+          {
+            "code": "330100",
+            "name": "杭州"
+          },
+          {
+            "code": "630100",
+            "name": "西宁"
+          }
+        ]
+      }
+    },
+    {
+      "name": "public-shop-types",
+      "method": "GET",
+      "path": "/v1/shop-types",
+      "status": 200,
+      "response": {
+        "code": "OK",
+        "message": "操作成功",
+        "data": [
+          {
+            "id": "1",
+            "name": "美食",
+            "icon": "/assets/images/category-food.svg",
+            "sort": 1
+          },
+          {
+            "id": "2",
+            "name": "休闲娱乐",
+            "icon": "/assets/images/category-party.svg",
+            "sort": 2
+          },
+          {
+            "id": "101",
+            "name": "餐厅正餐",
+            "icon": "/assets/images/category-food.svg",
+            "sort": 3,
+            "parentId": "1"
+          },
+          {
+            "id": "102",
+            "name": "小吃快餐",
+            "icon": "/assets/images/category-food.svg",
+            "sort": 4,
+            "parentId": "1"
+          },
+          {
+            "id": "103",
+            "name": "火锅烧烤",
+            "icon": "/assets/images/category-food.svg",
+            "sort": 5,
+            "parentId": "1"
+          },
+          {
+            "id": "104",
+            "name": "奶茶咖啡",
+            "icon": "/assets/images/category-food.svg",
+            "sort": 6,
+            "parentId": "1"
+          },
+          {
+            "id": "105",
+            "name": "甜品烘焙",
+            "icon": "/assets/images/category-food.svg",
+            "sort": 7,
+            "parentId": "1"
+          },
+          {
+            "id": "106",
+            "name": "其他美食",
+            "icon": "/assets/images/category-food.svg",
+            "sort": 8,
+            "parentId": "1"
+          },
+          {
+            "id": "201",
+            "name": "足疗洗浴",
+            "icon": "/assets/images/category-spa.svg",
+            "sort": 9,
+            "parentId": "2"
+          },
+          {
+            "id": "202",
+            "name": "KTV酒吧",
+            "icon": "/assets/images/category-ktv.svg",
+            "sort": 10,
+            "parentId": "2"
+          },
+          {
+            "id": "203",
+            "name": "桌游棋牌",
+            "icon": "/assets/images/category-party.svg",
+            "sort": 11,
+            "parentId": "2"
+          },
+          {
+            "id": "204",
+            "name": "影院电竞",
+            "icon": "/assets/images/category-party.svg",
+            "sort": 12,
+            "parentId": "2"
+          },
+          {
+            "id": "205",
+            "name": "密室剧本",
+            "icon": "/assets/images/category-party.svg",
+            "sort": 13,
+            "parentId": "2"
+          },
+          {
+            "id": "206",
+            "name": "亲子手作",
+            "icon": "/assets/images/category-kids.svg",
+            "sort": 14,
+            "parentId": "2"
+          },
+          {
+            "id": "3",
+            "name": "运动户外",
+            "icon": "/assets/images/category-fitness.svg",
+            "sort": 15,
+            "parentId": "2"
+          },
+          {
+            "id": "208",
+            "name": "其他休闲",
+            "icon": "/assets/images/category-party.svg",
+            "sort": 16,
+            "parentId": "2"
+          }
+        ]
+      }
+    },
+    {
+      "name": "consumer-unauthenticated",
+      "method": "GET",
+      "path": "/v1/users/me",
+      "status": 401,
+      "response": {
+        "code": "UNAUTHORIZED",
+        "message": "登录已失效，请重新登录",
+        "fieldErrors": []
+      }
+    },
+    {
+      "name": "invalid-sms-request",
+      "method": "POST",
+      "path": "/v1/auth/sms-codes",
+      "status": 400,
+      "response": {
+        "code": "VALIDATION_FAILED",
+        "message": "请求参数校验失败",
+        "fieldErrors": [
+          {
+            "field": "phone",
+            "message": "需要匹配正则表达式\"^1[3-9]\\d{9}$\""
+          }
+        ]
+      }
+    },
+    {
+      "name": "consumer-self",
+      "method": "GET",
+      "path": "/v1/users/me",
+      "status": 200,
+      "response": {
+        "code": "OK",
+        "message": "操作成功",
+        "data": {
+          "id": "1",
+          "nickName": "小鱼同学",
+          "icon": "/imgs/blogs/blog1.jpg"
+        }
+      }
+    },
+    {
+      "name": "merchant-token-in-consumer-domain",
+      "method": "GET",
+      "path": "/v1/users/me",
+      "status": 401,
+      "response": {
+        "code": "UNAUTHORIZED",
+        "message": "登录已失效，请重新登录",
+        "fieldErrors": []
+      }
+    },
+    {
+      "name": "consumer-token-in-admin-domain",
+      "method": "GET",
+      "path": "/v1/admin/users",
+      "status": 401,
+      "response": {
+        "code": "UNAUTHORIZED",
+        "message": "登录已失效，请重新登录",
+        "fieldErrors": []
+      }
+    },
+    {
+      "name": "consumer-token-in-merchant-domain",
+      "method": "GET",
+      "path": "/v1/merchant/auth/me",
+      "status": 401,
+      "response": {
+        "code": "UNAUTHORIZED",
+        "message": "登录已失效，请重新登录",
+        "fieldErrors": []
+      }
+    },
+    {
+      "name": "public-product",
+      "method": "GET",
+      "path": "/v1/voucher-products/3001",
+      "status": 200,
+      "response": {
+        "code": "OK",
+        "message": "操作成功",
+        "data": {
+          "product": {
+            "id": "3001",
+            "shopId": "1",
+            "title": "103 茶餐厅 100 元代金券",
+            "subtitle": "工作日、周末通用",
+            "payAmount": 8000,
+            "originalAmount": 10000,
+            "stock": 198,
+            "soldCount": 1,
+            "perUserLimit": 1,
+            "productType": "CASH",
+            "status": "ON_SALE",
+            "saleStartTime": "2026-01-01T00:00:00",
+            "saleEndTime": "2027-12-31T23:59:59",
+            "validityText": "购买后 30 天内有效",
+            "usageRules": "请在商户设置的可用日期和时段内使用；不可与店内优惠叠加；支持随时退；支持过期退",
+            "productTypeLabel": "代金券",
+            "saleStatusLabel": "销售中",
+            "faceValueAmount": 10000,
+            "minimumSpendAmount": 10000,
+            "validityTypeLabel": "购买后若干天",
+            "validDays": 30,
+            "usageRuleRows": [
+              {
+                "dayOfWeek": "MONDAY",
+                "closed": false,
+                "periods": [
+                  {
+                    "open": "10:00",
+                    "close": "22:00"
+                  }
+                ]
+              },
+              {
+                "dayOfWeek": "TUESDAY",
+                "closed": false,
+                "periods": [
+                  {
+                    "open": "10:00",
+                    "close": "22:00"
+                  }
+                ]
+              },
+              {
+                "dayOfWeek": "WEDNESDAY",
+                "closed": false,
+                "periods": [
+                  {
+                    "open": "10:00",
+                    "close": "22:00"
+                  }
+                ]
+              },
+              {
+                "dayOfWeek": "THURSDAY",
+                "closed": false,
+                "periods": [
+                  {
+                    "open": "10:00",
+                    "close": "22:00"
+                  }
+                ]
+              },
+              {
+                "dayOfWeek": "FRIDAY",
+                "closed": false,
+                "periods": [
+                  {
+                    "open": "10:00",
+                    "close": "22:00"
+                  }
+                ]
+              },
+              {
+                "dayOfWeek": "SATURDAY",
+                "closed": false,
+                "periods": [
+                  {
+                    "open": "10:00",
+                    "close": "22:00"
+                  }
+                ]
+              },
+              {
+                "dayOfWeek": "SUNDAY",
+                "closed": false,
+                "periods": [
+                  {
+                    "open": "10:00",
+                    "close": "22:00"
+                  }
+                ]
+              }
+            ],
+            "excludedDates": [],
+            "reservationRequired": false,
+            "stackable": false,
+            "refundAnytime": true,
+            "refundExpired": true,
+            "packageItems": [],
+            "details": [
+              {
+                "id": "1",
+                "sectionType": "BENEFIT",
+                "title": "券面权益",
+                "content": "到店可抵扣门市消费，具体以门店结算规则为准",
+                "sortOrder": 0
+              }
+            ],
+            "tags": [
+              {
+                "id": "1",
+                "text": "100元代金券",
+                "iconKey": "coupon",
+                "colorToken": "<redacted>",
+                "sortOrder": 0
+              }
+            ],
+            "cashRule": {
+              "faceValueAmount": 10000,
+              "minimumSpendAmount": 10000,
+              "description": "每张券限抵扣一单"
+            },
+            "voucherLabel": "100元代金券"
+          },
+          "shop": {
+            "id": "1",
+            "name": "103 茶餐厅",
+            "typeId": "106",
+            "cover": "https://example.com/images/tea-restaurant.jpg",
+            "address": "金华路锦昌文华苑 29 号",
+            "score": 45
+          }
+        }
+      }
+    },
+    {
+      "name": "seed-user-purchase-limit",
+      "method": "POST",
+      "path": "/v1/voucher-products/3001/order-confirmations",
+      "status": 409,
+      "response": {
+        "code": "VOUCHER_PURCHASE_LIMIT_REACHED",
+        "message": "超过每人限购数量",
+        "fieldErrors": []
+      }
+    },
+    {
+      "name": "admin-finance-summary",
+      "method": "GET",
+      "path": "/v1/admin/finance/summary",
+      "status": 200,
+      "response": {
+        "code": "OK",
+        "message": "操作成功",
+        "data": {
+          "frozenAmount": 6300,
+          "recognizedAmount": 6623825,
+          "commissionAmount": 447062,
+          "netAmount": 6176763,
+          "refundedAmount": 900,
+          "pendingSettlementAmount": 6176763,
+          "settledAmount": 0
+        }
+      }
+    },
+    {
+      "name": "order-confirmation",
+      "method": "POST",
+      "path": "/v1/voucher-products/3002/order-confirmations",
+      "status": 200,
+      "response": {
+        "code": "OK",
+        "message": "操作成功",
+        "data": {
+          "productId": "3002",
+          "shopId": "2",
+          "productTitle": "漫游咖啡双人套餐",
+          "unitAmount": 6800,
+          "quantity": 1,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "totalAmount": 6800,
+          "merchantSubsidyAmount": 300,
+          "platformDiscountAmount": 200,
+          "payAmount": 6300,
+          "availableStock": 79,
+          "serverTime": "2026-09-18T21:55:28.0841546",
+          "paymentExpireTime": "2026-09-18T22:10:28.0841546"
+        }
+      }
+    },
+    {
+      "name": "create-order",
+      "method": "POST",
+      "path": "/v1/voucher-products/3002/orders",
+      "status": 201,
+      "response": {
+        "code": "OK",
+        "message": "操作成功",
+        "data": {
+          "id": "638976578277081089",
+          "orderNo": "638976578277081089",
+          "userId": "102001",
+          "shopId": "2",
+          "productId": "3002",
+          "productTitle": "漫游咖啡双人套餐",
+          "quantity": 1,
+          "unitAmount": 6800,
+          "totalAmount": 6800,
+          "merchantSubsidyAmount": 300,
+          "platformDiscountAmount": 200,
+          "payAmount": 6300,
+          "status": "PENDING_PAYMENT",
+          "expireTime": "2026-09-18T22:10:28.1175018",
+          "productType": "PACKAGE",
+          "productTypeLabel": "套餐券",
+          "orderSource": "ROAMLY",
+          "dealChannel": "DIRECT"
+        }
+      }
+    },
+    {
+      "name": "repeat-order",
+      "method": "POST",
+      "path": "/v1/voucher-products/3002/orders",
+      "status": 201,
+      "response": {
+        "code": "OK",
+        "message": "操作成功",
+        "data": {
+          "id": "638976578277081089",
+          "orderNo": "638976578277081089",
+          "userId": "102001",
+          "shopId": "2",
+          "productId": "3002",
+          "productTitle": "漫游咖啡双人套餐",
+          "quantity": 1,
+          "unitAmount": 6800,
+          "totalAmount": 6800,
+          "merchantSubsidyAmount": 300,
+          "platformDiscountAmount": 200,
+          "payAmount": 6300,
+          "status": "PENDING_PAYMENT",
+          "createdTime": "2026-09-18T13:55:29",
+          "expireTime": "2026-09-18T22:10:28",
+          "productType": "PACKAGE",
+          "productTypeLabel": "套餐券",
+          "orderSource": "ROAMLY",
+          "dealChannel": "DIRECT"
+        }
+      }
+    },
+    {
+      "name": "idempotency-fingerprint-conflict",
+      "method": "POST",
+      "path": "/v1/voucher-products/3002/orders",
+      "status": 409,
+      "response": {
+        "code": "ORDER_IDEMPOTENCY_CONFLICT",
+        "message": "Idempotency-Key 已用于其他下单请求",
+        "fieldErrors": []
+      }
+    },
+    {
+      "name": "pay-order",
+      "method": "POST",
+      "path": "/v1/users/me/orders/638976578277081089/payments",
+      "status": 200,
+      "response": {
+        "code": "OK",
+        "message": "操作成功",
+        "data": {
+          "paymentMode": "MOCK",
+          "paymentAvailable": true,
+          "unavailableMessage": "",
+          "transactionId": "638976578277081089",
+          "orderId": "638976578277081089",
+          "status": "SUCCEEDED",
+          "amount": 6300,
+          "paidTime": "2026-09-18T21:55:28",
+          "paymentExpireTime": "2026-09-18T22:10:28"
+        }
+      }
+    },
+    {
+      "name": "repeat-payment",
+      "method": "POST",
+      "path": "/v1/users/me/orders/638976578277081089/payments",
+      "status": 200,
+      "response": {
+        "code": "OK",
+        "message": "操作成功",
+        "data": {
+          "paymentMode": "MOCK",
+          "paymentAvailable": true,
+          "unavailableMessage": "",
+          "transactionId": "638976578277081089",
+          "orderId": "638976578277081089",
+          "status": "SUCCEEDED",
+          "amount": 6300,
+          "paidTime": "2026-09-18T21:55:28",
+          "paymentExpireTime": "2026-09-18T22:10:28"
+        }
+      }
+    },
+    {
+      "name": "order-ownership-hidden",
+      "method": "GET",
+      "path": "/v1/users/me/orders/638976578277081089",
+      "status": 404,
+      "response": {
+        "code": "ORDER_NOT_FOUND",
+        "message": "订单不存在",
+        "fieldErrors": []
+      }
+    },
+    {
+      "name": "issued-vouchers",
+      "method": "GET",
+      "path": "/v1/users/me/vouchers",
+      "status": 200,
+      "response": {
+        "code": "OK",
+        "message": "操作成功",
+        "data": {
+          "items": [
+            {
+              "id": "630000",
+              "voucherCode": "564896244994",
+              "orderId": "638976578277081089",
+              "productId": "3002",
+              "productTitle": "漫游咖啡双人套餐",
+              "shop": {
+                "id": "2",
+                "name": "漫游咖啡实验室",
+                "typeId": "104",
+                "cover": "https://example.com/images/coffee-lab.jpg",
+                "address": "台州路 2 号",
+                "score": 45
+              },
+              "status": "UNUSED",
+              "validFrom": "2026-09-18T21:55:28",
+              "expireTime": "2026-10-03T21:55:28",
+              "usageRules": "请在商户设置的可用日期和时段内使用；需提前预约（请至少提前一小时预约）；不可与店内优惠叠加；支持随时退"
+            }
+          ],
+          "page": 1,
+          "size": 10,
+          "total": 1
+        }
+      }
+    }
+  ]
+}

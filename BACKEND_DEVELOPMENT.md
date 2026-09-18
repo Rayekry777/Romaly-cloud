@@ -141,6 +141,7 @@ singleMonolithBaseline: 61530c8
 
 - [实施规则及取舍](docs/IMPLEMENTATION_RULES.md)：消息事务、服务依赖、实际 SSH 账户、失败恢复与分阶段验收。
 - [依赖兼容验证](docs/DEPENDENCY_COMPATIBILITY.md)：基础 HTTP 已验证范围和基础设施待验证项。
+- [真实业务基线](docs/BASELINE_VERIFICATION.md)：19 项实际 HTTP 样例及数据库资金断言，完整基线待补齐。
 - [逐操作迁移表](docs/baseline/API_ALIGNMENT.md)：214 个实际 HTTP 操作的所有者、状态与 operationId。
 - [完整字段及索引基线](docs/baseline/schema.json)：51 张表字段、主键、唯一约束与索引，来源为当前单体 SQL。
 - [证据清单](docs/baseline/manifest.json)：源提交、文件哈希、MVC OpenAPI 采集范围；业务运行验证另行记录。
