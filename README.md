@@ -5,4 +5,30 @@ Roamly Cloud 是现有 Roamly 模块化单体的独立微服务实现。
 - 单体行为基线：Roamly 仓库提交 61530c8
 - 根开发契约：BACKEND_DEVELOPMENT.md
 - 数据库边界：DATABASE_SCHEMA.md
-- 当前阶段：阶段 1，架构与数据契约已建立，尚未实现业务服务。
+- 当前进度：[实施与提交总结](docs/DELIVERY_PROGRESS.md)。22阶段尚未全部完成，不能作为完整单体替代品。
+- 测试入口：`http://192.168.126.129:18080/api/v1/**`。目前实际接通identity的5项消费者认证接口，其余业务仍待迁移。
+- 虚拟机：`ub001@192.168.126.129`，专用SSH公钥；目录 `/home/ub001/roamly-cloud`。仅Gateway对外发布端口。
+
+## 开发与验收
+
+Java21、Maven3.9、Python3；Python依赖见 `scripts/requirements.txt`。真实配置只保存在忽略的 `.runtime` 和VM受限目录，模板为 `deploy/.env.example`。
+
+```powershell
+python scripts/verify_ownership.py
+python scripts/verify_service_boundaries.py
+python scripts/test_service_boundaries.py
+mvn -B -pl verification/boot4-probe,roamly-gateway -am test
+python scripts/verify_service_migrations.py
+python scripts/verify_event_storage.py
+python scripts/verify_identity_runtime.py
+```
+
+后3项通过SSH访问隔离VM依赖，不使用原单体数据库。业务基线采集见[真实基线说明](docs/BASELINE_VERIFICATION.md)，事件组件范围见[事件记录](docs/EVENT_STORAGE.md)。
+
+## VM运行操作
+
+在VM的 `/home/ub001/roamly-cloud/core` 执行 `docker compose ps` 查看核心依赖，`docker compose logs --tail 50 mysql redis` 查看受限日志。核心依赖启动为 `docker compose up -d --wait`，暂停为 `docker compose stop`，不删除卷。
+
+应用部署使用 `scripts/deploy_gateway.py` 与 `scripts/deploy_identity_auth.py`，先提交代码并打包，再按SHA构建镜像、检查配置、定向更新、等待健康和实测HTTP。已验证版本与路径记录于 `docs/verification/*deployment.json`。应用回滚演练脚本为 `scripts/verify_identity_rollback.py`，必须指定已验证的完整历史SHA。
+
+禁止执行 `down -v`、删除数据卷、覆盖远程真实env，或把中间件端口发布到主机。Docker提示其他Compose分组为orphan时，不执行remove-orphans。

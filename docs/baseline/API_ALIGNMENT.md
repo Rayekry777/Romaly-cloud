@@ -68,11 +68,11 @@
 | PUT | `/v1/admin/voucher-reviews/{productId}/platform-subsidy` | product | `AdminVoucherReviewController_updatePlatformSubsidy` | 未实现 |
 | POST | `/v1/admin/voucher-reviews/{productId}/rejection` | product | `AdminVoucherReviewController_reject` | 未实现 |
 | POST | `/v1/admin/{resource}/export` | platform | `SettlementController_export` | 未实现 |
-| POST | `/v1/auth/password-sessions` | identity | `AuthController_passwordLogin` | 未实现 |
-| POST | `/v1/auth/registrations` | identity | `AuthController_register` | 未实现 |
-| DELETE | `/v1/auth/session` | identity | `AuthController_logout` | 未实现 |
-| POST | `/v1/auth/sessions` | identity | `AuthController_login` | 未实现 |
-| POST | `/v1/auth/sms-codes` | identity | `AuthController_sendCode` | 未实现 |
+| POST | `/v1/auth/password-sessions` | identity | `AuthController_passwordLogin` | 开发中 |
+| POST | `/v1/auth/registrations` | identity | `AuthController_register` | 开发中 |
+| DELETE | `/v1/auth/session` | identity | `AuthController_logout` | 开发中 |
+| POST | `/v1/auth/sessions` | identity | `AuthController_login` | 开发中 |
+| POST | `/v1/auth/sms-codes` | identity | `AuthController_sendCode` | 开发中 |
 | GET | `/v1/cities` | merchant | `CityController_listCities` | 未实现 |
 | DELETE | `/v1/comments/{commentId}` | content | `PostCommentController_delete` | 未实现 |
 | DELETE | `/v1/comments/{commentId}/like` | content | `PostCommentController_unlike` | 未实现 |

@@ -1826,7 +1826,7 @@
     "method": "POST",
     "operationId": "AuthController_passwordLogin",
     "path": "/v1/auth/password-sessions",
-    "status": "未实现",
+    "status": "开发中",
     "summary": "消费者密码登录",
     "owner": "identity",
     "responses": [
@@ -1850,7 +1850,7 @@
     "method": "POST",
     "operationId": "AuthController_register",
     "path": "/v1/auth/registrations",
-    "status": "未实现",
+    "status": "开发中",
     "summary": "注册消费者并登录",
     "owner": "identity",
     "responses": [
@@ -1874,7 +1874,7 @@
     "method": "DELETE",
     "operationId": "AuthController_logout",
     "path": "/v1/auth/session",
-    "status": "未实现",
+    "status": "开发中",
     "summary": "注销当前会话",
     "owner": "identity",
     "responses": [
@@ -1903,7 +1903,7 @@
     "method": "POST",
     "operationId": "AuthController_login",
     "path": "/v1/auth/sessions",
-    "status": "未实现",
+    "status": "开发中",
     "summary": "短信验证码登录",
     "owner": "identity",
     "responses": [
@@ -1927,7 +1927,7 @@
     "method": "POST",
     "operationId": "AuthController_sendCode",
     "path": "/v1/auth/sms-codes",
-    "status": "未实现",
+    "status": "开发中",
     "summary": "发送短信验证码",
     "owner": "identity",
     "responses": [
