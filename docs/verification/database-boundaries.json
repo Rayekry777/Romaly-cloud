@@ -1,0 +1,14 @@
+{
+  "mysqlVersion": "8.4",
+  "flywayVersion": "11.14.1",
+  "databases": 9,
+  "businessTables": 51,
+  "migrationVersion": "1",
+  "allColumnsAndIndexesMatchIsolatedMonolith": true,
+  "crossDatabaseReadDeniedForAllAccounts": true,
+  "seataTechnicalTablesImplemented": false,
+  "warnings": [
+    "Flyway reports latest verified MySQL version 8.1; MySQL 8.4 migrations and validation passed",
+    "Original integer display widths are deprecated; preserved for baseline fidelity"
+  ]
+}

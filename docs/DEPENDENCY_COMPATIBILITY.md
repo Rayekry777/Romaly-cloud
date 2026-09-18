@@ -12,7 +12,7 @@
 | Springdoc / Knife4j | 3.0.3 / 5.2.1 纯 UI | `/v3/api-docs`、全部引用、`/doc.html`、swagger-config 通过；其他 UI 返回 404 |
 | MyBatis-Plus | 3.5.17，Boot 4 starter | 依赖解析通过；MySQL 运行待验证 |
 | RocketMQ / Seata | Alibaba BOM 管理 | 依赖解析通过；消息和分布式回滚待验证 |
-| Flyway / MySQL driver | Boot BOM 管理 | 依赖解析通过；真实迁移待验证 |
+| Flyway / MySQL driver | 11.14.1 / 9.7.0 | 9库真实V1迁移、重复校验、51表字段索引与隔离权限通过；Flyway提示最新验证MySQL为8.1，实测8.4通过 |
 | Redisson / XXL-JOB | 3.52.0 / 3.2.0 | 依赖解析通过；真实锁与调度待验证 |
 
 ## 依据与取舍

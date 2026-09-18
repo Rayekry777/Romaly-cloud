@@ -1,6 +1,6 @@
 # Roamly Cloud 数据库结构与服务归属
 
-结构基线为单体 ray-server/src/main/resources/schema-init.sql。本工程使用各服务独立 Flyway 迁移；当前没有已执行迁移。
+结构基线为单体 ray-server/src/main/resources/schema-init.sql。本工程使用各服务独立 Flyway 迁移；9 个服务库已在隔离虚拟机执行并验证 V1。
 
 updatedAt: 2026-09-18
 baselineBusinessTables: 51
@@ -58,10 +58,20 @@ rate: basis points
 | 阶段 | 数据演进 | 状态 |
 |---|---|---|
 | 1 | 完成单体 51 表归属；未创建任何服务数据库 | 已实现 |
-| 3 | 确定 Flyway、Seata 兼容与技术表迁移模板 | 未实现 |
-| 8-19 | 按服务创建 V1 结构、索引和开发种子 | 未实现 |
+| 4 | 独立 MySQL/Redis、9 库9账号、51表 V1 与索引 | 已实现 |
+| 6 | Seata 与事件技术表迁移 | 未实现 |
+| 8-19 | 服务数据演进及独立开发种子 | 未实现 |
 | 21 | 结构、索引、逻辑关系和资金不变量全量对齐 | 未实现 |
 
 ## 逐表字段与索引证据
 
-[字段和索引基线](docs/baseline/schema.json)由单体 SQL 自动提取，覆盖全部 51 表。主键、唯一索引和字段声明均保留原定义；不代表微服务数据库已经创建。逻辑关系与演示数据参见[原始结构说明](docs/baseline/数据库表结构与开发数据说明.md)。
+[字段和索引基线](docs/baseline/schema.json)由单体 SQL 自动提取，覆盖全部 51 表。主键、唯一索引和字段声明均保留原定义；独立 V1 已在虚拟机执行，51 表所有字段与索引逐一比对通过。逻辑关系与演示数据参见[原始结构说明](docs/baseline/数据库表结构与开发数据说明.md)。
+
+## V1 执行证据与隔离
+
+- 迁移位于每个 `roamly-{service}/src/main/resources/db/migration/V1__owned_business_baseline.sql`。原51业务表只出现在唯一所有者的迁移目录；discovery V1 无原业务表。
+- 使用各自 `roamly_{service}` 账号执行 Flyway，独立生成9张 `flyway_schema_history`；V1 不含 DROP、TRUNCATE、开发账号或种子数据。
+- 微服务库运行于 `roamly-cloud-mysql-1`，与隔离单体 `roamly-baseline-mysql-1` 不共用容器、账号或卷。
+- [边界验收记录](docs/verification/database-boundaries.json)：空库迁移、再次执行不重复迁移、校验和、逐库表集合、全部字段/索引比对以及9个账号跨库读取拒绝均通过。
+- Flyway 11.14.1 对 MySQL 8.4 给出“最新验证版本8.1”的提示；本次实际迁移及校验成功。原SQL整数显示宽度已弃用，保留结构基线，不修改已执行迁移。
+- `undo_log`、Outbox、消费与命令去重表，以及 discovery 投影仍待后续迁移；没有声称已具备 Seata 或消息事务能力。
