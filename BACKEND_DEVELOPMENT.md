@@ -123,6 +123,13 @@ singleMonolithBaseline: 61530c8
 - 单体初始化 SQL 包含 DROP TABLE，不得作为任何保留数据环境的迁移来源。
 - 远程 Docker、磁盘、端口和权限尚未预检。
 
+### 实施规范索引
+
+- [实施规则及取舍](docs/IMPLEMENTATION_RULES.md)：消息事务、服务依赖、实际 SSH 账户、失败恢复与分阶段验收。
+- [逐操作迁移表](docs/baseline/API_ALIGNMENT.md)：214 个实际 HTTP 操作的所有者、状态与 operationId。
+- [完整字段及索引基线](docs/baseline/schema.json)：51 张表字段、主键、唯一约束与索引，来源为当前单体 SQL。
+- [证据清单](docs/baseline/manifest.json)：源提交、文件哈希、MVC OpenAPI 采集范围；业务运行验证另行记录。
+
 ### 阶段 1 补充验证及阶段 2 发现
 
 - 已补齐 Maven 父聚合和 11 个模块描述符；目前为 POM 模块，不宣称是可运行服务。`mvn -q validate` 通过。
