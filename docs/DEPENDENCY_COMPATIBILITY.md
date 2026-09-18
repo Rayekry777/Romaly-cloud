@@ -8,9 +8,9 @@
 | Spring Cloud | 2025.1.3 | 官方 BOM 解析通过；Feign 运行验证待完成 |
 | Spring Cloud Alibaba | 2025.1.0.0 | 官方 BOM 解析通过；Nacos、Seata、Sentinel 运行验证待完成 |
 | Jackson | Boot 管理的 Jackson 3，兼容依赖保留 Jackson 2 | 请求 record 反序列化、校验错误及 OpenAPI 序列化通过 |
-| Sa-Token | 1.46.0，Boot 4 starter | 缺失/非法 opaque Bearer 返回 401；Redis 会话与三登录域待验证 |
+| Sa-Token | 1.46.0，Boot 4 starter | identity真实Redis会话、注册签发、注销和非法Bearer通过；完整三域集成待验证 |
 | Springdoc / Knife4j | 3.0.3 / 5.2.1 纯 UI | `/v3/api-docs`、全部引用、`/doc.html`、swagger-config 通过；其他 UI 返回 404 |
-| MyBatis-Plus | 3.5.17，Boot 4 starter | 依赖解析通过；MySQL 运行待验证 |
+| MyBatis-Plus | 3.5.17，Boot 4 starter | identity真实注册事务写user与user_profile、条件查询及主键回填通过 |
 | RocketMQ / Seata | Alibaba BOM 管理 | 依赖解析通过；消息和分布式回滚待验证 |
 | Flyway / MySQL driver | 11.14.1 / 9.7.0 | 9库真实V1迁移、重复校验、51表字段索引与隔离权限通过；Flyway提示最新验证MySQL为8.1，实测8.4通过 |
 | Redisson / XXL-JOB | 3.52.0 / 3.2.0 | 依赖解析通过；真实锁与调度待验证 |

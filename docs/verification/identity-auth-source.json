@@ -1,0 +1,93 @@
+{
+  "sourceCommit": "61530c8",
+  "classes": {
+    "com.ray.config.SmsProperties": {
+      "source": "ray-server/src/main/java/com/ray/config/SmsProperties.java",
+      "sha256": "42bb700a20f3e527b5286ae87386af7bbf41025ce9d863720fbf31ba6997a7b1"
+    },
+    "com.ray.handler.GlobalExceptionHandler": {
+      "source": "ray-server/src/main/java/com/ray/handler/GlobalExceptionHandler.java",
+      "sha256": "da91f6751debeb65c9ab941519d4507f23c6516376cf1ebb58a0b25e4bf49440"
+    },
+    "com.ray.result.FieldErrorDetail": {
+      "source": "ray-common/src/main/java/com/ray/result/FieldErrorDetail.java",
+      "sha256": "8529c6bf075ee5d0c4d8c25ec10e8306d379a19f0e76386162db38dd68dc4cc1"
+    },
+    "com.ray.result.ErrorResult": {
+      "source": "ray-common/src/main/java/com/ray/result/ErrorResult.java",
+      "sha256": "bb5b7cdcca8b138423455d0d31584ccd98f68bb761e8dbcedda847a5199981a0"
+    },
+    "com.ray.exception.BusinessException": {
+      "source": "ray-common/src/main/java/com/ray/exception/BusinessException.java",
+      "sha256": "55b4fd69d4781df93c54a9db90178077da395be83932d920defd6620d4669a50"
+    },
+    "com.ray.service.impl.ConsumerAuthServiceImpl": {
+      "source": "ray-server/src/main/java/com/ray/service/impl/ConsumerAuthServiceImpl.java",
+      "sha256": "1ba7a53a0b05477900dc03264f9bb285a6b1c59794684f2fc097d321b8b3d963"
+    },
+    "com.ray.vo.AuthTokenVO": {
+      "source": "ray-pojo/src/main/java/com/ray/vo/AuthTokenVO.java",
+      "sha256": "f68d5307e7a63e4012d6945117f7783ecb84d7f7e6c90c8c857a2274518c701c"
+    },
+    "com.ray.utils.validation.RegexUtils": {
+      "source": "ray-server/src/main/java/com/ray/utils/validation/RegexUtils.java",
+      "sha256": "00982e63a0cfb19584cd25f38c0a884c0c8467311e8bc265471bc3a12f810019"
+    },
+    "com.ray.service.ConsumerAuthService": {
+      "source": "ray-server/src/main/java/com/ray/service/ConsumerAuthService.java",
+      "sha256": "2f82a7f0cd4c11badfd60721dcc11e9ca2bd379ecba6e87283a3d2de3af39043"
+    },
+    "com.ray.dto.SmsCodeDTO": {
+      "source": "ray-pojo/src/main/java/com/ray/dto/SmsCodeDTO.java",
+      "sha256": "08bab7f4c0abe97e102143c0a2c75de7887fd4a5bfb5dbd6e9b84db04dd58ed5"
+    },
+    "com.ray.enums.SmsCodeScene": {
+      "source": "ray-pojo/src/main/java/com/ray/enums/SmsCodeScene.java",
+      "sha256": "3996ab7dfde5b662052655f7d31679455005b2de9df90b58cd9a9e16039ca6bd"
+    },
+    "com.ray.dto.RegistrationDTO": {
+      "source": "ray-pojo/src/main/java/com/ray/dto/RegistrationDTO.java",
+      "sha256": "7e6386211e38f059d9aa12e2fffefa950211e8808bb63f2077b59c1d100c1413"
+    },
+    "com.ray.dto.PasswordLoginDTO": {
+      "source": "ray-pojo/src/main/java/com/ray/dto/PasswordLoginDTO.java",
+      "sha256": "aa9c6a512bb3341fb9c038128057a0f3e9f5544138beee0db2d95f628c138e1e"
+    },
+    "com.ray.dto.LoginDTO": {
+      "source": "ray-pojo/src/main/java/com/ray/dto/LoginDTO.java",
+      "sha256": "ad8a8af66d27f543a627ca09155bfa98d3f89098e2d4e7383ed2973cf94b122b"
+    },
+    "com.ray.mapper.UserProfileMapper": {
+      "source": "ray-server/src/main/java/com/ray/mapper/UserProfileMapper.java",
+      "sha256": "211c95c41d4b9b5feaef79211f2dbc9510801f77b548420594888bf46a7ff862"
+    },
+    "com.ray.entity.UserProfile": {
+      "source": "ray-pojo/src/main/java/com/ray/entity/UserProfile.java",
+      "sha256": "a1c78fdadb26a6ffa2215c76f1d5b760a9feb538222a5fb85ce8f4c858408dc4"
+    },
+    "com.ray.mapper.UserMapper": {
+      "source": "ray-server/src/main/java/com/ray/mapper/UserMapper.java",
+      "sha256": "8f794345130b42f73690328bb057843d5e670a51fafa743c9583382e0e8f1e7e"
+    },
+    "com.ray.entity.User": {
+      "source": "ray-pojo/src/main/java/com/ray/entity/User.java",
+      "sha256": "d0044d55e6ed20e4cb5809da3602d58eade19a31a92c7d747ebcbf392c23a6c6"
+    },
+    "com.ray.enums.UserGender": {
+      "source": "ray-pojo/src/main/java/com/ray/enums/UserGender.java",
+      "sha256": "bfd611800f93904bc15957113d705f9739b930937c7061737480eb1ce1737cf5"
+    },
+    "com.ray.controller.AuthController": {
+      "source": "ray-server/src/main/java/com/ray/controller/AuthController.java",
+      "sha256": "e2a57ab2e7b1183cf70487181c13b563667ec6921274696416d9263737477800"
+    },
+    "com.ray.result.Result": {
+      "source": "ray-common/src/main/java/com/ray/result/Result.java",
+      "sha256": "76e46b9551fc4832d5e6e35958dc42d2a1b16992cdcf83a15f71b9a0917c21ab"
+    },
+    "com.ray.utils.validation.RegexPatterns": {
+      "source": "ray-server/src/main/java/com/ray/utils/validation/RegexPatterns.java",
+      "sha256": "6d858f26a94084c822daf6b82d9759d655f2c78c89875d625f6be1a77ba14cfb"
+    }
+  }
+}

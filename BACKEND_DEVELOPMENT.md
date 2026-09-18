@@ -45,7 +45,7 @@ singleMonolithBaseline: 61530c8
 
 | 能力 | 目标边界 | 状态 |
 |---|---|---|
-| identity | 消费者、资料、管理员、认证 | 未实现 |
+| identity | 消费者认证5项实装验证；资料、管理员与内部身份待迁移 | 开发中 |
 | merchant | 商户、门店、地域、点评 | 未实现 |
 | platform | 媒体、审计、实时基础能力 | 未实现 |
 | content | 分区、动态、评论、互动 | 未实现 |
@@ -89,7 +89,7 @@ singleMonolithBaseline: 61530c8
 | 5 | 虚拟机预检、公钥与部署基线 | 开发中 |
 | 6 | 事务、身份、事件与去重组件 | 未实现 |
 | 7 | 精确路由网关与安全过滤 | 开发中 |
-| 8 | 消费者与管理员身份域 | 未实现 |
+| 8 | 消费者与管理员身份域 | 开发中 |
 | 9 | 商户、门店、地域与点评 | 未实现 |
 | 10 | 媒体、审计与实时连接 | 未实现 |
 | 11 | 内容与互动 | 未实现 |
@@ -145,6 +145,7 @@ singleMonolithBaseline: 61530c8
 - [依赖兼容验证](docs/DEPENDENCY_COMPATIBILITY.md)：基础 HTTP 已验证范围和基础设施待验证项。
 - [真实业务基线](docs/BASELINE_VERIFICATION.md)：19 项实际 HTTP 样例及数据库资金断言，完整基线待补齐。
 - [网关对齐记录](docs/GATEWAY_ALIGNMENT.md)：精确路由、内部入口隔离、身份头过滤和当前缺口。
+- [Identity对齐记录](docs/IDENTITY_ALIGNMENT.md)：消费者认证子项、真实运行验收与未完成领域能力。
 - [逐操作迁移表](docs/baseline/API_ALIGNMENT.md)：214 个实际 HTTP 操作的所有者、状态与 operationId。
 - [完整字段及索引基线](docs/baseline/schema.json)：51 张表字段、主键、唯一约束与索引，来源为当前单体 SQL。
 - [证据清单](docs/baseline/manifest.json)：源提交、文件哈希、MVC OpenAPI 采集范围；业务运行验证另行记录。
