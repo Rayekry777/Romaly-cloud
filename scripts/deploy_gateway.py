@@ -1,0 +1,91 @@
+"""Deploy a committed gateway SHA, verify externally, and restore the previous verified release on failure."""
+import json
+from pathlib import Path
+import re
+import subprocess
+import urllib.request
+import urllib.error
+from remote import connect,execute,REMOTE_ROOT,HOST
+
+ROOT=Path(__file__).resolve().parents[1]
+sha=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
+if subprocess.check_output(['git','diff','--name-only','HEAD','--','roamly-gateway','pom.xml','deploy/Dockerfile.runtime','scripts/deploy_gateway.py'],cwd=ROOT,text=True).strip():
+    raise SystemExit('Gateway/build/deployment changes must be committed before tagging an image')
+jar=ROOT/'roamly-gateway/target/roamly-gateway-1.0.0-SNAPSHOT.jar'
+if not jar.exists(): raise SystemExit('Package the committed gateway before deployment')
+
+def check(path,expected):
+    try: response=urllib.request.urlopen(f'http://{HOST}:18080'+path,timeout=20)
+    except urllib.error.HTTPError as error: response=error
+    if response.status!=expected: raise RuntimeError(f'{path}: expected {expected}, got {response.status}')
+
+with connect() as client:
+    _,out,err=client.exec_command("docker image inspect eclipse-temurin:21-jre-alpine --format '{{index .RepoDigests 0}}'")
+    base=out.read().decode().strip()
+    if out.channel.recv_exit_status()!=0 or not re.fullmatch(r'[a-z0-9./:_-]+@sha256:[a-f0-9]{64}',base):
+        raise SystemExit('Pull and verify the Java 21 runtime image first')
+    release=REMOTE_ROOT+'/releases/'+sha+'/gateway'
+    with client.open_sftp() as sftp:
+        for directory in [REMOTE_ROOT+'/releases',REMOTE_ROOT+'/releases/'+sha,release]:
+            try: sftp.mkdir(directory,mode=0o700)
+            except IOError: pass
+        sftp.put(str(jar),release+'/application.jar')
+        sftp.put(str(ROOT/'deploy/Dockerfile.runtime'),release+'/Dockerfile')
+        try:
+            with sftp.open(REMOTE_ROOT+'/gateway-verified.json') as f: previous=json.loads(f.read())
+        except FileNotFoundError: previous=None
+    code=execute(client,f'cd {release} && docker build --build-arg JAVA_RUNTIME_IMAGE={base} --label org.opencontainers.image.revision={sha} -t roamly-gateway:{sha} .')
+    if code: raise SystemExit(code)
+    _,out,_=client.exec_command(f"docker image inspect roamly-gateway:{sha} --format '{{{{.Id}}}}'")
+    image_id=out.read().decode().strip()
+    if not re.fullmatch(r'sha256:[a-f0-9]{64}',image_id): raise RuntimeError('Invalid image ID')
+    compose=f'''name: roamly-cloud
+services:
+  gateway:
+    image: {image_id}
+    pull_policy: never
+    ports: ["18080:8080"]
+    mem_limit: 384m
+    environment:
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=70 -XX:+ExitOnOutOfMemoryError
+    read_only: true
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=64m"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/actuator/health/readiness"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 20s
+    restart: unless-stopped
+networks:
+  default:
+    external: true
+    name: roamly-cloud_default
+'''
+    with client.open_sftp() as sftp:
+        with sftp.open(release+'/compose.yaml','w') as f: f.write(compose)
+    try:
+        code=execute(client,f'cd {release} && docker compose config --quiet && docker compose up -d --no-deps --wait --wait-timeout 180 gateway')
+        if code: raise RuntimeError('Gateway container failed health checks')
+        check('/actuator/health/readiness',200)
+        check('/internal/v1/users',404)
+        check('/api/internal/v1/users',404)
+        check('/api/v1/cities',503)
+        check('/api/v1/cities/not-a-route',404)
+    except Exception:
+        if previous:
+            rollback=previous['release']
+            if not rollback.startswith(REMOTE_ROOT+'/releases/'): raise RuntimeError('Unsafe rollback path')
+            execute(client,f'cd {rollback} && docker compose up -d --no-deps --wait --wait-timeout 180 gateway')
+        else:
+            execute(client,f'cd {release} && docker compose stop gateway')
+        raise
+    evidence={'gitSha':sha,'imageId':image_id,'baseImage':base,'release':release,'gatewayPort':18080,
+              'checks':{'readiness':200,'internalPath':404,'missingBusinessUpstream':503,'unknownRoute':404},
+              'businessServicesMigrated':False,'rollbackDrillCompleted':False}
+    with client.open_sftp() as sftp:
+        with sftp.open(REMOTE_ROOT+'/gateway-verified.json','w') as f: f.write(json.dumps(evidence,indent=2))
+    (ROOT/'docs/verification/gateway-deployment.json').write_text(json.dumps(evidence,indent=2)+'\n',encoding='utf-8')
+    print('Gateway SHA deployed and externally verified; unavailable business upstream returns 503, not success.')

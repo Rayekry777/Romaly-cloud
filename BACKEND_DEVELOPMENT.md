@@ -39,6 +39,7 @@ singleMonolithBaseline: 61530c8
 | 能力 | 路径 | 缺口 |
 |---|---|---|
 | 兼容验证探针 | compatibility、v3/api-docs、doc.html | HTTP 验证通过，基础设施运行验证待完成；不是业务接口 |
+| 单体兼容网关 | api/v1、v1 | 214项精确路由及安全头过滤通过；限流、跨域、实时连接与真实业务上游待完成 |
 
 ### 未实现或未确认
 
@@ -87,7 +88,7 @@ singleMonolithBaseline: 61530c8
 | 4 | 中间件 Compose、数据库与账号 | 开发中 |
 | 5 | 虚拟机预检、公钥与部署基线 | 开发中 |
 | 6 | 事务、身份、事件与去重组件 | 未实现 |
-| 7 | 精确路由网关与安全过滤 | 未实现 |
+| 7 | 精确路由网关与安全过滤 | 开发中 |
 | 8 | 消费者与管理员身份域 | 未实现 |
 | 9 | 商户、门店、地域与点评 | 未实现 |
 | 10 | 媒体、审计与实时连接 | 未实现 |
@@ -143,6 +144,7 @@ singleMonolithBaseline: 61530c8
 - [实施规则及取舍](docs/IMPLEMENTATION_RULES.md)：消息事务、服务依赖、实际 SSH 账户、失败恢复与分阶段验收。
 - [依赖兼容验证](docs/DEPENDENCY_COMPATIBILITY.md)：基础 HTTP 已验证范围和基础设施待验证项。
 - [真实业务基线](docs/BASELINE_VERIFICATION.md)：19 项实际 HTTP 样例及数据库资金断言，完整基线待补齐。
+- [网关对齐记录](docs/GATEWAY_ALIGNMENT.md)：精确路由、内部入口隔离、身份头过滤和当前缺口。
 - [逐操作迁移表](docs/baseline/API_ALIGNMENT.md)：214 个实际 HTTP 操作的所有者、状态与 operationId。
 - [完整字段及索引基线](docs/baseline/schema.json)：51 张表字段、主键、唯一约束与索引，来源为当前单体 SQL。
 - [证据清单](docs/baseline/manifest.json)：源提交、文件哈希、MVC OpenAPI 采集范围；业务运行验证另行记录。
