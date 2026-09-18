@@ -83,7 +83,7 @@ singleMonolithBaseline: 61530c8
 | 阶段 | 交付内容 | 状态 |
 |---|---|---|
 | 1 | Git 仓库、开发契约、数据库归属文档 | 已实现 |
-| 2 | 单体 OpenAPI、接口与样例基线 | 未实现 |
+| 2 | 单体 OpenAPI、接口与样例基线 | 开发中 |
 | 3 | Boot 4 依赖与最小应用验证 | 未实现 |
 | 4-5 | 本地与虚拟机中间件环境 | 未实现 |
 | 6-20 | 公共组件、网关及九个业务服务迁移 | 未实现 |
@@ -122,3 +122,10 @@ singleMonolithBaseline: 61530c8
 - Boot 4 与 Alibaba 周边 Starter、Knife4j 的组合尚未实测。
 - 单体初始化 SQL 包含 DROP TABLE，不得作为任何保留数据环境的迁移来源。
 - 远程 Docker、磁盘、端口和权限尚未预检。
+
+### 阶段 1 补充验证及阶段 2 发现
+
+- 已补齐 Maven 父聚合和 11 个模块描述符；目前为 POM 模块，不宣称是可运行服务。`mvn -q validate` 通过。
+- `scripts/verify_ownership.py` 对结构真源逐表核对唯一写服务；不使用文档行数代替表归属检查。
+- 原单体 `ControllerMappingContractTest` 失败：历史预期清单遗漏平台补贴接口。原仓库保持不变，阶段 2 以实际 Controller 与运行时 OpenAPI 校正快照，并保留失败证据。
+- 最初阶段 1 提交只有目录与文档；聚合结构在后续补充提交中完成，此前“阶段 1 完成”的报告不包含 Maven 验证。

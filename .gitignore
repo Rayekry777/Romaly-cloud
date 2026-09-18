@@ -14,3 +14,8 @@ uploads/
 data/
 secrets/
 compose.override.yaml
+.venv/
+__pycache__/
+.runtime/
+*.pem
+*.key
