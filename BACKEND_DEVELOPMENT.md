@@ -68,7 +68,7 @@ singleMonolithBaseline: 61530c8
 | 迁移 | 内容 | 状态 |
 |---|---|---|
 | 服务初始 V1 | 从单体结构真源拆分 51 张表到独立数据库 | 已实现 |
-| 服务技术表 V1 | undo log、Outbox、消费去重、命令去重 | 未实现 |
+| 服务技术表 V2 | undo log、Outbox、消费去重、命令去重；真实数据库门控验证通过 | 已实现 |
 | discovery V1 | 门店与商品展示投影、检查点 | 未实现 |
 
 ## 6. 配置与敏感信息
@@ -87,7 +87,7 @@ singleMonolithBaseline: 61530c8
 | 3 | Boot 4 依赖与最小应用验证 | 开发中 |
 | 4 | 中间件 Compose、数据库与账号 | 开发中 |
 | 5 | 虚拟机预检、公钥与部署基线 | 开发中 |
-| 6 | 事务、身份、事件与去重组件 | 未实现 |
+| 6 | 事务、身份、事件与去重组件 | 开发中 |
 | 7 | 精确路由网关与安全过滤 | 开发中 |
 | 8 | 消费者与管理员身份域 | 开发中 |
 | 9 | 商户、门店、地域与点评 | 未实现 |
@@ -146,6 +146,7 @@ singleMonolithBaseline: 61530c8
 - [真实业务基线](docs/BASELINE_VERIFICATION.md)：19 项实际 HTTP 样例及数据库资金断言，完整基线待补齐。
 - [网关对齐记录](docs/GATEWAY_ALIGNMENT.md)：精确路由、内部入口隔离、身份头过滤和当前缺口。
 - [Identity对齐记录](docs/IDENTITY_ALIGNMENT.md)：消费者认证子项、真实运行验收与未完成领域能力。
+- [事件持久化记录](docs/EVENT_STORAGE.md)：本地Outbox、Inbox、命令去重、租约和未接通的Seata/RocketMQ适配。
 - [逐操作迁移表](docs/baseline/API_ALIGNMENT.md)：214 个实际 HTTP 操作的所有者、状态与 operationId。
 - [完整字段及索引基线](docs/baseline/schema.json)：51 张表字段、主键、唯一约束与索引，来源为当前单体 SQL。
 - [证据清单](docs/baseline/manifest.json)：源提交、文件哈希、MVC OpenAPI 采集范围；业务运行验证另行记录。

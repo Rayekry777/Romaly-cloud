@@ -1,6 +1,6 @@
 # Roamly Cloud 数据库结构与服务归属
 
-结构基线为单体 ray-server/src/main/resources/schema-init.sql。本工程使用各服务独立 Flyway 迁移；9 个服务库已在隔离虚拟机执行并验证 V1。
+结构基线为单体 ray-server/src/main/resources/schema-init.sql。本工程使用各服务独立 Flyway 迁移；9 个服务库已在隔离虚拟机执行并验证 V1、V2。
 
 updatedAt: 2026-09-18
 baselineBusinessTables: 51
@@ -59,7 +59,7 @@ rate: basis points
 |---|---|---|
 | 1 | 完成单体 51 表归属；未创建任何服务数据库 | 已实现 |
 | 4 | 独立 MySQL/Redis、9 库9账号、51表 V1 与索引 | 已实现 |
-| 6 | Seata 与事件技术表迁移 | 未实现 |
+| 6 | Seata undo与事件技术表V2迁移；全局事务与Broker适配另验收 | 已实现 |
 | 8-19 | 服务数据演进及独立开发种子 | 未实现 |
 | 21 | 结构、索引、逻辑关系和资金不变量全量对齐 | 未实现 |
 
@@ -74,4 +74,13 @@ rate: basis points
 - 微服务库运行于 `roamly-cloud-mysql-1`，与隔离单体 `roamly-baseline-mysql-1` 不共用容器、账号或卷。
 - [边界验收记录](docs/verification/database-boundaries.json)：空库迁移、再次执行不重复迁移、校验和、逐库表集合、全部字段/索引比对以及9个账号跨库读取拒绝均通过。
 - Flyway 11.14.1 对 MySQL 8.4 给出“最新验证版本8.1”的提示；本次实际迁移及校验成功。原SQL整数显示宽度已弃用，保留结构基线，不修改已执行迁移。
-- `undo_log`、Outbox、消费与命令去重表，以及 discovery 投影仍待后续迁移；没有声称已具备 Seata 或消息事务能力。
+- V2新增每库4张技术表，共36张；discovery投影仍待后续迁移。表存在不代表已具备Seata全局事务或Broker投递能力。
+
+## V2 技术字段与约束
+
+- `undo_log`：branch_id、xid、context、rollback_info、log_status与微秒时间戳；唯一键(xid,branch_id)。
+- `event_outbox`：event_id主键；聚合ID/版本、事件信封、JSON载荷、topic、XID、全局结果与结果证据；投递状态、次数、可执行时间、租约令牌及期限、确认时间。全局结果与投递状态有CHECK约束，待发、XID和聚合版本索引彼此独立。
+- `event_consumption`：主键(consumer_name,event_id)，保存原聚合类型/ID/版本和消费时间；与业务副作用同事务提交。
+- `command_deduplication`：主键(caller_service,command_type,idempotency_key)，请求SHA256指纹、JSON结果、完成时间。同键指纹不同拒绝，处理失败整体回滚。
+- 标识键使用区分大小写的ASCII排序规则，避免幂等键大小写意外合并。无跨库物理外键。
+- 当前技术层测试仅在platform自己的库生成可识别测试记录，保留事实但延后测试事件可投递时间；不删除或重置数据。

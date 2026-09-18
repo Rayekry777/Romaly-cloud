@@ -27,14 +27,14 @@ with connect() as ssh,forward(ssh,container_ip(ssh,'roamly-cloud-mysql-1'),3306)
                 with pymysql.connect(host='127.0.0.1',port=port,user='roamly_'+owner,password=values[owner.upper()+'_DB_PASSWORD'],database='roamly_'+owner) as domain:
                     with domain.cursor() as cur:
                         cur.execute("SELECT table_name FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name<>'flyway_schema_history'")
-                        assert {r[0] for r in cur.fetchall()}==set(tables),owner
+                        assert {r[0] for r in cur.fetchall()}==set(tables)|{'undo_log','event_outbox','event_consumption','command_deduplication'},owner
                     for table in tables:
                         assert structure(domain,table)==structure(baseline,table),f'Column/index drift: {owner}.{table}'
     (ROOT/'docs/verification').mkdir(exist_ok=True)
     (ROOT/'docs/verification/database-boundaries.json').write_text(json.dumps({
         'mysqlVersion':'8.4','flywayVersion':'11.14.1','databases':9,'businessTables':51,
-        'migrationVersion':'1','allColumnsAndIndexesMatchIsolatedMonolith':True,
-        'crossDatabaseReadDeniedForAllAccounts':True,'seataTechnicalTablesImplemented':False,
+        'migrationVersion':'2','technicalTables':36,'allColumnsAndIndexesMatchIsolatedMonolith':True,
+        'crossDatabaseReadDeniedForAllAccounts':True,'seataUndoTableCreated':True,'seataRuntimeVerified':False,
         'warnings':['Flyway reports latest verified MySQL version 8.1; MySQL 8.4 migrations and validation passed',
                     'Original integer display widths are deprecated; preserved for baseline fidelity']},indent=2)+'\n',encoding='utf-8')
     print('PASS: exact owned tables, every column and every index match the isolated monolith schema.')

@@ -45,6 +45,7 @@
   </dependencyManagement>
   <modules>
     <module>roamly-api</module>
+    <module>roamly-infrastructure</module>
     <module>roamly-gateway</module>
     <module>roamly-identity</module>
     <module>roamly-merchant</module>

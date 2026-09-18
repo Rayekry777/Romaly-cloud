@@ -29,7 +29,7 @@ public class VerifyServiceMigrations {
                 }
             }
         }
-        if(total!=51) throw new AssertionError("Expected 51 business tables, got "+total);
-        System.out.println("PASS: 9 Flyway baselines, 51 business tables, all 9 cross-database reads denied.");
+        if(total!=87) throw new AssertionError("Expected 51 business plus 36 technical tables, got "+total);
+        System.out.println("PASS: 9 Flyway V2 schemas, 51 business + 36 technical tables, all 9 cross-database reads denied.");
     }
 }
