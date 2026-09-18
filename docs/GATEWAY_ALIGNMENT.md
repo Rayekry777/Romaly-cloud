@@ -16,3 +16,5 @@
 虚拟机部署使用 `scripts/deploy_gateway.py`，输入必须是已提交版本及对应JAR，镜像标记Git SHA后固定本机内容寻址的image ID。Java基础镜像固定拉取后的digest；只有18080对外发布。失败恢复上一次已验证版本；首次部署失败只停止gateway。当前尚无第二个已验证版本，不能声称完成回滚演练。
 
 本期本地Maven完成编译和打包，VM仅组装非root运行镜像；按用户本地Compose测试要求，不建立未经授权的镜像发布或跨仓CI/CD。
+
+Java运行镜像使用Microsoft官方OpenJDK21 Ubuntu发行版，拉取后固定digest。原Docker Hub Java镜像拉取超时，未改机器已有镜像代理；JDK版本保持21。健康检查使用编译后的Java探针，不依赖基础镜像是否预装curl或wget。

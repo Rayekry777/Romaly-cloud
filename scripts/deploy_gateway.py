@@ -9,10 +9,11 @@ from remote import connect,execute,REMOTE_ROOT,HOST
 
 ROOT=Path(__file__).resolve().parents[1]
 sha=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
-if subprocess.check_output(['git','diff','--name-only','HEAD','--','roamly-gateway','pom.xml','deploy/Dockerfile.runtime','scripts/deploy_gateway.py'],cwd=ROOT,text=True).strip():
+if subprocess.check_output(['git','diff','--name-only','HEAD','--','roamly-gateway','pom.xml','deploy/Dockerfile.runtime','deploy/Healthcheck.java','scripts/deploy_gateway.py'],cwd=ROOT,text=True).strip():
     raise SystemExit('Gateway/build/deployment changes must be committed before tagging an image')
 jar=ROOT/'roamly-gateway/target/roamly-gateway-1.0.0-SNAPSHOT.jar'
 if not jar.exists(): raise SystemExit('Package the committed gateway before deployment')
+subprocess.run(['javac','--release','21','-d',str(ROOT/'.runtime'),str(ROOT/'deploy/Healthcheck.java')],check=True)
 
 def check(path,expected):
     try: response=urllib.request.urlopen(f'http://{HOST}:18080'+path,timeout=20)
@@ -20,7 +21,7 @@ def check(path,expected):
     if response.status!=expected: raise RuntimeError(f'{path}: expected {expected}, got {response.status}')
 
 with connect() as client:
-    _,out,err=client.exec_command("docker image inspect eclipse-temurin:21-jre-alpine --format '{{index .RepoDigests 0}}'")
+    _,out,err=client.exec_command("docker image inspect mcr.microsoft.com/openjdk/jdk:21-ubuntu --format '{{index .RepoDigests 0}}'")
     base=out.read().decode().strip()
     if out.channel.recv_exit_status()!=0 or not re.fullmatch(r'[a-z0-9./:_-]+@sha256:[a-f0-9]{64}',base):
         raise SystemExit('Pull and verify the Java 21 runtime image first')
@@ -31,6 +32,7 @@ with connect() as client:
             except IOError: pass
         sftp.put(str(jar),release+'/application.jar')
         sftp.put(str(ROOT/'deploy/Dockerfile.runtime'),release+'/Dockerfile')
+        sftp.put(str(ROOT/'.runtime/Healthcheck.class'),release+'/Healthcheck.class')
         try:
             with sftp.open(REMOTE_ROOT+'/gateway-verified.json') as f: previous=json.loads(f.read())
         except FileNotFoundError: previous=None
@@ -53,7 +55,7 @@ services:
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     healthcheck:
-      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/actuator/health/readiness"]
+      test: ["CMD", "java", "-Xmx32m", "-cp", "/app", "Healthcheck"]
       interval: 5s
       timeout: 3s
       retries: 30
