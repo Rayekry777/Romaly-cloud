@@ -53,7 +53,7 @@ with connect() as client:
         'image':image_id,'pull_policy':'never','mem_limit':'512m','read_only':True,
         'tmpfs':['/tmp:rw,noexec,nosuid,size=64m'],'cap_drop':['ALL'],
         'security_opt':['no-new-privileges:true'],'restart':'unless-stopped',
-        'environment':{'JAVA_TOOL_OPTIONS':'-XX:MaxRAMPercentage=65 -XX:+ExitOnOutOfMemoryError',
+        'environment':{'JAVA_TOOL_OPTIONS':'-XX:MaxRAMPercentage=65 -XX:+ExitOnOutOfMemoryError -Duser.timezone=Asia/Shanghai -Dfile.encoding=UTF-8',
             'SPRING_PROFILES_ACTIVE':'dev','DB_HOST':'mysql','REDIS_HOST':'redis',
             'IDENTITY_DB_PASSWORD':'${IDENTITY_DB_PASSWORD:?}','REDIS_PASSWORD':'${REDIS_PASSWORD:?}'},
         'healthcheck':{'test':['CMD','java','-Xmx32m','-cp','/app','Healthcheck'],

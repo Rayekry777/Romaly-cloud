@@ -34,6 +34,7 @@ class IdentityRuntimeTest {
     }
 
     @Test void registrationLoginLocksAndLogoutPreserveBusinessRules() throws Exception {
+        assertEquals(0,jdbc.queryForObject("SELECT TIMESTAMPDIFF(MINUTE,CONVERT_TZ(UTC_TIMESTAMP(),'+00:00','+08:00'),NOW())",Integer.class));
         String phone="138"+String.format("%08d",new java.security.SecureRandom().nextInt(100_000_000));
         var invalid=call("POST","/v1/auth/sms-codes",Map.of("phone","invalid","scene","LOGIN"),null,400);
         assertEquals("VALIDATION_FAILED",json.readTree(invalid.body()).path("code").asString());

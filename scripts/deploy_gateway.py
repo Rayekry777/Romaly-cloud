@@ -5,6 +5,7 @@ import re
 import subprocess
 import urllib.request
 import urllib.error
+import yaml
 from remote import connect,execute,REMOTE_ROOT,HOST
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -36,6 +37,13 @@ with connect() as client:
         try:
             with sftp.open(REMOTE_ROOT+'/gateway-verified.json') as f: previous=json.loads(f.read())
         except FileNotFoundError: previous=None
+        retained_routes={}
+        try:
+            with sftp.open(REMOTE_ROOT+'/identity-verified.json') as f: active=json.loads(f.read())
+            with sftp.open(active['release']+'/compose.yaml') as f: active_compose=yaml.safe_load(f.read())
+            retained_routes={key:value for key,value in active_compose['services']['gateway'].get('environment',{}).items()
+                             if key.startswith('RAY_GATEWAY_SERVICES_')}
+        except FileNotFoundError: pass
     code=execute(client,f'cd {release} && docker build --build-arg JAVA_RUNTIME_IMAGE={base} --label org.opencontainers.image.revision={sha} -t roamly-gateway:{sha} .')
     if code: raise SystemExit(code)
     _,out,_=client.exec_command(f"docker image inspect roamly-gateway:{sha} --format '{{{{.Id}}}}'")
@@ -49,7 +57,7 @@ services:
     ports: ["18080:8080"]
     mem_limit: 384m
     environment:
-      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=70 -XX:+ExitOnOutOfMemoryError
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=70 -XX:+ExitOnOutOfMemoryError -Duser.timezone=Asia/Shanghai -Dfile.encoding=UTF-8
     read_only: true
     tmpfs: ["/tmp:rw,noexec,nosuid,size=64m"]
     cap_drop: [ALL]
@@ -67,7 +75,9 @@ networks:
     name: roamly-cloud_default
 '''
     with client.open_sftp() as sftp:
-        with sftp.open(release+'/compose.yaml','w') as f: f.write(compose)
+        configuration=yaml.safe_load(compose)
+        configuration['services']['gateway']['environment'].update(retained_routes)
+        with sftp.open(release+'/compose.yaml','w') as f: f.write(yaml.safe_dump(configuration,sort_keys=False))
     try:
         code=execute(client,f'cd {release} && docker compose config --quiet && docker compose up -d --no-deps --wait --wait-timeout 180 gateway')
         if code: raise RuntimeError('Gateway container failed health checks')
