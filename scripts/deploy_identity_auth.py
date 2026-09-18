@@ -1,0 +1,91 @@
+"""Deploy the committed identity auth slice alongside the verified gateway; never expose identity directly."""
+import json
+from pathlib import Path
+import re
+import subprocess
+import time
+import urllib.request
+import urllib.error
+import yaml
+from remote import connect,execute,REMOTE_ROOT,HOST
+
+ROOT=Path(__file__).resolve().parents[1]
+sha=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
+if subprocess.check_output(['git','diff','--name-only','HEAD','--','roamly-identity','pom.xml','deploy','scripts/deploy_identity_auth.py'],cwd=ROOT,text=True).strip():
+    raise SystemExit('Commit the service and deployment sources before deployment')
+jar=ROOT/'roamly-identity/target/roamly-identity-1.0.0-SNAPSHOT.jar'
+subprocess.run(['javac','--release','21','-d',str(ROOT/'.runtime'),str(ROOT/'deploy/Healthcheck.java')],check=True)
+
+def request(method,path,body=None,token=None,expected=200):
+    headers={'Content-Type':'application/json'}
+    if token: headers['Authorization']='Bearer '+token
+    req=urllib.request.Request(f'http://{HOST}:18080/api'+path,
+        data=None if body is None else json.dumps(body).encode(),headers=headers,method=method)
+    try: response=urllib.request.urlopen(req,timeout=20)
+    except urllib.error.HTTPError as error: response=error
+    raw=response.read()
+    if response.status!=expected: raise RuntimeError(f'{method} {path}: expected {expected}, got {response.status}')
+    return json.loads(raw) if raw else None
+
+with connect() as client:
+    with client.open_sftp() as sftp:
+        with sftp.open(REMOTE_ROOT+'/gateway-verified.json') as f: gateway=json.loads(f.read())
+        try:
+            with sftp.open(REMOTE_ROOT+'/identity-verified.json') as f: previous=json.loads(f.read())
+        except FileNotFoundError: previous=None
+        with sftp.open(gateway['release']+'/compose.yaml') as f: compose=yaml.safe_load(f.read())
+        release=REMOTE_ROOT+'/releases/'+sha+'/identity'
+        for directory in [REMOTE_ROOT+'/releases/'+sha,release]:
+            try: sftp.mkdir(directory,mode=0o700)
+            except IOError: pass
+        sftp.put(str(jar),release+'/application.jar')
+        sftp.put(str(ROOT/'deploy/Dockerfile.runtime'),release+'/Dockerfile')
+        sftp.put(str(ROOT/'.runtime/Healthcheck.class'),release+'/Healthcheck.class')
+    base=gateway['baseImage']
+    if not re.fullmatch(r'[a-z0-9./:_-]+@sha256:[a-f0-9]{64}',base): raise RuntimeError('Invalid base image reference')
+    if execute(client,f'cd {release} && docker build --build-arg JAVA_RUNTIME_IMAGE={base} --label org.opencontainers.image.revision={sha} -t roamly-identity:{sha} .'):
+        raise SystemExit('Identity image build failed')
+    _,out,_=client.exec_command(f"docker image inspect roamly-identity:{sha} --format '{{{{.Id}}}}'")
+    image_id=out.read().decode().strip()
+    if not re.fullmatch(r'sha256:[a-f0-9]{64}',image_id): raise RuntimeError('Invalid built image ID')
+    compose['services']['gateway']['environment']['RAY_GATEWAY_SERVICES_IDENTITY']='http://identity:8080'
+    compose['services']['identity']={
+        'image':image_id,'pull_policy':'never','mem_limit':'512m','read_only':True,
+        'tmpfs':['/tmp:rw,noexec,nosuid,size=64m'],'cap_drop':['ALL'],
+        'security_opt':['no-new-privileges:true'],'restart':'unless-stopped',
+        'environment':{'JAVA_TOOL_OPTIONS':'-XX:MaxRAMPercentage=65 -XX:+ExitOnOutOfMemoryError',
+            'SPRING_PROFILES_ACTIVE':'dev','DB_HOST':'mysql','REDIS_HOST':'redis',
+            'IDENTITY_DB_PASSWORD':'${IDENTITY_DB_PASSWORD:?}','REDIS_PASSWORD':'${REDIS_PASSWORD:?}'},
+        'healthcheck':{'test':['CMD','java','-Xmx32m','-cp','/app','Healthcheck'],
+            'interval':'5s','timeout':'3s','retries':30,'start_period':'20s'}}
+    with client.open_sftp() as sftp:
+        with sftp.open(release+'/compose.yaml','w') as f: f.write(yaml.safe_dump(compose,sort_keys=False))
+    command=f'cd {release} && docker compose --env-file {REMOTE_ROOT}/core/.env'
+    try:
+        if execute(client,command+' config --quiet && '+command+' up -d --no-deps --wait --wait-timeout 180 identity gateway'):
+            raise RuntimeError('Identity/gateway container health failed')
+        phone='139'+str(time.time_ns())[-8:]
+        request('POST','/v1/auth/sms-codes',{'phone':phone,'scene':'LOGIN'},expected=404)
+        request('POST','/v1/auth/sms-codes',{'phone':'invalid','scene':'LOGIN'},expected=400)
+        request('POST','/v1/auth/sms-codes',{'phone':phone,'scene':'REGISTRATION'},expected=204)
+        session=request('POST','/v1/auth/registrations',{'phone':phone,'code':'123456','password':'VmTest123','confirmPassword':'VmTest123'})
+        token=session['data']['accessToken']
+        request('DELETE','/v1/auth/session',token=token,expected=204)
+        request('DELETE','/v1/auth/session',token=token,expected=401)
+        request('POST','/v1/auth/sms-codes',{'phone':phone,'scene':'REGISTRATION'},expected=409)
+        request('GET','/internal/v1/users',expected=404)
+    except Exception:
+        restore=previous or gateway
+        rollback=restore['release']
+        if not rollback.startswith(REMOTE_ROOT+'/releases/'): raise RuntimeError('Invalid rollback release')
+        execute(client,f'cd {rollback} && docker compose --env-file {REMOTE_ROOT}/core/.env up -d --no-deps --wait --wait-timeout 180')
+        if not previous: execute(client,command+' stop identity')
+        raise
+    evidence={'gitSha':sha,'imageId':image_id,'gatewayGitSha':gateway['gitSha'],'release':release,
+        'externalUrl':f'http://{HOST}:18080/api/v1/auth','publishedService':'gateway',
+        'verified':['400 validation','404 unknown account','204 mock SMS','200 registration','204 logout','401 revoked token','409 duplicate registration','404 internal path'],
+        'fullIdentityDomainImplemented':False,'outboxImplemented':False,'rollbackDrillCompleted':False}
+    with client.open_sftp() as sftp:
+        with sftp.open(REMOTE_ROOT+'/identity-verified.json','w') as f: f.write(json.dumps(evidence,indent=2))
+    (ROOT/'docs/verification/identity-deployment.json').write_text(json.dumps(evidence,indent=2)+'\n',encoding='utf-8')
+    print('PASS: real registration through VM gateway, persisted account, session revocation and original error statuses.')
