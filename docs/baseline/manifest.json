@@ -9,9 +9,12 @@
     "docs/project-details/退款客服与资金结算业务细节.md": "7dc8a57fd96a6c4ac3c5835d0e6e2050394ad33105daffba4761ba8ec590d662"
   },
   "businessTableCount": 51,
-  "runtimeOpenApi": "MVC_ONLY_BUSINESS_DEPENDENCIES_MOCKED",
+  "runtimeOpenApi": "openapi-runtime.json",
   "runtimeCapturedAt": "2026-09-18T13:29:51.572401+00:00",
   "operationCount": 214,
-  "openapiSha256": "672e091483d76473a2a2a4cd0cac14429813788f73d8edb6a03a3ae9115c1926",
-  "businessRuntimeVerified": false
+  "openapiSha256": "a741ad89b36f1c26fc3f443e3b7bd4ba395c8edb57cf639969bfbe98f8098ec6",
+  "businessRuntimeVerified": false,
+  "runtimeCaptureKind": "REAL_MONOLITH_ISOLATED_MYSQL_REDIS",
+  "alignmentCheckedAt": "2026-09-18T14:14:54.637209+00:00",
+  "verifiedBusinessSamples": 19
 }

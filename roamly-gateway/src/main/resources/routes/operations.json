@@ -2,1285 +2,1285 @@
   {
     "method": "GET",
     "path": "/v1/admin/audit-logs",
-    "operationId": "listAdminAuditLogs",
+    "operationId": "AdminAuditController_list",
     "owner": "platform"
   },
   {
     "method": "POST",
     "path": "/v1/admin/auth/login",
-    "operationId": "loginAdmin",
+    "operationId": "AdminAuthController_login",
     "owner": "identity"
   },
   {
     "method": "POST",
     "path": "/v1/admin/auth/logout",
-    "operationId": "logoutAdmin",
+    "operationId": "AdminAuthController_logout",
     "owner": "identity"
   },
   {
     "method": "GET",
     "path": "/v1/admin/auth/me",
-    "operationId": "getCurrentAdmin",
+    "operationId": "AdminAuthController_me",
     "owner": "identity"
   },
   {
     "method": "PUT",
     "path": "/v1/admin/auth/password",
-    "operationId": "changeAdminPassword",
+    "operationId": "AdminAuthController_changePassword",
     "owner": "identity"
   },
   {
     "method": "GET",
     "path": "/v1/admin/commission-rules",
-    "operationId": "getCommissionRule",
+    "operationId": "FinanceController_rule",
     "owner": "finance"
   },
   {
     "method": "PUT",
     "path": "/v1/admin/commission-rules",
-    "operationId": "updateCommissionRule",
+    "operationId": "FinanceController_update",
     "owner": "finance"
   },
   {
     "method": "GET",
     "path": "/v1/admin/customer-service/quick-replies",
-    "operationId": "listCustomerServiceQuickReplies",
+    "operationId": "AdminCustomerServiceController_quickReplies",
     "owner": "support"
   },
   {
     "method": "POST",
     "path": "/v1/admin/customer-service/quick-replies",
-    "operationId": "createCustomerServiceQuickReply",
+    "operationId": "AdminCustomerServiceController_createQuickReply",
     "owner": "support"
   },
   {
     "method": "DELETE",
     "path": "/v1/admin/customer-service/quick-replies/{id}",
-    "operationId": "deleteCustomerServiceQuickReply",
+    "operationId": "AdminCustomerServiceController_deleteQuickReply",
     "owner": "support"
   },
   {
     "method": "GET",
     "path": "/v1/admin/customer-service/tags",
-    "operationId": "listCustomerServiceTags",
+    "operationId": "AdminCustomerServiceController_tags_1",
     "owner": "support"
   },
   {
     "method": "GET",
     "path": "/v1/admin/customer-service/tickets",
-    "operationId": "listAdminCustomerServiceTickets",
+    "operationId": "AdminCustomerServiceController_list",
     "owner": "support"
   },
   {
     "method": "GET",
     "path": "/v1/admin/customer-service/tickets/{id}",
-    "operationId": "getAdminCustomerServiceTicket",
+    "operationId": "AdminCustomerServiceController_get",
     "owner": "support"
   },
   {
     "method": "POST",
     "path": "/v1/admin/customer-service/tickets/{id}/claim",
-    "operationId": "claimCustomerServiceTicket",
+    "operationId": "AdminCustomerServiceController_claim",
     "owner": "support"
   },
   {
     "method": "POST",
     "path": "/v1/admin/customer-service/tickets/{id}/internal-notes",
-    "operationId": "addCustomerServiceInternalNote",
+    "operationId": "AdminCustomerServiceController_note",
     "owner": "support"
   },
   {
     "method": "GET",
     "path": "/v1/admin/customer-service/tickets/{id}/messages",
-    "operationId": "listAdminCustomerServiceMessages",
+    "operationId": "AdminCustomerServiceController_messages",
     "owner": "support"
   },
   {
     "method": "POST",
     "path": "/v1/admin/customer-service/tickets/{id}/messages",
-    "operationId": "replyCustomerServiceTicket",
+    "operationId": "AdminCustomerServiceController_reply",
     "owner": "support"
   },
   {
     "method": "PUT",
     "path": "/v1/admin/customer-service/tickets/{id}/status",
-    "operationId": "updateCustomerServiceTicketStatus",
+    "operationId": "AdminCustomerServiceController_status",
     "owner": "support"
   },
   {
     "method": "PUT",
     "path": "/v1/admin/customer-service/tickets/{id}/tags",
-    "operationId": "replaceCustomerServiceTicketTags",
+    "operationId": "AdminCustomerServiceController_tags",
     "owner": "support"
   },
   {
     "method": "POST",
     "path": "/v1/admin/customer-service/tickets/{id}/transfer",
-    "operationId": "transferCustomerServiceTicket",
+    "operationId": "AdminCustomerServiceController_transfer",
     "owner": "support"
   },
   {
     "method": "GET",
     "path": "/v1/admin/customer-service/tickets/{id}/transfers",
-    "operationId": "listCustomerServiceTransfers",
+    "operationId": "AdminCustomerServiceController_transfers",
     "owner": "support"
   },
   {
     "method": "POST",
     "path": "/v1/admin/customer-service/tickets/{ticketId}/attachments",
-    "operationId": "uploadAdminCustomerServiceAttachment",
+    "operationId": "CustomerServiceAttachmentController_adminUpload",
     "owner": "support"
   },
   {
     "method": "DELETE",
     "path": "/v1/admin/customer-service/tickets/{ticketId}/attachments/{attachmentId}",
-    "operationId": "deleteAdminCustomerServiceAttachment",
+    "operationId": "CustomerServiceAttachmentController_adminDelete",
     "owner": "support"
   },
   {
     "method": "GET",
     "path": "/v1/admin/customer-service/tickets/{ticketId}/attachments/{attachmentId}/content",
-    "operationId": "getAdminCustomerServiceAttachmentContent",
+    "operationId": "CustomerServiceAttachmentController_adminContent",
     "owner": "support"
   },
   {
     "method": "POST",
     "path": "/v1/admin/event-tickets",
-    "operationId": "issueAdminEventTicket",
+    "operationId": "RealtimeEventController_ticket",
     "owner": "platform"
   },
   {
     "method": "GET",
     "path": "/v1/admin/events",
-    "operationId": "subscribeAdminEvents",
+    "operationId": "RealtimeEventController_events",
     "owner": "platform"
   },
   {
     "method": "GET",
     "path": "/v1/admin/finance/summary",
-    "operationId": "getAdminFinanceSummary",
+    "operationId": "FinanceController_adminSummary",
     "owner": "finance"
   },
   {
     "method": "GET",
     "path": "/v1/admin/ledger-entries",
-    "operationId": "listLedgerEntries",
+    "operationId": "FinanceController_ledger",
     "owner": "finance"
   },
   {
     "method": "GET",
     "path": "/v1/admin/merchant-applications",
-    "operationId": "listAdminMerchantApplications",
+    "operationId": "AdminMerchantApplicationController_list",
     "owner": "merchant"
   },
   {
     "method": "GET",
     "path": "/v1/admin/merchant-applications/{applicationId}",
-    "operationId": "getAdminMerchantApplication",
+    "operationId": "AdminMerchantApplicationController_get",
     "owner": "merchant"
   },
   {
     "method": "POST",
     "path": "/v1/admin/merchant-applications/{applicationId}/approval",
-    "operationId": "approveAdminMerchantApplication",
+    "operationId": "AdminMerchantApplicationController_approve",
     "owner": "merchant"
   },
   {
     "method": "GET",
     "path": "/v1/admin/merchant-applications/{applicationId}/media/{mediaId}/content",
-    "operationId": "getAdminMerchantApplicationMediaContent",
+    "operationId": "AdminMerchantApplicationController_content",
     "owner": "merchant"
   },
   {
     "method": "POST",
     "path": "/v1/admin/merchant-applications/{applicationId}/rejection",
-    "operationId": "rejectAdminMerchantApplication",
+    "operationId": "AdminMerchantApplicationController_reject",
     "owner": "merchant"
   },
   {
     "method": "GET",
     "path": "/v1/admin/orders",
-    "operationId": "listAdminOrders",
+    "operationId": "AdminOrderController_list",
     "owner": "trade"
   },
   {
     "method": "GET",
     "path": "/v1/admin/orders/{id}",
-    "operationId": "getAdminOrder",
+    "operationId": "AdminOrderController_get",
     "owner": "trade"
   },
   {
     "method": "GET",
     "path": "/v1/admin/redemptions",
-    "operationId": "listAdminRedemptions",
+    "operationId": "AdminRedemptionController_list",
     "owner": "trade"
   },
   {
     "method": "GET",
     "path": "/v1/admin/redemptions/{id}",
-    "operationId": "getAdminRedemption",
+    "operationId": "AdminRedemptionController_get",
     "owner": "trade"
   },
   {
     "method": "GET",
     "path": "/v1/admin/refunds",
-    "operationId": "listAdminRefunds",
+    "operationId": "AdminRefundController_list",
     "owner": "finance"
   },
   {
     "method": "POST",
     "path": "/v1/admin/refunds",
-    "operationId": "createAdminRefund",
+    "operationId": "AdminRefundController_create",
     "owner": "finance"
   },
   {
     "method": "GET",
     "path": "/v1/admin/refunds/{id}",
-    "operationId": "getAdminRefund",
+    "operationId": "AdminRefundController_get",
     "owner": "finance"
   },
   {
     "method": "POST",
     "path": "/v1/admin/refunds/{id}/approval",
-    "operationId": "approveAdminRefund",
+    "operationId": "AdminRefundController_approve",
     "owner": "finance"
   },
   {
     "method": "POST",
     "path": "/v1/admin/refunds/{id}/rejection",
-    "operationId": "rejectAdminRefund",
+    "operationId": "AdminRefundController_reject",
     "owner": "finance"
   },
   {
     "method": "POST",
     "path": "/v1/admin/refunds/{id}/retry",
-    "operationId": "retryAdminRefund",
+    "operationId": "AdminRefundController_retry",
     "owner": "finance"
   },
   {
     "method": "GET",
     "path": "/v1/admin/refunds/{id}/timeline",
-    "operationId": "getAdminRefundTimeline",
+    "operationId": "AdminRefundController_timeline",
     "owner": "finance"
   },
   {
     "method": "GET",
     "path": "/v1/admin/settlements",
-    "operationId": "listAdminSettlements",
+    "operationId": "SettlementController_listAdmin",
     "owner": "finance"
   },
   {
     "method": "GET",
     "path": "/v1/admin/settlements/{id}",
-    "operationId": "getAdminSettlement",
+    "operationId": "SettlementController_getAdmin",
     "owner": "finance"
   },
   {
     "method": "POST",
     "path": "/v1/admin/settlements/{id}/retry",
-    "operationId": "retryAdminSettlement",
+    "operationId": "SettlementController_retry",
     "owner": "finance"
   },
   {
     "method": "GET",
     "path": "/v1/admin/shops",
-    "operationId": "listAdminShops",
+    "operationId": "AdminShopGovernanceController_list",
     "owner": "merchant"
   },
   {
     "method": "GET",
     "path": "/v1/admin/shops/{shopId}",
-    "operationId": "getAdminShop",
+    "operationId": "AdminShopGovernanceController_get",
     "owner": "merchant"
   },
   {
     "method": "POST",
     "path": "/v1/admin/shops/{shopId}/activation",
-    "operationId": "activateAdminShop",
+    "operationId": "AdminShopGovernanceController_activate",
     "owner": "merchant"
   },
   {
     "method": "POST",
     "path": "/v1/admin/shops/{shopId}/suspension",
-    "operationId": "suspendAdminShop",
+    "operationId": "AdminShopGovernanceController_suspend",
     "owner": "merchant"
   },
   {
     "method": "GET",
     "path": "/v1/admin/users",
-    "operationId": "listAdminUsers",
+    "operationId": "AdminUserController_list",
     "owner": "identity"
   },
   {
     "method": "POST",
     "path": "/v1/admin/users",
-    "operationId": "createAdminUser",
+    "operationId": "AdminUserController_create",
     "owner": "identity"
   },
   {
     "method": "GET",
     "path": "/v1/admin/users/{adminUserId}",
-    "operationId": "getAdminUser",
+    "operationId": "AdminUserController_get",
     "owner": "identity"
   },
   {
     "method": "PUT",
     "path": "/v1/admin/users/{adminUserId}",
-    "operationId": "updateAdminUser",
+    "operationId": "AdminUserController_update",
     "owner": "identity"
   },
   {
     "method": "POST",
     "path": "/v1/admin/users/{adminUserId}/activation",
-    "operationId": "activateAdminUser",
+    "operationId": "AdminUserController_activate",
     "owner": "identity"
   },
   {
     "method": "POST",
     "path": "/v1/admin/users/{adminUserId}/disablement",
-    "operationId": "disableAdminUser",
+    "operationId": "AdminUserController_disable",
     "owner": "identity"
   },
   {
     "method": "POST",
     "path": "/v1/admin/users/{adminUserId}/password-reset",
-    "operationId": "resetAdminUserPassword",
+    "operationId": "AdminUserController_resetPassword",
     "owner": "identity"
   },
   {
     "method": "GET",
     "path": "/v1/admin/voucher-reviews",
-    "operationId": "listAdminVoucherReviews",
+    "operationId": "AdminVoucherReviewController_list",
     "owner": "product"
   },
   {
     "method": "GET",
     "path": "/v1/admin/voucher-reviews/{productId}",
-    "operationId": "getAdminVoucherReview",
+    "operationId": "AdminVoucherReviewController_get",
     "owner": "product"
   },
   {
     "method": "POST",
     "path": "/v1/admin/voucher-reviews/{productId}/approval",
-    "operationId": "approveAdminVoucherReview",
+    "operationId": "AdminVoucherReviewController_approve",
     "owner": "product"
   },
   {
     "method": "PUT",
     "path": "/v1/admin/voucher-reviews/{productId}/platform-subsidy",
-    "operationId": "updateAdminVoucherPlatformSubsidy",
+    "operationId": "AdminVoucherReviewController_updatePlatformSubsidy",
     "owner": "product"
   },
   {
     "method": "POST",
     "path": "/v1/admin/voucher-reviews/{productId}/rejection",
-    "operationId": "rejectAdminVoucherReview",
+    "operationId": "AdminVoucherReviewController_reject",
     "owner": "product"
   },
   {
     "method": "POST",
     "path": "/v1/admin/{resource}/export",
-    "operationId": "exportAdminResource",
+    "operationId": "SettlementController_export",
     "owner": "platform"
   },
   {
     "method": "POST",
     "path": "/v1/auth/password-sessions",
-    "operationId": "createPasswordAuthSession",
+    "operationId": "AuthController_passwordLogin",
     "owner": "identity"
   },
   {
     "method": "POST",
     "path": "/v1/auth/registrations",
-    "operationId": "registerConsumer",
+    "operationId": "AuthController_register",
     "owner": "identity"
   },
   {
     "method": "DELETE",
     "path": "/v1/auth/session",
-    "operationId": "deleteAuthSession",
+    "operationId": "AuthController_logout",
     "owner": "identity"
   },
   {
     "method": "POST",
     "path": "/v1/auth/sessions",
-    "operationId": "createAuthSession",
+    "operationId": "AuthController_login",
     "owner": "identity"
   },
   {
     "method": "POST",
     "path": "/v1/auth/sms-codes",
-    "operationId": "sendSmsCode",
+    "operationId": "AuthController_sendCode",
     "owner": "identity"
   },
   {
     "method": "GET",
     "path": "/v1/cities",
-    "operationId": "listCities",
+    "operationId": "CityController_listCities",
     "owner": "merchant"
   },
   {
     "method": "DELETE",
     "path": "/v1/comments/{commentId}",
-    "operationId": "deleteComment",
+    "operationId": "PostCommentController_delete",
     "owner": "content"
   },
   {
     "method": "DELETE",
     "path": "/v1/comments/{commentId}/like",
-    "operationId": "unlikeComment",
+    "operationId": "PostCommentController_unlike",
     "owner": "content"
   },
   {
     "method": "PUT",
     "path": "/v1/comments/{commentId}/like",
-    "operationId": "likeComment",
+    "operationId": "PostCommentController_like",
     "owner": "content"
   },
   {
     "method": "GET",
     "path": "/v1/comments/{commentId}/replies",
-    "operationId": "listCommentReplies",
+    "operationId": "PostCommentController_listReplies",
     "owner": "content"
   },
   {
     "method": "POST",
     "path": "/v1/comments/{commentId}/replies",
-    "operationId": "createCommentReply",
+    "operationId": "PostCommentController_createReply",
     "owner": "content"
   },
   {
     "method": "GET",
     "path": "/v1/feeds/following",
-    "operationId": "listFollowingFeed",
+    "operationId": "FeedController_listFollowingFeed",
     "owner": "content"
   },
   {
     "method": "GET",
     "path": "/v1/feeds/recommended",
-    "operationId": "listRecommendedFeed",
+    "operationId": "FeedController_listRecommendedFeed",
     "owner": "content"
   },
   {
     "method": "POST",
     "path": "/v1/location/context",
-    "operationId": "resolveLocationContext",
+    "operationId": "LocationController_resolve",
     "owner": "merchant"
   },
   {
     "method": "POST",
     "path": "/v1/media/images",
-    "operationId": "uploadImage",
+    "operationId": "MediaAssetController_uploadImage",
     "owner": "platform"
   },
   {
     "method": "DELETE",
     "path": "/v1/media/images/{mediaId}",
-    "operationId": "deleteTemporaryImage",
+    "operationId": "MediaAssetController_deleteTemporaryImage",
     "owner": "platform"
   },
   {
     "method": "PUT",
     "path": "/v1/merchant/account/avatar",
-    "operationId": "updateCurrentMerchantAvatar",
+    "operationId": "MerchantAccountController_updateAvatar",
     "owner": "merchant"
   },
   {
     "method": "PUT",
     "path": "/v1/merchant/account/nickname",
-    "operationId": "updateCurrentMerchantNickname",
+    "operationId": "MerchantAccountController_updateNickname",
     "owner": "merchant"
   },
   {
     "method": "PUT",
     "path": "/v1/merchant/account/password",
-    "operationId": "changeCurrentMerchantPassword",
+    "operationId": "MerchantAccountController_changePassword",
     "owner": "merchant"
   },
   {
     "method": "POST",
     "path": "/v1/merchant/account/password-change/sms-codes",
-    "operationId": "sendCurrentMerchantPasswordChangeCode",
+    "operationId": "MerchantAccountController_sendPasswordChangeCode",
     "owner": "merchant"
   },
   {
     "method": "PUT",
     "path": "/v1/merchant/account/phone",
-    "operationId": "changeCurrentMerchantPhone",
+    "operationId": "MerchantAccountController_changePhone",
     "owner": "merchant"
   },
   {
     "method": "POST",
     "path": "/v1/merchant/account/phone-change/sms-codes",
-    "operationId": "sendCurrentMerchantPhoneChangeCode",
+    "operationId": "MerchantAccountController_sendPhoneChangeCode",
     "owner": "merchant"
   },
   {
     "method": "GET",
     "path": "/v1/merchant/account/profile",
-    "operationId": "getCurrentMerchantProfile",
+    "operationId": "MerchantAccountController_profile",
     "owner": "merchant"
   },
   {
     "method": "GET",
     "path": "/v1/merchant/after-sales",
-    "operationId": "listMerchantAfterSales",
+    "operationId": "MerchantRefundController_list",
     "owner": "finance"
   },
   {
     "method": "POST",
     "path": "/v1/merchant/after-sales",
-    "operationId": "createMerchantAfterSale",
+    "operationId": "MerchantRefundController_create",
     "owner": "finance"
   },
   {
     "method": "GET",
     "path": "/v1/merchant/after-sales/candidate",
-    "operationId": "getMerchantRefundCandidate",
+    "operationId": "MerchantRefundController_candidate",
     "owner": "finance"
   },
   {
     "method": "GET",
     "path": "/v1/merchant/after-sales/{id}",
-    "operationId": "getMerchantAfterSale",
+    "operationId": "MerchantRefundController_get",
     "owner": "finance"
   },
   {
     "method": "GET",
     "path": "/v1/merchant/after-sales/{id}/timeline",
-    "operationId": "getMerchantAfterSaleTimeline",
+    "operationId": "MerchantRefundController_timeline",
     "owner": "finance"
   },
   {
     "method": "GET",
     "path": "/v1/merchant/application",
-    "operationId": "getMerchantApplication",
+    "operationId": "MerchantApplicationController_current",
     "owner": "merchant"
   },
   {
     "method": "PUT",
     "path": "/v1/merchant/application",
-    "operationId": "saveMerchantApplicationDraft",
+    "operationId": "MerchantApplicationController_save",
     "owner": "merchant"
   },
   {
     "method": "POST",
     "path": "/v1/merchant/application/submission",
-    "operationId": "submitMerchantApplication",
+    "operationId": "MerchantApplicationController_submit",
     "owner": "merchant"
   },
   {
     "method": "POST",
     "path": "/v1/merchant/auth/login",
-    "operationId": "loginMerchant",
+    "operationId": "MerchantAuthController_login",
     "owner": "merchant"
   },
   {
     "method": "POST",
     "path": "/v1/merchant/auth/logout",
-    "operationId": "logoutMerchant",
+    "operationId": "MerchantAuthController_logout",
     "owner": "merchant"
   },
   {
     "method": "GET",
     "path": "/v1/merchant/auth/me",
-    "operationId": "getCurrentMerchant",
+    "operationId": "MerchantAuthController_me",
     "owner": "merchant"
   },
   {
     "method": "POST",
     "path": "/v1/merchant/auth/password-sessions",
-    "operationId": "createMerchantPasswordSession",
+    "operationId": "MerchantAuthController_passwordLogin",
     "owner": "merchant"
   },
   {
     "method": "POST",
     "path": "/v1/merchant/auth/registrations",
-    "operationId": "registerMerchant",
+    "operationId": "MerchantAuthController_register",
     "owner": "merchant"
   },
   {
     "method": "POST",
     "path": "/v1/merchant/auth/sms-codes",
-    "operationId": "sendMerchantSmsCode",
+    "operationId": "MerchantAuthController_sendCode",
     "owner": "merchant"
   },
   {
     "method": "POST",
     "path": "/v1/merchant/business-media/images",
-    "operationId": "uploadMerchantBusinessImage",
+    "operationId": "BusinessMediaController_upload",
     "owner": "platform"
   },
   {
     "method": "DELETE",
     "path": "/v1/merchant/business-media/images/{mediaId}",
-    "operationId": "deleteMerchantBusinessImage",
+    "operationId": "BusinessMediaController_delete",
     "owner": "platform"
   },
   {
     "method": "GET",
     "path": "/v1/merchant/business-media/images/{mediaId}/content",
-    "operationId": "getMerchantBusinessImageContent",
+    "operationId": "BusinessMediaController_content",
     "owner": "platform"
   },
   {
     "method": "GET",
     "path": "/v1/merchant/customer-service/tickets",
-    "operationId": "listMerchantCustomerServiceTickets",
+    "operationId": "CustomerServiceController_merchantList",
     "owner": "support"
   },
   {
     "method": "POST",
     "path": "/v1/merchant/customer-service/tickets",
-    "operationId": "createMerchantCustomerServiceTicket",
+    "operationId": "CustomerServiceController_merchantCreate",
     "owner": "support"
   },
   {
     "method": "GET",
     "path": "/v1/merchant/customer-service/tickets/{id}",
-    "operationId": "getMerchantCustomerServiceTicket",
+    "operationId": "CustomerServiceController_merchantGet",
     "owner": "support"
   },
   {
     "method": "GET",
     "path": "/v1/merchant/customer-service/tickets/{id}/messages",
-    "operationId": "listMerchantCustomerServiceMessages",
+    "operationId": "CustomerServiceController_merchantMessages",
     "owner": "support"
   },
   {
     "method": "POST",
     "path": "/v1/merchant/customer-service/tickets/{id}/messages",
-    "operationId": "replyMerchantCustomerServiceTicket",
+    "operationId": "CustomerServiceController_merchantReply",
     "owner": "support"
   },
   {
     "method": "POST",
     "path": "/v1/merchant/customer-service/tickets/{ticketId}/attachments",
-    "operationId": "uploadMerchantCustomerServiceAttachment",
+    "operationId": "CustomerServiceAttachmentController_merchantUpload",
     "owner": "support"
   },
   {
     "method": "DELETE",
     "path": "/v1/merchant/customer-service/tickets/{ticketId}/attachments/{attachmentId}",
-    "operationId": "deleteMerchantCustomerServiceAttachment",
+    "operationId": "CustomerServiceAttachmentController_merchantDelete",
     "owner": "support"
   },
   {
     "method": "GET",
     "path": "/v1/merchant/customer-service/tickets/{ticketId}/attachments/{attachmentId}/content",
-    "operationId": "getMerchantCustomerServiceAttachmentContent",
+    "operationId": "CustomerServiceAttachmentController_merchantContent",
     "owner": "support"
   },
   {
     "method": "GET",
     "path": "/v1/merchant/finance/service-fee-policy",
-    "operationId": "getMerchantServiceFeePolicy",
+    "operationId": "FinanceController_serviceFeePolicy",
     "owner": "finance"
   },
   {
     "method": "GET",
     "path": "/v1/merchant/finance/summary",
-    "operationId": "getMerchantFinanceSummary",
+    "operationId": "FinanceController_summary",
     "owner": "finance"
   },
   {
     "method": "GET",
     "path": "/v1/merchant/finance/today",
-    "operationId": "getMerchantTodayFinance",
+    "operationId": "FinanceController_today",
     "owner": "finance"
   },
   {
     "method": "GET",
     "path": "/v1/merchant/orders",
-    "operationId": "listMerchantOrders",
+    "operationId": "MerchantOrderController_list",
     "owner": "trade"
   },
   {
     "method": "GET",
     "path": "/v1/merchant/redemptions",
-    "operationId": "listMerchantRedemptions",
+    "operationId": "MerchantRedemptionController_list",
     "owner": "trade"
   },
   {
     "method": "POST",
     "path": "/v1/merchant/redemptions",
-    "operationId": "confirmMerchantRedemption",
+    "operationId": "MerchantRedemptionController_confirm",
     "owner": "trade"
   },
   {
     "method": "POST",
     "path": "/v1/merchant/redemptions/previews/by-code",
-    "operationId": "previewMerchantRedemptionByCode",
+    "operationId": "MerchantRedemptionController_preview",
     "owner": "trade"
   },
   {
     "method": "POST",
     "path": "/v1/merchant/redemptions/previews/by-qr-token",
-    "operationId": "previewMerchantRedemptionByQrToken",
+    "operationId": "MerchantRedemptionController_previewQr",
     "owner": "trade"
   },
   {
     "method": "GET",
     "path": "/v1/merchant/redemptions/{id}",
-    "operationId": "getMerchantRedemption",
+    "operationId": "MerchantRedemptionController_get",
     "owner": "trade"
   },
   {
     "method": "GET",
     "path": "/v1/merchant/redemptions/{id}/income-breakdown",
-    "operationId": "getMerchantRedemptionIncomeBreakdown",
+    "operationId": "MerchantRedemptionController_income",
     "owner": "trade"
   },
   {
     "method": "PUT",
     "path": "/v1/merchant/redemptions/{id}/note",
-    "operationId": "updateMerchantRedemptionNote",
+    "operationId": "MerchantRedemptionController_updateNote",
     "owner": "trade"
   },
   {
     "method": "POST",
     "path": "/v1/merchant/redemptions/{id}/reversal",
-    "operationId": "reverseMerchantRedemption",
+    "operationId": "MerchantRedemptionController_reverse",
     "owner": "trade"
   },
   {
     "method": "GET",
     "path": "/v1/merchant/reference/cities",
-    "operationId": "listMerchantReferenceCities",
+    "operationId": "MerchantReferenceController_cities",
     "owner": "merchant"
   },
   {
     "method": "GET",
     "path": "/v1/merchant/reference/shop-types",
-    "operationId": "listMerchantReferenceShopTypes",
+    "operationId": "MerchantReferenceController_shopTypes",
     "owner": "merchant"
   },
   {
     "method": "GET",
     "path": "/v1/merchant/settlements",
-    "operationId": "listMerchantSettlements",
+    "operationId": "SettlementController_listMerchant",
     "owner": "finance"
   },
   {
     "method": "GET",
     "path": "/v1/merchant/settlements/{id}",
-    "operationId": "getMerchantSettlement",
+    "operationId": "SettlementController_getMerchant",
     "owner": "finance"
   },
   {
     "method": "GET",
     "path": "/v1/merchant/staff",
-    "operationId": "listMerchantStaff",
+    "operationId": "MerchantStaffController_list",
     "owner": "merchant"
   },
   {
     "method": "POST",
     "path": "/v1/merchant/staff-invitations",
-    "operationId": "createMerchantStaffInvitation",
+    "operationId": "MerchantStaffController_invite",
     "owner": "merchant"
   },
   {
     "method": "POST",
     "path": "/v1/merchant/staff-invitations/acceptance",
-    "operationId": "acceptMerchantStaffInvitation",
+    "operationId": "MerchantStaffController_accept",
     "owner": "merchant"
   },
   {
     "method": "POST",
     "path": "/v1/merchant/staff-invitations/{id}/revocation",
-    "operationId": "revokeMerchantStaffInvitation",
+    "operationId": "MerchantStaffController_revoke",
     "owner": "merchant"
   },
   {
     "method": "POST",
     "path": "/v1/merchant/staff/{id}/activation",
-    "operationId": "activateMerchantStaff",
+    "operationId": "MerchantStaffController_activate",
     "owner": "merchant"
   },
   {
     "method": "POST",
     "path": "/v1/merchant/staff/{id}/disablement",
-    "operationId": "disableMerchantStaff",
+    "operationId": "MerchantStaffController_disable",
     "owner": "merchant"
   },
   {
     "method": "GET",
     "path": "/v1/merchant/voucher-products",
-    "operationId": "listMerchantVoucherProducts",
+    "operationId": "MerchantVoucherProductController_list",
     "owner": "product"
   },
   {
     "method": "POST",
     "path": "/v1/merchant/voucher-products",
-    "operationId": "createMerchantVoucherProduct",
+    "operationId": "MerchantVoucherProductController_create",
     "owner": "product"
   },
   {
     "method": "DELETE",
     "path": "/v1/merchant/voucher-products/{productId}",
-    "operationId": "deleteMerchantVoucherProduct",
+    "operationId": "MerchantVoucherProductController_delete",
     "owner": "product"
   },
   {
     "method": "GET",
     "path": "/v1/merchant/voucher-products/{productId}",
-    "operationId": "getMerchantVoucherProduct",
+    "operationId": "MerchantVoucherProductController_get",
     "owner": "product"
   },
   {
     "method": "PUT",
     "path": "/v1/merchant/voucher-products/{productId}",
-    "operationId": "updateMerchantVoucherProduct",
+    "operationId": "MerchantVoucherProductController_update",
     "owner": "product"
   },
   {
     "method": "POST",
     "path": "/v1/merchant/voucher-products/{productId}/copies",
-    "operationId": "copyMerchantVoucherProduct",
+    "operationId": "MerchantVoucherProductController_copy",
     "owner": "product"
   },
   {
     "method": "POST",
     "path": "/v1/merchant/voucher-products/{productId}/off-sale",
-    "operationId": "offSaleMerchantVoucherProduct",
+    "operationId": "MerchantVoucherProductController_offSale",
     "owner": "product"
   },
   {
     "method": "POST",
     "path": "/v1/merchant/voucher-products/{productId}/submission",
-    "operationId": "submitMerchantVoucherProduct",
+    "operationId": "MerchantVoucherProductController_submit",
     "owner": "product"
   },
   {
     "method": "POST",
     "path": "/v1/posts",
-    "operationId": "createPost",
+    "operationId": "PostController_createPost",
     "owner": "content"
   },
   {
     "method": "DELETE",
     "path": "/v1/posts/{postId}",
-    "operationId": "deletePost",
+    "operationId": "PostController_deletePost",
     "owner": "content"
   },
   {
     "method": "GET",
     "path": "/v1/posts/{postId}",
-    "operationId": "getPost",
+    "operationId": "PostController_getPost",
     "owner": "content"
   },
   {
     "method": "PUT",
     "path": "/v1/posts/{postId}",
-    "operationId": "updatePost",
+    "operationId": "PostController_updatePost",
     "owner": "content"
   },
   {
     "method": "GET",
     "path": "/v1/posts/{postId}/comments",
-    "operationId": "listPostComments",
+    "operationId": "PostCommentController_listComments",
     "owner": "content"
   },
   {
     "method": "POST",
     "path": "/v1/posts/{postId}/comments",
-    "operationId": "createPostComment",
+    "operationId": "PostCommentController_createComment",
     "owner": "content"
   },
   {
     "method": "DELETE",
     "path": "/v1/posts/{postId}/like",
-    "operationId": "unlikePost",
+    "operationId": "PostController_unlikePost",
     "owner": "content"
   },
   {
     "method": "PUT",
     "path": "/v1/posts/{postId}/like",
-    "operationId": "likePost",
+    "operationId": "PostController_likePost",
     "owner": "content"
   },
   {
     "method": "GET",
     "path": "/v1/posts/{postId}/likes",
-    "operationId": "listPostLikes",
+    "operationId": "PostController_listPostLikes",
     "owner": "content"
   },
   {
     "method": "GET",
     "path": "/v1/sections",
-    "operationId": "listSections",
+    "operationId": "ContentSectionController_listSections",
     "owner": "content"
   },
   {
     "method": "GET",
     "path": "/v1/sections/{sectionId}",
-    "operationId": "getSection",
+    "operationId": "ContentSectionController_getSection",
     "owner": "content"
   },
   {
     "method": "GET",
     "path": "/v1/sections/{sectionId}/posts",
-    "operationId": "listSectionPosts",
+    "operationId": "ContentSectionController_listSectionPosts",
     "owner": "content"
   },
   {
     "method": "GET",
     "path": "/v1/shop-types",
-    "operationId": "listShopTypes",
+    "operationId": "ShopTypeController_list",
     "owner": "merchant"
   },
   {
     "method": "GET",
     "path": "/v1/shop-types/tree",
-    "operationId": "listShopTypeTree",
+    "operationId": "ShopTypeController_tree",
     "owner": "merchant"
   },
   {
     "method": "GET",
     "path": "/v1/shops",
-    "operationId": "listShops",
+    "operationId": "ShopController_list",
     "owner": "merchant"
   },
   {
     "method": "GET",
     "path": "/v1/shops/discovery",
-    "operationId": "discoverShops",
+    "operationId": "ShopDiscoveryController_discover",
     "owner": "discovery"
   },
   {
     "method": "GET",
     "path": "/v1/shops/{shopId}",
-    "operationId": "getShop",
+    "operationId": "ShopController_get",
     "owner": "merchant"
   },
   {
     "method": "GET",
     "path": "/v1/shops/{shopId}/posts",
-    "operationId": "listShopPosts",
+    "operationId": "ShopPostController_list",
     "owner": "content"
   },
   {
     "method": "GET",
     "path": "/v1/shops/{shopId}/reviews",
-    "operationId": "listShopReviews",
+    "operationId": "ShopReviewController_list",
     "owner": "merchant"
   },
   {
     "method": "POST",
     "path": "/v1/shops/{shopId}/reviews",
-    "operationId": "createShopReview",
+    "operationId": "ShopReviewController_create",
     "owner": "merchant"
   },
   {
     "method": "DELETE",
     "path": "/v1/shops/{shopId}/reviews/me",
-    "operationId": "deleteMyShopReview",
+    "operationId": "ShopReviewController_delete",
     "owner": "merchant"
   },
   {
     "method": "PUT",
     "path": "/v1/shops/{shopId}/reviews/me",
-    "operationId": "updateMyShopReview",
+    "operationId": "ShopReviewController_update",
     "owner": "merchant"
   },
   {
     "method": "GET",
     "path": "/v1/shops/{shopId}/voucher-products",
-    "operationId": "listShopVoucherProducts",
+    "operationId": "VoucherProductController_listByShop",
     "owner": "product"
   },
   {
     "method": "GET",
     "path": "/v1/users/me",
-    "operationId": "getCurrentUser",
+    "operationId": "UserController_me",
     "owner": "identity"
   },
   {
     "method": "PUT",
     "path": "/v1/users/me/avatar",
-    "operationId": "updateCurrentUserAvatar",
+    "operationId": "UserController_updateAvatar",
     "owner": "identity"
   },
   {
     "method": "GET",
     "path": "/v1/users/me/check-ins/streak",
-    "operationId": "getCheckInStreak",
+    "operationId": "UserController_streak",
     "owner": "identity"
   },
   {
     "method": "PUT",
     "path": "/v1/users/me/check-ins/today",
-    "operationId": "checkInToday",
+    "operationId": "UserController_checkIn",
     "owner": "identity"
   },
   {
     "method": "PUT",
     "path": "/v1/users/me/city-preference",
-    "operationId": "updateCurrentUserCityPreference",
+    "operationId": "UserController_updateCityPreference",
     "owner": "identity"
   },
   {
     "method": "GET",
     "path": "/v1/users/me/customer-service/tickets",
-    "operationId": "listMyCustomerServiceTickets",
+    "operationId": "CustomerServiceController_list",
     "owner": "support"
   },
   {
     "method": "POST",
     "path": "/v1/users/me/customer-service/tickets",
-    "operationId": "createCustomerServiceTicket",
+    "operationId": "CustomerServiceController_create",
     "owner": "support"
   },
   {
     "method": "GET",
     "path": "/v1/users/me/customer-service/tickets/{id}",
-    "operationId": "getMyCustomerServiceTicket",
+    "operationId": "CustomerServiceController_get",
     "owner": "support"
   },
   {
     "method": "POST",
     "path": "/v1/users/me/customer-service/tickets/{id}/closure",
-    "operationId": "closeMyCustomerServiceTicket",
+    "operationId": "CustomerServiceController_close",
     "owner": "support"
   },
   {
     "method": "GET",
     "path": "/v1/users/me/customer-service/tickets/{id}/messages",
-    "operationId": "listMyCustomerServiceMessages",
+    "operationId": "CustomerServiceController_messages",
     "owner": "support"
   },
   {
     "method": "POST",
     "path": "/v1/users/me/customer-service/tickets/{id}/messages",
-    "operationId": "replyMyCustomerServiceTicket",
+    "operationId": "CustomerServiceController_reply",
     "owner": "support"
   },
   {
     "method": "POST",
     "path": "/v1/users/me/customer-service/tickets/{id}/reopening",
-    "operationId": "reopenMyCustomerServiceTicket",
+    "operationId": "CustomerServiceController_reopen",
     "owner": "support"
   },
   {
     "method": "POST",
     "path": "/v1/users/me/customer-service/tickets/{ticketId}/attachments",
-    "operationId": "uploadMyCustomerServiceAttachment",
+    "operationId": "CustomerServiceAttachmentController_consumerUpload",
     "owner": "support"
   },
   {
     "method": "DELETE",
     "path": "/v1/users/me/customer-service/tickets/{ticketId}/attachments/{attachmentId}",
-    "operationId": "deleteMyCustomerServiceAttachment",
+    "operationId": "CustomerServiceAttachmentController_consumerDelete",
     "owner": "support"
   },
   {
     "method": "GET",
     "path": "/v1/users/me/customer-service/tickets/{ticketId}/attachments/{attachmentId}/content",
-    "operationId": "getMyCustomerServiceAttachmentContent",
+    "operationId": "CustomerServiceAttachmentController_consumerContent",
     "owner": "support"
   },
   {
     "method": "DELETE",
     "path": "/v1/users/me/following/{userId}",
-    "operationId": "unfollowUser",
+    "operationId": "FollowController_unfollow",
     "owner": "content"
   },
   {
     "method": "GET",
     "path": "/v1/users/me/following/{userId}",
-    "operationId": "getFollowStatus",
+    "operationId": "FollowController_status",
     "owner": "content"
   },
   {
     "method": "PUT",
     "path": "/v1/users/me/following/{userId}",
-    "operationId": "followUser",
+    "operationId": "FollowController_follow",
     "owner": "content"
   },
   {
     "method": "PUT",
     "path": "/v1/users/me/nickname",
-    "operationId": "updateCurrentUserNickname",
+    "operationId": "UserController_updateNickname",
     "owner": "identity"
   },
   {
     "method": "GET",
     "path": "/v1/users/me/orders",
-    "operationId": "listMyVoucherOrders",
+    "operationId": "VoucherTradeController_listOrders",
     "owner": "trade"
   },
   {
     "method": "DELETE",
     "path": "/v1/users/me/orders/{orderId}",
-    "operationId": "cancelMyVoucherOrder",
+    "operationId": "VoucherTradeController_cancel",
     "owner": "trade"
   },
   {
     "method": "GET",
     "path": "/v1/users/me/orders/{orderId}",
-    "operationId": "getMyVoucherOrder",
+    "operationId": "VoucherTradeController_getOrder",
     "owner": "trade"
   },
   {
     "method": "POST",
     "path": "/v1/users/me/orders/{orderId}/payments",
-    "operationId": "payMyVoucherOrder",
+    "operationId": "VoucherTradeController_pay",
     "owner": "trade"
   },
   {
     "method": "POST",
     "path": "/v1/users/me/orders/{orderId}/payments/prepare",
-    "operationId": "prepareMyVoucherPayment",
+    "operationId": "VoucherTradeController_prepare",
     "owner": "trade"
   },
   {
     "method": "PUT",
     "path": "/v1/users/me/password",
-    "operationId": "changeCurrentUserPassword",
+    "operationId": "UserController_changePassword",
     "owner": "identity"
   },
   {
     "method": "POST",
     "path": "/v1/users/me/password-change/sms-codes",
-    "operationId": "sendCurrentUserPasswordChangeCode",
+    "operationId": "UserController_sendPasswordChangeCode",
     "owner": "identity"
   },
   {
     "method": "PUT",
     "path": "/v1/users/me/phone",
-    "operationId": "changeCurrentUserPhone",
+    "operationId": "UserController_changePhone",
     "owner": "identity"
   },
   {
     "method": "POST",
     "path": "/v1/users/me/phone-change/sms-codes",
-    "operationId": "sendCurrentUserPhoneChangeCode",
+    "operationId": "UserController_sendPhoneChangeCode",
     "owner": "identity"
   },
   {
     "method": "GET",
     "path": "/v1/users/me/posts",
-    "operationId": "listMyPosts",
+    "operationId": "PostController_listMyPosts",
     "owner": "content"
   },
   {
     "method": "GET",
     "path": "/v1/users/me/profile",
-    "operationId": "getCurrentUserProfile",
+    "operationId": "UserController_currentProfile",
     "owner": "identity"
   },
   {
     "method": "PUT",
     "path": "/v1/users/me/profile",
-    "operationId": "updateCurrentUserProfile",
+    "operationId": "UserController_updateProfile",
     "owner": "identity"
   },
   {
     "method": "GET",
     "path": "/v1/users/me/refunds",
-    "operationId": "listMyVoucherRefunds",
+    "operationId": "VoucherRefundController_list",
     "owner": "finance"
   },
   {
     "method": "POST",
     "path": "/v1/users/me/refunds",
-    "operationId": "requestOrderRefund",
+    "operationId": "VoucherRefundController_requestOrder",
     "owner": "finance"
   },
   {
     "method": "GET",
     "path": "/v1/users/me/refunds/{id}",
-    "operationId": "getMyVoucherRefund",
+    "operationId": "VoucherRefundController_get",
     "owner": "finance"
   },
   {
     "method": "GET",
     "path": "/v1/users/me/refunds/{id}/timeline",
-    "operationId": "getMyVoucherRefundTimeline",
+    "operationId": "VoucherRefundController_timeline",
     "owner": "finance"
   },
   {
     "method": "DELETE",
     "path": "/v1/users/me/section-follows/{sectionId}",
-    "operationId": "unfollowSection",
+    "operationId": "SectionFollowController_unfollowSection",
     "owner": "content"
   },
   {
     "method": "PUT",
     "path": "/v1/users/me/section-follows/{sectionId}",
-    "operationId": "followSection",
+    "operationId": "SectionFollowController_followSection",
     "owner": "content"
   },
   {
     "method": "GET",
     "path": "/v1/users/me/vouchers",
-    "operationId": "listMyVouchers",
+    "operationId": "VoucherTradeController_listVouchers",
     "owner": "trade"
   },
   {
     "method": "GET",
     "path": "/v1/users/me/vouchers/{userVoucherId}",
-    "operationId": "getMyVoucher",
+    "operationId": "VoucherTradeController_getVoucher",
     "owner": "trade"
   },
   {
     "method": "POST",
     "path": "/v1/users/me/vouchers/{voucherId}/qr-tokens",
-    "operationId": "issueVoucherQrToken",
+    "operationId": "RealtimeEventController_qr",
     "owner": "trade"
   },
   {
     "method": "POST",
     "path": "/v1/users/me/vouchers/{voucherId}/refunds",
-    "operationId": "requestVoucherRefund",
+    "operationId": "VoucherRefundController_request",
     "owner": "finance"
   },
   {
     "method": "GET",
     "path": "/v1/users/{userId}",
-    "operationId": "getUser",
+    "operationId": "UserController_user",
     "owner": "identity"
   },
   {
     "method": "GET",
     "path": "/v1/users/{userId}/common-following",
-    "operationId": "listCommonFollowing",
+    "operationId": "FollowController_common",
     "owner": "content"
   },
   {
     "method": "GET",
     "path": "/v1/users/{userId}/posts",
-    "operationId": "listUserPosts",
+    "operationId": "PostController_listUserPosts",
     "owner": "content"
   },
   {
     "method": "GET",
     "path": "/v1/users/{userId}/profile",
-    "operationId": "getUserProfile",
+    "operationId": "UserController_profile",
     "owner": "identity"
   },
   {
     "method": "GET",
     "path": "/v1/voucher-products/{productId}",
-    "operationId": "getVoucherProduct",
+    "operationId": "VoucherProductController_get",
     "owner": "product"
   },
   {
     "method": "GET",
     "path": "/v1/voucher-products/{productId}/media/{mediaId}/content",
-    "operationId": "getVoucherProductMediaContent",
+    "operationId": "VoucherProductController_content",
     "owner": "product"
   },
   {
     "method": "POST",
     "path": "/v1/voucher-products/{productId}/order-confirmations",
-    "operationId": "confirmVoucherProductOrder",
+    "operationId": "VoucherTradeController_confirm",
     "owner": "trade"
   },
   {
     "method": "POST",
     "path": "/v1/voucher-products/{productId}/orders",
-    "operationId": "createVoucherProductOrder",
+    "operationId": "VoucherTradeController_create",
     "owner": "trade"
   }
 ]

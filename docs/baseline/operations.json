@@ -5,7 +5,7 @@
     "handler": "list",
     "loginDomain": "ADMIN",
     "method": "GET",
-    "operationId": "listAdminAuditLogs",
+    "operationId": "AdminAuditController_list",
     "path": "/v1/admin/audit-logs",
     "status": "未实现",
     "summary": "查询操作审计",
@@ -24,7 +24,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -3,
-    "externalPath": "/api/v1/admin/audit-logs"
+    "externalPath": "/api/v1/admin/audit-logs",
+    "annotationOperationId": "listAdminAuditLogs"
   },
   {
     "authentication": "PUBLIC_OR_TICKET",
@@ -32,7 +33,7 @@
     "handler": "login",
     "loginDomain": "ADMIN",
     "method": "POST",
-    "operationId": "loginAdmin",
+    "operationId": "AdminAuthController_login",
     "path": "/v1/admin/auth/login",
     "status": "未实现",
     "summary": "管理员登录",
@@ -48,7 +49,8 @@
     "security": [],
     "idempotencyKeyRequired": false,
     "routePriority": -4,
-    "externalPath": "/api/v1/admin/auth/login"
+    "externalPath": "/api/v1/admin/auth/login",
+    "annotationOperationId": "loginAdmin"
   },
   {
     "authentication": "REQUIRED",
@@ -56,7 +58,7 @@
     "handler": "logout",
     "loginDomain": "ADMIN",
     "method": "POST",
-    "operationId": "logoutAdmin",
+    "operationId": "AdminAuthController_logout",
     "path": "/v1/admin/auth/logout",
     "status": "未实现",
     "summary": "注销管理员当前会话",
@@ -75,7 +77,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -4,
-    "externalPath": "/api/v1/admin/auth/logout"
+    "externalPath": "/api/v1/admin/auth/logout",
+    "annotationOperationId": "logoutAdmin"
   },
   {
     "authentication": "REQUIRED",
@@ -83,7 +86,7 @@
     "handler": "me",
     "loginDomain": "ADMIN",
     "method": "GET",
-    "operationId": "getCurrentAdmin",
+    "operationId": "AdminAuthController_me",
     "path": "/v1/admin/auth/me",
     "status": "未实现",
     "summary": "查询当前管理员",
@@ -102,7 +105,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -4,
-    "externalPath": "/api/v1/admin/auth/me"
+    "externalPath": "/api/v1/admin/auth/me",
+    "annotationOperationId": "getCurrentAdmin"
   },
   {
     "authentication": "REQUIRED",
@@ -110,7 +114,7 @@
     "handler": "changePassword",
     "loginDomain": "ADMIN",
     "method": "PUT",
-    "operationId": "changeAdminPassword",
+    "operationId": "AdminAuthController_changePassword",
     "path": "/v1/admin/auth/password",
     "status": "未实现",
     "summary": "修改管理员本人密码",
@@ -129,7 +133,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -4,
-    "externalPath": "/api/v1/admin/auth/password"
+    "externalPath": "/api/v1/admin/auth/password",
+    "annotationOperationId": "changeAdminPassword"
   },
   {
     "authentication": "REQUIRED",
@@ -137,7 +142,7 @@
     "handler": "rule",
     "loginDomain": "ADMIN",
     "method": "GET",
-    "operationId": "getCommissionRule",
+    "operationId": "FinanceController_rule",
     "path": "/v1/admin/commission-rules",
     "status": "未实现",
     "summary": "查询佣金规则",
@@ -156,7 +161,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -3,
-    "externalPath": "/api/v1/admin/commission-rules"
+    "externalPath": "/api/v1/admin/commission-rules",
+    "annotationOperationId": "getCommissionRule"
   },
   {
     "authentication": "REQUIRED",
@@ -164,7 +170,7 @@
     "handler": "update",
     "loginDomain": "ADMIN",
     "method": "PUT",
-    "operationId": "updateCommissionRule",
+    "operationId": "FinanceController_update",
     "path": "/v1/admin/commission-rules",
     "status": "未实现",
     "summary": "更新佣金规则",
@@ -183,7 +189,8 @@
     ],
     "idempotencyKeyRequired": true,
     "routePriority": -3,
-    "externalPath": "/api/v1/admin/commission-rules"
+    "externalPath": "/api/v1/admin/commission-rules",
+    "annotationOperationId": "updateCommissionRule"
   },
   {
     "authentication": "REQUIRED",
@@ -191,7 +198,7 @@
     "handler": "quickReplies",
     "loginDomain": "ADMIN",
     "method": "GET",
-    "operationId": "listCustomerServiceQuickReplies",
+    "operationId": "AdminCustomerServiceController_quickReplies",
     "path": "/v1/admin/customer-service/quick-replies",
     "status": "未实现",
     "summary": "查询快捷回复",
@@ -210,7 +217,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -4,
-    "externalPath": "/api/v1/admin/customer-service/quick-replies"
+    "externalPath": "/api/v1/admin/customer-service/quick-replies",
+    "annotationOperationId": "listCustomerServiceQuickReplies"
   },
   {
     "authentication": "REQUIRED",
@@ -218,7 +226,7 @@
     "handler": "createQuickReply",
     "loginDomain": "ADMIN",
     "method": "POST",
-    "operationId": "createCustomerServiceQuickReply",
+    "operationId": "AdminCustomerServiceController_createQuickReply",
     "path": "/v1/admin/customer-service/quick-replies",
     "status": "未实现",
     "summary": "创建快捷回复",
@@ -237,7 +245,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -4,
-    "externalPath": "/api/v1/admin/customer-service/quick-replies"
+    "externalPath": "/api/v1/admin/customer-service/quick-replies",
+    "annotationOperationId": "createCustomerServiceQuickReply"
   },
   {
     "authentication": "REQUIRED",
@@ -245,7 +254,7 @@
     "handler": "deleteQuickReply",
     "loginDomain": "ADMIN",
     "method": "DELETE",
-    "operationId": "deleteCustomerServiceQuickReply",
+    "operationId": "AdminCustomerServiceController_deleteQuickReply",
     "path": "/v1/admin/customer-service/quick-replies/{id}",
     "status": "未实现",
     "summary": "删除快捷回复",
@@ -264,7 +273,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 95,
-    "externalPath": "/api/v1/admin/customer-service/quick-replies/{id}"
+    "externalPath": "/api/v1/admin/customer-service/quick-replies/{id}",
+    "annotationOperationId": "deleteCustomerServiceQuickReply"
   },
   {
     "authentication": "REQUIRED",
@@ -272,7 +282,7 @@
     "handler": "tags",
     "loginDomain": "ADMIN",
     "method": "GET",
-    "operationId": "listCustomerServiceTags",
+    "operationId": "AdminCustomerServiceController_tags_1",
     "path": "/v1/admin/customer-service/tags",
     "status": "未实现",
     "summary": "查询客服标签",
@@ -291,7 +301,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -4,
-    "externalPath": "/api/v1/admin/customer-service/tags"
+    "externalPath": "/api/v1/admin/customer-service/tags",
+    "annotationOperationId": "listCustomerServiceTags"
   },
   {
     "authentication": "REQUIRED",
@@ -299,7 +310,7 @@
     "handler": "list",
     "loginDomain": "ADMIN",
     "method": "GET",
-    "operationId": "listAdminCustomerServiceTickets",
+    "operationId": "AdminCustomerServiceController_list",
     "path": "/v1/admin/customer-service/tickets",
     "status": "未实现",
     "summary": "查询客服队列",
@@ -318,7 +329,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -4,
-    "externalPath": "/api/v1/admin/customer-service/tickets"
+    "externalPath": "/api/v1/admin/customer-service/tickets",
+    "annotationOperationId": "listAdminCustomerServiceTickets"
   },
   {
     "authentication": "REQUIRED",
@@ -326,7 +338,7 @@
     "handler": "get",
     "loginDomain": "ADMIN",
     "method": "GET",
-    "operationId": "getAdminCustomerServiceTicket",
+    "operationId": "AdminCustomerServiceController_get",
     "path": "/v1/admin/customer-service/tickets/{id}",
     "status": "未实现",
     "summary": "查询客服工单",
@@ -345,7 +357,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 95,
-    "externalPath": "/api/v1/admin/customer-service/tickets/{id}"
+    "externalPath": "/api/v1/admin/customer-service/tickets/{id}",
+    "annotationOperationId": "getAdminCustomerServiceTicket"
   },
   {
     "authentication": "REQUIRED",
@@ -353,7 +366,7 @@
     "handler": "claim",
     "loginDomain": "ADMIN",
     "method": "POST",
-    "operationId": "claimCustomerServiceTicket",
+    "operationId": "AdminCustomerServiceController_claim",
     "path": "/v1/admin/customer-service/tickets/{id}/claim",
     "status": "未实现",
     "summary": "原子认领客服工单",
@@ -372,7 +385,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 94,
-    "externalPath": "/api/v1/admin/customer-service/tickets/{id}/claim"
+    "externalPath": "/api/v1/admin/customer-service/tickets/{id}/claim",
+    "annotationOperationId": "claimCustomerServiceTicket"
   },
   {
     "authentication": "REQUIRED",
@@ -380,7 +394,7 @@
     "handler": "note",
     "loginDomain": "ADMIN",
     "method": "POST",
-    "operationId": "addCustomerServiceInternalNote",
+    "operationId": "AdminCustomerServiceController_note",
     "path": "/v1/admin/customer-service/tickets/{id}/internal-notes",
     "status": "未实现",
     "summary": "添加不改变主状态的内部备注",
@@ -399,7 +413,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 94,
-    "externalPath": "/api/v1/admin/customer-service/tickets/{id}/internal-notes"
+    "externalPath": "/api/v1/admin/customer-service/tickets/{id}/internal-notes",
+    "annotationOperationId": "addCustomerServiceInternalNote"
   },
   {
     "authentication": "REQUIRED",
@@ -407,7 +422,7 @@
     "handler": "messages",
     "loginDomain": "ADMIN",
     "method": "GET",
-    "operationId": "listAdminCustomerServiceMessages",
+    "operationId": "AdminCustomerServiceController_messages",
     "path": "/v1/admin/customer-service/tickets/{id}/messages",
     "status": "未实现",
     "summary": "游标查询客服消息",
@@ -426,7 +441,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 94,
-    "externalPath": "/api/v1/admin/customer-service/tickets/{id}/messages"
+    "externalPath": "/api/v1/admin/customer-service/tickets/{id}/messages",
+    "annotationOperationId": "listAdminCustomerServiceMessages"
   },
   {
     "authentication": "REQUIRED",
@@ -434,7 +450,7 @@
     "handler": "reply",
     "loginDomain": "ADMIN",
     "method": "POST",
-    "operationId": "replyCustomerServiceTicket",
+    "operationId": "AdminCustomerServiceController_reply",
     "path": "/v1/admin/customer-service/tickets/{id}/messages",
     "status": "未实现",
     "summary": "公开回复客服工单",
@@ -453,7 +469,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 94,
-    "externalPath": "/api/v1/admin/customer-service/tickets/{id}/messages"
+    "externalPath": "/api/v1/admin/customer-service/tickets/{id}/messages",
+    "annotationOperationId": "replyCustomerServiceTicket"
   },
   {
     "authentication": "REQUIRED",
@@ -461,7 +478,7 @@
     "handler": "status",
     "loginDomain": "ADMIN",
     "method": "PUT",
-    "operationId": "updateCustomerServiceTicketStatus",
+    "operationId": "AdminCustomerServiceController_status",
     "path": "/v1/admin/customer-service/tickets/{id}/status",
     "status": "未实现",
     "summary": "按白名单更新客服工单状态",
@@ -480,7 +497,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 94,
-    "externalPath": "/api/v1/admin/customer-service/tickets/{id}/status"
+    "externalPath": "/api/v1/admin/customer-service/tickets/{id}/status",
+    "annotationOperationId": "updateCustomerServiceTicketStatus"
   },
   {
     "authentication": "REQUIRED",
@@ -488,7 +506,7 @@
     "handler": "tags",
     "loginDomain": "ADMIN",
     "method": "PUT",
-    "operationId": "replaceCustomerServiceTicketTags",
+    "operationId": "AdminCustomerServiceController_tags",
     "path": "/v1/admin/customer-service/tickets/{id}/tags",
     "status": "未实现",
     "summary": "替换工单标签",
@@ -507,7 +525,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 94,
-    "externalPath": "/api/v1/admin/customer-service/tickets/{id}/tags"
+    "externalPath": "/api/v1/admin/customer-service/tickets/{id}/tags",
+    "annotationOperationId": "replaceCustomerServiceTicketTags"
   },
   {
     "authentication": "REQUIRED",
@@ -515,7 +534,7 @@
     "handler": "transfer",
     "loginDomain": "ADMIN",
     "method": "POST",
-    "operationId": "transferCustomerServiceTicket",
+    "operationId": "AdminCustomerServiceController_transfer",
     "path": "/v1/admin/customer-service/tickets/{id}/transfer",
     "status": "未实现",
     "summary": "转交客服工单",
@@ -534,7 +553,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 94,
-    "externalPath": "/api/v1/admin/customer-service/tickets/{id}/transfer"
+    "externalPath": "/api/v1/admin/customer-service/tickets/{id}/transfer",
+    "annotationOperationId": "transferCustomerServiceTicket"
   },
   {
     "authentication": "REQUIRED",
@@ -542,7 +562,7 @@
     "handler": "transfers",
     "loginDomain": "ADMIN",
     "method": "GET",
-    "operationId": "listCustomerServiceTransfers",
+    "operationId": "AdminCustomerServiceController_transfers",
     "path": "/v1/admin/customer-service/tickets/{id}/transfers",
     "status": "未实现",
     "summary": "查询客服转交记录",
@@ -561,7 +581,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 94,
-    "externalPath": "/api/v1/admin/customer-service/tickets/{id}/transfers"
+    "externalPath": "/api/v1/admin/customer-service/tickets/{id}/transfers",
+    "annotationOperationId": "listCustomerServiceTransfers"
   },
   {
     "authentication": "REQUIRED",
@@ -569,7 +590,7 @@
     "handler": "adminUpload",
     "loginDomain": "ADMIN",
     "method": "POST",
-    "operationId": "uploadAdminCustomerServiceAttachment",
+    "operationId": "CustomerServiceAttachmentController_adminUpload",
     "path": "/v1/admin/customer-service/tickets/{ticketId}/attachments",
     "status": "未实现",
     "summary": "客服上传工单附件",
@@ -588,7 +609,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 94,
-    "externalPath": "/api/v1/admin/customer-service/tickets/{ticketId}/attachments"
+    "externalPath": "/api/v1/admin/customer-service/tickets/{ticketId}/attachments",
+    "annotationOperationId": "uploadAdminCustomerServiceAttachment"
   },
   {
     "authentication": "REQUIRED",
@@ -596,7 +618,7 @@
     "handler": "adminDelete",
     "loginDomain": "ADMIN",
     "method": "DELETE",
-    "operationId": "deleteAdminCustomerServiceAttachment",
+    "operationId": "CustomerServiceAttachmentController_adminDelete",
     "path": "/v1/admin/customer-service/tickets/{ticketId}/attachments/{attachmentId}",
     "status": "未实现",
     "summary": "客服删除临时附件",
@@ -615,7 +637,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 193,
-    "externalPath": "/api/v1/admin/customer-service/tickets/{ticketId}/attachments/{attachmentId}"
+    "externalPath": "/api/v1/admin/customer-service/tickets/{ticketId}/attachments/{attachmentId}",
+    "annotationOperationId": "deleteAdminCustomerServiceAttachment"
   },
   {
     "authentication": "REQUIRED",
@@ -623,7 +646,7 @@
     "handler": "adminContent",
     "loginDomain": "ADMIN",
     "method": "GET",
-    "operationId": "getAdminCustomerServiceAttachmentContent",
+    "operationId": "CustomerServiceAttachmentController_adminContent",
     "path": "/v1/admin/customer-service/tickets/{ticketId}/attachments/{attachmentId}/content",
     "status": "未实现",
     "summary": "客服读取工单附件",
@@ -642,7 +665,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 192,
-    "externalPath": "/api/v1/admin/customer-service/tickets/{ticketId}/attachments/{attachmentId}/content"
+    "externalPath": "/api/v1/admin/customer-service/tickets/{ticketId}/attachments/{attachmentId}/content",
+    "annotationOperationId": "getAdminCustomerServiceAttachmentContent"
   },
   {
     "authentication": "REQUIRED",
@@ -650,7 +674,7 @@
     "handler": "ticket",
     "loginDomain": "ADMIN",
     "method": "POST",
-    "operationId": "issueAdminEventTicket",
+    "operationId": "RealtimeEventController_ticket",
     "path": "/v1/admin/event-tickets",
     "status": "未实现",
     "summary": "申请管理事件票据",
@@ -669,7 +693,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -3,
-    "externalPath": "/api/v1/admin/event-tickets"
+    "externalPath": "/api/v1/admin/event-tickets",
+    "annotationOperationId": "issueAdminEventTicket"
   },
   {
     "authentication": "PUBLIC_OR_TICKET",
@@ -677,7 +702,7 @@
     "handler": "events",
     "loginDomain": "ADMIN",
     "method": "GET",
-    "operationId": "subscribeAdminEvents",
+    "operationId": "RealtimeEventController_events",
     "path": "/v1/admin/events",
     "status": "未实现",
     "summary": "订阅管理事件",
@@ -691,7 +716,8 @@
     "security": [],
     "idempotencyKeyRequired": false,
     "routePriority": -3,
-    "externalPath": "/api/v1/admin/events"
+    "externalPath": "/api/v1/admin/events",
+    "annotationOperationId": "subscribeAdminEvents"
   },
   {
     "authentication": "REQUIRED",
@@ -699,7 +725,7 @@
     "handler": "adminSummary",
     "loginDomain": "ADMIN",
     "method": "GET",
-    "operationId": "getAdminFinanceSummary",
+    "operationId": "FinanceController_adminSummary",
     "path": "/v1/admin/finance/summary",
     "status": "未实现",
     "summary": "查询平台资金总览",
@@ -718,7 +744,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -4,
-    "externalPath": "/api/v1/admin/finance/summary"
+    "externalPath": "/api/v1/admin/finance/summary",
+    "annotationOperationId": "getAdminFinanceSummary"
   },
   {
     "authentication": "REQUIRED",
@@ -726,7 +753,7 @@
     "handler": "ledger",
     "loginDomain": "ADMIN",
     "method": "GET",
-    "operationId": "listLedgerEntries",
+    "operationId": "FinanceController_ledger",
     "path": "/v1/admin/ledger-entries",
     "status": "未实现",
     "summary": "查询资金账本",
@@ -745,7 +772,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -3,
-    "externalPath": "/api/v1/admin/ledger-entries"
+    "externalPath": "/api/v1/admin/ledger-entries",
+    "annotationOperationId": "listLedgerEntries"
   },
   {
     "authentication": "REQUIRED",
@@ -753,7 +781,7 @@
     "handler": "list",
     "loginDomain": "ADMIN",
     "method": "GET",
-    "operationId": "listAdminMerchantApplications",
+    "operationId": "AdminMerchantApplicationController_list",
     "path": "/v1/admin/merchant-applications",
     "status": "未实现",
     "summary": "分页查询商户申请",
@@ -772,7 +800,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -3,
-    "externalPath": "/api/v1/admin/merchant-applications"
+    "externalPath": "/api/v1/admin/merchant-applications",
+    "annotationOperationId": "listAdminMerchantApplications"
   },
   {
     "authentication": "REQUIRED",
@@ -780,7 +809,7 @@
     "handler": "get",
     "loginDomain": "ADMIN",
     "method": "GET",
-    "operationId": "getAdminMerchantApplication",
+    "operationId": "AdminMerchantApplicationController_get",
     "path": "/v1/admin/merchant-applications/{applicationId}",
     "status": "未实现",
     "summary": "查询商户申请审核详情",
@@ -800,7 +829,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 96,
-    "externalPath": "/api/v1/admin/merchant-applications/{applicationId}"
+    "externalPath": "/api/v1/admin/merchant-applications/{applicationId}",
+    "annotationOperationId": "getAdminMerchantApplication"
   },
   {
     "authentication": "REQUIRED",
@@ -808,7 +838,7 @@
     "handler": "approve",
     "loginDomain": "ADMIN",
     "method": "POST",
-    "operationId": "approveAdminMerchantApplication",
+    "operationId": "AdminMerchantApplicationController_approve",
     "path": "/v1/admin/merchant-applications/{applicationId}/approval",
     "status": "未实现",
     "summary": "审核通过商户申请",
@@ -829,7 +859,8 @@
     ],
     "idempotencyKeyRequired": true,
     "routePriority": 95,
-    "externalPath": "/api/v1/admin/merchant-applications/{applicationId}/approval"
+    "externalPath": "/api/v1/admin/merchant-applications/{applicationId}/approval",
+    "annotationOperationId": "approveAdminMerchantApplication"
   },
   {
     "authentication": "REQUIRED",
@@ -837,7 +868,7 @@
     "handler": "content",
     "loginDomain": "ADMIN",
     "method": "GET",
-    "operationId": "getAdminMerchantApplicationMediaContent",
+    "operationId": "AdminMerchantApplicationController_content",
     "path": "/v1/admin/merchant-applications/{applicationId}/media/{mediaId}/content",
     "status": "未实现",
     "summary": "读取申请私有经营图片",
@@ -858,7 +889,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 193,
-    "externalPath": "/api/v1/admin/merchant-applications/{applicationId}/media/{mediaId}/content"
+    "externalPath": "/api/v1/admin/merchant-applications/{applicationId}/media/{mediaId}/content",
+    "annotationOperationId": "getAdminMerchantApplicationMediaContent"
   },
   {
     "authentication": "REQUIRED",
@@ -866,7 +898,7 @@
     "handler": "reject",
     "loginDomain": "ADMIN",
     "method": "POST",
-    "operationId": "rejectAdminMerchantApplication",
+    "operationId": "AdminMerchantApplicationController_reject",
     "path": "/v1/admin/merchant-applications/{applicationId}/rejection",
     "status": "未实现",
     "summary": "驳回商户申请",
@@ -887,7 +919,8 @@
     ],
     "idempotencyKeyRequired": true,
     "routePriority": 95,
-    "externalPath": "/api/v1/admin/merchant-applications/{applicationId}/rejection"
+    "externalPath": "/api/v1/admin/merchant-applications/{applicationId}/rejection",
+    "annotationOperationId": "rejectAdminMerchantApplication"
   },
   {
     "authentication": "REQUIRED",
@@ -895,7 +928,7 @@
     "handler": "list",
     "loginDomain": "ADMIN",
     "method": "GET",
-    "operationId": "listAdminOrders",
+    "operationId": "AdminOrderController_list",
     "path": "/v1/admin/orders",
     "status": "未实现",
     "summary": "查询订单列表",
@@ -914,7 +947,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -3,
-    "externalPath": "/api/v1/admin/orders"
+    "externalPath": "/api/v1/admin/orders",
+    "annotationOperationId": "listAdminOrders"
   },
   {
     "authentication": "REQUIRED",
@@ -922,7 +956,7 @@
     "handler": "get",
     "loginDomain": "ADMIN",
     "method": "GET",
-    "operationId": "getAdminOrder",
+    "operationId": "AdminOrderController_get",
     "path": "/v1/admin/orders/{id}",
     "status": "未实现",
     "summary": "查询订单详情",
@@ -942,7 +976,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 96,
-    "externalPath": "/api/v1/admin/orders/{id}"
+    "externalPath": "/api/v1/admin/orders/{id}",
+    "annotationOperationId": "getAdminOrder"
   },
   {
     "authentication": "REQUIRED",
@@ -950,7 +985,7 @@
     "handler": "list",
     "loginDomain": "ADMIN",
     "method": "GET",
-    "operationId": "listAdminRedemptions",
+    "operationId": "AdminRedemptionController_list",
     "path": "/v1/admin/redemptions",
     "status": "未实现",
     "summary": "查询核销审计",
@@ -969,7 +1004,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -3,
-    "externalPath": "/api/v1/admin/redemptions"
+    "externalPath": "/api/v1/admin/redemptions",
+    "annotationOperationId": "listAdminRedemptions"
   },
   {
     "authentication": "REQUIRED",
@@ -977,7 +1013,7 @@
     "handler": "get",
     "loginDomain": "ADMIN",
     "method": "GET",
-    "operationId": "getAdminRedemption",
+    "operationId": "AdminRedemptionController_get",
     "path": "/v1/admin/redemptions/{id}",
     "status": "未实现",
     "summary": "核销审计详情",
@@ -997,7 +1033,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 96,
-    "externalPath": "/api/v1/admin/redemptions/{id}"
+    "externalPath": "/api/v1/admin/redemptions/{id}",
+    "annotationOperationId": "getAdminRedemption"
   },
   {
     "authentication": "REQUIRED",
@@ -1005,7 +1042,7 @@
     "handler": "list",
     "loginDomain": "ADMIN",
     "method": "GET",
-    "operationId": "listAdminRefunds",
+    "operationId": "AdminRefundController_list",
     "path": "/v1/admin/refunds",
     "status": "未实现",
     "summary": "查询退款列表",
@@ -1024,7 +1061,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -3,
-    "externalPath": "/api/v1/admin/refunds"
+    "externalPath": "/api/v1/admin/refunds",
+    "annotationOperationId": "listAdminRefunds"
   },
   {
     "authentication": "REQUIRED",
@@ -1032,7 +1070,7 @@
     "handler": "create",
     "loginDomain": "ADMIN",
     "method": "POST",
-    "operationId": "createAdminRefund",
+    "operationId": "AdminRefundController_create",
     "path": "/v1/admin/refunds",
     "status": "未实现",
     "summary": "管理员发起退款",
@@ -1051,7 +1089,8 @@
     ],
     "idempotencyKeyRequired": true,
     "routePriority": -3,
-    "externalPath": "/api/v1/admin/refunds"
+    "externalPath": "/api/v1/admin/refunds",
+    "annotationOperationId": "createAdminRefund"
   },
   {
     "authentication": "REQUIRED",
@@ -1059,7 +1098,7 @@
     "handler": "get",
     "loginDomain": "ADMIN",
     "method": "GET",
-    "operationId": "getAdminRefund",
+    "operationId": "AdminRefundController_get",
     "path": "/v1/admin/refunds/{id}",
     "status": "未实现",
     "summary": "查询退款详情",
@@ -1079,7 +1118,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 96,
-    "externalPath": "/api/v1/admin/refunds/{id}"
+    "externalPath": "/api/v1/admin/refunds/{id}",
+    "annotationOperationId": "getAdminRefund"
   },
   {
     "authentication": "REQUIRED",
@@ -1087,7 +1127,7 @@
     "handler": "approve",
     "loginDomain": "ADMIN",
     "method": "POST",
-    "operationId": "approveAdminRefund",
+    "operationId": "AdminRefundController_approve",
     "path": "/v1/admin/refunds/{id}/approval",
     "status": "未实现",
     "summary": "通过退款",
@@ -1106,7 +1146,8 @@
     ],
     "idempotencyKeyRequired": true,
     "routePriority": 95,
-    "externalPath": "/api/v1/admin/refunds/{id}/approval"
+    "externalPath": "/api/v1/admin/refunds/{id}/approval",
+    "annotationOperationId": "approveAdminRefund"
   },
   {
     "authentication": "REQUIRED",
@@ -1114,7 +1155,7 @@
     "handler": "reject",
     "loginDomain": "ADMIN",
     "method": "POST",
-    "operationId": "rejectAdminRefund",
+    "operationId": "AdminRefundController_reject",
     "path": "/v1/admin/refunds/{id}/rejection",
     "status": "未实现",
     "summary": "驳回退款",
@@ -1133,7 +1174,8 @@
     ],
     "idempotencyKeyRequired": true,
     "routePriority": 95,
-    "externalPath": "/api/v1/admin/refunds/{id}/rejection"
+    "externalPath": "/api/v1/admin/refunds/{id}/rejection",
+    "annotationOperationId": "rejectAdminRefund"
   },
   {
     "authentication": "REQUIRED",
@@ -1141,7 +1183,7 @@
     "handler": "retry",
     "loginDomain": "ADMIN",
     "method": "POST",
-    "operationId": "retryAdminRefund",
+    "operationId": "AdminRefundController_retry",
     "path": "/v1/admin/refunds/{id}/retry",
     "status": "未实现",
     "summary": "重试退款",
@@ -1160,7 +1202,8 @@
     ],
     "idempotencyKeyRequired": true,
     "routePriority": 95,
-    "externalPath": "/api/v1/admin/refunds/{id}/retry"
+    "externalPath": "/api/v1/admin/refunds/{id}/retry",
+    "annotationOperationId": "retryAdminRefund"
   },
   {
     "authentication": "REQUIRED",
@@ -1168,7 +1211,7 @@
     "handler": "timeline",
     "loginDomain": "ADMIN",
     "method": "GET",
-    "operationId": "getAdminRefundTimeline",
+    "operationId": "AdminRefundController_timeline",
     "path": "/v1/admin/refunds/{id}/timeline",
     "status": "未实现",
     "summary": "查询退款时间线",
@@ -1187,7 +1230,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 95,
-    "externalPath": "/api/v1/admin/refunds/{id}/timeline"
+    "externalPath": "/api/v1/admin/refunds/{id}/timeline",
+    "annotationOperationId": "getAdminRefundTimeline"
   },
   {
     "authentication": "REQUIRED",
@@ -1195,7 +1239,7 @@
     "handler": "listAdmin",
     "loginDomain": "ADMIN",
     "method": "GET",
-    "operationId": "listAdminSettlements",
+    "operationId": "SettlementController_listAdmin",
     "path": "/v1/admin/settlements",
     "status": "未实现",
     "summary": "查询结算批次",
@@ -1214,7 +1258,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -3,
-    "externalPath": "/api/v1/admin/settlements"
+    "externalPath": "/api/v1/admin/settlements",
+    "annotationOperationId": "listAdminSettlements"
   },
   {
     "authentication": "REQUIRED",
@@ -1222,7 +1267,7 @@
     "handler": "getAdmin",
     "loginDomain": "ADMIN",
     "method": "GET",
-    "operationId": "getAdminSettlement",
+    "operationId": "SettlementController_getAdmin",
     "path": "/v1/admin/settlements/{id}",
     "status": "未实现",
     "summary": "结算详情",
@@ -1242,7 +1287,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 96,
-    "externalPath": "/api/v1/admin/settlements/{id}"
+    "externalPath": "/api/v1/admin/settlements/{id}",
+    "annotationOperationId": "getAdminSettlement"
   },
   {
     "authentication": "REQUIRED",
@@ -1250,7 +1296,7 @@
     "handler": "retry",
     "loginDomain": "ADMIN",
     "method": "POST",
-    "operationId": "retryAdminSettlement",
+    "operationId": "SettlementController_retry",
     "path": "/v1/admin/settlements/{id}/retry",
     "status": "未实现",
     "summary": "重试结算",
@@ -1269,7 +1315,8 @@
     ],
     "idempotencyKeyRequired": true,
     "routePriority": 95,
-    "externalPath": "/api/v1/admin/settlements/{id}/retry"
+    "externalPath": "/api/v1/admin/settlements/{id}/retry",
+    "annotationOperationId": "retryAdminSettlement"
   },
   {
     "authentication": "REQUIRED",
@@ -1277,7 +1324,7 @@
     "handler": "list",
     "loginDomain": "ADMIN",
     "method": "GET",
-    "operationId": "listAdminShops",
+    "operationId": "AdminShopGovernanceController_list",
     "path": "/v1/admin/shops",
     "status": "未实现",
     "summary": "分页查询治理门店",
@@ -1296,7 +1343,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -3,
-    "externalPath": "/api/v1/admin/shops"
+    "externalPath": "/api/v1/admin/shops",
+    "annotationOperationId": "listAdminShops"
   },
   {
     "authentication": "REQUIRED",
@@ -1304,7 +1352,7 @@
     "handler": "get",
     "loginDomain": "ADMIN",
     "method": "GET",
-    "operationId": "getAdminShop",
+    "operationId": "AdminShopGovernanceController_get",
     "path": "/v1/admin/shops/{shopId}",
     "status": "未实现",
     "summary": "查询门店治理详情",
@@ -1324,7 +1372,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 96,
-    "externalPath": "/api/v1/admin/shops/{shopId}"
+    "externalPath": "/api/v1/admin/shops/{shopId}",
+    "annotationOperationId": "getAdminShop"
   },
   {
     "authentication": "REQUIRED",
@@ -1332,7 +1381,7 @@
     "handler": "activate",
     "loginDomain": "ADMIN",
     "method": "POST",
-    "operationId": "activateAdminShop",
+    "operationId": "AdminShopGovernanceController_activate",
     "path": "/v1/admin/shops/{shopId}/activation",
     "status": "未实现",
     "summary": "恢复门店营业",
@@ -1353,7 +1402,8 @@
     ],
     "idempotencyKeyRequired": true,
     "routePriority": 95,
-    "externalPath": "/api/v1/admin/shops/{shopId}/activation"
+    "externalPath": "/api/v1/admin/shops/{shopId}/activation",
+    "annotationOperationId": "activateAdminShop"
   },
   {
     "authentication": "REQUIRED",
@@ -1361,7 +1411,7 @@
     "handler": "suspend",
     "loginDomain": "ADMIN",
     "method": "POST",
-    "operationId": "suspendAdminShop",
+    "operationId": "AdminShopGovernanceController_suspend",
     "path": "/v1/admin/shops/{shopId}/suspension",
     "status": "未实现",
     "summary": "停用门店",
@@ -1382,7 +1432,8 @@
     ],
     "idempotencyKeyRequired": true,
     "routePriority": 95,
-    "externalPath": "/api/v1/admin/shops/{shopId}/suspension"
+    "externalPath": "/api/v1/admin/shops/{shopId}/suspension",
+    "annotationOperationId": "suspendAdminShop"
   },
   {
     "authentication": "REQUIRED",
@@ -1390,7 +1441,7 @@
     "handler": "list",
     "loginDomain": "ADMIN",
     "method": "GET",
-    "operationId": "listAdminUsers",
+    "operationId": "AdminUserController_list",
     "path": "/v1/admin/users",
     "status": "未实现",
     "summary": "分页查询管理员",
@@ -1409,7 +1460,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -3,
-    "externalPath": "/api/v1/admin/users"
+    "externalPath": "/api/v1/admin/users",
+    "annotationOperationId": "listAdminUsers"
   },
   {
     "authentication": "REQUIRED",
@@ -1417,7 +1469,7 @@
     "handler": "create",
     "loginDomain": "ADMIN",
     "method": "POST",
-    "operationId": "createAdminUser",
+    "operationId": "AdminUserController_create",
     "path": "/v1/admin/users",
     "status": "未实现",
     "summary": "创建管理员",
@@ -1436,7 +1488,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -3,
-    "externalPath": "/api/v1/admin/users"
+    "externalPath": "/api/v1/admin/users",
+    "annotationOperationId": "createAdminUser"
   },
   {
     "authentication": "REQUIRED",
@@ -1444,7 +1497,7 @@
     "handler": "get",
     "loginDomain": "ADMIN",
     "method": "GET",
-    "operationId": "getAdminUser",
+    "operationId": "AdminUserController_get",
     "path": "/v1/admin/users/{adminUserId}",
     "status": "未实现",
     "summary": "查询管理员详情",
@@ -1465,7 +1518,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 96,
-    "externalPath": "/api/v1/admin/users/{adminUserId}"
+    "externalPath": "/api/v1/admin/users/{adminUserId}",
+    "annotationOperationId": "getAdminUser"
   },
   {
     "authentication": "REQUIRED",
@@ -1473,7 +1527,7 @@
     "handler": "update",
     "loginDomain": "ADMIN",
     "method": "PUT",
-    "operationId": "updateAdminUser",
+    "operationId": "AdminUserController_update",
     "path": "/v1/admin/users/{adminUserId}",
     "status": "未实现",
     "summary": "编辑管理员",
@@ -1494,7 +1548,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 96,
-    "externalPath": "/api/v1/admin/users/{adminUserId}"
+    "externalPath": "/api/v1/admin/users/{adminUserId}",
+    "annotationOperationId": "updateAdminUser"
   },
   {
     "authentication": "REQUIRED",
@@ -1502,7 +1557,7 @@
     "handler": "activate",
     "loginDomain": "ADMIN",
     "method": "POST",
-    "operationId": "activateAdminUser",
+    "operationId": "AdminUserController_activate",
     "path": "/v1/admin/users/{adminUserId}/activation",
     "status": "未实现",
     "summary": "启用管理员",
@@ -1523,7 +1578,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 95,
-    "externalPath": "/api/v1/admin/users/{adminUserId}/activation"
+    "externalPath": "/api/v1/admin/users/{adminUserId}/activation",
+    "annotationOperationId": "activateAdminUser"
   },
   {
     "authentication": "REQUIRED",
@@ -1531,7 +1587,7 @@
     "handler": "disable",
     "loginDomain": "ADMIN",
     "method": "POST",
-    "operationId": "disableAdminUser",
+    "operationId": "AdminUserController_disable",
     "path": "/v1/admin/users/{adminUserId}/disablement",
     "status": "未实现",
     "summary": "停用管理员",
@@ -1552,7 +1608,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 95,
-    "externalPath": "/api/v1/admin/users/{adminUserId}/disablement"
+    "externalPath": "/api/v1/admin/users/{adminUserId}/disablement",
+    "annotationOperationId": "disableAdminUser"
   },
   {
     "authentication": "REQUIRED",
@@ -1560,7 +1617,7 @@
     "handler": "resetPassword",
     "loginDomain": "ADMIN",
     "method": "POST",
-    "operationId": "resetAdminUserPassword",
+    "operationId": "AdminUserController_resetPassword",
     "path": "/v1/admin/users/{adminUserId}/password-reset",
     "status": "未实现",
     "summary": "重置管理员密码",
@@ -1581,7 +1638,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 95,
-    "externalPath": "/api/v1/admin/users/{adminUserId}/password-reset"
+    "externalPath": "/api/v1/admin/users/{adminUserId}/password-reset",
+    "annotationOperationId": "resetAdminUserPassword"
   },
   {
     "authentication": "REQUIRED",
@@ -1589,7 +1647,7 @@
     "handler": "list",
     "loginDomain": "ADMIN",
     "method": "GET",
-    "operationId": "listAdminVoucherReviews",
+    "operationId": "AdminVoucherReviewController_list",
     "path": "/v1/admin/voucher-reviews",
     "status": "未实现",
     "summary": "分页查询团购券审核",
@@ -1609,7 +1667,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -3,
-    "externalPath": "/api/v1/admin/voucher-reviews"
+    "externalPath": "/api/v1/admin/voucher-reviews",
+    "annotationOperationId": "listAdminVoucherReviews"
   },
   {
     "authentication": "REQUIRED",
@@ -1617,7 +1676,7 @@
     "handler": "get",
     "loginDomain": "ADMIN",
     "method": "GET",
-    "operationId": "getAdminVoucherReview",
+    "operationId": "AdminVoucherReviewController_get",
     "path": "/v1/admin/voucher-reviews/{productId}",
     "status": "未实现",
     "summary": "查询团购券审核详情",
@@ -1637,7 +1696,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 96,
-    "externalPath": "/api/v1/admin/voucher-reviews/{productId}"
+    "externalPath": "/api/v1/admin/voucher-reviews/{productId}",
+    "annotationOperationId": "getAdminVoucherReview"
   },
   {
     "authentication": "REQUIRED",
@@ -1645,7 +1705,7 @@
     "handler": "approve",
     "loginDomain": "ADMIN",
     "method": "POST",
-    "operationId": "approveAdminVoucherReview",
+    "operationId": "AdminVoucherReviewController_approve",
     "path": "/v1/admin/voucher-reviews/{productId}/approval",
     "status": "未实现",
     "summary": "审核通过团购券",
@@ -1666,7 +1726,8 @@
     ],
     "idempotencyKeyRequired": true,
     "routePriority": 95,
-    "externalPath": "/api/v1/admin/voucher-reviews/{productId}/approval"
+    "externalPath": "/api/v1/admin/voucher-reviews/{productId}/approval",
+    "annotationOperationId": "approveAdminVoucherReview"
   },
   {
     "authentication": "REQUIRED",
@@ -1674,7 +1735,7 @@
     "handler": "updatePlatformSubsidy",
     "loginDomain": "ADMIN",
     "method": "PUT",
-    "operationId": "updateAdminVoucherPlatformSubsidy",
+    "operationId": "AdminVoucherReviewController_updatePlatformSubsidy",
     "path": "/v1/admin/voucher-reviews/{productId}/platform-subsidy",
     "status": "未实现",
     "summary": "设置单份券的平台补贴",
@@ -1695,7 +1756,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 95,
-    "externalPath": "/api/v1/admin/voucher-reviews/{productId}/platform-subsidy"
+    "externalPath": "/api/v1/admin/voucher-reviews/{productId}/platform-subsidy",
+    "annotationOperationId": "updateAdminVoucherPlatformSubsidy"
   },
   {
     "authentication": "REQUIRED",
@@ -1703,7 +1765,7 @@
     "handler": "reject",
     "loginDomain": "ADMIN",
     "method": "POST",
-    "operationId": "rejectAdminVoucherReview",
+    "operationId": "AdminVoucherReviewController_reject",
     "path": "/v1/admin/voucher-reviews/{productId}/rejection",
     "status": "未实现",
     "summary": "驳回团购券",
@@ -1724,7 +1786,8 @@
     ],
     "idempotencyKeyRequired": true,
     "routePriority": 95,
-    "externalPath": "/api/v1/admin/voucher-reviews/{productId}/rejection"
+    "externalPath": "/api/v1/admin/voucher-reviews/{productId}/rejection",
+    "annotationOperationId": "rejectAdminVoucherReview"
   },
   {
     "authentication": "REQUIRED",
@@ -1732,7 +1795,7 @@
     "handler": "export",
     "loginDomain": "ADMIN",
     "method": "POST",
-    "operationId": "exportAdminResource",
+    "operationId": "SettlementController_export",
     "path": "/v1/admin/{resource}/export",
     "status": "未实现",
     "summary": "导出管理数据",
@@ -1752,7 +1815,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 96,
-    "externalPath": "/api/v1/admin/{resource}/export"
+    "externalPath": "/api/v1/admin/{resource}/export",
+    "annotationOperationId": "exportAdminResource"
   },
   {
     "authentication": "PUBLIC_OR_TICKET",
@@ -1760,7 +1824,7 @@
     "handler": "passwordLogin",
     "loginDomain": "CONSUMER",
     "method": "POST",
-    "operationId": "createPasswordAuthSession",
+    "operationId": "AuthController_passwordLogin",
     "path": "/v1/auth/password-sessions",
     "status": "未实现",
     "summary": "消费者密码登录",
@@ -1775,7 +1839,8 @@
     "security": [],
     "idempotencyKeyRequired": false,
     "routePriority": -3,
-    "externalPath": "/api/v1/auth/password-sessions"
+    "externalPath": "/api/v1/auth/password-sessions",
+    "annotationOperationId": "createPasswordAuthSession"
   },
   {
     "authentication": "PUBLIC_OR_TICKET",
@@ -1783,7 +1848,7 @@
     "handler": "register",
     "loginDomain": "CONSUMER",
     "method": "POST",
-    "operationId": "registerConsumer",
+    "operationId": "AuthController_register",
     "path": "/v1/auth/registrations",
     "status": "未实现",
     "summary": "注册消费者并登录",
@@ -1798,7 +1863,8 @@
     "security": [],
     "idempotencyKeyRequired": false,
     "routePriority": -3,
-    "externalPath": "/api/v1/auth/registrations"
+    "externalPath": "/api/v1/auth/registrations",
+    "annotationOperationId": "registerConsumer"
   },
   {
     "authentication": "REQUIRED",
@@ -1806,7 +1872,7 @@
     "handler": "logout",
     "loginDomain": "CONSUMER",
     "method": "DELETE",
-    "operationId": "deleteAuthSession",
+    "operationId": "AuthController_logout",
     "path": "/v1/auth/session",
     "status": "未实现",
     "summary": "注销当前会话",
@@ -1826,7 +1892,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -3,
-    "externalPath": "/api/v1/auth/session"
+    "externalPath": "/api/v1/auth/session",
+    "annotationOperationId": "deleteAuthSession"
   },
   {
     "authentication": "PUBLIC_OR_TICKET",
@@ -1834,7 +1901,7 @@
     "handler": "login",
     "loginDomain": "CONSUMER",
     "method": "POST",
-    "operationId": "createAuthSession",
+    "operationId": "AuthController_login",
     "path": "/v1/auth/sessions",
     "status": "未实现",
     "summary": "短信验证码登录",
@@ -1849,7 +1916,8 @@
     "security": [],
     "idempotencyKeyRequired": false,
     "routePriority": -3,
-    "externalPath": "/api/v1/auth/sessions"
+    "externalPath": "/api/v1/auth/sessions",
+    "annotationOperationId": "createAuthSession"
   },
   {
     "authentication": "PUBLIC_OR_TICKET",
@@ -1857,7 +1925,7 @@
     "handler": "sendCode",
     "loginDomain": "CONSUMER",
     "method": "POST",
-    "operationId": "sendSmsCode",
+    "operationId": "AuthController_sendCode",
     "path": "/v1/auth/sms-codes",
     "status": "未实现",
     "summary": "发送短信验证码",
@@ -1873,7 +1941,8 @@
     "security": [],
     "idempotencyKeyRequired": false,
     "routePriority": -3,
-    "externalPath": "/api/v1/auth/sms-codes"
+    "externalPath": "/api/v1/auth/sms-codes",
+    "annotationOperationId": "sendSmsCode"
   },
   {
     "authentication": "PUBLIC_OR_TICKET",
@@ -1881,7 +1950,7 @@
     "handler": "listCities",
     "loginDomain": "CONSUMER",
     "method": "GET",
-    "operationId": "listCities",
+    "operationId": "CityController_listCities",
     "path": "/v1/cities",
     "status": "未实现",
     "summary": "查询可用城市",
@@ -1894,7 +1963,8 @@
     "security": [],
     "idempotencyKeyRequired": false,
     "routePriority": -2,
-    "externalPath": "/api/v1/cities"
+    "externalPath": "/api/v1/cities",
+    "annotationOperationId": "listCities"
   },
   {
     "authentication": "REQUIRED",
@@ -1902,7 +1972,7 @@
     "handler": "delete",
     "loginDomain": "CONSUMER",
     "method": "DELETE",
-    "operationId": "deleteComment",
+    "operationId": "PostCommentController_delete",
     "path": "/v1/comments/{commentId}",
     "status": "未实现",
     "summary": "删除评论",
@@ -1923,7 +1993,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 97,
-    "externalPath": "/api/v1/comments/{commentId}"
+    "externalPath": "/api/v1/comments/{commentId}",
+    "annotationOperationId": "deleteComment"
   },
   {
     "authentication": "REQUIRED",
@@ -1931,7 +2002,7 @@
     "handler": "unlike",
     "loginDomain": "CONSUMER",
     "method": "DELETE",
-    "operationId": "unlikeComment",
+    "operationId": "PostCommentController_unlike",
     "path": "/v1/comments/{commentId}/like",
     "status": "未实现",
     "summary": "取消评论点赞",
@@ -1951,7 +2022,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 96,
-    "externalPath": "/api/v1/comments/{commentId}/like"
+    "externalPath": "/api/v1/comments/{commentId}/like",
+    "annotationOperationId": "unlikeComment"
   },
   {
     "authentication": "REQUIRED",
@@ -1959,7 +2031,7 @@
     "handler": "like",
     "loginDomain": "CONSUMER",
     "method": "PUT",
-    "operationId": "likeComment",
+    "operationId": "PostCommentController_like",
     "path": "/v1/comments/{commentId}/like",
     "status": "未实现",
     "summary": "点赞评论",
@@ -1979,7 +2051,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 96,
-    "externalPath": "/api/v1/comments/{commentId}/like"
+    "externalPath": "/api/v1/comments/{commentId}/like",
+    "annotationOperationId": "likeComment"
   },
   {
     "authentication": "OPTIONAL_VALID_TOKEN_IF_PRESENT",
@@ -1987,7 +2060,7 @@
     "handler": "listReplies",
     "loginDomain": "CONSUMER",
     "method": "GET",
-    "operationId": "listCommentReplies",
+    "operationId": "PostCommentController_listReplies",
     "path": "/v1/comments/{commentId}/replies",
     "status": "未实现",
     "summary": "查询评论回复",
@@ -2002,7 +2075,8 @@
     "security": [],
     "idempotencyKeyRequired": false,
     "routePriority": 96,
-    "externalPath": "/api/v1/comments/{commentId}/replies"
+    "externalPath": "/api/v1/comments/{commentId}/replies",
+    "annotationOperationId": "listCommentReplies"
   },
   {
     "authentication": "REQUIRED",
@@ -2010,7 +2084,7 @@
     "handler": "createReply",
     "loginDomain": "CONSUMER",
     "method": "POST",
-    "operationId": "createCommentReply",
+    "operationId": "PostCommentController_createReply",
     "path": "/v1/comments/{commentId}/replies",
     "status": "未实现",
     "summary": "回复评论",
@@ -2030,7 +2104,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 96,
-    "externalPath": "/api/v1/comments/{commentId}/replies"
+    "externalPath": "/api/v1/comments/{commentId}/replies",
+    "annotationOperationId": "createCommentReply"
   },
   {
     "authentication": "REQUIRED",
@@ -2038,7 +2113,7 @@
     "handler": "listFollowingFeed",
     "loginDomain": "CONSUMER",
     "method": "GET",
-    "operationId": "listFollowingFeed",
+    "operationId": "FeedController_listFollowingFeed",
     "path": "/v1/feeds/following",
     "status": "未实现",
     "summary": "查询关注动态",
@@ -2056,7 +2131,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -3,
-    "externalPath": "/api/v1/feeds/following"
+    "externalPath": "/api/v1/feeds/following",
+    "annotationOperationId": "listFollowingFeed"
   },
   {
     "authentication": "OPTIONAL_VALID_TOKEN_IF_PRESENT",
@@ -2064,7 +2140,7 @@
     "handler": "listRecommendedFeed",
     "loginDomain": "CONSUMER",
     "method": "GET",
-    "operationId": "listRecommendedFeed",
+    "operationId": "FeedController_listRecommendedFeed",
     "path": "/v1/feeds/recommended",
     "status": "未实现",
     "summary": "查询推荐动态",
@@ -2079,7 +2155,8 @@
     "security": [],
     "idempotencyKeyRequired": false,
     "routePriority": -3,
-    "externalPath": "/api/v1/feeds/recommended"
+    "externalPath": "/api/v1/feeds/recommended",
+    "annotationOperationId": "listRecommendedFeed"
   },
   {
     "authentication": "PUBLIC_OR_TICKET",
@@ -2087,7 +2164,7 @@
     "handler": "resolve",
     "loginDomain": "CONSUMER",
     "method": "POST",
-    "operationId": "resolveLocationContext",
+    "operationId": "LocationController_resolve",
     "path": "/v1/location/context",
     "status": "未实现",
     "summary": "解析真实定位",
@@ -2100,7 +2177,8 @@
     "security": [],
     "idempotencyKeyRequired": false,
     "routePriority": -3,
-    "externalPath": "/api/v1/location/context"
+    "externalPath": "/api/v1/location/context",
+    "annotationOperationId": "resolveLocationContext"
   },
   {
     "authentication": "REQUIRED",
@@ -2108,7 +2186,7 @@
     "handler": "uploadImage",
     "loginDomain": "CONSUMER",
     "method": "POST",
-    "operationId": "uploadImage",
+    "operationId": "MediaAssetController_uploadImage",
     "path": "/v1/media/images",
     "status": "未实现",
     "summary": "上传临时图片",
@@ -2127,7 +2205,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -3,
-    "externalPath": "/api/v1/media/images"
+    "externalPath": "/api/v1/media/images",
+    "annotationOperationId": "uploadImage"
   },
   {
     "authentication": "REQUIRED",
@@ -2135,7 +2214,7 @@
     "handler": "deleteTemporaryImage",
     "loginDomain": "CONSUMER",
     "method": "DELETE",
-    "operationId": "deleteTemporaryImage",
+    "operationId": "MediaAssetController_deleteTemporaryImage",
     "path": "/v1/media/images/{mediaId}",
     "status": "未实现",
     "summary": "删除临时图片",
@@ -2156,7 +2235,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 96,
-    "externalPath": "/api/v1/media/images/{mediaId}"
+    "externalPath": "/api/v1/media/images/{mediaId}",
+    "annotationOperationId": "deleteTemporaryImage"
   },
   {
     "authentication": "REQUIRED",
@@ -2164,7 +2244,7 @@
     "handler": "updateAvatar",
     "loginDomain": "MERCHANT",
     "method": "PUT",
-    "operationId": "updateCurrentMerchantAvatar",
+    "operationId": "MerchantAccountController_updateAvatar",
     "path": "/v1/merchant/account/avatar",
     "status": "未实现",
     "summary": "修改商户本人头像",
@@ -2182,7 +2262,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -4,
-    "externalPath": "/api/v1/merchant/account/avatar"
+    "externalPath": "/api/v1/merchant/account/avatar",
+    "annotationOperationId": "updateCurrentMerchantAvatar"
   },
   {
     "authentication": "REQUIRED",
@@ -2190,7 +2271,7 @@
     "handler": "updateNickname",
     "loginDomain": "MERCHANT",
     "method": "PUT",
-    "operationId": "updateCurrentMerchantNickname",
+    "operationId": "MerchantAccountController_updateNickname",
     "path": "/v1/merchant/account/nickname",
     "status": "未实现",
     "summary": "修改商户本人昵称",
@@ -2208,7 +2289,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -4,
-    "externalPath": "/api/v1/merchant/account/nickname"
+    "externalPath": "/api/v1/merchant/account/nickname",
+    "annotationOperationId": "updateCurrentMerchantNickname"
   },
   {
     "authentication": "REQUIRED",
@@ -2216,7 +2298,7 @@
     "handler": "changePassword",
     "loginDomain": "MERCHANT",
     "method": "PUT",
-    "operationId": "changeCurrentMerchantPassword",
+    "operationId": "MerchantAccountController_changePassword",
     "path": "/v1/merchant/account/password",
     "status": "未实现",
     "summary": "修改商户本人密码",
@@ -2234,7 +2316,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -4,
-    "externalPath": "/api/v1/merchant/account/password"
+    "externalPath": "/api/v1/merchant/account/password",
+    "annotationOperationId": "changeCurrentMerchantPassword"
   },
   {
     "authentication": "REQUIRED",
@@ -2242,7 +2325,7 @@
     "handler": "sendPasswordChangeCode",
     "loginDomain": "MERCHANT",
     "method": "POST",
-    "operationId": "sendCurrentMerchantPasswordChangeCode",
+    "operationId": "MerchantAccountController_sendPasswordChangeCode",
     "path": "/v1/merchant/account/password-change/sms-codes",
     "status": "未实现",
     "summary": "发送商户本人密码修改验证码",
@@ -2260,7 +2343,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -5,
-    "externalPath": "/api/v1/merchant/account/password-change/sms-codes"
+    "externalPath": "/api/v1/merchant/account/password-change/sms-codes",
+    "annotationOperationId": "sendCurrentMerchantPasswordChangeCode"
   },
   {
     "authentication": "REQUIRED",
@@ -2268,7 +2352,7 @@
     "handler": "changePhone",
     "loginDomain": "MERCHANT",
     "method": "PUT",
-    "operationId": "changeCurrentMerchantPhone",
+    "operationId": "MerchantAccountController_changePhone",
     "path": "/v1/merchant/account/phone",
     "status": "未实现",
     "summary": "换绑商户本人手机号",
@@ -2286,7 +2370,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -4,
-    "externalPath": "/api/v1/merchant/account/phone"
+    "externalPath": "/api/v1/merchant/account/phone",
+    "annotationOperationId": "changeCurrentMerchantPhone"
   },
   {
     "authentication": "REQUIRED",
@@ -2294,7 +2379,7 @@
     "handler": "sendPhoneChangeCode",
     "loginDomain": "MERCHANT",
     "method": "POST",
-    "operationId": "sendCurrentMerchantPhoneChangeCode",
+    "operationId": "MerchantAccountController_sendPhoneChangeCode",
     "path": "/v1/merchant/account/phone-change/sms-codes",
     "status": "未实现",
     "summary": "发送商户新手机号换绑验证码",
@@ -2312,7 +2397,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -5,
-    "externalPath": "/api/v1/merchant/account/phone-change/sms-codes"
+    "externalPath": "/api/v1/merchant/account/phone-change/sms-codes",
+    "annotationOperationId": "sendCurrentMerchantPhoneChangeCode"
   },
   {
     "authentication": "REQUIRED",
@@ -2320,7 +2406,7 @@
     "handler": "profile",
     "loginDomain": "MERCHANT",
     "method": "GET",
-    "operationId": "getCurrentMerchantProfile",
+    "operationId": "MerchantAccountController_profile",
     "path": "/v1/merchant/account/profile",
     "status": "未实现",
     "summary": "查询商户本人资料",
@@ -2338,7 +2424,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -4,
-    "externalPath": "/api/v1/merchant/account/profile"
+    "externalPath": "/api/v1/merchant/account/profile",
+    "annotationOperationId": "getCurrentMerchantProfile"
   },
   {
     "authentication": "REQUIRED",
@@ -2346,7 +2433,7 @@
     "handler": "list",
     "loginDomain": "MERCHANT",
     "method": "GET",
-    "operationId": "listMerchantAfterSales",
+    "operationId": "MerchantRefundController_list",
     "path": "/v1/merchant/after-sales",
     "status": "未实现",
     "summary": "查询门店售后",
@@ -2364,7 +2451,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -3,
-    "externalPath": "/api/v1/merchant/after-sales"
+    "externalPath": "/api/v1/merchant/after-sales",
+    "annotationOperationId": "listMerchantAfterSales"
   },
   {
     "authentication": "REQUIRED",
@@ -2372,7 +2460,7 @@
     "handler": "create",
     "loginDomain": "MERCHANT",
     "method": "POST",
-    "operationId": "createMerchantAfterSale",
+    "operationId": "MerchantRefundController_create",
     "path": "/v1/merchant/after-sales",
     "status": "未实现",
     "summary": "发起门店退款申请",
@@ -2390,7 +2478,8 @@
     ],
     "idempotencyKeyRequired": true,
     "routePriority": -3,
-    "externalPath": "/api/v1/merchant/after-sales"
+    "externalPath": "/api/v1/merchant/after-sales",
+    "annotationOperationId": "createMerchantAfterSale"
   },
   {
     "authentication": "REQUIRED",
@@ -2398,7 +2487,7 @@
     "handler": "candidate",
     "loginDomain": "MERCHANT",
     "method": "GET",
-    "operationId": "getMerchantRefundCandidate",
+    "operationId": "MerchantRefundController_candidate",
     "path": "/v1/merchant/after-sales/candidate",
     "status": "未实现",
     "summary": "查询退款候选订单",
@@ -2416,7 +2505,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -4,
-    "externalPath": "/api/v1/merchant/after-sales/candidate"
+    "externalPath": "/api/v1/merchant/after-sales/candidate",
+    "annotationOperationId": "getMerchantRefundCandidate"
   },
   {
     "authentication": "REQUIRED",
@@ -2424,7 +2514,7 @@
     "handler": "get",
     "loginDomain": "MERCHANT",
     "method": "GET",
-    "operationId": "getMerchantAfterSale",
+    "operationId": "MerchantRefundController_get",
     "path": "/v1/merchant/after-sales/{id}",
     "status": "未实现",
     "summary": "查询售后详情",
@@ -2442,7 +2532,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 96,
-    "externalPath": "/api/v1/merchant/after-sales/{id}"
+    "externalPath": "/api/v1/merchant/after-sales/{id}",
+    "annotationOperationId": "getMerchantAfterSale"
   },
   {
     "authentication": "REQUIRED",
@@ -2450,7 +2541,7 @@
     "handler": "timeline",
     "loginDomain": "MERCHANT",
     "method": "GET",
-    "operationId": "getMerchantAfterSaleTimeline",
+    "operationId": "MerchantRefundController_timeline",
     "path": "/v1/merchant/after-sales/{id}/timeline",
     "status": "未实现",
     "summary": "查询售后时间线",
@@ -2468,7 +2559,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 95,
-    "externalPath": "/api/v1/merchant/after-sales/{id}/timeline"
+    "externalPath": "/api/v1/merchant/after-sales/{id}/timeline",
+    "annotationOperationId": "getMerchantAfterSaleTimeline"
   },
   {
     "authentication": "REQUIRED",
@@ -2476,7 +2568,7 @@
     "handler": "current",
     "loginDomain": "MERCHANT",
     "method": "GET",
-    "operationId": "getMerchantApplication",
+    "operationId": "MerchantApplicationController_current",
     "path": "/v1/merchant/application",
     "status": "未实现",
     "summary": "查询当前商户入驻申请",
@@ -2495,7 +2587,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -3,
-    "externalPath": "/api/v1/merchant/application"
+    "externalPath": "/api/v1/merchant/application",
+    "annotationOperationId": "getMerchantApplication"
   },
   {
     "authentication": "REQUIRED",
@@ -2503,7 +2596,7 @@
     "handler": "save",
     "loginDomain": "MERCHANT",
     "method": "PUT",
-    "operationId": "saveMerchantApplicationDraft",
+    "operationId": "MerchantApplicationController_save",
     "path": "/v1/merchant/application",
     "status": "未实现",
     "summary": "保存商户入驻草稿",
@@ -2523,7 +2616,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -3,
-    "externalPath": "/api/v1/merchant/application"
+    "externalPath": "/api/v1/merchant/application",
+    "annotationOperationId": "saveMerchantApplicationDraft"
   },
   {
     "authentication": "REQUIRED",
@@ -2531,7 +2625,7 @@
     "handler": "submit",
     "loginDomain": "MERCHANT",
     "method": "POST",
-    "operationId": "submitMerchantApplication",
+    "operationId": "MerchantApplicationController_submit",
     "path": "/v1/merchant/application/submission",
     "status": "未实现",
     "summary": "提交商户入驻申请",
@@ -2551,7 +2645,8 @@
     ],
     "idempotencyKeyRequired": true,
     "routePriority": -4,
-    "externalPath": "/api/v1/merchant/application/submission"
+    "externalPath": "/api/v1/merchant/application/submission",
+    "annotationOperationId": "submitMerchantApplication"
   },
   {
     "authentication": "PUBLIC_OR_TICKET",
@@ -2559,7 +2654,7 @@
     "handler": "login",
     "loginDomain": "MERCHANT",
     "method": "POST",
-    "operationId": "loginMerchant",
+    "operationId": "MerchantAuthController_login",
     "path": "/v1/merchant/auth/login",
     "status": "未实现",
     "summary": "商户短信登录",
@@ -2573,7 +2668,8 @@
     "security": [],
     "idempotencyKeyRequired": false,
     "routePriority": -4,
-    "externalPath": "/api/v1/merchant/auth/login"
+    "externalPath": "/api/v1/merchant/auth/login",
+    "annotationOperationId": "loginMerchant"
   },
   {
     "authentication": "REQUIRED",
@@ -2581,7 +2677,7 @@
     "handler": "logout",
     "loginDomain": "MERCHANT",
     "method": "POST",
-    "operationId": "logoutMerchant",
+    "operationId": "MerchantAuthController_logout",
     "path": "/v1/merchant/auth/logout",
     "status": "未实现",
     "summary": "注销商户当前会话",
@@ -2599,7 +2695,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -4,
-    "externalPath": "/api/v1/merchant/auth/logout"
+    "externalPath": "/api/v1/merchant/auth/logout",
+    "annotationOperationId": "logoutMerchant"
   },
   {
     "authentication": "REQUIRED",
@@ -2607,7 +2704,7 @@
     "handler": "me",
     "loginDomain": "MERCHANT",
     "method": "GET",
-    "operationId": "getCurrentMerchant",
+    "operationId": "MerchantAuthController_me",
     "path": "/v1/merchant/auth/me",
     "status": "未实现",
     "summary": "查询当前商户账号",
@@ -2625,7 +2722,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -4,
-    "externalPath": "/api/v1/merchant/auth/me"
+    "externalPath": "/api/v1/merchant/auth/me",
+    "annotationOperationId": "getCurrentMerchant"
   },
   {
     "authentication": "PUBLIC_OR_TICKET",
@@ -2633,7 +2731,7 @@
     "handler": "passwordLogin",
     "loginDomain": "MERCHANT",
     "method": "POST",
-    "operationId": "createMerchantPasswordSession",
+    "operationId": "MerchantAuthController_passwordLogin",
     "path": "/v1/merchant/auth/password-sessions",
     "status": "未实现",
     "summary": "商户密码登录",
@@ -2648,7 +2746,8 @@
     "security": [],
     "idempotencyKeyRequired": false,
     "routePriority": -4,
-    "externalPath": "/api/v1/merchant/auth/password-sessions"
+    "externalPath": "/api/v1/merchant/auth/password-sessions",
+    "annotationOperationId": "createMerchantPasswordSession"
   },
   {
     "authentication": "PUBLIC_OR_TICKET",
@@ -2656,7 +2755,7 @@
     "handler": "register",
     "loginDomain": "MERCHANT",
     "method": "POST",
-    "operationId": "registerMerchant",
+    "operationId": "MerchantAuthController_register",
     "path": "/v1/merchant/auth/registrations",
     "status": "未实现",
     "summary": "注册商户并登录",
@@ -2669,7 +2768,8 @@
     "security": [],
     "idempotencyKeyRequired": false,
     "routePriority": -4,
-    "externalPath": "/api/v1/merchant/auth/registrations"
+    "externalPath": "/api/v1/merchant/auth/registrations",
+    "annotationOperationId": "registerMerchant"
   },
   {
     "authentication": "PUBLIC_OR_TICKET",
@@ -2677,7 +2777,7 @@
     "handler": "sendCode",
     "loginDomain": "MERCHANT",
     "method": "POST",
-    "operationId": "sendMerchantSmsCode",
+    "operationId": "MerchantAuthController_sendCode",
     "path": "/v1/merchant/auth/sms-codes",
     "status": "未实现",
     "summary": "发送商户短信验证码",
@@ -2692,7 +2792,8 @@
     "security": [],
     "idempotencyKeyRequired": false,
     "routePriority": -4,
-    "externalPath": "/api/v1/merchant/auth/sms-codes"
+    "externalPath": "/api/v1/merchant/auth/sms-codes",
+    "annotationOperationId": "sendMerchantSmsCode"
   },
   {
     "authentication": "REQUIRED",
@@ -2700,7 +2801,7 @@
     "handler": "upload",
     "loginDomain": "MERCHANT",
     "method": "POST",
-    "operationId": "uploadMerchantBusinessImage",
+    "operationId": "BusinessMediaController_upload",
     "path": "/v1/merchant/business-media/images",
     "status": "未实现",
     "summary": "上传临时经营图片",
@@ -2723,7 +2824,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -4,
-    "externalPath": "/api/v1/merchant/business-media/images"
+    "externalPath": "/api/v1/merchant/business-media/images",
+    "annotationOperationId": "uploadMerchantBusinessImage"
   },
   {
     "authentication": "REQUIRED",
@@ -2731,7 +2833,7 @@
     "handler": "delete",
     "loginDomain": "MERCHANT",
     "method": "DELETE",
-    "operationId": "deleteMerchantBusinessImage",
+    "operationId": "BusinessMediaController_delete",
     "path": "/v1/merchant/business-media/images/{mediaId}",
     "status": "未实现",
     "summary": "删除临时经营图片",
@@ -2752,7 +2854,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 95,
-    "externalPath": "/api/v1/merchant/business-media/images/{mediaId}"
+    "externalPath": "/api/v1/merchant/business-media/images/{mediaId}",
+    "annotationOperationId": "deleteMerchantBusinessImage"
   },
   {
     "authentication": "REQUIRED",
@@ -2760,7 +2863,7 @@
     "handler": "content",
     "loginDomain": "MERCHANT",
     "method": "GET",
-    "operationId": "getMerchantBusinessImageContent",
+    "operationId": "BusinessMediaController_content",
     "path": "/v1/merchant/business-media/images/{mediaId}/content",
     "status": "未实现",
     "summary": "鉴权读取私有经营图片",
@@ -2782,7 +2885,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 94,
-    "externalPath": "/api/v1/merchant/business-media/images/{mediaId}/content"
+    "externalPath": "/api/v1/merchant/business-media/images/{mediaId}/content",
+    "annotationOperationId": "getMerchantBusinessImageContent"
   },
   {
     "authentication": "REQUIRED",
@@ -2790,7 +2894,7 @@
     "handler": "merchantList",
     "loginDomain": "MERCHANT",
     "method": "GET",
-    "operationId": "listMerchantCustomerServiceTickets",
+    "operationId": "CustomerServiceController_merchantList",
     "path": "/v1/merchant/customer-service/tickets",
     "status": "未实现",
     "summary": "查询当前商户账号的客服工单",
@@ -2808,7 +2912,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -4,
-    "externalPath": "/api/v1/merchant/customer-service/tickets"
+    "externalPath": "/api/v1/merchant/customer-service/tickets",
+    "annotationOperationId": "listMerchantCustomerServiceTickets"
   },
   {
     "authentication": "REQUIRED",
@@ -2816,7 +2921,7 @@
     "handler": "merchantCreate",
     "loginDomain": "MERCHANT",
     "method": "POST",
-    "operationId": "createMerchantCustomerServiceTicket",
+    "operationId": "CustomerServiceController_merchantCreate",
     "path": "/v1/merchant/customer-service/tickets",
     "status": "未实现",
     "summary": "商户创建平台客服工单",
@@ -2834,7 +2939,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -4,
-    "externalPath": "/api/v1/merchant/customer-service/tickets"
+    "externalPath": "/api/v1/merchant/customer-service/tickets",
+    "annotationOperationId": "createMerchantCustomerServiceTicket"
   },
   {
     "authentication": "REQUIRED",
@@ -2842,7 +2948,7 @@
     "handler": "merchantGet",
     "loginDomain": "MERCHANT",
     "method": "GET",
-    "operationId": "getMerchantCustomerServiceTicket",
+    "operationId": "CustomerServiceController_merchantGet",
     "path": "/v1/merchant/customer-service/tickets/{id}",
     "status": "未实现",
     "summary": "查询商户客服工单详情",
@@ -2860,7 +2966,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 95,
-    "externalPath": "/api/v1/merchant/customer-service/tickets/{id}"
+    "externalPath": "/api/v1/merchant/customer-service/tickets/{id}",
+    "annotationOperationId": "getMerchantCustomerServiceTicket"
   },
   {
     "authentication": "REQUIRED",
@@ -2868,7 +2975,7 @@
     "handler": "merchantMessages",
     "loginDomain": "MERCHANT",
     "method": "GET",
-    "operationId": "listMerchantCustomerServiceMessages",
+    "operationId": "CustomerServiceController_merchantMessages",
     "path": "/v1/merchant/customer-service/tickets/{id}/messages",
     "status": "未实现",
     "summary": "游标查询商户客服消息",
@@ -2886,7 +2993,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 94,
-    "externalPath": "/api/v1/merchant/customer-service/tickets/{id}/messages"
+    "externalPath": "/api/v1/merchant/customer-service/tickets/{id}/messages",
+    "annotationOperationId": "listMerchantCustomerServiceMessages"
   },
   {
     "authentication": "REQUIRED",
@@ -2894,7 +3002,7 @@
     "handler": "merchantReply",
     "loginDomain": "MERCHANT",
     "method": "POST",
-    "operationId": "replyMerchantCustomerServiceTicket",
+    "operationId": "CustomerServiceController_merchantReply",
     "path": "/v1/merchant/customer-service/tickets/{id}/messages",
     "status": "未实现",
     "summary": "回复商户客服工单",
@@ -2912,7 +3020,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 94,
-    "externalPath": "/api/v1/merchant/customer-service/tickets/{id}/messages"
+    "externalPath": "/api/v1/merchant/customer-service/tickets/{id}/messages",
+    "annotationOperationId": "replyMerchantCustomerServiceTicket"
   },
   {
     "authentication": "REQUIRED",
@@ -2920,7 +3029,7 @@
     "handler": "merchantUpload",
     "loginDomain": "MERCHANT",
     "method": "POST",
-    "operationId": "uploadMerchantCustomerServiceAttachment",
+    "operationId": "CustomerServiceAttachmentController_merchantUpload",
     "path": "/v1/merchant/customer-service/tickets/{ticketId}/attachments",
     "status": "未实现",
     "summary": "商户上传客服附件",
@@ -2938,7 +3047,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 94,
-    "externalPath": "/api/v1/merchant/customer-service/tickets/{ticketId}/attachments"
+    "externalPath": "/api/v1/merchant/customer-service/tickets/{ticketId}/attachments",
+    "annotationOperationId": "uploadMerchantCustomerServiceAttachment"
   },
   {
     "authentication": "REQUIRED",
@@ -2946,7 +3056,7 @@
     "handler": "merchantDelete",
     "loginDomain": "MERCHANT",
     "method": "DELETE",
-    "operationId": "deleteMerchantCustomerServiceAttachment",
+    "operationId": "CustomerServiceAttachmentController_merchantDelete",
     "path": "/v1/merchant/customer-service/tickets/{ticketId}/attachments/{attachmentId}",
     "status": "未实现",
     "summary": "商户删除临时客服附件",
@@ -2964,7 +3074,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 193,
-    "externalPath": "/api/v1/merchant/customer-service/tickets/{ticketId}/attachments/{attachmentId}"
+    "externalPath": "/api/v1/merchant/customer-service/tickets/{ticketId}/attachments/{attachmentId}",
+    "annotationOperationId": "deleteMerchantCustomerServiceAttachment"
   },
   {
     "authentication": "REQUIRED",
@@ -2972,7 +3083,7 @@
     "handler": "merchantContent",
     "loginDomain": "MERCHANT",
     "method": "GET",
-    "operationId": "getMerchantCustomerServiceAttachmentContent",
+    "operationId": "CustomerServiceAttachmentController_merchantContent",
     "path": "/v1/merchant/customer-service/tickets/{ticketId}/attachments/{attachmentId}/content",
     "status": "未实现",
     "summary": "商户读取客服附件",
@@ -2990,7 +3101,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 192,
-    "externalPath": "/api/v1/merchant/customer-service/tickets/{ticketId}/attachments/{attachmentId}/content"
+    "externalPath": "/api/v1/merchant/customer-service/tickets/{ticketId}/attachments/{attachmentId}/content",
+    "annotationOperationId": "getMerchantCustomerServiceAttachmentContent"
   },
   {
     "authentication": "REQUIRED",
@@ -2998,7 +3110,7 @@
     "handler": "serviceFeePolicy",
     "loginDomain": "MERCHANT",
     "method": "GET",
-    "operationId": "getMerchantServiceFeePolicy",
+    "operationId": "FinanceController_serviceFeePolicy",
     "path": "/v1/merchant/finance/service-fee-policy",
     "status": "未实现",
     "summary": "查询当前门店软件服务费规则",
@@ -3016,7 +3128,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -4,
-    "externalPath": "/api/v1/merchant/finance/service-fee-policy"
+    "externalPath": "/api/v1/merchant/finance/service-fee-policy",
+    "annotationOperationId": "getMerchantServiceFeePolicy"
   },
   {
     "authentication": "REQUIRED",
@@ -3024,7 +3137,7 @@
     "handler": "summary",
     "loginDomain": "MERCHANT",
     "method": "GET",
-    "operationId": "getMerchantFinanceSummary",
+    "operationId": "FinanceController_summary",
     "path": "/v1/merchant/finance/summary",
     "status": "未实现",
     "summary": "查询商户财务摘要",
@@ -3042,7 +3155,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -4,
-    "externalPath": "/api/v1/merchant/finance/summary"
+    "externalPath": "/api/v1/merchant/finance/summary",
+    "annotationOperationId": "getMerchantFinanceSummary"
   },
   {
     "authentication": "REQUIRED",
@@ -3050,7 +3164,7 @@
     "handler": "today",
     "loginDomain": "MERCHANT",
     "method": "GET",
-    "operationId": "getMerchantTodayFinance",
+    "operationId": "FinanceController_today",
     "path": "/v1/merchant/finance/today",
     "status": "未实现",
     "summary": "查询商户今日团购收银",
@@ -3068,7 +3182,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -4,
-    "externalPath": "/api/v1/merchant/finance/today"
+    "externalPath": "/api/v1/merchant/finance/today",
+    "annotationOperationId": "getMerchantTodayFinance"
   },
   {
     "authentication": "REQUIRED",
@@ -3076,7 +3191,7 @@
     "handler": "list",
     "loginDomain": "MERCHANT",
     "method": "GET",
-    "operationId": "listMerchantOrders",
+    "operationId": "MerchantOrderController_list",
     "path": "/v1/merchant/orders",
     "status": "未实现",
     "summary": "查询门店订单",
@@ -3094,7 +3209,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -3,
-    "externalPath": "/api/v1/merchant/orders"
+    "externalPath": "/api/v1/merchant/orders",
+    "annotationOperationId": "listMerchantOrders"
   },
   {
     "authentication": "REQUIRED",
@@ -3102,7 +3218,7 @@
     "handler": "list",
     "loginDomain": "MERCHANT",
     "method": "GET",
-    "operationId": "listMerchantRedemptions",
+    "operationId": "MerchantRedemptionController_list",
     "path": "/v1/merchant/redemptions",
     "status": "未实现",
     "summary": "按状态、关键词和日期查询门店核销",
@@ -3120,7 +3236,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -3,
-    "externalPath": "/api/v1/merchant/redemptions"
+    "externalPath": "/api/v1/merchant/redemptions",
+    "annotationOperationId": "listMerchantRedemptions"
   },
   {
     "authentication": "REQUIRED",
@@ -3128,7 +3245,7 @@
     "handler": "confirm",
     "loginDomain": "MERCHANT",
     "method": "POST",
-    "operationId": "confirmMerchantRedemption",
+    "operationId": "MerchantRedemptionController_confirm",
     "path": "/v1/merchant/redemptions",
     "status": "未实现",
     "summary": "确认核销",
@@ -3146,7 +3263,8 @@
     ],
     "idempotencyKeyRequired": true,
     "routePriority": -3,
-    "externalPath": "/api/v1/merchant/redemptions"
+    "externalPath": "/api/v1/merchant/redemptions",
+    "annotationOperationId": "confirmMerchantRedemption"
   },
   {
     "authentication": "REQUIRED",
@@ -3154,7 +3272,7 @@
     "handler": "preview",
     "loginDomain": "MERCHANT",
     "method": "POST",
-    "operationId": "previewMerchantRedemptionByCode",
+    "operationId": "MerchantRedemptionController_preview",
     "path": "/v1/merchant/redemptions/previews/by-code",
     "status": "未实现",
     "summary": "券码核销预览",
@@ -3172,7 +3290,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -5,
-    "externalPath": "/api/v1/merchant/redemptions/previews/by-code"
+    "externalPath": "/api/v1/merchant/redemptions/previews/by-code",
+    "annotationOperationId": "previewMerchantRedemptionByCode"
   },
   {
     "authentication": "REQUIRED",
@@ -3180,7 +3299,7 @@
     "handler": "previewQr",
     "loginDomain": "MERCHANT",
     "method": "POST",
-    "operationId": "previewMerchantRedemptionByQrToken",
+    "operationId": "MerchantRedemptionController_previewQr",
     "path": "/v1/merchant/redemptions/previews/by-qr-token",
     "status": "未实现",
     "summary": "固定二维码核销预览",
@@ -3198,7 +3317,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -5,
-    "externalPath": "/api/v1/merchant/redemptions/previews/by-qr-token"
+    "externalPath": "/api/v1/merchant/redemptions/previews/by-qr-token",
+    "annotationOperationId": "previewMerchantRedemptionByQrToken"
   },
   {
     "authentication": "REQUIRED",
@@ -3206,7 +3326,7 @@
     "handler": "get",
     "loginDomain": "MERCHANT",
     "method": "GET",
-    "operationId": "getMerchantRedemption",
+    "operationId": "MerchantRedemptionController_get",
     "path": "/v1/merchant/redemptions/{id}",
     "status": "未实现",
     "summary": "查询门店核销详情",
@@ -3224,7 +3344,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 96,
-    "externalPath": "/api/v1/merchant/redemptions/{id}"
+    "externalPath": "/api/v1/merchant/redemptions/{id}",
+    "annotationOperationId": "getMerchantRedemption"
   },
   {
     "authentication": "REQUIRED",
@@ -3232,7 +3353,7 @@
     "handler": "income",
     "loginDomain": "MERCHANT",
     "method": "GET",
-    "operationId": "getMerchantRedemptionIncomeBreakdown",
+    "operationId": "MerchantRedemptionController_income",
     "path": "/v1/merchant/redemptions/{id}/income-breakdown",
     "status": "未实现",
     "summary": "查询核销收入明细",
@@ -3250,7 +3371,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 95,
-    "externalPath": "/api/v1/merchant/redemptions/{id}/income-breakdown"
+    "externalPath": "/api/v1/merchant/redemptions/{id}/income-breakdown",
+    "annotationOperationId": "getMerchantRedemptionIncomeBreakdown"
   },
   {
     "authentication": "REQUIRED",
@@ -3258,7 +3380,7 @@
     "handler": "updateNote",
     "loginDomain": "MERCHANT",
     "method": "PUT",
-    "operationId": "updateMerchantRedemptionNote",
+    "operationId": "MerchantRedemptionController_updateNote",
     "path": "/v1/merchant/redemptions/{id}/note",
     "status": "未实现",
     "summary": "更新核销商家备注",
@@ -3276,7 +3398,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 95,
-    "externalPath": "/api/v1/merchant/redemptions/{id}/note"
+    "externalPath": "/api/v1/merchant/redemptions/{id}/note",
+    "annotationOperationId": "updateMerchantRedemptionNote"
   },
   {
     "authentication": "REQUIRED",
@@ -3284,7 +3407,7 @@
     "handler": "reverse",
     "loginDomain": "MERCHANT",
     "method": "POST",
-    "operationId": "reverseMerchantRedemption",
+    "operationId": "MerchantRedemptionController_reverse",
     "path": "/v1/merchant/redemptions/{id}/reversal",
     "status": "未实现",
     "summary": "撤销核销",
@@ -3302,7 +3425,8 @@
     ],
     "idempotencyKeyRequired": true,
     "routePriority": 95,
-    "externalPath": "/api/v1/merchant/redemptions/{id}/reversal"
+    "externalPath": "/api/v1/merchant/redemptions/{id}/reversal",
+    "annotationOperationId": "reverseMerchantRedemption"
   },
   {
     "authentication": "REQUIRED",
@@ -3310,7 +3434,7 @@
     "handler": "cities",
     "loginDomain": "MERCHANT",
     "method": "GET",
-    "operationId": "listMerchantReferenceCities",
+    "operationId": "MerchantReferenceController_cities",
     "path": "/v1/merchant/reference/cities",
     "status": "未实现",
     "summary": "查询商户可选城市",
@@ -3328,7 +3452,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -4,
-    "externalPath": "/api/v1/merchant/reference/cities"
+    "externalPath": "/api/v1/merchant/reference/cities",
+    "annotationOperationId": "listMerchantReferenceCities"
   },
   {
     "authentication": "REQUIRED",
@@ -3336,7 +3461,7 @@
     "handler": "shopTypes",
     "loginDomain": "MERCHANT",
     "method": "GET",
-    "operationId": "listMerchantReferenceShopTypes",
+    "operationId": "MerchantReferenceController_shopTypes",
     "path": "/v1/merchant/reference/shop-types",
     "status": "未实现",
     "summary": "查询商户可选门店类目",
@@ -3354,7 +3479,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -4,
-    "externalPath": "/api/v1/merchant/reference/shop-types"
+    "externalPath": "/api/v1/merchant/reference/shop-types",
+    "annotationOperationId": "listMerchantReferenceShopTypes"
   },
   {
     "authentication": "REQUIRED",
@@ -3362,7 +3488,7 @@
     "handler": "listMerchant",
     "loginDomain": "MERCHANT",
     "method": "GET",
-    "operationId": "listMerchantSettlements",
+    "operationId": "SettlementController_listMerchant",
     "path": "/v1/merchant/settlements",
     "status": "未实现",
     "summary": "查询商户结算",
@@ -3380,7 +3506,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -3,
-    "externalPath": "/api/v1/merchant/settlements"
+    "externalPath": "/api/v1/merchant/settlements",
+    "annotationOperationId": "listMerchantSettlements"
   },
   {
     "authentication": "REQUIRED",
@@ -3388,7 +3515,7 @@
     "handler": "getMerchant",
     "loginDomain": "MERCHANT",
     "method": "GET",
-    "operationId": "getMerchantSettlement",
+    "operationId": "SettlementController_getMerchant",
     "path": "/v1/merchant/settlements/{id}",
     "status": "未实现",
     "summary": "商户结算详情",
@@ -3406,7 +3533,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 96,
-    "externalPath": "/api/v1/merchant/settlements/{id}"
+    "externalPath": "/api/v1/merchant/settlements/{id}",
+    "annotationOperationId": "getMerchantSettlement"
   },
   {
     "authentication": "REQUIRED",
@@ -3414,7 +3542,7 @@
     "handler": "list",
     "loginDomain": "MERCHANT",
     "method": "GET",
-    "operationId": "listMerchantStaff",
+    "operationId": "MerchantStaffController_list",
     "path": "/v1/merchant/staff",
     "status": "未实现",
     "summary": "查询员工",
@@ -3432,7 +3560,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -3,
-    "externalPath": "/api/v1/merchant/staff"
+    "externalPath": "/api/v1/merchant/staff",
+    "annotationOperationId": "listMerchantStaff"
   },
   {
     "authentication": "REQUIRED",
@@ -3440,7 +3569,7 @@
     "handler": "invite",
     "loginDomain": "MERCHANT",
     "method": "POST",
-    "operationId": "createMerchantStaffInvitation",
+    "operationId": "MerchantStaffController_invite",
     "path": "/v1/merchant/staff-invitations",
     "status": "未实现",
     "summary": "签发员工邀请凭证",
@@ -3462,7 +3591,8 @@
     ],
     "idempotencyKeyRequired": true,
     "routePriority": -3,
-    "externalPath": "/api/v1/merchant/staff-invitations"
+    "externalPath": "/api/v1/merchant/staff-invitations",
+    "annotationOperationId": "createMerchantStaffInvitation"
   },
   {
     "authentication": "REQUIRED",
@@ -3470,7 +3600,7 @@
     "handler": "accept",
     "loginDomain": "MERCHANT",
     "method": "POST",
-    "operationId": "acceptMerchantStaffInvitation",
+    "operationId": "MerchantStaffController_accept",
     "path": "/v1/merchant/staff-invitations/acceptance",
     "status": "未实现",
     "summary": "接受员工邀请",
@@ -3491,7 +3621,8 @@
     ],
     "idempotencyKeyRequired": true,
     "routePriority": -4,
-    "externalPath": "/api/v1/merchant/staff-invitations/acceptance"
+    "externalPath": "/api/v1/merchant/staff-invitations/acceptance",
+    "annotationOperationId": "acceptMerchantStaffInvitation"
   },
   {
     "authentication": "REQUIRED",
@@ -3499,7 +3630,7 @@
     "handler": "revoke",
     "loginDomain": "MERCHANT",
     "method": "POST",
-    "operationId": "revokeMerchantStaffInvitation",
+    "operationId": "MerchantStaffController_revoke",
     "path": "/v1/merchant/staff-invitations/{id}/revocation",
     "status": "未实现",
     "summary": "撤销员工邀请",
@@ -3520,7 +3651,8 @@
     ],
     "idempotencyKeyRequired": true,
     "routePriority": 95,
-    "externalPath": "/api/v1/merchant/staff-invitations/{id}/revocation"
+    "externalPath": "/api/v1/merchant/staff-invitations/{id}/revocation",
+    "annotationOperationId": "revokeMerchantStaffInvitation"
   },
   {
     "authentication": "REQUIRED",
@@ -3528,7 +3660,7 @@
     "handler": "activate",
     "loginDomain": "MERCHANT",
     "method": "POST",
-    "operationId": "activateMerchantStaff",
+    "operationId": "MerchantStaffController_activate",
     "path": "/v1/merchant/staff/{id}/activation",
     "status": "未实现",
     "summary": "启用员工",
@@ -3548,7 +3680,8 @@
     ],
     "idempotencyKeyRequired": true,
     "routePriority": 95,
-    "externalPath": "/api/v1/merchant/staff/{id}/activation"
+    "externalPath": "/api/v1/merchant/staff/{id}/activation",
+    "annotationOperationId": "activateMerchantStaff"
   },
   {
     "authentication": "REQUIRED",
@@ -3556,7 +3689,7 @@
     "handler": "disable",
     "loginDomain": "MERCHANT",
     "method": "POST",
-    "operationId": "disableMerchantStaff",
+    "operationId": "MerchantStaffController_disable",
     "path": "/v1/merchant/staff/{id}/disablement",
     "status": "未实现",
     "summary": "停用员工",
@@ -3576,7 +3709,8 @@
     ],
     "idempotencyKeyRequired": true,
     "routePriority": 95,
-    "externalPath": "/api/v1/merchant/staff/{id}/disablement"
+    "externalPath": "/api/v1/merchant/staff/{id}/disablement",
+    "annotationOperationId": "disableMerchantStaff"
   },
   {
     "authentication": "REQUIRED",
@@ -3584,7 +3718,7 @@
     "handler": "list",
     "loginDomain": "MERCHANT",
     "method": "GET",
-    "operationId": "listMerchantVoucherProducts",
+    "operationId": "MerchantVoucherProductController_list",
     "path": "/v1/merchant/voucher-products",
     "status": "未实现",
     "summary": "查询商户团购券",
@@ -3604,7 +3738,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -3,
-    "externalPath": "/api/v1/merchant/voucher-products"
+    "externalPath": "/api/v1/merchant/voucher-products",
+    "annotationOperationId": "listMerchantVoucherProducts"
   },
   {
     "authentication": "REQUIRED",
@@ -3612,7 +3747,7 @@
     "handler": "create",
     "loginDomain": "MERCHANT",
     "method": "POST",
-    "operationId": "createMerchantVoucherProduct",
+    "operationId": "MerchantVoucherProductController_create",
     "path": "/v1/merchant/voucher-products",
     "status": "未实现",
     "summary": "创建团购券草稿",
@@ -3632,7 +3767,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -3,
-    "externalPath": "/api/v1/merchant/voucher-products"
+    "externalPath": "/api/v1/merchant/voucher-products",
+    "annotationOperationId": "createMerchantVoucherProduct"
   },
   {
     "authentication": "REQUIRED",
@@ -3640,7 +3776,7 @@
     "handler": "delete",
     "loginDomain": "MERCHANT",
     "method": "DELETE",
-    "operationId": "deleteMerchantVoucherProduct",
+    "operationId": "MerchantVoucherProductController_delete",
     "path": "/v1/merchant/voucher-products/{productId}",
     "status": "未实现",
     "summary": "删除团购券草稿",
@@ -3661,7 +3797,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 96,
-    "externalPath": "/api/v1/merchant/voucher-products/{productId}"
+    "externalPath": "/api/v1/merchant/voucher-products/{productId}",
+    "annotationOperationId": "deleteMerchantVoucherProduct"
   },
   {
     "authentication": "REQUIRED",
@@ -3669,7 +3806,7 @@
     "handler": "get",
     "loginDomain": "MERCHANT",
     "method": "GET",
-    "operationId": "getMerchantVoucherProduct",
+    "operationId": "MerchantVoucherProductController_get",
     "path": "/v1/merchant/voucher-products/{productId}",
     "status": "未实现",
     "summary": "查询商户团购券详情",
@@ -3689,7 +3826,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 96,
-    "externalPath": "/api/v1/merchant/voucher-products/{productId}"
+    "externalPath": "/api/v1/merchant/voucher-products/{productId}",
+    "annotationOperationId": "getMerchantVoucherProduct"
   },
   {
     "authentication": "REQUIRED",
@@ -3697,7 +3835,7 @@
     "handler": "update",
     "loginDomain": "MERCHANT",
     "method": "PUT",
-    "operationId": "updateMerchantVoucherProduct",
+    "operationId": "MerchantVoucherProductController_update",
     "path": "/v1/merchant/voucher-products/{productId}",
     "status": "未实现",
     "summary": "保存团购券草稿",
@@ -3719,7 +3857,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 96,
-    "externalPath": "/api/v1/merchant/voucher-products/{productId}"
+    "externalPath": "/api/v1/merchant/voucher-products/{productId}",
+    "annotationOperationId": "updateMerchantVoucherProduct"
   },
   {
     "authentication": "REQUIRED",
@@ -3727,7 +3866,7 @@
     "handler": "copy",
     "loginDomain": "MERCHANT",
     "method": "POST",
-    "operationId": "copyMerchantVoucherProduct",
+    "operationId": "MerchantVoucherProductController_copy",
     "path": "/v1/merchant/voucher-products/{productId}/copies",
     "status": "未实现",
     "summary": "复制团购券草稿",
@@ -3748,7 +3887,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 95,
-    "externalPath": "/api/v1/merchant/voucher-products/{productId}/copies"
+    "externalPath": "/api/v1/merchant/voucher-products/{productId}/copies",
+    "annotationOperationId": "copyMerchantVoucherProduct"
   },
   {
     "authentication": "REQUIRED",
@@ -3756,7 +3896,7 @@
     "handler": "offSale",
     "loginDomain": "MERCHANT",
     "method": "POST",
-    "operationId": "offSaleMerchantVoucherProduct",
+    "operationId": "MerchantVoucherProductController_offSale",
     "path": "/v1/merchant/voucher-products/{productId}/off-sale",
     "status": "未实现",
     "summary": "下架团购券",
@@ -3777,7 +3917,8 @@
     ],
     "idempotencyKeyRequired": true,
     "routePriority": 95,
-    "externalPath": "/api/v1/merchant/voucher-products/{productId}/off-sale"
+    "externalPath": "/api/v1/merchant/voucher-products/{productId}/off-sale",
+    "annotationOperationId": "offSaleMerchantVoucherProduct"
   },
   {
     "authentication": "REQUIRED",
@@ -3785,7 +3926,7 @@
     "handler": "submit",
     "loginDomain": "MERCHANT",
     "method": "POST",
-    "operationId": "submitMerchantVoucherProduct",
+    "operationId": "MerchantVoucherProductController_submit",
     "path": "/v1/merchant/voucher-products/{productId}/submission",
     "status": "未实现",
     "summary": "提交团购券审核",
@@ -3806,7 +3947,8 @@
     ],
     "idempotencyKeyRequired": true,
     "routePriority": 95,
-    "externalPath": "/api/v1/merchant/voucher-products/{productId}/submission"
+    "externalPath": "/api/v1/merchant/voucher-products/{productId}/submission",
+    "annotationOperationId": "submitMerchantVoucherProduct"
   },
   {
     "authentication": "REQUIRED",
@@ -3814,7 +3956,7 @@
     "handler": "createPost",
     "loginDomain": "CONSUMER",
     "method": "POST",
-    "operationId": "createPost",
+    "operationId": "PostController_createPost",
     "path": "/v1/posts",
     "status": "未实现",
     "summary": "发布动态",
@@ -3835,7 +3977,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -2,
-    "externalPath": "/api/v1/posts"
+    "externalPath": "/api/v1/posts",
+    "annotationOperationId": "createPost"
   },
   {
     "authentication": "REQUIRED",
@@ -3843,7 +3986,7 @@
     "handler": "deletePost",
     "loginDomain": "CONSUMER",
     "method": "DELETE",
-    "operationId": "deletePost",
+    "operationId": "PostController_deletePost",
     "path": "/v1/posts/{postId}",
     "status": "未实现",
     "summary": "删除动态",
@@ -3864,7 +4007,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 97,
-    "externalPath": "/api/v1/posts/{postId}"
+    "externalPath": "/api/v1/posts/{postId}",
+    "annotationOperationId": "deletePost"
   },
   {
     "authentication": "OPTIONAL_VALID_TOKEN_IF_PRESENT",
@@ -3872,7 +4016,7 @@
     "handler": "getPost",
     "loginDomain": "CONSUMER",
     "method": "GET",
-    "operationId": "getPost",
+    "operationId": "PostController_getPost",
     "path": "/v1/posts/{postId}",
     "status": "未实现",
     "summary": "查询动态详情",
@@ -3887,7 +4031,8 @@
     "security": [],
     "idempotencyKeyRequired": false,
     "routePriority": 97,
-    "externalPath": "/api/v1/posts/{postId}"
+    "externalPath": "/api/v1/posts/{postId}",
+    "annotationOperationId": "getPost"
   },
   {
     "authentication": "REQUIRED",
@@ -3895,7 +4040,7 @@
     "handler": "updatePost",
     "loginDomain": "CONSUMER",
     "method": "PUT",
-    "operationId": "updatePost",
+    "operationId": "PostController_updatePost",
     "path": "/v1/posts/{postId}",
     "status": "未实现",
     "summary": "更新动态",
@@ -3916,7 +4061,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 97,
-    "externalPath": "/api/v1/posts/{postId}"
+    "externalPath": "/api/v1/posts/{postId}",
+    "annotationOperationId": "updatePost"
   },
   {
     "authentication": "OPTIONAL_VALID_TOKEN_IF_PRESENT",
@@ -3924,7 +4070,7 @@
     "handler": "listComments",
     "loginDomain": "CONSUMER",
     "method": "GET",
-    "operationId": "listPostComments",
+    "operationId": "PostCommentController_listComments",
     "path": "/v1/posts/{postId}/comments",
     "status": "未实现",
     "summary": "查询动态评论",
@@ -3939,7 +4085,8 @@
     "security": [],
     "idempotencyKeyRequired": false,
     "routePriority": 96,
-    "externalPath": "/api/v1/posts/{postId}/comments"
+    "externalPath": "/api/v1/posts/{postId}/comments",
+    "annotationOperationId": "listPostComments"
   },
   {
     "authentication": "REQUIRED",
@@ -3947,7 +4094,7 @@
     "handler": "createComment",
     "loginDomain": "CONSUMER",
     "method": "POST",
-    "operationId": "createPostComment",
+    "operationId": "PostCommentController_createComment",
     "path": "/v1/posts/{postId}/comments",
     "status": "未实现",
     "summary": "发布动态评论",
@@ -3967,7 +4114,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 96,
-    "externalPath": "/api/v1/posts/{postId}/comments"
+    "externalPath": "/api/v1/posts/{postId}/comments",
+    "annotationOperationId": "createPostComment"
   },
   {
     "authentication": "REQUIRED",
@@ -3975,7 +4123,7 @@
     "handler": "unlikePost",
     "loginDomain": "CONSUMER",
     "method": "DELETE",
-    "operationId": "unlikePost",
+    "operationId": "PostController_unlikePost",
     "path": "/v1/posts/{postId}/like",
     "status": "未实现",
     "summary": "取消动态点赞",
@@ -3995,7 +4143,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 96,
-    "externalPath": "/api/v1/posts/{postId}/like"
+    "externalPath": "/api/v1/posts/{postId}/like",
+    "annotationOperationId": "unlikePost"
   },
   {
     "authentication": "REQUIRED",
@@ -4003,7 +4152,7 @@
     "handler": "likePost",
     "loginDomain": "CONSUMER",
     "method": "PUT",
-    "operationId": "likePost",
+    "operationId": "PostController_likePost",
     "path": "/v1/posts/{postId}/like",
     "status": "未实现",
     "summary": "点赞动态",
@@ -4023,7 +4172,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 96,
-    "externalPath": "/api/v1/posts/{postId}/like"
+    "externalPath": "/api/v1/posts/{postId}/like",
+    "annotationOperationId": "likePost"
   },
   {
     "authentication": "OPTIONAL_VALID_TOKEN_IF_PRESENT",
@@ -4031,7 +4181,7 @@
     "handler": "listPostLikes",
     "loginDomain": "CONSUMER",
     "method": "GET",
-    "operationId": "listPostLikes",
+    "operationId": "PostController_listPostLikes",
     "path": "/v1/posts/{postId}/likes",
     "status": "未实现",
     "summary": "查询动态点赞用户",
@@ -4046,7 +4196,8 @@
     "security": [],
     "idempotencyKeyRequired": false,
     "routePriority": 96,
-    "externalPath": "/api/v1/posts/{postId}/likes"
+    "externalPath": "/api/v1/posts/{postId}/likes",
+    "annotationOperationId": "listPostLikes"
   },
   {
     "authentication": "OPTIONAL_VALID_TOKEN_IF_PRESENT",
@@ -4054,7 +4205,7 @@
     "handler": "listSections",
     "loginDomain": "CONSUMER",
     "method": "GET",
-    "operationId": "listSections",
+    "operationId": "ContentSectionController_listSections",
     "path": "/v1/sections",
     "status": "未实现",
     "summary": "查询官方分区",
@@ -4068,7 +4219,8 @@
     "security": [],
     "idempotencyKeyRequired": false,
     "routePriority": -2,
-    "externalPath": "/api/v1/sections"
+    "externalPath": "/api/v1/sections",
+    "annotationOperationId": "listSections"
   },
   {
     "authentication": "OPTIONAL_VALID_TOKEN_IF_PRESENT",
@@ -4076,7 +4228,7 @@
     "handler": "getSection",
     "loginDomain": "CONSUMER",
     "method": "GET",
-    "operationId": "getSection",
+    "operationId": "ContentSectionController_getSection",
     "path": "/v1/sections/{sectionId}",
     "status": "未实现",
     "summary": "查询分区详情",
@@ -4091,7 +4243,8 @@
     "security": [],
     "idempotencyKeyRequired": false,
     "routePriority": 97,
-    "externalPath": "/api/v1/sections/{sectionId}"
+    "externalPath": "/api/v1/sections/{sectionId}",
+    "annotationOperationId": "getSection"
   },
   {
     "authentication": "OPTIONAL_VALID_TOKEN_IF_PRESENT",
@@ -4099,7 +4252,7 @@
     "handler": "listSectionPosts",
     "loginDomain": "CONSUMER",
     "method": "GET",
-    "operationId": "listSectionPosts",
+    "operationId": "ContentSectionController_listSectionPosts",
     "path": "/v1/sections/{sectionId}/posts",
     "status": "未实现",
     "summary": "查询分区动态",
@@ -4114,7 +4267,8 @@
     "security": [],
     "idempotencyKeyRequired": false,
     "routePriority": 96,
-    "externalPath": "/api/v1/sections/{sectionId}/posts"
+    "externalPath": "/api/v1/sections/{sectionId}/posts",
+    "annotationOperationId": "listSectionPosts"
   },
   {
     "authentication": "PUBLIC_OR_TICKET",
@@ -4122,7 +4276,7 @@
     "handler": "list",
     "loginDomain": "CONSUMER",
     "method": "GET",
-    "operationId": "listShopTypes",
+    "operationId": "ShopTypeController_list",
     "path": "/v1/shop-types",
     "status": "未实现",
     "summary": "查询商户分类",
@@ -4135,7 +4289,8 @@
     "security": [],
     "idempotencyKeyRequired": false,
     "routePriority": -2,
-    "externalPath": "/api/v1/shop-types"
+    "externalPath": "/api/v1/shop-types",
+    "annotationOperationId": "listShopTypes"
   },
   {
     "authentication": "PUBLIC_OR_TICKET",
@@ -4143,7 +4298,7 @@
     "handler": "tree",
     "loginDomain": "CONSUMER",
     "method": "GET",
-    "operationId": "listShopTypeTree",
+    "operationId": "ShopTypeController_tree",
     "path": "/v1/shop-types/tree",
     "status": "未实现",
     "summary": "查询两级店铺分类树",
@@ -4156,7 +4311,8 @@
     "security": [],
     "idempotencyKeyRequired": false,
     "routePriority": -3,
-    "externalPath": "/api/v1/shop-types/tree"
+    "externalPath": "/api/v1/shop-types/tree",
+    "annotationOperationId": "listShopTypeTree"
   },
   {
     "authentication": "PUBLIC_OR_TICKET",
@@ -4164,7 +4320,7 @@
     "handler": "list",
     "loginDomain": "CONSUMER",
     "method": "GET",
-    "operationId": "listShops",
+    "operationId": "ShopController_list",
     "path": "/v1/shops",
     "status": "未实现",
     "summary": "筛选商户",
@@ -4177,7 +4333,8 @@
     "security": [],
     "idempotencyKeyRequired": false,
     "routePriority": -2,
-    "externalPath": "/api/v1/shops"
+    "externalPath": "/api/v1/shops",
+    "annotationOperationId": "listShops"
   },
   {
     "authentication": "PUBLIC_OR_TICKET",
@@ -4185,7 +4342,7 @@
     "handler": "discover",
     "loginDomain": "CONSUMER",
     "method": "GET",
-    "operationId": "discoverShops",
+    "operationId": "ShopDiscoveryController_discover",
     "path": "/v1/shops/discovery",
     "status": "未实现",
     "summary": "按分类发现店铺与两张可售券",
@@ -4199,7 +4356,8 @@
     "security": [],
     "idempotencyKeyRequired": false,
     "routePriority": -3,
-    "externalPath": "/api/v1/shops/discovery"
+    "externalPath": "/api/v1/shops/discovery",
+    "annotationOperationId": "discoverShops"
   },
   {
     "authentication": "PUBLIC_OR_TICKET",
@@ -4207,7 +4365,7 @@
     "handler": "get",
     "loginDomain": "CONSUMER",
     "method": "GET",
-    "operationId": "getShop",
+    "operationId": "ShopController_get",
     "path": "/v1/shops/{shopId}",
     "status": "未实现",
     "summary": "查询商户详情",
@@ -4221,7 +4379,8 @@
     "security": [],
     "idempotencyKeyRequired": false,
     "routePriority": 97,
-    "externalPath": "/api/v1/shops/{shopId}"
+    "externalPath": "/api/v1/shops/{shopId}",
+    "annotationOperationId": "getShop"
   },
   {
     "authentication": "PUBLIC_OR_TICKET",
@@ -4229,7 +4388,7 @@
     "handler": "list",
     "loginDomain": "CONSUMER",
     "method": "GET",
-    "operationId": "listShopPosts",
+    "operationId": "ShopPostController_list",
     "path": "/v1/shops/{shopId}/posts",
     "status": "未实现",
     "summary": "查询商户探店动态",
@@ -4243,7 +4402,8 @@
     "security": [],
     "idempotencyKeyRequired": false,
     "routePriority": 96,
-    "externalPath": "/api/v1/shops/{shopId}/posts"
+    "externalPath": "/api/v1/shops/{shopId}/posts",
+    "annotationOperationId": "listShopPosts"
   },
   {
     "authentication": "PUBLIC_OR_TICKET",
@@ -4251,7 +4411,7 @@
     "handler": "list",
     "loginDomain": "CONSUMER",
     "method": "GET",
-    "operationId": "listShopReviews",
+    "operationId": "ShopReviewController_list",
     "path": "/v1/shops/{shopId}/reviews",
     "status": "未实现",
     "summary": "查询商户点评",
@@ -4265,7 +4425,8 @@
     "security": [],
     "idempotencyKeyRequired": false,
     "routePriority": 96,
-    "externalPath": "/api/v1/shops/{shopId}/reviews"
+    "externalPath": "/api/v1/shops/{shopId}/reviews",
+    "annotationOperationId": "listShopReviews"
   },
   {
     "authentication": "REQUIRED",
@@ -4273,7 +4434,7 @@
     "handler": "create",
     "loginDomain": "CONSUMER",
     "method": "POST",
-    "operationId": "createShopReview",
+    "operationId": "ShopReviewController_create",
     "path": "/v1/shops/{shopId}/reviews",
     "status": "未实现",
     "summary": "发布商户点评",
@@ -4293,7 +4454,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 96,
-    "externalPath": "/api/v1/shops/{shopId}/reviews"
+    "externalPath": "/api/v1/shops/{shopId}/reviews",
+    "annotationOperationId": "createShopReview"
   },
   {
     "authentication": "REQUIRED",
@@ -4301,7 +4463,7 @@
     "handler": "delete",
     "loginDomain": "CONSUMER",
     "method": "DELETE",
-    "operationId": "deleteMyShopReview",
+    "operationId": "ShopReviewController_delete",
     "path": "/v1/shops/{shopId}/reviews/me",
     "status": "未实现",
     "summary": "删除我的商户点评",
@@ -4321,7 +4483,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 95,
-    "externalPath": "/api/v1/shops/{shopId}/reviews/me"
+    "externalPath": "/api/v1/shops/{shopId}/reviews/me",
+    "annotationOperationId": "deleteMyShopReview"
   },
   {
     "authentication": "REQUIRED",
@@ -4329,7 +4492,7 @@
     "handler": "update",
     "loginDomain": "CONSUMER",
     "method": "PUT",
-    "operationId": "updateMyShopReview",
+    "operationId": "ShopReviewController_update",
     "path": "/v1/shops/{shopId}/reviews/me",
     "status": "未实现",
     "summary": "更新我的商户点评",
@@ -4349,7 +4512,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 95,
-    "externalPath": "/api/v1/shops/{shopId}/reviews/me"
+    "externalPath": "/api/v1/shops/{shopId}/reviews/me",
+    "annotationOperationId": "updateMyShopReview"
   },
   {
     "authentication": "PUBLIC_OR_TICKET",
@@ -4357,7 +4521,7 @@
     "handler": "listByShop",
     "loginDomain": "CONSUMER",
     "method": "GET",
-    "operationId": "listShopVoucherProducts",
+    "operationId": "VoucherProductController_listByShop",
     "path": "/v1/shops/{shopId}/voucher-products",
     "status": "未实现",
     "summary": "查询商户团购商品",
@@ -4371,7 +4535,8 @@
     "security": [],
     "idempotencyKeyRequired": false,
     "routePriority": 96,
-    "externalPath": "/api/v1/shops/{shopId}/voucher-products"
+    "externalPath": "/api/v1/shops/{shopId}/voucher-products",
+    "annotationOperationId": "listShopVoucherProducts"
   },
   {
     "authentication": "REQUIRED",
@@ -4379,7 +4544,7 @@
     "handler": "me",
     "loginDomain": "CONSUMER",
     "method": "GET",
-    "operationId": "getCurrentUser",
+    "operationId": "UserController_me",
     "path": "/v1/users/me",
     "status": "未实现",
     "summary": "查询当前用户",
@@ -4397,7 +4562,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -3,
-    "externalPath": "/api/v1/users/me"
+    "externalPath": "/api/v1/users/me",
+    "annotationOperationId": "getCurrentUser"
   },
   {
     "authentication": "REQUIRED",
@@ -4405,7 +4571,7 @@
     "handler": "updateAvatar",
     "loginDomain": "CONSUMER",
     "method": "PUT",
-    "operationId": "updateCurrentUserAvatar",
+    "operationId": "UserController_updateAvatar",
     "path": "/v1/users/me/avatar",
     "status": "未实现",
     "summary": "更新本人头像",
@@ -4425,7 +4591,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -4,
-    "externalPath": "/api/v1/users/me/avatar"
+    "externalPath": "/api/v1/users/me/avatar",
+    "annotationOperationId": "updateCurrentUserAvatar"
   },
   {
     "authentication": "REQUIRED",
@@ -4433,7 +4600,7 @@
     "handler": "streak",
     "loginDomain": "CONSUMER",
     "method": "GET",
-    "operationId": "getCheckInStreak",
+    "operationId": "UserController_streak",
     "path": "/v1/users/me/check-ins/streak",
     "status": "未实现",
     "summary": "查询连续签到天数",
@@ -4453,7 +4620,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -5,
-    "externalPath": "/api/v1/users/me/check-ins/streak"
+    "externalPath": "/api/v1/users/me/check-ins/streak",
+    "annotationOperationId": "getCheckInStreak"
   },
   {
     "authentication": "REQUIRED",
@@ -4461,7 +4629,7 @@
     "handler": "checkIn",
     "loginDomain": "CONSUMER",
     "method": "PUT",
-    "operationId": "checkInToday",
+    "operationId": "UserController_checkIn",
     "path": "/v1/users/me/check-ins/today",
     "status": "未实现",
     "summary": "今日签到",
@@ -4481,7 +4649,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -5,
-    "externalPath": "/api/v1/users/me/check-ins/today"
+    "externalPath": "/api/v1/users/me/check-ins/today",
+    "annotationOperationId": "checkInToday"
   },
   {
     "authentication": "REQUIRED",
@@ -4489,7 +4658,7 @@
     "handler": "updateCityPreference",
     "loginDomain": "CONSUMER",
     "method": "PUT",
-    "operationId": "updateCurrentUserCityPreference",
+    "operationId": "UserController_updateCityPreference",
     "path": "/v1/users/me/city-preference",
     "status": "未实现",
     "summary": "同步内部城市偏好",
@@ -4509,7 +4678,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -4,
-    "externalPath": "/api/v1/users/me/city-preference"
+    "externalPath": "/api/v1/users/me/city-preference",
+    "annotationOperationId": "updateCurrentUserCityPreference"
   },
   {
     "authentication": "REQUIRED",
@@ -4517,7 +4687,7 @@
     "handler": "list",
     "loginDomain": "CONSUMER",
     "method": "GET",
-    "operationId": "listMyCustomerServiceTickets",
+    "operationId": "CustomerServiceController_list",
     "path": "/v1/users/me/customer-service/tickets",
     "status": "未实现",
     "summary": "查询我的消费者客服工单",
@@ -4537,7 +4707,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -5,
-    "externalPath": "/api/v1/users/me/customer-service/tickets"
+    "externalPath": "/api/v1/users/me/customer-service/tickets",
+    "annotationOperationId": "listMyCustomerServiceTickets"
   },
   {
     "authentication": "REQUIRED",
@@ -4545,7 +4716,7 @@
     "handler": "create",
     "loginDomain": "CONSUMER",
     "method": "POST",
-    "operationId": "createCustomerServiceTicket",
+    "operationId": "CustomerServiceController_create",
     "path": "/v1/users/me/customer-service/tickets",
     "status": "未实现",
     "summary": "创建消费者客服工单",
@@ -4565,7 +4736,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -5,
-    "externalPath": "/api/v1/users/me/customer-service/tickets"
+    "externalPath": "/api/v1/users/me/customer-service/tickets",
+    "annotationOperationId": "createCustomerServiceTicket"
   },
   {
     "authentication": "REQUIRED",
@@ -4573,7 +4745,7 @@
     "handler": "get",
     "loginDomain": "CONSUMER",
     "method": "GET",
-    "operationId": "getMyCustomerServiceTicket",
+    "operationId": "CustomerServiceController_get",
     "path": "/v1/users/me/customer-service/tickets/{id}",
     "status": "未实现",
     "summary": "查询消费者客服工单详情",
@@ -4593,7 +4765,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 94,
-    "externalPath": "/api/v1/users/me/customer-service/tickets/{id}"
+    "externalPath": "/api/v1/users/me/customer-service/tickets/{id}",
+    "annotationOperationId": "getMyCustomerServiceTicket"
   },
   {
     "authentication": "REQUIRED",
@@ -4601,7 +4774,7 @@
     "handler": "close",
     "loginDomain": "CONSUMER",
     "method": "POST",
-    "operationId": "closeMyCustomerServiceTicket",
+    "operationId": "CustomerServiceController_close",
     "path": "/v1/users/me/customer-service/tickets/{id}/closure",
     "status": "未实现",
     "summary": "关闭消费者客服工单",
@@ -4621,7 +4794,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 93,
-    "externalPath": "/api/v1/users/me/customer-service/tickets/{id}/closure"
+    "externalPath": "/api/v1/users/me/customer-service/tickets/{id}/closure",
+    "annotationOperationId": "closeMyCustomerServiceTicket"
   },
   {
     "authentication": "REQUIRED",
@@ -4629,7 +4803,7 @@
     "handler": "messages",
     "loginDomain": "CONSUMER",
     "method": "GET",
-    "operationId": "listMyCustomerServiceMessages",
+    "operationId": "CustomerServiceController_messages",
     "path": "/v1/users/me/customer-service/tickets/{id}/messages",
     "status": "未实现",
     "summary": "游标查询消费者客服消息",
@@ -4649,7 +4823,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 93,
-    "externalPath": "/api/v1/users/me/customer-service/tickets/{id}/messages"
+    "externalPath": "/api/v1/users/me/customer-service/tickets/{id}/messages",
+    "annotationOperationId": "listMyCustomerServiceMessages"
   },
   {
     "authentication": "REQUIRED",
@@ -4657,7 +4832,7 @@
     "handler": "reply",
     "loginDomain": "CONSUMER",
     "method": "POST",
-    "operationId": "replyMyCustomerServiceTicket",
+    "operationId": "CustomerServiceController_reply",
     "path": "/v1/users/me/customer-service/tickets/{id}/messages",
     "status": "未实现",
     "summary": "回复消费者客服工单",
@@ -4677,7 +4852,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 93,
-    "externalPath": "/api/v1/users/me/customer-service/tickets/{id}/messages"
+    "externalPath": "/api/v1/users/me/customer-service/tickets/{id}/messages",
+    "annotationOperationId": "replyMyCustomerServiceTicket"
   },
   {
     "authentication": "REQUIRED",
@@ -4685,7 +4861,7 @@
     "handler": "reopen",
     "loginDomain": "CONSUMER",
     "method": "POST",
-    "operationId": "reopenMyCustomerServiceTicket",
+    "operationId": "CustomerServiceController_reopen",
     "path": "/v1/users/me/customer-service/tickets/{id}/reopening",
     "status": "未实现",
     "summary": "重新打开消费者客服工单",
@@ -4705,7 +4881,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 93,
-    "externalPath": "/api/v1/users/me/customer-service/tickets/{id}/reopening"
+    "externalPath": "/api/v1/users/me/customer-service/tickets/{id}/reopening",
+    "annotationOperationId": "reopenMyCustomerServiceTicket"
   },
   {
     "authentication": "REQUIRED",
@@ -4713,7 +4890,7 @@
     "handler": "consumerUpload",
     "loginDomain": "CONSUMER",
     "method": "POST",
-    "operationId": "uploadMyCustomerServiceAttachment",
+    "operationId": "CustomerServiceAttachmentController_consumerUpload",
     "path": "/v1/users/me/customer-service/tickets/{ticketId}/attachments",
     "status": "未实现",
     "summary": "消费者上传客服附件",
@@ -4733,7 +4910,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 93,
-    "externalPath": "/api/v1/users/me/customer-service/tickets/{ticketId}/attachments"
+    "externalPath": "/api/v1/users/me/customer-service/tickets/{ticketId}/attachments",
+    "annotationOperationId": "uploadMyCustomerServiceAttachment"
   },
   {
     "authentication": "REQUIRED",
@@ -4741,7 +4919,7 @@
     "handler": "consumerDelete",
     "loginDomain": "CONSUMER",
     "method": "DELETE",
-    "operationId": "deleteMyCustomerServiceAttachment",
+    "operationId": "CustomerServiceAttachmentController_consumerDelete",
     "path": "/v1/users/me/customer-service/tickets/{ticketId}/attachments/{attachmentId}",
     "status": "未实现",
     "summary": "消费者删除临时客服附件",
@@ -4761,7 +4939,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 192,
-    "externalPath": "/api/v1/users/me/customer-service/tickets/{ticketId}/attachments/{attachmentId}"
+    "externalPath": "/api/v1/users/me/customer-service/tickets/{ticketId}/attachments/{attachmentId}",
+    "annotationOperationId": "deleteMyCustomerServiceAttachment"
   },
   {
     "authentication": "REQUIRED",
@@ -4769,7 +4948,7 @@
     "handler": "consumerContent",
     "loginDomain": "CONSUMER",
     "method": "GET",
-    "operationId": "getMyCustomerServiceAttachmentContent",
+    "operationId": "CustomerServiceAttachmentController_consumerContent",
     "path": "/v1/users/me/customer-service/tickets/{ticketId}/attachments/{attachmentId}/content",
     "status": "未实现",
     "summary": "消费者读取客服附件",
@@ -4789,7 +4968,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 191,
-    "externalPath": "/api/v1/users/me/customer-service/tickets/{ticketId}/attachments/{attachmentId}/content"
+    "externalPath": "/api/v1/users/me/customer-service/tickets/{ticketId}/attachments/{attachmentId}/content",
+    "annotationOperationId": "getMyCustomerServiceAttachmentContent"
   },
   {
     "authentication": "REQUIRED",
@@ -4797,7 +4977,7 @@
     "handler": "unfollow",
     "loginDomain": "CONSUMER",
     "method": "DELETE",
-    "operationId": "unfollowUser",
+    "operationId": "FollowController_unfollow",
     "path": "/v1/users/me/following/{userId}",
     "status": "未实现",
     "summary": "取消关注用户",
@@ -4817,7 +4997,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 95,
-    "externalPath": "/api/v1/users/me/following/{userId}"
+    "externalPath": "/api/v1/users/me/following/{userId}",
+    "annotationOperationId": "unfollowUser"
   },
   {
     "authentication": "REQUIRED",
@@ -4825,7 +5006,7 @@
     "handler": "status",
     "loginDomain": "CONSUMER",
     "method": "GET",
-    "operationId": "getFollowStatus",
+    "operationId": "FollowController_status",
     "path": "/v1/users/me/following/{userId}",
     "status": "未实现",
     "summary": "查询关注状态",
@@ -4845,7 +5026,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 95,
-    "externalPath": "/api/v1/users/me/following/{userId}"
+    "externalPath": "/api/v1/users/me/following/{userId}",
+    "annotationOperationId": "getFollowStatus"
   },
   {
     "authentication": "REQUIRED",
@@ -4853,7 +5035,7 @@
     "handler": "follow",
     "loginDomain": "CONSUMER",
     "method": "PUT",
-    "operationId": "followUser",
+    "operationId": "FollowController_follow",
     "path": "/v1/users/me/following/{userId}",
     "status": "未实现",
     "summary": "关注用户",
@@ -4873,7 +5055,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 95,
-    "externalPath": "/api/v1/users/me/following/{userId}"
+    "externalPath": "/api/v1/users/me/following/{userId}",
+    "annotationOperationId": "followUser"
   },
   {
     "authentication": "REQUIRED",
@@ -4881,7 +5064,7 @@
     "handler": "updateNickname",
     "loginDomain": "CONSUMER",
     "method": "PUT",
-    "operationId": "updateCurrentUserNickname",
+    "operationId": "UserController_updateNickname",
     "path": "/v1/users/me/nickname",
     "status": "未实现",
     "summary": "更新本人昵称",
@@ -4901,7 +5084,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -4,
-    "externalPath": "/api/v1/users/me/nickname"
+    "externalPath": "/api/v1/users/me/nickname",
+    "annotationOperationId": "updateCurrentUserNickname"
   },
   {
     "authentication": "REQUIRED",
@@ -4909,7 +5093,7 @@
     "handler": "listOrders",
     "loginDomain": "CONSUMER",
     "method": "GET",
-    "operationId": "listMyVoucherOrders",
+    "operationId": "VoucherTradeController_listOrders",
     "path": "/v1/users/me/orders",
     "status": "未实现",
     "summary": "查询我的团购订单",
@@ -4929,7 +5113,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -4,
-    "externalPath": "/api/v1/users/me/orders"
+    "externalPath": "/api/v1/users/me/orders",
+    "annotationOperationId": "listMyVoucherOrders"
   },
   {
     "authentication": "REQUIRED",
@@ -4937,7 +5122,7 @@
     "handler": "cancel",
     "loginDomain": "CONSUMER",
     "method": "DELETE",
-    "operationId": "cancelMyVoucherOrder",
+    "operationId": "VoucherTradeController_cancel",
     "path": "/v1/users/me/orders/{orderId}",
     "status": "未实现",
     "summary": "取消待支付订单",
@@ -4958,7 +5143,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 95,
-    "externalPath": "/api/v1/users/me/orders/{orderId}"
+    "externalPath": "/api/v1/users/me/orders/{orderId}",
+    "annotationOperationId": "cancelMyVoucherOrder"
   },
   {
     "authentication": "REQUIRED",
@@ -4966,7 +5152,7 @@
     "handler": "getOrder",
     "loginDomain": "CONSUMER",
     "method": "GET",
-    "operationId": "getMyVoucherOrder",
+    "operationId": "VoucherTradeController_getOrder",
     "path": "/v1/users/me/orders/{orderId}",
     "status": "未实现",
     "summary": "查询团购订单详情",
@@ -4987,7 +5173,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 95,
-    "externalPath": "/api/v1/users/me/orders/{orderId}"
+    "externalPath": "/api/v1/users/me/orders/{orderId}",
+    "annotationOperationId": "getMyVoucherOrder"
   },
   {
     "authentication": "REQUIRED",
@@ -4995,7 +5182,7 @@
     "handler": "pay",
     "loginDomain": "CONSUMER",
     "method": "POST",
-    "operationId": "payMyVoucherOrder",
+    "operationId": "VoucherTradeController_pay",
     "path": "/v1/users/me/orders/{orderId}/payments",
     "status": "未实现",
     "summary": "支付团购订单",
@@ -5016,7 +5203,8 @@
     ],
     "idempotencyKeyRequired": true,
     "routePriority": 94,
-    "externalPath": "/api/v1/users/me/orders/{orderId}/payments"
+    "externalPath": "/api/v1/users/me/orders/{orderId}/payments",
+    "annotationOperationId": "payMyVoucherOrder"
   },
   {
     "authentication": "REQUIRED",
@@ -5024,7 +5212,7 @@
     "handler": "prepare",
     "loginDomain": "CONSUMER",
     "method": "POST",
-    "operationId": "prepareMyVoucherPayment",
+    "operationId": "VoucherTradeController_prepare",
     "path": "/v1/users/me/orders/{orderId}/payments/prepare",
     "status": "未实现",
     "summary": "准备团购订单支付",
@@ -5044,7 +5232,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 93,
-    "externalPath": "/api/v1/users/me/orders/{orderId}/payments/prepare"
+    "externalPath": "/api/v1/users/me/orders/{orderId}/payments/prepare",
+    "annotationOperationId": "prepareMyVoucherPayment"
   },
   {
     "authentication": "REQUIRED",
@@ -5052,7 +5241,7 @@
     "handler": "changePassword",
     "loginDomain": "CONSUMER",
     "method": "PUT",
-    "operationId": "changeCurrentUserPassword",
+    "operationId": "UserController_changePassword",
     "path": "/v1/users/me/password",
     "status": "未实现",
     "summary": "修改本人密码",
@@ -5072,7 +5261,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -4,
-    "externalPath": "/api/v1/users/me/password"
+    "externalPath": "/api/v1/users/me/password",
+    "annotationOperationId": "changeCurrentUserPassword"
   },
   {
     "authentication": "REQUIRED",
@@ -5080,7 +5270,7 @@
     "handler": "sendPasswordChangeCode",
     "loginDomain": "CONSUMER",
     "method": "POST",
-    "operationId": "sendCurrentUserPasswordChangeCode",
+    "operationId": "UserController_sendPasswordChangeCode",
     "path": "/v1/users/me/password-change/sms-codes",
     "status": "未实现",
     "summary": "发送本人密码修改验证码",
@@ -5100,7 +5290,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -5,
-    "externalPath": "/api/v1/users/me/password-change/sms-codes"
+    "externalPath": "/api/v1/users/me/password-change/sms-codes",
+    "annotationOperationId": "sendCurrentUserPasswordChangeCode"
   },
   {
     "authentication": "REQUIRED",
@@ -5108,7 +5299,7 @@
     "handler": "changePhone",
     "loginDomain": "CONSUMER",
     "method": "PUT",
-    "operationId": "changeCurrentUserPhone",
+    "operationId": "UserController_changePhone",
     "path": "/v1/users/me/phone",
     "status": "未实现",
     "summary": "换绑本人手机号",
@@ -5128,7 +5319,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -4,
-    "externalPath": "/api/v1/users/me/phone"
+    "externalPath": "/api/v1/users/me/phone",
+    "annotationOperationId": "changeCurrentUserPhone"
   },
   {
     "authentication": "REQUIRED",
@@ -5136,7 +5328,7 @@
     "handler": "sendPhoneChangeCode",
     "loginDomain": "CONSUMER",
     "method": "POST",
-    "operationId": "sendCurrentUserPhoneChangeCode",
+    "operationId": "UserController_sendPhoneChangeCode",
     "path": "/v1/users/me/phone-change/sms-codes",
     "status": "未实现",
     "summary": "发送新手机号换绑验证码",
@@ -5156,7 +5348,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -5,
-    "externalPath": "/api/v1/users/me/phone-change/sms-codes"
+    "externalPath": "/api/v1/users/me/phone-change/sms-codes",
+    "annotationOperationId": "sendCurrentUserPhoneChangeCode"
   },
   {
     "authentication": "REQUIRED",
@@ -5164,7 +5357,7 @@
     "handler": "listMyPosts",
     "loginDomain": "CONSUMER",
     "method": "GET",
-    "operationId": "listMyPosts",
+    "operationId": "PostController_listMyPosts",
     "path": "/v1/users/me/posts",
     "status": "未实现",
     "summary": "查询我的动态",
@@ -5184,7 +5377,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -4,
-    "externalPath": "/api/v1/users/me/posts"
+    "externalPath": "/api/v1/users/me/posts",
+    "annotationOperationId": "listMyPosts"
   },
   {
     "authentication": "REQUIRED",
@@ -5192,7 +5386,7 @@
     "handler": "currentProfile",
     "loginDomain": "CONSUMER",
     "method": "GET",
-    "operationId": "getCurrentUserProfile",
+    "operationId": "UserController_currentProfile",
     "path": "/v1/users/me/profile",
     "status": "未实现",
     "summary": "查询本人个人资料",
@@ -5212,7 +5406,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -4,
-    "externalPath": "/api/v1/users/me/profile"
+    "externalPath": "/api/v1/users/me/profile",
+    "annotationOperationId": "getCurrentUserProfile"
   },
   {
     "authentication": "REQUIRED",
@@ -5220,7 +5415,7 @@
     "handler": "updateProfile",
     "loginDomain": "CONSUMER",
     "method": "PUT",
-    "operationId": "updateCurrentUserProfile",
+    "operationId": "UserController_updateProfile",
     "path": "/v1/users/me/profile",
     "status": "未实现",
     "summary": "更新本人性别和生日",
@@ -5240,7 +5435,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -4,
-    "externalPath": "/api/v1/users/me/profile"
+    "externalPath": "/api/v1/users/me/profile",
+    "annotationOperationId": "updateCurrentUserProfile"
   },
   {
     "authentication": "REQUIRED",
@@ -5248,7 +5444,7 @@
     "handler": "list",
     "loginDomain": "CONSUMER",
     "method": "GET",
-    "operationId": "listMyVoucherRefunds",
+    "operationId": "VoucherRefundController_list",
     "path": "/v1/users/me/refunds",
     "status": "未实现",
     "summary": "查询我的退款",
@@ -5268,7 +5464,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -4,
-    "externalPath": "/api/v1/users/me/refunds"
+    "externalPath": "/api/v1/users/me/refunds",
+    "annotationOperationId": "listMyVoucherRefunds"
   },
   {
     "authentication": "REQUIRED",
@@ -5276,7 +5473,7 @@
     "handler": "requestOrder",
     "loginDomain": "CONSUMER",
     "method": "POST",
-    "operationId": "requestOrderRefund",
+    "operationId": "VoucherRefundController_requestOrder",
     "path": "/v1/users/me/refunds",
     "status": "未实现",
     "summary": "按订单申请退款",
@@ -5296,7 +5493,8 @@
     ],
     "idempotencyKeyRequired": true,
     "routePriority": -4,
-    "externalPath": "/api/v1/users/me/refunds"
+    "externalPath": "/api/v1/users/me/refunds",
+    "annotationOperationId": "requestOrderRefund"
   },
   {
     "authentication": "REQUIRED",
@@ -5304,7 +5502,7 @@
     "handler": "get",
     "loginDomain": "CONSUMER",
     "method": "GET",
-    "operationId": "getMyVoucherRefund",
+    "operationId": "VoucherRefundController_get",
     "path": "/v1/users/me/refunds/{id}",
     "status": "未实现",
     "summary": "查询退款详情",
@@ -5324,7 +5522,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 95,
-    "externalPath": "/api/v1/users/me/refunds/{id}"
+    "externalPath": "/api/v1/users/me/refunds/{id}",
+    "annotationOperationId": "getMyVoucherRefund"
   },
   {
     "authentication": "REQUIRED",
@@ -5332,7 +5531,7 @@
     "handler": "timeline",
     "loginDomain": "CONSUMER",
     "method": "GET",
-    "operationId": "getMyVoucherRefundTimeline",
+    "operationId": "VoucherRefundController_timeline",
     "path": "/v1/users/me/refunds/{id}/timeline",
     "status": "未实现",
     "summary": "查询退款时间线",
@@ -5352,7 +5551,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 94,
-    "externalPath": "/api/v1/users/me/refunds/{id}/timeline"
+    "externalPath": "/api/v1/users/me/refunds/{id}/timeline",
+    "annotationOperationId": "getMyVoucherRefundTimeline"
   },
   {
     "authentication": "REQUIRED",
@@ -5360,7 +5560,7 @@
     "handler": "unfollowSection",
     "loginDomain": "CONSUMER",
     "method": "DELETE",
-    "operationId": "unfollowSection",
+    "operationId": "SectionFollowController_unfollowSection",
     "path": "/v1/users/me/section-follows/{sectionId}",
     "status": "未实现",
     "summary": "取消关注官方分区",
@@ -5381,7 +5581,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 95,
-    "externalPath": "/api/v1/users/me/section-follows/{sectionId}"
+    "externalPath": "/api/v1/users/me/section-follows/{sectionId}",
+    "annotationOperationId": "unfollowSection"
   },
   {
     "authentication": "REQUIRED",
@@ -5389,7 +5590,7 @@
     "handler": "followSection",
     "loginDomain": "CONSUMER",
     "method": "PUT",
-    "operationId": "followSection",
+    "operationId": "SectionFollowController_followSection",
     "path": "/v1/users/me/section-follows/{sectionId}",
     "status": "未实现",
     "summary": "关注官方分区",
@@ -5410,7 +5611,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 95,
-    "externalPath": "/api/v1/users/me/section-follows/{sectionId}"
+    "externalPath": "/api/v1/users/me/section-follows/{sectionId}",
+    "annotationOperationId": "followSection"
   },
   {
     "authentication": "REQUIRED",
@@ -5418,7 +5620,7 @@
     "handler": "listVouchers",
     "loginDomain": "CONSUMER",
     "method": "GET",
-    "operationId": "listMyVouchers",
+    "operationId": "VoucherTradeController_listVouchers",
     "path": "/v1/users/me/vouchers",
     "status": "未实现",
     "summary": "查询我的券包",
@@ -5438,7 +5640,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": -4,
-    "externalPath": "/api/v1/users/me/vouchers"
+    "externalPath": "/api/v1/users/me/vouchers",
+    "annotationOperationId": "listMyVouchers"
   },
   {
     "authentication": "REQUIRED",
@@ -5446,7 +5649,7 @@
     "handler": "getVoucher",
     "loginDomain": "CONSUMER",
     "method": "GET",
-    "operationId": "getMyVoucher",
+    "operationId": "VoucherTradeController_getVoucher",
     "path": "/v1/users/me/vouchers/{userVoucherId}",
     "status": "未实现",
     "summary": "查询用户券详情",
@@ -5467,7 +5670,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 95,
-    "externalPath": "/api/v1/users/me/vouchers/{userVoucherId}"
+    "externalPath": "/api/v1/users/me/vouchers/{userVoucherId}",
+    "annotationOperationId": "getMyVoucher"
   },
   {
     "authentication": "REQUIRED",
@@ -5475,7 +5679,7 @@
     "handler": "qr",
     "loginDomain": "CONSUMER",
     "method": "POST",
-    "operationId": "issueVoucherQrToken",
+    "operationId": "RealtimeEventController_qr",
     "path": "/v1/users/me/vouchers/{voucherId}/qr-tokens",
     "status": "未实现",
     "summary": "获取固定券二维码",
@@ -5495,7 +5699,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 94,
-    "externalPath": "/api/v1/users/me/vouchers/{voucherId}/qr-tokens"
+    "externalPath": "/api/v1/users/me/vouchers/{voucherId}/qr-tokens",
+    "annotationOperationId": "issueVoucherQrToken"
   },
   {
     "authentication": "REQUIRED",
@@ -5503,7 +5708,7 @@
     "handler": "request",
     "loginDomain": "CONSUMER",
     "method": "POST",
-    "operationId": "requestVoucherRefund",
+    "operationId": "VoucherRefundController_request",
     "path": "/v1/users/me/vouchers/{voucherId}/refunds",
     "status": "未实现",
     "summary": "申请单券退款",
@@ -5523,7 +5728,8 @@
     ],
     "idempotencyKeyRequired": true,
     "routePriority": 94,
-    "externalPath": "/api/v1/users/me/vouchers/{voucherId}/refunds"
+    "externalPath": "/api/v1/users/me/vouchers/{voucherId}/refunds",
+    "annotationOperationId": "requestVoucherRefund"
   },
   {
     "authentication": "PUBLIC_OR_TICKET",
@@ -5531,7 +5737,7 @@
     "handler": "user",
     "loginDomain": "CONSUMER",
     "method": "GET",
-    "operationId": "getUser",
+    "operationId": "UserController_user",
     "path": "/v1/users/{userId}",
     "status": "未实现",
     "summary": "查询用户摘要",
@@ -5545,7 +5751,8 @@
     "security": [],
     "idempotencyKeyRequired": false,
     "routePriority": 97,
-    "externalPath": "/api/v1/users/{userId}"
+    "externalPath": "/api/v1/users/{userId}",
+    "annotationOperationId": "getUser"
   },
   {
     "authentication": "REQUIRED",
@@ -5553,7 +5760,7 @@
     "handler": "common",
     "loginDomain": "CONSUMER",
     "method": "GET",
-    "operationId": "listCommonFollowing",
+    "operationId": "FollowController_common",
     "path": "/v1/users/{userId}/common-following",
     "status": "未实现",
     "summary": "查询共同关注",
@@ -5571,7 +5778,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 96,
-    "externalPath": "/api/v1/users/{userId}/common-following"
+    "externalPath": "/api/v1/users/{userId}/common-following",
+    "annotationOperationId": "listCommonFollowing"
   },
   {
     "authentication": "OPTIONAL_VALID_TOKEN_IF_PRESENT",
@@ -5579,7 +5787,7 @@
     "handler": "listUserPosts",
     "loginDomain": "CONSUMER",
     "method": "GET",
-    "operationId": "listUserPosts",
+    "operationId": "PostController_listUserPosts",
     "path": "/v1/users/{userId}/posts",
     "status": "未实现",
     "summary": "查询用户动态",
@@ -5594,7 +5802,8 @@
     "security": [],
     "idempotencyKeyRequired": false,
     "routePriority": 96,
-    "externalPath": "/api/v1/users/{userId}/posts"
+    "externalPath": "/api/v1/users/{userId}/posts",
+    "annotationOperationId": "listUserPosts"
   },
   {
     "authentication": "PUBLIC_OR_TICKET",
@@ -5602,7 +5811,7 @@
     "handler": "profile",
     "loginDomain": "CONSUMER",
     "method": "GET",
-    "operationId": "getUserProfile",
+    "operationId": "UserController_profile",
     "path": "/v1/users/{userId}/profile",
     "status": "未实现",
     "summary": "查询用户资料",
@@ -5616,7 +5825,8 @@
     "security": [],
     "idempotencyKeyRequired": false,
     "routePriority": 96,
-    "externalPath": "/api/v1/users/{userId}/profile"
+    "externalPath": "/api/v1/users/{userId}/profile",
+    "annotationOperationId": "getUserProfile"
   },
   {
     "authentication": "PUBLIC_OR_TICKET",
@@ -5624,7 +5834,7 @@
     "handler": "get",
     "loginDomain": "CONSUMER",
     "method": "GET",
-    "operationId": "getVoucherProduct",
+    "operationId": "VoucherProductController_get",
     "path": "/v1/voucher-products/{productId}",
     "status": "未实现",
     "summary": "查询团购商品详情",
@@ -5638,7 +5848,8 @@
     "security": [],
     "idempotencyKeyRequired": false,
     "routePriority": 97,
-    "externalPath": "/api/v1/voucher-products/{productId}"
+    "externalPath": "/api/v1/voucher-products/{productId}",
+    "annotationOperationId": "getVoucherProduct"
   },
   {
     "authentication": "PUBLIC_OR_TICKET",
@@ -5646,7 +5857,7 @@
     "handler": "content",
     "loginDomain": "CONSUMER",
     "method": "GET",
-    "operationId": "getVoucherProductMediaContent",
+    "operationId": "VoucherProductController_content",
     "path": "/v1/voucher-products/{productId}/media/{mediaId}/content",
     "status": "未实现",
     "summary": "读取团购商品图片",
@@ -5661,7 +5872,8 @@
     "security": [],
     "idempotencyKeyRequired": false,
     "routePriority": 194,
-    "externalPath": "/api/v1/voucher-products/{productId}/media/{mediaId}/content"
+    "externalPath": "/api/v1/voucher-products/{productId}/media/{mediaId}/content",
+    "annotationOperationId": "getVoucherProductMediaContent"
   },
   {
     "authentication": "REQUIRED",
@@ -5669,7 +5881,7 @@
     "handler": "confirm",
     "loginDomain": "CONSUMER",
     "method": "POST",
-    "operationId": "confirmVoucherProductOrder",
+    "operationId": "VoucherTradeController_confirm",
     "path": "/v1/voucher-products/{productId}/order-confirmations",
     "status": "未实现",
     "summary": "确认团购订单",
@@ -5687,7 +5899,8 @@
     ],
     "idempotencyKeyRequired": false,
     "routePriority": 96,
-    "externalPath": "/api/v1/voucher-products/{productId}/order-confirmations"
+    "externalPath": "/api/v1/voucher-products/{productId}/order-confirmations",
+    "annotationOperationId": "confirmVoucherProductOrder"
   },
   {
     "authentication": "REQUIRED",
@@ -5695,7 +5908,7 @@
     "handler": "create",
     "loginDomain": "CONSUMER",
     "method": "POST",
-    "operationId": "createVoucherProductOrder",
+    "operationId": "VoucherTradeController_create",
     "path": "/v1/voucher-products/{productId}/orders",
     "status": "未实现",
     "summary": "创建团购订单",
@@ -5716,6 +5929,7 @@
     ],
     "idempotencyKeyRequired": true,
     "routePriority": 96,
-    "externalPath": "/api/v1/voucher-products/{productId}/orders"
+    "externalPath": "/api/v1/voucher-products/{productId}/orders",
+    "annotationOperationId": "createVoucherProductOrder"
   }
 ]
