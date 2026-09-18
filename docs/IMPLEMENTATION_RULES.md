@@ -9,6 +9,7 @@
 - `openapi-mvc.json` 从新启动的 HTTP 文档端点采集，但业务依赖使用 Mock；不能用它宣称真实业务、权限或资金测试通过。
 - `baseline/schema.json` 包含从结构 SQL 提取的字段、主键、唯一约束与索引。尚未在微服务库执行。
 - 所有历史文档副本仅用于审计旧行为，不作为新工程开发指令。
+- `scripts/verify_service_boundaries.py` 检查已知表归属、跨库SQL、共享Entity/Mapper及服务模块依赖；配套反例测试验证能拒绝违规。静态检查不能替代真实数据库权限隔离和人工事务审查。
 
 ## 工作流取舍
 
