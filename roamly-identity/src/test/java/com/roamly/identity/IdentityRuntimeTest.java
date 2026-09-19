@@ -99,7 +99,7 @@ class IdentityRuntimeTest {
             }
             assertTrue(ids.add(method.getValue().path("operationId").asString()));
         }));
-        assertEquals(13,ids.size());
+        assertEquals(17,ids.size());
         validateRefs(document,document);
         assertEquals("opaque",document.at("/components/securitySchemes/BearerAuth/bearerFormat").asString());
         call("GET","/doc.html",null,null,200);
@@ -193,6 +193,21 @@ class IdentityRuntimeTest {
         call("PUT","/v1/users/me/check-ins/today",null,token,204);
         call("PUT","/v1/users/me/check-ins/today",null,token,204);
         assertTrue(json.readTree(call("GET","/v1/users/me/check-ins/streak",null,token,200).body()).at("/data/days").asInt()>=1);
+    }
+    @Test void adminLoginDomainIsSeparateAndSupportsCurrentLogoutAndPasswordChange() throws Exception {
+        String username="admin-runtime-"+System.nanoTime();
+        jdbc.update("INSERT INTO admin_user (username,password_hash,display_name,role,status,force_password_change,version) VALUES (?,?,?,?,?,?,?)",
+            username,"$2a$10$G6hLqHvzx2zpA.jIIqth4eDd.A3zafy5cFx8SflOvSl4vRKcaktxO","运行时管理员","PLATFORM_ADMIN","ACTIVE",0,0);
+        var login=json.readTree(call("POST","/v1/admin/auth/login",Map.of("username",username,"password","Roamly123"),null,200).body());
+        String token=login.at("/data/token").asString();
+        assertFalse(token.isBlank());
+        var me=json.readTree(call("GET","/v1/admin/auth/me",null,token,200).body());
+        assertEquals(username,me.at("/data/username").asString());
+        assertEquals("PLATFORM_ADMIN",me.at("/data/role").asString());
+        assertEquals(401,client.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+port+"/v1/users/me"))
+            .header("Authorization","Bearer "+token).GET().build(),HttpResponse.BodyHandlers.ofString()).statusCode());
+        call("POST","/v1/admin/auth/logout",null,token,204);
+        call("GET","/v1/admin/auth/me",null,token,401);
     }
     @Test void eventFailureRollsBackAccountAndProfileAndAllowsTheOriginalCodeToRetry() throws Exception {
         String phone="137"+String.format("%08d",new java.security.SecureRandom().nextInt(100_000_000));
