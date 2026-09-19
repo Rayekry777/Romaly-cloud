@@ -50,4 +50,4 @@
 
 - 本地真实 MySQL/Redis 运行测试共23项通过，覆盖认证、账号安全、用户摘要、签到、OpenAPI和内部门禁；`mvn -B -pl roamly-identity -am test` 构建成功。
 - 运行时 OpenAPI、操作基线和 `docs/baseline/API_ALIGNMENT.md` 已同步；四项操作状态更新为“已实现”。
-- VM 当前提交部署和 Gateway 公开接口回归仍待本阶段提交后执行；在远程证据写入前不标记部署验收完成。
+- `07817d8` 已按提交 SHA 构建并部署到 `192.168.126.129`，仅更新 identity/Gateway；Gateway 公开摘要、未知用户 `USER_NOT_FOUND`、重复签到幂等、连续签到和 external internal 拒绝均通过，证据见 `verification/identity-user-summary.json`。旧单体和中间件数据卷未修改。

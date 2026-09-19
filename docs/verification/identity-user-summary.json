@@ -1,0 +1,16 @@
+{
+  "gitSha": "07817d842855a8b7d8b0624985ff5ee671dfe2e5",
+  "baselineCommit": "61530c8",
+  "transport": "VM_GATEWAY_HTTP",
+  "gateway": "http://192.168.126.129:18080/api/v1",
+  "checks": [
+    "authenticated current-user summary",
+    "public user summary with string ID",
+    "USER_NOT_FOUND for missing user",
+    "duplicate check-in is idempotent",
+    "Shanghai-month Redis bitmap streak",
+    "external Gateway rejects internal path"
+  ],
+  "allMatched": true,
+  "sensitiveDataStored": false
+}

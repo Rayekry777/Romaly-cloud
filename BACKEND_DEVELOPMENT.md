@@ -197,6 +197,6 @@ Nacos 75ce55a服务端健康、独立命名空间及受限账号HTTP权限验收
 
 2026-09-19：90ff159内部身份阶段已在VM验收。一次性OpenFeign探针使用Nacos真实发现、Ed25519签名和独立私钥调用identity；服务权限、字符串ID、注销即时失效、缺失用户404与Gateway internal拒绝通过。证据docs/verification/internal-feign.json；完整管理员/商户身份仍未实现。
 
-### 阶段8消费者摘要与签到子项（开发中，待提交后远程验收）
+### 阶段8消费者摘要与签到子项（已实现）
 
-本地已完成 `UserController` 的四项公开能力：当前用户摘要、公开用户摘要、今日签到和连续签到。实现只访问 identity 自有 `user` 表及既有 Redis 位图键，保留 `USER_NOT_FOUND`、字符串 ID、上海自然日和重复签到幂等规则；未改变 51 张业务表和 V2 技术表。23项 identity 测试、OpenAPI 运行时校验与编译已通过，四项基线状态已同步为“已实现”。
+已完成 `UserController` 的四项公开能力：当前用户摘要、公开用户摘要、今日签到和连续签到。实现只访问 identity 自有 `user` 表及既有 Redis 位图键，保留 `USER_NOT_FOUND`、字符串 ID、上海自然日和重复签到幂等规则；未改变 51 张业务表和 V2 技术表。23项 identity 测试、OpenAPI 运行时校验与编译已通过；提交 `07817d8` 已按 SHA 构建并部署到虚拟机，Gateway 公开接口回归通过，证据见 `docs/verification/identity-user-summary.json`。
