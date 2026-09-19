@@ -1,0 +1,17 @@
+{
+  "gitSha": "9bbaf7a32b10d3dd58f0aa5466b6e337503c9ed4",
+  "baselineCommit": "61530c8",
+  "transport": "VM_GATEWAY_HTTP",
+  "gateway": "http://192.168.126.129:18080/api/v1",
+  "checks": [
+    "administrator login and current summary",
+    "administrator role and string ID",
+    "admin token rejected by consumer endpoint",
+    "consumer token rejected by administrator endpoint",
+    "administrator logout revokes token",
+    "disabled administrator rejected",
+    "administrator failure window returns ADMIN_ACCOUNT_LOCKED"
+  ],
+  "allMatched": true,
+  "sensitiveDataStored": false
+}

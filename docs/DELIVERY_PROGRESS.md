@@ -12,7 +12,7 @@
 | 数据 | 独立MySQL/Redis、9库V1/V2；51业务表与36技术表；原业务全部字段/索引比对通过 | discovery投影与各领域开发种子 |
 | 事件底座 | 5项真实MySQL测试，含6路命令及消费并发、UNKNOWN禁止发布、原子回滚、过期租约隔离 | Seata结果适配、Broker确认、死信、版本防旧、服务身份 |
 | 网关 | 214路由的真实HTTP转发测试、内部路径拒绝、清除伪造身份头、VM健康与失败状态 | CORS、限流、实时协议、文档聚合；注册发现和可信地址已通过 |
-| identity | 13项认证/账号安全、消费者摘要与签到、注册Outbox；23项测试；VM 22场景对齐；Nacos发现/可信地址；生产关闭文档及Mock短信 | 管理员、完整资料域、事件实际发送 |
+| identity | 13项消费者认证/账号安全/摘要/签到、管理员认证4项、注册Outbox；24项测试；VM 22场景对齐；Nacos发现/可信地址；生产关闭文档及Mock短信 | 完整资料域、事件实际发送 |
 | 运维 | SSH公钥、SHA标签和内容镜像ID、非root、仅18080、容器健康、真实回滚再恢复且账号保留 | 全组件部署、备份恢复、观测告警与阶段22交付 |
 
 阶段1、5完成；2、3、4、6、7、8为开发中（identity消费者摘要与签到子项已实现，阶段整体仍开发中）；9至22尚未完成。基础数据迁移和共用技术子项提前实现是依赖准备，不表示对应业务服务已经可用。
@@ -78,6 +78,8 @@
 
 ## 本轮新增实际提交（消费者摘要与签到）
 
-本轮先完成本地真实运行验收：identity 模块 23 项测试全部通过，包含 MySQL/Redis 运行测试、OpenAPI、内部服务身份门禁和账号安全回归。四项公开操作已同步到运行时 OpenAPI、逐操作基线和数据库说明；VM Gateway 部署及摘要/签到请求回归在提交后执行，并单独保存远程证据。
+本轮先完成本地真实运行验收：identity 模块 24 项测试全部通过，包含 MySQL/Redis 运行测试、OpenAPI、内部服务身份门禁、账号安全和管理员认证回归。管理员四项公开操作已同步到运行时 OpenAPI、逐操作基线和数据库说明；VM Gateway 部署及管理员请求回归已单独保存远程证据。
 
 提交 `07817d8 feat(identity): 迁移消费者摘要与签到能力` 已部署到 VM；构建、容器健康、注册回归和 Gateway 公开接口验证通过。远程证据：`docs/verification/identity-deployment.json`、`docs/verification/identity-security-parity.json`、`docs/verification/identity-user-summary.json`。本阶段未修改单体仓库、旧数据卷或其他服务数据库。
+
+提交 `d91a646`、`c2d7bc7`、`ba6f781`、`9bbaf7a` 完成管理员认证实现、回归测试、OpenAPI修正和 VM 验收；证据 `docs/verification/identity-admin.json`，同时重新通过摘要/签到和内部 Feign 远程回归。identity 完整资料、管理治理和 Broker 实际发布仍未完成。

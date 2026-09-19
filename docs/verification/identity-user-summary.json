@@ -1,5 +1,5 @@
 {
-  "gitSha": "07817d842855a8b7d8b0624985ff5ee671dfe2e5",
+  "gitSha": "9bbaf7a32b10d3dd58f0aa5466b6e337503c9ed4",
   "baselineCommit": "61530c8",
   "transport": "VM_GATEWAY_HTTP",
   "gateway": "http://192.168.126.129:18080/api/v1",

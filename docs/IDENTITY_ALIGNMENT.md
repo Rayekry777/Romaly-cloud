@@ -52,8 +52,8 @@
 - 运行时 OpenAPI、操作基线和 `docs/baseline/API_ALIGNMENT.md` 已同步；四项操作状态更新为“已实现”。
 - `07817d8` 已按提交 SHA 构建并部署到 `192.168.126.129`，仅更新 identity/Gateway；Gateway 公开摘要、未知用户 `USER_NOT_FOUND`、重复签到幂等、连续签到和 external internal 拒绝均通过，证据见 `verification/identity-user-summary.json`。旧单体和中间件数据卷未修改。
 
-## 2026-09-19 管理员认证子项（开发中）
+## 2026-09-19 管理员认证子项（已实现）
 
 新增管理员独立会话域的最小闭环：`POST /v1/admin/auth/login`、`GET /v1/admin/auth/me`、`POST /v1/admin/auth/logout` 与 `PUT /v1/admin/auth/password`。管理员只读取和写入 identity 自有 `admin_user`，使用 `StpLogic("admin")` 与消费者会话隔离；登录失败按用户名和可信客户端地址使用 Redis 15 分钟窗口，停用账号与错误密码保持 `AUTHENTICATION_FAILED`，达到阈值返回 `ADMIN_ACCOUNT_LOCKED`。角色权限集合沿用单体固定映射，HTTP ID 保持字符串。
 
-本地编译与测试共24项通过，OpenAPI 操作基线已将四项标为“开发中”；VM 部署、真实管理员账号回归、改密后全会话失效和 Gateway 路由验收在本阶段提交后执行。管理员登录成功结构不把密码、服务密钥或内部凭据写入日志。
+本地编译与测试共24项通过，OpenAPI 操作基线和快照已同步；提交 `9bbaf7a` 已按 SHA 部署到虚拟机。Gateway 真实回归覆盖管理员登录、角色和字符串 ID、管理员/消费者令牌互斥、注销失效、停用账号和 `ADMIN_ACCOUNT_LOCKED` 失败窗口，证据见 `verification/identity-admin.json`。管理员登录成功结构不把密码、服务密钥或内部凭据写入日志。

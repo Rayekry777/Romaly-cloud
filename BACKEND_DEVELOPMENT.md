@@ -45,7 +45,7 @@ singleMonolithBaseline: 61530c8
 
 | 能力 | 目标边界 | 状态 |
 |---|---|---|
-| identity | 消费者认证/账号安全、消费者摘要与签到13项实装验证；管理员认证4项开发中；完整资料域待迁移 | 开发中 |
+| identity | 消费者认证/账号安全、消费者摘要与签到13项；管理员认证4项已完成实装验证；完整资料域待迁移 | 开发中 |
 | merchant | 商户、门店、地域、点评 | 未实现 |
 | platform | 媒体、审计、实时基础能力 | 未实现 |
 | content | 分区、动态、评论、互动 | 未实现 |
@@ -201,6 +201,6 @@ Nacos 75ce55a服务端健康、独立命名空间及受限账号HTTP权限验收
 
 已完成 `UserController` 的四项公开能力：当前用户摘要、公开用户摘要、今日签到和连续签到。实现只访问 identity 自有 `user` 表及既有 Redis 位图键，保留 `USER_NOT_FOUND`、字符串 ID、上海自然日和重复签到幂等规则；未改变 51 张业务表和 V2 技术表。23项 identity 测试、OpenAPI 运行时校验与编译已通过；提交 `07817d8` 已按 SHA 构建并部署到虚拟机，Gateway 公开接口回归通过，证据见 `docs/verification/identity-user-summary.json`。
 
-### 阶段8管理员认证子项（开发中）
+### 阶段8管理员认证子项（已实现）
 
-已实现独立 `admin` Sa-Token 登录域、管理员实体和四项 Controller；管理员路由从消费者鉴权拦截器排除，再由 admin 专属逻辑校验。只写 `admin_user`，不共享消费者 Entity/Mapper，不跨库。24项本地测试（含10项环境跳过的真实运行用例）和 compile 通过；下一步部署当前 SHA 进行管理员登录、角色摘要、消费者令牌隔离、注销和错误窗口回归，成功后再改为“已实现”。
+已实现独立 `admin` Sa-Token 登录域、管理员实体和四项 Controller；管理员路由从消费者鉴权拦截器排除，再由 admin 专属逻辑校验。只写 `admin_user`，不共享消费者 Entity/Mapper，不跨库。24项本地测试和 compile 通过；提交 `9bbaf7a` 已部署并通过管理员登录、角色摘要、消费者令牌隔离、注销、停用账号和错误窗口回归，证据见 `docs/verification/identity-admin.json`。

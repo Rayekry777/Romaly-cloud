@@ -1,7 +1,7 @@
 {
-  "probeGitSha": "90ff159840e8e8b52f36394b95f5a91c96553938",
-  "probeImageId": "sha256:547073f4c2ac878bc5c9ad75e51ad565ea8cb66b75cee4c5c31a5f0f4811c937",
-  "identityGitSha": "90ff159840e8e8b52f36394b95f5a91c96553938",
+  "probeGitSha": "9bbaf7a32b10d3dd58f0aa5466b6e337503c9ed4",
+  "probeImageId": "sha256:6ba28af8f7fd3145eddca6d0890a7776de696ddd24e34a6a81b394d7ce6b9423",
+  "identityGitSha": "9bbaf7a32b10d3dd58f0aa5466b6e337503c9ed4",
   "transport": "BOOT4_OPENFEIGN_NACOS_VM_NETWORK",
   "serviceIdentity": "Ed25519",
   "checks": [

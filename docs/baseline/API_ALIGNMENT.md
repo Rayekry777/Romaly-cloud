@@ -5,10 +5,10 @@
 | Method | Path | Owner | operationId | 状态 |
 |---|---|---|---|---|
 | GET | `/v1/admin/audit-logs` | platform | `AdminAuditController_list` | 未实现 |
-| POST | `/v1/admin/auth/login` | identity | `AdminAuthController_login` | 开发中 |
-| POST | `/v1/admin/auth/logout` | identity | `AdminAuthController_logout` | 开发中 |
-| GET | `/v1/admin/auth/me` | identity | `AdminAuthController_me` | 开发中 |
-| PUT | `/v1/admin/auth/password` | identity | `AdminAuthController_changePassword` | 开发中 |
+| POST | `/v1/admin/auth/login` | identity | `AdminAuthController_login` | 已实现 |
+| POST | `/v1/admin/auth/logout` | identity | `AdminAuthController_logout` | 已实现 |
+| GET | `/v1/admin/auth/me` | identity | `AdminAuthController_me` | 已实现 |
+| PUT | `/v1/admin/auth/password` | identity | `AdminAuthController_changePassword` | 已实现 |
 | GET | `/v1/admin/commission-rules` | finance | `FinanceController_rule` | 未实现 |
 | PUT | `/v1/admin/commission-rules` | finance | `FinanceController_update` | 未实现 |
 | GET | `/v1/admin/customer-service/quick-replies` | support | `AdminCustomerServiceController_quickReplies` | 未实现 |
