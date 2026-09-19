@@ -8,6 +8,7 @@ import com.ray.vo.AdminAuthTokenVO;
 import com.ray.vo.CurrentAdminVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -25,7 +26,9 @@ public class AdminAuthController {
     public AdminAuthController(AdminAuthService service) { this.service = service; }
     /** 管理员登录。 */
     @PostMapping("/login") @SecurityRequirements @Operation(summary = "管理员登录", operationId = "loginAdmin")
-    @ApiResponse(responseCode = "503", description = "管理员认证服务暂不可用")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "登录成功", useReturnTypeSchema = true),
+        @ApiResponse(responseCode = "503", description = "管理员认证服务暂不可用")})
     public Result<AdminAuthTokenVO> login(@Valid @RequestBody AdminLoginDTO request, HttpServletRequest servletRequest) { return Result.ok(service.login(request, servletRequest.getRemoteAddr())); }
     /** 查询当前管理员。 */
     @GetMapping("/me") @SecurityRequirement(name = "BearerAuth") @Operation(summary = "查询当前管理员", operationId = "getCurrentAdmin")

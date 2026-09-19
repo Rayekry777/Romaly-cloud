@@ -80,7 +80,7 @@ class IdentityRuntimeTest {
             if(path.getKey().startsWith("/v1/auth/")) {
                 var actualResponses=method.getValue().path("responses").propertyNames();
                 var expectedResponses=expected.path("responses").propertyNames();
-                assertTrue(actualResponses.containsAll(expectedResponses));
+                assertTrue(actualResponses.containsAll(expectedResponses), path.getKey()+" "+method.getKey()+" actual="+actualResponses+" expected="+expectedResponses);
                 var allowed = new java.util.HashSet<String>(expectedResponses);
                 if (path.getKey().startsWith("/v1/admin/")) {
                     allowed.addAll(java.util.Set.of("403", "409", "429"));
@@ -99,7 +99,7 @@ class IdentityRuntimeTest {
             } else {
                 var actualResponses=method.getValue().path("responses").propertyNames();
                 var expectedResponses=expected.path("responses").propertyNames();
-                assertTrue(actualResponses.containsAll(expectedResponses));
+                assertTrue(actualResponses.containsAll(expectedResponses), path.getKey()+" "+method.getKey()+" actual="+actualResponses+" expected="+expectedResponses);
                 var allowed = new java.util.HashSet<String>(expectedResponses);
                 if (path.getKey().startsWith("/v1/admin/")) {
                     allowed.addAll(java.util.Set.of("403", "409", "429"));

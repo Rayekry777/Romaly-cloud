@@ -72,7 +72,9 @@ public class IdentityWebConfiguration implements WebMvcConfigurer {
                 if(path.equals("/internal/v1/consumers/session"))
                     operation.setSecurity(List.of(new SecurityRequirement().addList("ServiceIdentity").addList("BearerAuth")));
                 if(path.equals("/v1/users/{userId}")) operation.setSecurity(List.of());
-                if(path.startsWith("/v1/admin/")) {
+                if(path.equals("/v1/admin/auth/login")) {
+                    operation.setSecurity(List.of());
+                } else if(path.startsWith("/v1/admin/")) {
                     ApiResponse forbidden = new ApiResponse().description("管理员无权执行此操作");
                     forbidden.setContent(new Content().addMediaType("application/json", new MediaType()
                         .schema(new Schema<>().$ref("#/components/schemas/ErrorResult"))));
