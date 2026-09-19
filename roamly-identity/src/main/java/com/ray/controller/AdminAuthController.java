@@ -25,6 +25,7 @@ public class AdminAuthController {
     public AdminAuthController(AdminAuthService service) { this.service = service; }
     /** 管理员登录。 */
     @PostMapping("/login") @SecurityRequirements @Operation(summary = "管理员登录", operationId = "loginAdmin")
+    @ApiResponse(responseCode = "503", description = "管理员认证服务暂不可用")
     public Result<AdminAuthTokenVO> login(@Valid @RequestBody AdminLoginDTO request, HttpServletRequest servletRequest) { return Result.ok(service.login(request, servletRequest.getRemoteAddr())); }
     /** 查询当前管理员。 */
     @GetMapping("/me") @SecurityRequirement(name = "BearerAuth") @Operation(summary = "查询当前管理员", operationId = "getCurrentAdmin")

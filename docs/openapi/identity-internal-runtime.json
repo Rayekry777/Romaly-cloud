@@ -256,6 +256,91 @@
         } ]
       }
     },
+    "/v1/admin/auth/password" : {
+      "put" : {
+        "tags" : [ "管理端认证" ],
+        "summary" : "修改管理员本人密码",
+        "operationId" : "AdminAuthController_changePassword",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AdminPasswordChangeDTO"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "密码修改成功"
+          },
+          "403" : {
+            "description" : "管理员无权执行此操作",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "登录无效或已过期",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "BearerAuth" : [ ]
+        } ]
+      }
+    },
     "/v1/users/me/phone-change/sms-codes" : {
       "post" : {
         "tags" : [ "用户" ],
@@ -719,6 +804,161 @@
         "security" : [ ]
       }
     },
+    "/v1/admin/auth/logout" : {
+      "post" : {
+        "tags" : [ "管理端认证" ],
+        "summary" : "注销管理员当前会话",
+        "operationId" : "AdminAuthController_logout",
+        "responses" : {
+          "204" : {
+            "description" : "注销成功"
+          },
+          "403" : {
+            "description" : "管理员无权执行此操作",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "登录无效或已过期",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "BearerAuth" : [ ]
+        } ]
+      }
+    },
+    "/v1/admin/auth/login" : {
+      "post" : {
+        "tags" : [ "管理端认证" ],
+        "summary" : "管理员登录",
+        "operationId" : "AdminAuthController_login",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AdminLoginDTO"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "管理员无权执行此操作",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ ]
+      }
+    },
     "/v1/users/{userId}" : {
       "get" : {
         "tags" : [ "用户" ],
@@ -902,6 +1142,88 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "登录无效或已过期",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "BearerAuth" : [ ]
+        } ]
+      }
+    },
+    "/v1/admin/auth/me" : {
+      "get" : {
+        "tags" : [ "管理端认证" ],
+        "summary" : "查询当前管理员",
+        "operationId" : "AdminAuthController_me",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "管理员无权执行此操作",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
                 }
               }
             }
@@ -1330,6 +1652,25 @@
         },
         "required" : [ "code", "confirmPassword", "currentPassword", "newPassword" ]
       },
+      "AdminPasswordChangeDTO" : {
+        "type" : "object",
+        "description" : "管理员修改本人密码请求",
+        "properties" : {
+          "currentPassword" : {
+            "type" : "string",
+            "maxLength" : 64,
+            "minLength" : 0,
+            "writeOnly" : true
+          },
+          "newPassword" : {
+            "type" : "string",
+            "minLength" : 1,
+            "pattern" : "^(?=.*[A-Za-z])(?=.*\\d).{8,64}$",
+            "writeOnly" : true
+          }
+        },
+        "required" : [ "currentPassword", "newPassword" ]
+      },
       "PhoneSmsCodeDTO" : {
         "type" : "object",
         "description" : "新手机号验证码请求",
@@ -1469,6 +1810,25 @@
           }
         },
         "required" : [ "password", "phone" ]
+      },
+      "AdminLoginDTO" : {
+        "type" : "object",
+        "description" : "管理员用户名密码登录请求",
+        "properties" : {
+          "username" : {
+            "type" : "string",
+            "example" : "admin",
+            "minLength" : 1,
+            "pattern" : "[A-Za-z0-9_.-]{3,32}"
+          },
+          "password" : {
+            "type" : "string",
+            "maxLength" : 64,
+            "minLength" : 0,
+            "writeOnly" : true
+          }
+        },
+        "required" : [ "password", "username" ]
       },
       "ConsumerSummary" : {
         "type" : "object",

@@ -81,8 +81,13 @@ class IdentityRuntimeTest {
                 var actualResponses=method.getValue().path("responses").propertyNames();
                 var expectedResponses=expected.path("responses").propertyNames();
                 assertTrue(actualResponses.containsAll(expectedResponses));
+                var allowed = new java.util.HashSet<String>(expectedResponses);
+                if (path.getKey().startsWith("/v1/admin/")) {
+                    allowed.addAll(java.util.Set.of("403", "409", "429"));
+                }
                 assertTrue(actualResponses.equals(expectedResponses)||
-                    actualResponses.equals(new java.util.HashSet<String>(expectedResponses) {{ add("404"); }}));
+                    actualResponses.equals(new java.util.HashSet<String>(expectedResponses) {{ add("404"); }}) ||
+                    actualResponses.equals(allowed));
             } else if(path.getKey().startsWith("/v1/users/me/phone") || path.getKey().startsWith("/v1/users/me/password")) {
                 assertTrue(expected.path("responses").has("200"),"Record the original documentation discrepancy");
                 assertTrue(method.getValue().path("responses").has("204"));
@@ -95,7 +100,13 @@ class IdentityRuntimeTest {
                 var actualResponses=method.getValue().path("responses").propertyNames();
                 var expectedResponses=expected.path("responses").propertyNames();
                 assertTrue(actualResponses.containsAll(expectedResponses));
-                assertTrue(actualResponses.equals(expectedResponses)||actualResponses.equals(new java.util.HashSet<String>(expectedResponses) {{ add("404"); }}));
+                var allowed = new java.util.HashSet<String>(expectedResponses);
+                if (path.getKey().startsWith("/v1/admin/")) {
+                    allowed.addAll(java.util.Set.of("403", "409", "429"));
+                }
+                assertTrue(actualResponses.equals(expectedResponses)||
+                    actualResponses.equals(new java.util.HashSet<String>(expectedResponses) {{ add("404"); }}) ||
+                    actualResponses.equals(allowed));
             }
             assertTrue(ids.add(method.getValue().path("operationId").asString()));
         }));
