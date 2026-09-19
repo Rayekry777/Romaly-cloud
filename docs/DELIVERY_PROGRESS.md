@@ -73,3 +73,5 @@
 | 7cf6a39 | feat(discovery): 接入Nacos命名空间与受限服务发现 |
 
 验收：注册中心75ce55a，Gateway/identity 7cf6a39。已执行Nacos重启保留账号/命名空间并自动重注册，以及应用回退f47de0d再恢复。期间测试账号保持可用，未降级数据库或删除卷。源码、证据和文档均在独立仓库，原单体仍未修改。完整22阶段未完成；下一项继续服务身份/Feign、RocketMQ与Seata，再推进其余业务域。
+
+`90ff159 feat(identity): 提供签名服务身份与消费者权威内部查询`：21项identity测试、Feign协议测试、真实VM Nacos/OpenFeign探针通过；无公开探针端口，无业务表或V2迁移变化。

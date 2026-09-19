@@ -194,3 +194,5 @@ Nacos 75ce55a服务端健康、独立命名空间及受限账号HTTP权限验收
 新增identity消费者会话权威校验和受控用户摘要。独立Ed25519服务密钥按caller/keyId绑定白名单与权限；签名绑定接收服务、方法、路径、请求上下文和用户Bearer，短期nonce用Redis原子去重。首个调用方为明确标记的内部验证进程，不冒充已迁移业务域。外部Gateway仍拒绝internal；不改变消费者表状态或9项公开接口。
 
 内部身份本地验收：21项identity测试及1项服务门禁Redis故障测试、1项请求签名篡改测试、2项真实Feign HTTP测试通过；9项公开+2项internal实际OpenAPI已同步。依赖解析OpenFeign5.0.3/Feign13.6.1，真实VM调用待部署，详情docs/INTERNAL_IDENTITY.md。
+
+2026-09-19：90ff159内部身份阶段已在VM验收。一次性OpenFeign探针使用Nacos真实发现、Ed25519签名和独立私钥调用identity；服务权限、字符串ID、注销即时失效、缺失用户404与Gateway internal拒绝通过。证据docs/verification/internal-feign.json；完整管理员/商户身份仍未实现。

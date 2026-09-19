@@ -14,10 +14,12 @@
 
 21项identity单元/真实HTTP/MySQL/Redis测试通过，另1项服务防重放Redis故障测试通过。新1项Ed25519签名字段/正文/时钟篡改测试、2项真实Feign HTTP测试验证有效签名和超过JS安全范围的字符串ID、503及超时均不重试或返回有效身份。编译、依赖树和服务边界反例通过。
 
-依据https://docs.spring.io/spring-cloud-openfeign/reference/spring-cloud-openfeign.html ：使用客户端级RequestInterceptor、Retryer.NEVER_RETRY、connectTimeout/readTimeout、SpringDecoder及LoadBalancer。BOM解析OpenFeign5.0.3/Feign13.6.1；Swagger注解2.2.47保持实际Springdoc传递版本。框架运行由真实HTTP测试确认，VM Nacos/Feign调用待提交后验证。
+依据https://docs.spring.io/spring-cloud-openfeign/reference/spring-cloud-openfeign.html ：使用客户端级RequestInterceptor、Retryer.NEVER_RETRY、connectTimeout/readTimeout、SpringDecoder及LoadBalancer。BOM解析OpenFeign5.0.3/Feign13.6.1；Swagger注解2.2.47保持实际Springdoc传递版本。框架运行由真实HTTP测试确认，VM Nacos/Feign调用已通过，证据见verification/internal-feign.json。
 
 ## 范围限制
 
 此期内部HTTP仅用于隔离Compose网络，外部只Gateway18080；尚未配置mTLS、完整分区策略或全链路OpenTelemetry。traceparent和requestId已签名/传递，但不能宣称完整分布式追踪已实现。管理员/商户权威身份、业务资源归属及命令去重需后续领域迁移；服务身份不授予用户角色或资金权限。
 
 IDEA：identity必须显式注入INTERNAL_TRUSTED_KEYS_JSON；测试脚本自动生成临时公私钥。内部验收进程同时需要Nacos受限账户与INTERNAL_PRIVATE_KEY，不允许将私钥复制到identity服务配置。VM配置生成器只首次创建、权限600且拒绝覆盖不一致内容。停止验收进程不会删除测试账号或数据卷。
+
+远程验收：90ff159 identity健康部署；verification/internal-call-probe以独立roamly-verification凭据通过Nacos/OpenFeign调用真实identity，创建账号、读取session和最小摘要、验证注销即时失效、缺失用户404，并确认Gateway直接internal为404。探针无监听端口，结束后不删除测试数据。
