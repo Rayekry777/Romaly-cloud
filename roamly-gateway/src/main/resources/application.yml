@@ -8,6 +8,9 @@ spring:
   application:
     name: roamly-gateway
   cloud:
+    nacos:
+      discovery:
+        enabled: false
     gateway:
       server:
         webflux:

@@ -16,3 +16,15 @@
 进一步核对官方EnvUtil.getCustomFileResource：additional-location必须传目录，内部会拼接application.properties；传文件列表会回退jar内默认空鉴权配置。Docker参数已按官方启动脚本改成file:/opt/nacos/conf/，并继续使用合并主配置。
 
 配置修复后进入RocksDB初始化，JNI库因/tmp的noexec无法映射。为Nacos单独提供仅UID10001可访问的64MB可执行临时目录并指定java.io.tmpdir，普通/tmp继续noexec；保持非root/只读根目录/无权限能力，不修改数据库或容器主机策略。
+
+## 已通过的运行子项
+
+75ce55a服务端已健康运行；公开端口为空。verify_nacos.py通过：初始化随机管理员密码、roamly-dev命名空间、非管理员roamly-discovery账号与ROAMLY_DEV_SERVICES角色，权限限制roamly-dev:*:*的rw。真实HTTP验证本命名空间可读、其他命名空间403、用户管理403、匿名管理403。客户端配置另存nacos/client.env（600），不注入管理员密码或服务器签名密钥。
+
+## Boot4接入（开发中）
+
+gateway与identity引入BOM管理的Nacos discovery starter（2025.1.0.0，客户端3.1.1）。默认显式不启用发现，以保持隔离测试可重复；部署显式激活discovery配置，必填地址/用户名/密码，固定namespace=roamly-dev、group=ROAMLY、fail-fast=true。不引入配置中心动态覆盖业务参数。
+
+Gateway继续214条精确路由；首次升级临时保留旧identity地址，identity接入完成后组合Compose移除覆盖，正式按lb://roamly-identity解析。verify_nacos_discovery.py必须检查两个真实注册实例及实际容器没有固定地址覆盖；部署仍跑原22项账号安全链路。
+
+本地测试和依赖树已通过：gateway真实214路由，identity19项单元与数据库/Redis运行测试。实际Nacos注册和LB路由将按新SHA部署后记录，不用本地禁用发现的测试声称已验证注册。

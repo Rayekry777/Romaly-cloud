@@ -33,3 +33,5 @@ mvn -B -pl verification/boot4-probe -am -Pinfrastructure-dependencies dependency
 ```
 
 基础 HTTP 测试 3 项通过。探针不实现业务能力，不作为阶段 3 全部完成的依据；基础设施 profile 仅代表引入依赖，不代表集成通过。运行输出位于各模块 target，未提交到 Git。
+
+2026-09-19：gateway和identity引入2025.1.0.0 Nacos discovery starter，解析客户端3.1.1；依赖树和原HTTP/Redis运行测试通过。服务端3.1.1在Java21健康运行，官方配置目录及JNI临时目录差异已实测解决；实际Boot4服务注册另验收。

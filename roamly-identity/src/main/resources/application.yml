@@ -7,6 +7,10 @@ ray:
 spring:
   application:
     name: roamly-identity
+  cloud:
+    nacos:
+      discovery:
+        enabled: false
   profiles:
     active: ${SPRING_PROFILES_ACTIVE:dev}
   datasource:

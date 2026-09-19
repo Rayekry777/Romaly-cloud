@@ -50,14 +50,14 @@ with connect() as client:
     _,out,_=client.exec_command(f"docker image inspect roamly-identity:{sha} --format '{{{{.Id}}}}'")
     image_id=out.read().decode().strip()
     if not re.fullmatch(r'sha256:[a-f0-9]{64}',image_id): raise RuntimeError('Invalid built image ID')
-    compose['services']['gateway']['environment']['RAY_GATEWAY_SERVICES_IDENTITY']='http://identity:8080'
+    compose['services']['gateway']['environment'].pop('RAY_GATEWAY_SERVICES_IDENTITY',None)
     compose['services']['identity']={
-        'env_file':[forwarding_env],
+        'env_file':[forwarding_env,REMOTE_ROOT+'/nacos/client.env'],
         'image':image_id,'pull_policy':'never','mem_limit':'512m','read_only':True,
         'tmpfs':['/tmp:rw,noexec,nosuid,size=64m'],'cap_drop':['ALL'],
         'security_opt':['no-new-privileges:true'],'restart':'unless-stopped',
         'environment':{'JAVA_TOOL_OPTIONS':'-XX:MaxRAMPercentage=65 -XX:+ExitOnOutOfMemoryError -Duser.timezone=Asia/Shanghai -Dfile.encoding=UTF-8',
-            'SPRING_PROFILES_ACTIVE':'dev','DB_HOST':'mysql','REDIS_HOST':'redis',
+            'SPRING_PROFILES_ACTIVE':'dev,discovery','DB_HOST':'mysql','REDIS_HOST':'redis',
             'IDENTITY_DB_PASSWORD':'${IDENTITY_DB_PASSWORD:?}','REDIS_PASSWORD':'${REDIS_PASSWORD:?}'},
         'healthcheck':{'test':['CMD','java','-Xmx32m','-cp','/app','Healthcheck'],
             'interval':'5s','timeout':'3s','retries':30,'start_period':'20s'}}

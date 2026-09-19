@@ -176,3 +176,5 @@ singleMonolithBaseline: 61530c8
 2026-09-19：f47de0d两服务镜像已通过VM健康和22项账号安全回归。真实Gateway入口连续5次更换伪造地址头仍返回401/401/401/401/429，Redis原客户端地址键计数为5，证据docs/verification/gateway-address.json。可信入口地址子项已实现，阶段6/7/8整体仍开发中。Nacos注册中心子项开始开发。
 
 Nacos子项开发中：官方3.1.1发行包SHA256核对通过，配置/HTTP接口根据固定tag官方源码确认。准备独立嵌入式存储与非root内部部署，详细见docs/NACOS_ALIGNMENT.md；Boot4注册及发现尚待真实验收。
+
+Nacos 75ce55a服务端健康、独立命名空间及受限账号HTTP权限验收通过；证据docs/verification/nacos-deployment.json和nacos-authorization.json。Boot4 gateway/identity发现接入开发中，本地测试与依赖解析通过，真实注册待部署。

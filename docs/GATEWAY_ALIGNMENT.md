@@ -30,3 +30,5 @@ Gateway只从TCP连接读取地址，清除外部转发和内部头后，签发H
 限制：该证明确认入口元数据，不签业务请求体；只适用于封闭Compose网络内的地址转发。密钥持有服务视为可信入口，后续服务身份、网络分区及密钥轮换需独立验收，不宣称已经实现mTLS或全面服务身份。
 
 VM验收：f47de0d的Gateway/identity均健康；verify_gateway_address.py核对真实TCP地址对应的Redis失败次数，外部伪造转发头不可避开第五次锁定。证据verification/gateway-address.json。
+
+Nacos接入开发中：ROAMLY组、roamly-dev命名空间；不启用宽前缀自动发现路由，214项固定路由的lb目标由注册中心解析。部署完成前不撤销旧服务可用路由，组合部署完成后核对实际容器没有固定地址覆盖。

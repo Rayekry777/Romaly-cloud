@@ -78,8 +78,12 @@ networks:
 '''
     with client.open_sftp() as sftp:
         configuration=yaml.safe_load(compose)
-        configuration['services']['gateway']['env_file']=[forwarding_env]
+        sftp.stat(REMOTE_ROOT+'/nacos/client.env')
+        configuration['services']['gateway']['env_file']=[forwarding_env,REMOTE_ROOT+'/nacos/client.env']
         configuration['services']['gateway']['environment'].update(retained_routes)
+        configuration['services']['gateway']['environment']['SPRING_PROFILES_ACTIVE']='discovery'
+        # Retain a pre-discovery identity route until its own verified deployment
+        # registers the service and removes this override from the combined Compose.
         with sftp.open(release+'/compose.yaml','w') as f: f.write(yaml.safe_dump(configuration,sort_keys=False))
     try:
         code=execute(client,f'cd {release} && docker compose config --quiet && docker compose up -d --no-deps --wait --wait-timeout 180 gateway')
