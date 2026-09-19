@@ -1,0 +1,162 @@
+{
+  "gitSha": "e1f1a30e2a92a1e0a3227610fc9585f64cf8a264",
+  "baselineCommit": "61530c8a4d9f3557f0c91f51f0f092d8ddeb4e36",
+  "transport": "VM_GATEWAY_HTTP",
+  "cases": [
+    {
+      "name": "anonymous-security",
+      "method": "POST",
+      "path": "/v1/users/me/password-change/sms-codes",
+      "status": 401,
+      "errorCode": "UNAUTHORIZED"
+    },
+    {
+      "name": "invalid-new-phone",
+      "method": "POST",
+      "path": "/v1/users/me/phone-change/sms-codes",
+      "status": 400,
+      "errorCode": "VALIDATION_FAILED"
+    },
+    {
+      "name": "unchanged-phone",
+      "method": "POST",
+      "path": "/v1/users/me/phone-change/sms-codes",
+      "status": 400,
+      "errorCode": "PHONE_UNCHANGED"
+    },
+    {
+      "name": "occupied-phone",
+      "method": "POST",
+      "path": "/v1/users/me/phone-change/sms-codes",
+      "status": 409,
+      "errorCode": "PHONE_ALREADY_REGISTERED"
+    },
+    {
+      "name": "phone-code-issued",
+      "method": "POST",
+      "path": "/v1/users/me/phone-change/sms-codes",
+      "status": 204,
+      "errorCode": null
+    },
+    {
+      "name": "phone-code-cooldown",
+      "method": "POST",
+      "path": "/v1/users/me/phone-change/sms-codes",
+      "status": 429,
+      "errorCode": "SMS_SEND_TOO_FREQUENT"
+    },
+    {
+      "name": "scene-isolation",
+      "method": "PUT",
+      "path": "/v1/users/me/password",
+      "status": 400,
+      "errorCode": "INVALID_SMS_CODE"
+    },
+    {
+      "name": "password-confirmation",
+      "method": "PUT",
+      "path": "/v1/users/me/password",
+      "status": 400,
+      "errorCode": "PASSWORD_CONFIRMATION_MISMATCH"
+    },
+    {
+      "name": "wrong-current-password",
+      "method": "PUT",
+      "path": "/v1/users/me/password",
+      "status": 400,
+      "errorCode": "CURRENT_PASSWORD_INVALID"
+    },
+    {
+      "name": "unchanged-password",
+      "method": "PUT",
+      "path": "/v1/users/me/password",
+      "status": 400,
+      "errorCode": "PASSWORD_UNCHANGED"
+    },
+    {
+      "name": "password-code-issued",
+      "method": "POST",
+      "path": "/v1/users/me/password-change/sms-codes",
+      "status": 204,
+      "errorCode": null
+    },
+    {
+      "name": "password-code-cooldown",
+      "method": "POST",
+      "path": "/v1/users/me/password-change/sms-codes",
+      "status": 429,
+      "errorCode": "SMS_SEND_TOO_FREQUENT"
+    },
+    {
+      "name": "wrong-password-code",
+      "method": "PUT",
+      "path": "/v1/users/me/password",
+      "status": 400,
+      "errorCode": "INVALID_SMS_CODE"
+    },
+    {
+      "name": "password-changed",
+      "method": "PUT",
+      "path": "/v1/users/me/password",
+      "status": 204,
+      "errorCode": null
+    },
+    {
+      "name": "password-revokes-session-0",
+      "method": "DELETE",
+      "path": "/v1/auth/session",
+      "status": 401,
+      "errorCode": "UNAUTHORIZED"
+    },
+    {
+      "name": "password-revokes-session-1",
+      "method": "DELETE",
+      "path": "/v1/auth/session",
+      "status": 401,
+      "errorCode": "UNAUTHORIZED"
+    },
+    {
+      "name": "old-password-rejected",
+      "method": "POST",
+      "path": "/v1/auth/password-sessions",
+      "status": 401,
+      "errorCode": "AUTHENTICATION_FAILED"
+    },
+    {
+      "name": "phone-changed",
+      "method": "PUT",
+      "path": "/v1/users/me/phone",
+      "status": 204,
+      "errorCode": null
+    },
+    {
+      "name": "phone-revokes-session-0",
+      "method": "DELETE",
+      "path": "/v1/auth/session",
+      "status": 401,
+      "errorCode": "UNAUTHORIZED"
+    },
+    {
+      "name": "phone-revokes-session-1",
+      "method": "DELETE",
+      "path": "/v1/auth/session",
+      "status": 401,
+      "errorCode": "UNAUTHORIZED"
+    },
+    {
+      "name": "old-phone-rejected",
+      "method": "POST",
+      "path": "/v1/auth/sms-codes",
+      "status": 404,
+      "errorCode": "USER_NOT_REGISTERED"
+    },
+    {
+      "name": "changed-phone-login-and-logout",
+      "method": "DELETE",
+      "path": "/v1/auth/session",
+      "status": 204,
+      "errorCode": null
+    }
+  ],
+  "allMatched": true
+}

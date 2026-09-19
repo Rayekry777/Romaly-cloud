@@ -51,3 +51,7 @@
 ## 下一段实施顺序
 
 先完成注册/消息/事务中间件与可信服务调用，再补齐identity、merchant、platform、content、product及discovery；随后按计划完成trade订单支付核销、finance退款结算和support，最后执行全量行为、并发故障对齐与完整运维交付。任何真实依赖未就绪时，不用成功占位响应替代。
+
+## 2026-09-19 账号安全增量
+
+`e1f1a30 feat(identity): 迁移消费者改密与手机号换绑`，17项测试通过，9项实际OpenAPI，VM上22项账号安全场景与隔离单体逐项一致。身份域仍缺资料、管理员、内部身份；此次没有Seata/MQ成功证据。

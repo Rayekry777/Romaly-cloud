@@ -24,7 +24,7 @@
 
 接入Gateway后，密码失败窗口的客户端地址必须由可信入口转发和服务端明确校验，不能直接相信任意外部X-Forwarded-For；该跨进程地址对齐仍待完成，不因直连HTTP测试通过而宣称网关登录限流已对齐。
 
-## 2026-09-19 账号安全子项（开发中，待本次SHA远程验收）
+## 2026-09-19 账号安全子项（已实现）
 
 新增4项原有接口：POST `/v1/users/me/phone-change/sms-codes`、PUT `/v1/users/me/phone`、POST `/v1/users/me/password-change/sms-codes`、PUT `/v1/users/me/password`。迁移原账号安全Service、DTO、当前用户提供器；不引入其他服务依赖。来源哈希见 `verification/identity-security-source.json`。
 
@@ -35,3 +35,5 @@
 - 未新增依赖或Flyway版本；仍仅操作identity.user及原Redis键。账号安全提交后Redis注销若失败的恢复行为沿用单体，本轮不扩展新业务保证。
 
 资料、管理员和内部身份接口仍未实现；网关可信客户端地址与中间件发布仍待后续补齐。
+
+远程验收：e1f1a30在192.168.126.129的Gateway入口通过22项与单体完全相同的场景；见verification/identity-security-parity.json。
