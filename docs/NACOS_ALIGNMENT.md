@@ -14,3 +14,5 @@
 首轮实际启动失败：Nacos核心SPI早于Spring附加配置初始化，从nacos.home/conf/application.properties读取到空server identity。部署脚本已自动停止失败容器，原服务未变。修正为将非敏感占位符追加到官方主配置，不放宽鉴权、不增加默认密钥；待重新部署。
 
 进一步核对官方EnvUtil.getCustomFileResource：additional-location必须传目录，内部会拼接application.properties；传文件列表会回退jar内默认空鉴权配置。Docker参数已按官方启动脚本改成file:/opt/nacos/conf/，并继续使用合并主配置。
+
+配置修复后进入RocksDB初始化，JNI库因/tmp的noexec无法映射。为Nacos单独提供仅UID10001可访问的64MB可执行临时目录并指定java.io.tmpdir，普通/tmp继续noexec；保持非root/只读根目录/无权限能力，不修改数据库或容器主机策略。

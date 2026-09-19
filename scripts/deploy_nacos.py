@@ -76,7 +76,7 @@ with connect() as client:
     compose={'name':'roamly-cloud','services':{'nacos':{
         'image':image,'pull_policy':'never','mem_limit':'768m','restart':'unless-stopped',
         'environment':{k:'${'+k+':?}' for k in ['NACOS_AUTH_TOKEN','NACOS_SERVER_IDENTITY_KEY','NACOS_SERVER_IDENTITY_VALUE']},
-        'read_only':True,'tmpfs':['/tmp:rw,noexec,nosuid,size=64m'],
+        'read_only':True,'tmpfs':['/tmp:rw,noexec,nosuid,size=64m','/opt/nacos/native-tmp:rw,exec,nosuid,nodev,size=64m,uid=10001,gid=10001,mode=0700'],
         'volumes':['nacos-data:/opt/nacos/data','nacos-logs:/opt/nacos/logs'],
         'cap_drop':['ALL'],'security_opt':['no-new-privileges:true'],
         'healthcheck':{'test':['CMD','java','-Xmx32m','-cp','/opt/nacos','NacosHealthcheck'],
