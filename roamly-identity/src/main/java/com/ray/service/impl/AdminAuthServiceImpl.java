@@ -1,0 +1,103 @@
+package com.ray.service.impl;
+
+import cn.dev33.satoken.stp.SaTokenInfo;
+import cn.dev33.satoken.stp.StpLogic;
+import cn.hutool.crypto.digest.BCrypt;
+import cn.hutool.crypto.digest.DigestUtil;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.ray.dto.AdminLoginDTO;
+import com.ray.dto.AdminPasswordChangeDTO;
+import com.ray.entity.AdminUser;
+import com.ray.enums.AdminRole;
+import com.ray.enums.AdminStatus;
+import com.ray.exception.BusinessException;
+import com.ray.mapper.AdminUserMapper;
+import com.ray.service.AdminAuthService;
+import com.ray.vo.AdminAuthTokenVO;
+import com.ray.vo.CurrentAdminVO;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.TimeUnit;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/** 基于独立 Sa-Token、BCrypt 和 Redis 失败窗口的管理员认证实现。 */
+@Service
+public class AdminAuthServiceImpl implements AdminAuthService {
+    private static final String FAILURE_PREFIX = "roamly:admin:login-failure:";
+    private static final String DUMMY_HASH = "$2a$10$G6hLqHvzx2zpA.jIIqth4eDd.A3zafy5cFx8SflOvSl4vRKcaktxO";
+    private final AdminUserMapper mapper;
+    private final StringRedisTemplate redis;
+    private final StpLogic adminStpLogic;
+
+    public AdminAuthServiceImpl(AdminUserMapper mapper, StringRedisTemplate redis,
+        @Qualifier("adminStpLogic") StpLogic adminStpLogic) {
+        this.mapper = mapper; this.redis = redis; this.adminStpLogic = adminStpLogic;
+    }
+
+    /** 校验登录并签发只属于 ADMIN 域的令牌。 */
+    @Override
+    public AdminAuthTokenVO login(AdminLoginDTO request, String clientAddress) {
+        String username = request.username().trim().toLowerCase(Locale.ROOT);
+        String key = FAILURE_PREFIX + DigestUtil.sha256Hex(username + "|" + clientAddress).substring(0, 32);
+        if (failures(key) >= 5) throw new BusinessException(429, "ADMIN_ACCOUNT_LOCKED", "登录失败次数过多，请15分钟后重试");
+        AdminUser admin = mapper.selectOne(Wrappers.<AdminUser>lambdaQuery().eq(AdminUser::getUsername, username));
+        boolean match = BCrypt.checkpw(request.password(), admin == null ? DUMMY_HASH : admin.getPasswordHash());
+        if (admin == null || !match || !AdminStatus.ACTIVE.name().equals(admin.getStatus())) {
+            long count = redis.opsForValue().increment(key);
+            if (count == 1) redis.expire(key, 15, TimeUnit.MINUTES);
+            if (count >= 5) throw new BusinessException(429, "ADMIN_ACCOUNT_LOCKED", "登录失败次数过多，请15分钟后重试");
+            throw new BusinessException(401, "AUTHENTICATION_FAILED", "用户名或密码错误");
+        }
+        redis.delete(key);
+        adminStpLogic.login(admin.getId());
+        mapper.update(null, Wrappers.<AdminUser>lambdaUpdate().eq(AdminUser::getId, admin.getId()).set(AdminUser::getLastLoginTime, LocalDateTime.now()));
+        SaTokenInfo token = adminStpLogic.getTokenInfo();
+        return new AdminAuthTokenVO(token.getTokenValue(), token.getTokenTimeout(), Boolean.TRUE.equals(admin.getForcePasswordChange()));
+    }
+
+    /** 返回当前管理员的最小公开摘要和固定权限。 */
+    @Override
+    public CurrentAdminVO currentAdmin() {
+        AdminUser admin = requireCurrent();
+        AdminRole role = AdminRole.valueOf(admin.getRole());
+        AdminStatus status = AdminStatus.valueOf(admin.getStatus());
+        return new CurrentAdminVO(admin.getId().toString(), admin.getUsername(), admin.getDisplayName(), role, role.label(), status, status.label(), permissions(role), Boolean.TRUE.equals(admin.getForcePasswordChange()));
+    }
+
+    /** 注销当前管理员令牌。 */
+    @Override
+    public void logout() { adminStpLogic.logout(); }
+
+    /** 修改本人密码并使该管理员的全部会话失效。 */
+    @Override
+    @Transactional
+    public void changePassword(AdminPasswordChangeDTO request) {
+        AdminUser admin = requireCurrent();
+        if (!BCrypt.checkpw(request.currentPassword(), admin.getPasswordHash())) throw BusinessException.badRequest("CURRENT_PASSWORD_INVALID", "当前密码错误");
+        if (BCrypt.checkpw(request.newPassword(), admin.getPasswordHash())) throw BusinessException.badRequest("PASSWORD_UNCHANGED", "新密码不能与当前密码相同");
+        int updated = mapper.update(null, Wrappers.<AdminUser>lambdaUpdate().eq(AdminUser::getId, admin.getId()).eq(AdminUser::getVersion, admin.getVersion()).set(AdminUser::getPasswordHash, BCrypt.hashpw(request.newPassword(), BCrypt.gensalt(10))).set(AdminUser::getForcePasswordChange, false).set(AdminUser::getVersion, admin.getVersion() + 1));
+        if (updated != 1) throw BusinessException.conflict("ADMIN_USER_STATUS_CONFLICT", "管理员账号已被其他操作修改");
+        adminStpLogic.logout(admin.getId());
+    }
+
+    private AdminUser requireCurrent() {
+        adminStpLogic.checkLogin();
+        Long id = adminStpLogic.getLoginIdAsLong();
+        AdminUser admin = mapper.selectById(id);
+        if (admin == null || !AdminStatus.ACTIVE.name().equals(admin.getStatus())) {
+            adminStpLogic.logout(); throw new BusinessException(401, "UNAUTHORIZED", "登录已失效，请重新登录");
+        }
+        return admin;
+    }
+    private long failures(String key) { String value = redis.opsForValue().get(key); return value == null ? 0 : Long.parseLong(value); }
+    private List<String> permissions(AdminRole role) { return switch (role) {
+        case PLATFORM_ADMIN -> List.of("DASHBOARD_READ", "ADMIN_USER_MANAGE", "MERCHANT_APPLICATION_REVIEW", "SHOP_GOVERN", "VOUCHER_REVIEW", "TRADE_READ", "REFUND_MANAGE", "COMMISSION_MANAGE", "SETTLEMENT_MANAGE", "AUDIT_READ", "CUSTOMER_SERVICE_READ", "CUSTOMER_SERVICE_MANAGE");
+        case MERCHANT_REVIEWER -> List.of("DASHBOARD_READ", "MERCHANT_APPLICATION_REVIEW", "SHOP_GOVERN", "VOUCHER_REVIEW");
+        case FINANCE -> List.of("DASHBOARD_READ", "TRADE_READ", "REFUND_MANAGE", "COMMISSION_MANAGE", "SETTLEMENT_MANAGE");
+        case CUSTOMER_SERVICE -> List.of("DASHBOARD_READ", "TRADE_READ", "REFUND_MANAGE", "CUSTOMER_SERVICE_READ", "CUSTOMER_SERVICE_MANAGE");
+    }; }
+}

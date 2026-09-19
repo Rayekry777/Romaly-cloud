@@ -35,7 +35,7 @@
     "method": "POST",
     "operationId": "AdminAuthController_login",
     "path": "/v1/admin/auth/login",
-    "status": "未实现",
+    "status": "开发中",
     "summary": "管理员登录",
     "owner": "identity",
     "responses": [
@@ -60,7 +60,7 @@
     "method": "POST",
     "operationId": "AdminAuthController_logout",
     "path": "/v1/admin/auth/logout",
-    "status": "未实现",
+    "status": "开发中",
     "summary": "注销管理员当前会话",
     "owner": "identity",
     "responses": [
@@ -88,7 +88,7 @@
     "method": "GET",
     "operationId": "AdminAuthController_me",
     "path": "/v1/admin/auth/me",
-    "status": "未实现",
+    "status": "开发中",
     "summary": "查询当前管理员",
     "owner": "identity",
     "responses": [
@@ -116,7 +116,7 @@
     "method": "PUT",
     "operationId": "AdminAuthController_changePassword",
     "path": "/v1/admin/auth/password",
-    "status": "未实现",
+    "status": "开发中",
     "summary": "修改管理员本人密码",
     "owner": "identity",
     "responses": [

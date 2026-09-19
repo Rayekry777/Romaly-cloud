@@ -2,6 +2,7 @@ package com.roamly.identity;
 
 import cn.dev33.satoken.interceptor.SaInterceptor;
 import cn.dev33.satoken.stp.StpUtil;
+import cn.dev33.satoken.stp.StpLogic;
 import io.swagger.v3.core.converter.AnnotatedType;
 import io.swagger.v3.core.converter.ModelConverters;
 import io.swagger.v3.oas.models.*;
@@ -21,7 +22,11 @@ import org.springframework.web.servlet.config.annotation.*;
 @Configuration
 public class IdentityWebConfiguration implements WebMvcConfigurer {
     private final org.springframework.core.env.Environment environment;
-    public IdentityWebConfiguration(org.springframework.core.env.Environment environment) { this.environment=environment; }
+    private final StpLogic adminStpLogic;
+    public IdentityWebConfiguration(org.springframework.core.env.Environment environment,
+            @org.springframework.beans.factory.annotation.Qualifier("adminStpLogic") StpLogic adminStpLogic) {
+        this.environment=environment; this.adminStpLogic=adminStpLogic;
+    }
     @Bean public org.springdoc.core.customizers.OperationCustomizer stableRuntimeOperationIds() {
         // The monolith's enabled Knife4j extension publishes Controller_method, overriding annotation IDs.
         return (operation,handler)->operation.operationId(handler.getBeanType().getSimpleName()+"_"+handler.getMethod().getName());
@@ -29,7 +34,10 @@ public class IdentityWebConfiguration implements WebMvcConfigurer {
     @Override public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(new SaInterceptor(handler->StpUtil.checkLogin())).addPathPatterns("/v1/**")
             .excludePathPatterns("/v1/auth/sms-codes","/v1/auth/sessions","/v1/auth/registrations","/v1/auth/password-sessions",
-                "/v1/users/{userId}","/v1/users/{userId}/profile");
+                "/v1/users/{userId}","/v1/users/{userId}/profile","/v1/admin/**");
+        registry.addInterceptor(new SaInterceptor(handler -> adminStpLogic.checkLogin()))
+            .addPathPatterns("/v1/admin/**")
+            .excludePathPatterns("/v1/admin/auth/login");
         registry.addInterceptor(new HandlerInterceptor() {
             @Override public boolean preHandle(jakarta.servlet.http.HttpServletRequest request,
                     jakarta.servlet.http.HttpServletResponse response,Object handler) {
