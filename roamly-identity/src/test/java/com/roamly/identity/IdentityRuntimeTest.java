@@ -20,6 +20,8 @@ import tools.jackson.databind.json.JsonMapper;
 class IdentityRuntimeTest {
     @Value("${local.server.port}") int port;
     @Autowired JdbcTemplate jdbc;
+    @Value("${ray.gateway.forwarding-key}") String forwardingKey;
+    @Autowired org.springframework.data.redis.core.StringRedisTemplate redis;
     @org.springframework.test.context.bean.override.mockito.MockitoSpyBean OutboxConsumerRegistrationEvents events;
     final JsonMapper json=JsonMapper.builder().build();
     final HttpClient client=HttpClient.newHttpClient();
@@ -121,6 +123,48 @@ class IdentityRuntimeTest {
         assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM user WHERE phone=?",Integer.class,newPhone));
         call("DELETE","/v1/auth/session",null,third,401);
         call("POST","/v1/auth/password-sessions",Map.of("phone",newPhone,"password","Changed123"),null,200);
+    }
+    @Test void signedGatewayAddressPreservesLoginWindowsAndRejectsTamperingAndReplay() throws Exception {
+        String phone="132"+String.format("%08d",new java.security.SecureRandom().nextInt(100_000_000));
+        String path="/v1/auth/password-sessions";
+        String body=json.writeValueAsString(Map.of("phone",phone,"password","Incorrect123"));
+        var signer=new com.roamly.infrastructure.security.GatewayAddressProof(forwardingKey,java.time.Clock.systemUTC());
+        String address="203.0.113.10";
+        String key="roamly:consumer:password-failure:"+cn.hutool.crypto.digest.DigestUtil.sha256Hex(phone+"|"+address).substring(0,32);
+        HttpRequest first=null;
+        for(int i=0;i<5;i++) {
+            String signature=signer.sign("POST",path,null,address,"signed-request",null);
+            var request=HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+port+path))
+                .header("Content-Type","application/json").header("X-Roamly-Request-Id","signed-request")
+                .header(com.roamly.infrastructure.security.GatewayAddressProof.ADDRESS,address)
+                .header(com.roamly.infrastructure.security.GatewayAddressProof.PROOF,signature)
+                .POST(HttpRequest.BodyPublishers.ofString(body)).build();
+            if(first==null) first=request;
+            assertEquals(i==4 ? 429:401,client.send(request,HttpResponse.BodyHandlers.ofString()).statusCode());
+        }
+        assertEquals("5",redis.opsForValue().get(key));
+        var replay=client.send(first,HttpResponse.BodyHandlers.ofString());
+        assertEquals(401,replay.statusCode());
+        assertEquals("INVALID_GATEWAY_PROOF",json.readTree(replay.body()).path("code").asString());
+        String different="203.0.113.11";
+        var request=HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+port+path))
+            .header("Content-Type","application/json").header("X-Roamly-Request-Id","different-request")
+            .header(com.roamly.infrastructure.security.GatewayAddressProof.ADDRESS,different)
+            .header(com.roamly.infrastructure.security.GatewayAddressProof.PROOF,signer.sign("POST",path,null,different,"different-request",null))
+            .POST(HttpRequest.BodyPublishers.ofString(body)).build();
+        assertEquals("AUTHENTICATION_FAILED",json.readTree(client.send(request,HttpResponse.BodyHandlers.ofString()).body()).path("code").asString());
+        var forged=HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+port+path))
+            .header("Content-Type","application/json").header("X-Roamly-Request-Id","id")
+            .header(com.roamly.infrastructure.security.GatewayAddressProof.ADDRESS,address)
+            .header(com.roamly.infrastructure.security.GatewayAddressProof.PROOF,"forged")
+            .POST(HttpRequest.BodyPublishers.ofString(body)).build();
+        assertEquals("INVALID_GATEWAY_PROOF",json.readTree(client.send(forged,HttpResponse.BodyHandlers.ofString()).body()).path("code").asString());
+        // No signed gateway metadata means direct TCP identity; arbitrary XFF never selects the failed-login key.
+        var direct=HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+port+path))
+            .header("Content-Type","application/json").header("X-Forwarded-For",address)
+            .POST(HttpRequest.BodyPublishers.ofString(body)).build();
+        assertEquals("AUTHENTICATION_FAILED",json.readTree(client.send(direct,HttpResponse.BodyHandlers.ofString()).body()).path("code").asString());
+        assertEquals("5",redis.opsForValue().get(key));
     }
     @Test void eventFailureRollsBackAccountAndProfileAndAllowsTheOriginalCodeToRetry() throws Exception {
         String phone="137"+String.format("%08d",new java.security.SecureRandom().nextInt(100_000_000));

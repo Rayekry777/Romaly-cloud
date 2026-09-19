@@ -86,3 +86,5 @@ rate: basis points
 - 当前技术层测试仅在platform自己的库生成可识别测试记录，保留事实但延后测试事件可投递时间；不删除或重置数据。
 
 2026-09-19：账号安全迁移复用identity.user的phone唯一索引、password_hash及按主键行锁；验证码/会话沿用独立Redis。Flyway仍为V2，无表、列、索引变更。
+
+可信地址组件：无MySQL迁移，V2不变。独立Redis增加roamly:identity:gateway-proof:{nonce}，SET NX与65秒TTL用于拒绝短期地址证明重放，不存手机号、Token或密钥。

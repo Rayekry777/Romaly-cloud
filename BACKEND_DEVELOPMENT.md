@@ -170,3 +170,5 @@ singleMonolithBaseline: 61530c8
 2026-09-19：e1f1a30已部署VM，仅Gateway开放18080；22项账号安全场景与独立单体逐项一致，证据见docs/verification/identity-security-parity.json。四项账号安全接口子项已实现；身份域整体继续开发中。
 
 阶段6/7/8可信客户端地址（开发中）：Gateway从TCP连接取地址并签名；identity验签、时间窗与Redis重放检查后才替换客户端地址。原始转发头不可授予信任；此凭据只用于入口地址，不授权内部业务命令。
+
+可信地址本地验证：2项签名协议测试、2项网关HTTP测试（覆盖214操作）、18项identity测试通过，compile与dependency:tree通过。真实OpenAPI仍9项、无业务DTO/响应或Flyway变化；新配置GATEWAY_FORWARDING_KEY为必填独立密钥，框架Forwarded头信任显式关闭。

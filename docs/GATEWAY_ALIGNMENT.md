@@ -18,3 +18,13 @@
 本期本地Maven完成编译和打包，VM仅组装非root运行镜像；按用户本地Compose测试要求，不建立未经授权的镜像发布或跨仓CI/CD。
 
 Java运行镜像使用Microsoft官方OpenJDK21 Ubuntu发行版，拉取后固定digest。原Docker Hub Java镜像拉取超时，未改机器已有镜像代理；JDK版本保持21。健康检查使用编译后的Java探针，不依赖基础镜像是否预装curl或wget。
+
+## 2026-09-19 可信客户端地址（开发中，待远程验收）
+
+Gateway只从TCP连接读取地址，清除外部转发和内部头后，签发HMAC-SHA256地址证明。证明绑定下游实际方法/路径/原始查询串、requestId和Bearer，携带独立随机nonce与30秒时间窗。identity验签并以Redis SET NX保留nonce 65秒，成功后才替换getRemoteAddr；重放/篡改拒绝401，去重存储不可用返回503。两个应用均禁止框架自动相信Forwarded头。该证明只用于客户端地址，不能调用/internal或绕过登录权限；服务身份与Feign仍待实现。
+
+独立GATEWAY_FORWARDING_KEY为32随机字节hex，部署账户在VM gateway-identity/.env一次性生成，权限600；脚本拒绝覆盖或忽略异常现有配置。只注入gateway和identity，不修改core/.env。真实密钥不进仓库、镜像或日志。IDEA需显式设置同一变量；集成测试自动生成临时值。
+
+已通过2项协议防篡改/时钟测试、214路由逐项签名HTTP校验、真实Redis重放和按不同地址分别计数测试；新增Redis失败拒绝测试。Gateway新增仅公共基础设施库依赖，解析Spring7.0.9/Gateway5.0.3一致，真实WebFlux应用启动通过；未引入MVC或业务Mapper。
+
+限制：该证明确认入口元数据，不签业务请求体；只适用于封闭Compose网络内的地址转发。密钥持有服务视为可信入口，后续服务身份、网络分区及密钥轮换需独立验收，不宣称已经实现mTLS或全面服务身份。

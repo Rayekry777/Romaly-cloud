@@ -7,10 +7,11 @@ import urllib.request
 import urllib.error
 import yaml
 from remote import connect,execute,REMOTE_ROOT,HOST
+from gateway_forwarding_env import ensure_gateway_forwarding_env
 
 ROOT=Path(__file__).resolve().parents[1]
 sha=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
-if subprocess.check_output(['git','diff','--name-only','HEAD','--','roamly-gateway','pom.xml','deploy/Dockerfile.runtime','deploy/Healthcheck.java','scripts/deploy_gateway.py'],cwd=ROOT,text=True).strip():
+if subprocess.check_output(['git','status','--porcelain','--','roamly-gateway','roamly-api','roamly-infrastructure','pom.xml','deploy/Dockerfile.runtime','deploy/Healthcheck.java','scripts/deploy_gateway.py','scripts/gateway_forwarding_env.py'],cwd=ROOT,text=True).strip():
     raise SystemExit('Gateway/build/deployment changes must be committed before tagging an image')
 jar=ROOT/'roamly-gateway/target/roamly-gateway-1.0.0-SNAPSHOT.jar'
 if not jar.exists(): raise SystemExit('Package the committed gateway before deployment')
@@ -22,6 +23,7 @@ def check(path,expected):
     if response.status!=expected: raise RuntimeError(f'{path}: expected {expected}, got {response.status}')
 
 with connect() as client:
+    forwarding_env=ensure_gateway_forwarding_env(client)
     _,out,err=client.exec_command("docker image inspect mcr.microsoft.com/openjdk/jdk:21-ubuntu --format '{{index .RepoDigests 0}}'")
     base=out.read().decode().strip()
     if out.channel.recv_exit_status()!=0 or not re.fullmatch(r'[a-z0-9./:_-]+@sha256:[a-f0-9]{64}',base):
@@ -76,6 +78,7 @@ networks:
 '''
     with client.open_sftp() as sftp:
         configuration=yaml.safe_load(compose)
+        configuration['services']['gateway']['env_file']=[forwarding_env]
         configuration['services']['gateway']['environment'].update(retained_routes)
         with sftp.open(release+'/compose.yaml','w') as f: f.write(yaml.safe_dump(configuration,sort_keys=False))
     try:

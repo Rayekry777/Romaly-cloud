@@ -23,6 +23,9 @@ import tools.jackson.databind.json.JsonMapper;
 class GatewayRoutingTest {
     static final Map<String,HttpServer> UPSTREAMS=new java.util.HashMap<>();
     static final JsonMapper JSON=JsonMapper.builder().build();
+    static final String KEY="a1".repeat(32);
+    static final com.roamly.infrastructure.security.GatewayAddressProof PROOF=
+        new com.roamly.infrastructure.security.GatewayAddressProof(KEY,java.time.Clock.systemUTC());
     static {
         try {
             for(String owner:Set.of("identity","merchant","platform","content","product","trade","finance","support","discovery")) {
@@ -32,7 +35,12 @@ class GatewayRoutingTest {
                 byte[] body=JSON.writeValueAsBytes(Map.of("owner",owner,"path",exchange.getRequestURI().getPath(),
                         "method",exchange.getRequestMethod(),"authorization",headers.getFirst("Authorization")==null ? "" : headers.getFirst("Authorization"),
                         "internalHeaderPresent",headers.containsKey("X-Roamly-Service-Token")||headers.containsKey("TX_XID"),
-                        "requestId",headers.getFirst(ExternalBoundaryFilter.REQUEST_ID)));
+                        "requestId",headers.getFirst(ExternalBoundaryFilter.REQUEST_ID),
+                        "clientAddress",headers.getFirst(com.roamly.infrastructure.security.GatewayAddressProof.ADDRESS),
+                        "validAddressProof",PROOF.verify(headers.getFirst(com.roamly.infrastructure.security.GatewayAddressProof.PROOF),
+                            exchange.getRequestMethod(),exchange.getRequestURI().getRawPath(),exchange.getRequestURI().getRawQuery(),
+                            headers.getFirst(com.roamly.infrastructure.security.GatewayAddressProof.ADDRESS),
+                            headers.getFirst(ExternalBoundaryFilter.REQUEST_ID),headers.getFirst("Authorization"))!=null));
                 exchange.getRequestBody().readAllBytes();
                 exchange.sendResponseHeaders(200,body.length);
                 exchange.getResponseBody().write(body); exchange.close();
@@ -43,6 +51,7 @@ class GatewayRoutingTest {
         } catch(Exception error) { throw new ExceptionInInitializerError(error); }
     }
     @DynamicPropertySource static void properties(DynamicPropertyRegistry registry) {
+        registry.add("ray.gateway.forwarding-key",()->KEY);
         for(String owner:Set.of("identity","merchant","platform","content","product","trade","finance","support","discovery"))
             registry.add("ray.gateway.services."+owner,()->"http://127.0.0.1:"+UPSTREAMS.get(owner).getAddress().getPort());
     }
@@ -53,6 +62,9 @@ class GatewayRoutingTest {
         return client.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+port+path))
             .header("Authorization","Bearer opaque-session")
             .header("X-Roamly-Service-Token","forged-service-token").header("TX_XID","forged-xid")
+            .header("X-Forwarded-For","203.0.113.99").header("Forwarded","for=203.0.113.99")
+            .header(com.roamly.infrastructure.security.GatewayAddressProof.ADDRESS,"203.0.113.99")
+            .header(com.roamly.infrastructure.security.GatewayAddressProof.PROOF,"forged-proof")
             .method(method,HttpRequest.BodyPublishers.noBody()).build(),HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
     }
     @Test void everyMonolithOperationIsForwardedWithoutPathOrMethodDrift() throws Exception {
@@ -70,6 +82,8 @@ class GatewayRoutingTest {
             assertFalse(payload.path("internalHeaderPresent").asBoolean());
             assertEquals("Bearer opaque-session",payload.path("authorization").asString());
             assertFalse(payload.path("requestId").asString().isBlank());
+            assertEquals("127.0.0.1",payload.path("clientAddress").asString());
+            assertTrue(payload.path("validAddressProof").asBoolean(),method+" "+path);
         }
     }
     @Test void internalPathsAndNonContractOperationsNeverReachAnUpstream() throws Exception {

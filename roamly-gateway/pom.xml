@@ -9,6 +9,7 @@
   </parent>
   <artifactId>roamly-gateway</artifactId>
   <dependencies>
+    <dependency><groupId>com.roamly</groupId><artifactId>roamly-infrastructure</artifactId><version>${project.version}</version></dependency>
     <dependency><groupId>org.springframework.cloud</groupId><artifactId>spring-cloud-starter-gateway-server-webflux</artifactId></dependency>
     <dependency><groupId>org.springframework.cloud</groupId><artifactId>spring-cloud-starter-loadbalancer</artifactId></dependency>
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-actuator</artifactId></dependency>
