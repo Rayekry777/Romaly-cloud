@@ -1826,7 +1826,7 @@
     "method": "POST",
     "operationId": "AuthController_passwordLogin",
     "path": "/v1/auth/password-sessions",
-    "status": "开发中",
+    "status": "已实现",
     "summary": "消费者密码登录",
     "owner": "identity",
     "responses": [
@@ -1850,7 +1850,7 @@
     "method": "POST",
     "operationId": "AuthController_register",
     "path": "/v1/auth/registrations",
-    "status": "开发中",
+    "status": "已实现",
     "summary": "注册消费者并登录",
     "owner": "identity",
     "responses": [
@@ -1874,7 +1874,7 @@
     "method": "DELETE",
     "operationId": "AuthController_logout",
     "path": "/v1/auth/session",
-    "status": "开发中",
+    "status": "已实现",
     "summary": "注销当前会话",
     "owner": "identity",
     "responses": [
@@ -1903,7 +1903,7 @@
     "method": "POST",
     "operationId": "AuthController_login",
     "path": "/v1/auth/sessions",
-    "status": "开发中",
+    "status": "已实现",
     "summary": "短信验证码登录",
     "owner": "identity",
     "responses": [
@@ -1927,7 +1927,7 @@
     "method": "POST",
     "operationId": "AuthController_sendCode",
     "path": "/v1/auth/sms-codes",
-    "status": "开发中",
+    "status": "已实现",
     "summary": "发送短信验证码",
     "owner": "identity",
     "responses": [
@@ -5243,7 +5243,7 @@
     "method": "PUT",
     "operationId": "UserController_changePassword",
     "path": "/v1/users/me/password",
-    "status": "开发中",
+    "status": "已实现",
     "summary": "修改本人密码",
     "owner": "identity",
     "responses": [
@@ -5272,7 +5272,7 @@
     "method": "POST",
     "operationId": "UserController_sendPasswordChangeCode",
     "path": "/v1/users/me/password-change/sms-codes",
-    "status": "开发中",
+    "status": "已实现",
     "summary": "发送本人密码修改验证码",
     "owner": "identity",
     "responses": [
@@ -5301,7 +5301,7 @@
     "method": "PUT",
     "operationId": "UserController_changePhone",
     "path": "/v1/users/me/phone",
-    "status": "开发中",
+    "status": "已实现",
     "summary": "换绑本人手机号",
     "owner": "identity",
     "responses": [
@@ -5330,7 +5330,7 @@
     "method": "POST",
     "operationId": "UserController_sendPhoneChangeCode",
     "path": "/v1/users/me/phone-change/sms-codes",
-    "status": "开发中",
+    "status": "已实现",
     "summary": "发送新手机号换绑验证码",
     "owner": "identity",
     "responses": [

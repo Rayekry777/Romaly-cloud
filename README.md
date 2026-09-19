@@ -34,3 +34,5 @@ python scripts/verify_identity_runtime.py
 禁止执行 `down -v`、删除数据卷、覆盖远程真实env，或把中间件端口发布到主机。Docker提示其他Compose分组为orphan时，不执行remove-orphans。
 
 Gateway与identity新增必填GATEWAY_FORWARDING_KEY（32随机字节的64位hex），IDEA显式注入，模板deploy/gateway-identity.env.example。部署脚本只在VM gateway-identity/.env不存在时创建并置600，不覆盖core/.env；两服务按同一键验签地址。测试脚本自动生成临时键，实际入口地址验证见scripts/verify_gateway_address.py。
+
+Nacos3.1.1已部署并验证发现、鉴权和重启恢复。部署前执行scripts/verify_nacos.py创建/校验受限客户端配置，随后按已提交SHA部署Gateway与identity；scripts/verify_nacos_discovery.py确认真实注册且无固定地址覆盖。详见docs/NACOS_ALIGNMENT.md。

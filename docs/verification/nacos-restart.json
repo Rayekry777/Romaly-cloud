@@ -1,0 +1,26 @@
+{
+  "gatewayGitSha": "7cf6a398add0dbd39c465acb5c1ba3473367a0ca",
+  "identityGitSha": "7cf6a398add0dbd39c465acb5c1ba3473367a0ca",
+  "namespace": "roamly-dev",
+  "group": "ROAMLY",
+  "registrations": [
+    {
+      "service": "roamly-gateway",
+      "healthyInstances": 1,
+      "port": 8080
+    },
+    {
+      "service": "roamly-identity",
+      "healthyInstances": 1,
+      "port": 8080
+    }
+  ],
+  "fixedUpstreamOverride": false,
+  "accountSecurityParityCases": 22,
+  "openApiBusinessChanged": false,
+  "nacosRestarted": true,
+  "namespaceAndCredentialsRetained": true,
+  "clientsReregistered": true,
+  "gatewayBusinessRouteAfterRestart": 400,
+  "volumesReset": false
+}

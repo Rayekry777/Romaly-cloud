@@ -1,4 +1,4 @@
-# Nacos注册中心实施（开发中）
+# Nacos注册与发现子项（已实现）
 
 固定服务端3.1.1，与Alibaba BOM中的Nacos客户端3.1.1对齐。官方Docker镜像拉取超时后，采用官方GitHub release发行包，核对发布资产SHA256 debde7ee40ecc1d88ee21f7aee87df18e3006cde07482fd81f6a6847f0375442；没有改主机Docker镜像代理。
 
@@ -28,3 +28,11 @@ gateway与identity引入BOM管理的Nacos discovery starter（2025.1.0.0，客�
 Gateway继续214条精确路由；首次升级临时保留旧identity地址，identity接入完成后组合Compose移除覆盖，正式按lb://roamly-identity解析。verify_nacos_discovery.py必须检查两个真实注册实例及实际容器没有固定地址覆盖；部署仍跑原22项账号安全链路。
 
 本地测试和依赖树已通过：gateway真实214路由，identity19项单元与数据库/Redis运行测试。实际Nacos注册和LB路由将按新SHA部署后记录，不用本地禁用发现的测试声称已验证注册。
+
+## 最终验收与限制
+
+服务端75ce55a、应用7cf6a39：verify_nacos_discovery.py确认真实Gateway/identity实例各1，固定namespace/group；实际Gateway容器无RAY_GATEWAY_SERVICES覆盖，22项真实账号安全场景经LB路由与单体一致，可信地址验证通过。
+
+verify_nacos_restart.py实际重启单个Nacos，命名空间、账号、权限仍存在，客户端自动重新注册，Gateway实际业务校验返回原400。应用另完成7cf6a39→f47de0d→7cf6a39回滚与恢复，期间账号数据保留。证据见verification/nacos-discovery.json、nacos-restart.json、identity-rollback.json。
+
+仅注册发现子项已实现：没有动态配置中心、生产集群、TLS、容量压测、Seata服务注册或其他业务服务接入。当前两应用共用一个限定roamly-dev的非管理员注册账号；后续服务可拆分身份，不能把注册账号当作业务内部调用身份。VM即时采样Nacos约660MiB/768MiB，属于测试限额验证，不代表生产容量结论。

@@ -24,7 +24,7 @@ singleMonolithBaseline: 61530c8
 - 目标运行时：Java 21、Spring Boot 4.0.8、Spring Cloud 2025.1.3、Spring Cloud Alibaba 2025.1.0.0。
 - 目标中间件：Nacos、RocketMQ、Seata AT、XXL-JOB、MySQL 8.4、Redis 7.4、MinIO、OpenTelemetry、Prometheus、Grafana、Loki、Tempo。
 - 单体 51 张业务表和全部 REST 行为为唯一业务基线。
-- 已建立13个聚合模块（10服务、2公共库、1兼容探针）、214项运行时OpenAPI基线、9库V1/V2、事件持久化组件；网关与identity消费者认证子集已部署。其余业务迁移未完成。
+- 已建立13个聚合模块（10服务、2公共库、1兼容探针）、214项运行时OpenAPI基线、9库V1/V2、事件持久化组件；网关与identity的9项认证/账号安全操作已部署，Nacos3.1.1注册发现已实测。其余业务迁移未完成。
 
 ## 3. 接口状态
 
@@ -32,20 +32,20 @@ singleMonolithBaseline: 61530c8
 
 | 能力 | 路径 | 证据 |
 |---|---|---|
-| 暂无完整业务域完成验收 | 无 | identity的5项认证子集已实测，整个身份域及跨服务联动仍开发中 |
+| 消费者认证与账号安全9项子集 | auth及users/me的改密/换绑 | 实际OpenAPI、19项测试、22项单体与VM对齐；整个身份域仍开发中 |
 
 ### 开发中
 
 | 能力 | 路径 | 缺口 |
 |---|---|---|
 | 兼容验证探针 | compatibility、v3/api-docs、doc.html | HTTP 验证通过，基础设施运行验证待完成；不是业务接口 |
-| 单体兼容网关 | api/v1、v1 | 214项精确路由及安全头过滤通过；限流、跨域、实时连接与真实业务上游待完成 |
+| 单体兼容网关 | api/v1、v1 | 214项精确路由、可信地址、Nacos和identity真实转发通过；限流、跨域、实时连接及其他业务上游待完成 |
 
 ### 未实现或未确认
 
 | 能力 | 目标边界 | 状态 |
 |---|---|---|
-| identity | 消费者认证5项实装验证；资料、管理员与内部身份待迁移 | 开发中 |
+| identity | 消费者认证/账号安全9项实装验证；资料、管理员与内部身份待迁移 | 开发中 |
 | merchant | 商户、门店、地域、点评 | 未实现 |
 | platform | 媒体、审计、实时基础能力 | 未实现 |
 | content | 分区、动态、评论、互动 | 未实现 |
@@ -178,3 +178,13 @@ singleMonolithBaseline: 61530c8
 Nacos子项开发中：官方3.1.1发行包SHA256核对通过，配置/HTTP接口根据固定tag官方源码确认。准备独立嵌入式存储与非root内部部署，详细见docs/NACOS_ALIGNMENT.md；Boot4注册及发现尚待真实验收。
 
 Nacos 75ce55a服务端健康、独立命名空间及受限账号HTTP权限验收通过；证据docs/verification/nacos-deployment.json和nacos-authorization.json。Boot4 gateway/identity发现接入开发中，本地测试与依赖解析通过，真实注册待部署。
+
+### 2026-09-19 Nacos发现最终验收
+
+- 服务端75ce55a、Gateway/identity 7cf6a39已部署且健康；真实注册实例各1，namespace=roamly-dev、group=ROAMLY，实际容器没有固定上游覆盖。
+- 22项账号安全对齐和真实客户端失败窗口再次通过；Nacos重启后权限/命名空间保留，两客户端自动重新注册，实际业务路由恢复。
+- 应用7cf6a39回滚到f47de0d再恢复演练通过；回滚前创建账号仍可用，无数据库降级或数据卷操作。
+- 19项identity测试、2项签名协议测试、2项Gateway测试覆盖214路由通过；实际发现运行由VM证据补足，不以默认禁用发现的本地测试代替。
+- 阶段3/4/6/7/8仍开发中：Nacos注册中心子项完成，Seata/RocketMQ/Feign服务身份、限流/CORS、其他领域及最终全量对齐尚未完成。
+
+证据：[Nacos发现](docs/verification/nacos-discovery.json)、[Nacos重启](docs/verification/nacos-restart.json)、[应用回滚](docs/verification/identity-rollback.json)、[完整进度和提交](docs/DELIVERY_PROGRESS.md)。

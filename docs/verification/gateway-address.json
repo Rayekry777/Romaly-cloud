@@ -1,6 +1,6 @@
 {
-  "gatewayGitSha": "f47de0d93f73e7d38f4bd59f02f7ee49216b9fed",
-  "identityGitSha": "f47de0d93f73e7d38f4bd59f02f7ee49216b9fed",
+  "gatewayGitSha": "7cf6a398add0dbd39c465acb5c1ba3473367a0ca",
+  "identityGitSha": "7cf6a398add0dbd39c465acb5c1ba3473367a0ca",
   "transport": "VM_GATEWAY_HTTP",
   "statuses": [
     401,

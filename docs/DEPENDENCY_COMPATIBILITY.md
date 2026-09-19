@@ -6,7 +6,7 @@
 |---|---|---|
 | Spring Boot / Framework | 4.0.8 / 7.0.9 | 实际 Tomcat 启动与 HTTP 测试通过 |
 | Spring Cloud | 2025.1.3 | 官方 BOM 解析通过；Feign 运行验证待完成 |
-| Spring Cloud Alibaba | 2025.1.0.0 | 官方 BOM 解析通过；Nacos、Seata、Sentinel 运行验证待完成 |
+| Spring Cloud Alibaba | 2025.1.0.0 | Nacos真实注册、鉴权、Gateway LB及重启恢复通过；Seata、Sentinel运行待完成 |
 | Jackson | Boot 管理的 Jackson 3，兼容依赖保留 Jackson 2 | 请求 record 反序列化、校验错误及 OpenAPI 序列化通过 |
 | Sa-Token | 1.46.0，Boot 4 starter | identity真实Redis会话、注册签发、注销和非法Bearer通过；完整三域集成待验证 |
 | Springdoc / Knife4j | 3.0.3 / 5.2.1 纯 UI | `/v3/api-docs`、全部引用、`/doc.html`、swagger-config 通过；其他 UI 返回 404 |
@@ -35,3 +35,5 @@ mvn -B -pl verification/boot4-probe -am -Pinfrastructure-dependencies dependency
 基础 HTTP 测试 3 项通过。探针不实现业务能力，不作为阶段 3 全部完成的依据；基础设施 profile 仅代表引入依赖，不代表集成通过。运行输出位于各模块 target，未提交到 Git。
 
 2026-09-19：gateway和identity引入2025.1.0.0 Nacos discovery starter，解析客户端3.1.1；依赖树和原HTTP/Redis运行测试通过。服务端3.1.1在Java21健康运行，官方配置目录及JNI临时目录差异已实测解决；实际Boot4服务注册另验收。
+
+7cf6a39的Boot4 Gateway/identity已在VM使用Nacos3.1.1完成真实注册、LB转发、22项业务回归和重启自动重注册；详细证据见NACOS_ALIGNMENT.md。
