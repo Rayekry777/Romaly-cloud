@@ -34,7 +34,7 @@ public class IdentityWebConfiguration implements WebMvcConfigurer {
                     jakarta.servlet.http.HttpServletResponse response,Object handler) {
                 response.setStatus(404); return false;
             }
-        }).addPathPatterns("/internal/**","/swagger-ui/**","/swagger-ui.html");
+        }).addPathPatterns("/swagger-ui/**","/swagger-ui.html");
         if(environment.matchesProfiles("prod")) registry.addInterceptor(new HandlerInterceptor() {
             @Override public boolean preHandle(jakarta.servlet.http.HttpServletRequest request,
                     jakarta.servlet.http.HttpServletResponse response,Object handler) {
@@ -50,7 +50,9 @@ public class IdentityWebConfiguration implements WebMvcConfigurer {
         return new OpenAPI().info(new Info().title("Roamly identity API").version("1.0.0"))
             .servers(List.of(new Server().url("/api")))
             .components(new Components().addSecuritySchemes("BearerAuth",new SecurityScheme()
-                .type(SecurityScheme.Type.HTTP).scheme("bearer").bearerFormat("opaque")))
+                .type(SecurityScheme.Type.HTTP).scheme("bearer").bearerFormat("opaque"))
+                .addSecuritySchemes("ServiceIdentity",new SecurityScheme().type(SecurityScheme.Type.APIKEY)
+                    .in(SecurityScheme.In.HEADER).name("X-Roamly-Service-Token")))
             .addSecurityItem(new SecurityRequirement().addList("BearerAuth"));
     }
     @Bean public OpenApiCustomizer errors() {
@@ -58,6 +60,8 @@ public class IdentityWebConfiguration implements WebMvcConfigurer {
             ModelConverters.getInstance().resolveAsResolvedSchema(new AnnotatedType(com.ray.result.ErrorResult.class))
                 .referencedSchemas.forEach(api.getComponents()::addSchemas);
             api.getPaths().forEach((path,item)->item.readOperations().forEach(operation->{
+                if(path.equals("/internal/v1/consumers/session"))
+                    operation.setSecurity(List.of(new SecurityRequirement().addList("ServiceIdentity").addList("BearerAuth")));
                 for(String status:List.of("400","409","429","500"))
                     operation.getResponses().putIfAbsent(status,new ApiResponse().description("请求或账号状态错误")
                         .content(new Content().addMediaType("application/json",new MediaType()

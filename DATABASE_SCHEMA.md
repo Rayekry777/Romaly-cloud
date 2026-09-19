@@ -90,3 +90,5 @@ rate: basis points
 可信地址组件：无MySQL迁移，V2不变。独立Redis增加roamly:identity:gateway-proof:{nonce}，SET NX与65秒TTL用于拒绝短期地址证明重放，不存手机号、Token或密钥。
 
 Nacos测试部署使用新增独立nacos-data卷中的官方嵌入式存储；不是业务库或业务Flyway迁移，51表归属与V2保持不变。
+
+内部身份子项：只读identity.user，无SQL迁移，51业务表与V2不变。Redis新增roamly:identity:service-nonce:{caller}:{nonce}，65秒TTL原子去重；不保存Token、私钥或消费者敏感信息。

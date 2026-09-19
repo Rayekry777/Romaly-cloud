@@ -24,7 +24,7 @@ singleMonolithBaseline: 61530c8
 - 目标运行时：Java 21、Spring Boot 4.0.8、Spring Cloud 2025.1.3、Spring Cloud Alibaba 2025.1.0.0。
 - 目标中间件：Nacos、RocketMQ、Seata AT、XXL-JOB、MySQL 8.4、Redis 7.4、MinIO、OpenTelemetry、Prometheus、Grafana、Loki、Tempo。
 - 单体 51 张业务表和全部 REST 行为为唯一业务基线。
-- 已建立13个聚合模块（10服务、2公共库、1兼容探针）、214项运行时OpenAPI基线、9库V1/V2、事件持久化组件；网关与identity的9项认证/账号安全操作已部署，Nacos3.1.1注册发现已实测。其余业务迁移未完成。
+- 已建立15个聚合模块（10服务、3公共库、2兼容探针）、214项运行时OpenAPI基线、9库V1/V2、事件持久化组件；网关与identity的9项认证/账号安全操作已部署，Nacos3.1.1注册发现已实测。其余业务迁移未完成。
 
 ## 3. 接口状态
 
@@ -188,3 +188,9 @@ Nacos 75ce55a服务端健康、独立命名空间及受限账号HTTP权限验收
 - 阶段3/4/6/7/8仍开发中：Nacos注册中心子项完成，Seata/RocketMQ/Feign服务身份、限流/CORS、其他领域及最终全量对齐尚未完成。
 
 证据：[Nacos发现](docs/verification/nacos-discovery.json)、[Nacos重启](docs/verification/nacos-restart.json)、[应用回滚](docs/verification/identity-rollback.json)、[完整进度和提交](docs/DELIVERY_PROGRESS.md)。
+
+### 内部身份与Feign子项（开发中）
+
+新增identity消费者会话权威校验和受控用户摘要。独立Ed25519服务密钥按caller/keyId绑定白名单与权限；签名绑定接收服务、方法、路径、请求上下文和用户Bearer，短期nonce用Redis原子去重。首个调用方为明确标记的内部验证进程，不冒充已迁移业务域。外部Gateway仍拒绝internal；不改变消费者表状态或9项公开接口。
+
+内部身份本地验收：21项identity测试及1项服务门禁Redis故障测试、1项请求签名篡改测试、2项真实Feign HTTP测试通过；9项公开+2项internal实际OpenAPI已同步。依赖解析OpenFeign5.0.3/Feign13.6.1，真实VM调用待部署，详情docs/INTERNAL_IDENTITY.md。

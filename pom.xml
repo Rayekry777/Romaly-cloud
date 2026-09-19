@@ -46,6 +46,7 @@
   <modules>
     <module>roamly-api</module>
     <module>roamly-infrastructure</module>
+    <module>roamly-clients</module>
     <module>roamly-gateway</module>
     <module>roamly-identity</module>
     <module>roamly-merchant</module>
@@ -57,5 +58,6 @@
     <module>roamly-support</module>
     <module>roamly-discovery</module>
     <module>verification/boot4-probe</module>
+    <module>verification/internal-call-probe</module>
   </modules>
 </project>

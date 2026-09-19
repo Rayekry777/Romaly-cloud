@@ -9,10 +9,11 @@ import urllib.error
 import yaml
 from remote import connect,execute,REMOTE_ROOT,HOST
 from gateway_forwarding_env import ensure_gateway_forwarding_env
+from internal_service_env import ensure_internal_service_env
 
 ROOT=Path(__file__).resolve().parents[1]
 sha=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
-if subprocess.check_output(['git','status','--porcelain','--','roamly-identity','roamly-api','roamly-infrastructure','pom.xml','deploy','scripts/deploy_identity_auth.py','scripts/gateway_forwarding_env.py','scripts/identity_security_scenarios.py'],cwd=ROOT,text=True).strip():
+if subprocess.check_output(['git','status','--porcelain','--','roamly-identity','roamly-api','roamly-infrastructure','pom.xml','deploy','scripts/deploy_identity_auth.py','scripts/gateway_forwarding_env.py','scripts/identity_security_scenarios.py','scripts/internal_service_env.py','scripts/service_identity_keys.py'],cwd=ROOT,text=True).strip():
     raise SystemExit('Commit the service and deployment sources before deployment')
 jar=ROOT/'roamly-identity/target/roamly-identity-1.0.0-SNAPSHOT.jar'
 subprocess.run(['javac','--release','21','-d',str(ROOT/'.runtime'),str(ROOT/'deploy/Healthcheck.java')],check=True)
@@ -30,6 +31,7 @@ def request(method,path,body=None,token=None,expected=200):
 
 with connect() as client:
     forwarding_env=ensure_gateway_forwarding_env(client)
+    internal_env=ensure_internal_service_env(client)
     with client.open_sftp() as sftp:
         with sftp.open(REMOTE_ROOT+'/gateway-verified.json') as f: gateway=json.loads(f.read())
         try:
@@ -52,7 +54,7 @@ with connect() as client:
     if not re.fullmatch(r'sha256:[a-f0-9]{64}',image_id): raise RuntimeError('Invalid built image ID')
     compose['services']['gateway']['environment'].pop('RAY_GATEWAY_SERVICES_IDENTITY',None)
     compose['services']['identity']={
-        'env_file':[forwarding_env,REMOTE_ROOT+'/nacos/client.env'],
+        'env_file':[forwarding_env,REMOTE_ROOT+'/nacos/client.env',internal_env],
         'image':image_id,'pull_policy':'never','mem_limit':'512m','read_only':True,
         'tmpfs':['/tmp:rw,noexec,nosuid,size=64m'],'cap_drop':['ALL'],
         'security_opt':['no-new-privileges:true'],'restart':'unless-stopped',

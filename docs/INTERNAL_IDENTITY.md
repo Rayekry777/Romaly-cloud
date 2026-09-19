@@ -1,0 +1,23 @@
+# 内部服务身份与Feign（开发中）
+
+## 已实现代码范围
+
+- identity新增GET /internal/v1/consumers/session与GET /internal/v1/consumers/{userId}，分别要求identity.consumer.verify与identity.consumer.summary权限。消费者会话仍执行StpUtil.checkLogin，逐次读取user；不新增单体没有的消费者停用字段。
+- 服务请求凭据独立于外部Bearer和Gateway地址签名，Ed25519每调用方私钥与keyId、公钥、caller及权限白名单绑定。接收服务只持公钥，可并存多个keyId支持轮换准备；实际轮换演练尚未执行。
+- 签名绑定接收服务、caller、方法、原始路径/查询串、requestId、traceparent、Authorization、XID、幂等键及正文SHA256。30秒前后时间窗、随机nonce，接收方Redis SET NX保留65秒防重放。上下文头缺失或重复、签名篡改、旧签名、未知caller拒绝401，越权限403，防重放存储不可用503。
+- 目前只开放两个GET权威查询，带请求体和其他方法拒绝；尚未实现跨服务业务命令与Seata传播，协议预留签名字段不等于已验收这些能力。
+- 新roamly-clients模块仅包含Feign契约和传输配置，不含Entity/Mapper；DTO位于roamly-api。客户端配置仅作用identity，禁用隐式重试与请求日志，连接2秒/读取3秒配置用于验收进程，实际业务调用方必须显式继承同等超时约束。不存在身份成功降级。
+- 一个一次性verification/internal-call-probe调用进程使用自身roamly-verification凭据，经Nacos和OpenFeign调用真实identity；不提供HTTP服务，不冒充已迁移业务域。私钥仅注入调用进程，受信公钥及只读权限注入identity，均在VM受限独立文件中，不修改已有core.env。
+- OpenAPI当前9项原公开操作+2项internal，session安全声明为服务签名AND消费者Bearer；摘要仅id/nickName/icon，ID始终字符串。Gateway的internal拦截不变，prod继续关闭文档。
+
+## 验证与状态
+
+21项identity单元/真实HTTP/MySQL/Redis测试通过，另1项服务防重放Redis故障测试通过。新1项Ed25519签名字段/正文/时钟篡改测试、2项真实Feign HTTP测试验证有效签名和超过JS安全范围的字符串ID、503及超时均不重试或返回有效身份。编译、依赖树和服务边界反例通过。
+
+依据https://docs.spring.io/spring-cloud-openfeign/reference/spring-cloud-openfeign.html ：使用客户端级RequestInterceptor、Retryer.NEVER_RETRY、connectTimeout/readTimeout、SpringDecoder及LoadBalancer。BOM解析OpenFeign5.0.3/Feign13.6.1；Swagger注解2.2.47保持实际Springdoc传递版本。框架运行由真实HTTP测试确认，VM Nacos/Feign调用待提交后验证。
+
+## 范围限制
+
+此期内部HTTP仅用于隔离Compose网络，外部只Gateway18080；尚未配置mTLS、完整分区策略或全链路OpenTelemetry。traceparent和requestId已签名/传递，但不能宣称完整分布式追踪已实现。管理员/商户权威身份、业务资源归属及命令去重需后续领域迁移；服务身份不授予用户角色或资金权限。
+
+IDEA：identity必须显式注入INTERNAL_TRUSTED_KEYS_JSON；测试脚本自动生成临时公私钥。内部验收进程同时需要Nacos受限账户与INTERNAL_PRIVATE_KEY，不允许将私钥复制到identity服务配置。VM配置生成器只首次创建、权限600且拒绝覆盖不一致内容。停止验收进程不会删除测试账号或数据卷。

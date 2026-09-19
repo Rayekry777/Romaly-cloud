@@ -73,6 +73,7 @@ class IdentityRuntimeTest {
         var baseline=json.readTree(Files.readString(Path.of("../docs/baseline/openapi-runtime.json")));
         Set<String> ids=new HashSet<>();
         document.path("paths").properties().forEach(path->path.getValue().properties().forEach(method->{
+            if(path.getKey().startsWith("/internal/")) return;
             var expected=baseline.path("paths").path(path.getKey()).path(method.getKey());
             assertEquals(expected.path("operationId"),method.getValue().path("operationId"));
             assertEquals(expected.path("security"),method.getValue().path("security"));
@@ -93,7 +94,7 @@ class IdentityRuntimeTest {
         call("GET","/doc.html",null,null,200);
         call("GET","/v3/api-docs/swagger-config",null,null,200);
         call("GET","/swagger-ui.html",null,null,404);
-        call("GET","/internal/v1/users",null,null,404);
+        call("GET","/internal/v1/users",null,null,401);
         var target=Path.of("../docs/openapi/identity.json");
         Files.createDirectories(target.getParent()); Files.writeString(target,json.writerWithDefaultPrettyPrinter().writeValueAsString(document)+"\n");
     }

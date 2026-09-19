@@ -1,0 +1,31 @@
+spring:
+  application:
+    name: roamly-verification
+  main:
+    web-application-type: none
+  cloud:
+    nacos:
+      discovery:
+        server-addr: ${NACOS_SERVER_ADDR}
+        namespace: roamly-dev
+        group: ROAMLY
+        username: ${NACOS_USERNAME}
+        password: ${NACOS_PASSWORD}
+        register-enabled: false
+    openfeign:
+      client:
+        config:
+          identityClient:
+            connectTimeout: 2000
+            readTimeout: 3000
+            loggerLevel: none
+ray:
+  internal:
+    caller: roamly-verification
+    key-id: verification-v1
+    private-key: ${INTERNAL_PRIVATE_KEY}
+  verification:
+    gateway-url: http://gateway:8080
+logging:
+  level:
+    root: WARN

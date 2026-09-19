@@ -1,0 +1,1188 @@
+{
+  "openapi" : "3.1.0",
+  "info" : {
+    "title" : "Roamly identity API",
+    "version" : "1.0.0"
+  },
+  "servers" : [ {
+    "url" : "/api"
+  } ],
+  "security" : [ {
+    "BearerAuth" : [ ]
+  } ],
+  "paths" : {
+    "/v1/users/me/phone" : {
+      "put" : {
+        "tags" : [ "用户" ],
+        "summary" : "换绑本人手机号",
+        "operationId" : "UserController_changePhone",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PhoneChangeDTO"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "操作成功，无响应体"
+          },
+          "404" : {
+            "description" : "账号不存在",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "登录无效或已过期",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "BearerAuth" : [ ]
+        } ]
+      }
+    },
+    "/v1/users/me/password" : {
+      "put" : {
+        "tags" : [ "用户" ],
+        "summary" : "修改本人密码",
+        "operationId" : "UserController_changePassword",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PasswordChangeDTO"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "操作成功，无响应体"
+          },
+          "404" : {
+            "description" : "账号不存在",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "登录无效或已过期",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "BearerAuth" : [ ]
+        } ]
+      }
+    },
+    "/v1/users/me/phone-change/sms-codes" : {
+      "post" : {
+        "tags" : [ "用户" ],
+        "summary" : "发送新手机号换绑验证码",
+        "operationId" : "UserController_sendPhoneChangeCode",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PhoneSmsCodeDTO"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "操作成功，无响应体"
+          },
+          "404" : {
+            "description" : "账号不存在",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503" : {
+            "description" : "当前环境未配置短信供应商",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "登录无效或已过期",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "BearerAuth" : [ ]
+        } ]
+      }
+    },
+    "/v1/users/me/password-change/sms-codes" : {
+      "post" : {
+        "tags" : [ "用户" ],
+        "summary" : "发送本人密码修改验证码",
+        "operationId" : "UserController_sendPasswordChangeCode",
+        "responses" : {
+          "204" : {
+            "description" : "操作成功，无响应体"
+          },
+          "404" : {
+            "description" : "账号不存在",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503" : {
+            "description" : "当前环境未配置短信供应商",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "登录无效或已过期",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "BearerAuth" : [ ]
+        } ]
+      }
+    },
+    "/v1/auth/sms-codes" : {
+      "post" : {
+        "tags" : [ "认证" ],
+        "summary" : "发送短信验证码",
+        "operationId" : "AuthController_sendCode",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SmsCodeDTO"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "验证码已发送"
+          },
+          "503" : {
+            "description" : "当前环境未配置短信供应商",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ ]
+      }
+    },
+    "/v1/auth/sessions" : {
+      "post" : {
+        "tags" : [ "认证" ],
+        "summary" : "短信验证码登录",
+        "operationId" : "AuthController_login",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LoginDTO"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "登录成功",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ ]
+      }
+    },
+    "/v1/auth/registrations" : {
+      "post" : {
+        "tags" : [ "认证" ],
+        "summary" : "注册消费者并登录",
+        "operationId" : "AuthController_register",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RegistrationDTO"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "注册并登录成功",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ ]
+      }
+    },
+    "/v1/auth/password-sessions" : {
+      "post" : {
+        "tags" : [ "认证" ],
+        "summary" : "消费者密码登录",
+        "operationId" : "AuthController_passwordLogin",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PasswordLoginDTO"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "登录成功",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ ]
+      }
+    },
+    "/internal/v1/consumers/{userId}" : {
+      "get" : {
+        "tags" : [ "内部消费者身份" ],
+        "summary" : "读取消费者最小摘要",
+        "operationId" : "InternalConsumerController_summary",
+        "parameters" : [ {
+          "name" : "userId",
+          "in" : "path",
+          "description" : "正整数用户ID",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "权威摘要",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ConsumerSummary"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "服务签名或用户会话无效",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "服务无此能力权限",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "用户不存在",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503" : {
+            "description" : "身份依赖不可用",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "ServiceIdentity" : [ ]
+        } ]
+      }
+    },
+    "/internal/v1/consumers/session" : {
+      "get" : {
+        "tags" : [ "内部消费者身份" ],
+        "summary" : "校验当前消费者会话",
+        "operationId" : "InternalConsumerController_session",
+        "responses" : {
+          "200" : {
+            "description" : "权威摘要",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ConsumerSummary"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "服务签名或用户会话无效",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "服务无此能力权限",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "用户不存在",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503" : {
+            "description" : "身份依赖不可用",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "ServiceIdentity" : [ ],
+          "BearerAuth" : [ ]
+        } ]
+      }
+    },
+    "/v1/auth/session" : {
+      "delete" : {
+        "tags" : [ "认证" ],
+        "summary" : "注销当前会话",
+        "operationId" : "AuthController_logout",
+        "responses" : {
+          "204" : {
+            "description" : "当前 Token 已注销"
+          },
+          "400" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "登录无效或已过期",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "BearerAuth" : [ ]
+        } ]
+      }
+    }
+  },
+  "components" : {
+    "schemas" : {
+      "PhoneChangeDTO" : {
+        "type" : "object",
+        "description" : "手机号换绑请求",
+        "properties" : {
+          "currentPassword" : {
+            "type" : "string",
+            "maxLength" : 64,
+            "minLength" : 0,
+            "writeOnly" : true
+          },
+          "newPhone" : {
+            "type" : "string",
+            "minLength" : 1,
+            "pattern" : "^1[3-9]\\d{9}$"
+          },
+          "code" : {
+            "type" : "string",
+            "minLength" : 1,
+            "pattern" : "^\\d{6}$"
+          }
+        },
+        "required" : [ "code", "currentPassword", "newPhone" ]
+      },
+      "ErrorResult" : {
+        "description" : "统一错误响应",
+        "properties" : {
+          "code" : {
+            "type" : "string",
+            "description" : "稳定错误码",
+            "example" : "VALIDATION_FAILED"
+          },
+          "message" : {
+            "type" : "string",
+            "description" : "可安全展示的错误说明",
+            "example" : "请求参数校验失败"
+          },
+          "fieldErrors" : {
+            "type" : "array",
+            "description" : "字段级校验错误；没有时为空数组",
+            "items" : {
+              "$ref" : "#/components/schemas/FieldErrorDetail"
+            }
+          }
+        }
+      },
+      "FieldErrorDetail" : {
+        "description" : "字段校验错误",
+        "properties" : {
+          "field" : {
+            "type" : "string"
+          },
+          "message" : {
+            "type" : "string"
+          }
+        }
+      },
+      "PasswordChangeDTO" : {
+        "type" : "object",
+        "description" : "消费者密码修改请求",
+        "properties" : {
+          "currentPassword" : {
+            "type" : "string",
+            "maxLength" : 64,
+            "minLength" : 0,
+            "writeOnly" : true
+          },
+          "newPassword" : {
+            "type" : "string",
+            "minLength" : 1,
+            "pattern" : "^(?=.*[A-Za-z])(?=.*\\d).{8,64}$",
+            "writeOnly" : true
+          },
+          "confirmPassword" : {
+            "type" : "string",
+            "minLength" : 1,
+            "writeOnly" : true
+          },
+          "code" : {
+            "type" : "string",
+            "minLength" : 1,
+            "pattern" : "^\\d{6}$"
+          }
+        },
+        "required" : [ "code", "confirmPassword", "currentPassword", "newPassword" ]
+      },
+      "PhoneSmsCodeDTO" : {
+        "type" : "object",
+        "description" : "新手机号验证码请求",
+        "properties" : {
+          "newPhone" : {
+            "type" : "string",
+            "minLength" : 1,
+            "pattern" : "^1[3-9]\\d{9}$"
+          }
+        },
+        "required" : [ "newPhone" ]
+      },
+      "SmsCodeDTO" : {
+        "type" : "object",
+        "description" : "短信验证码请求",
+        "properties" : {
+          "phone" : {
+            "type" : "string",
+            "description" : "中国大陆手机号",
+            "example" : "13800138000",
+            "minLength" : 1,
+            "pattern" : "^1[3-9]\\d{9}$"
+          },
+          "scene" : {
+            "type" : "string",
+            "description" : "验证码场景",
+            "enum" : [ "LOGIN", "REGISTRATION" ]
+          }
+        },
+        "required" : [ "phone", "scene" ]
+      },
+      "LoginDTO" : {
+        "type" : "object",
+        "description" : "短信验证码登录请求",
+        "properties" : {
+          "phone" : {
+            "type" : "string",
+            "example" : "13800138000",
+            "minLength" : 1,
+            "pattern" : "^1[3-9]\\d{9}$"
+          },
+          "code" : {
+            "type" : "string",
+            "example" : "123456",
+            "minLength" : 1,
+            "pattern" : "^\\d{6}$"
+          }
+        },
+        "required" : [ "code", "phone" ]
+      },
+      "AuthTokenVO" : {
+        "type" : "object",
+        "description" : "登录令牌",
+        "properties" : {
+          "tokenType" : {
+            "type" : "string",
+            "description" : "请求头认证类型",
+            "enum" : [ "Bearer" ],
+            "example" : "Bearer"
+          },
+          "accessToken" : {
+            "type" : "string",
+            "description" : "不透明访问令牌",
+            "example" : "8b2f0b18-5e27-4d0d-bd35-9d5d567ea123"
+          },
+          "expiresIn" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "令牌最长剩余有效期，单位秒",
+            "example" : 2592000,
+            "minimum" : 0
+          }
+        }
+      },
+      "Result" : {
+        "type" : "object",
+        "description" : "统一成功响应",
+        "properties" : {
+          "code" : {
+            "type" : "string",
+            "description" : "业务结果码",
+            "example" : "OK"
+          },
+          "message" : {
+            "type" : "string",
+            "description" : "结果说明",
+            "example" : "操作成功"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/AuthTokenVO",
+            "description" : "响应数据，可为空"
+          }
+        }
+      },
+      "RegistrationDTO" : {
+        "type" : "object",
+        "description" : "消费者注册请求",
+        "properties" : {
+          "phone" : {
+            "type" : "string",
+            "minLength" : 1,
+            "pattern" : "^1[3-9]\\d{9}$"
+          },
+          "code" : {
+            "type" : "string",
+            "minLength" : 1,
+            "pattern" : "^\\d{6}$"
+          },
+          "password" : {
+            "type" : "string",
+            "minLength" : 1,
+            "pattern" : "^(?=.*[A-Za-z])(?=.*\\d).{8,64}$",
+            "writeOnly" : true
+          },
+          "confirmPassword" : {
+            "type" : "string",
+            "minLength" : 1,
+            "writeOnly" : true
+          }
+        },
+        "required" : [ "code", "confirmPassword", "password", "phone" ]
+      },
+      "PasswordLoginDTO" : {
+        "type" : "object",
+        "description" : "消费者密码登录请求",
+        "properties" : {
+          "phone" : {
+            "type" : "string",
+            "minLength" : 1,
+            "pattern" : "^1[3-9]\\d{9}$"
+          },
+          "password" : {
+            "type" : "string",
+            "maxLength" : 64,
+            "minLength" : 0,
+            "writeOnly" : true
+          }
+        },
+        "required" : [ "password", "phone" ]
+      },
+      "ConsumerSummary" : {
+        "type" : "object",
+        "description" : "消费者最小摘要",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "pattern" : "^[1-9][0-9]*$"
+          },
+          "nickName" : {
+            "type" : "string",
+            "description" : "昵称"
+          },
+          "icon" : {
+            "type" : "string",
+            "description" : "头像相对路径"
+          }
+        },
+        "required" : [ "id" ]
+      }
+    },
+    "securitySchemes" : {
+      "BearerAuth" : {
+        "type" : "http",
+        "scheme" : "bearer",
+        "bearerFormat" : "opaque"
+      },
+      "ServiceIdentity" : {
+        "type" : "apiKey",
+        "name" : "X-Roamly-Service-Token",
+        "in" : "header"
+      }
+    }
+  }
+}

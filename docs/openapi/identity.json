@@ -644,6 +644,221 @@
         "security" : [ ]
       }
     },
+    "/internal/v1/consumers/{userId}" : {
+      "get" : {
+        "tags" : [ "内部消费者身份" ],
+        "summary" : "读取消费者最小摘要",
+        "operationId" : "InternalConsumerController_summary",
+        "parameters" : [ {
+          "name" : "userId",
+          "in" : "path",
+          "description" : "正整数用户ID",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "权威摘要",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ConsumerSummary"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "服务签名或用户会话无效",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "服务无此能力权限",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "用户不存在",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503" : {
+            "description" : "身份依赖不可用",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "ServiceIdentity" : [ ]
+        } ]
+      }
+    },
+    "/internal/v1/consumers/session" : {
+      "get" : {
+        "tags" : [ "内部消费者身份" ],
+        "summary" : "校验当前消费者会话",
+        "operationId" : "InternalConsumerController_session",
+        "responses" : {
+          "200" : {
+            "description" : "权威摘要",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ConsumerSummary"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "服务签名或用户会话无效",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "服务无此能力权限",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "用户不存在",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503" : {
+            "description" : "身份依赖不可用",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "ServiceIdentity" : [ ],
+          "BearerAuth" : [ ]
+        } ]
+      }
+    },
     "/v1/auth/session" : {
       "delete" : {
         "tags" : [ "认证" ],
@@ -936,6 +1151,25 @@
           }
         },
         "required" : [ "password", "phone" ]
+      },
+      "ConsumerSummary" : {
+        "type" : "object",
+        "description" : "消费者最小摘要",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "pattern" : "^[1-9][0-9]*$"
+          },
+          "nickName" : {
+            "type" : "string",
+            "description" : "昵称"
+          },
+          "icon" : {
+            "type" : "string",
+            "description" : "头像相对路径"
+          }
+        },
+        "required" : [ "id" ]
       }
     },
     "securitySchemes" : {
@@ -943,6 +1177,11 @@
         "type" : "http",
         "scheme" : "bearer",
         "bearerFormat" : "opaque"
+      },
+      "ServiceIdentity" : {
+        "type" : "apiKey",
+        "name" : "X-Roamly-Service-Token",
+        "in" : "header"
       }
     }
   }

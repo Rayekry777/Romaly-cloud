@@ -21,7 +21,7 @@ def violations(root):
         for dependency in pom.findall('.//m:dependencies/m:dependency',namespaces):
             group=dependency.findtext('m:groupId',namespaces=namespaces)
             artifact=dependency.findtext('m:artifactId',namespaces=namespaces)
-            if group=='com.roamly' and artifact not in {'roamly-api','roamly-infrastructure'}:
+            if group=='com.roamly' and artifact not in {'roamly-api','roamly-infrastructure','roamly-clients'}:
                 errors.append(f'{owner}: forbidden domain dependency {artifact}')
         for file in (directory/'src/main').rglob('*'):
             if file.suffix not in {'.java','.sql','.xml'}: continue
@@ -37,7 +37,7 @@ def violations(root):
                     errors.append(f'{relative}: foreign {operation.upper()} table {table}')
             if re.search(r'(?i)\b(?:FROM|JOIN|UPDATE|INTO)\s+`?roamly_[a-z_]+`?\s*\.',sql):
                 errors.append(f'{relative}: qualified cross-database SQL is forbidden')
-    for shared in ('roamly-api','roamly-infrastructure'):
+    for shared in ('roamly-api','roamly-infrastructure','roamly-clients'):
         for file in (root/shared/'src/main').rglob('*.java'):
             source=file.read_text(encoding='utf-8')
             if re.search(r'\bpackage\s+[\w.]+\.(?:entity|mapper)(?:\.|;)|@TableName\b',source):

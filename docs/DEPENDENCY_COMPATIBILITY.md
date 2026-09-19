@@ -37,3 +37,5 @@ mvn -B -pl verification/boot4-probe -am -Pinfrastructure-dependencies dependency
 2026-09-19：gateway和identity引入2025.1.0.0 Nacos discovery starter，解析客户端3.1.1；依赖树和原HTTP/Redis运行测试通过。服务端3.1.1在Java21健康运行，官方配置目录及JNI临时目录差异已实测解决；实际Boot4服务注册另验收。
 
 7cf6a39的Boot4 Gateway/identity已在VM使用Nacos3.1.1完成真实注册、LB转发、22项业务回归和重启自动重注册；详细证据见NACOS_ALIGNMENT.md。
+
+内部客户端新增独立roamly-clients及一次性probe，Cloud BOM解析OpenFeign5.0.3/Feign13.6.1，真实HTTP请求签名、Jackson3 record解码、503和超时不重试验证通过。Swagger注解显式2.2.47与现有Springdoc一致；VM Nacos调用待验证。

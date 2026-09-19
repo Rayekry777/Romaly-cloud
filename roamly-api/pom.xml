@@ -9,6 +9,7 @@
   </parent>
   <artifactId>roamly-api</artifactId>
   <dependencies>
+    <dependency><groupId>io.swagger.core.v3</groupId><artifactId>swagger-annotations-jakarta</artifactId><version>2.2.47</version></dependency>
     <dependency><groupId>tools.jackson.core</groupId><artifactId>jackson-databind</artifactId></dependency>
   </dependencies>
 </project>
