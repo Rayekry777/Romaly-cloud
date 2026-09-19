@@ -10,3 +10,5 @@
 - deploy_nacos.py按已提交SHA生成镜像，Compose渲染/健康失败回退已有版本；首次失败只停止本服务，保留卷。
 
 当前未验收：容器实际启动、鉴权、命名空间、受限客户端账号、Boot4注册发现及原接口经负载均衡转发。OpenAPI仍9个已实装身份接口，业务Flyway仍V2。
+
+首轮实际启动失败：Nacos核心SPI早于Spring附加配置初始化，从nacos.home/conf/application.properties读取到空server identity。部署脚本已自动停止失败容器，原服务未变。修正为将非敏感占位符追加到官方主配置，不放宽鉴权、不增加默认密钥；待重新部署。

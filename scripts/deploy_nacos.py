@@ -35,6 +35,10 @@ with tarfile.open(archive) as package:
         member=package.getmember(source)
         assert member.isfile()
         (build/target).write_bytes(package.extractfile(member).read())
+# Nacos initializes its core SPI from nacos.home/conf/application.properties before
+# Spring's additional locations; the required auth placeholders must be in that file.
+with (build/'application.properties').open('a',encoding='utf-8') as stream:
+    stream.write('\n'+(ROOT/'deploy/nacos/roamly.properties').read_text(encoding='utf-8'))
 subprocess.run(['javac','--release','21','-d',str(build),str(ROOT/'deploy/nacos/NacosHealthcheck.java')],check=True)
 with connect() as client:
     with client.open_sftp() as sftp:
