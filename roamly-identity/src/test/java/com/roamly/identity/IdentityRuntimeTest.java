@@ -65,7 +65,7 @@ class IdentityRuntimeTest {
         call("POST","/v1/auth/password-sessions",Map.of("phone",phone,"password","TestPass123"),null,429);
     }
 
-    @Test void runtimeOpenApiMatchesTheFiveOriginalAuthenticationOperations() throws Exception {
+    @Test void runtimeOpenApiMatchesMigratedOperationsAndRecordsLegacyStatusDrift() throws Exception {
         var response=call("GET","/v3/api-docs",null,null,200);
         var document=json.readTree(response.body());
         var baseline=json.readTree(Files.readString(Path.of("../docs/baseline/openapi-runtime.json")));
@@ -74,10 +74,18 @@ class IdentityRuntimeTest {
             var expected=baseline.path("paths").path(path.getKey()).path(method.getKey());
             assertEquals(expected.path("operationId"),method.getValue().path("operationId"));
             assertEquals(expected.path("security"),method.getValue().path("security"));
-            assertEquals(expected.path("responses").propertyNames(),method.getValue().path("responses").propertyNames());
+            if(path.getKey().startsWith("/v1/auth/")) {
+                assertEquals(expected.path("responses").propertyNames(),method.getValue().path("responses").propertyNames());
+            } else {
+                assertTrue(expected.path("responses").has("200"),"Record the original documentation discrepancy");
+                assertTrue(method.getValue().path("responses").has("204"));
+                assertFalse(method.getValue().path("responses").has("200"));
+                assertTrue(method.getValue().path("responses").has("401"));
+                assertTrue(method.getValue().path("responses").has("404"));
+            }
             assertTrue(ids.add(method.getValue().path("operationId").asString()));
         }));
-        assertEquals(5,ids.size());
+        assertEquals(9,ids.size());
         validateRefs(document,document);
         assertEquals("opaque",document.at("/components/securitySchemes/BearerAuth/bearerFormat").asString());
         call("GET","/doc.html",null,null,200);
@@ -86,6 +94,33 @@ class IdentityRuntimeTest {
         call("GET","/internal/v1/users",null,null,404);
         var target=Path.of("../docs/openapi/identity.json");
         Files.createDirectories(target.getParent()); Files.writeString(target,json.writerWithDefaultPrettyPrinter().writeValueAsString(document)+"\n");
+    }
+    @Test void securityChangesRevokeEverySessionAndKeepOriginalErrorRules() throws Exception {
+        String phone="135"+String.format("%08d",new java.security.SecureRandom().nextInt(100_000_000));
+        String newPhone="134"+String.format("%08d",new java.security.SecureRandom().nextInt(100_000_000));
+        call("POST","/v1/auth/sms-codes",Map.of("phone",phone,"scene","REGISTRATION"),null,204);
+        String first=json.readTree(call("POST","/v1/auth/registrations",Map.of("phone",phone,"code","123456",
+            "password","TestPass123","confirmPassword","TestPass123"),null,200).body()).at("/data/accessToken").asString();
+        String second=json.readTree(call("POST","/v1/auth/password-sessions",Map.of("phone",phone,"password","TestPass123"),null,200).body()).at("/data/accessToken").asString();
+        assertNotEquals(first,second);
+        call("POST","/v1/users/me/password-change/sms-codes",null,null,401);
+        call("POST","/v1/users/me/phone-change/sms-codes",Map.of("newPhone","bad"),first,400);
+        call("POST","/v1/users/me/phone-change/sms-codes",Map.of("newPhone",newPhone),first,204);
+        var change=Map.of("currentPassword","TestPass123","newPassword","Changed123","confirmPassword","Changed123","code","123456");
+        assertEquals("INVALID_SMS_CODE",json.readTree(call("PUT","/v1/users/me/password",change,first,400).body()).path("code").asString());
+        call("POST","/v1/users/me/password-change/sms-codes",null,first,204);
+        call("POST","/v1/users/me/password-change/sms-codes",null,first,429);
+        call("PUT","/v1/users/me/password",change,first,204);
+        assertTrue(cn.hutool.crypto.digest.BCrypt.checkpw("Changed123",jdbc.queryForObject("SELECT password_hash FROM user WHERE phone=?",String.class,phone)));
+        call("DELETE","/v1/auth/session",null,first,401);
+        call("DELETE","/v1/auth/session",null,second,401);
+        call("POST","/v1/auth/password-sessions",Map.of("phone",phone,"password","TestPass123"),null,401);
+        String third=json.readTree(call("POST","/v1/auth/password-sessions",Map.of("phone",phone,"password","Changed123"),null,200).body()).at("/data/accessToken").asString();
+        call("PUT","/v1/users/me/phone",Map.of("currentPassword","Changed123","newPhone",newPhone,"code","123456"),third,204);
+        assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM user WHERE phone=?",Integer.class,phone));
+        assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM user WHERE phone=?",Integer.class,newPhone));
+        call("DELETE","/v1/auth/session",null,third,401);
+        call("POST","/v1/auth/password-sessions",Map.of("phone",newPhone,"password","Changed123"),null,200);
     }
     @Test void eventFailureRollsBackAccountAndProfileAndAllowsTheOriginalCodeToRetry() throws Exception {
         String phone="137"+String.format("%08d",new java.security.SecureRandom().nextInt(100_000_000));

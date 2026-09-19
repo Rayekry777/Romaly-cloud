@@ -84,3 +84,5 @@ rate: basis points
 - `command_deduplication`：主键(caller_service,command_type,idempotency_key)，请求SHA256指纹、JSON结果、完成时间。同键指纹不同拒绝，处理失败整体回滚。
 - 标识键使用区分大小写的ASCII排序规则，避免幂等键大小写意外合并。无跨库物理外键。
 - 当前技术层测试仅在platform自己的库生成可识别测试记录，保留事实但延后测试事件可投递时间；不删除或重置数据。
+
+2026-09-19：账号安全迁移复用identity.user的phone唯一索引、password_hash及按主键行锁；验证码/会话沿用独立Redis。Flyway仍为V2，无表、列、索引变更。

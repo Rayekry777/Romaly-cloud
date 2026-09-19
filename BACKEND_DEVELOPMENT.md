@@ -3,7 +3,7 @@
 本文档约束 Roamly-cloud 的架构、接口状态、数据演进和阶段验收。运行时 OpenAPI 是 HTTP 契约真源；各服务 Flyway 历史是数据库结构真源。
 
 version: 1
-updatedAt: 2026-09-18
+updatedAt: 2026-09-19
 scope: Roamly 单体到独立微服务的等价迁移
 reviewStatus: confirmed
 implementationStatus: 开发中
@@ -160,3 +160,9 @@ singleMonolithBaseline: 61530c8
 - `scripts/verify_ownership.py` 对结构真源逐表核对唯一写服务；不使用文档行数代替表归属检查。
 - 原单体 `ControllerMappingContractTest` 失败：历史预期清单遗漏平台补贴接口。原仓库保持不变，阶段 2 以实际 Controller 与运行时 OpenAPI 校正快照，并保留失败证据。
 - 最初阶段 1 提交只有目录与文档；聚合结构在后续补充提交中完成，此前“阶段 1 完成”的报告不包含 Maven 验证。
+
+### 阶段8账号安全子项（开发中）
+
+迁移换绑手机、修改密码及两个专用验证码接口；保持原路径、错误码、BCrypt和提交后全部会话注销。旧文档200与实际204存在偏差，将由真实请求验证并记录。仅操作identity.user与既有Redis键，无数据库结构变化。
+
+账号安全本地验收：17项测试及编译通过，实际9项OpenAPI、Knife4j、生产文档关闭验证通过；独立单体22项账号安全行为已采集，当前源码SHA部署验收待提交后执行。无新增依赖或迁移。

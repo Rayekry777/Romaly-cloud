@@ -5243,7 +5243,7 @@
     "method": "PUT",
     "operationId": "UserController_changePassword",
     "path": "/v1/users/me/password",
-    "status": "未实现",
+    "status": "开发中",
     "summary": "修改本人密码",
     "owner": "identity",
     "responses": [
@@ -5272,7 +5272,7 @@
     "method": "POST",
     "operationId": "UserController_sendPasswordChangeCode",
     "path": "/v1/users/me/password-change/sms-codes",
-    "status": "未实现",
+    "status": "开发中",
     "summary": "发送本人密码修改验证码",
     "owner": "identity",
     "responses": [
@@ -5301,7 +5301,7 @@
     "method": "PUT",
     "operationId": "UserController_changePhone",
     "path": "/v1/users/me/phone",
-    "status": "未实现",
+    "status": "开发中",
     "summary": "换绑本人手机号",
     "owner": "identity",
     "responses": [
@@ -5330,7 +5330,7 @@
     "method": "POST",
     "operationId": "UserController_sendPhoneChangeCode",
     "path": "/v1/users/me/phone-change/sms-codes",
-    "status": "未实现",
+    "status": "开发中",
     "summary": "发送新手机号换绑验证码",
     "owner": "identity",
     "responses": [

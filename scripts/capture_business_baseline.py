@@ -21,7 +21,7 @@ BASELINE = ROOT / 'docs/baseline'
 STATE = ROOT / '.runtime'
 
 
-def capture():
+def capture(security_only=False):
     sha = subprocess.check_output(['git', '-C', str(SOURCE), 'rev-parse', 'HEAD'], text=True).strip()
     assert sha.startswith('61530c8'), 'Baseline source changed'
     assert not subprocess.check_output(['git','-C',str(SOURCE),'status','--porcelain'],text=True).strip()
@@ -83,6 +83,14 @@ def capture():
             except (OSError,AssertionError): time.sleep(1)
         else: raise RuntimeError('Baseline startup timed out')
         assert len([m for p in api['paths'].values() for m in p if m in {'get','post','put','patch','delete'}]) == 214
+        if security_only:
+            from identity_security_scenarios import exercise
+            cases = exercise(request)
+            result = {'sourceCommit':sha,'kind':'REAL_MONOLITH_ISOLATED_MYSQL_REDIS',
+                      'scheduledJobsEnabled':False,'cases':cases}
+            (BASELINE/'identity-security-samples.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+            print(f'PASS: {len(cases)} real monolith account-security cases; no tokens or phones retained.')
+            return
         (BASELINE/'openapi-runtime.json').write_text(json.dumps(api,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
         cases=[]
         def record(name,method,path,**kwargs):
@@ -144,4 +152,8 @@ def capture():
         print(f'Captured real OpenAPI 214 operations and {len(cases)} business/auth responses; sessions not persisted.')
 
 
-if __name__ == '__main__': capture()
+if __name__ == '__main__':
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--security-only',action='store_true')
+    capture(parser.parse_args().security_only)

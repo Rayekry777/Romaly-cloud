@@ -193,10 +193,10 @@
 | GET | `/v1/users/me/orders/{orderId}` | trade | `VoucherTradeController_getOrder` | 未实现 |
 | POST | `/v1/users/me/orders/{orderId}/payments` | trade | `VoucherTradeController_pay` | 未实现 |
 | POST | `/v1/users/me/orders/{orderId}/payments/prepare` | trade | `VoucherTradeController_prepare` | 未实现 |
-| PUT | `/v1/users/me/password` | identity | `UserController_changePassword` | 未实现 |
-| POST | `/v1/users/me/password-change/sms-codes` | identity | `UserController_sendPasswordChangeCode` | 未实现 |
-| PUT | `/v1/users/me/phone` | identity | `UserController_changePhone` | 未实现 |
-| POST | `/v1/users/me/phone-change/sms-codes` | identity | `UserController_sendPhoneChangeCode` | 未实现 |
+| PUT | `/v1/users/me/password` | identity | `UserController_changePassword` | 开发中 |
+| POST | `/v1/users/me/password-change/sms-codes` | identity | `UserController_sendPasswordChangeCode` | 开发中 |
+| PUT | `/v1/users/me/phone` | identity | `UserController_changePhone` | 开发中 |
+| POST | `/v1/users/me/phone-change/sms-codes` | identity | `UserController_sendPhoneChangeCode` | 开发中 |
 | GET | `/v1/users/me/posts` | content | `PostController_listMyPosts` | 未实现 |
 | GET | `/v1/users/me/profile` | identity | `UserController_currentProfile` | 未实现 |
 | PUT | `/v1/users/me/profile` | identity | `UserController_updateProfile` | 未实现 |

@@ -74,6 +74,11 @@ with connect() as client:
         request('DELETE','/v1/auth/session',token=token,expected=401)
         request('POST','/v1/auth/sms-codes',{'phone':phone,'scene':'REGISTRATION'},expected=409)
         request('GET','/internal/v1/users',expected=404)
+        from identity_security_scenarios import exercise
+        security_cases=exercise(request)
+        baseline=json.loads((ROOT/'docs/baseline/identity-security-samples.json').read_text(encoding='utf-8'))
+        if security_cases!=baseline['cases']:
+            raise RuntimeError('Account-security behavior differs from the real monolith baseline')
     except Exception:
         restore=previous or gateway
         rollback=restore['release']
@@ -84,8 +89,12 @@ with connect() as client:
     evidence={'gitSha':sha,'imageId':image_id,'gatewayGitSha':gateway['gitSha'],'release':release,
         'externalUrl':f'http://{HOST}:18080/api/v1/auth','publishedService':'gateway',
         'verified':['400 validation','404 unknown account','204 mock SMS','200 registration','204 logout','401 revoked token','409 duplicate registration','404 internal path'],
+        'accountSecurityParityCases':len(security_cases),
         'fullIdentityDomainImplemented':False,'outboxStorageImplemented':True,'brokerPublishingImplemented':False,'rollbackDrillCompleted':False}
     with client.open_sftp() as sftp:
         with sftp.open(REMOTE_ROOT+'/identity-verified.json','w') as f: f.write(json.dumps(evidence,indent=2))
     (ROOT/'docs/verification/identity-deployment.json').write_text(json.dumps(evidence,indent=2)+'\n',encoding='utf-8')
+    (ROOT/'docs/verification/identity-security-parity.json').write_text(json.dumps(
+        {'gitSha':sha,'baselineCommit':baseline['sourceCommit'],'transport':'VM_GATEWAY_HTTP',
+         'cases':security_cases,'allMatched':True},ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     print('PASS: real registration through VM gateway, persisted account, session revocation and original error statuses.')
