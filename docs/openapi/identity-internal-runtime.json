@@ -27,9 +27,6 @@
           "required" : true
         },
         "responses" : {
-          "204" : {
-            "description" : "操作成功，无响应体"
-          },
           "404" : {
             "description" : "账号不存在",
             "content" : {
@@ -39,6 +36,9 @@
                 }
               }
             }
+          },
+          "204" : {
+            "description" : "操作成功，无响应体"
           },
           "400" : {
             "description" : "请求或账号状态错误",
@@ -112,9 +112,6 @@
           "required" : true
         },
         "responses" : {
-          "204" : {
-            "description" : "操作成功，无响应体"
-          },
           "404" : {
             "description" : "账号不存在",
             "content" : {
@@ -124,6 +121,84 @@
                 }
               }
             }
+          },
+          "204" : {
+            "description" : "操作成功，无响应体"
+          },
+          "400" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "登录无效或已过期",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "BearerAuth" : [ ]
+        } ]
+      }
+    },
+    "/v1/users/me/check-ins/today" : {
+      "put" : {
+        "tags" : [ "用户" ],
+        "summary" : "今日签到",
+        "operationId" : "UserController_checkIn",
+        "responses" : {
+          "404" : {
+            "description" : "账号不存在",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "204" : {
+            "description" : "签到成功"
           },
           "400" : {
             "description" : "请求或账号状态错误",
@@ -200,8 +275,8 @@
           "204" : {
             "description" : "操作成功，无响应体"
           },
-          "404" : {
-            "description" : "账号不存在",
+          "503" : {
+            "description" : "当前环境未配置短信供应商",
             "content" : {
               "*/*" : {
                 "schema" : {
@@ -210,8 +285,8 @@
               }
             }
           },
-          "503" : {
-            "description" : "当前环境未配置短信供应商",
+          "404" : {
+            "description" : "账号不存在",
             "content" : {
               "*/*" : {
                 "schema" : {
@@ -285,8 +360,8 @@
           "204" : {
             "description" : "操作成功，无响应体"
           },
-          "404" : {
-            "description" : "账号不存在",
+          "503" : {
+            "description" : "当前环境未配置短信供应商",
             "content" : {
               "*/*" : {
                 "schema" : {
@@ -295,8 +370,8 @@
               }
             }
           },
-          "503" : {
-            "description" : "当前环境未配置短信供应商",
+          "404" : {
+            "description" : "账号不存在",
             "content" : {
               "*/*" : {
                 "schema" : {
@@ -642,6 +717,249 @@
           }
         },
         "security" : [ ]
+      }
+    },
+    "/v1/users/{userId}" : {
+      "get" : {
+        "tags" : [ "用户" ],
+        "summary" : "查询用户摘要",
+        "operationId" : "UserController_user",
+        "parameters" : [ {
+          "name" : "userId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "404" : {
+            "description" : "账号不存在",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "200" : {
+            "description" : "查询成功",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ ]
+      }
+    },
+    "/v1/users/me" : {
+      "get" : {
+        "tags" : [ "用户" ],
+        "summary" : "查询当前用户",
+        "operationId" : "UserController_me",
+        "responses" : {
+          "404" : {
+            "description" : "账号不存在",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "200" : {
+            "description" : "查询成功",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "登录无效或已过期",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "BearerAuth" : [ ]
+        } ]
+      }
+    },
+    "/v1/users/me/check-ins/streak" : {
+      "get" : {
+        "tags" : [ "用户" ],
+        "summary" : "查询连续签到天数",
+        "operationId" : "UserController_streak",
+        "responses" : {
+          "404" : {
+            "description" : "账号不存在",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "200" : {
+            "description" : "查询成功",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "登录无效或已过期",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "BearerAuth" : [ ]
+        } ]
       }
     },
     "/internal/v1/consumers/{userId}" : {

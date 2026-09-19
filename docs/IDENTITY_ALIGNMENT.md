@@ -1,6 +1,6 @@
 # Identity 迁移记录
 
-阶段8开发中。本次闭合消费者认证的5项公开HTTP操作，业务源码来自单体61530c8，仅复制identity自己的User/UserProfile和Mapper，不引入其他业务Entity或Mapper。来源哈希见 `verification/identity-auth-source.json`；框架组装采用Boot4，Hutool保持原5.8.43。
+阶段8开发中。本次闭合消费者认证、账号安全、消费者摘要与签到子集，业务源码来自单体61530c8，仅复制identity自己的User/UserProfile和Mapper，不引入其他业务Entity或Mapper。来源哈希见 `verification/identity-auth-source.json`；框架组装采用Boot4，Hutool保持原5.8.43。
 
 ## 已验证子项
 
@@ -14,7 +14,7 @@
 
 ## 未完成能力
 
-管理员身份与治理、资料更新与账号安全、权威内部身份接口、服务身份校验、Outbox实际消息发布与跨服务消费尚未迁移；不能把这5项认证验证作为完整identity域已实现的证据。没有启用任何无身份保护的内部接口。
+管理员身份与治理、资料更新、Outbox实际消息发布与跨服务消费尚未迁移；消费者摘要与签到、权威内部身份接口已完成子项验收，不能把这些子项作为完整identity域已实现的证据。没有启用任何无身份保护的内部接口。
 
 本地使用IDEA运行 `IdentityApplication`，设置独立数据库和Redis环境变量。默认dev使用Mock短信；prod关闭短信发送与OpenAPI数据。虚拟机为隔离测试环境，显式dev，仍关闭SQL自动初始化且由Flyway校验V1。
 
@@ -43,3 +43,11 @@
 可信地址远程验收已完成（f47de0d），22项账号安全场景回归通过；参见verification/gateway-address.json。
 
 截至7cf6a39：认证/账号安全共9项操作子集已实现；19项单元与运行测试通过。VM Nacos真实注册和LB转发下22项账号安全对齐及可信地址验证通过；资料、管理员、内部身份和消息发布仍未完成。
+
+## 2026-09-19 消费者摘要与签到子项（已实现）
+
+迁移 `GET /v1/users/me`、`GET /v1/users/{userId}`、`PUT /v1/users/me/check-ins/today` 与 `GET /v1/users/me/check-ins/streak`。摘要只读取 `roamly_identity.user`，公开响应仅包含字符串 `id`、昵称和头像；不存在用户继续返回 `USER_NOT_FOUND`。签到使用单体相同的 `roamly:user:sign:{userId}:{yyyyMM}` Redis 位图、上海自然日、重复签到幂等和低位连续统计，不新增业务表或跨库调用。
+
+- 本地真实 MySQL/Redis 运行测试共23项通过，覆盖认证、账号安全、用户摘要、签到、OpenAPI和内部门禁；`mvn -B -pl roamly-identity -am test` 构建成功。
+- 运行时 OpenAPI、操作基线和 `docs/baseline/API_ALIGNMENT.md` 已同步；四项操作状态更新为“已实现”。
+- VM 当前提交部署和 Gateway 公开接口回归仍待本阶段提交后执行；在远程证据写入前不标记部署验收完成。

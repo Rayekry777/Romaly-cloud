@@ -4,13 +4,18 @@ import com.ray.dto.PasswordChangeDTO;
 import com.ray.dto.PhoneChangeDTO;
 import com.ray.dto.PhoneSmsCodeDTO;
 import com.ray.result.ErrorResult;
+import com.ray.result.Result;
 import com.ray.service.UserAccountSecurityService;
+import com.ray.service.UserService;
+import com.ray.vo.SignStreakVO;
+import com.ray.vo.UserVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
@@ -24,20 +29,56 @@ import org.springframework.web.bind.annotation.*;
 @Tag(name = "用户")
 @SecurityRequirement(name = "BearerAuth")
 @ApiResponses({
-    @ApiResponse(responseCode = "204", description = "操作成功，无响应体"),
     @ApiResponse(responseCode = "404", description = "账号不存在",
         content = @Content(schema = @Schema(implementation = ErrorResult.class)))
 })
 public class UserController {
     private final UserAccountSecurityService securityService;
+    private final UserService userService;
 
-    public UserController(UserAccountSecurityService securityService) {
+    public UserController(UserAccountSecurityService securityService, UserService userService) {
         this.securityService = securityService;
+        this.userService = userService;
+    }
+
+    /** 查询当前登录消费者摘要。 */
+    @GetMapping("/me")
+    @Operation(summary = "查询当前用户", operationId = "getCurrentUser")
+    @ApiResponse(responseCode = "200", description = "查询成功", useReturnTypeSchema = true)
+    public Result<UserVO> me() {
+        return Result.ok(userService.current());
+    }
+
+    /** 查询公开消费者摘要，不返回手机号或安全字段。 */
+    @GetMapping("/{userId}")
+    @SecurityRequirements
+    @Operation(summary = "查询用户摘要", operationId = "getUser")
+    @ApiResponse(responseCode = "200", description = "查询成功", useReturnTypeSchema = true)
+    public Result<UserVO> user(@PathVariable Long userId) {
+        return Result.ok(userService.get(userId));
+    }
+
+    /** 记录当前消费者今日签到。 */
+    @PutMapping("/me/check-ins/today")
+    @Operation(summary = "今日签到", operationId = "checkInToday")
+    @ApiResponse(responseCode = "204", description = "签到成功")
+    public ResponseEntity<Void> checkIn() {
+        userService.sign();
+        return ResponseEntity.noContent().build();
+    }
+
+    /** 查询当前消费者连续签到天数。 */
+    @GetMapping("/me/check-ins/streak")
+    @Operation(summary = "查询连续签到天数", operationId = "getCheckInStreak")
+    @ApiResponse(responseCode = "200", description = "查询成功", useReturnTypeSchema = true)
+    public Result<SignStreakVO> streak() {
+        return Result.ok(new SignStreakVO(userService.streak()));
     }
 
     /** 向未占用的新手机号发送专用于换绑的验证码。 */
     @PostMapping("/me/phone-change/sms-codes")
     @Operation(summary = "发送新手机号换绑验证码", operationId = "sendCurrentUserPhoneChangeCode")
+    @ApiResponse(responseCode = "204", description = "操作成功，无响应体")
     @ApiResponse(responseCode = "503", description = "当前环境未配置短信供应商",
         content = @Content(schema = @Schema(implementation = ErrorResult.class)))
     public ResponseEntity<Void> sendPhoneChangeCode(@Valid @RequestBody PhoneSmsCodeDTO request) {
@@ -49,6 +90,7 @@ public class UserController {
     /** 校验旧密码与新号验证码，提交成功后使全部旧会话失效。 */
     @PutMapping("/me/phone")
     @Operation(summary = "换绑本人手机号", operationId = "changeCurrentUserPhone")
+    @ApiResponse(responseCode = "204", description = "操作成功，无响应体")
     public ResponseEntity<Void> changePhone(@Valid @RequestBody PhoneChangeDTO request) {
         log.info("[消费者账号] 请求换绑手机号");
         securityService.changePhone(request);
@@ -58,6 +100,7 @@ public class UserController {
     /** 向当前手机号发送专用于改密的验证码。 */
     @PostMapping("/me/password-change/sms-codes")
     @Operation(summary = "发送本人密码修改验证码", operationId = "sendCurrentUserPasswordChangeCode")
+    @ApiResponse(responseCode = "204", description = "操作成功，无响应体")
     @ApiResponse(responseCode = "503", description = "当前环境未配置短信供应商",
         content = @Content(schema = @Schema(implementation = ErrorResult.class)))
     public ResponseEntity<Void> sendPasswordChangeCode() {
@@ -69,6 +112,7 @@ public class UserController {
     /** 修改密码摘要，提交成功后使全部旧会话失效。 */
     @PutMapping("/me/password")
     @Operation(summary = "修改本人密码", operationId = "changeCurrentUserPassword")
+    @ApiResponse(responseCode = "204", description = "操作成功，无响应体")
     public ResponseEntity<Void> changePassword(@Valid @RequestBody PasswordChangeDTO request) {
         log.info("[消费者账号] 请求修改密码");
         securityService.changePassword(request);

@@ -28,7 +28,8 @@ public class IdentityWebConfiguration implements WebMvcConfigurer {
     }
     @Override public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(new SaInterceptor(handler->StpUtil.checkLogin())).addPathPatterns("/v1/**")
-            .excludePathPatterns("/v1/auth/sms-codes","/v1/auth/sessions","/v1/auth/registrations","/v1/auth/password-sessions");
+            .excludePathPatterns("/v1/auth/sms-codes","/v1/auth/sessions","/v1/auth/registrations","/v1/auth/password-sessions",
+                "/v1/users/{userId}","/v1/users/{userId}/profile");
         registry.addInterceptor(new HandlerInterceptor() {
             @Override public boolean preHandle(jakarta.servlet.http.HttpServletRequest request,
                     jakarta.servlet.http.HttpServletResponse response,Object handler) {
@@ -62,6 +63,7 @@ public class IdentityWebConfiguration implements WebMvcConfigurer {
             api.getPaths().forEach((path,item)->item.readOperations().forEach(operation->{
                 if(path.equals("/internal/v1/consumers/session"))
                     operation.setSecurity(List.of(new SecurityRequirement().addList("ServiceIdentity").addList("BearerAuth")));
+                if(path.equals("/v1/users/{userId}")) operation.setSecurity(List.of());
                 for(String status:List.of("400","409","429","500"))
                     operation.getResponses().putIfAbsent(status,new ApiResponse().description("请求或账号状态错误")
                         .content(new Content().addMediaType("application/json",new MediaType()

@@ -24,7 +24,7 @@ singleMonolithBaseline: 61530c8
 - 目标运行时：Java 21、Spring Boot 4.0.8、Spring Cloud 2025.1.3、Spring Cloud Alibaba 2025.1.0.0。
 - 目标中间件：Nacos、RocketMQ、Seata AT、XXL-JOB、MySQL 8.4、Redis 7.4、MinIO、OpenTelemetry、Prometheus、Grafana、Loki、Tempo。
 - 单体 51 张业务表和全部 REST 行为为唯一业务基线。
-- 已建立15个聚合模块（10服务、3公共库、2兼容探针）、214项运行时OpenAPI基线、9库V1/V2、事件持久化组件；网关与identity的9项认证/账号安全操作已部署，Nacos3.1.1注册发现已实测。其余业务迁移未完成。
+- 已建立15个聚合模块（10服务、3公共库、2兼容探针）、214项运行时OpenAPI基线、9库V1/V2、事件持久化组件；网关与identity的13项消费者认证、账号安全、摘要和签到操作已部署，Nacos3.1.1注册发现已实测。其余业务迁移未完成。
 
 ## 3. 接口状态
 
@@ -45,7 +45,7 @@ singleMonolithBaseline: 61530c8
 
 | 能力 | 目标边界 | 状态 |
 |---|---|---|
-| identity | 消费者认证/账号安全9项实装验证；资料、管理员与内部身份待迁移 | 开发中 |
+| identity | 消费者认证/账号安全、消费者摘要与签到13项实装验证；管理员与完整资料域待迁移 | 开发中 |
 | merchant | 商户、门店、地域、点评 | 未实现 |
 | platform | 媒体、审计、实时基础能力 | 未实现 |
 | content | 分区、动态、评论、互动 | 未实现 |
@@ -161,7 +161,7 @@ singleMonolithBaseline: 61530c8
 - 原单体 `ControllerMappingContractTest` 失败：历史预期清单遗漏平台补贴接口。原仓库保持不变，阶段 2 以实际 Controller 与运行时 OpenAPI 校正快照，并保留失败证据。
 - 最初阶段 1 提交只有目录与文档；聚合结构在后续补充提交中完成，此前“阶段 1 完成”的报告不包含 Maven 验证。
 
-### 阶段8账号安全子项（开发中）
+### 阶段8账号安全子项（已实现）
 
 迁移换绑手机、修改密码及两个专用验证码接口；保持原路径、错误码、BCrypt和提交后全部会话注销。旧文档200与实际204存在偏差，将由真实请求验证并记录。仅操作identity.user与既有Redis键，无数据库结构变化。
 
@@ -196,3 +196,7 @@ Nacos 75ce55a服务端健康、独立命名空间及受限账号HTTP权限验收
 内部身份本地验收：21项identity测试及1项服务门禁Redis故障测试、1项请求签名篡改测试、2项真实Feign HTTP测试通过；9项公开+2项internal实际OpenAPI已同步。依赖解析OpenFeign5.0.3/Feign13.6.1，真实VM调用待部署，详情docs/INTERNAL_IDENTITY.md。
 
 2026-09-19：90ff159内部身份阶段已在VM验收。一次性OpenFeign探针使用Nacos真实发现、Ed25519签名和独立私钥调用identity；服务权限、字符串ID、注销即时失效、缺失用户404与Gateway internal拒绝通过。证据docs/verification/internal-feign.json；完整管理员/商户身份仍未实现。
+
+### 阶段8消费者摘要与签到子项（开发中，待提交后远程验收）
+
+本地已完成 `UserController` 的四项公开能力：当前用户摘要、公开用户摘要、今日签到和连续签到。实现只访问 identity 自有 `user` 表及既有 Redis 位图键，保留 `USER_NOT_FOUND`、字符串 ID、上海自然日和重复签到幂等规则；未改变 51 张业务表和 V2 技术表。23项 identity 测试、OpenAPI 运行时校验与编译已通过，四项基线状态已同步为“已实现”。

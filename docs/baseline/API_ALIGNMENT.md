@@ -169,10 +169,10 @@
 | DELETE | `/v1/shops/{shopId}/reviews/me` | merchant | `ShopReviewController_delete` | 未实现 |
 | PUT | `/v1/shops/{shopId}/reviews/me` | merchant | `ShopReviewController_update` | 未实现 |
 | GET | `/v1/shops/{shopId}/voucher-products` | product | `VoucherProductController_listByShop` | 未实现 |
-| GET | `/v1/users/me` | identity | `UserController_me` | 未实现 |
+| GET | `/v1/users/me` | identity | `UserController_me` | 已实现 |
 | PUT | `/v1/users/me/avatar` | identity | `UserController_updateAvatar` | 未实现 |
-| GET | `/v1/users/me/check-ins/streak` | identity | `UserController_streak` | 未实现 |
-| PUT | `/v1/users/me/check-ins/today` | identity | `UserController_checkIn` | 未实现 |
+| GET | `/v1/users/me/check-ins/streak` | identity | `UserController_streak` | 已实现 |
+| PUT | `/v1/users/me/check-ins/today` | identity | `UserController_checkIn` | 已实现 |
 | PUT | `/v1/users/me/city-preference` | identity | `UserController_updateCityPreference` | 未实现 |
 | GET | `/v1/users/me/customer-service/tickets` | support | `CustomerServiceController_list` | 未实现 |
 | POST | `/v1/users/me/customer-service/tickets` | support | `CustomerServiceController_create` | 未实现 |
@@ -210,7 +210,7 @@
 | GET | `/v1/users/me/vouchers/{userVoucherId}` | trade | `VoucherTradeController_getVoucher` | 未实现 |
 | POST | `/v1/users/me/vouchers/{voucherId}/qr-tokens` | trade | `RealtimeEventController_qr` | 未实现 |
 | POST | `/v1/users/me/vouchers/{voucherId}/refunds` | finance | `VoucherRefundController_request` | 未实现 |
-| GET | `/v1/users/{userId}` | identity | `UserController_user` | 未实现 |
+| GET | `/v1/users/{userId}` | identity | `UserController_user` | 已实现 |
 | GET | `/v1/users/{userId}/common-following` | content | `FollowController_common` | 未实现 |
 | GET | `/v1/users/{userId}/posts` | content | `PostController_listUserPosts` | 未实现 |
 | GET | `/v1/users/{userId}/profile` | identity | `UserController_profile` | 未实现 |

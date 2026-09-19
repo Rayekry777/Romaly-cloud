@@ -4546,7 +4546,7 @@
     "method": "GET",
     "operationId": "UserController_me",
     "path": "/v1/users/me",
-    "status": "未实现",
+    "status": "已实现",
     "summary": "查询当前用户",
     "owner": "identity",
     "responses": [
@@ -4602,7 +4602,7 @@
     "method": "GET",
     "operationId": "UserController_streak",
     "path": "/v1/users/me/check-ins/streak",
-    "status": "未实现",
+    "status": "已实现",
     "summary": "查询连续签到天数",
     "owner": "identity",
     "responses": [
@@ -4631,7 +4631,7 @@
     "method": "PUT",
     "operationId": "UserController_checkIn",
     "path": "/v1/users/me/check-ins/today",
-    "status": "未实现",
+    "status": "已实现",
     "summary": "今日签到",
     "owner": "identity",
     "responses": [
@@ -5739,7 +5739,7 @@
     "method": "GET",
     "operationId": "UserController_user",
     "path": "/v1/users/{userId}",
-    "status": "未实现",
+    "status": "已实现",
     "summary": "查询用户摘要",
     "owner": "identity",
     "responses": [

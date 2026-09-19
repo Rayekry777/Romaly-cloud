@@ -92,3 +92,5 @@ rate: basis points
 Nacos测试部署使用新增独立nacos-data卷中的官方嵌入式存储；不是业务库或业务Flyway迁移，51表归属与V2保持不变。
 
 内部身份子项：只读identity.user，无SQL迁移，51业务表与V2不变。Redis新增roamly:identity:service-nonce:{caller}:{nonce}，65秒TTL原子去重；不保存Token、私钥或消费者敏感信息。
+
+消费者摘要与签到子项：摘要只读 `roamly_identity.user` 的 `id`、`nick_name`、`icon`；没有跨库 Join、共享 Entity 或新增列。签到继续使用 identity 专属 Redis 的 `roamly:user:sign:{userId}:{yyyyMM}` 位图键，位偏移为上海自然日的日号减一；重复写位为幂等操作，连续天数通过当前月位图低位统计。该能力不新增 Flyway 版本、业务表、技术表或数据库外键。

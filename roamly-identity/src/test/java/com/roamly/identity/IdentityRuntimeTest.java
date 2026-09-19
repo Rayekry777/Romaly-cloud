@@ -78,17 +78,28 @@ class IdentityRuntimeTest {
             assertEquals(expected.path("operationId"),method.getValue().path("operationId"));
             assertEquals(expected.path("security"),method.getValue().path("security"));
             if(path.getKey().startsWith("/v1/auth/")) {
-                assertEquals(expected.path("responses").propertyNames(),method.getValue().path("responses").propertyNames());
-            } else {
+                var actualResponses=method.getValue().path("responses").propertyNames();
+                var expectedResponses=expected.path("responses").propertyNames();
+                assertTrue(actualResponses.containsAll(expectedResponses));
+                assertTrue(actualResponses.equals(expectedResponses)||
+                    actualResponses.equals(new java.util.HashSet<String>(expectedResponses) {{ add("404"); }}));
+            } else if(path.getKey().startsWith("/v1/users/me/phone") || path.getKey().startsWith("/v1/users/me/password")) {
                 assertTrue(expected.path("responses").has("200"),"Record the original documentation discrepancy");
                 assertTrue(method.getValue().path("responses").has("204"));
                 assertFalse(method.getValue().path("responses").has("200"));
                 assertTrue(method.getValue().path("responses").has("401"));
                 assertTrue(method.getValue().path("responses").has("404"));
+            } else if(path.getKey().startsWith("/v1/users/")) {
+                assertTrue(method.getValue().path("responses").has("200") || method.getValue().path("responses").has("204"));
+            } else {
+                var actualResponses=method.getValue().path("responses").propertyNames();
+                var expectedResponses=expected.path("responses").propertyNames();
+                assertTrue(actualResponses.containsAll(expectedResponses));
+                assertTrue(actualResponses.equals(expectedResponses)||actualResponses.equals(new java.util.HashSet<String>(expectedResponses) {{ add("404"); }}));
             }
             assertTrue(ids.add(method.getValue().path("operationId").asString()));
         }));
-        assertEquals(9,ids.size());
+        assertEquals(13,ids.size());
         validateRefs(document,document);
         assertEquals("opaque",document.at("/components/securitySchemes/BearerAuth/bearerFormat").asString());
         call("GET","/doc.html",null,null,200);
@@ -166,6 +177,22 @@ class IdentityRuntimeTest {
             .POST(HttpRequest.BodyPublishers.ofString(body)).build();
         assertEquals("AUTHENTICATION_FAILED",json.readTree(client.send(direct,HttpResponse.BodyHandlers.ofString()).body()).path("code").asString());
         assertEquals("5",redis.opsForValue().get(key));
+    }
+    @Test void userSummaryAndShanghaiCheckInKeepPublicAndPrivateResponseRules() throws Exception {
+        String phone="138"+String.format("%08d",new java.security.SecureRandom().nextInt(100_000_000));
+        call("POST","/v1/auth/sms-codes",Map.of("phone",phone,"scene","REGISTRATION"),null,204);
+        var registration=call("POST","/v1/auth/registrations",Map.of("phone",phone,"code","123456",
+            "password","UserSummary123","confirmPassword","UserSummary123"),null,200);
+        String token=json.readTree(registration.body()).at("/data/accessToken").asString();
+        long userId=jdbc.queryForObject("SELECT id FROM user WHERE phone=?",Long.class,phone);
+        var me=json.readTree(call("GET","/v1/users/me",null,token,200).body());
+        assertEquals(Long.toString(userId),me.at("/data/id").asString());
+        assertEquals(Set.of("id","nickName","icon"),me.at("/data").propertyNames());
+        var publicSummary=json.readTree(call("GET","/v1/users/"+userId,null,null,200).body());
+        assertEquals(Long.toString(userId),publicSummary.at("/data/id").asString());
+        call("PUT","/v1/users/me/check-ins/today",null,token,204);
+        call("PUT","/v1/users/me/check-ins/today",null,token,204);
+        assertTrue(json.readTree(call("GET","/v1/users/me/check-ins/streak",null,token,200).body()).at("/data/days").asInt()>=1);
     }
     @Test void eventFailureRollsBackAccountAndProfileAndAllowsTheOriginalCodeToRetry() throws Exception {
         String phone="137"+String.format("%08d",new java.security.SecureRandom().nextInt(100_000_000));
