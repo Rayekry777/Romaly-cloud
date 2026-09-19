@@ -1,8 +1,8 @@
 {
-  "gitSha": "ed8d9ae0a3886f8490c76f843a13c0942c3f5539",
-  "imageId": "sha256:250c22071fc35573578b2953c4f91646bc5836afff89e72c3416b319124b2644",
+  "gitSha": "f47de0d93f73e7d38f4bd59f02f7ee49216b9fed",
+  "imageId": "sha256:569d83cf79ae6da9d21891f4566d414cd3adf99ef96ee8aee4640b1891bf4605",
   "baseImage": "mcr.microsoft.com/openjdk/jdk@sha256:803c332e11faff2e697b5edd901488628c8ee6347f737d956ddfa1f7e17e7157",
-  "release": "/home/ub001/roamly-cloud/releases/ed8d9ae0a3886f8490c76f843a13c0942c3f5539/gateway",
+  "release": "/home/ub001/roamly-cloud/releases/f47de0d93f73e7d38f4bd59f02f7ee49216b9fed/gateway",
   "gatewayPort": 18080,
   "checks": {
     "readiness": 200,

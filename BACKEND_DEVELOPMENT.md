@@ -172,3 +172,5 @@ singleMonolithBaseline: 61530c8
 阶段6/7/8可信客户端地址（开发中）：Gateway从TCP连接取地址并签名；identity验签、时间窗与Redis重放检查后才替换客户端地址。原始转发头不可授予信任；此凭据只用于入口地址，不授权内部业务命令。
 
 可信地址本地验证：2项签名协议测试、2项网关HTTP测试（覆盖214操作）、18项identity测试通过，compile与dependency:tree通过。真实OpenAPI仍9项、无业务DTO/响应或Flyway变化；新配置GATEWAY_FORWARDING_KEY为必填独立密钥，框架Forwarded头信任显式关闭。
+
+2026-09-19：f47de0d两服务镜像已通过VM健康和22项账号安全回归。真实Gateway入口连续5次更换伪造地址头仍返回401/401/401/401/429，Redis原客户端地址键计数为5，证据docs/verification/gateway-address.json。可信入口地址子项已实现，阶段6/7/8整体仍开发中。Nacos注册中心子项开始开发。

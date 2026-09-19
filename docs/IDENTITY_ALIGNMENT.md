@@ -39,3 +39,5 @@
 远程验收：e1f1a30在192.168.126.129的Gateway入口通过22项与单体完全相同的场景；见verification/identity-security-parity.json。
 
 可信地址开发验证：18项既有及新运行测试通过；新增有效签名/重放/伪造/独立失败窗口验证。入口proof原子去重使用独立Redis前缀roamly:identity:gateway-proof:，不改变原手机号+地址失败键算法；待当前源码SHA部署后补验收。
+
+可信地址远程验收已完成（f47de0d），22项账号安全场景回归通过；参见verification/gateway-address.json。
