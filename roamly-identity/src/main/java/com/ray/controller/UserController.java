@@ -3,9 +3,12 @@ package com.ray.controller;
 import com.ray.dto.PasswordChangeDTO;
 import com.ray.dto.PhoneChangeDTO;
 import com.ray.dto.PhoneSmsCodeDTO;
+import com.ray.dto.NicknameUpdateDTO;
+import com.ray.dto.UserProfileUpdateDTO;
 import com.ray.result.ErrorResult;
 import com.ray.result.Result;
 import com.ray.service.UserAccountSecurityService;
+import com.ray.service.UserProfileService;
 import com.ray.service.UserService;
 import com.ray.vo.SignStreakVO;
 import com.ray.vo.UserVO;
@@ -35,10 +38,13 @@ import org.springframework.web.bind.annotation.*;
 public class UserController {
     private final UserAccountSecurityService securityService;
     private final UserService userService;
+    private final UserProfileService userServiceProfile;
 
-    public UserController(UserAccountSecurityService securityService, UserService userService) {
+    public UserController(UserAccountSecurityService securityService, UserService userService,
+            UserProfileService userServiceProfile) {
         this.securityService = securityService;
         this.userService = userService;
+        this.userServiceProfile = userServiceProfile;
     }
 
     /** 查询当前登录消费者摘要。 */
@@ -56,6 +62,30 @@ public class UserController {
     @ApiResponse(responseCode = "200", description = "查询成功", useReturnTypeSchema = true)
     public Result<UserVO> user(@PathVariable Long userId) {
         return Result.ok(userService.get(userId));
+    }
+
+    /** 查询本人私有资料。 */
+    @GetMapping("/me/profile")
+    @Operation(summary = "查询本人个人资料", operationId = "getCurrentUserProfile")
+    @ApiResponse(responseCode = "200", description = "查询成功", useReturnTypeSchema = true)
+    public Result<com.ray.vo.CurrentUserProfileVO> currentProfile() {
+        return Result.ok(userServiceProfile.currentProfile());
+    }
+
+    /** 更新本人性别和生日。 */
+    @PutMapping("/me/profile")
+    @Operation(summary = "更新本人性别和生日", operationId = "updateCurrentUserProfile")
+    @ApiResponse(responseCode = "200", description = "更新成功", useReturnTypeSchema = true)
+    public Result<com.ray.vo.CurrentUserProfileVO> updateProfile(@Valid @RequestBody UserProfileUpdateDTO request) {
+        return Result.ok(userServiceProfile.updateProfile(request));
+    }
+
+    /** 更新本人昵称，每个上海自然日最多一次。 */
+    @PutMapping("/me/nickname")
+    @Operation(summary = "更新本人昵称", operationId = "updateCurrentUserNickname")
+    @ApiResponse(responseCode = "200", description = "更新成功", useReturnTypeSchema = true)
+    public Result<com.ray.vo.CurrentUserProfileVO> updateNickname(@Valid @RequestBody NicknameUpdateDTO request) {
+        return Result.ok(userServiceProfile.updateNickname(request));
     }
 
     /** 记录当前消费者今日签到。 */

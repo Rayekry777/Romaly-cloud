@@ -110,7 +110,7 @@ class IdentityRuntimeTest {
             }
             assertTrue(ids.add(method.getValue().path("operationId").asString()));
         }));
-        assertEquals(17,ids.size());
+        assertEquals(20,ids.size());
         validateRefs(document,document);
         assertEquals("opaque",document.at("/components/securitySchemes/BearerAuth/bearerFormat").asString());
         call("GET","/doc.html",null,null,200);
@@ -204,6 +204,21 @@ class IdentityRuntimeTest {
         call("PUT","/v1/users/me/check-ins/today",null,token,204);
         call("PUT","/v1/users/me/check-ins/today",null,token,204);
         assertTrue(json.readTree(call("GET","/v1/users/me/check-ins/streak",null,token,200).body()).at("/data/days").asInt()>=1);
+    }
+    @Test void privateProfileAndNicknameKeepOwnTableRulesAndDailyLimit() throws Exception {
+        String phone="136"+String.format("%08d",new java.security.SecureRandom().nextInt(100_000_000));
+        call("POST","/v1/auth/sms-codes",Map.of("phone",phone,"scene","REGISTRATION"),null,204);
+        String token=json.readTree(call("POST","/v1/auth/registrations",Map.of("phone",phone,"code","123456",
+            "password","Profile123","confirmPassword","Profile123"),null,200).body()).at("/data/accessToken").asString();
+        var before=json.readTree(call("GET","/v1/users/me/profile",null,token,200).body());
+        assertEquals("UNDISCLOSED",before.at("/data/gender").asString());
+        call("PUT","/v1/users/me/profile",Map.of("gender","FEMALE","birthday","1990-01-01"),token,200);
+        var changed=json.readTree(call("GET","/v1/users/me/profile",null,token,200).body());
+        assertEquals("FEMALE",changed.at("/data/gender").asString());
+        call("PUT","/v1/users/me/profile",Map.of("gender","MALE","birthday","2999-01-01"),token,400);
+        call("PUT","/v1/users/me/nickname",Map.of("nickName","新昵称"),token,200);
+        var limited=call("PUT","/v1/users/me/nickname",Map.of("nickName","再次昵称"),token,429);
+        assertEquals("NICKNAME_CHANGE_LIMITED",json.readTree(limited.body()).path("code").asString());
     }
     @Test void adminLoginDomainIsSeparateAndSupportsCurrentLogoutAndPasswordChange() throws Exception {
         String username="admin-runtime-"+System.nanoTime();

@@ -24,7 +24,7 @@ singleMonolithBaseline: 61530c8
 - 目标运行时：Java 21、Spring Boot 4.0.8、Spring Cloud 2025.1.3、Spring Cloud Alibaba 2025.1.0.0。
 - 目标中间件：Nacos、RocketMQ、Seata AT、XXL-JOB、MySQL 8.4、Redis 7.4、MinIO、OpenTelemetry、Prometheus、Grafana、Loki、Tempo。
 - 单体 51 张业务表和全部 REST 行为为唯一业务基线。
-- 已建立15个聚合模块（10服务、3公共库、2兼容探针）、214项运行时OpenAPI基线、9库V1/V2、事件持久化组件；网关与identity的13项消费者能力已部署，管理员认证4项进入实现并完成本地测试，Nacos3.1.1注册发现已实测。其余业务迁移未完成。
+- 已建立15个聚合模块（10服务、3公共库、2兼容探针）、214项运行时OpenAPI基线、9库V1/V2、事件持久化组件；网关与identity的13项消费者能力已部署，管理员认证4项已验收，消费者私有资料3项进入实现，Nacos3.1.1注册发现已实测。其余业务迁移未完成。
 
 ## 3. 接口状态
 
@@ -45,7 +45,7 @@ singleMonolithBaseline: 61530c8
 
 | 能力 | 目标边界 | 状态 |
 |---|---|---|
-| identity | 消费者认证/账号安全、消费者摘要与签到13项；管理员认证4项已完成实装验证；完整资料域待迁移 | 开发中 |
+| identity | 消费者认证/账号安全、消费者摘要与签到13项；管理员认证4项已完成；私有资料3项开发中；完整资料域待迁移 | 开发中 |
 | merchant | 商户、门店、地域、点评 | 未实现 |
 | platform | 媒体、审计、实时基础能力 | 未实现 |
 | content | 分区、动态、评论、互动 | 未实现 |
@@ -204,3 +204,7 @@ Nacos 75ce55a服务端健康、独立命名空间及受限账号HTTP权限验收
 ### 阶段8管理员认证子项（已实现）
 
 已实现独立 `admin` Sa-Token 登录域、管理员实体和四项 Controller；管理员路由从消费者鉴权拦截器排除，再由 admin 专属逻辑校验。只写 `admin_user`，不共享消费者 Entity/Mapper，不跨库。24项本地测试和 compile 通过；提交 `9bbaf7a` 已部署并通过管理员登录、角色摘要、消费者令牌隔离、注销、停用账号和错误窗口回归，证据见 `docs/verification/identity-admin.json`。
+
+### 阶段8消费者私有资料子项（开发中）
+
+已实现当前资料查询、性别/生日更新和昵称更新三个接口；只读写 identity 的 `user`、`user_profile`，昵称使用 `nickname_updated_at` 条件更新防并发绕过每日限制。头像绑定需要 platform 媒体权威校验，城市偏好需要 merchant 城市权威查询，公开主页统计需要 content/follow 投影，因此本子项不提前实现这些跨服务能力。25项本地测试和 compile 通过，待提交 SHA 的 VM 回归完成后再改为“已实现”。

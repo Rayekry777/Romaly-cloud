@@ -57,3 +57,9 @@
 新增管理员独立会话域的最小闭环：`POST /v1/admin/auth/login`、`GET /v1/admin/auth/me`、`POST /v1/admin/auth/logout` 与 `PUT /v1/admin/auth/password`。管理员只读取和写入 identity 自有 `admin_user`，使用 `StpLogic("admin")` 与消费者会话隔离；登录失败按用户名和可信客户端地址使用 Redis 15 分钟窗口，停用账号与错误密码保持 `AUTHENTICATION_FAILED`，达到阈值返回 `ADMIN_ACCOUNT_LOCKED`。角色权限集合沿用单体固定映射，HTTP ID 保持字符串。
 
 本地编译与测试共24项通过，OpenAPI 操作基线和快照已同步；提交 `9bbaf7a` 已按 SHA 部署到虚拟机。Gateway 真实回归覆盖管理员登录、角色和字符串 ID、管理员/消费者令牌互斥、注销失效、停用账号和 `ADMIN_ACCOUNT_LOCKED` 失败窗口，证据见 `verification/identity-admin.json`。管理员登录成功结构不把密码、服务密钥或内部凭据写入日志。
+
+## 2026-09-19 消费者私有资料子项（开发中）
+
+迁移 `GET /v1/users/me/profile`、`PUT /v1/users/me/profile` 与 `PUT /v1/users/me/nickname`。实现只访问 `user`、`user_profile` 两张 identity 自有表，保留字符串 ID、`USER_PROFILE_NOT_FOUND`、上海自然日生日校验、昵称每日一次条件更新和原错误码；头像、城市偏好和公开主页统计依赖 platform/merchant/content，留在后续服务阶段，不通过跨库查询或零值假成功替代。
+
+本地 25 项测试（含环境跳过的真实测试）和 compile 通过，三项基线状态暂为“开发中”；待当前 SHA 部署后验证资料更新、未来生日拒绝和昵称二次修改限频，再改为“已实现”。

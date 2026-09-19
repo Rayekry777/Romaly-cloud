@@ -5066,7 +5066,7 @@
     "method": "PUT",
     "operationId": "UserController_updateNickname",
     "path": "/v1/users/me/nickname",
-    "status": "未实现",
+    "status": "开发中",
     "summary": "更新本人昵称",
     "owner": "identity",
     "responses": [
@@ -5388,7 +5388,7 @@
     "method": "GET",
     "operationId": "UserController_currentProfile",
     "path": "/v1/users/me/profile",
-    "status": "未实现",
+    "status": "开发中",
     "summary": "查询本人个人资料",
     "owner": "identity",
     "responses": [
@@ -5417,7 +5417,7 @@
     "method": "PUT",
     "operationId": "UserController_updateProfile",
     "path": "/v1/users/me/profile",
-    "status": "未实现",
+    "status": "开发中",
     "summary": "更新本人性别和生日",
     "owner": "identity",
     "responses": [

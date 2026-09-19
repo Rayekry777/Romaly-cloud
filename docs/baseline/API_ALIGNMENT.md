@@ -187,7 +187,7 @@
 | DELETE | `/v1/users/me/following/{userId}` | content | `FollowController_unfollow` | 未实现 |
 | GET | `/v1/users/me/following/{userId}` | content | `FollowController_status` | 未实现 |
 | PUT | `/v1/users/me/following/{userId}` | content | `FollowController_follow` | 未实现 |
-| PUT | `/v1/users/me/nickname` | identity | `UserController_updateNickname` | 未实现 |
+| PUT | `/v1/users/me/nickname` | identity | `UserController_updateNickname` | 开发中 |
 | GET | `/v1/users/me/orders` | trade | `VoucherTradeController_listOrders` | 未实现 |
 | DELETE | `/v1/users/me/orders/{orderId}` | trade | `VoucherTradeController_cancel` | 未实现 |
 | GET | `/v1/users/me/orders/{orderId}` | trade | `VoucherTradeController_getOrder` | 未实现 |
@@ -198,8 +198,8 @@
 | PUT | `/v1/users/me/phone` | identity | `UserController_changePhone` | 已实现 |
 | POST | `/v1/users/me/phone-change/sms-codes` | identity | `UserController_sendPhoneChangeCode` | 已实现 |
 | GET | `/v1/users/me/posts` | content | `PostController_listMyPosts` | 未实现 |
-| GET | `/v1/users/me/profile` | identity | `UserController_currentProfile` | 未实现 |
-| PUT | `/v1/users/me/profile` | identity | `UserController_updateProfile` | 未实现 |
+| GET | `/v1/users/me/profile` | identity | `UserController_currentProfile` | 开发中 |
+| PUT | `/v1/users/me/profile` | identity | `UserController_updateProfile` | 开发中 |
 | GET | `/v1/users/me/refunds` | finance | `VoucherRefundController_list` | 未实现 |
 | POST | `/v1/users/me/refunds` | finance | `VoucherRefundController_requestOrder` | 未实现 |
 | GET | `/v1/users/me/refunds/{id}` | finance | `VoucherRefundController_get` | 未实现 |

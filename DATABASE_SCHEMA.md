@@ -96,3 +96,5 @@ Nacos测试部署使用新增独立nacos-data卷中的官方嵌入式存储；�
 消费者摘要与签到子项：摘要只读 `roamly_identity.user` 的 `id`、`nick_name`、`icon`；没有跨库 Join、共享 Entity 或新增列。签到继续使用 identity 专属 Redis 的 `roamly:user:sign:{userId}:{yyyyMM}` 位图键，位偏移为上海自然日的日号减一；重复写位为幂等操作，连续天数通过当前月位图低位统计。该能力不新增 Flyway 版本、业务表、技术表或数据库外键。
 
 管理员认证子项：只读或更新 `roamly_identity.admin_user` 的账号、密码摘要、角色、状态、版本和最近登录时间；`created_by` 仅作逻辑管理员 ID，不声明物理外键。独立管理员会话使用 Sa-Token `admin` 登录类型，失败窗口使用 `roamly:admin:login-failure:{sha256(username|clientAddress)}` Redis 键，15分钟自动过期。本阶段不新增 Flyway 版本、列、索引或跨库关系。
+
+消费者私有资料子项：`GET/PUT /v1/users/me/profile` 读取或更新 `roamly_identity.user_profile` 的 `gender`、`birthday`，并通过 `user.id` 组装手机号、昵称和头像；`PUT /v1/users/me/nickname` 条件更新 `user.nick_name`、`nickname_updated_at`。复用现有主键和索引，不新增迁移、外键或跨库 Join；头像媒体、城市和公开互动统计不在本子项写入或读取。
