@@ -174,3 +174,5 @@ singleMonolithBaseline: 61530c8
 可信地址本地验证：2项签名协议测试、2项网关HTTP测试（覆盖214操作）、18项identity测试通过，compile与dependency:tree通过。真实OpenAPI仍9项、无业务DTO/响应或Flyway变化；新配置GATEWAY_FORWARDING_KEY为必填独立密钥，框架Forwarded头信任显式关闭。
 
 2026-09-19：f47de0d两服务镜像已通过VM健康和22项账号安全回归。真实Gateway入口连续5次更换伪造地址头仍返回401/401/401/401/429，Redis原客户端地址键计数为5，证据docs/verification/gateway-address.json。可信入口地址子项已实现，阶段6/7/8整体仍开发中。Nacos注册中心子项开始开发。
+
+Nacos子项开发中：官方3.1.1发行包SHA256核对通过，配置/HTTP接口根据固定tag官方源码确认。准备独立嵌入式存储与非root内部部署，详细见docs/NACOS_ALIGNMENT.md；Boot4注册及发现尚待真实验收。
