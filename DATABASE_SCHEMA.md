@@ -100,3 +100,5 @@ Nacos测试部署使用新增独立nacos-data卷中的官方嵌入式存储；�
 消费者私有资料子项：`GET/PUT /v1/users/me/profile` 读取或更新 `roamly_identity.user_profile` 的 `gender`、`birthday`，并通过 `user.id` 组装手机号、昵称和头像；`PUT /v1/users/me/nickname` 条件更新 `user.nick_name`、`nickname_updated_at`。复用现有主键和索引，不新增迁移、外键或跨库 Join；头像媒体、城市和公开互动统计不在本子项写入或读取。
 
 2026-09-20资料基线补充：单体HTTP确认birthday=null不清空已存日期（沿用ORM非空字段更新策略）；昵称双请求竞争只有一次条件更新成功。未变更任何Flyway、字段、索引或数据库权限；运行验收仍校验现有V1/V2。
+
+资料VM验收1b5ea0d：21项HTTP对齐通过，昵称并发仅一请求持久化，资料修改只影响当前账号；Flyway保持V2，无增量DDL或跨库操作。

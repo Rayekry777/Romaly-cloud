@@ -14,7 +14,7 @@
 
 ## 未完成能力
 
-管理员身份与治理、资料更新、Outbox实际消息发布与跨服务消费尚未迁移；消费者摘要与签到、权威内部身份接口已完成子项验收，不能把这些子项作为完整identity域已实现的证据。没有启用任何无身份保护的内部接口。
+管理员治理、跨服务头像/城市/公开资料、审计与实时失效联动、Outbox实际消息发布与跨服务消费尚未完成；消费者摘要与签到、权威内部身份接口已完成子项验收，不能把这些子项作为完整identity域已实现的证据。没有启用任何无身份保护的内部接口。
 
 本地使用IDEA运行 `IdentityApplication`，设置独立数据库和Redis环境变量。默认dev使用Mock短信；prod关闭短信发送与OpenAPI数据。虚拟机为隔离测试环境，显式dev，仍关闭SQL自动初始化且由Flyway校验V1。
 
@@ -69,3 +69,7 @@
 隔离单体21项真实资料场景已采集到 `baseline/identity-profile-samples.json`；`scripts/identity_profile_scenarios.py`复用于微服务Gateway验证，覆盖匿名拒绝、空值字段省略、性别/生日写后读取、失败无副作用、昵称修剪与原值校验优先级、跨账号隔离和并发限频。未来生日HTTP错误是VALIDATION_FAILED；birthday=null保留原日期，不借迁移修正现有业务语义。
 
 管理员登录401文档缺失在真实运行验收中发现并修正；登录保持security空数组。25项测试0失败0跳过，验证实际OpenAPI安全声明、JSON ErrorResult、所有引用和20项公开操作。未新增依赖，尚待新SHA虚拟机部署与21项对比通过。
+
+## 2026-09-20 消费者私有资料远程验收（已实现）
+
+1b5ea0d已在VM部署并健康。21项Gateway用例与隔离单体相同，涵盖匿名401、非法参数400与错误码、资料持久化、空值更新保留原值、另一账号隔离、昵称当日429及双请求竞争仅一成功。实际部署OpenAPI已保存至openapi/identity-deployed.json；SSH内网验证文档UI、引用、20项公开操作和2项内部操作、错误状态与登录安全声明。证据见verification/identity-profile.json；SHA取自正在运行的镜像。三项资料操作已实现，不代表完整身份域完成。

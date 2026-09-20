@@ -1,0 +1,175 @@
+{
+  "gitSha": "1b5ea0d51dbe126ab1b93242d7629e44fa4e85b3",
+  "imageId": "sha256:4471a2421f689c18fd5f8f5a5e261c63869eb778fe30322ae569ed6833a8039d",
+  "baselineCommit": "61530c8a4d9f3557f0c91f51f0f092d8ddeb4e36",
+  "verifiedAt": "2026-09-20T07:47:06.040640+00:00",
+  "transport": "VM_GATEWAY_HTTP",
+  "gateway": "http://192.168.126.129:18080/api/v1",
+  "cases": [
+    {
+      "name": "anonymous-profile-read",
+      "method": "GET",
+      "path": "/v1/users/me/profile",
+      "status": 401,
+      "errorCode": "UNAUTHORIZED"
+    },
+    {
+      "name": "anonymous-profile-update",
+      "method": "PUT",
+      "path": "/v1/users/me/profile",
+      "status": 401,
+      "errorCode": "UNAUTHORIZED"
+    },
+    {
+      "name": "anonymous-nickname-update",
+      "method": "PUT",
+      "path": "/v1/users/me/nickname",
+      "status": 401,
+      "errorCode": "UNAUTHORIZED"
+    },
+    {
+      "name": "private-profile-shape",
+      "method": "GET",
+      "path": "/v1/users/me/profile",
+      "status": 200,
+      "errorCode": null
+    },
+    {
+      "name": "required-gender",
+      "method": "PUT",
+      "path": "/v1/users/me/profile",
+      "status": 400,
+      "errorCode": "VALIDATION_FAILED"
+    },
+    {
+      "name": "gender-and-birthday-update",
+      "method": "PUT",
+      "path": "/v1/users/me/profile",
+      "status": 200,
+      "errorCode": null
+    },
+    {
+      "name": "profile-update-persisted",
+      "method": "GET",
+      "path": "/v1/users/me/profile",
+      "status": 200,
+      "errorCode": null
+    },
+    {
+      "name": "future-birthday-validation",
+      "method": "PUT",
+      "path": "/v1/users/me/profile",
+      "status": 400,
+      "errorCode": "VALIDATION_FAILED"
+    },
+    {
+      "name": "invalid-profile-does-not-write",
+      "method": "GET",
+      "path": "/v1/users/me/profile",
+      "status": 200,
+      "errorCode": null
+    },
+    {
+      "name": "null-birthday-retains-existing-date",
+      "method": "PUT",
+      "path": "/v1/users/me/profile",
+      "status": 200,
+      "errorCode": null
+    },
+    {
+      "name": "blank-nickname",
+      "method": "PUT",
+      "path": "/v1/users/me/nickname",
+      "status": 400,
+      "errorCode": "VALIDATION_FAILED"
+    },
+    {
+      "name": "oversize-nickname",
+      "method": "PUT",
+      "path": "/v1/users/me/nickname",
+      "status": 400,
+      "errorCode": "VALIDATION_FAILED"
+    },
+    {
+      "name": "trimmed-nickname-too-short",
+      "method": "PUT",
+      "path": "/v1/users/me/nickname",
+      "status": 400,
+      "errorCode": "NICKNAME_INVALID"
+    },
+    {
+      "name": "unchanged-nickname",
+      "method": "PUT",
+      "path": "/v1/users/me/nickname",
+      "status": 400,
+      "errorCode": "NICKNAME_UNCHANGED"
+    },
+    {
+      "name": "nickname-trims-and-updates-once",
+      "method": "PUT",
+      "path": "/v1/users/me/nickname",
+      "status": 200,
+      "errorCode": null
+    },
+    {
+      "name": "same-nickname-error-precedes-rate-limit",
+      "method": "PUT",
+      "path": "/v1/users/me/nickname",
+      "status": 400,
+      "errorCode": "NICKNAME_UNCHANGED"
+    },
+    {
+      "name": "second-daily-change-rejected",
+      "method": "PUT",
+      "path": "/v1/users/me/nickname",
+      "status": 429,
+      "errorCode": "NICKNAME_CHANGE_LIMITED"
+    },
+    {
+      "name": "limited-change-does-not-write",
+      "method": "GET",
+      "path": "/v1/users/me/profile",
+      "status": 200,
+      "errorCode": null
+    },
+    {
+      "name": "another-account-profile-isolation",
+      "method": "GET",
+      "path": "/v1/users/me/profile",
+      "status": 200,
+      "errorCode": null
+    },
+    {
+      "name": "concurrent-nickname-one-winner",
+      "method": "PUT",
+      "path": "/v1/users/me/nickname",
+      "statuses": [
+        200,
+        429
+      ],
+      "errorCode": "NICKNAME_CHANGE_LIMITED"
+    },
+    {
+      "name": "concurrent-result-persisted",
+      "method": "GET",
+      "path": "/v1/users/me/profile",
+      "status": 200,
+      "errorCode": null
+    }
+  ],
+  "allMatched": true,
+  "sensitiveDataStored": false,
+  "fullIdentityDomainImplemented": false,
+  "openApiVerified": [
+    "deployed /v3/api-docs",
+    "Knife4j /doc.html",
+    "swagger-config",
+    "alternate UI blocked",
+    "unique operation IDs",
+    "all local refs",
+    "Bearer security",
+    "public administrator login and 401 ErrorResult",
+    "response status sets",
+    "metadata"
+  ]
+}
