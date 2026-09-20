@@ -87,3 +87,7 @@ b9e0c3c已部署。`verification/identity-admin-security.json`记录21项与隔�
 新增GET /v1/admin/users和GET /v1/admin/users/{adminUserId}，保留原分页结构与中文角色/状态、字符串ID、关键字修剪、LIKE通配符和ID升序。查询由本域Repository使用参数化JDBC实现，不引入分页依赖或共享Entity；计数后超出页保持原页码和空items，页偏移用long避免溢出。
 
 原管理员请求门禁迁移至服务端：每个请求读取账号状态与强制改密标记，只有PLATFORM_ADMIN拥有ADMIN_USER_MANAGE，权限判断早于目标ID解析。36项本地测试全执行通过；35项隔离单体基线涵盖正常/非法分页、交叉筛选、显示名搜索、SQL注入字面量、三角色403、强制改密403和角色/停用即时生效。实际22项公开OpenAPI与Knife4j已验收；等待当前提交SHA的VM对齐，两个操作暂标开发中。写治理、审计和实时断开仍未实现。
+
+## 管理员只读治理最终验收（已实现）
+
+4ab4e25已部署并通过Gateway的35项单体对比，证据 `verification/identity-admin-query.json`。已部署OpenAPI重新采集到 `openapi/identity-deployed.json`；包含22项公开操作及2项内部操作，文档UI、引用和新接口200/400/401/403/404响应验证通过。本轮36项测试全运行通过；既有管理员认证/改密21项与消费者安全22项Gateway回归通过。无新依赖、表或迁移；只读治理已实现，创建/编辑/启停/重置及审计、实时联动仍未实现。

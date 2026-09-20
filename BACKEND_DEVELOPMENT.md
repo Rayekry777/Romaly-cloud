@@ -24,7 +24,7 @@ singleMonolithBaseline: 61530c8
 - 目标运行时：Java 21、Spring Boot 4.0.8、Spring Cloud 2025.1.3、Spring Cloud Alibaba 2025.1.0.0。
 - 目标中间件：Nacos、RocketMQ、Seata AT、XXL-JOB、MySQL 8.4、Redis 7.4、MinIO、OpenTelemetry、Prometheus、Grafana、Loki、Tempo。
 - 单体 51 张业务表和全部 REST 行为为唯一业务基线。
-- 已建立15个聚合模块（10服务、3公共库、2兼容探针）、214项运行时OpenAPI基线、9库V1/V2、事件持久化组件；网关与identity的13项消费者能力已部署，管理员认证4项已验收，消费者私有资料3项已验收，Nacos3.1.1注册发现已实测。其余业务迁移未完成。
+- 已建立15个聚合模块（10服务、3公共库、2兼容探针）、214项运行时OpenAPI基线、9库V1/V2、事件持久化组件；网关与identity的13项消费者能力已部署，管理员认证4项已验收，消费者私有资料3项及管理员查询2项已验收，Nacos3.1.1注册发现已实测。其余业务迁移未完成。
 
 ## 3. 接口状态
 
@@ -32,10 +32,11 @@ singleMonolithBaseline: 61530c8
 
 | 能力 | 路径 | 证据 |
 |---|---|---|
-| 消费者认证与账号安全9项子集 | auth及users/me的改密/换绑 | 实际OpenAPI、32项identity测试、22项单体与VM对齐；整个身份域仍开发中 |
+| 消费者认证与账号安全9项子集 | auth及users/me的改密/换绑 | 实际OpenAPI、36项identity测试、22项单体与VM对齐；整个身份域仍开发中 |
 | 消费者摘要与签到4项 | users/me、users/{userId}与check-ins | 已有VM验收记录 |
 | 消费者私有资料3项 | GET/PUT users/me/profile、PUT users/me/nickname | 21项单体与VM对齐，含并发昵称修改 |
 | 管理员认证会话4项 | admin/auth | 21项改密/会话VM对齐；审计与实时联动未完成 |
+| 管理员只读治理2项 | GET admin/users及admin/users/{adminUserId} | 35项单体与VM对齐，角色、强制改密与停用状态实时检查 |
 
 ### 开发中
 
@@ -229,8 +230,10 @@ Nacos 75ce55a服务端健康、独立命名空间及受限账号HTTP权限验收
 
 2026-09-20管理员边界最终验收：b9e0c3c已部署VM。21项管理员会话/改密用例与单体一致，强制改密标记清除、version只递增一次、两旧会话失效已实测；同时21项资料和22项账号安全回归通过。32项本地测试0跳过，含7项Redis故障注入；未中断共享VM Redis。内网OpenAPI重新采集，5个微服务测试容器健康且仅Gateway公开18080，受限日志无敏感明文。临时启动的隔离单体基线容器已恢复停止状态，保留卷和数据。
 
-### 阶段8管理员只读治理（开发中）
+### 阶段8管理员只读治理（已实现）
 
 迁移GET /v1/admin/users与GET /v1/admin/users/{adminUserId}。仅PLATFORM_ADMIN持有ADMIN_USER_MANAGE可访问；请求入口权威读取当前admin_user状态，强制改密账号仅可查询本人、改密或退出。筛选、LIKE通配语义、ID升序、页码边界、字符串ID和INVALID_ID/ADMIN_USER_NOT_FOUND保持单体。使用本域参数化JDBC查询替代分页插件，不新增依赖、不读密码摘要、不跨库；新增权限和接口对比验收后再标记已实现。写治理依赖platform审计及实时失效联动，仍未实现。
 
 管理员只读治理本地验收：36项identity测试0失败0跳过，新增4项真实HTTP/MySQL/Redis测试覆盖筛选分页、三种非平台角色、强制改密、动态角色和停用状态、SQL参数绑定、ID错误和页码边界。实际OpenAPI现有22项公开操作，Schema引用和既有契约通过；隔离单体35项查询行为基线已保存，待提交SHA的VM对齐验收。
+
+管理员查询最终验收：4ab4e25已部署VM，35项新增治理读取场景与单体一致；21项管理员认证/改密与22项消费者账号安全回归通过。36项本地测试全执行通过，实际部署OpenAPI、Knife4j、引用、权限和错误响应已核对。两项接口标记已实现，身份域整体仍开发中；写治理、platform审计及实时联动未完成。仅Gateway公开18080；临时单体基线容器已恢复停止并保留数据。

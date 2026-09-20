@@ -1443,7 +1443,7 @@
     "method": "GET",
     "operationId": "AdminUserController_list",
     "path": "/v1/admin/users",
-    "status": "开发中",
+    "status": "已实现",
     "summary": "分页查询管理员",
     "owner": "identity",
     "responses": [
@@ -1499,7 +1499,7 @@
     "method": "GET",
     "operationId": "AdminUserController_get",
     "path": "/v1/admin/users/{adminUserId}",
-    "status": "开发中",
+    "status": "已实现",
     "summary": "查询管理员详情",
     "owner": "identity",
     "responses": [

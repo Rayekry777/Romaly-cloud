@@ -55,9 +55,9 @@
 | GET | `/v1/admin/shops/{shopId}` | merchant | `AdminShopGovernanceController_get` | 未实现 |
 | POST | `/v1/admin/shops/{shopId}/activation` | merchant | `AdminShopGovernanceController_activate` | 未实现 |
 | POST | `/v1/admin/shops/{shopId}/suspension` | merchant | `AdminShopGovernanceController_suspend` | 未实现 |
-| GET | `/v1/admin/users` | identity | `AdminUserController_list` | 开发中 |
+| GET | `/v1/admin/users` | identity | `AdminUserController_list` | 已实现 |
 | POST | `/v1/admin/users` | identity | `AdminUserController_create` | 未实现 |
-| GET | `/v1/admin/users/{adminUserId}` | identity | `AdminUserController_get` | 开发中 |
+| GET | `/v1/admin/users/{adminUserId}` | identity | `AdminUserController_get` | 已实现 |
 | PUT | `/v1/admin/users/{adminUserId}` | identity | `AdminUserController_update` | 未实现 |
 | POST | `/v1/admin/users/{adminUserId}/activation` | identity | `AdminUserController_activate` | 未实现 |
 | POST | `/v1/admin/users/{adminUserId}/disablement` | identity | `AdminUserController_disable` | 未实现 |
