@@ -1,0 +1,26 @@
+{
+  "gitSha": "f01e1f0123abc5c273dd056ece9fb46029a2aef3",
+  "previousGitSha": "56a77afb4b5a0f6e274205e3763c20142edb58f7",
+  "previousEvidenceCommit": "716edd9",
+  "verifiedAt": "2026-09-20T10:59:14.702939+00:00",
+  "oldImageAndActualOpenApiVerified": true,
+  "auditRowsPreservedAcrossBothVersions": 57,
+  "idempotentReceiptPreserved": true,
+  "postRecoveryQueryParityCases": 23,
+  "healthyServices": [
+    "mysql",
+    "redis",
+    "nacos",
+    "gateway",
+    "identity",
+    "platform"
+  ],
+  "publishedPorts": {
+    "gateway": [
+      18080
+    ]
+  },
+  "boundedRecentLogsChecked": true,
+  "databaseDowngraded": false,
+  "limitation": "Old image has no audit ingestion; producers must retain pending commands during rollback."
+}

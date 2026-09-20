@@ -10,6 +10,155 @@
     }
   ],
   "paths": {
+    "/internal/v1/audit-logs": {
+      "post": {
+        "tags": [
+          "内部审计"
+        ],
+        "summary": "幂等追加身份域审计事实",
+        "description": "需platform.audit.identity范围，首次和重复返回200及同一字符串auditId；仅本地短事务",
+        "operationId": "InternalAuditController_append",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "稳定幂等键，8到128位ASCII字母数字或._:-",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 128,
+              "minLength": 8,
+              "pattern": "[A-Za-z0-9._:-]{8,128}"
+            }
+          },
+          {
+            "name": "X-Roamly-Caller",
+            "in": "header",
+            "description": "受信服务名称，由签名绑定",
+            "required": true
+          },
+          {
+            "name": "X-Roamly-Request-Id",
+            "in": "header",
+            "description": "请求追踪标识",
+            "required": true
+          },
+          {
+            "name": "traceparent",
+            "in": "header",
+            "description": "W3C追踪上下文，由签名绑定",
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuditAppendCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditReceipt"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "审计参数或幂等键无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "服务签名无效或重放",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "缺少服务范围或动作不归属调用域",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "幂等内容冲突",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "请求体过大",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "需要JSON正文",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "服务防重放存储不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ServiceIdentity": []
+          }
+        ]
+      }
+    },
     "/v1/admin/audit-logs": {
       "get": {
         "tags": [
@@ -114,6 +263,79 @@
   },
   "components": {
     "schemas": {
+      "AuditAppendCommand": {
+        "type": "object",
+        "description": "生产服务已确定结果的审计追加命令，原因由生产端按原规则截断",
+        "properties": {
+          "actorType": {
+            "type": "string",
+            "enum": [
+              "ADMIN"
+            ],
+            "pattern": "ADMIN"
+          },
+          "actorId": {
+            "type": "string",
+            "description": "正Long字符串；失败登录可为空",
+            "pattern": "[1-9][0-9]{0,18}"
+          },
+          "action": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 0
+          },
+          "objectType": {
+            "type": "string",
+            "enum": [
+              "ADMIN_USER"
+            ],
+            "pattern": "ADMIN_USER"
+          },
+          "objectId": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 0
+          },
+          "result": {
+            "type": "string",
+            "enum": [
+              "SUCCEEDED",
+              "FAILED"
+            ],
+            "pattern": "SUCCEEDED|FAILED"
+          },
+          "reason": {
+            "type": "string",
+            "description": "安全说明，不包含密码、Token或原始敏感输入",
+            "maxLength": 500,
+            "minLength": 0
+          },
+          "traceId": {
+            "type": "string",
+            "description": "原操作追踪ID，重试保持不变",
+            "maxLength": 64,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "action",
+          "actorType",
+          "objectType",
+          "result"
+        ]
+      },
+      "AuditReceipt": {
+        "type": "object",
+        "properties": {
+          "auditId": {
+            "type": "string",
+            "pattern": "[1-9][0-9]*"
+          }
+        },
+        "required": [
+          "auditId"
+        ]
+      },
       "AdminAuditLogVO": {
         "type": "object",
         "description": "操作审计记录",
@@ -245,6 +467,11 @@
         "type": "http",
         "scheme": "bearer",
         "bearerFormat": "opaque"
+      },
+      "ServiceIdentity": {
+        "type": "apiKey",
+        "name": "X-Roamly-Service-Token",
+        "in": "header"
       }
     }
   }

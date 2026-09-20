@@ -1,4 +1,4 @@
-# 平台审计接收与幂等（开发中）
+# 平台审计接收与幂等（已实现）
 
 本阶段只完成接收端与客户端契约，生产业务尚未接入。独立受限验收进程发送显式fixture，不将它当作identity业务已迁移。
 
@@ -35,3 +35,14 @@ ray.internal.audit-trusted-keys由AUDIT_TRUSTED_KEYS_JSON注入，默认空对�
 VM脚本verify_audit_ingestion.py检查真实接收/SQL事实；verify_audit_feign.py执行有限Nacos/Feign探针；部署成功前同时运行原23项查询对比和写入门禁。跨版本回滚与完整生产审计投递验收分别记录，不因接收端通过而标记完整链路已实现。
 
 本地验收：11项platform真实HTTP/MySQL运行测试全部执行通过（零失败/错误/跳过），含6项接收端事务/并发/防重放测试；实际OpenAPI重新导出，公开查询与内部命令分别声明权限。compile、dependency:tree、package、Python编译及51表/服务边界检查通过。jakarta.validation-api解析3.1.1，由现有BOM管理。VM提交SHA验收待执行，接收端仍开发中。
+
+
+### 审计接收子阶段最终验收（已实现）
+
+源码`f01e1f0`已部署。11项platform真实HTTP/MySQL运行测试零失败零错误零跳过；其中6项新增测试覆盖签名/正文/上下文、scope、6并发幂等、内容冲突、500字校验、业务写后故障回滚与nonce存储503。实际OpenAPI已从本地和部署容器分别导出；声明必要签名头、内部ServiceIdentity和400/401/403/409/413/415/500/503，不改变公开查询权限。
+
+VM通过16项签名接收/SQL检查及5项真实Nacos/OpenFeign检查，原23项公开审计查询与单体一致。虚拟机只信任独立验收调用方的身份域scope，生产identity尚未接入。审计请求必须在生产端事务结果确定后调用，本阶段不验证或宣称业务提交/回滚投递完成。
+
+跨版本演练：恢复已验收的`56a77af`并比对运行镜像及实际旧OpenAPI，再恢复`f01e1f0`。57条原审计事实所有字段完整保留，同一命令重新签名后返回原回执；恢复后23项公开查询对比通过。6个容器健康，仍只有Gateway 18080公开；最近受限日志无ERROR/敏感头标记，未降级数据库或删除数据卷。旧版本没有接收接口，后续生产端须在回滚期间保留待投递命令。
+
+证据：`docs/verification/audit-ingestion.json`、`audit-feign.json`、`platform-rollback.json`、`platform-runtime-tests.json`、`platform-audit.json`及`docs/openapi/platform-deployed.json`。生产端审计记录、提交/回滚转换、可靠投递与失败不影响业务、商户/其他领域scope、媒体和实时仍待开发；阶段10整体继续开发中。

@@ -1,13 +1,15 @@
 {
-  "gitSha": "56a77afb4b5a0f6e274205e3763c20142edb58f7",
-  "imageId": "sha256:ad0cda7db8e6ab358c4eda37b66efb83631df1bf3f587a73a028f0f9d068a26c",
-  "release": "/home/ub001/roamly-cloud/releases/56a77afb4b5a0f6e274205e3763c20142edb58f7/platform",
+  "gitSha": "f01e1f0123abc5c273dd056ece9fb46029a2aef3",
+  "imageId": "sha256:0a862d2870d8c86d620aae1f1cc9c36eb30a9275c77ba27f8adc9044ae97bb12",
+  "release": "/home/ub001/roamly-cloud/releases/f01e1f0123abc5c273dd056ece9fb46029a2aef3/platform",
   "identityGitSha": "1a7844273191a9dd8e7d29beac89874740b33d07",
   "gatewayGitSha": "7cf6a398add0dbd39c465acb5c1ba3473367a0ca",
   "publishedPorts": [],
   "parityCases": 23,
   "deployedOpenApiVerified": true,
   "databaseMigration": "V2",
-  "auditIngestionImplemented": false,
+  "auditIngestionImplemented": true,
+  "auditProducerConnected": false,
+  "auditIngestionChecks": 16,
   "fullPlatformImplemented": false
 }

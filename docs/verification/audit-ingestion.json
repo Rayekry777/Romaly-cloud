@@ -1,0 +1,26 @@
+{
+  "checks": [
+    "signed body and string receipt",
+    "same proof replay rejected",
+    "semantic retry retains original receipt",
+    "changed fact conflict",
+    "body tampering rejected",
+    "idempotency header tampering rejected",
+    "unscoped service rejected",
+    "wrong audience rejected",
+    "expired proof rejected",
+    "external token is insufficient",
+    "global transaction propagation rejected",
+    "foreign domain action denied",
+    "payload validation before persistence",
+    "six concurrent calls return one receipt",
+    "gateway rejects both internal entry paths",
+    "own database has exactly two immutable facts and receipts"
+  ],
+  "allPassed": true,
+  "businessProducerConnected": false,
+  "transport": "SIGNED_HTTP_SSH_PRIVATE_NETWORK",
+  "gitSha": "f01e1f0123abc5c273dd056ece9fb46029a2aef3",
+  "imageId": "sha256:0a862d2870d8c86d620aae1f1cc9c36eb30a9275c77ba27f8adc9044ae97bb12",
+  "verifiedAt": "2026-09-20T10:58:18.932536+00:00"
+}

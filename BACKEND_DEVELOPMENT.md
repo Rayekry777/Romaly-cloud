@@ -38,6 +38,7 @@ singleMonolithBaseline: 61530c8
 | 管理员认证会话4项 | admin/auth | 21项改密/会话VM对齐；审计与实时联动未完成 |
 | 管理员内部权威授权 | GET internal/v1/admins/session | 独立服务范围、admin会话与权限、9项VM Nacos/Feign验收 |
 | 管理员只读治理2项 | GET admin/users及admin/users/{adminUserId} | 35项单体与VM对齐，角色、强制改密与停用状态实时检查 |
+| 受限审计接收 | POST internal/v1/audit-logs | 16项VM签名/SQL、真实Feign及跨版本恢复；业务生产端未接入 |
 | 管理员审计查询 | GET admin/audit-logs | 23项单体/VM对比，独立platform库和签名Feign权威授权；审计写入未实现 |
 
 ### 开发中
@@ -53,7 +54,7 @@ singleMonolithBaseline: 61530c8
 |---|---|---|
 | identity | 消费者认证/账号安全、消费者摘要与签到13项；管理员认证4项已完成；私有资料3项已完成；完整资料域待迁移 | 开发中 |
 | merchant | 商户、门店、地域、点评 | 未实现 |
-| platform | 审计查询已实现；审计接收、媒体、实时待迁移 | 开发中 |
+| platform | 审计查询及身份域受限接收已实现；生产投递、媒体、实时待迁移 | 开发中 |
 | content | 分区、动态、评论、互动 | 未实现 |
 | product | 商品、券型、审核、补贴、库存 | 未实现 |
 | trade | 订单、用户券、核销 | 未实现 |
@@ -290,8 +291,19 @@ platform运行`56a77af`，identity运行`1a78442`，gateway保持`7cf6a39`。`GE
 公钥合并后的回归补充：9项管理员内部Nacos/Feign检查、原消费者内部签名调用和双向scope拒绝均通过，探针临时会话凭据已移除。审计查询按独立服务身份运行，未新增公开探针端口。
 
 
-### 阶段10审计接收与幂等（开发中）
+### 阶段10审计接收与幂等（已实现）
 新增POST /internal/v1/audit-logs，仅受信服务的platform.audit.identity范围可提交ADMIN/ADMIN_USER的既有身份域审计动作；不依据当前用户会话授权历史审计，允许原失败登录的空actorId。正文、幂等键、追踪和目标纳入签名，拒绝XID及外部Bearer。自有command_deduplication按caller+AUDIT_APPEND+key保存规范请求指纹与字符串auditId，和operation_audit_log追加同事务提交；同键异内容409，业务写失败一起回滚。
 防重放复用自有command_deduplication的独立INTERNAL_REQUEST_NONCE类型，短独立事务插入nonce；每次按caller清理超过65秒的最多100个nonce，不删除AUDIT_APPEND业务幂等记录。不增加Redis权限或DDL，Flyway仍V2。来源事件/业务事务结果必须由后续生产端确定；本阶段不声称业务审计投递完成。
 
 本地验收：11项platform真实HTTP/MySQL运行测试全部执行通过（零失败/错误/跳过），含6项接收端事务/并发/防重放测试；实际OpenAPI重新导出，公开查询与内部命令分别声明权限。compile、dependency:tree、package、Python编译及51表/服务边界检查通过。jakarta.validation-api解析3.1.1，由现有BOM管理。VM提交SHA验收待执行，接收端仍开发中。
+
+
+### 审计接收子阶段最终验收（已实现）
+
+源码`f01e1f0`已部署。11项platform真实HTTP/MySQL运行测试零失败零错误零跳过；其中6项新增测试覆盖签名/正文/上下文、scope、6并发幂等、内容冲突、500字校验、业务写后故障回滚与nonce存储503。实际OpenAPI已从本地和部署容器分别导出；声明必要签名头、内部ServiceIdentity和400/401/403/409/413/415/500/503，不改变公开查询权限。
+
+VM通过16项签名接收/SQL检查及5项真实Nacos/OpenFeign检查，原23项公开审计查询与单体一致。虚拟机只信任独立验收调用方的身份域scope，生产identity尚未接入。审计请求必须在生产端事务结果确定后调用，本阶段不验证或宣称业务提交/回滚投递完成。
+
+跨版本演练：恢复已验收的`56a77af`并比对运行镜像及实际旧OpenAPI，再恢复`f01e1f0`。57条原审计事实所有字段完整保留，同一命令重新签名后返回原回执；恢复后23项公开查询对比通过。6个容器健康，仍只有Gateway 18080公开；最近受限日志无ERROR/敏感头标记，未降级数据库或删除数据卷。旧版本没有接收接口，后续生产端须在回滚期间保留待投递命令。
+
+证据：`docs/verification/audit-ingestion.json`、`audit-feign.json`、`platform-rollback.json`、`platform-runtime-tests.json`、`platform-audit.json`及`docs/openapi/platform-deployed.json`。生产端审计记录、提交/回滚转换、可靠投递与失败不影响业务、商户/其他领域scope、媒体和实时仍待开发；阶段10整体继续开发中。

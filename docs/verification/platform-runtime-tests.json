@@ -1,11 +1,18 @@
 {
-  "serviceGitSha": "56a77afb4b5a0f6e274205e3763c20142edb58f7",
+  "serviceGitSha": "f01e1f0123abc5c273dd056ece9fb46029a2aef3",
   "java": 21,
   "jvmLocale": "en_US",
   "httpDefaultLocale": "zh_CN",
   "database": "VM_MYSQL_OWNED_ACCOUNT_VIA_SSH",
-  "identity": "SIGNED_HTTP_STUB_REAL_IDENTITY_VERIFIED_SEPARATELY_ON_VM",
+  "faultInjection": "LOCAL_APPLICATION_WITH_REAL_MYSQL_NOT_VM_SERVICE_OUTAGE",
   "suites": [
+    {
+      "name": "com.roamly.platform.PlatformAppendRuntimeTest",
+      "tests": "6",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
     {
       "name": "com.roamly.platform.PlatformAuditRuntimeTest",
       "tests": "4",

@@ -1,8 +1,8 @@
 {
-  "gitSha": "56a77afb4b5a0f6e274205e3763c20142edb58f7",
-  "imageId": "sha256:ad0cda7db8e6ab358c4eda37b66efb83631df1bf3f587a73a028f0f9d068a26c",
+  "gitSha": "f01e1f0123abc5c273dd056ece9fb46029a2aef3",
+  "imageId": "sha256:0a862d2870d8c86d620aae1f1cc9c36eb30a9275c77ba27f8adc9044ae97bb12",
   "identityGitSha": "1a7844273191a9dd8e7d29beac89874740b33d07",
-  "verifiedAt": "2026-09-20T10:31:12.757024+00:00",
+  "verifiedAt": "2026-09-20T10:59:18.191471+00:00",
   "transport": "GATEWAY_NACOS_PLATFORM_FEIGN_IDENTITY",
   "cases": [
     {
@@ -311,7 +311,7 @@
   "deployedOpenApiVerified": true,
   "serviceOwnDatabaseAccounts": true,
   "notImplemented": [
-    "audit ingestion",
+    "business audit producer integration",
     "transaction outcome delivery",
     "media",
     "realtime"

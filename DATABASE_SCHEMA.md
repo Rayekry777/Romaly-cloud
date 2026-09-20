@@ -126,6 +126,8 @@ Nacos测试部署使用新增独立nacos-data卷中的官方嵌入式存储；�
 平台审计查询VM验收56a77af：23项完整HTTP/SQL对比通过，TIMESTAMP按单体连接会话及LocalDateTime读取，不新增DDL/Flyway。停止/启动保留21条已有审计记录；测试新增fixture与业务写入能力分开记录。自有库隔离仍成立，审计接收未实现。
 
 
-### 阶段10审计接收与幂等（开发中）
+### 阶段10审计接收与幂等（已实现）
 新增POST /internal/v1/audit-logs，仅受信服务的platform.audit.identity范围可提交ADMIN/ADMIN_USER的既有身份域审计动作；不依据当前用户会话授权历史审计，允许原失败登录的空actorId。正文、幂等键、追踪和目标纳入签名，拒绝XID及外部Bearer。自有command_deduplication按caller+AUDIT_APPEND+key保存规范请求指纹与字符串auditId，和operation_audit_log追加同事务提交；同键异内容409，业务写失败一起回滚。
 防重放复用自有command_deduplication的独立INTERNAL_REQUEST_NONCE类型，短独立事务插入nonce；每次按caller清理超过65秒的最多100个nonce，不删除AUDIT_APPEND业务幂等记录。不增加Redis权限或DDL，Flyway仍V2。来源事件/业务事务结果必须由后续生产端确定；本阶段不声称业务审计投递完成。
+
+f01e1f0接收端VM验收：16项SQL/HTTP门禁通过；新增事实与AUDIT_APPEND回执只在platform本地事务追加，不写其他库。恢复56a77af再回到f01e1f0后57条旧事实所有字段和原命令回执保留。结构仍V2，无新增字段、索引、迁移或数据降级；生产端业务审计尚未接入。

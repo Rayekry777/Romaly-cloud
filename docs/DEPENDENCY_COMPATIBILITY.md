@@ -46,3 +46,5 @@ Platform审计查询沿用已核验Boot4/Cloud/Alibaba/Springdoc/Knife4j版本�
 56a77af平台VM验收完成：Boot4 JDBC/Flyway、Nacos注册、OpenFeign调用真实identity、Jackson与Knife4j/OpenAPI通过。未新增版本覆盖。TIMESTAMP会话和locale差异通过配置/类型映射对齐解决，不归因为BOM冲突；Seata/RocketMQ完整集成仍待验收。
 
 审计命令DTO增加jakarta.validation-api，由现有Boot BOM解析（无版本覆盖）；仅共享约束与record，不共享业务Entity。平台复用JDBC/Flyway与签名组件，不新增中间件依赖。实际依赖树/运行/Feign验收见AUDIT_INGESTION.md。
+
+f01e1f0已通过真实Nacos/Feign签名JSON编解码，validation-api解析3.1.1；旧查询和文档回归通过，无新中间件或版本冲突。
