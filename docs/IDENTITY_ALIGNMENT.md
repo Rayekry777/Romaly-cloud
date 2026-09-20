@@ -63,3 +63,9 @@
 迁移 `GET /v1/users/me/profile`、`PUT /v1/users/me/profile` 与 `PUT /v1/users/me/nickname`。实现只访问 `user`、`user_profile` 两张 identity 自有表，保留字符串 ID、`USER_PROFILE_NOT_FOUND`、上海自然日生日校验、昵称每日一次条件更新和原错误码；头像、城市偏好和公开主页统计依赖 platform/merchant/content，留在后续服务阶段，不通过跨库查询或零值假成功替代。
 
 本地 25 项测试（含环境跳过的真实测试）和 compile 通过，三项基线状态暂为“开发中”；待当前 SHA 部署后验证资料更新、未来生日拒绝和昵称二次修改限频，再改为“已实现”。
+
+## 2026-09-20 资料行为基线与运行时文档修正（开发中）
+
+隔离单体21项真实资料场景已采集到 `baseline/identity-profile-samples.json`；`scripts/identity_profile_scenarios.py`复用于微服务Gateway验证，覆盖匿名拒绝、空值字段省略、性别/生日写后读取、失败无副作用、昵称修剪与原值校验优先级、跨账号隔离和并发限频。未来生日HTTP错误是VALIDATION_FAILED；birthday=null保留原日期，不借迁移修正现有业务语义。
+
+管理员登录401文档缺失在真实运行验收中发现并修正；登录保持security空数组。25项测试0失败0跳过，验证实际OpenAPI安全声明、JSON ErrorResult、所有引用和20项公开操作。未新增依赖，尚待新SHA虚拟机部署与21项对比通过。

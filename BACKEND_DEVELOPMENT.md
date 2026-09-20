@@ -208,3 +208,10 @@ Nacos 75ce55a服务端健康、独立命名空间及受限账号HTTP权限验收
 ### 阶段8消费者私有资料子项（开发中）
 
 已实现当前资料查询、性别/生日更新和昵称更新三个接口；只读写 identity 的 `user`、`user_profile`，昵称使用 `nickname_updated_at` 条件更新防并发绕过每日限制。头像绑定需要 platform 媒体权威校验，城市偏好需要 merchant 城市权威查询，公开主页统计需要 content/follow 投影，因此本子项不提前实现这些跨服务能力。25项本地测试和 compile 通过，待提交 SHA 的 VM 回归完成后再改为“已实现”。
+
+### 2026-09-20 私有资料真实对齐验收（开发中）
+
+- 新增同一组21项HTTP场景在隔离单体与VM Gateway执行：私有资料字段、更新持久化、无效更新不落库、账号隔离、昵称限频和双请求竞争。单体61530c8已采集通过。
+- 原单体未来生日先被Bean Validation拒绝，实际返回400/VALIDATION_FAILED，不是服务内部BIRTHDAY_IN_FUTURE；birthday=null更新保留已有日期，空值字段不出现在JSON中。保持原业务结果。
+- 补齐管理员登录公开操作的401 ErrorResult声明；修复测试中对可选附加错误状态的集合判断，同时仍要求完整覆盖单体状态和禁止未允许状态。
+- verify_identity_runtime.py：25项测试全部执行且通过，0跳过；包含实际OpenAPI、Knife4j、生产文档关闭、MySQL/Redis和Flyway V2校验。此前普通Maven运行有11项跳过，不能作为这些能力的运行验收证据。VM新SHA部署仍待本次源码提交后执行。

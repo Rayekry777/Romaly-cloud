@@ -69,6 +69,7 @@ public class UserController {
     @Operation(summary = "查询本人个人资料", operationId = "getCurrentUserProfile")
     @ApiResponse(responseCode = "200", description = "查询成功", useReturnTypeSchema = true)
     public Result<com.ray.vo.CurrentUserProfileVO> currentProfile() {
+        log.debug("[消费者资料] 查询本人资料");
         return Result.ok(userServiceProfile.currentProfile());
     }
 
@@ -77,6 +78,7 @@ public class UserController {
     @Operation(summary = "更新本人性别和生日", operationId = "updateCurrentUserProfile")
     @ApiResponse(responseCode = "200", description = "更新成功", useReturnTypeSchema = true)
     public Result<com.ray.vo.CurrentUserProfileVO> updateProfile(@Valid @RequestBody UserProfileUpdateDTO request) {
+        log.info("[消费者资料] 请求更新性别和生日");
         return Result.ok(userServiceProfile.updateProfile(request));
     }
 
@@ -85,6 +87,7 @@ public class UserController {
     @Operation(summary = "更新本人昵称", operationId = "updateCurrentUserNickname")
     @ApiResponse(responseCode = "200", description = "更新成功", useReturnTypeSchema = true)
     public Result<com.ray.vo.CurrentUserProfileVO> updateNickname(@Valid @RequestBody NicknameUpdateDTO request) {
+        log.info("[消费者资料] 请求更新昵称");
         return Result.ok(userServiceProfile.updateNickname(request));
     }
 

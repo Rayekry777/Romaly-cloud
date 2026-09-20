@@ -82,9 +82,7 @@ class IdentityRuntimeTest {
                 var expectedResponses=expected.path("responses").propertyNames();
                 assertTrue(actualResponses.containsAll(expectedResponses), path.getKey()+" "+method.getKey()+" actual="+actualResponses+" expected="+expectedResponses);
                 var allowed = new java.util.HashSet<String>(expectedResponses);
-                if (path.getKey().startsWith("/v1/admin/")) {
-                    allowed.addAll(java.util.Set.of("403", "409", "429"));
-                }
+                allowed.add("404");
                 assertTrue(actualResponses.equals(expectedResponses)||
                     actualResponses.equals(new java.util.HashSet<String>(expectedResponses) {{ add("404"); }}) ||
                     actualResponses.equals(allowed));
@@ -104,9 +102,15 @@ class IdentityRuntimeTest {
                 if (path.getKey().startsWith("/v1/admin/")) {
                     allowed.addAll(java.util.Set.of("403", "409", "429"));
                 }
-                assertTrue(actualResponses.equals(expectedResponses)||
-                    actualResponses.equals(new java.util.HashSet<String>(expectedResponses) {{ add("404"); }}) ||
-                    actualResponses.equals(allowed));
+                allowed.add("404");
+                assertTrue(allowed.containsAll(actualResponses), path.getKey()+" "+method.getKey()
+                    +" unexpected responses="+actualResponses+" allowed="+allowed);
+                if (path.getKey().equals("/v1/admin/auth/login")) {
+                    assertTrue(method.getValue().path("responses").has("401"));
+                    assertTrue(method.getValue().path("security").isEmpty(), "Login accepts credentials without a prior session");
+                    assertTrue(method.getValue().at("/responses/401/content/application~1json/schema/$ref").asString()
+                        .endsWith("/ErrorResult"));
+                }
             }
             assertTrue(ids.add(method.getValue().path("operationId").asString()));
         }));

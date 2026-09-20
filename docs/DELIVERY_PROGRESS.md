@@ -83,3 +83,7 @@
 提交 `07817d8 feat(identity): 迁移消费者摘要与签到能力` 已部署到 VM；构建、容器健康、注册回归和 Gateway 公开接口验证通过。远程证据：`docs/verification/identity-deployment.json`、`docs/verification/identity-security-parity.json`、`docs/verification/identity-user-summary.json`。本阶段未修改单体仓库、旧数据卷或其他服务数据库。
 
 提交 `d91a646`、`c2d7bc7`、`ba6f781`、`9bbaf7a` 完成管理员认证实现、回归测试、OpenAPI修正和 VM 验收；证据 `docs/verification/identity-admin.json`，同时重新通过摘要/签到和内部 Feign 远程回归。identity 完整资料、管理治理和 Broker 实际发布仍未完成。
+
+## 2026-09-20 私有资料验收准备
+
+消费者私有资料三项仍为开发中：同一组21项单体HTTP资料场景已通过，25项identity测试全部运行通过（0跳过），管理员登录401文档已修正。新增VM验证脚本将核对实际运行镜像、Gateway行为和SSH内网OpenAPI；不把本机HEAD当作已部署SHA。待新源码提交和部署验收后再更新接口状态。

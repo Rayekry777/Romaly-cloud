@@ -98,3 +98,5 @@ Nacos测试部署使用新增独立nacos-data卷中的官方嵌入式存储；�
 管理员认证子项：只读或更新 `roamly_identity.admin_user` 的账号、密码摘要、角色、状态、版本和最近登录时间；`created_by` 仅作逻辑管理员 ID，不声明物理外键。独立管理员会话使用 Sa-Token `admin` 登录类型，失败窗口使用 `roamly:admin:login-failure:{sha256(username|clientAddress)}` Redis 键，15分钟自动过期。本阶段不新增 Flyway 版本、列、索引或跨库关系。
 
 消费者私有资料子项：`GET/PUT /v1/users/me/profile` 读取或更新 `roamly_identity.user_profile` 的 `gender`、`birthday`，并通过 `user.id` 组装手机号、昵称和头像；`PUT /v1/users/me/nickname` 条件更新 `user.nick_name`、`nickname_updated_at`。复用现有主键和索引，不新增迁移、外键或跨库 Join；头像媒体、城市和公开互动统计不在本子项写入或读取。
+
+2026-09-20资料基线补充：单体HTTP确认birthday=null不清空已存日期（沿用ORM非空字段更新策略）；昵称双请求竞争只有一次条件更新成功。未变更任何Flyway、字段、索引或数据库权限；运行验收仍校验现有V1/V2。

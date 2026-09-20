@@ -3,10 +3,13 @@ package com.ray.controller;
 import com.ray.dto.AdminLoginDTO;
 import com.ray.dto.AdminPasswordChangeDTO;
 import com.ray.result.Result;
+import com.ray.result.ErrorResult;
 import com.ray.service.AdminAuthService;
 import com.ray.vo.AdminAuthTokenVO;
 import com.ray.vo.CurrentAdminVO;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -28,6 +31,8 @@ public class AdminAuthController {
     @PostMapping("/login") @SecurityRequirements @Operation(summary = "管理员登录", operationId = "loginAdmin")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "登录成功", useReturnTypeSchema = true),
+        @ApiResponse(responseCode = "401", description = "用户名、密码或账号状态无效",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResult.class))),
         @ApiResponse(responseCode = "503", description = "管理员认证服务暂不可用")})
     public Result<AdminAuthTokenVO> login(@Valid @RequestBody AdminLoginDTO request, HttpServletRequest servletRequest) { return Result.ok(service.login(request, servletRequest.getRemoteAddr())); }
     /** 查询当前管理员。 */

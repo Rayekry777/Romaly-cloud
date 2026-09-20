@@ -11,6 +11,178 @@
     "BearerAuth" : [ ]
   } ],
   "paths" : {
+    "/v1/users/me/profile" : {
+      "get" : {
+        "tags" : [ "用户" ],
+        "summary" : "查询本人个人资料",
+        "operationId" : "UserController_currentProfile",
+        "responses" : {
+          "404" : {
+            "description" : "账号不存在",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "200" : {
+            "description" : "查询成功",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "登录无效或已过期",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "BearerAuth" : [ ]
+        } ]
+      },
+      "put" : {
+        "tags" : [ "用户" ],
+        "summary" : "更新本人性别和生日",
+        "operationId" : "UserController_updateProfile",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UserProfileUpdateDTO"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "404" : {
+            "description" : "账号不存在",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "200" : {
+            "description" : "更新成功",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "登录无效或已过期",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "BearerAuth" : [ ]
+        } ]
+      }
+    },
     "/v1/users/me/phone" : {
       "put" : {
         "tags" : [ "用户" ],
@@ -124,6 +296,98 @@
           },
           "204" : {
             "description" : "操作成功，无响应体"
+          },
+          "400" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "请求或账号状态错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "登录无效或已过期",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "BearerAuth" : [ ]
+        } ]
+      }
+    },
+    "/v1/users/me/nickname" : {
+      "put" : {
+        "tags" : [ "用户" ],
+        "summary" : "更新本人昵称",
+        "operationId" : "UserController_updateNickname",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NicknameUpdateDTO"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "404" : {
+            "description" : "账号不存在",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "200" : {
+            "description" : "更新成功",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Result"
+                }
+              }
+            }
           },
           "400" : {
             "description" : "请求或账号状态错误",
@@ -896,7 +1160,7 @@
         },
         "responses" : {
           "200" : {
-            "description" : "OK",
+            "description" : "登录成功",
             "content" : {
               "*/*" : {
                 "schema" : {
@@ -905,12 +1169,22 @@
               }
             }
           },
-          "403" : {
-            "description" : "管理员无权执行此操作",
+          "401" : {
+            "description" : "用户名、密码或账号状态无效",
             "content" : {
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503" : {
+            "description" : "管理员认证服务暂不可用",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Result"
                 }
               }
             }
@@ -1567,28 +1841,21 @@
   },
   "components" : {
     "schemas" : {
-      "PhoneChangeDTO" : {
+      "UserProfileUpdateDTO" : {
         "type" : "object",
-        "description" : "手机号换绑请求",
+        "description" : "本人基础资料更新请求",
         "properties" : {
-          "currentPassword" : {
+          "gender" : {
             "type" : "string",
-            "maxLength" : 64,
-            "minLength" : 0,
-            "writeOnly" : true
+            "description" : "性别",
+            "enum" : [ "UNDISCLOSED", "MALE", "FEMALE" ]
           },
-          "newPhone" : {
+          "birthday" : {
             "type" : "string",
-            "minLength" : 1,
-            "pattern" : "^1[3-9]\\d{9}$"
-          },
-          "code" : {
-            "type" : "string",
-            "minLength" : 1,
-            "pattern" : "^\\d{6}$"
+            "format" : "date"
           }
         },
-        "required" : [ "code", "currentPassword", "newPhone" ]
+        "required" : [ "gender" ]
       },
       "ErrorResult" : {
         "description" : "统一错误响应",
@@ -1623,6 +1890,83 @@
           }
         }
       },
+      "CurrentUserProfileVO" : {
+        "type" : "object",
+        "description" : "本人个人资料",
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "nickName" : {
+            "type" : "string"
+          },
+          "icon" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : "string"
+          },
+          "gender" : {
+            "type" : "string",
+            "description" : "性别",
+            "enum" : [ "UNDISCLOSED", "MALE", "FEMALE" ]
+          },
+          "birthday" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "nicknameEditable" : {
+            "type" : "boolean"
+          },
+          "nicknameEditableAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "Result" : {
+        "type" : "object",
+        "description" : "统一成功响应",
+        "properties" : {
+          "code" : {
+            "type" : "string",
+            "description" : "业务结果码",
+            "example" : "OK"
+          },
+          "message" : {
+            "type" : "string",
+            "description" : "结果说明",
+            "example" : "操作成功"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/CurrentUserProfileVO",
+            "description" : "响应数据，可为空"
+          }
+        }
+      },
+      "PhoneChangeDTO" : {
+        "type" : "object",
+        "description" : "手机号换绑请求",
+        "properties" : {
+          "currentPassword" : {
+            "type" : "string",
+            "maxLength" : 64,
+            "minLength" : 0,
+            "writeOnly" : true
+          },
+          "newPhone" : {
+            "type" : "string",
+            "minLength" : 1,
+            "pattern" : "^1[3-9]\\d{9}$"
+          },
+          "code" : {
+            "type" : "string",
+            "minLength" : 1,
+            "pattern" : "^\\d{6}$"
+          }
+        },
+        "required" : [ "code", "currentPassword", "newPhone" ]
+      },
       "PasswordChangeDTO" : {
         "type" : "object",
         "description" : "消费者密码修改请求",
@@ -1651,6 +1995,18 @@
           }
         },
         "required" : [ "code", "confirmPassword", "currentPassword", "newPassword" ]
+      },
+      "NicknameUpdateDTO" : {
+        "type" : "object",
+        "description" : "昵称更新请求",
+        "properties" : {
+          "nickName" : {
+            "type" : "string",
+            "maxLength" : 16,
+            "minLength" : 2
+          }
+        },
+        "required" : [ "nickName" ]
       },
       "AdminPasswordChangeDTO" : {
         "type" : "object",
@@ -1720,50 +2076,6 @@
           }
         },
         "required" : [ "code", "phone" ]
-      },
-      "AuthTokenVO" : {
-        "type" : "object",
-        "description" : "登录令牌",
-        "properties" : {
-          "tokenType" : {
-            "type" : "string",
-            "description" : "请求头认证类型",
-            "enum" : [ "Bearer" ],
-            "example" : "Bearer"
-          },
-          "accessToken" : {
-            "type" : "string",
-            "description" : "不透明访问令牌",
-            "example" : "8b2f0b18-5e27-4d0d-bd35-9d5d567ea123"
-          },
-          "expiresIn" : {
-            "type" : "integer",
-            "format" : "int64",
-            "description" : "令牌最长剩余有效期，单位秒",
-            "example" : 2592000,
-            "minimum" : 0
-          }
-        }
-      },
-      "Result" : {
-        "type" : "object",
-        "description" : "统一成功响应",
-        "properties" : {
-          "code" : {
-            "type" : "string",
-            "description" : "业务结果码",
-            "example" : "OK"
-          },
-          "message" : {
-            "type" : "string",
-            "description" : "结果说明",
-            "example" : "操作成功"
-          },
-          "data" : {
-            "$ref" : "#/components/schemas/AuthTokenVO",
-            "description" : "响应数据，可为空"
-          }
-        }
       },
       "RegistrationDTO" : {
         "type" : "object",
