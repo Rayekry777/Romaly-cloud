@@ -34,3 +34,6 @@ IDEA：identity必须显式注入INTERNAL_TRUSTED_KEYS_JSON；测试脚本自动
 - `scripts/internal_admin_env.py`首次生成独立凭据（600权限），将接收端合并公钥写入按内容哈希命名的新文件；不覆盖原consumer配置、凭据或core/.env，旧镜像回滚继续引用旧文件。
 - `scripts/verify_internal_admin_feign.py`使用身份库自有账号创建临时测试管理员，经Gateway登录后从VM内部Nacos/Feign验收；Token只写入随机命名600权限临时文件并在finally删除，镜像和证据不保存Token。探针无端口、无常驻进程，不代表platform已迁移。
 - 本地39项identity测试与4项Feign测试通过；运行时OpenAPI已同步，实际VM部署与探针验收待源码提交后执行。IDEA启动仍使用原profile和必填配置，管理员探针需额外选择`ray.verification.mode=admin`并注入测试会话，仅用于验收。
+
+
+远程验收补充：ff08b10的9项管理员内部Nacos/Feign、消费者内部调用、35项管理员查询、21项管理员安全及22项消费者安全均通过。受限日志发现Nacos客户端默认user.home指向不可写目录，导致日志Appender报错；identity与有限验收探针显式设置Java user.home=/tmp，沿用现有64MB临时内存目录。该日志为开发验收临时诊断，不替代阶段20持久化采集；待修正配置的新SHA部署、日志与回滚复验。

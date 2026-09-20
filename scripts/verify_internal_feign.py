@@ -30,7 +30,7 @@ with connect() as client:
         raise SystemExit('Internal probe image build failed')
     _,out,_=client.exec_command(f"docker image inspect roamly-internal-call-probe:{sha} --format '{{{{.Id}}}}'")
     image=out.read().decode().strip();assert re.fullmatch(r'sha256:[a-f0-9]{64}',image)
-    command=f'docker run --rm --network roamly-cloud_default --memory 384m --read-only --cap-drop ALL --security-opt no-new-privileges:true --tmpfs /tmp:rw,noexec,nosuid,size=64m --env-file {REMOTE_ROOT}/nacos/client.env --env-file {REMOTE_ROOT}/internal-identity/verification.env -e JAVA_TOOL_OPTIONS=-XX:MaxRAMPercentage=65 {image}'
+    command=f'docker run --rm --network roamly-cloud_default --memory 384m --read-only --cap-drop ALL --security-opt no-new-privileges:true --tmpfs /tmp:rw,noexec,nosuid,size=64m --env-file {REMOTE_ROOT}/nacos/client.env --env-file {REMOTE_ROOT}/internal-identity/verification.env -e JAVA_TOOL_OPTIONS=-XX:MaxRAMPercentage=65 -e JDK_JAVA_OPTIONS=-Duser.home=/tmp {image}'
     if execute(client,command): raise SystemExit('Real internal Nacos/Feign verification failed')
     assert deployed_revision(client)==revision, 'Deployment changed during verification'
     evidence={'probeGitSha':sha,'probeImageId':image,'identityGitSha':revision[0],'identityImageId':revision[1],

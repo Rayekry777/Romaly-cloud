@@ -76,7 +76,7 @@ def main():
             command = (f'docker run --rm --network roamly-cloud_default --memory 384m --read-only '
                 f'--cap-drop ALL --security-opt no-new-privileges:true --tmpfs /tmp:rw,noexec,nosuid,size=64m '
                 f'--env-file {REMOTE_ROOT}/nacos/client.env --env-file {REMOTE_ROOT}/internal-admin/verification.env '
-                f'--env-file {temporary} -e RAY_VERIFICATION_MODE=admin -e JAVA_TOOL_OPTIONS=-XX:MaxRAMPercentage=65 {image}')
+                f'--env-file {temporary} -e RAY_VERIFICATION_MODE=admin -e JAVA_TOOL_OPTIONS=-XX:MaxRAMPercentage=65 -e JDK_JAVA_OPTIONS=-Duser.home=/tmp {image}')
             if execute(ssh, command):
                 raise RuntimeError('Administrator Nacos/Feign verification failed')
         finally:
