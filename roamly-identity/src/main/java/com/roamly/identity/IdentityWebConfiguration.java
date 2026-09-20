@@ -2,7 +2,8 @@ package com.roamly.identity;
 
 import cn.dev33.satoken.interceptor.SaInterceptor;
 import cn.dev33.satoken.stp.StpUtil;
-import cn.dev33.satoken.stp.StpLogic;
+import cn.dev33.satoken.context.SaHolder;
+import com.ray.service.AdminAuthService;
 import io.swagger.v3.core.converter.AnnotatedType;
 import io.swagger.v3.core.converter.ModelConverters;
 import io.swagger.v3.oas.models.*;
@@ -22,10 +23,10 @@ import org.springframework.web.servlet.config.annotation.*;
 @Configuration
 public class IdentityWebConfiguration implements WebMvcConfigurer {
     private final org.springframework.core.env.Environment environment;
-    private final StpLogic adminStpLogic;
+    private final AdminAuthService adminAuthService;
     public IdentityWebConfiguration(org.springframework.core.env.Environment environment,
-            @org.springframework.beans.factory.annotation.Qualifier("adminStpLogic") StpLogic adminStpLogic) {
-        this.environment=environment; this.adminStpLogic=adminStpLogic;
+            AdminAuthService adminAuthService) {
+        this.environment=environment; this.adminAuthService=adminAuthService;
     }
     @Bean public org.springdoc.core.customizers.OperationCustomizer stableRuntimeOperationIds() {
         // The monolith's enabled Knife4j extension publishes Controller_method, overriding annotation IDs.
@@ -35,7 +36,8 @@ public class IdentityWebConfiguration implements WebMvcConfigurer {
         registry.addInterceptor(new SaInterceptor(handler->StpUtil.checkLogin())).addPathPatterns("/v1/**")
             .excludePathPatterns("/v1/auth/sms-codes","/v1/auth/sessions","/v1/auth/registrations","/v1/auth/password-sessions",
                 "/v1/users/{userId}","/v1/users/{userId}/profile","/v1/admin/**");
-        registry.addInterceptor(new SaInterceptor(handler -> adminStpLogic.checkLogin()))
+        registry.addInterceptor(new SaInterceptor(handler -> adminAuthService.assertRequestAllowed(
+                SaHolder.getRequest().getMethod(), SaHolder.getRequest().getRequestPath())))
             .addPathPatterns("/v1/admin/**")
             .excludePathPatterns("/v1/admin/auth/login");
         registry.addInterceptor(new HandlerInterceptor() {

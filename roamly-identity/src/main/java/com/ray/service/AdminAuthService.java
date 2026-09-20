@@ -15,4 +15,8 @@ public interface AdminAuthService {
     void logout();
     /** 修改本人密码并注销全部旧会话。 */
     void changePassword(AdminPasswordChangeDTO request);
+    /** 权威校验账号状态，限制强制改密账号只能访问本人认证操作。 */
+    void assertRequestAllowed(String method, String path);
+    /** 校验当前启用管理员是否持有指定固定权限。 */
+    void requirePermission(String permission);
 }

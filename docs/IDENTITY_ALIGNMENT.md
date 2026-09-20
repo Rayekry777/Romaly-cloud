@@ -81,3 +81,9 @@
 ## 2026-09-20 管理员边界远程验收（已实现）
 
 b9e0c3c已部署。`verification/identity-admin-security.json`记录21项与隔离单体一致的会话/改密行为和数据库断言；新增测试管理员不依赖历史硬编码账号，不修改既有账号。`verification/identity-runtime-tests.json`记录32项测试0失败0跳过，Redis故障为本地定点注入而非共享VM停机实验。21项资料、22项账号安全与实际部署OpenAPI再次通过。admin_user无DDL变化；platform审计/实时联动、管理员治理与完整身份域保持未完成。
+
+## 2026-09-20 管理员只读治理（开发中）
+
+新增GET /v1/admin/users和GET /v1/admin/users/{adminUserId}，保留原分页结构与中文角色/状态、字符串ID、关键字修剪、LIKE通配符和ID升序。查询由本域Repository使用参数化JDBC实现，不引入分页依赖或共享Entity；计数后超出页保持原页码和空items，页偏移用long避免溢出。
+
+原管理员请求门禁迁移至服务端：每个请求读取账号状态与强制改密标记，只有PLATFORM_ADMIN拥有ADMIN_USER_MANAGE，权限判断早于目标ID解析。36项本地测试全执行通过；35项隔离单体基线涵盖正常/非法分页、交叉筛选、显示名搜索、SQL注入字面量、三角色403、强制改密403和角色/停用即时生效。实际22项公开OpenAPI与Knife4j已验收；等待当前提交SHA的VM对齐，两个操作暂标开发中。写治理、审计和实时断开仍未实现。

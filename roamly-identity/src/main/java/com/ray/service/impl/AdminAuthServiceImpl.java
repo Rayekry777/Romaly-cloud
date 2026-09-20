@@ -84,6 +84,25 @@ public class AdminAuthServiceImpl implements AdminAuthService {
         adminStpLogic.logout(admin.getId());
     }
 
+    /** 强制改密账号仅可查询本人、修改密码或退出，不允许访问治理接口。 */
+    @Override
+    public void assertRequestAllowed(String method, String path) {
+        CurrentAdminVO admin = currentAdmin();
+        if (!admin.forcePasswordChange()) return;
+        boolean allowed = ("GET".equals(method) && "/v1/admin/auth/me".equals(path))
+            || ("PUT".equals(method) && "/v1/admin/auth/password".equals(path))
+            || ("POST".equals(method) && "/v1/admin/auth/logout".equals(path));
+        if (!allowed) throw BusinessException.forbidden("PASSWORD_CHANGE_REQUIRED", "请先修改初始或重置密码");
+    }
+
+    /** 按数据库当前账号角色检查固定权限，不信任调用方传入的角色。 */
+    @Override
+    public void requirePermission(String permission) {
+        if (!currentAdmin().permissions().contains(permission)) {
+            throw BusinessException.forbidden("ADMIN_FORBIDDEN", "当前管理员无权执行该操作");
+        }
+    }
+
     private AdminUser requireCurrent() {
         adminStpLogic.checkLogin();
         Long id = adminStpLogic.getLoginIdAsLong();

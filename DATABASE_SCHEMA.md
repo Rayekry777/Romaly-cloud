@@ -106,3 +106,5 @@ Nacos测试部署使用新增独立nacos-data卷中的官方嵌入式存储；�
 2026-09-20管理员边界：无DDL或Flyway变更，仍复用admin_user.version与force_password_change；验收只新增随机命名测试管理员。Redis沿用原失败键、15分钟窗口、5次阈值，不改变键格式；故障时返回原503而不授权。
 
 管理员VM验收b9e0c3c：使用roamly_identity专属账号新增随机测试管理员；改密后SQL核对version=1、force_password_change=0，所有既有管理员保持不变。V2及51表唯一归属不变。
+
+2026-09-20管理员只读治理：只从identity.admin_user读取显式治理字段，SQL不读取password_hash与created_by；按username/display_name的原LIKE规则和role/status筛选，ID升序分页。复用V1主键、uk_admin_user_username与idx_admin_user_role_status；没有DDL、Flyway或跨库权限变更。请求入口另通过原认证Mapper读取当前账号权威状态，避免旧Token绕过停用或改密要求。

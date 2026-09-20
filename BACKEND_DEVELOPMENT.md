@@ -228,3 +228,9 @@ Nacos 75ce55a服务端健康、独立命名空间及受限账号HTTP权限验收
 管理员边界本地验收：32项测试全部通过、0跳过；新增7项Redis故障/坏计数/HTTP503定点注入，均断言不签发会话。隔离单体21项管理员密码和会话基线通过，已保存docs/baseline/identity-admin-security-samples.json。编译打包、服务边界和Python编译通过；待当前源码SHA部署验收。
 
 2026-09-20管理员边界最终验收：b9e0c3c已部署VM。21项管理员会话/改密用例与单体一致，强制改密标记清除、version只递增一次、两旧会话失效已实测；同时21项资料和22项账号安全回归通过。32项本地测试0跳过，含7项Redis故障注入；未中断共享VM Redis。内网OpenAPI重新采集，5个微服务测试容器健康且仅Gateway公开18080，受限日志无敏感明文。临时启动的隔离单体基线容器已恢复停止状态，保留卷和数据。
+
+### 阶段8管理员只读治理（开发中）
+
+迁移GET /v1/admin/users与GET /v1/admin/users/{adminUserId}。仅PLATFORM_ADMIN持有ADMIN_USER_MANAGE可访问；请求入口权威读取当前admin_user状态，强制改密账号仅可查询本人、改密或退出。筛选、LIKE通配语义、ID升序、页码边界、字符串ID和INVALID_ID/ADMIN_USER_NOT_FOUND保持单体。使用本域参数化JDBC查询替代分页插件，不新增依赖、不读密码摘要、不跨库；新增权限和接口对比验收后再标记已实现。写治理依赖platform审计及实时失效联动，仍未实现。
+
+管理员只读治理本地验收：36项identity测试0失败0跳过，新增4项真实HTTP/MySQL/Redis测试覆盖筛选分页、三种非平台角色、强制改密、动态角色和停用状态、SQL参数绑定、ID错误和页码边界。实际OpenAPI现有22项公开操作，Schema引用和既有契约通过；隔离单体35项查询行为基线已保存，待提交SHA的VM对齐验收。
