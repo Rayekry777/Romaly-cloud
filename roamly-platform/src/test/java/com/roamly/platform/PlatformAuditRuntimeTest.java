@@ -81,7 +81,11 @@ class PlatformAuditRuntimeTest {
         assertEquals(calls,CALLS.get());
         code(call("/v1/admin/audit-logs?page=0","forced",403),"PASSWORD_CHANGE_REQUIRED");
         code(call("/v1/admin/audit-logs","finance",403),"ADMIN_FORBIDDEN");
-        code(call("/v1/admin/audit-logs?page=0","finance",400),"VALIDATION_FAILED");
+        var invalid=call("/v1/admin/audit-logs?page=0","finance",400);
+        code(invalid,"VALIDATION_FAILED");
+        assertEquals("最小不能小于1",invalid.path("fieldErrors").get(0).path("message").asString());
+        var oversized=call("/v1/admin/audit-logs?size=101","root",400);
+        assertEquals("最大不能超过100",oversized.path("fieldErrors").get(0).path("message").asString());
         code(call("/v1/admin/audit-logs","disabled",401),"UNAUTHORIZED");
         code(call("/v1/admin/audit-logs?page=abc","root",400),"INVALID_PARAMETER");
     }

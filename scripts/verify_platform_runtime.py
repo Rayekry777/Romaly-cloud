@@ -11,5 +11,6 @@ with connect() as ssh, forward(ssh, container_ip(ssh,'roamly-cloud-mysql-1'),330
     env = dict(os.environ, DB_HOST='127.0.0.1',DB_PORT=str(port),PLATFORM_DB_PASSWORD=values['PLATFORM_DB_PASSWORD'],
                RUN_PLATFORM_INTEGRATION='true')
     result = subprocess.run(['mvn.cmd','-B','-pl','roamly-platform','-am','test',
-        '-Dtest=Platform*RuntimeTest','-Dsurefire.failIfNoSpecifiedTests=false'],cwd=ROOT,env=env)
+        '-Dtest=Platform*RuntimeTest','-Dsurefire.failIfNoSpecifiedTests=false',
+        '-DargLine=-Duser.language=en -Duser.country=US'],cwd=ROOT,env=env)
     raise SystemExit(result.returncode)

@@ -6,6 +6,9 @@ spring:
     name: roamly-platform
   profiles:
     active: ${SPRING_PROFILES_ACTIVE:dev}
+  web:
+    locale: zh_CN
+    locale-resolver: accept-header
   cloud:
     nacos:
       discovery:

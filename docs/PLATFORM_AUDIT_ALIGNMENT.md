@@ -35,3 +35,5 @@ Boot4.0.8/Cloud2025.1.3/Alibaba2025.1.0.0沿用已核验BOM；JDBC Starter由Boo
 审计时间对齐修正（开发中）：VM逐字段比对发现TIMESTAMP相差8小时。platform取消单体未使用的forceConnectionTimeZoneToSession，沿用单体连接时区设置，并使用JDBC LocalDateTime读取，避免Timestamp转JVM时间。验收保留原SQL时间逐字段断言，不放宽比较；本地测试按本次fixture排序位置读取，兼容保留的历史验收数据。无DDL/OpenAPI结构或权限变化。
 
 本次修正本地验证：5项platform运行测试全部通过（0失败/错误/跳过），compile、dependency:tree、package和51表/服务边界检查通过，实际OpenAPI重新导出且契约无变化。新源码远程验收待部署，不提前标记完成。
+
+VM时间字段已逐项对齐；完整错误响应比对发现容器英文默认locale导致5项校验提示不同。显式配置spring.web.locale=zh_CN，并保留Accept-Language协商；运行测试强制英文JVM验证默认中文提示，原错误码/字段/校验顺序不变。新修正待远程验收。
