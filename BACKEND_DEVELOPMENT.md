@@ -217,3 +217,9 @@ Nacos 75ce55a服务端健康、独立命名空间及受限账号HTTP权限验收
 - verify_identity_runtime.py：25项测试全部执行且通过，0跳过；包含实际OpenAPI、Knife4j、生产文档关闭、MySQL/Redis和Flyway V2校验。此前普通Maven运行有11项跳过，不能作为这些能力的运行验收证据。VM新SHA部署仍待本次源码提交后执行。
 
 2026-09-20资料最终验收：源码1b5ea0d已部署，21项Gateway场景与单体61530c8一致；22项账号安全回归通过。SSH内网读取已部署OpenAPI，Knife4j、Schema引用、操作ID、安全声明和错误响应校验通过。三项资料操作已实现，阶段8整体仍开发中；见docs/verification/identity-profile.json与docs/openapi/identity-deployed.json。
+
+### 阶段8管理员故障与改密边界（开发中）
+
+对齐原单体Redis失败窗口读写/清理异常的503 ADMIN_AUTH_SERVICE_UNAVAILABLE，以及坏计数清理后重新累计；补充改密旧密码错误、原密码不变、密码复杂度、强制改密标记清除、版本递增和多会话失效验证。只改identity本域处理，不提前引入platform审计或实时服务占位。
+
+管理员边界本地验收：32项测试全部通过、0跳过；新增7项Redis故障/坏计数/HTTP503定点注入，均断言不签发会话。隔离单体21项管理员密码和会话基线通过，已保存docs/baseline/identity-admin-security-samples.json。编译打包、服务边界和Python编译通过；待当前源码SHA部署验收。

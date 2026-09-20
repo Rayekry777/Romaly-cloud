@@ -12,5 +12,5 @@ with connect() as ssh,forward(ssh,container_ip(ssh,'roamly-cloud-mysql-1'),3306)
     env=dict(os.environ,IDENTITY_DB_PASSWORD=values['IDENTITY_DB_PASSWORD'],REDIS_PASSWORD=values['REDIS_PASSWORD'],
         DB_HOST='127.0.0.1',DB_PORT=str(dbport),REDIS_HOST='127.0.0.1',REDIS_PORT=str(redisport),
         RUN_IDENTITY_INTEGRATION='true',GATEWAY_FORWARDING_KEY=secrets.token_hex(32),INTERNAL_TRUSTED_KEYS_JSON=generate()[1])
-    result=subprocess.run(['mvn.cmd','-B','-pl','roamly-identity','-am','test','-Dtest=Identity*RuntimeTest,ConsumerAuthServiceImplTest,UserAccountSecurityServiceImplTest,GatewayAddressFilterTest,InternalServiceFilterTest','-Dsurefire.failIfNoSpecifiedTests=false'],cwd=ROOT,env=env)
+    result=subprocess.run(['mvn.cmd','-B','-pl','roamly-identity','-am','test','-Dtest=Identity*RuntimeTest,ConsumerAuthServiceImplTest,AdminAuthServiceImplTest,UserAccountSecurityServiceImplTest,GatewayAddressFilterTest,InternalServiceFilterTest','-Dsurefire.failIfNoSpecifiedTests=false'],cwd=ROOT,env=env)
     raise SystemExit(result.returncode)

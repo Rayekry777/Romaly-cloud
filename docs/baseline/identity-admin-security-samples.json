@@ -1,0 +1,154 @@
+{
+  "sourceCommit": "61530c8a4d9f3557f0c91f51f0f092d8ddeb4e36",
+  "kind": "REAL_MONOLITH_ISOLATED_MYSQL_REDIS",
+  "scheduledJobsEnabled": false,
+  "cases": [
+    {
+      "name": "anonymous-password-change",
+      "method": "PUT",
+      "path": "/v1/admin/auth/password",
+      "status": 401,
+      "errorCode": "UNAUTHORIZED"
+    },
+    {
+      "name": "username-whitespace-validation",
+      "method": "POST",
+      "path": "/v1/admin/auth/login",
+      "status": 400,
+      "errorCode": "VALIDATION_FAILED"
+    },
+    {
+      "name": "normalized-administrator-login",
+      "method": "POST",
+      "path": "/v1/admin/auth/login",
+      "status": 200,
+      "errorCode": null
+    },
+    {
+      "name": "independent-administrator-session",
+      "method": "POST",
+      "path": "/v1/admin/auth/login",
+      "status": 200,
+      "errorCode": null
+    },
+    {
+      "name": "forced-change-current-summary",
+      "method": "GET",
+      "path": "/v1/admin/auth/me",
+      "status": 200,
+      "errorCode": null
+    },
+    {
+      "name": "administrator-token-not-consumer",
+      "method": "GET",
+      "path": "/v1/users/me",
+      "status": 401,
+      "errorCode": "UNAUTHORIZED"
+    },
+    {
+      "name": "password-complexity",
+      "method": "PUT",
+      "path": "/v1/admin/auth/password",
+      "status": 400,
+      "errorCode": "VALIDATION_FAILED"
+    },
+    {
+      "name": "wrong-current-password",
+      "method": "PUT",
+      "path": "/v1/admin/auth/password",
+      "status": 400,
+      "errorCode": "CURRENT_PASSWORD_INVALID"
+    },
+    {
+      "name": "unchanged-password",
+      "method": "PUT",
+      "path": "/v1/admin/auth/password",
+      "status": 400,
+      "errorCode": "PASSWORD_UNCHANGED"
+    },
+    {
+      "name": "rejected-password-keeps-session",
+      "method": "GET",
+      "path": "/v1/admin/auth/me",
+      "status": 200,
+      "errorCode": null
+    },
+    {
+      "name": "change-password",
+      "method": "PUT",
+      "path": "/v1/admin/auth/password",
+      "status": 204,
+      "errorCode": null
+    },
+    {
+      "name": "password-revokes-session-0",
+      "method": "GET",
+      "path": "/v1/admin/auth/me",
+      "status": 401,
+      "errorCode": "UNAUTHORIZED"
+    },
+    {
+      "name": "password-revokes-session-1",
+      "method": "GET",
+      "path": "/v1/admin/auth/me",
+      "status": 401,
+      "errorCode": "UNAUTHORIZED"
+    },
+    {
+      "name": "old-password-rejected",
+      "method": "POST",
+      "path": "/v1/admin/auth/login",
+      "status": 401,
+      "errorCode": "AUTHENTICATION_FAILED"
+    },
+    {
+      "name": "new-password-login",
+      "method": "POST",
+      "path": "/v1/admin/auth/login",
+      "status": 200,
+      "errorCode": null
+    },
+    {
+      "name": "new-password-clears-forced-change",
+      "method": "GET",
+      "path": "/v1/admin/auth/me",
+      "status": 200,
+      "errorCode": null
+    },
+    {
+      "name": "administrator-logout",
+      "method": "POST",
+      "path": "/v1/admin/auth/logout",
+      "status": 204,
+      "errorCode": null
+    },
+    {
+      "name": "revoked-administrator-session",
+      "method": "GET",
+      "path": "/v1/admin/auth/me",
+      "status": 401,
+      "errorCode": "UNAUTHORIZED"
+    },
+    {
+      "name": "disabled-administrator-login",
+      "method": "POST",
+      "path": "/v1/admin/auth/login",
+      "status": 401,
+      "errorCode": "AUTHENTICATION_FAILED"
+    },
+    {
+      "name": "fifth-failure-locks-account",
+      "method": "POST",
+      "path": "/v1/admin/auth/login",
+      "status": 429,
+      "errorCode": "ADMIN_ACCOUNT_LOCKED"
+    },
+    {
+      "name": "correct-password-cannot-bypass-lock",
+      "method": "POST",
+      "path": "/v1/admin/auth/login",
+      "status": 429,
+      "errorCode": "ADMIN_ACCOUNT_LOCKED"
+    }
+  ]
+}

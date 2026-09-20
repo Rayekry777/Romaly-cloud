@@ -21,7 +21,7 @@ BASELINE = ROOT / 'docs/baseline'
 STATE = ROOT / '.runtime'
 
 
-def capture(security_only=False, profile_only=False):
+def capture(security_only=False, profile_only=False, admin_security_only=False):
     sha = subprocess.check_output(['git', '-C', str(SOURCE), 'rev-parse', 'HEAD'], text=True).strip()
     assert sha.startswith('61530c8'), 'Baseline source changed'
     assert not subprocess.check_output(['git','-C',str(SOURCE),'status','--porcelain'],text=True).strip()
@@ -84,14 +84,17 @@ def capture(security_only=False, profile_only=False):
             except (OSError,AssertionError): time.sleep(1)
         else: raise RuntimeError('Baseline startup timed out')
         assert len([m for p in api['paths'].values() for m in p if m in {'get','post','put','patch','delete'}]) == 214
-        if security_only or profile_only:
-            if profile_only:
+        if security_only or profile_only or admin_security_only:
+            if admin_security_only:
+                from identity_admin_security_scenarios import exercise
+                evidence_name = 'identity-admin-security-samples.json'
+            elif profile_only:
                 from identity_profile_scenarios import exercise
                 evidence_name = 'identity-profile-samples.json'
             else:
                 from identity_security_scenarios import exercise
                 evidence_name = 'identity-security-samples.json'
-            cases = exercise(request)
+            cases = exercise(request, db) if admin_security_only else exercise(request)
             result = {'sourceCommit':sha,'kind':'REAL_MONOLITH_ISOLATED_MYSQL_REDIS',
                       'scheduledJobsEnabled':False,'cases':cases}
             (BASELINE/evidence_name).write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
@@ -164,5 +167,6 @@ if __name__ == '__main__':
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--security-only',action='store_true')
     mode.add_argument('--profile-only',action='store_true')
+    mode.add_argument('--admin-security-only',action='store_true')
     args = parser.parse_args()
-    capture(args.security_only, args.profile_only)
+    capture(args.security_only, args.profile_only, args.admin_security_only)

@@ -1,0 +1,101 @@
+package com.ray.service.impl;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
+import cn.dev33.satoken.stp.StpLogic;
+import com.ray.controller.AdminAuthController;
+import com.ray.dto.AdminLoginDTO;
+import com.ray.entity.AdminUser;
+import com.ray.exception.BusinessException;
+import com.ray.handler.GlobalExceptionHandler;
+import com.ray.mapper.AdminUserMapper;
+import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.data.redis.RedisConnectionFailureException;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.ValueOperations;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+/** 对原单体的认证依赖故障规则做定点注入，不中断共享测试Redis。 */
+class AdminAuthServiceImplTest {
+    private final AdminUserMapper mapper = mock(AdminUserMapper.class);
+    private final StringRedisTemplate redis = mock(StringRedisTemplate.class);
+    @SuppressWarnings("unchecked")
+    private final ValueOperations<String, String> values = mock(ValueOperations.class);
+    private final StpLogic sessions = mock(StpLogic.class);
+    private final RedisConnectionFailureException outage = new RedisConnectionFailureException("injected outage");
+    private final AdminLoginDTO request = new AdminLoginDTO("admin", "Roamly123");
+    private AdminAuthServiceImpl service;
+
+    @BeforeEach void setUp() {
+        when(redis.opsForValue()).thenReturn(values);
+        service = new AdminAuthServiceImpl(mapper, redis, sessions);
+    }
+
+    @Test void failureCounterReadOutageReturns503WithoutIssuingSession() {
+        when(values.get(anyString())).thenThrow(outage);
+        assertUnavailable();
+        verifyNoInteractions(mapper);
+    }
+
+    @Test void failureCounterWriteOutageReturns503WithoutIssuingSession() {
+        when(values.increment(anyString())).thenThrow(outage);
+        assertUnavailable();
+    }
+
+    @Test void failureCounterExpirationOutageReturns503WithoutIssuingSession() {
+        when(values.increment(anyString())).thenReturn(1L);
+        when(redis.expire(anyString(), eq(15L), eq(TimeUnit.MINUTES))).thenThrow(outage);
+        assertUnavailable();
+    }
+
+    @Test void successfulPasswordCannotBypassCounterCleanupOutage() {
+        when(mapper.selectOne(any())).thenReturn(new AdminUser().setId(7L).setUsername("admin")
+            .setStatus("ACTIVE").setPasswordHash("$2a$10$G6hLqHvzx2zpA.jIIqth4eDd.A3zafy5cFx8SflOvSl4vRKcaktxO"));
+        when(redis.delete(anyString())).thenThrow(outage);
+        assertUnavailable();
+    }
+
+    @Test void corruptCounterRestartsTheOriginalFailureWindow() {
+        when(values.get(anyString())).thenReturn("invalid-count");
+        when(values.increment(anyString())).thenReturn(1L);
+        BusinessException error = assertThrows(BusinessException.class, () -> service.login(request, "127.0.0.1"));
+        assertEquals(401, error.status());
+        assertEquals("AUTHENTICATION_FAILED", error.code());
+        verify(redis).delete(anyString());
+        verify(redis).expire(anyString(), eq(15L), eq(TimeUnit.MINUTES));
+        verifyNoInteractions(sessions);
+    }
+
+    @Test void corruptCounterCleanupOutageStillRejectsAuthentication() {
+        when(values.get(anyString())).thenReturn("invalid-count");
+        when(redis.delete(anyString())).thenThrow(outage);
+        assertUnavailable();
+        verifyNoInteractions(mapper);
+    }
+
+    @Test void dependencyFailureUsesOriginalHttpErrorContract() throws Exception {
+        when(values.get(anyString())).thenThrow(outage);
+        MockMvcBuilders.standaloneSetup(new AdminAuthController(service))
+            .setControllerAdvice(new GlobalExceptionHandler()).build()
+            .perform(post("/v1/admin/auth/login").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"username\":\"admin\",\"password\":\"Roamly123\"}"))
+            .andExpect(status().isServiceUnavailable())
+            .andExpect(jsonPath("$.code").value("ADMIN_AUTH_SERVICE_UNAVAILABLE"));
+        verifyNoInteractions(sessions);
+    }
+
+    private void assertUnavailable() {
+        BusinessException error = assertThrows(BusinessException.class, () -> service.login(request, "127.0.0.1"));
+        assertEquals(503, error.status());
+        assertEquals("ADMIN_AUTH_SERVICE_UNAVAILABLE", error.code());
+        assertSame(outage, error.getCause());
+        verifyNoInteractions(sessions);
+    }
+}

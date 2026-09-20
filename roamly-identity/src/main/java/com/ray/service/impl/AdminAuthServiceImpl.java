@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.dao.DataAccessException;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -47,12 +48,11 @@ public class AdminAuthServiceImpl implements AdminAuthService {
         AdminUser admin = mapper.selectOne(Wrappers.<AdminUser>lambdaQuery().eq(AdminUser::getUsername, username));
         boolean match = BCrypt.checkpw(request.password(), admin == null ? DUMMY_HASH : admin.getPasswordHash());
         if (admin == null || !match || !AdminStatus.ACTIVE.name().equals(admin.getStatus())) {
-            long count = redis.opsForValue().increment(key);
-            if (count == 1) redis.expire(key, 15, TimeUnit.MINUTES);
+            long count = registerFailure(key);
             if (count >= 5) throw new BusinessException(429, "ADMIN_ACCOUNT_LOCKED", "登录失败次数过多，请15分钟后重试");
             throw new BusinessException(401, "AUTHENTICATION_FAILED", "用户名或密码错误");
         }
-        redis.delete(key);
+        clearFailures(key);
         adminStpLogic.login(admin.getId());
         mapper.update(null, Wrappers.<AdminUser>lambdaUpdate().eq(AdminUser::getId, admin.getId()).set(AdminUser::getLastLoginTime, LocalDateTime.now()));
         SaTokenInfo token = adminStpLogic.getTokenInfo();
@@ -93,7 +93,43 @@ public class AdminAuthServiceImpl implements AdminAuthService {
         }
         return admin;
     }
-    private long failures(String key) { String value = redis.opsForValue().get(key); return value == null ? 0 : Long.parseLong(value); }
+    private long failures(String key) {
+        try {
+            String value = redis.opsForValue().get(key);
+            if (value == null) return 0L;
+            try {
+                return Long.parseLong(value);
+            } catch (NumberFormatException exception) {
+                // 单体对损坏计数重新累计；缓存故障仍明确拒绝认证。
+                redis.delete(key);
+                return 0L;
+            }
+        } catch (DataAccessException exception) {
+            throw authDependencyUnavailable(exception);
+        }
+    }
+
+    private long registerFailure(String key) {
+        try {
+            Long count = redis.opsForValue().increment(key);
+            if (count != null && count == 1L) redis.expire(key, 15, TimeUnit.MINUTES);
+            return count == null ? 1L : count;
+        } catch (DataAccessException exception) {
+            throw authDependencyUnavailable(exception);
+        }
+    }
+
+    private void clearFailures(String key) {
+        try {
+            redis.delete(key);
+        } catch (DataAccessException exception) {
+            throw authDependencyUnavailable(exception);
+        }
+    }
+
+    private BusinessException authDependencyUnavailable(DataAccessException exception) {
+        return new BusinessException(503, "ADMIN_AUTH_SERVICE_UNAVAILABLE", "管理员认证服务暂不可用", exception);
+    }
     private List<String> permissions(AdminRole role) { return switch (role) {
         case PLATFORM_ADMIN -> List.of("DASHBOARD_READ", "ADMIN_USER_MANAGE", "MERCHANT_APPLICATION_REVIEW", "SHOP_GOVERN", "VOUCHER_REVIEW", "TRADE_READ", "REFUND_MANAGE", "COMMISSION_MANAGE", "SETTLEMENT_MANAGE", "AUDIT_READ", "CUSTOMER_SERVICE_READ", "CUSTOMER_SERVICE_MANAGE");
         case MERCHANT_REVIEWER -> List.of("DASHBOARD_READ", "MERCHANT_APPLICATION_REVIEW", "SHOP_GOVERN", "VOUCHER_REVIEW");

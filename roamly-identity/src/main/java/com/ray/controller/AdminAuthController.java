@@ -33,7 +33,8 @@ public class AdminAuthController {
         @ApiResponse(responseCode = "200", description = "登录成功", useReturnTypeSchema = true),
         @ApiResponse(responseCode = "401", description = "用户名、密码或账号状态无效",
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResult.class))),
-        @ApiResponse(responseCode = "503", description = "管理员认证服务暂不可用")})
+        @ApiResponse(responseCode = "503", description = "管理员认证服务暂不可用",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResult.class)))})
     public Result<AdminAuthTokenVO> login(@Valid @RequestBody AdminLoginDTO request, HttpServletRequest servletRequest) { return Result.ok(service.login(request, servletRequest.getRemoteAddr())); }
     /** 查询当前管理员。 */
     @GetMapping("/me") @SecurityRequirement(name = "BearerAuth") @Operation(summary = "查询当前管理员", operationId = "getCurrentAdmin")
