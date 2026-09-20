@@ -54,17 +54,28 @@ public final class JdbcOutbox {
     }
 
     /** Claims one due event under a short row lock; SENT rows become retryable after lease expiry. */
-    public Delivery claim(Duration lease) {
+    public Delivery claim(Duration lease) { return claimMatching(lease,null,null); }
+
+    /** A dedicated transport must only claim its producer and event type; other domain events stay untouched. */
+    public Delivery claim(Duration lease,String producer,String eventType) {
+        if(producer==null || !producer.matches("roamly-[a-z-]{1,32}") || eventType==null || !eventType.matches("[A-Za-z0-9._:-]{1,96}"))
+            throw new IllegalArgumentException("Explicit producer and event type required");
+        return claimMatching(lease,producer,eventType);
+    }
+
+    private Delivery claimMatching(Duration lease,String producer,String eventType) {
         requireNoOuterTransaction();
         if(lease.isNegative() || lease.isZero() || lease.compareTo(Duration.ofMinutes(5))>0)
             throw new IllegalArgumentException("Invalid publisher lease");
         return tx.execute(status->{
-            List<String> ids=jdbc.queryForList("""
+            String select="""
                 SELECT event_id FROM event_outbox WHERE global_outcome='COMMITTED'
                   AND delivery_state IN ('PENDING','SENT') AND available_at<=CURRENT_TIMESTAMP(6)
                   AND (lease_until IS NULL OR lease_until<CURRENT_TIMESTAMP(6))
-                ORDER BY created_at,event_id LIMIT 1 FOR UPDATE SKIP LOCKED
-                """,String.class);
+                """;
+            if(producer!=null) select+=" AND producer_service=? AND event_type=?";
+            select+=" ORDER BY created_at,event_id LIMIT 1 FOR UPDATE SKIP LOCKED";
+            List<String> ids=producer==null ? jdbc.queryForList(select,String.class) : jdbc.queryForList(select,String.class,producer,eventType);
             if(ids.isEmpty()) return null;
             String id=ids.getFirst(),token=UUID.randomUUID().toString();
             jdbc.update("UPDATE event_outbox SET lease_token=?,lease_until=TIMESTAMPADD(MICROSECOND,?,CURRENT_TIMESTAMP(6)),delivery_state='SENT',attempts=attempts+1 WHERE event_id=?",

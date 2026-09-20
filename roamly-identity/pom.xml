@@ -9,6 +9,7 @@
   </parent>
   <artifactId>roamly-identity</artifactId>
   <dependencies>
+    <dependency><groupId>com.roamly</groupId><artifactId>roamly-clients</artifactId><version>${project.version}</version></dependency>
     <dependency><groupId>com.alibaba.cloud</groupId><artifactId>spring-cloud-starter-alibaba-nacos-discovery</artifactId></dependency>
     <dependency><groupId>com.roamly</groupId><artifactId>roamly-infrastructure</artifactId><version>${project.version}</version></dependency>
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-webmvc</artifactId></dependency>

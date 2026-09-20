@@ -4,7 +4,7 @@ import secrets
 PATH = '/v1/admin/audit-logs'
 
 
-def exercise(request, identity_db, audit_db=None):
+def exercise(request, identity_db, audit_db=None, settle_audits=None):
     audit_db = audit_db or identity_db
     cases, tokens, names = [], {}, {}
     for label, role, forced in [('root','PLATFORM_ADMIN',0),('finance','FINANCE',0),
@@ -17,6 +17,7 @@ def exercise(request, identity_db, audit_db=None):
                 '$2a$10$G6hLqHvzx2zpA.jIIqth4eDd.A3zafy5cFx8SflOvSl4vRKcaktxO','审计查询验收',role,'ACTIVE',forced))
         names[label] = name
         tokens[label] = request('POST','/v1/admin/auth/login',dict(username=name,password='Roamly123'))['data']['token']
+    if settle_audits: settle_audits()
     ids = []
     with audit_db.cursor() as cur:
         for actor, actor_id, result, reason in [('ADMIN',9007199254740993,'SUCCEEDED','验收通过'),

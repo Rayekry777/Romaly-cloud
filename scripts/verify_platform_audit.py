@@ -1,6 +1,7 @@
 """Compare real Gateway/platform/identity audit behavior with the isolated monolith."""
 from datetime import datetime, timezone
 import json
+import time
 from pathlib import Path
 import urllib.request
 import urllib.error
@@ -41,12 +42,22 @@ def verify(ssh):
     env=dict(line.split('=',1) for line in (ROOT/'.runtime/cloud.env').read_text().splitlines() if '=' in line)
     baseline=json.loads((ROOT/'docs/baseline/platform-audit-samples.json').read_text(encoding='utf-8'))
     identity=deployed_revision(ssh)
+    with ssh.open_sftp() as sftp, sftp.open(REMOTE_ROOT+'/identity-verified.json') as stream:
+        producer_enabled=json.loads(stream.read()).get('adminAuditProducerEnabled',False)
     with forward(ssh,container_ip(ssh,'roamly-cloud-mysql-1'),3306) as port, \
             pymysql.connect(host='127.0.0.1',port=port,user='roamly_identity',password=env['IDENTITY_DB_PASSWORD'],
                 database='roamly_identity',charset='utf8mb4',autocommit=True) as identity_db, \
             pymysql.connect(host='127.0.0.1',port=port,user='roamly_platform',password=env['PLATFORM_DB_PASSWORD'],
                 database='roamly_platform',charset='utf8mb4',autocommit=True) as platform_db:
-        cases=exercise(request,identity_db,platform_db)
+        def settle():
+            deadline=time.monotonic()+45
+            while True:
+                with identity_db.cursor() as cur:
+                    cur.execute("SELECT COUNT(*) FROM event_outbox WHERE producer_service='roamly-identity' AND event_type='AdminAuditRecorded' AND delivery_state<>'CONFIRMED'")
+                    if cur.fetchone()[0]==0: return
+                assert time.monotonic()<deadline,'Audit queue did not settle before snapshot comparison'
+                time.sleep(0.25)
+        cases=exercise(request,identity_db,platform_db,settle if producer_enabled else None)
     assert cases==baseline['cases'], 'Audit behavior differs from monolith baseline'
     api=document(ssh)
     assert deployed_revision(ssh)==identity
@@ -61,7 +72,7 @@ if __name__=='__main__':
     evidence=dict(gitSha=revision[0],imageId=revision[1],identityGitSha=identity[0],
         verifiedAt=datetime.now(timezone.utc).isoformat(),transport='GATEWAY_NACOS_PLATFORM_FEIGN_IDENTITY',
         cases=cases,allMatched=True,deployedOpenApiVerified=True,serviceOwnDatabaseAccounts=True,
-        notImplemented=['business audit producer integration','transaction outcome delivery','media','realtime'])
+        notImplemented=['administrator governance audit producers','merchant audit producers','media','realtime'])
     (ROOT/'docs/verification/platform-audit.json').write_text(json.dumps(evidence,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     (ROOT/'docs/openapi/platform-deployed.json').write_text(json.dumps(api,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     print(f'PASS: {len(cases)} audit cases match monolith via Gateway/Nacos/Feign; actual OpenAPI matches.')

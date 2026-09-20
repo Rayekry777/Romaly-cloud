@@ -35,7 +35,7 @@ class AdminAuthServiceImplTest {
 
     @BeforeEach void setUp() {
         when(redis.opsForValue()).thenReturn(values);
-        service = new AdminAuthServiceImpl(mapper, redis, sessions);
+        service = new AdminAuthServiceImpl(mapper, redis, sessions, mock(com.roamly.identity.IdentityAdminAuditService.class));
     }
 
     @Test void failureCounterReadOutageReturns503WithoutIssuingSession() {

@@ -3,9 +3,11 @@ import hashlib
 import json
 from remote import REMOTE_ROOT
 from service_identity_keys import generate
+from identity_audit_env import ensure_identity_audit_env
 
 
 def ensure_audit_receiver_env(ssh):
+    _,production_trust=ensure_identity_audit_env(ssh)
     directory=REMOTE_ROOT+'/audit-ingestion'
     with ssh.open_sftp() as sftp:
         try: sftp.mkdir(directory,mode=0o700)
@@ -27,7 +29,7 @@ def ensure_audit_receiver_env(ssh):
                 credentials[name]=dict(privateKey=private,trustedKeys=json.loads(trust))
             immutable(directory+'/credentials.json',json.dumps(credentials))
         assert sftp.stat(directory+'/credentials.json').st_mode & 0o077 == 0
-        trust={**credentials['allowed']['trustedKeys'],**credentials['denied']['trustedKeys']}
+        trust={**credentials['allowed']['trustedKeys'],**credentials['denied']['trustedKeys'],**production_trust}
         content='AUDIT_TRUSTED_KEYS_JSON='+json.dumps(trust,separators=(',',':'),sort_keys=True)+'\n'
         receiver=directory+'/receiver-'+hashlib.sha256(content.encode()).hexdigest()[:16]+'.env'
         immutable(receiver,content)

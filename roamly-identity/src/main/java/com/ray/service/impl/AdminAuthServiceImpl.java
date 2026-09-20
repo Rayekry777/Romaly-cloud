@@ -1,5 +1,6 @@
 package com.ray.service.impl;
 
+import com.roamly.identity.IdentityAdminAuditService;
 import cn.dev33.satoken.stp.SaTokenInfo;
 import cn.dev33.satoken.stp.StpLogic;
 import cn.hutool.crypto.digest.BCrypt;
@@ -30,12 +31,14 @@ import org.springframework.transaction.annotation.Transactional;
 public class AdminAuthServiceImpl implements AdminAuthService {
     private static final String FAILURE_PREFIX = "roamly:admin:login-failure:";
     private static final String DUMMY_HASH = "$2a$10$G6hLqHvzx2zpA.jIIqth4eDd.A3zafy5cFx8SflOvSl4vRKcaktxO";
+    private final IdentityAdminAuditService audit;
     private final AdminUserMapper mapper;
     private final StringRedisTemplate redis;
     private final StpLogic adminStpLogic;
 
     public AdminAuthServiceImpl(AdminUserMapper mapper, StringRedisTemplate redis,
-        @Qualifier("adminStpLogic") StpLogic adminStpLogic) {
+        @Qualifier("adminStpLogic") StpLogic adminStpLogic, IdentityAdminAuditService audit) {
+        this.audit=audit;
         this.mapper = mapper; this.redis = redis; this.adminStpLogic = adminStpLogic;
     }
 
@@ -44,17 +47,22 @@ public class AdminAuthServiceImpl implements AdminAuthService {
     public AdminAuthTokenVO login(AdminLoginDTO request, String clientAddress) {
         String username = request.username().trim().toLowerCase(Locale.ROOT);
         String key = FAILURE_PREFIX + DigestUtil.sha256Hex(username + "|" + clientAddress).substring(0, 32);
-        if (failures(key) >= 5) throw new BusinessException(429, "ADMIN_ACCOUNT_LOCKED", "登录失败次数过多，请15分钟后重试");
+        if (failures(key) >= 5) {
+            audit.record(null,"ADMIN_LOGIN","ADMIN_USER",DigestUtil.sha256Hex(username).substring(0,32),"FAILED","登录尝试过于频繁");
+            throw new BusinessException(429, "ADMIN_ACCOUNT_LOCKED", "登录失败次数过多，请15分钟后重试");
+        }
         AdminUser admin = mapper.selectOne(Wrappers.<AdminUser>lambdaQuery().eq(AdminUser::getUsername, username));
         boolean match = BCrypt.checkpw(request.password(), admin == null ? DUMMY_HASH : admin.getPasswordHash());
         if (admin == null || !match || !AdminStatus.ACTIVE.name().equals(admin.getStatus())) {
             long count = registerFailure(key);
+            audit.record(admin==null?null:admin.getId(),"ADMIN_LOGIN","ADMIN_USER",admin==null?DigestUtil.sha256Hex(username).substring(0,32):admin.getId().toString(),"FAILED","用户名、密码或账号状态无效");
             if (count >= 5) throw new BusinessException(429, "ADMIN_ACCOUNT_LOCKED", "登录失败次数过多，请15分钟后重试");
             throw new BusinessException(401, "AUTHENTICATION_FAILED", "用户名或密码错误");
         }
         clearFailures(key);
         adminStpLogic.login(admin.getId());
         mapper.update(null, Wrappers.<AdminUser>lambdaUpdate().eq(AdminUser::getId, admin.getId()).set(AdminUser::getLastLoginTime, LocalDateTime.now()));
+        audit.record(admin.getId(),"ADMIN_LOGIN","ADMIN_USER",admin.getId().toString(),"SUCCEEDED",null);
         SaTokenInfo token = adminStpLogic.getTokenInfo();
         return new AdminAuthTokenVO(token.getTokenValue(), token.getTokenTimeout(), Boolean.TRUE.equals(admin.getForcePasswordChange()));
     }
@@ -70,13 +78,18 @@ public class AdminAuthServiceImpl implements AdminAuthService {
 
     /** 注销当前管理员令牌。 */
     @Override
-    public void logout() { adminStpLogic.logout(); }
+    public void logout() {
+        Long id=adminStpLogic.isLogin()?adminStpLogic.getLoginIdAsLong():null;
+        adminStpLogic.logout();
+        audit.record(id,"ADMIN_LOGOUT","ADMIN_USER",id==null?null:id.toString(),"SUCCEEDED",null);
+    }
 
     /** 修改本人密码并使该管理员的全部会话失效。 */
     @Override
     @Transactional
     public void changePassword(AdminPasswordChangeDTO request) {
         AdminUser admin = requireCurrent();
+        audit.record(admin.getId(),"ADMIN_PASSWORD_CHANGE","ADMIN_USER",admin.getId().toString(),"SUCCEEDED",null);
         if (!BCrypt.checkpw(request.currentPassword(), admin.getPasswordHash())) throw BusinessException.badRequest("CURRENT_PASSWORD_INVALID", "当前密码错误");
         if (BCrypt.checkpw(request.newPassword(), admin.getPasswordHash())) throw BusinessException.badRequest("PASSWORD_UNCHANGED", "新密码不能与当前密码相同");
         int updated = mapper.update(null, Wrappers.<AdminUser>lambdaUpdate().eq(AdminUser::getId, admin.getId()).eq(AdminUser::getVersion, admin.getVersion()).set(AdminUser::getPasswordHash, BCrypt.hashpw(request.newPassword(), BCrypt.gensalt(10))).set(AdminUser::getForcePasswordChange, false).set(AdminUser::getVersion, admin.getVersion() + 1));

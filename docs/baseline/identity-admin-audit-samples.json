@@ -1,0 +1,229 @@
+{
+  "sourceCommit": "61530c8a4d9f3557f0c91f51f0f092d8ddeb4e36",
+  "kind": "REAL_MONOLITH_ISOLATED_MYSQL_REDIS",
+  "scheduledJobsEnabled": false,
+  "cases": [
+    {
+      "name": "login",
+      "status": 200,
+      "code": null
+    },
+    {
+      "name": "invalid-new-password",
+      "status": 400,
+      "code": "VALIDATION_FAILED"
+    },
+    {
+      "name": "wrong-current-password",
+      "status": 400,
+      "code": "CURRENT_PASSWORD_INVALID"
+    },
+    {
+      "name": "unchanged-password",
+      "status": 400,
+      "code": "PASSWORD_UNCHANGED"
+    },
+    {
+      "name": "committed-password",
+      "status": 204,
+      "code": null
+    },
+    {
+      "name": "old-password-denied",
+      "status": 401,
+      "code": "AUTHENTICATION_FAILED"
+    },
+    {
+      "name": "new-password-login",
+      "status": 200,
+      "code": null
+    },
+    {
+      "name": "logout",
+      "status": 204,
+      "code": null
+    },
+    {
+      "name": "unknown-login-1",
+      "status": 401,
+      "code": "AUTHENTICATION_FAILED"
+    },
+    {
+      "name": "unknown-login-2",
+      "status": 401,
+      "code": "AUTHENTICATION_FAILED"
+    },
+    {
+      "name": "unknown-login-3",
+      "status": 401,
+      "code": "AUTHENTICATION_FAILED"
+    },
+    {
+      "name": "unknown-login-4",
+      "status": 401,
+      "code": "AUTHENTICATION_FAILED"
+    },
+    {
+      "name": "unknown-login-5",
+      "status": 429,
+      "code": "ADMIN_ACCOUNT_LOCKED"
+    },
+    {
+      "name": "unknown-login-6",
+      "status": 429,
+      "code": "ADMIN_ACCOUNT_LOCKED"
+    },
+    {
+      "name": "disabled-login",
+      "status": 401,
+      "code": "AUTHENTICATION_FAILED"
+    },
+    {
+      "name": "audit-facts",
+      "count": 14,
+      "rows": [
+        {
+          "actorType": "ADMIN",
+          "actorId": "<active>",
+          "action": "ADMIN_LOGIN",
+          "objectType": "ADMIN_USER",
+          "objectId": "<active>",
+          "result": "FAILED",
+          "reason": "用户名、密码或账号状态无效",
+          "traceId": null
+        },
+        {
+          "actorType": "ADMIN",
+          "actorId": "<active>",
+          "action": "ADMIN_LOGIN",
+          "objectType": "ADMIN_USER",
+          "objectId": "<active>",
+          "result": "SUCCEEDED",
+          "reason": null,
+          "traceId": null
+        },
+        {
+          "actorType": "ADMIN",
+          "actorId": "<active>",
+          "action": "ADMIN_LOGIN",
+          "objectType": "ADMIN_USER",
+          "objectId": "<active>",
+          "result": "SUCCEEDED",
+          "reason": null,
+          "traceId": null
+        },
+        {
+          "actorType": "ADMIN",
+          "actorId": "<disabled>",
+          "action": "ADMIN_LOGIN",
+          "objectType": "ADMIN_USER",
+          "objectId": "<disabled>",
+          "result": "FAILED",
+          "reason": "用户名、密码或账号状态无效",
+          "traceId": null
+        },
+        {
+          "actorType": "ADMIN",
+          "actorId": null,
+          "action": "ADMIN_LOGIN",
+          "objectType": "ADMIN_USER",
+          "objectId": "<unknown>",
+          "result": "FAILED",
+          "reason": "用户名、密码或账号状态无效",
+          "traceId": null
+        },
+        {
+          "actorType": "ADMIN",
+          "actorId": null,
+          "action": "ADMIN_LOGIN",
+          "objectType": "ADMIN_USER",
+          "objectId": "<unknown>",
+          "result": "FAILED",
+          "reason": "用户名、密码或账号状态无效",
+          "traceId": null
+        },
+        {
+          "actorType": "ADMIN",
+          "actorId": null,
+          "action": "ADMIN_LOGIN",
+          "objectType": "ADMIN_USER",
+          "objectId": "<unknown>",
+          "result": "FAILED",
+          "reason": "用户名、密码或账号状态无效",
+          "traceId": null
+        },
+        {
+          "actorType": "ADMIN",
+          "actorId": null,
+          "action": "ADMIN_LOGIN",
+          "objectType": "ADMIN_USER",
+          "objectId": "<unknown>",
+          "result": "FAILED",
+          "reason": "用户名、密码或账号状态无效",
+          "traceId": null
+        },
+        {
+          "actorType": "ADMIN",
+          "actorId": null,
+          "action": "ADMIN_LOGIN",
+          "objectType": "ADMIN_USER",
+          "objectId": "<unknown>",
+          "result": "FAILED",
+          "reason": "用户名、密码或账号状态无效",
+          "traceId": null
+        },
+        {
+          "actorType": "ADMIN",
+          "actorId": null,
+          "action": "ADMIN_LOGIN",
+          "objectType": "ADMIN_USER",
+          "objectId": "<unknown>",
+          "result": "FAILED",
+          "reason": "登录尝试过于频繁",
+          "traceId": null
+        },
+        {
+          "actorType": "ADMIN",
+          "actorId": "<active>",
+          "action": "ADMIN_LOGOUT",
+          "objectType": "ADMIN_USER",
+          "objectId": "<active>",
+          "result": "SUCCEEDED",
+          "reason": null,
+          "traceId": null
+        },
+        {
+          "actorType": "ADMIN",
+          "actorId": "<active>",
+          "action": "ADMIN_PASSWORD_CHANGE",
+          "objectType": "ADMIN_USER",
+          "objectId": "<active>",
+          "result": "FAILED",
+          "reason": "业务事务已回滚",
+          "traceId": null
+        },
+        {
+          "actorType": "ADMIN",
+          "actorId": "<active>",
+          "action": "ADMIN_PASSWORD_CHANGE",
+          "objectType": "ADMIN_USER",
+          "objectId": "<active>",
+          "result": "FAILED",
+          "reason": "业务事务已回滚",
+          "traceId": null
+        },
+        {
+          "actorType": "ADMIN",
+          "actorId": "<active>",
+          "action": "ADMIN_PASSWORD_CHANGE",
+          "objectType": "ADMIN_USER",
+          "objectId": "<active>",
+          "result": "SUCCEEDED",
+          "reason": null,
+          "traceId": null
+        }
+      ],
+      "noRawUsernameOrPassword": true
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+package com.roamly.identity;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+import com.roamly.api.event.DomainEvent;
+import com.roamly.api.platform.*;
+import com.roamly.clients.PlatformAuditClient;
+import com.roamly.infrastructure.event.JdbcOutbox;
+import java.time.*;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import tools.jackson.databind.json.JsonMapper;
+
+/** 固定事件ID/载荷、错误不确认与租约过期回执处理的单元验证。 */
+class IdentityAuditPublisherTest {
+    final JdbcOutbox outbox=mock(JdbcOutbox.class);
+    final PlatformAuditClient client=mock(PlatformAuditClient.class);
+    final IdentityAuditPublisher publisher=new IdentityAuditPublisher(outbox,client);
+    final AuditAppendCommand command=new AuditAppendCommand("ADMIN","1","ADMIN_LOGIN","ADMIN_USER","1","SUCCEEDED",null,null);
+    JdbcOutbox.Delivery delivery() {
+        String id=UUID.randomUUID().toString();
+        return new JdbcOutbox.Delivery(new DomainEvent(id,"AdminAuditRecorded","AUDIT_COMMAND",id,0,Instant.now(),id,"roamly-identity",
+            JsonMapper.builder().build().valueToTree(command)),"roamly.domain-event",UUID.randomUUID().toString());
+    }
+    @Test void failedTransportRetainsOriginalPayloadAndSuccessfulRetryConfirms() {
+        var d=delivery();when(outbox.claim(Duration.ofSeconds(30),"roamly-identity","AdminAuditRecorded")).thenReturn(d);
+        when(client.append(eq(d.event().eventId()),eq(command),eq(d.event().traceId()),anyString()))
+            .thenThrow(new IllegalStateException("transport unavailable")).thenReturn(new AuditReceipt("99"));
+        when(outbox.confirm(d)).thenReturn(true);
+        assertTrue(publisher.publishNext());verify(outbox).retry(d,Duration.ofSeconds(5));verify(outbox,never()).confirm(any());
+        assertTrue(publisher.publishNext());verify(client,times(2)).append(eq(d.event().eventId()),eq(command),eq(d.event().traceId()),anyString());verify(outbox).confirm(d);
+    }
+    @Test void malformedReceiptNeverConfirmsDelivery() {
+        var d=delivery();when(outbox.claim(any(),eq("roamly-identity"),eq("AdminAuditRecorded"))).thenReturn(d);
+        when(client.append(anyString(),any(),anyString(),anyString())).thenReturn(new AuditReceipt(null));
+        assertTrue(publisher.publishNext());verify(outbox).retry(d,Duration.ofSeconds(5));verify(outbox,never()).confirm(any());
+    }
+    @Test void expiredLeaseIsNotReportedAsConfirmedOrRewritten() {
+        var d=delivery();when(outbox.claim(any(),eq("roamly-identity"),eq("AdminAuditRecorded"))).thenReturn(d);
+        when(client.append(anyString(),any(),anyString(),anyString())).thenReturn(new AuditReceipt("99"));
+        when(outbox.confirm(d)).thenReturn(false);
+        assertTrue(publisher.publishNext());verify(outbox).confirm(d);verify(outbox,never()).retry(any(),any());
+    }
+    @Test void missingEndpointDuringRollbackRetriesButConflictingPayloadNeedsReview() {
+        var d=delivery();when(outbox.claim(any(),eq("roamly-identity"),eq("AdminAuditRecorded"))).thenReturn(d);
+        var missing=mock(feign.FeignException.class);when(missing.status()).thenReturn(404);
+        var conflict=mock(feign.FeignException.class);when(conflict.status()).thenReturn(409);
+        when(client.append(anyString(),any(),anyString(),anyString())).thenThrow(missing).thenThrow(conflict);
+        publisher.publishNext();verify(outbox).retry(d,Duration.ofSeconds(5));
+        publisher.publishNext();verify(outbox).retry(d,Duration.ofHours(1));verify(outbox,never()).confirm(any());
+    }
+}

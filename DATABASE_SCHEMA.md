@@ -131,3 +131,9 @@ Nacos测试部署使用新增独立nacos-data卷中的官方嵌入式存储；�
 防重放复用自有command_deduplication的独立INTERNAL_REQUEST_NONCE类型，短独立事务插入nonce；每次按caller清理超过65秒的最多100个nonce，不删除AUDIT_APPEND业务幂等记录。不增加Redis权限或DDL，Flyway仍V2。来源事件/业务事务结果必须由后续生产端确定；本阶段不声称业务审计投递完成。
 
 f01e1f0接收端VM验收：16项SQL/HTTP门禁通过；新增事实与AUDIT_APPEND回执只在platform本地事务追加，不写其他库。恢复56a77af再回到f01e1f0后57条旧事实所有字段和原命令回执保留。结构仍V2，无新增字段、索引、迁移或数据降级；生产端业务审计尚未接入。
+
+
+### identity管理员认证审计生产与恢复（开发中）
+迁移原ADMIN_LOGIN、ADMIN_LOGOUT、ADMIN_PASSWORD_CHANGE的审计调用位置与内容。业务事务结束后按最终结果生成不可变AuditAppendCommand，在identity自有REQUIRES_NEW事务保存event_outbox。回滚将SUCCEEDED改为FAILED/业务事务已回滚，已有失败原因保留，截断500字符；保存失败只记脱敏错误，不改变业务返回。
+临时HTTP Outbox适配器仅领取producer=roamly-identity、eventType=AdminAuditRecorded的已提交事件，网络调用位于事务外，使用事件ID作为稳定幂等键；租约失效不可确认，平台故障保留重试。当前@Scheduled轮询是阶段20前的过渡调度，RocketMQ/XXL-JOB仍未实现。已持久化命令可恢复；进程在业务完成与afterCompletion保存之间退出，或本地保存失败仍有原单体同类缺口，不宣称零丢失。
+不写platform事实表、不变更Flyway，仍V2。新的identity生产私钥与平台receiver公钥配置采用新文件，既有.env不覆盖。
