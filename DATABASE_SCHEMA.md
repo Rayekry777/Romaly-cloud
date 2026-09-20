@@ -104,3 +104,5 @@ Nacos测试部署使用新增独立nacos-data卷中的官方嵌入式存储；�
 资料VM验收1b5ea0d：21项HTTP对齐通过，昵称并发仅一请求持久化，资料修改只影响当前账号；Flyway保持V2，无增量DDL或跨库操作。
 
 2026-09-20管理员边界：无DDL或Flyway变更，仍复用admin_user.version与force_password_change；验收只新增随机命名测试管理员。Redis沿用原失败键、15分钟窗口、5次阈值，不改变键格式；故障时返回原503而不授权。
+
+管理员VM验收b9e0c3c：使用roamly_identity专属账号新增随机测试管理员；改密后SQL核对version=1、force_password_change=0，所有既有管理员保持不变。V2及51表唯一归属不变。

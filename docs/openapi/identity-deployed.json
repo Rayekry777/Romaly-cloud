@@ -1236,9 +1236,9 @@
           "503": {
             "description": "管理员认证服务暂不可用",
             "content": {
-              "*/*": {
+              "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/ErrorResult"
                 }
               }
             }

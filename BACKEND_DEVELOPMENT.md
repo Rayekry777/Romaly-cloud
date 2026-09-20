@@ -32,7 +32,10 @@ singleMonolithBaseline: 61530c8
 
 | 能力 | 路径 | 证据 |
 |---|---|---|
-| 消费者认证与账号安全9项子集 | auth及users/me的改密/换绑 | 实际OpenAPI、19项测试、22项单体与VM对齐；整个身份域仍开发中 |
+| 消费者认证与账号安全9项子集 | auth及users/me的改密/换绑 | 实际OpenAPI、32项identity测试、22项单体与VM对齐；整个身份域仍开发中 |
+| 消费者摘要与签到4项 | users/me、users/{userId}与check-ins | 已有VM验收记录 |
+| 消费者私有资料3项 | GET/PUT users/me/profile、PUT users/me/nickname | 21项单体与VM对齐，含并发昵称修改 |
+| 管理员认证会话4项 | admin/auth | 21项改密/会话VM对齐；审计与实时联动未完成 |
 
 ### 开发中
 
@@ -218,8 +221,10 @@ Nacos 75ce55a服务端健康、独立命名空间及受限账号HTTP权限验收
 
 2026-09-20资料最终验收：源码1b5ea0d已部署，21项Gateway场景与单体61530c8一致；22项账号安全回归通过。SSH内网读取已部署OpenAPI，Knife4j、Schema引用、操作ID、安全声明和错误响应校验通过。三项资料操作已实现，阶段8整体仍开发中；见docs/verification/identity-profile.json与docs/openapi/identity-deployed.json。
 
-### 阶段8管理员故障与改密边界（开发中）
+### 阶段8管理员故障与改密边界（已实现）
 
 对齐原单体Redis失败窗口读写/清理异常的503 ADMIN_AUTH_SERVICE_UNAVAILABLE，以及坏计数清理后重新累计；补充改密旧密码错误、原密码不变、密码复杂度、强制改密标记清除、版本递增和多会话失效验证。只改identity本域处理，不提前引入platform审计或实时服务占位。
 
 管理员边界本地验收：32项测试全部通过、0跳过；新增7项Redis故障/坏计数/HTTP503定点注入，均断言不签发会话。隔离单体21项管理员密码和会话基线通过，已保存docs/baseline/identity-admin-security-samples.json。编译打包、服务边界和Python编译通过；待当前源码SHA部署验收。
+
+2026-09-20管理员边界最终验收：b9e0c3c已部署VM。21项管理员会话/改密用例与单体一致，强制改密标记清除、version只递增一次、两旧会话失效已实测；同时21项资料和22项账号安全回归通过。32项本地测试0跳过，含7项Redis故障注入；未中断共享VM Redis。内网OpenAPI重新采集，5个微服务测试容器健康且仅Gateway公开18080，受限日志无敏感明文。临时启动的隔离单体基线容器已恢复停止状态，保留卷和数据。

@@ -77,3 +77,7 @@
 ## 2026-09-20 管理员故障与改密边界（开发中）
 
 修正移植时遗漏的Redis故障处理：读取、累加、TTL或清理失败均抛503/ADMIN_AUTH_SERVICE_UNAVAILABLE，坏计数按单体规则清理；7项定点注入测试确保失败不签发会话。登录503 OpenAPI改为application/json的ErrorResult，避免误引用成功响应。32项测试全部通过（0跳过），实际OpenAPI重新采集。隔离单体21项新增基线覆盖用户名校验/大小写、强制改密摘要、密码复杂度、错误原密码、相同密码、两会话注销、版本递增、停用与锁定窗口；新SHA部署后使用相同脚本对比。审计写入与SSE断开依赖platform，仍未实现，不宣称这些副作用已对齐。
+
+## 2026-09-20 管理员边界远程验收（已实现）
+
+b9e0c3c已部署。`verification/identity-admin-security.json`记录21项与隔离单体一致的会话/改密行为和数据库断言；新增测试管理员不依赖历史硬编码账号，不修改既有账号。`verification/identity-runtime-tests.json`记录32项测试0失败0跳过，Redis故障为本地定点注入而非共享VM停机实验。21项资料、22项账号安全与实际部署OpenAPI再次通过。admin_user无DDL变化；platform审计/实时联动、管理员治理与完整身份域保持未完成。
