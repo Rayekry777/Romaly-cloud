@@ -21,6 +21,11 @@ public class InternalCallProbe {
     private final JsonMapper json=JsonMapper.builder().build();
     private final HttpClient http=HttpClient.newBuilder().connectTimeout(java.time.Duration.ofSeconds(3)).build();
     @Value("${ray.verification.gateway-url}") String gateway;
+    @Value("${ray.verification.mode:consumer}") String mode;
+    @Value("${ray.verification.admin-token:}") String adminToken;
+    @Value("${ray.verification.finance-token:}") String financeToken;
+    @Value("${ray.verification.forced-token:}") String forcedToken;
+    @Value("${ray.verification.disabled-token:}") String disabledToken;
     public static void main(String[] args) {
         try(var app=SpringApplication.run(InternalCallProbe.class,args)) { }
         catch(Exception exception) {
@@ -32,6 +37,9 @@ public class InternalCallProbe {
     /** 经公开网关注册真实账号，再经Nacos/Feign校验内部身份、最小字段和注销。 */
     @Bean ApplicationRunner verify(IdentityClient identity) {
         return args->{
+          try {
+            if (mode.equals("admin")) { verifyAdmin(identity); return; }
+            if (!mode.equals("consumer")) throw new IllegalStateException("Unknown verification mode");
             String phone="139"+String.format("%08d",new SecureRandom().nextInt(100_000_000));
             request("POST","/api/v1/auth/sms-codes",Map.of("phone",phone,"scene","REGISTRATION"),null,204);
             String token=json.readTree(request("POST","/api/v1/auth/registrations",Map.of("phone",phone,"code","123456",
@@ -39,6 +47,7 @@ public class InternalCallProbe {
             String requestId=UUID.randomUUID().toString();
             String trace="00-"+UUID.randomUUID().toString().replace("-","")+"-1234567890123456-01";
             var session=identity.session("Bearer "+token,requestId,trace);
+            denied(()->identity.adminSession("Bearer "+token,"AUDIT_READ",requestId,trace),403,"SERVICE_SCOPE_DENIED");
             if(!session.id().matches("[1-9][0-9]*")) throw new IllegalStateException("User ID contract failed");
             if(!session.equals(identity.summary(session.id(),requestId,trace))) throw new IllegalStateException("Authoritative summary mismatch");
             request("GET","/internal/v1/consumers/session",null,token,404);
@@ -49,7 +58,40 @@ public class InternalCallProbe {
             try { identity.summary("9223372036854775807",requestId,trace);throw new IllegalStateException("Missing account accepted"); }
             catch(FeignException exception) { if(exception.status()!=404) throw new IllegalStateException("Unexpected missing status"); }
             LoggerFactory.getLogger(InternalCallProbe.class).warn("[内部验收] PASS: Nacos/Feign服务签名、最小摘要、注销即时失效及Gateway拒绝internal");
+          } catch (FeignException exception) {
+            // Spring logs runner failures before main catches them; discard request-bearing causes here.
+            throw new IllegalStateException("Internal verification failed with HTTP " + exception.status());
+          }
         };
+    }
+    private void verifyAdmin(IdentityClient identity) throws Exception {
+        if (List.of(adminToken,financeToken,forcedToken,disabledToken).stream().anyMatch(String::isBlank))
+            throw new IllegalStateException("Missing administrator verification fixture");
+        String requestId=UUID.randomUUID().toString();
+        String trace="00-"+UUID.randomUUID().toString().replace("-","")+"-1234567890123456-01";
+        var admin=identity.adminSession("Bearer "+adminToken,"AUDIT_READ",requestId,trace);
+        if(!admin.id().matches("[1-9][0-9]*") || !admin.role().equals("PLATFORM_ADMIN")
+                || !admin.permissions().contains("AUDIT_READ")) throw new IllegalStateException("Admin authority mismatch");
+        denied(()->identity.adminSession("Bearer "+financeToken,"AUDIT_READ",requestId,trace),403,"ADMIN_FORBIDDEN");
+        var finance=identity.adminSession("Bearer "+financeToken,"TRADE_READ",requestId,trace);
+        if(!finance.role().equals("FINANCE")) throw new IllegalStateException("Finance authority mismatch");
+        denied(()->identity.adminSession("Bearer "+forcedToken,"AUDIT_READ",requestId,trace),403,"PASSWORD_CHANGE_REQUIRED");
+        denied(()->identity.adminSession("Bearer "+disabledToken,"AUDIT_READ",requestId,trace),401,"UNAUTHORIZED");
+        denied(()->identity.session("Bearer "+adminToken,requestId,trace),403,"SERVICE_SCOPE_DENIED");
+        request("GET","/internal/v1/admins/session?permission=AUDIT_READ",null,adminToken,404);
+        request("GET","/api/internal/v1/admins/session?permission=AUDIT_READ",null,adminToken,404);
+        request("POST","/api/v1/admin/auth/logout",null,adminToken,204);
+        denied(()->identity.adminSession("Bearer "+adminToken,"AUDIT_READ",requestId,trace),401,"UNAUTHORIZED");
+        LoggerFactory.getLogger(InternalCallProbe.class).warn("[内部验收] PASS: 管理员权限、强制改密、停用、注销、独立服务范围及Gateway隔离");
+    }
+    private void denied(Runnable action,int status,String code) {
+        try { action.run(); }
+        catch(FeignException exception) {
+            if(exception.status()!=status || !json.readTree(exception.contentUTF8()).path("code").asString().equals(code))
+                throw new IllegalStateException("Internal rejection contract mismatch");
+            return;
+        }
+        throw new IllegalStateException("Internal request unexpectedly accepted");
     }
     private String request(String method,String path,Object body,String token,int expected) throws Exception {
         var builder=HttpRequest.newBuilder(URI.create(gateway+path)).timeout(java.time.Duration.ofSeconds(10))

@@ -110,3 +110,6 @@ Nacos测试部署使用新增独立nacos-data卷中的官方嵌入式存储；�
 2026-09-20管理员只读治理：只从identity.admin_user读取显式治理字段，SQL不读取password_hash与created_by；按username/display_name的原LIKE规则和role/status筛选，ID升序分页。复用V1主键、uk_admin_user_username与idx_admin_user_role_status；没有DDL、Flyway或跨库权限变更。请求入口另通过原认证Mapper读取当前账号权威状态，避免旧Token绕过停用或改密要求。
 
 管理员查询VM验收4ab4e25：35项筛选分页和权限场景通过，仅对当次随机创建的隔离测试账号改变角色/状态以验证即时生效，既有账号未变；Flyway V2、51张业务表和9库权限边界保持不变。
+
+
+2026-09-20管理员内部授权：仅权威读取identity.admin_user的现有账号状态、角色和强制改密标记；不修改业务表、不新增DDL或Flyway，结构仍V2。请求防重放复用既有service-nonce前缀，按独立caller隔离。验收仅新增随机测试管理员并修改当次账号，不授予调用服务数据库权限；最小DTO只含id/role/permissions。

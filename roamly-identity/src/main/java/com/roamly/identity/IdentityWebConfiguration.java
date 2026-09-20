@@ -71,7 +71,7 @@ public class IdentityWebConfiguration implements WebMvcConfigurer {
             ModelConverters.getInstance().resolveAsResolvedSchema(new AnnotatedType(com.ray.result.ErrorResult.class))
                 .referencedSchemas.forEach(api.getComponents()::addSchemas);
             api.getPaths().forEach((path,item)->item.readOperations().forEach(operation->{
-                if(path.equals("/internal/v1/consumers/session"))
+                if(path.equals("/internal/v1/consumers/session") || path.equals("/internal/v1/admins/session"))
                     operation.setSecurity(List.of(new SecurityRequirement().addList("ServiceIdentity").addList("BearerAuth")));
                 if(path.equals("/v1/users/{userId}")) operation.setSecurity(List.of());
                 if(path.equals("/v1/admin/auth/login")) {

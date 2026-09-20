@@ -5,10 +5,10 @@
 - identity新增GET /internal/v1/consumers/session与GET /internal/v1/consumers/{userId}，分别要求identity.consumer.verify与identity.consumer.summary权限。消费者会话仍执行StpUtil.checkLogin，逐次读取user；不新增单体没有的消费者停用字段。
 - 服务请求凭据独立于外部Bearer和Gateway地址签名，Ed25519每调用方私钥与keyId、公钥、caller及权限白名单绑定。接收服务只持公钥，可并存多个keyId支持轮换准备；实际轮换演练尚未执行。
 - 签名绑定接收服务、caller、方法、原始路径/查询串、requestId、traceparent、Authorization、XID、幂等键及正文SHA256。30秒前后时间窗、随机nonce，接收方Redis SET NX保留65秒防重放。上下文头缺失或重复、签名篡改、旧签名、未知caller拒绝401，越权限403，防重放存储不可用503。
-- 目前只开放两个GET权威查询，带请求体和其他方法拒绝；尚未实现跨服务业务命令与Seata传播，协议预留签名字段不等于已验收这些能力。
+- 目前开放三个GET权威查询，带请求体和其他方法拒绝；尚未实现跨服务业务命令与Seata传播，协议预留签名字段不等于已验收这些能力。
 - 新roamly-clients模块仅包含Feign契约和传输配置，不含Entity/Mapper；DTO位于roamly-api。客户端配置仅作用identity，禁用隐式重试与请求日志，连接2秒/读取3秒配置用于验收进程，实际业务调用方必须显式继承同等超时约束。不存在身份成功降级。
 - 一个一次性verification/internal-call-probe调用进程使用自身roamly-verification凭据，经Nacos和OpenFeign调用真实identity；不提供HTTP服务，不冒充已迁移业务域。私钥仅注入调用进程，受信公钥及只读权限注入identity，均在VM受限独立文件中，不修改已有core.env。
-- OpenAPI当前9项原公开操作+2项internal，session安全声明为服务签名AND消费者Bearer；摘要仅id/nickName/icon，ID始终字符串。Gateway的internal拦截不变，prod继续关闭文档。
+- OpenAPI当前22项原公开操作+3项internal，session安全声明为服务签名AND消费者Bearer；摘要仅id/nickName/icon，ID始终字符串。Gateway的internal拦截不变，prod继续关闭文档。
 
 ## 验证与状态
 
@@ -18,8 +18,19 @@
 
 ## 范围限制
 
-此期内部HTTP仅用于隔离Compose网络，外部只Gateway18080；尚未配置mTLS、完整分区策略或全链路OpenTelemetry。traceparent和requestId已签名/传递，但不能宣称完整分布式追踪已实现。管理员/商户权威身份、业务资源归属及命令去重需后续领域迁移；服务身份不授予用户角色或资金权限。
+此期内部HTTP仅用于隔离Compose网络，外部只Gateway18080；尚未配置mTLS、完整分区策略或全链路OpenTelemetry。traceparent和requestId已签名/传递，但不能宣称完整分布式追踪已实现。商户权威身份、业务资源归属及命令去重需后续领域迁移；管理员内部授权本轮开发中；服务身份不授予用户角色或资金权限。
 
 IDEA：identity必须显式注入INTERNAL_TRUSTED_KEYS_JSON；测试脚本自动生成临时公私钥。内部验收进程同时需要Nacos受限账户与INTERNAL_PRIVATE_KEY，不允许将私钥复制到identity服务配置。VM配置生成器只首次创建、权限600且拒绝覆盖不一致内容。停止验收进程不会删除测试账号或数据卷。
 
 远程验收：90ff159 identity健康部署；verification/internal-call-probe以独立roamly-verification凭据通过Nacos/OpenFeign调用真实identity，创建账号、读取session和最小摘要、验证注销即时失效、缺失用户404，并确认Gateway直接internal为404。探针无监听端口，结束后不删除测试数据。
+
+
+## 管理员权威授权（开发中）
+
+- `GET /internal/v1/admins/session?permission=AUDIT_READ`要求独立服务scope `identity.admin.verify`和有效admin域Bearer同时成立。调用参数必须为`[A-Z][A-Z_]{0,63}`；原始查询串绑定签名，不能替换目标权限。
+- 每次读取当前ACTIVE账号、角色和force_password_change。未知/不足权限403 ADMIN_FORBIDDEN；强制改密403 PASSWORD_CHANGE_REQUIRED；停用/注销/跨登录域401。参数缺失/非法400，服务防重放存储故障503；客户端不降级或重试授权成功。
+- DTO仅字符串id、role和不可变permissions列表；其他服务仍负责资源归属、门店范围和业务状态，不用本接口替代这些检查。
+- 新独立验收caller `roamly-admin-verification`仅获得管理员scope；既有消费者caller仍只有consumer.verify/summary。两者互调必须403。签名私钥各自只注入对应验收进程。
+- `scripts/internal_admin_env.py`首次生成独立凭据（600权限），将接收端合并公钥写入按内容哈希命名的新文件；不覆盖原consumer配置、凭据或core/.env，旧镜像回滚继续引用旧文件。
+- `scripts/verify_internal_admin_feign.py`使用身份库自有账号创建临时测试管理员，经Gateway登录后从VM内部Nacos/Feign验收；Token只写入随机命名600权限临时文件并在finally删除，镜像和证据不保存Token。探针无端口、无常驻进程，不代表platform已迁移。
+- 本地39项identity测试与4项Feign测试通过；运行时OpenAPI已同步，实际VM部署与探针验收待源码提交后执行。IDEA启动仍使用原profile和必填配置，管理员探针需额外选择`ray.verification.mode=admin`并注入测试会话，仅用于验收。

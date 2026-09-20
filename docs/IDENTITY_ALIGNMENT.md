@@ -91,3 +91,8 @@ b9e0c3c已部署。`verification/identity-admin-security.json`记录21项与隔�
 ## 管理员只读治理最终验收（已实现）
 
 4ab4e25已部署并通过Gateway的35项单体对比，证据 `verification/identity-admin-query.json`。已部署OpenAPI重新采集到 `openapi/identity-deployed.json`；包含22项公开操作及2项内部操作，文档UI、引用和新接口200/400/401/403/404响应验证通过。本轮36项测试全运行通过；既有管理员认证/改密21项与消费者安全22项Gateway回归通过。无新依赖、表或迁移；只读治理已实现，创建/编辑/启停/重置及审计、实时联动仍未实现。
+
+
+### 2026-09-20 管理员内部授权本地验收（开发中）
+
+39项identity测试全部执行通过（0失败、0错误、0跳过），覆盖服务范围、签名重放/篡改/过期、必填权限参数、消费者Token隔离、权限变动/停用即时生效及强制改密。4项Feign真实HTTP测试验证查询串签名、最小DTO和503/超时不重试；相关模块compile、Python语法、51表归属与服务边界检查通过。实际OpenAPI为22项公开操作+3项内部操作，新增管理员操作声明ServiceIdentity AND BearerAuth。无新增依赖或Flyway；待提交SHA后部署并完成真实Nacos/Feign管理员探针及既有公开接口回归。

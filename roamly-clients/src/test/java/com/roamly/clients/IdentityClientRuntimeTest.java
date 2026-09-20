@@ -26,6 +26,7 @@ class IdentityClientRuntimeTest {
     static final String TRACE="00-12345678901234567890123456789012-1234567890123456-01";
     static final KeyPair PAIR=pair();
     static final AtomicInteger UNAVAILABLE=new AtomicInteger(),TIMEOUT=new AtomicInteger();
+    static final AtomicInteger ADMIN_UNAVAILABLE=new AtomicInteger();
     static final ExecutorService EXECUTOR=Executors.newCachedThreadPool();
     static final HttpServer SERVER=server();
     @Autowired IdentityClient client;
@@ -37,12 +38,18 @@ class IdentityClientRuntimeTest {
                 try {
                     var h=exchange.getRequestHeaders();String path=exchange.getRequestURI().getRawPath();
                     String nonce=ServiceRequestProof.verify(h.getFirst(ServiceRequestProof.TOKEN),PAIR.getPublic(),
-                        new ServiceRequestProof.Request("roamly-identity",h.getFirst(ServiceRequestProof.CALLER),"GET",path,null,
+                        new ServiceRequestProof.Request("roamly-identity",h.getFirst(ServiceRequestProof.CALLER),"GET",path,exchange.getRequestURI().getRawQuery(),
                             h.getFirst(ServiceRequestProof.REQUEST_ID),h.getFirst("traceparent"),h.getFirst("Authorization"),null,null,null),Clock.systemUTC());
                     int status=nonce==null ? 401:200;
                     if(path.endsWith("/503")) { UNAVAILABLE.incrementAndGet();status=503; }
                     if(path.endsWith("/504")) { TIMEOUT.incrementAndGet();try { Thread.sleep(700); } catch(InterruptedException e) { Thread.currentThread().interrupt(); } }
                     byte[] body="{\"id\":\"9007199254740993\",\"nickName\":\"test\",\"icon\":\"\"}".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                    if(path.equals("/internal/v1/admins/session")) {
+                        body="{\"id\":\"9007199254740993\",\"role\":\"PLATFORM_ADMIN\",\"permissions\":[\"AUDIT_READ\"]}".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                        if("permission=UNAVAILABLE".equals(exchange.getRequestURI().getRawQuery())) {
+                            ADMIN_UNAVAILABLE.incrementAndGet();status=503;
+                        }
+                    }
                     exchange.getResponseHeaders().set("Content-Type","application/json");
                     exchange.sendResponseHeaders(status,body.length);exchange.getResponseBody().write(body);
                 } finally { exchange.close(); }
@@ -59,6 +66,18 @@ class IdentityClientRuntimeTest {
     @AfterAll static void stop() { SERVER.stop(0);EXECUTOR.shutdownNow(); }
     @Test void realRequestHasValidServiceSignatureAndStringIdentifier() {
         assertEquals("9007199254740993",client.session("Bearer opaque","request",TRACE).id());
+    }
+    @Test void administratorQueryIsSignedAndAuthorityIsDecodedWithoutSharedEntities() {
+        var result=client.adminSession("Bearer opaque-admin","AUDIT_READ","request",TRACE);
+        assertEquals("9007199254740993",result.id());
+        assertEquals("PLATFORM_ADMIN",result.role());
+        assertEquals(java.util.List.of("AUDIT_READ"),result.permissions());
+        assertThrows(UnsupportedOperationException.class,()->result.permissions().add("ADMIN_USER_MANAGE"));
+    }
+    @Test void administratorUnavailableNeverReturnsAuthorityOrRetries() {
+        assertEquals(503,assertThrows(FeignException.class,
+            ()->client.adminSession("Bearer opaque-admin","UNAVAILABLE","request",TRACE)).status());
+        assertEquals(1,ADMIN_UNAVAILABLE.get());
     }
     @Test void unavailableAndTimeoutDoNotRetryOrReturnIdentity() {
         assertEquals(503,assertThrows(FeignException.class,()->client.summary("503","request",TRACE)).status());

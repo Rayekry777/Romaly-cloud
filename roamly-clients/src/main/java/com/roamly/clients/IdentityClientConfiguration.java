@@ -19,7 +19,8 @@ public class IdentityClientConfiguration {
             @Value("${ray.internal.key-id}") String keyId,@Value("${ray.internal.private-key}") String key) {
         return template->{
             URI uri=URI.create(template.url());
-            if(!uri.getRawPath().startsWith("/internal/v1/consumers/")) throw new IllegalArgumentException("Identity client path not allowed");
+            if(!uri.getRawPath().startsWith("/internal/v1/consumers/") && !uri.getRawPath().equals("/internal/v1/admins/session"))
+                throw new IllegalArgumentException("Identity client path not allowed");
             String id=header(template,ServiceRequestProof.REQUEST_ID),trace=header(template,"traceparent");
             if(id==null || trace==null) throw new IllegalArgumentException("Internal request requires request ID and trace context");
             var request=new ServiceRequestProof.Request("roamly-identity",caller,template.method(),uri.getRawPath(),uri.getRawQuery(),

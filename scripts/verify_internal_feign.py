@@ -5,6 +5,7 @@ import re
 import subprocess
 from remote import connect, execute, REMOTE_ROOT
 from internal_service_env import ensure_internal_service_env
+from verify_identity_profile_runtime import deployed_revision
 
 ROOT=Path(__file__).resolve().parents[1]
 sha=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
@@ -12,6 +13,7 @@ if subprocess.check_output(['git','status','--porcelain','--','verification/inte
     raise SystemExit('Commit internal client and verification sources before image build')
 jar=ROOT/'verification/internal-call-probe/target/internal-call-probe-1.0.0-SNAPSHOT.jar'
 with connect() as client:
+    revision=deployed_revision(client)
     ensure_internal_service_env(client)
     with client.open_sftp() as sftp:
         with sftp.open(REMOTE_ROOT+'/gateway-verified.json') as stream: gateway=json.loads(stream.read())
@@ -30,10 +32,11 @@ with connect() as client:
     image=out.read().decode().strip();assert re.fullmatch(r'sha256:[a-f0-9]{64}',image)
     command=f'docker run --rm --network roamly-cloud_default --memory 384m --read-only --cap-drop ALL --security-opt no-new-privileges:true --tmpfs /tmp:rw,noexec,nosuid,size=64m --env-file {REMOTE_ROOT}/nacos/client.env --env-file {REMOTE_ROOT}/internal-identity/verification.env -e JAVA_TOOL_OPTIONS=-XX:MaxRAMPercentage=65 {image}'
     if execute(client,command): raise SystemExit('Real internal Nacos/Feign verification failed')
-    evidence={'probeGitSha':sha,'probeImageId':image,'identityGitSha':identity['gitSha'],
+    assert deployed_revision(client)==revision, 'Deployment changed during verification'
+    evidence={'probeGitSha':sha,'probeImageId':image,'identityGitSha':revision[0],'identityImageId':revision[1],
         'transport':'BOOT4_OPENFEIGN_NACOS_VM_NETWORK','serviceIdentity':'Ed25519',
         'checks':['independent service identity','real consumer session','minimal summary','revocation immediate',
-                  'missing account 404','gateway blocks internal'],
-        'probeIsBusinessService':False,'publishedProbePorts':[],'adminIdentityImplemented':False}
+                  'missing account 404','gateway blocks internal','consumer key denied administrator scope'],
+        'probeIsBusinessService':False,'publishedProbePorts':[],'scope':'consumer authority regression'}
     (ROOT/'docs/verification/internal-feign.json').write_text(json.dumps(evidence,indent=2)+'\n',encoding='utf-8')
     print('PASS: finite internal probe used real Nacos/OpenFeign and current identity; no public probe endpoint.')
