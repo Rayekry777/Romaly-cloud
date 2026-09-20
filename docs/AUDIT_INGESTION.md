@@ -1,0 +1,37 @@
+# 平台审计接收与幂等（开发中）
+
+本阶段只完成接收端与客户端契约，生产业务尚未接入。独立受限验收进程发送显式fixture，不将它当作identity业务已迁移。
+
+## 与单体的边界
+
+单体AdminAuditServiceImpl/MerchantAuditServiceImpl在afterCompletion后调用REQUIRES_NEW写入：原成功遇回滚变FAILED/“业务事务已回滚”，失败原因保留，reason截断500字符，写入异常不改变业务返回。本接收端只保存已确定结果，不自行猜测事务状态或执行身份域业务，不调用identity造成循环。下一阶段在生产服务实现这些原规则和持久化恢复。
+
+## 内部契约与授权
+
+POST /internal/v1/audit-logs返回200及字符串auditId。需要独立Ed25519服务签名、X-Roamly-Caller、X-Roamly-Request-Id、traceparent和8至128位Idempotency-Key。签名绑定实际JSON字节、目标、方法、路径、幂等键和上下文；30秒时间窗、65秒nonce保留。拒绝任何外部Authorization、TX_XID、查询串、重复安全头；网关两种internal入口均拒绝。已认证请求最大16KiB。
+
+首个scope为platform.audit.identity，仅允许ADMIN/ADMIN_USER与原8项动作：ADMIN_LOGIN、ADMIN_LOGOUT、ADMIN_PASSWORD_CHANGE、ADMIN_USER_CREATE、ADMIN_USER_UPDATE、ADMIN_USER_ACTIVATE、ADMIN_USER_DISABLE、ADMIN_PASSWORD_RESET。当前配置只授权roamly-audit-verification探针；后续identity生产密钥另行配置。空公钥配置默认拒绝所有写入。actorId允许原失败登录/注销的null，否则必须正Long字符串，不支持超出Long范围。
+
+服务资格在事务开始前验证。允许提交操作者已登出或账号已停用后的历史审计，不能用“当前用户会话”代替生产服务资格；错误记录本身也需要保存。接收端不会修改用户账号、退款或其他业务数据。
+
+## 自有数据库与幂等
+
+无新增DDL，沿用V2。command_deduplication中(caller,AUDIT_APPEND,key)唯一，指纹来自按DTO固定字段序列规范化的JSON，空白/字段顺序变化不影响重试。请求字段含义改变返回409 AUDIT_IDEMPOTENCY_CONFLICT。首次追加operation_audit_log和回执同一本地事务，失败全部回滚；重复返回原ID，不更新时间、结果或原因。
+
+INTERNAL_REQUEST_NONCE类型仅存短期签名nonce，与AUDIT_APPEND类型隔离。清理和领取分别短事务提交，避免并发清理的范围锁与新插入相互等待；每请求按caller清理超过65秒的最多100项nonce。记录已消费签名不因业务失败而回滚，重试需新签名和原业务幂等键。没有后台任务或Redis依赖；无请求时过期nonce可暂留到下次调用，业务幂等记录不清理。
+
+旧operation_audit_log记录保持原样；不补写历史、覆盖或重建。创建时间为首次接收持久化时间，保留原写入时生成时间的语义。原因截断属于生产端原规则；本接收端校验上限500，拒绝不合法输入。
+
+## 配置、部署及规范取舍
+
+ray.internal.audit-trusted-keys由AUDIT_TRUSTED_KEYS_JSON注入，默认空对象只拒绝写入，原查询继续可用。新receiver-内容哈希.env只保存公钥；独立probe.env持私钥，文件0600，脚本拒绝覆盖已有不同内容。platform不读取identity数据库或Redis。
+
+共享API仅record DTO，jakarta.validation-api沿用Boot BOM，无Entity/Mapper或版本覆盖。调用方统一PlatformAuditClient（Nacos/OpenFeign），无自动重试、不记录请求正文/Token；业务重试由后续生产端调度。实际OpenAPI同时含公开查询和内部追加，生产环境文档关闭。IDEA运行PlatformApplication时注入原数据库/出站私钥；要调试接收需另注入可信公钥配置。
+
+## 验收范围
+
+11项platform运行测试含原公开查询、文档及生产配置，新增6项覆盖规范重试、6并发追加一次、签名/正文/范围/重放、非法ID/500字边界、追加后异常回滚及nonce存储故障关闭写入。故障测试在本地应用使用真实VM自有MySQL与受控注入，不破坏共享服务。
+
+VM脚本verify_audit_ingestion.py检查真实接收/SQL事实；verify_audit_feign.py执行有限Nacos/Feign探针；部署成功前同时运行原23项查询对比和写入门禁。跨版本回滚与完整生产审计投递验收分别记录，不因接收端通过而标记完整链路已实现。
+
+本地验收：11项platform真实HTTP/MySQL运行测试全部执行通过（零失败/错误/跳过），含6项接收端事务/并发/防重放测试；实际OpenAPI重新导出，公开查询与内部命令分别声明权限。compile、dependency:tree、package、Python编译及51表/服务边界检查通过。jakarta.validation-api解析3.1.1，由现有BOM管理。VM提交SHA验收待执行，接收端仍开发中。

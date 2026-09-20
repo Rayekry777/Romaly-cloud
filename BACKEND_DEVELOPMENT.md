@@ -288,3 +288,10 @@ platform运行`56a77af`，identity运行`1a78442`，gateway保持`7cf6a39`。`GE
 这是platform首个验收通过的版本：失败停止路径、停止/启动恢复已实测；跨版本回滚尚未验证，不能当作已完成。审计接收、业务提交/回滚结果投递、管理员写治理联动、媒体及实时连接未实现，阶段10整体仍开发中。证据：`docs/verification/platform-audit.json`、`platform-deployment.json`、`platform-operations.json`及`docs/openapi/platform-deployed.json`。
 
 公钥合并后的回归补充：9项管理员内部Nacos/Feign检查、原消费者内部签名调用和双向scope拒绝均通过，探针临时会话凭据已移除。审计查询按独立服务身份运行，未新增公开探针端口。
+
+
+### 阶段10审计接收与幂等（开发中）
+新增POST /internal/v1/audit-logs，仅受信服务的platform.audit.identity范围可提交ADMIN/ADMIN_USER的既有身份域审计动作；不依据当前用户会话授权历史审计，允许原失败登录的空actorId。正文、幂等键、追踪和目标纳入签名，拒绝XID及外部Bearer。自有command_deduplication按caller+AUDIT_APPEND+key保存规范请求指纹与字符串auditId，和operation_audit_log追加同事务提交；同键异内容409，业务写失败一起回滚。
+防重放复用自有command_deduplication的独立INTERNAL_REQUEST_NONCE类型，短独立事务插入nonce；每次按caller清理超过65秒的最多100个nonce，不删除AUDIT_APPEND业务幂等记录。不增加Redis权限或DDL，Flyway仍V2。来源事件/业务事务结果必须由后续生产端确定；本阶段不声称业务审计投递完成。
+
+本地验收：11项platform真实HTTP/MySQL运行测试全部执行通过（零失败/错误/跳过），含6项接收端事务/并发/防重放测试；实际OpenAPI重新导出，公开查询与内部命令分别声明权限。compile、dependency:tree、package、Python编译及51表/服务边界检查通过。jakarta.validation-api解析3.1.1，由现有BOM管理。VM提交SHA验收待执行，接收端仍开发中。

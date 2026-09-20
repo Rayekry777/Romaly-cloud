@@ -121,12 +121,18 @@ class PlatformAuditRuntimeTest {
     }
     @Test void actualOpenApiAndOnlyKnife4jAreAvailable() throws Exception {
         var doc=call("/v3/api-docs",null,200);
-        assertEquals(Set.of("/v1/admin/audit-logs"),doc.path("paths").propertyNames());
+        assertEquals(Set.of("/v1/admin/audit-logs","/internal/v1/audit-logs"),doc.path("paths").propertyNames());
         var op=doc.path("paths").path("/v1/admin/audit-logs").path("get");
         assertEquals("AdminAuditController_list",op.path("operationId").asString());
         assertEquals(JSON.readTree("[{\"BearerAuth\":[]}]"),op.path("security"));
         for(String status:List.of("400","401","403","500","503"))
             assertEquals("#/components/schemas/ErrorResult",op.path("responses").path(status).at("/content/application~1json/schema/$ref").asString());
+        var append=doc.path("paths").path("/internal/v1/audit-logs").path("post");
+        assertEquals("InternalAuditController_append",append.path("operationId").asString());
+        assertEquals(JSON.readTree("[{\"ServiceIdentity\":[]}]"),append.path("security"));
+        for(String status:List.of("400","401","403","409","413","415","500","503"))
+            assertEquals("#/components/schemas/ErrorResult",append.path("responses").path(status).at("/content/application~1json/schema/$ref").asString());
+        assertEquals("string",doc.at("/components/schemas/AuditReceipt/properties/auditId/type").asString());
         refs(doc,doc);
         assertEquals("string",doc.at("/components/schemas/AdminAuditLogVO/properties/id/type").asString());
         call("/doc.html",null,200);call("/v3/api-docs/swagger-config",null,200);

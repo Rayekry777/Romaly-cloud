@@ -104,6 +104,11 @@ public class GlobalExceptionHandler {
                 "{\"code\":\"ASYNC_REQUEST_TIMEOUT\",\"message\":\"请求处理超时，请稍后重试\",\"fieldErrors\":[]}");
     }
 
+    @ExceptionHandler(org.springframework.web.HttpMediaTypeNotSupportedException.class)
+    public ResponseEntity<ErrorResult> unsupportedMedia(Exception exception) {
+        return ResponseEntity.status(415).body(ErrorResult.of("UNSUPPORTED_MEDIA_TYPE", "需要application/json正文"));
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResult> unexpected(Exception exception) {
         log.error("[全局异常] 请求处理失败", exception);

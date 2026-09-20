@@ -5,17 +5,20 @@ import re
 import subprocess
 import yaml
 from platform_service_env import ensure_platform_service_env
+from audit_ingestion_env import ensure_audit_receiver_env
+from verify_audit_ingestion import verify_ingestion
 from remote import connect, execute, REMOTE_ROOT
 from verify_platform_audit import verify
 
 ROOT=Path(__file__).resolve().parents[1]
 sha=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
 sources=['roamly-platform','roamly-api','roamly-clients','roamly-infrastructure','pom.xml','deploy',
-         'scripts/deploy_platform.py','scripts/platform_service_env.py','scripts/verify_platform_audit.py','scripts/platform_audit_scenarios.py']
+         'scripts/deploy_platform.py','scripts/platform_service_env.py','scripts/verify_platform_audit.py','scripts/platform_audit_scenarios.py','scripts/audit_ingestion_env.py','scripts/verify_audit_ingestion.py']
 if subprocess.check_output(['git','status','--porcelain','--',*sources],cwd=ROOT,text=True).strip():
     raise SystemExit('Commit service/deployment sources before deployment')
 with connect() as ssh:
     receiver,caller=ensure_platform_service_env(ssh)
+    audit_receiver,_=ensure_audit_receiver_env(ssh)
     with ssh.open_sftp() as sftp:
         with sftp.open(REMOTE_ROOT+'/identity-verified.json') as stream: identity=json.loads(stream.read())
         with sftp.open(REMOTE_ROOT+'/gateway-verified.json') as stream: gateway=json.loads(stream.read())
@@ -37,7 +40,7 @@ with connect() as ssh:
     _,out,_=ssh.exec_command(f"docker image inspect roamly-platform:{sha} --format '{{{{.Id}}}}'")
     image=out.read().decode().strip(); assert re.fullmatch(r'sha256:[a-f0-9]{64}',image)
     compose['services']['platform']={
-        'image':image,'pull_policy':'never','env_file':[caller,REMOTE_ROOT+'/nacos/client.env'],
+        'image':image,'pull_policy':'never','env_file':[caller,audit_receiver,REMOTE_ROOT+'/nacos/client.env'],
         'mem_limit':'384m','read_only':True,'tmpfs':['/tmp:rw,noexec,nosuid,size=64m'],
         'cap_drop':['ALL'],'security_opt':['no-new-privileges:true'],'restart':'unless-stopped',
         'environment':{'JAVA_TOOL_OPTIONS':'-XX:MaxRAMPercentage=65 -XX:+ExitOnOutOfMemoryError -Duser.home=/tmp -Duser.timezone=Asia/Shanghai -Dfile.encoding=UTF-8',
@@ -50,6 +53,7 @@ with connect() as ssh:
         if execute(ssh,command+' config --quiet && '+command+' up -d --no-deps --wait --wait-timeout 180 platform'):
             raise RuntimeError('Platform failed readiness')
         cases,api,identity_revision=verify(ssh)
+        ingestion=verify_ingestion(ssh)
     except Exception:
         if previous:
             assert re.fullmatch(REMOTE_ROOT+r'/releases/[a-f0-9]{40}/platform',previous['release'])
@@ -59,7 +63,7 @@ with connect() as ssh:
         raise
     evidence=dict(gitSha=sha,imageId=image,release=release,identityGitSha=identity_revision[0],
         gatewayGitSha=gateway['gitSha'],publishedPorts=[],parityCases=len(cases),deployedOpenApiVerified=True,
-        databaseMigration='V2',auditIngestionImplemented=False,fullPlatformImplemented=False)
+        databaseMigration='V2',auditIngestionImplemented=True,auditProducerConnected=False,auditIngestionChecks=len(ingestion['checks']),fullPlatformImplemented=False)
     with ssh.open_sftp() as sftp, sftp.open(REMOTE_ROOT+'/platform-verified.json','w') as stream:
         stream.write(json.dumps(evidence,indent=2))
     (ROOT/'docs/verification/platform-deployment.json').write_text(json.dumps(evidence,indent=2)+'\n',encoding='utf-8')

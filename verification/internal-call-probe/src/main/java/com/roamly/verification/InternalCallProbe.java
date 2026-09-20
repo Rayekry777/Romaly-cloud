@@ -1,6 +1,8 @@
 package com.roamly.verification;
 
 import com.roamly.clients.IdentityClient;
+import com.roamly.clients.PlatformAuditClient;
+import com.roamly.api.platform.AuditAppendCommand;
 import feign.FeignException;
 import java.net.URI;
 import java.net.http.*;
@@ -16,7 +18,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 /** 一次性真实内部调用验收进程，无服务器监听，不提供业务成功占位接口。 */
 @SpringBootApplication
-@EnableFeignClients(clients=IdentityClient.class)
+@EnableFeignClients(clients={IdentityClient.class,PlatformAuditClient.class})
 public class InternalCallProbe {
     private final JsonMapper json=JsonMapper.builder().build();
     private final HttpClient http=HttpClient.newBuilder().connectTimeout(java.time.Duration.ofSeconds(3)).build();
@@ -35,9 +37,10 @@ public class InternalCallProbe {
         }
     }
     /** 经公开网关注册真实账号，再经Nacos/Feign校验内部身份、最小字段和注销。 */
-    @Bean ApplicationRunner verify(IdentityClient identity) {
+    @Bean ApplicationRunner verify(IdentityClient identity,PlatformAuditClient audit) {
         return args->{
           try {
+            if (mode.equals("audit")) { verifyAudit(audit); return; }
             if (mode.equals("admin")) { verifyAdmin(identity); return; }
             if (!mode.equals("consumer")) throw new IllegalStateException("Unknown verification mode");
             String phone="139"+String.format("%08d",new SecureRandom().nextInt(100_000_000));
@@ -63,6 +66,18 @@ public class InternalCallProbe {
             throw new IllegalStateException("Internal verification failed with HTTP " + exception.status());
           }
         };
+    }
+    private void verifyAudit(PlatformAuditClient audit) throws Exception {
+        String key=UUID.randomUUID().toString(),requestId=UUID.randomUUID().toString();
+        String trace="00-"+UUID.randomUUID().toString().replace("-","")+"-1234567890123456-01";
+        var command=new AuditAppendCommand("ADMIN",null,"ADMIN_LOGIN","ADMIN_USER",key,"FAILED","内部调用验收",requestId);
+        var receipt=audit.append(key,command,requestId,trace);
+        if(!receipt.auditId().matches("[1-9][0-9]*") || !receipt.equals(audit.append(key,command,requestId,trace)))
+            throw new IllegalStateException("Audit idempotent receipt differs");
+        denied(()->audit.append(key,new AuditAppendCommand("ADMIN",null,"ADMIN_LOGIN","ADMIN_USER",key,"FAILED","不同内容",requestId),requestId,trace),409,"AUDIT_IDEMPOTENCY_CONFLICT");
+        request("POST","/internal/v1/audit-logs",Map.of(),null,404);
+        request("POST","/api/internal/v1/audit-logs",Map.of(),null,404);
+        LoggerFactory.getLogger(InternalCallProbe.class).warn("[内部验收] PASS: 审计Nacos/Feign追加、稳定回执、幂等冲突与Gateway隔离");
     }
     private void verifyAdmin(IdentityClient identity) throws Exception {
         if (List.of(adminToken,financeToken,forcedToken,disabledToken).stream().anyMatch(String::isBlank))

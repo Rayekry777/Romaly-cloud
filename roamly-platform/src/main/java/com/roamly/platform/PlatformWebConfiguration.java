@@ -40,7 +40,7 @@ public class PlatformWebConfiguration implements WebMvcConfigurer {
                 response.setStatus(404); return false;
             }
         };
-        registry.addInterceptor(blocked).addPathPatterns("/internal/**", "/swagger-ui.html", "/swagger-ui/**");
+        registry.addInterceptor(blocked).addPathPatterns("/swagger-ui.html", "/swagger-ui/**");
         if (environment.matchesProfiles("prod")) registry.addInterceptor(blocked)
             .addPathPatterns("/doc.html", "/webjars/**", "/v3/api-docs", "/v3/api-docs/**");
     }
@@ -51,17 +51,19 @@ public class PlatformWebConfiguration implements WebMvcConfigurer {
     @Bean public OpenAPI platformOpenApi() {
         return new OpenAPI().info(new Info().title("Roamly platform API").version("1.0.0"))
             .servers(List.of(new Server().url("/api"))).components(new Components().addSecuritySchemes("BearerAuth",
-                new SecurityScheme().type(SecurityScheme.Type.HTTP).scheme("bearer").bearerFormat("opaque")));
+                new SecurityScheme().type(SecurityScheme.Type.HTTP).scheme("bearer").bearerFormat("opaque"))
+                .addSecuritySchemes("ServiceIdentity",new SecurityScheme().type(SecurityScheme.Type.APIKEY).in(SecurityScheme.In.HEADER).name("X-Roamly-Service-Token")));
     }
     @Bean public OpenApiCustomizer errors() {
         return api -> {
             ModelConverters.getInstance().resolveAsResolvedSchema(new AnnotatedType(ErrorResult.class))
                 .referencedSchemas.forEach(api.getComponents()::addSchemas);
             api.getPaths().values().forEach(item -> item.readOperations().forEach(op -> {
-                for (String code : List.of("400", "401", "403", "500", "503"))
+                boolean internal=op.getOperationId().equals("InternalAuditController_append");
+                for (String code : internal ? List.of("400","401","403","409","413","415","500","503") : List.of("400", "401", "403", "500", "503"))
                     op.getResponses().addApiResponse(code, new ApiResponse().description(switch (code) {
-                        case "400" -> "分页参数无效"; case "401" -> "会话失效或账号停用";
-                        case "403" -> "缺少权限或必须先改密"; case "503" -> "身份服务不可用"; default -> "服务器内部错误";
+                        case "400" -> internal ? "审计参数或幂等键无效" : "分页参数无效"; case "401" -> internal ? "服务签名无效或重放" : "会话失效或账号停用";
+                        case "403" -> internal ? "缺少服务范围或动作不归属调用域" : "缺少权限或必须先改密"; case "409" -> "幂等内容冲突"; case "413" -> "请求体过大"; case "415" -> "需要JSON正文"; case "503" -> internal ? "服务防重放存储不可用" : "身份服务不可用"; default -> "服务器内部错误";
                     }).content(new Content().addMediaType("application/json", new MediaType()
                         .schema(new Schema<>().$ref("#/components/schemas/ErrorResult")))));
             }));

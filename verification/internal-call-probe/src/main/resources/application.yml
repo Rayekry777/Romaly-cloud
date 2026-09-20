@@ -15,6 +15,10 @@ spring:
     openfeign:
       client:
         config:
+          platformAuditClient:
+            connectTimeout: 2000
+            readTimeout: 3000
+            loggerLevel: none
           identityClient:
             connectTimeout: 2000
             readTimeout: 3000

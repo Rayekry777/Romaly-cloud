@@ -21,8 +21,10 @@ class PlatformProductionRuntimeTest {
         String privateKey=Base64.getEncoder().encodeToString(KeyPairGenerator.getInstance("Ed25519").generateKeyPair().getPrivate().getEncoded());
         registry.add("ray.internal.private-key",()->privateKey);
     }
-    @Test void allDocumentationAndInternalEntriesAreClosed() throws Exception {
+    @Test void allDocumentationAndUnknownInternalEntriesAreClosed() throws Exception {
         var http=HttpClient.newHttpClient();
+        var denied=http.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+port+"/internal/v1/audit-logs")).POST(HttpRequest.BodyPublishers.ofString("{}")).build(),HttpResponse.BodyHandlers.discarding());
+        assertEquals(401,denied.statusCode());
         for(String path:new String[]{"/doc.html","/v3/api-docs","/v3/api-docs/swagger-config","/swagger-ui.html","/internal/v1/audits"}) {
             var response=http.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+port+path)).build(),HttpResponse.BodyHandlers.discarding());
             assertEquals(404,response.statusCode(),path);

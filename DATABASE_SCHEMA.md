@@ -124,3 +124,8 @@ Nacos测试部署使用新增独立nacos-data卷中的官方嵌入式存储；�
 审计时间对齐修正（开发中）：VM逐字段比对发现TIMESTAMP相差8小时。platform取消单体未使用的forceConnectionTimeZoneToSession，沿用单体连接时区设置，并使用JDBC LocalDateTime读取，避免Timestamp转JVM时间。验收保留原SQL时间逐字段断言，不放宽比较；本地测试按本次fixture排序位置读取，兼容保留的历史验收数据。无DDL/OpenAPI结构或权限变化。
 
 平台审计查询VM验收56a77af：23项完整HTTP/SQL对比通过，TIMESTAMP按单体连接会话及LocalDateTime读取，不新增DDL/Flyway。停止/启动保留21条已有审计记录；测试新增fixture与业务写入能力分开记录。自有库隔离仍成立，审计接收未实现。
+
+
+### 阶段10审计接收与幂等（开发中）
+新增POST /internal/v1/audit-logs，仅受信服务的platform.audit.identity范围可提交ADMIN/ADMIN_USER的既有身份域审计动作；不依据当前用户会话授权历史审计，允许原失败登录的空actorId。正文、幂等键、追踪和目标纳入签名，拒绝XID及外部Bearer。自有command_deduplication按caller+AUDIT_APPEND+key保存规范请求指纹与字符串auditId，和operation_audit_log追加同事务提交；同键异内容409，业务写失败一起回滚。
+防重放复用自有command_deduplication的独立INTERNAL_REQUEST_NONCE类型，短独立事务插入nonce；每次按caller清理超过65秒的最多100个nonce，不删除AUDIT_APPEND业务幂等记录。不增加Redis权限或DDL，Flyway仍V2。来源事件/业务事务结果必须由后续生产端确定；本阶段不声称业务审计投递完成。
