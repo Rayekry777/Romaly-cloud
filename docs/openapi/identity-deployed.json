@@ -2108,6 +2108,117 @@
         ]
       }
     },
+    "/internal/v1/admins/session": {
+      "get": {
+        "tags": [
+          "内部管理员身份"
+        ],
+        "summary": "校验管理员当前会话与权限",
+        "operationId": "InternalAdminController_session",
+        "parameters": [
+          {
+            "name": "permission",
+            "in": "query",
+            "description": "目标业务要求的权限，纳入服务签名",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "[A-Z][A-Z_]{0,63}"
+            },
+            "example": "AUDIT_READ"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "权威授权摘要",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminAuthority"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "权限参数缺失或格式无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "服务身份、管理员会话或账号状态无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "服务能力范围不足、管理员权限不足或必须先改密",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "服务身份校验依赖不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "请求或账号状态错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "请求或账号状态错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "请求或账号状态错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ServiceIdentity": [],
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
     "/v1/auth/session": {
       "delete": {
         "tags": [
@@ -2547,6 +2658,27 @@
         "required": [
           "id"
         ]
+      },
+      "AdminAuthority": {
+        "type": "object",
+        "description": "管理员权威授权摘要；调用方仍需执行资源归属校验",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "字符串管理员ID"
+          },
+          "role": {
+            "type": "string",
+            "description": "当前固定角色"
+          },
+          "permissions": {
+            "type": "array",
+            "description": "当前固定权限集合",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
       }
     },
     "securitySchemes": {

@@ -1,8 +1,8 @@
 {
-  "gitSha": "4ab4e25c632a111438e387c5be5b2ce25380e322",
-  "imageId": "sha256:9d8bbe78146756aaa516d2df770a612b7d96f0a37386c28622312202ec533944",
+  "gitSha": "54c74387d4cd1e2130b2e83736da3c25d61a85c9",
+  "imageId": "sha256:8487e71c6eeed1b973f2a2d32ca5dedd7ce1f059dd203e2ed93e5f70d11e1574",
   "gatewayGitSha": "7cf6a398add0dbd39c465acb5c1ba3473367a0ca",
-  "release": "/home/ub001/roamly-cloud/releases/4ab4e25c632a111438e387c5be5b2ce25380e322/identity",
+  "release": "/home/ub001/roamly-cloud/releases/54c74387d4cd1e2130b2e83736da3c25d61a85c9/identity",
   "externalUrl": "http://192.168.126.129:18080/api/v1/auth",
   "publishedService": "gateway",
   "verified": [

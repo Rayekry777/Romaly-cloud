@@ -113,3 +113,6 @@ Nacos测试部署使用新增独立nacos-data卷中的官方嵌入式存储；�
 
 
 2026-09-20管理员内部授权：仅权威读取identity.admin_user的现有账号状态、角色和强制改密标记；不修改业务表、不新增DDL或Flyway，结构仍V2。请求防重放复用既有service-nonce前缀，按独立caller隔离。验收仅新增随机测试管理员并修改当次账号，不授予调用服务数据库权限；最小DTO只含id/role/permissions。
+
+
+管理员内部授权VM验收54c7438：9项真实内部调用与公开接口回归通过；仅用identity自有账号新增随机管理员fixture，停用变更限当次fixture。回滚演练保留原账号和V2数据，未执行DDL或数据卷删除，51表归属不变。

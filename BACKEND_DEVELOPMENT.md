@@ -36,6 +36,7 @@ singleMonolithBaseline: 61530c8
 | 消费者摘要与签到4项 | users/me、users/{userId}与check-ins | 已有VM验收记录 |
 | 消费者私有资料3项 | GET/PUT users/me/profile、PUT users/me/nickname | 21项单体与VM对齐，含并发昵称修改 |
 | 管理员认证会话4项 | admin/auth | 21项改密/会话VM对齐；审计与实时联动未完成 |
+| 管理员内部权威授权 | GET internal/v1/admins/session | 独立服务范围、admin会话与权限、9项VM Nacos/Feign验收 |
 | 管理员只读治理2项 | GET admin/users及admin/users/{adminUserId} | 35项单体与VM对齐，角色、强制改密与停用状态实时检查 |
 
 ### 开发中
@@ -238,7 +239,7 @@ Nacos 75ce55a服务端健康、独立命名空间及受限账号HTTP权限验收
 
 管理员查询最终验收：4ab4e25已部署VM，35项新增治理读取场景与单体一致；21项管理员认证/改密与22项消费者账号安全回归通过。36项本地测试全执行通过，实际部署OpenAPI、Knife4j、引用、权限和错误响应已核对。两项接口标记已实现，身份域整体仍开发中；写治理、platform审计及实时联动未完成。仅Gateway公开18080；临时单体基线容器已恢复停止并保留数据。
 
-### 阶段6/8管理员内部权威授权（开发中）
+### 阶段6/8管理员内部权威授权（已实现）
 
 新增GET /internal/v1/admins/session?permission=...，调用服务需identity.admin.verify范围和独立签名，管理员需有效admin域Bearer、ACTIVE状态、已完成强制改密且拥有请求权限。权限参数纳入原始查询串签名；仅返回字符串ID、角色与固定权限列表，不含Entity、用户名、密码或Token。调用方仍执行自身资源归属与业务权限规则。新增独立管理员验收调用方，不扩大原消费者密钥权限；接收端合并公钥写入新版本配置文件，原远程.env不覆盖。真实Feign/Nacos及VM验收后再标记已实现。
 
@@ -249,3 +250,12 @@ Nacos 75ce55a服务端健康、独立命名空间及受限账号HTTP权限验收
 
 
 远程验收补充：ff08b10的9项管理员内部Nacos/Feign、消费者内部调用、35项管理员查询、21项管理员安全及22项消费者安全均通过。受限日志发现Nacos客户端默认user.home指向不可写目录，导致日志Appender报错；identity与有限验收探针显式设置Java user.home=/tmp，沿用现有64MB临时内存目录。该日志为开发验收临时诊断，不替代阶段20持久化采集；待修正配置的新SHA部署、日志与回滚复验。
+
+
+### 管理员内部权威授权最终验收（已实现）
+
+源码`ff08b10`及部署修正`54c7438`已交付，VM当前identity运行`54c7438`。39项identity测试和4项Feign测试全部通过（0跳过）；真实Nacos/OpenFeign的9项管理员检查通过，原消费者调用及双向scope拒绝通过。35项管理员查询、21项管理员认证/改密、22项消费者安全共78项Gateway对比通过。已部署OpenAPI含22项公开操作+3项内部操作，服务签名AND管理员Bearer、最小DTO与Knife4j均已核对。
+
+回滚至上一已验证版本`4ab4e25`再恢复`54c7438`通过，回滚前账号仍可用；恢复后的内部调用和管理员公开接口复验通过。5个既有测试容器健康，只有Gateway公开18080；identity受限日志和两类探针无ERROR，临时会话文件已清理，旧.env和数据卷未覆盖/删除。Nacos客户端改用现有/tmp临时目录，持久化日志与完整观测仍属阶段20待实现。
+
+本子项可供后续platform调用，不代表platform已迁移。下一范围为platform审计接收与原审计查询，再接管理员写治理；实时联动、商户身份、其他业务服务以及Seata/RocketMQ/XXL-JOB保持未完成。证据见`docs/verification/internal-admin-feign.json`、`internal-feign.json`、`internal-admin-operations.json`与`identity-rollback.json`。

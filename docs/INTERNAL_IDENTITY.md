@@ -18,14 +18,14 @@
 
 ## 范围限制
 
-此期内部HTTP仅用于隔离Compose网络，外部只Gateway18080；尚未配置mTLS、完整分区策略或全链路OpenTelemetry。traceparent和requestId已签名/传递，但不能宣称完整分布式追踪已实现。商户权威身份、业务资源归属及命令去重需后续领域迁移；管理员内部授权本轮开发中；服务身份不授予用户角色或资金权限。
+此期内部HTTP仅用于隔离Compose网络，外部只Gateway18080；尚未配置mTLS、完整分区策略或全链路OpenTelemetry。traceparent和requestId已签名/传递，但不能宣称完整分布式追踪已实现。商户权威身份、业务资源归属及命令去重需后续领域迁移；管理员内部授权已完成本轮VM验收；服务身份不授予用户角色或资金权限。
 
 IDEA：identity必须显式注入INTERNAL_TRUSTED_KEYS_JSON；测试脚本自动生成临时公私钥。内部验收进程同时需要Nacos受限账户与INTERNAL_PRIVATE_KEY，不允许将私钥复制到identity服务配置。VM配置生成器只首次创建、权限600且拒绝覆盖不一致内容。停止验收进程不会删除测试账号或数据卷。
 
 远程验收：90ff159 identity健康部署；verification/internal-call-probe以独立roamly-verification凭据通过Nacos/OpenFeign调用真实identity，创建账号、读取session和最小摘要、验证注销即时失效、缺失用户404，并确认Gateway直接internal为404。探针无监听端口，结束后不删除测试数据。
 
 
-## 管理员权威授权（开发中）
+## 管理员权威授权（已实现）
 
 - `GET /internal/v1/admins/session?permission=AUDIT_READ`要求独立服务scope `identity.admin.verify`和有效admin域Bearer同时成立。调用参数必须为`[A-Z][A-Z_]{0,63}`；原始查询串绑定签名，不能替换目标权限。
 - 每次读取当前ACTIVE账号、角色和force_password_change。未知/不足权限403 ADMIN_FORBIDDEN；强制改密403 PASSWORD_CHANGE_REQUIRED；停用/注销/跨登录域401。参数缺失/非法400，服务防重放存储故障503；客户端不降级或重试授权成功。
@@ -37,3 +37,6 @@ IDEA：identity必须显式注入INTERNAL_TRUSTED_KEYS_JSON；测试脚本自动
 
 
 远程验收补充：ff08b10的9项管理员内部Nacos/Feign、消费者内部调用、35项管理员查询、21项管理员安全及22项消费者安全均通过。受限日志发现Nacos客户端默认user.home指向不可写目录，导致日志Appender报错；identity与有限验收探针显式设置Java user.home=/tmp，沿用现有64MB临时内存目录。该日志为开发验收临时诊断，不替代阶段20持久化采集；待修正配置的新SHA部署、日志与回滚复验。
+
+
+最终验收：54c7438已部署，9项管理员Nacos/Feign、原消费者调用和双向服务范围隔离通过。回滚4ab4e25再恢复通过，39项identity与4项Feign测试0跳过；公开接口78项回归通过。临时凭据清理、只开放18080、真实OpenAPI与日志修正已验收，详见verification/internal-admin-feign.json、internal-admin-operations.json。平台审计、实时联动、商户权威身份及命令仍未实现。

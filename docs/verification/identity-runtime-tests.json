@@ -1,15 +1,22 @@
 {
-  "sourceGitSha": "4ab4e25c632a111438e387c5be5b2ce25380e322",
-  "recordedAt": "2026-09-20T08:24:17.120142+00:00",
+  "sourceGitSha": "ff08b1037b54cd38d79d2cf7de730c583ed096d1",
+  "recordedAt": "2026-09-20T08:52:56.456297+00:00",
   "command": "scripts/verify_identity_runtime.py",
   "transport": "LOCAL_HTTP_WITH_SSH_VM_MYSQL_REDIS",
   "totals": {
-    "tests": 36,
+    "tests": 39,
     "failures": 0,
     "errors": 0,
     "skipped": 0
   },
   "suites": [
+    {
+      "name": "com.ray.customer.application.UserAccountSecurityServiceImplTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
     {
       "name": "com.ray.service.impl.AdminAuthServiceImplTest",
       "tests": 7,
@@ -25,13 +32,6 @@
       "skipped": 0
     },
     {
-      "name": "com.ray.customer.application.UserAccountSecurityServiceImplTest",
-      "tests": 5,
-      "failures": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    {
       "name": "com.roamly.identity.GatewayAddressFilterTest",
       "tests": 1,
       "failures": 0,
@@ -39,15 +39,15 @@
       "skipped": 0
     },
     {
-      "name": "com.roamly.identity.InternalServiceFilterTest",
-      "tests": 1,
+      "name": "com.roamly.identity.IdentityAdminInternalRuntimeTest",
+      "tests": 3,
       "failures": 0,
       "errors": 0,
       "skipped": 0
     },
     {
-      "name": "com.roamly.identity.IdentityRuntimeTest",
-      "tests": 8,
+      "name": "com.roamly.identity.IdentityAdminQueryRuntimeTest",
+      "tests": 4,
       "failures": 0,
       "errors": 0,
       "skipped": 0
@@ -67,8 +67,15 @@
       "skipped": 0
     },
     {
-      "name": "com.roamly.identity.IdentityAdminQueryRuntimeTest",
-      "tests": 4,
+      "name": "com.roamly.identity.IdentityRuntimeTest",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.roamly.identity.InternalServiceFilterTest",
+      "tests": 1,
       "failures": 0,
       "errors": 0,
       "skipped": 0
@@ -77,5 +84,6 @@
   "limits": [
     "Redis failures injected locally; shared VM Redis not interrupted",
     "platform audit and realtime side effects not implemented"
-  ]
+  ],
+  "sourceNote": "Tests executed before commit; identity Java sources unchanged in ff08b10 and deployment-only 54c7438."
 }
