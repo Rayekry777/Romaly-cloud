@@ -1,4 +1,4 @@
-# identity管理员认证审计投递（开发中）
+# identity管理员认证审计投递（已实现）
 
 ## 已有业务规则与本期范围
 
@@ -37,3 +37,18 @@ identity内部出站caller=roamly-identity、key-id=identity-audit-v1，独立IN
 VM验证脚本还将停止platform后完成登录、保留待投递事件、重启identity、恢复platform、模拟仅当前新fixture的本地回执丢失并重放，要求事实与回执不重复。故障演练不删除卷、不覆盖真实.env、不更改已有账号或未知事件。最终状态须以远程实际证据为准。
 
 本地验收：identity原39项及新增7项测试均已运行通过（新增第4项publisher用例单独复验），4项Feign与8项基础设施测试通过，零跳过。隔离单体16项认证/审计场景、14条审计事实基线采集通过；实际identity OpenAPI重新导出且无操作/响应结构变化。compile、dependency:tree、package及边界检查通过，VM新SHA验收待执行。
+
+
+### 管理员认证审计生产子阶段最终验收（已实现）
+
+identity与platform运行`0e95a8f`，Gateway保持`7cf6a39`。ADMIN_LOGIN、ADMIN_LOGOUT、ADMIN_PASSWORD_CHANGE已由真实identity请求产生，经本域Outbox和独立Nacos/OpenFeign服务身份投递到platform，包含改密事务成功和回滚。16项单体/微服务共同场景中的14条审计事实逐字段语义一致，未记录原始用户名、密码或Token。
+
+本地46项identity测试、4项Feign与8项基础设施测试通过且零跳过；实际OpenAPI重新读取，identity仍22项公开+3项内部、platform仍1项公开+1项内部，公开契约无变化。编译、依赖树、打包、Python编译、51表归属与服务边界通过；Flyway保持V2。
+
+VM的5项故障恢复验证通过：platform停止时管理员登录仍成功，Outbox保留失败尝试；identity重启后保留同一事件和会话；platform恢复后自动确认；仅对当次fixture模拟本地回执丢失并重投，平台仍为原auditId及一条事实。身份服务还回滚至上一已验证`1a78442`再恢复`0e95a8f`，原账号保持可用。22项消费者安全（部署时）、21项管理员会话、35项管理员查询、23项审计查询对比均通过。
+
+实际生产私钥/受信公钥与单一platform.audit.identity范围已核对；Gateway/identity/platform均通过真实Nacos发现，无固定平台地址覆盖或跨服务库凭据。待投递审计为0，6容器健康，仅Gateway18080公开，受限最近日志与私钥泄露检查通过。临时单体基线依赖已停止，数据卷和原单体仓库未修改。
+
+限制保持明确：当前是临时@Scheduled+HTTP Outbox适配器，RocketMQ、XXL-JOB、死信处理和完整观测仍待后续阶段；afterCompletion本地保存前崩溃或保存失败仍保留原单体同类丢失风险，不承诺零丢失。管理员写治理、商户/其他领域审计、头像/城市等跨域资料和实时断连未完成，阶段8/10/20整体继续开发中。
+
+证据：`docs/verification/identity-audit.json`、`identity-audit-operations.json`、`identity-audit-tests.json`、`identity-rollback.json`及既有接口回归文件。

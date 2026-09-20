@@ -50,3 +50,5 @@ Platform审计查询沿用已核验Boot4/Cloud/Alibaba/Springdoc/Knife4j版本�
 f01e1f0已通过真实Nacos/Feign签名JSON编解码，validation-api解析3.1.1；旧查询和文档回归通过，无新中间件或版本冲突。
 
 identity审计生产端复用roamly-clients及既有Cloud/OpenFeign BOM，未覆盖版本。真实identity启动/运行测试与Feign测试通过，依赖树和编译通过；新增JdbcOutbox限定领取保留原无过滤API，8项原基础设施测试及本域隔离领取测试通过。
+
+0e95a8f两服务实际启动、生产密钥签名、Nacos/Feign投递及中断恢复已通过；未引入版本覆盖，Broker/Seata/XXL-JOB完整集成仍未验收。

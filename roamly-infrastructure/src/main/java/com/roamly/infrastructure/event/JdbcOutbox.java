@@ -88,7 +88,7 @@ public final class JdbcOutbox {
         });
     }
 
-    /** Call only after the broker acknowledges acceptance; a stale lease cannot confirm a later attempt. */
+    /** Call only after the durable transport acknowledges acceptance; a stale lease cannot confirm a later attempt. */
     public boolean confirm(Delivery delivery) {
         requireNoOuterTransaction();
         return jdbc.update("""

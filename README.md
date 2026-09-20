@@ -6,7 +6,7 @@ Roamly Cloud 是现有 Roamly 模块化单体的独立微服务实现。
 - 根开发契约：BACKEND_DEVELOPMENT.md
 - 数据库边界：DATABASE_SCHEMA.md
 - 当前进度：[实施与提交总结](docs/DELIVERY_PROGRESS.md)。22阶段尚未全部完成，不能作为完整单体替代品。
-- 测试入口：`http://192.168.126.129:18080/api/v1/**`。目前已验收identity的22项公开操作与platform审计查询1项；另已验收身份域内部审计接收；业务审计生产投递及其他业务仍待迁移。
+- 测试入口：`http://192.168.126.129:18080/api/v1/**`。目前已验收identity的22项公开操作与platform审计查询1项；另已验收身份域内部审计接收；管理员认证审计已接入真实生产链路；治理/商户等其他业务仍待迁移。
 - 虚拟机：`ub001@192.168.126.129`，专用SSH公钥；目录 `/home/ub001/roamly-cloud`。仅Gateway对外发布端口。
 
 ## 开发与验收
@@ -38,3 +38,5 @@ Gateway与identity新增必填GATEWAY_FORWARDING_KEY（32随机字节的64位hex
 Nacos3.1.1已部署并验证发现、鉴权和重启恢复。部署前执行scripts/verify_nacos.py创建/校验受限客户端配置，随后按已提交SHA部署Gateway与identity；scripts/verify_nacos_discovery.py确认真实注册且无固定地址覆盖。详见docs/NACOS_ALIGNMENT.md。
 
 审计接收与事务幂等：[接收契约与验收](docs/AUDIT_INGESTION.md)。跨版本恢复使用 `scripts/verify_platform_rollback.py --previous-evidence-commit <保存已验证部署证据的提交>`；不降级数据库，旧版本无接收能力时由后续生产端保留待投递命令。
+
+[管理员认证审计与恢复](docs/IDENTITY_AUDIT_DELIVERY.md)：目前使用临时HTTP Outbox投递，RocketMQ/XXL-JOB尚未完成。VM验证包含平台中断、identity重启和同一命令重放。

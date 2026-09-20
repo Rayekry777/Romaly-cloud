@@ -4,7 +4,7 @@
 
 本子阶段新增真实Boot4 platform进程，只迁移 `GET /v1/admin/audit-logs`。只读本服务数据库operation_audit_log，按create_time DESC、id DESC排序，先统计再分页，溢出页保持原页码和空items。所有ID以字符串返回；null字段省略，时间使用原本地日期时间格式。ADMIN/MERCHANT/SYSTEM记录均展示，不新增筛选或更改可见范围。
 
-查询阶段之后，身份域受限审计接收已完成，见[AUDIT_INGESTION.md](AUDIT_INGESTION.md)。提交/回滚结果投递、管理员写治理联动、媒体与实时连接未实现。审计事实尚不由真实业务生产者写入，查询验收使用明确的随机测试fixture，不宣称审计链路已经完整。
+查询阶段之后，身份域受限审计接收已完成，见[AUDIT_INGESTION.md](AUDIT_INGESTION.md)。管理员认证的提交/回滚审计投递已接入，见[identity投递](IDENTITY_AUDIT_DELIVERY.md)；管理员写治理联动、媒体与实时连接未实现。管理员认证审计现由真实identity生产；查询对比仍使用明确fixture，其他业务审计链路尚未完整。
 
 ## 跨服务权限与故障
 

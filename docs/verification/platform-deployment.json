@@ -1,7 +1,7 @@
 {
-  "gitSha": "f01e1f0123abc5c273dd056ece9fb46029a2aef3",
-  "imageId": "sha256:0a862d2870d8c86d620aae1f1cc9c36eb30a9275c77ba27f8adc9044ae97bb12",
-  "release": "/home/ub001/roamly-cloud/releases/f01e1f0123abc5c273dd056ece9fb46029a2aef3/platform",
+  "gitSha": "0e95a8f7d4573208c359663b1cb81dcda1edb9fb",
+  "imageId": "sha256:a8f96eb6e6562ef9ab06507feba793071c42d55137df41c304886a214b661890",
+  "release": "/home/ub001/roamly-cloud/releases/0e95a8f7d4573208c359663b1cb81dcda1edb9fb/platform",
   "identityGitSha": "1a7844273191a9dd8e7d29beac89874740b33d07",
   "gatewayGitSha": "7cf6a398add0dbd39c465acb5c1ba3473367a0ca",
   "publishedPorts": [],

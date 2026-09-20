@@ -1,6 +1,6 @@
 # 平台审计接收与幂等（已实现）
 
-本阶段只完成接收端与客户端契约，生产业务尚未接入。独立受限验收进程发送显式fixture，不将它当作identity业务已迁移。
+接收端阶段完成后，管理员认证生产业务已接入，见[identity投递](IDENTITY_AUDIT_DELIVERY.md)。其余业务生产端仍待迁移。独立受限验收进程发送显式fixture，不将它当作identity业务已迁移。
 
 ## 与单体的边界
 
@@ -10,7 +10,7 @@
 
 POST /internal/v1/audit-logs返回200及字符串auditId。需要独立Ed25519服务签名、X-Roamly-Caller、X-Roamly-Request-Id、traceparent和8至128位Idempotency-Key。签名绑定实际JSON字节、目标、方法、路径、幂等键和上下文；30秒时间窗、65秒nonce保留。拒绝任何外部Authorization、TX_XID、查询串、重复安全头；网关两种internal入口均拒绝。已认证请求最大16KiB。
 
-首个scope为platform.audit.identity，仅允许ADMIN/ADMIN_USER与原8项动作：ADMIN_LOGIN、ADMIN_LOGOUT、ADMIN_PASSWORD_CHANGE、ADMIN_USER_CREATE、ADMIN_USER_UPDATE、ADMIN_USER_ACTIVATE、ADMIN_USER_DISABLE、ADMIN_PASSWORD_RESET。当前配置只授权roamly-audit-verification探针；后续identity生产密钥另行配置。空公钥配置默认拒绝所有写入。actorId允许原失败登录/注销的null，否则必须正Long字符串，不支持超出Long范围。
+首个scope为platform.audit.identity，仅允许ADMIN/ADMIN_USER与原8项动作：ADMIN_LOGIN、ADMIN_LOGOUT、ADMIN_PASSWORD_CHANGE、ADMIN_USER_CREATE、ADMIN_USER_UPDATE、ADMIN_USER_ACTIVATE、ADMIN_USER_DISABLE、ADMIN_PASSWORD_RESET。当前配置分别授权roamly-audit-verification探针和独立identity-audit-v1生产密钥，均只有platform.audit.identity范围。空公钥配置默认拒绝所有写入。actorId允许原失败登录/注销的null，否则必须正Long字符串，不支持超出Long范围。
 
 服务资格在事务开始前验证。允许提交操作者已登出或账号已停用后的历史审计，不能用“当前用户会话”代替生产服务资格；错误记录本身也需要保存。接收端不会修改用户账号、退款或其他业务数据。
 

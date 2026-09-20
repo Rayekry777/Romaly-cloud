@@ -35,11 +35,12 @@ singleMonolithBaseline: 61530c8
 | 消费者认证与账号安全9项子集 | auth及users/me的改密/换绑 | 实际OpenAPI、36项identity测试、22项单体与VM对齐；整个身份域仍开发中 |
 | 消费者摘要与签到4项 | users/me、users/{userId}与check-ins | 已有VM验收记录 |
 | 消费者私有资料3项 | GET/PUT users/me/profile、PUT users/me/nickname | 21项单体与VM对齐，含并发昵称修改 |
-| 管理员认证会话4项 | admin/auth | 21项改密/会话VM对齐；审计与实时联动未完成 |
+| 管理员认证会话4项 | admin/auth | 21项改密/会话VM对齐；认证审计已接入，实时联动未完成 |
 | 管理员内部权威授权 | GET internal/v1/admins/session | 独立服务范围、admin会话与权限、9项VM Nacos/Feign验收 |
 | 管理员只读治理2项 | GET admin/users及admin/users/{adminUserId} | 35项单体与VM对齐，角色、强制改密与停用状态实时检查 |
-| 受限审计接收 | POST internal/v1/audit-logs | 16项VM签名/SQL、真实Feign及跨版本恢复；业务生产端未接入 |
-| 管理员审计查询 | GET admin/audit-logs | 23项单体/VM对比，独立platform库和签名Feign权威授权；审计写入未实现 |
+| 管理员认证审计生产 | 原admin/auth操作，无新增HTTP接口 | 16项单体事实对比及5项VM中断恢复；临时HTTP投递，非最终MQ方案 |
+| 受限审计接收 | POST internal/v1/audit-logs | 16项VM签名/SQL、真实Feign及跨版本恢复；管理员认证生产端已接入 |
+| 管理员审计查询 | GET admin/audit-logs | 23项单体/VM对比，独立platform库和签名Feign权威授权；管理员认证审计已写入 |
 
 ### 开发中
 
@@ -54,7 +55,7 @@ singleMonolithBaseline: 61530c8
 |---|---|---|
 | identity | 消费者认证/账号安全、消费者摘要与签到13项；管理员认证4项已完成；私有资料3项已完成；完整资料域待迁移 | 开发中 |
 | merchant | 商户、门店、地域、点评 | 未实现 |
-| platform | 审计查询及身份域受限接收已实现；生产投递、媒体、实时待迁移 | 开发中 |
+| platform | 审计查询、受限接收和管理员认证审计已实现；其他领域、媒体、实时待迁移 | 开发中 |
 | content | 分区、动态、评论、互动 | 未实现 |
 | product | 商品、券型、审核、补贴、库存 | 未实现 |
 | trade | 订单、用户券、核销 | 未实现 |
@@ -309,9 +310,24 @@ VM通过16项签名接收/SQL检查及5项真实Nacos/OpenFeign检查，原23项
 证据：`docs/verification/audit-ingestion.json`、`audit-feign.json`、`platform-rollback.json`、`platform-runtime-tests.json`、`platform-audit.json`及`docs/openapi/platform-deployed.json`。生产端审计记录、提交/回滚转换、可靠投递与失败不影响业务、商户/其他领域scope、媒体和实时仍待开发；阶段10整体继续开发中。
 
 
-### identity管理员认证审计生产与恢复（开发中）
+### identity管理员认证审计生产与恢复（已实现）
 迁移原ADMIN_LOGIN、ADMIN_LOGOUT、ADMIN_PASSWORD_CHANGE的审计调用位置与内容。业务事务结束后按最终结果生成不可变AuditAppendCommand，在identity自有REQUIRES_NEW事务保存event_outbox。回滚将SUCCEEDED改为FAILED/业务事务已回滚，已有失败原因保留，截断500字符；保存失败只记脱敏错误，不改变业务返回。
 临时HTTP Outbox适配器仅领取producer=roamly-identity、eventType=AdminAuditRecorded的已提交事件，网络调用位于事务外，使用事件ID作为稳定幂等键；租约失效不可确认，平台故障保留重试。当前@Scheduled轮询是阶段20前的过渡调度，RocketMQ/XXL-JOB仍未实现。已持久化命令可恢复；进程在业务完成与afterCompletion保存之间退出，或本地保存失败仍有原单体同类缺口，不宣称零丢失。
 不写platform事实表、不变更Flyway，仍V2。新的identity生产私钥与平台receiver公钥配置采用新文件，既有.env不覆盖。
 
-本地验收：identity原39项及新增7项测试均已运行通过（新增第4项publisher用例单独复验），4项Feign与8项基础设施测试通过，零跳过。隔离单体16项认证/审计场景、14条审计事实基线采集通过；实际identity OpenAPI重新导出且无操作/响应结构变化。compile、dependency:tree、package及边界检查通过，VM新SHA验收待执行。
+本地验收：identity原39项及新增7项测试均已运行通过（新增第4项publisher用例单独复验），4项Feign与8项基础设施测试通过，零跳过。隔离单体16项认证/审计场景、14条审计事实基线采集通过；实际identity OpenAPI重新导出且无操作/响应结构变化。compile、dependency:tree、package及边界检查通过；VM验收已完成，见下节。
+
+
+### 管理员认证审计生产子阶段最终验收（已实现）
+
+identity与platform运行`0e95a8f`，Gateway保持`7cf6a39`。ADMIN_LOGIN、ADMIN_LOGOUT、ADMIN_PASSWORD_CHANGE已由真实identity请求产生，经本域Outbox和独立Nacos/OpenFeign服务身份投递到platform，包含改密事务成功和回滚。16项单体/微服务共同场景中的14条审计事实逐字段语义一致，未记录原始用户名、密码或Token。
+
+本地46项identity测试、4项Feign与8项基础设施测试通过且零跳过；实际OpenAPI重新读取，identity仍22项公开+3项内部、platform仍1项公开+1项内部，公开契约无变化。编译、依赖树、打包、Python编译、51表归属与服务边界通过；Flyway保持V2。
+
+VM的5项故障恢复验证通过：platform停止时管理员登录仍成功，Outbox保留失败尝试；identity重启后保留同一事件和会话；platform恢复后自动确认；仅对当次fixture模拟本地回执丢失并重投，平台仍为原auditId及一条事实。身份服务还回滚至上一已验证`1a78442`再恢复`0e95a8f`，原账号保持可用。22项消费者安全（部署时）、21项管理员会话、35项管理员查询、23项审计查询对比均通过。
+
+实际生产私钥/受信公钥与单一platform.audit.identity范围已核对；Gateway/identity/platform均通过真实Nacos发现，无固定平台地址覆盖或跨服务库凭据。待投递审计为0，6容器健康，仅Gateway18080公开，受限最近日志与私钥泄露检查通过。临时单体基线依赖已停止，数据卷和原单体仓库未修改。
+
+限制保持明确：当前是临时@Scheduled+HTTP Outbox适配器，RocketMQ、XXL-JOB、死信处理和完整观测仍待后续阶段；afterCompletion本地保存前崩溃或保存失败仍保留原单体同类丢失风险，不承诺零丢失。管理员写治理、商户/其他领域审计、头像/城市等跨域资料和实时断连未完成，阶段8/10/20整体继续开发中。
+
+证据：`docs/verification/identity-audit.json`、`identity-audit-operations.json`、`identity-audit-tests.json`、`identity-rollback.json`及既有接口回归文件。
