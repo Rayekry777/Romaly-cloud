@@ -39,3 +39,6 @@ mvn -B -pl verification/boot4-probe -am -Pinfrastructure-dependencies dependency
 7cf6a39的Boot4 Gateway/identity已在VM使用Nacos3.1.1完成真实注册、LB转发、22项业务回归和重启自动重注册；详细证据见NACOS_ALIGNMENT.md。
 
 内部客户端新增独立roamly-clients及一次性probe，Cloud BOM解析OpenFeign5.0.3/Feign13.6.1，真实HTTP请求签名、Jackson3 record解码、503和超时不重试验证通过。Swagger注解显式2.2.47与现有Springdoc一致；VM Nacos调用待验证。
+
+
+Platform审计查询沿用已核验Boot4/Cloud/Alibaba/Springdoc/Knife4j版本，引入Boot BOM的JDBC Starter（替代本子项不需要的MyBatis/Sa-Token/Redis），dependency:tree与5项真实运行测试通过；HTTP/JSON、Feign编解码器、Flyway V2和文档UI均实测，真实Nacos服务调用待VM验收。

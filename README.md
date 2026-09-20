@@ -6,7 +6,7 @@ Roamly Cloud 是现有 Roamly 模块化单体的独立微服务实现。
 - 根开发契约：BACKEND_DEVELOPMENT.md
 - 数据库边界：DATABASE_SCHEMA.md
 - 当前进度：[实施与提交总结](docs/DELIVERY_PROGRESS.md)。22阶段尚未全部完成，不能作为完整单体替代品。
-- 测试入口：`http://192.168.126.129:18080/api/v1/**`。目前实际接通identity的9项消费者认证与账号安全接口，其余业务仍待迁移。
+- 测试入口：`http://192.168.126.129:18080/api/v1/**`。目前实际接通identity的22项公开操作；platform审计查询部署验收中，其余业务仍待迁移。
 - 虚拟机：`ub001@192.168.126.129`，专用SSH公钥；目录 `/home/ub001/roamly-cloud`。仅Gateway对外发布端口。
 
 ## 开发与验收
@@ -29,7 +29,7 @@ python scripts/verify_identity_runtime.py
 
 在VM的 `/home/ub001/roamly-cloud/core` 执行 `docker compose ps` 查看核心依赖，`docker compose logs --tail 50 mysql redis` 查看受限日志。核心依赖启动为 `docker compose up -d --wait`，暂停为 `docker compose stop`，不删除卷。
 
-应用部署使用 `scripts/deploy_gateway.py` 与 `scripts/deploy_identity_auth.py`，先提交代码并打包，再按SHA构建镜像、检查配置、定向更新、等待健康和实测HTTP。已验证版本与路径记录于 `docs/verification/*deployment.json`。应用回滚演练脚本为 `scripts/verify_identity_rollback.py`，必须指定已验证的完整历史SHA。
+应用部署使用 `scripts/deploy_gateway.py`、`scripts/deploy_identity_auth.py` 与 `scripts/deploy_platform.py`，先提交代码并打包，再按SHA构建镜像、检查配置、定向更新、等待健康和实测HTTP。已验证版本与路径记录于 `docs/verification/*deployment.json`。应用回滚演练脚本为 `scripts/verify_identity_rollback.py`，必须指定已验证的完整历史SHA。
 
 禁止执行 `down -v`、删除数据卷、覆盖远程真实env，或把中间件端口发布到主机。Docker提示其他Compose分组为orphan时，不执行remove-orphans。
 

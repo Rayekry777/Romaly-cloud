@@ -1,0 +1,70 @@
+package com.roamly.platform;
+
+import io.swagger.v3.core.converter.AnnotatedType;
+import io.swagger.v3.core.converter.ModelConverters;
+import io.swagger.v3.oas.models.*;
+import io.swagger.v3.oas.models.info.Info;
+import io.swagger.v3.oas.models.media.*;
+import io.swagger.v3.oas.models.responses.ApiResponse;
+import io.swagger.v3.oas.models.security.*;
+import io.swagger.v3.oas.models.servers.Server;
+import java.util.List;
+import org.springdoc.core.customizers.OpenApiCustomizer;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.core.env.Environment;
+import org.springframework.web.servlet.HandlerInterceptor;
+import org.springframework.web.servlet.config.annotation.*;
+
+/** 公开审计入口每请求验证权威身份；尚未实现的内部路径不开放。 */
+@Configuration
+public class PlatformWebConfiguration implements WebMvcConfigurer {
+    private final ObjectProvider<AdminAuthorityService> authority;
+    private final Environment environment;
+    public PlatformWebConfiguration(ObjectProvider<AdminAuthorityService> authority, Environment environment) {
+        this.authority = authority; this.environment = environment;
+    }
+    @Override public void addInterceptors(InterceptorRegistry registry) {
+        registry.addInterceptor(new HandlerInterceptor() {
+            @Override public boolean preHandle(jakarta.servlet.http.HttpServletRequest request,
+                    jakarta.servlet.http.HttpServletResponse response, Object handler) {
+                // Feign's codecs depend on MVC configuration; resolve the service only after startup.
+                request.setAttribute(AdminAuthorityService.ATTRIBUTE, authority.getObject().current(request));
+                return true;
+            }
+        }).addPathPatterns("/v1/admin/audit-logs");
+        HandlerInterceptor blocked = new HandlerInterceptor() {
+            @Override public boolean preHandle(jakarta.servlet.http.HttpServletRequest request,
+                    jakarta.servlet.http.HttpServletResponse response, Object handler) {
+                response.setStatus(404); return false;
+            }
+        };
+        registry.addInterceptor(blocked).addPathPatterns("/internal/**", "/swagger-ui.html", "/swagger-ui/**");
+        if (environment.matchesProfiles("prod")) registry.addInterceptor(blocked)
+            .addPathPatterns("/doc.html", "/webjars/**", "/v3/api-docs", "/v3/api-docs/**");
+    }
+    @Override public void addResourceHandlers(ResourceHandlerRegistry registry) {
+        registry.addResourceHandler("/doc.html").addResourceLocations("classpath:/META-INF/resources/");
+        registry.addResourceHandler("/webjars/**").addResourceLocations("classpath:/META-INF/resources/webjars/");
+    }
+    @Bean public OpenAPI platformOpenApi() {
+        return new OpenAPI().info(new Info().title("Roamly platform API").version("1.0.0"))
+            .servers(List.of(new Server().url("/api"))).components(new Components().addSecuritySchemes("BearerAuth",
+                new SecurityScheme().type(SecurityScheme.Type.HTTP).scheme("bearer").bearerFormat("opaque")));
+    }
+    @Bean public OpenApiCustomizer errors() {
+        return api -> {
+            ModelConverters.getInstance().resolveAsResolvedSchema(new AnnotatedType(ErrorResult.class))
+                .referencedSchemas.forEach(api.getComponents()::addSchemas);
+            api.getPaths().values().forEach(item -> item.readOperations().forEach(op -> {
+                for (String code : List.of("400", "401", "403", "500", "503"))
+                    op.getResponses().addApiResponse(code, new ApiResponse().description(switch (code) {
+                        case "400" -> "分页参数无效"; case "401" -> "会话失效或账号停用";
+                        case "403" -> "缺少权限或必须先改密"; case "503" -> "身份服务不可用"; default -> "服务器内部错误";
+                    }).content(new Content().addMediaType("application/json", new MediaType()
+                        .schema(new Schema<>().$ref("#/components/schemas/ErrorResult")))));
+            }));
+        };
+    }
+}

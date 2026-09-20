@@ -1,0 +1,32 @@
+# Platform 审计查询对齐（开发中）
+
+## 当前范围与原业务
+
+本子阶段新增真实Boot4 platform进程，只迁移 `GET /v1/admin/audit-logs`。只读本服务数据库operation_audit_log，按create_time DESC、id DESC排序，先统计再分页，溢出页保持原页码和空items。所有ID以字符串返回；null字段省略，时间使用原本地日期时间格式。ADMIN/MERCHANT/SYSTEM记录均展示，不新增筛选或更改可见范围。
+
+审计接收、提交/回滚结果投递、管理员写治理联动、媒体与实时连接未实现。审计事实尚不由真实业务生产者写入，查询验收使用明确的随机测试fixture，不宣称审计链路已经完整。
+
+## 跨服务权限与故障
+
+platform使用独立roamly-platform/platform-v1签名密钥，只获identity.admin.verify。identity只持公钥，不向platform提供数据库账号或Redis会话读取权限。原消费者和管理员探针范围保持不变。
+
+单体先验证会话和强制改密，再进行MVC参数校验，最后服务层检查AUDIT_READ。platform入口通过各固定角色共有的DASHBOARD_READ获得权威摘要，MVC校验完成后检查摘要的AUDIT_READ；每次请求重新读取，不缓存授权、不信任外部角色头。该取舍依赖现有四种固定角色都持DASHBOARD_READ，角色模型改变须重新验收。
+
+服务身份失败、identity超时或不可用统一明确503 ADMIN_AUTH_SERVICE_UNAVAILABLE，不误报用户401、不重试或回退到成功。合法身份的401 UNAUTHORIZED、403 PASSWORD_CHANGE_REQUIRED和ADMIN_FORBIDDEN保留；不透传Feign异常中的请求头或Token。
+
+签名携带请求ID和traceparent；格式合法上下文可沿用，无效时新建。完整OpenTelemetry不在本期。Feign与MVC编解码器存在启动依赖，WebMvcConfigurer使用ObjectProvider在请求时取得授权服务，未开启循环依赖。
+
+## 配置、数据和依赖
+
+Boot4.0.8/Cloud2025.1.3/Alibaba2025.1.0.0沿用已核验BOM；JDBC Starter由Boot BOM管理，其余Nacos/OpenFeign/Flyway/Springdoc/Knife4j与identity既有版本相同。无新第三方版本覆盖。独立库账号roamly_platform，Flyway保持V2、禁止自动SQL初始化/clean；不引入Sa-Token或Redis读取到本服务。
+
+`application.yml`保存共享配置和必填PLATFORM_DB_PASSWORD/INTERNAL_PRIVATE_KEY占位符，默认dev；discovery启用内部Nacos，prod关闭文档。IDEA运行PlatformApplication，显式注入数据库连接、独立私钥与identityClient地址或discovery配置；无需启动媒体等未实现组件。
+
+`platform_service_env.py`创建600权限的独立平台凭据，将合并公钥写入新的哈希命名接收配置，不修改旧.env。先部署identity新公钥配置，再部署platform；镜像按Git SHA、仅内部网络、不映射主机端口。首次部署失败仅停止新platform，后续失败恢复上一已验证platform镜像与Compose，数据不降级。
+
+## 本地验收
+
+- 23项原单体真实HTTP基线，完整错误body对比，覆盖默认分页、倒序时间/ID、超大页/ID、空字段、三非平台角色、强制改密优先级、会话注销/停用/角色改变和消费者域隔离。
+- 5项platform运行测试0失败0跳过：真实HTTP/MySQL/Flyway、跨库拒绝、真实Feign签名与故障存根、503/超时不重试、OpenAPI完整引用、Knife4j唯一UI、prod文档关闭。存根结果仅验证本服务边界，真实服务间调用须VM补足。
+- compile和dependency:tree通过；Python编译、51表归属与服务边界通过。当前实际OpenAPI导出于openapi/platform.json。
+- 尚待源码提交SHA部署、23项Gateway/Nacos/Feign对比与受限日志/恢复验收，当前子项保持开发中。

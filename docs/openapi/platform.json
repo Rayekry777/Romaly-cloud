@@ -1,0 +1,242 @@
+{
+  "openapi" : "3.1.0",
+  "info" : {
+    "title" : "Roamly platform API",
+    "version" : "1.0.0"
+  },
+  "servers" : [ {
+    "url" : "/api"
+  } ],
+  "paths" : {
+    "/v1/admin/audit-logs" : {
+      "get" : {
+        "tags" : [ "操作审计" ],
+        "summary" : "查询操作审计",
+        "operationId" : "AdminAuditController_list",
+        "parameters" : [ {
+          "name" : "page",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 1,
+            "minimum" : 1
+          }
+        }, {
+          "name" : "size",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "分页参数无效",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "会话失效或账号停用",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "缺少权限或必须先改密",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "服务器内部错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503" : {
+            "description" : "身份服务不可用",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "BearerAuth" : [ ]
+        } ]
+      }
+    }
+  },
+  "components" : {
+    "schemas" : {
+      "AdminAuditLogVO" : {
+        "type" : "object",
+        "description" : "操作审计记录",
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "actorType" : {
+            "type" : "string"
+          },
+          "actorId" : {
+            "type" : "string"
+          },
+          "action" : {
+            "type" : "string"
+          },
+          "objectType" : {
+            "type" : "string"
+          },
+          "objectId" : {
+            "type" : "string"
+          },
+          "result" : {
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "traceId" : {
+            "type" : "string"
+          },
+          "createTime" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "PageResultAdminAuditLogVO" : {
+        "type" : "object",
+        "description" : "标准页码分页结果",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "description" : "当前页数据",
+            "items" : {
+              "$ref" : "#/components/schemas/AdminAuditLogVO"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "当前页码",
+            "example" : 1,
+            "minimum" : 1
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "每页条数",
+            "example" : 10,
+            "maximum" : 100,
+            "minimum" : 1
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "总记录数",
+            "example" : 42,
+            "minimum" : 0
+          }
+        }
+      },
+      "Result" : {
+        "type" : "object",
+        "description" : "统一成功响应",
+        "properties" : {
+          "code" : {
+            "type" : "string",
+            "description" : "业务结果码",
+            "example" : "OK"
+          },
+          "message" : {
+            "type" : "string",
+            "description" : "结果说明",
+            "example" : "操作成功"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/PageResultAdminAuditLogVO",
+            "description" : "响应数据，可为空"
+          }
+        }
+      },
+      "ErrorResult" : {
+        "description" : "统一错误响应",
+        "properties" : {
+          "code" : {
+            "type" : "string",
+            "description" : "稳定错误码",
+            "example" : "VALIDATION_FAILED"
+          },
+          "message" : {
+            "type" : "string",
+            "description" : "可安全展示的错误说明",
+            "example" : "请求参数校验失败"
+          },
+          "fieldErrors" : {
+            "type" : "array",
+            "description" : "字段级校验错误；没有时为空数组",
+            "items" : {
+              "$ref" : "#/components/schemas/FieldErrorDetail"
+            }
+          }
+        }
+      },
+      "FieldErrorDetail" : {
+        "description" : "字段校验错误",
+        "properties" : {
+          "field" : {
+            "type" : "string"
+          },
+          "message" : {
+            "type" : "string"
+          }
+        }
+      }
+    },
+    "securitySchemes" : {
+      "BearerAuth" : {
+        "type" : "http",
+        "scheme" : "bearer",
+        "bearerFormat" : "opaque"
+      }
+    }
+  }
+}

@@ -116,3 +116,6 @@ Nacos测试部署使用新增独立nacos-data卷中的官方嵌入式存储；�
 
 
 管理员内部授权VM验收54c7438：9项真实内部调用与公开接口回归通过；仅用identity自有账号新增随机管理员fixture，停用变更限当次fixture。回滚演练保留原账号和V2数据，未执行DDL或数据卷删除，51表归属不变。
+
+
+2026-09-20 platform审计查询：只读自有operation_audit_log，复用V1主键、idx_audit_actor_time、idx_audit_object_time、idx_audit_action_time；无新DDL、列、索引或跨库外键，Flyway仍V2。操作者ID是逻辑关系，HTTP返回字符串；NULL字段省略。真实运行测试以roamly_platform账号验证跨identity库读取被拒绝。fixture插入属于验收，不代表业务审计接收已实现。

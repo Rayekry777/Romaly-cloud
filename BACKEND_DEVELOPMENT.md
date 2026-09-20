@@ -259,3 +259,11 @@ Nacos 75ce55a服务端健康、独立命名空间及受限账号HTTP权限验收
 回滚至上一已验证版本`4ab4e25`再恢复`54c7438`通过，回滚前账号仍可用；恢复后的内部调用和管理员公开接口复验通过。5个既有测试容器健康，只有Gateway公开18080；identity受限日志和两类探针无ERROR，临时会话文件已清理，旧.env和数据卷未覆盖/删除。Nacos客户端改用现有/tmp临时目录，持久化日志与完整观测仍属阶段20待实现。
 
 本子项可供后续platform调用，不代表platform已迁移。下一范围为platform审计接收与原审计查询，再接管理员写治理；实时联动、商户身份、其他业务服务以及Seata/RocketMQ/XXL-JOB保持未完成。证据见`docs/verification/internal-admin-feign.json`、`internal-feign.json`、`internal-admin-operations.json`与`identity-rollback.json`。
+
+
+### 阶段10审计查询独立服务（开发中）
+
+将platform从POM骨架变为真实Boot4服务，先迁移GET /v1/admin/audit-logs；只读自有operation_audit_log，保持create_time/id倒序、页码、总数、字符串ID与空字段省略。platform使用独立服务密钥通过Feign调用identity，入口以各固定角色共有DASHBOARD_READ检查当前会话/强制改密，参数校验后检查AUDIT_READ，保留单体校验优先级。身份服务不可用明确503、无成功降级，不读取identity库或共享Redis会话。独立数据库账号、Flyway V2、Nacos注册、内部网络部署及远程对比通过后标记已实现；审计接收、事务提交/回滚联动、媒体和实时连接另行开发。
+
+
+审计查询本地验收：platform已具备独立启动、JDBC自有库查询、签名Feign授权和一项公开接口。23项隔离单体基线已采集，5项platform真实运行测试零失败零跳过，compile/dependency:tree及服务/表归属检查通过。实际OpenAPI已导出；当前VM新SHA部署尚待执行，状态开发中。详细范围和取舍见[Platform审计查询](docs/PLATFORM_AUDIT_ALIGNMENT.md)。

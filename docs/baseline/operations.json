@@ -7,7 +7,7 @@
     "method": "GET",
     "operationId": "AdminAuditController_list",
     "path": "/v1/admin/audit-logs",
-    "status": "未实现",
+    "status": "开发中",
     "summary": "查询操作审计",
     "owner": "platform",
     "responses": [
