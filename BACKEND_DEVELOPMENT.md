@@ -24,7 +24,7 @@ singleMonolithBaseline: 61530c8
 - 目标运行时：Java 21、Spring Boot 4.0.8、Spring Cloud 2025.1.3、Spring Cloud Alibaba 2025.1.0.0。
 - 目标中间件：Nacos、RocketMQ、Seata AT、XXL-JOB、MySQL 8.4、Redis 7.4、MinIO、OpenTelemetry、Prometheus、Grafana、Loki、Tempo。
 - 单体 51 张业务表和全部 REST 行为为唯一业务基线。
-- 已建立15个聚合模块（10服务、3公共库、2兼容探针）、214项运行时OpenAPI基线、9库V1/V2、事件持久化组件；网关与identity的13项消费者能力已部署，管理员认证4项已验收，消费者私有资料3项及管理员查询2项已验收，Nacos3.1.1注册发现已实测。其余业务迁移未完成。
+- 已建立15个聚合模块（10服务、3公共库、2兼容探针）、214项运行时OpenAPI基线、9库V1/V2、事件持久化组件；网关与identity的13项消费者能力已部署，管理员认证4项已验收，消费者私有资料3项及管理员查询2项已验收，Nacos3.1.1注册发现已实测。platform审计查询1项已部署验收（公开操作累计23项），其余业务迁移未完成。
 
 ## 3. 接口状态
 
@@ -38,6 +38,7 @@ singleMonolithBaseline: 61530c8
 | 管理员认证会话4项 | admin/auth | 21项改密/会话VM对齐；审计与实时联动未完成 |
 | 管理员内部权威授权 | GET internal/v1/admins/session | 独立服务范围、admin会话与权限、9项VM Nacos/Feign验收 |
 | 管理员只读治理2项 | GET admin/users及admin/users/{adminUserId} | 35项单体与VM对齐，角色、强制改密与停用状态实时检查 |
+| 管理员审计查询 | GET admin/audit-logs | 23项单体/VM对比，独立platform库和签名Feign权威授权；审计写入未实现 |
 
 ### 开发中
 
@@ -52,7 +53,7 @@ singleMonolithBaseline: 61530c8
 |---|---|---|
 | identity | 消费者认证/账号安全、消费者摘要与签到13项；管理员认证4项已完成；私有资料3项已完成；完整资料域待迁移 | 开发中 |
 | merchant | 商户、门店、地域、点评 | 未实现 |
-| platform | 媒体、审计、实时基础能力 | 未实现 |
+| platform | 审计查询已实现；审计接收、媒体、实时待迁移 | 开发中 |
 | content | 分区、动态、评论、互动 | 未实现 |
 | product | 商品、券型、审核、补贴、库存 | 未实现 |
 | trade | 订单、用户券、核销 | 未实现 |
@@ -96,7 +97,7 @@ singleMonolithBaseline: 61530c8
 | 7 | 精确路由网关与安全过滤 | 开发中 |
 | 8 | 消费者与管理员身份域 | 开发中 |
 | 9 | 商户、门店、地域与点评 | 未实现 |
-| 10 | 媒体、审计与实时连接 | 未实现 |
+| 10 | 媒体、审计与实时连接 | 开发中 |
 | 11 | 内容与互动 | 未实现 |
 | 12 | 商品、审核、库存与销量 | 未实现 |
 | 13 | 店铺发现投影 | 未实现 |
@@ -274,3 +275,16 @@ Nacos 75ce55a服务端健康、独立命名空间及受限账号HTTP权限验收
 本次修正本地验证：5项platform运行测试全部通过（0失败/错误/跳过），compile、dependency:tree、package和51表/服务边界检查通过，实际OpenAPI重新导出且契约无变化。新源码远程验收待部署，不提前标记完成。
 
 VM时间字段已逐项对齐；完整错误响应比对发现容器英文默认locale导致5项校验提示不同。显式配置spring.web.locale=zh_CN，并保留Accept-Language协商；运行测试强制英文JVM验证默认中文提示，原错误码/字段/校验顺序不变。新修正待远程验收。
+
+
+### 2026-09-20 阶段10审计查询子项最终验收（已实现）
+
+platform运行`56a77af`，identity运行`1a78442`，gateway保持`7cf6a39`。`GET /v1/admin/audit-logs`已通过真实Gateway → Nacos → platform → 签名Feign → identity链路；23项单体对比包含完整错误响应，时间/排序/分页与SQL事实逐字段一致。5项platform运行测试在英文JVM下零失败零跳过，compile、dependency:tree、package、51表归属和服务边界检查通过；实际部署OpenAPI与本地运行导出完全相等。
+
+部署中发现并修复两项差异：TIMESTAMP读取额外会话时区造成8小时偏差；Linux默认locale造成校验提示语言变化。保留单体连接设置与LocalDateTime读取，默认中文同时保留Accept-Language协商；没有放宽对比、改变业务规则或修改既有DDL。
+
+平台停止/启动后21条既有审计记录保持不变，恢复后23项对比通过；6个测试容器健康，Gateway/identity/platform各有1个健康Nacos实例，仅Gateway发布18080，无固定上游覆盖。21项管理员会话及35项管理员查询回归通过，消费者安全22项已随identity公钥配置部署回归通过。受限最近日志无ERROR及敏感头标记，平台凭据权限0600，不持identity数据库或Redis凭据。
+
+这是platform首个验收通过的版本：失败停止路径、停止/启动恢复已实测；跨版本回滚尚未验证，不能当作已完成。审计接收、业务提交/回滚结果投递、管理员写治理联动、媒体及实时连接未实现，阶段10整体仍开发中。证据：`docs/verification/platform-audit.json`、`platform-deployment.json`、`platform-operations.json`及`docs/openapi/platform-deployed.json`。
+
+公钥合并后的回归补充：9项管理员内部Nacos/Feign检查、原消费者内部签名调用和双向scope拒绝均通过，探针临时会话凭据已移除。审计查询按独立服务身份运行，未新增公开探针端口。

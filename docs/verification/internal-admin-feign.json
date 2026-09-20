@@ -1,9 +1,9 @@
 {
-  "probeGitSha": "54c74387d4cd1e2130b2e83736da3c25d61a85c9",
-  "probeImageId": "sha256:44cb0af8f8b4ac8d53f46e8e2e3e791b48793f35a392042cc7f2d188d85c4363",
-  "identityGitSha": "54c74387d4cd1e2130b2e83736da3c25d61a85c9",
-  "identityImageId": "sha256:8487e71c6eeed1b973f2a2d32ca5dedd7ce1f059dd203e2ed93e5f70d11e1574",
-  "verifiedAt": "2026-09-20T08:53:34.524746+00:00",
+  "probeGitSha": "56a77afb4b5a0f6e274205e3763c20142edb58f7",
+  "probeImageId": "sha256:d88b8ef8d8176138fb73e28f5a8f2c167de77b7797742bace65c31e4fbee1654",
+  "identityGitSha": "1a7844273191a9dd8e7d29beac89874740b33d07",
+  "identityImageId": "sha256:f1377ed9f55f986363a629f11916d904ce45ec9952c3cfe8bb2554727868cd64",
+  "verifiedAt": "2026-09-20T10:31:55.494149+00:00",
   "transport": "BOOT4_OPENFEIGN_NACOS_VM_NETWORK",
   "checks": [
     "admin authority and string ID",

@@ -140,3 +140,28 @@
 
 
 审计查询本地验收：platform已具备独立启动、JDBC自有库查询、签名Feign授权和一项公开接口。23项隔离单体基线已采集，5项platform真实运行测试零失败零跳过，compile/dependency:tree及服务/表归属检查通过。实际OpenAPI已导出；当前VM新SHA部署尚待执行，状态开发中。详细范围和取舍见[Platform审计查询](docs/PLATFORM_AUDIT_ALIGNMENT.md)。
+
+
+### 2026-09-20 阶段10审计查询子项最终验收（已实现）
+
+platform运行`56a77af`，identity运行`1a78442`，gateway保持`7cf6a39`。`GET /v1/admin/audit-logs`已通过真实Gateway → Nacos → platform → 签名Feign → identity链路；23项单体对比包含完整错误响应，时间/排序/分页与SQL事实逐字段一致。5项platform运行测试在英文JVM下零失败零跳过，compile、dependency:tree、package、51表归属和服务边界检查通过；实际部署OpenAPI与本地运行导出完全相等。
+
+部署中发现并修复两项差异：TIMESTAMP读取额外会话时区造成8小时偏差；Linux默认locale造成校验提示语言变化。保留单体连接设置与LocalDateTime读取，默认中文同时保留Accept-Language协商；没有放宽对比、改变业务规则或修改既有DDL。
+
+平台停止/启动后21条既有审计记录保持不变，恢复后23项对比通过；6个测试容器健康，Gateway/identity/platform各有1个健康Nacos实例，仅Gateway发布18080，无固定上游覆盖。21项管理员会话及35项管理员查询回归通过，消费者安全22项已随identity公钥配置部署回归通过。受限最近日志无ERROR及敏感头标记，平台凭据权限0600，不持identity数据库或Redis凭据。
+
+这是platform首个验收通过的版本：失败停止路径、停止/启动恢复已实测；跨版本回滚尚未验证，不能当作已完成。审计接收、业务提交/回滚结果投递、管理员写治理联动、媒体及实时连接未实现，阶段10整体仍开发中。证据：`docs/verification/platform-audit.json`、`platform-deployment.json`、`platform-operations.json`及`docs/openapi/platform-deployed.json`。
+
+本子阶段实际源码提交：
+
+| SHA | 提交 |
+|---|---|
+| 1a78442 | feat(platform): 迁移独立审计查询与权威管理员授权 |
+| e306654 | fix(platform): 对齐审计时间读取与单体数据库会话 |
+| 56a77af | fix(platform): 固定审计校验默认语言并保留请求协商 |
+
+下一子阶段：先实现platform受限审计接收、唯一事件去重与追加事实，再实现identity事务完成后的审计投递；验证成功、回滚转失败、原因截断、投递故障不改业务返回，然后接管理员写治理。不得用当前查询fixture代替真实写入验收。22阶段总目标保持不变。
+
+公钥合并后的回归补充：9项管理员内部Nacos/Feign检查、原消费者内部签名调用和双向scope拒绝均通过，探针临时会话凭据已移除。审计查询按独立服务身份运行，未新增公开探针端口。
+
+本轮临时启动的隔离单体MySQL/Redis已停止并保留数据卷；微服务6个容器保持健康，原单体仓库无修改。Git提交均保存在本地，未推送。

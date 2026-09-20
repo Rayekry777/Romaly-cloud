@@ -122,3 +122,5 @@ Nacos测试部署使用新增独立nacos-data卷中的官方嵌入式存储；�
 
 
 审计时间对齐修正（开发中）：VM逐字段比对发现TIMESTAMP相差8小时。platform取消单体未使用的forceConnectionTimeZoneToSession，沿用单体连接时区设置，并使用JDBC LocalDateTime读取，避免Timestamp转JVM时间。验收保留原SQL时间逐字段断言，不放宽比较；本地测试按本次fixture排序位置读取，兼容保留的历史验收数据。无DDL/OpenAPI结构或权限变化。
+
+平台审计查询VM验收56a77af：23项完整HTTP/SQL对比通过，TIMESTAMP按单体连接会话及LocalDateTime读取，不新增DDL/Flyway。停止/启动保留21条已有审计记录；测试新增fixture与业务写入能力分开记录。自有库隔离仍成立，审计接收未实现。

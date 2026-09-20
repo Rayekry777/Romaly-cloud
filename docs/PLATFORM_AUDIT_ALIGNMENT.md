@@ -1,4 +1,4 @@
-# Platform 审计查询对齐（开发中）
+# Platform 审计查询对齐（已实现）
 
 ## 当前范围与原业务
 
@@ -29,7 +29,7 @@ Boot4.0.8/Cloud2025.1.3/Alibaba2025.1.0.0沿用已核验BOM；JDBC Starter由Boo
 - 23项原单体真实HTTP基线，完整错误body对比，覆盖默认分页、倒序时间/ID、超大页/ID、空字段、三非平台角色、强制改密优先级、会话注销/停用/角色改变和消费者域隔离。
 - 5项platform运行测试0失败0跳过：真实HTTP/MySQL/Flyway、跨库拒绝、真实Feign签名与故障存根、503/超时不重试、OpenAPI完整引用、Knife4j唯一UI、prod文档关闭。存根结果仅验证本服务边界，真实服务间调用须VM补足。
 - compile和dependency:tree通过；Python编译、51表归属与服务边界通过。当前实际OpenAPI导出于openapi/platform.json。
-- 尚待源码提交SHA部署、23项Gateway/Nacos/Feign对比与受限日志/恢复验收，当前子项保持开发中。
+- 本地验收后已完成56a77af部署、23项真实链路对比和恢复验收，见下方最终记录。
 
 
 审计时间对齐修正（开发中）：VM逐字段比对发现TIMESTAMP相差8小时。platform取消单体未使用的forceConnectionTimeZoneToSession，沿用单体连接时区设置，并使用JDBC LocalDateTime读取，避免Timestamp转JVM时间。验收保留原SQL时间逐字段断言，不放宽比较；本地测试按本次fixture排序位置读取，兼容保留的历史验收数据。无DDL/OpenAPI结构或权限变化。
@@ -37,3 +37,16 @@ Boot4.0.8/Cloud2025.1.3/Alibaba2025.1.0.0沿用已核验BOM；JDBC Starter由Boo
 本次修正本地验证：5项platform运行测试全部通过（0失败/错误/跳过），compile、dependency:tree、package和51表/服务边界检查通过，实际OpenAPI重新导出且契约无变化。新源码远程验收待部署，不提前标记完成。
 
 VM时间字段已逐项对齐；完整错误响应比对发现容器英文默认locale导致5项校验提示不同。显式配置spring.web.locale=zh_CN，并保留Accept-Language协商；运行测试强制英文JVM验证默认中文提示，原错误码/字段/校验顺序不变。新修正待远程验收。
+
+
+### 2026-09-20 阶段10审计查询子项最终验收（已实现）
+
+platform运行`56a77af`，identity运行`1a78442`，gateway保持`7cf6a39`。`GET /v1/admin/audit-logs`已通过真实Gateway → Nacos → platform → 签名Feign → identity链路；23项单体对比包含完整错误响应，时间/排序/分页与SQL事实逐字段一致。5项platform运行测试在英文JVM下零失败零跳过，compile、dependency:tree、package、51表归属和服务边界检查通过；实际部署OpenAPI与本地运行导出完全相等。
+
+部署中发现并修复两项差异：TIMESTAMP读取额外会话时区造成8小时偏差；Linux默认locale造成校验提示语言变化。保留单体连接设置与LocalDateTime读取，默认中文同时保留Accept-Language协商；没有放宽对比、改变业务规则或修改既有DDL。
+
+平台停止/启动后21条既有审计记录保持不变，恢复后23项对比通过；6个测试容器健康，Gateway/identity/platform各有1个健康Nacos实例，仅Gateway发布18080，无固定上游覆盖。21项管理员会话及35项管理员查询回归通过，消费者安全22项已随identity公钥配置部署回归通过。受限最近日志无ERROR及敏感头标记，平台凭据权限0600，不持identity数据库或Redis凭据。
+
+这是platform首个验收通过的版本：失败停止路径、停止/启动恢复已实测；跨版本回滚尚未验证，不能当作已完成。审计接收、业务提交/回滚结果投递、管理员写治理联动、媒体及实时连接未实现，阶段10整体仍开发中。证据：`docs/verification/platform-audit.json`、`platform-deployment.json`、`platform-operations.json`及`docs/openapi/platform-deployed.json`。
+
+公钥合并后的回归补充：9项管理员内部Nacos/Feign检查、原消费者内部签名调用和双向scope拒绝均通过，探针临时会话凭据已移除。审计查询按独立服务身份运行，未新增公开探针端口。

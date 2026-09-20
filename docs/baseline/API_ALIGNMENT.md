@@ -4,7 +4,7 @@
 
 | Method | Path | Owner | operationId | 状态 |
 |---|---|---|---|---|
-| GET | `/v1/admin/audit-logs` | platform | `AdminAuditController_list` | 开发中 |
+| GET | `/v1/admin/audit-logs` | platform | `AdminAuditController_list` | 已实现 |
 | POST | `/v1/admin/auth/login` | identity | `AdminAuthController_login` | 已实现 |
 | POST | `/v1/admin/auth/logout` | identity | `AdminAuthController_logout` | 已实现 |
 | GET | `/v1/admin/auth/me` | identity | `AdminAuthController_me` | 已实现 |

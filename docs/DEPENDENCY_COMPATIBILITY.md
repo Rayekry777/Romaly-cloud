@@ -42,3 +42,5 @@ mvn -B -pl verification/boot4-probe -am -Pinfrastructure-dependencies dependency
 
 
 Platform审计查询沿用已核验Boot4/Cloud/Alibaba/Springdoc/Knife4j版本，引入Boot BOM的JDBC Starter（替代本子项不需要的MyBatis/Sa-Token/Redis），dependency:tree与5项真实运行测试通过；HTTP/JSON、Feign编解码器、Flyway V2和文档UI均实测，真实Nacos服务调用待VM验收。
+
+56a77af平台VM验收完成：Boot4 JDBC/Flyway、Nacos注册、OpenFeign调用真实identity、Jackson与Knife4j/OpenAPI通过。未新增版本覆盖。TIMESTAMP会话和locale差异通过配置/类型映射对齐解决，不归因为BOM冲突；Seata/RocketMQ完整集成仍待验收。
