@@ -1,6 +1,7 @@
 package com.roamly.platform;
 
 import java.util.List;
+import java.time.LocalDateTime;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
@@ -20,7 +21,7 @@ public class AdminAuditRepository {
                 new AdminAuditLogVO(rs.getString("id"), rs.getString("actor_type"), rs.getString("actor_id"),
                     rs.getString("action"), rs.getString("object_type"), rs.getString("object_id"),
                     rs.getString("result"), rs.getString("reason"), rs.getString("trace_id"),
-                    rs.getTimestamp("create_time").toLocalDateTime()), size, offset);
+                    rs.getObject("create_time", LocalDateTime.class)), size, offset);
         return new PageResult<>(rows, page, size, total);
     }
 }

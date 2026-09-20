@@ -119,3 +119,6 @@ Nacos测试部署使用新增独立nacos-data卷中的官方嵌入式存储；�
 
 
 2026-09-20 platform审计查询：只读自有operation_audit_log，复用V1主键、idx_audit_actor_time、idx_audit_object_time、idx_audit_action_time；无新DDL、列、索引或跨库外键，Flyway仍V2。操作者ID是逻辑关系，HTTP返回字符串；NULL字段省略。真实运行测试以roamly_platform账号验证跨identity库读取被拒绝。fixture插入属于验收，不代表业务审计接收已实现。
+
+
+审计时间对齐修正（开发中）：VM逐字段比对发现TIMESTAMP相差8小时。platform取消单体未使用的forceConnectionTimeZoneToSession，沿用单体连接时区设置，并使用JDBC LocalDateTime读取，避免Timestamp转JVM时间。验收保留原SQL时间逐字段断言，不放宽比较；本地测试按本次fixture排序位置读取，兼容保留的历史验收数据。无DDL/OpenAPI结构或权限变化。

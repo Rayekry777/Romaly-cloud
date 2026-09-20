@@ -267,3 +267,8 @@ Nacos 75ce55a服务端健康、独立命名空间及受限账号HTTP权限验收
 
 
 审计查询本地验收：platform已具备独立启动、JDBC自有库查询、签名Feign授权和一项公开接口。23项隔离单体基线已采集，5项platform真实运行测试零失败零跳过，compile/dependency:tree及服务/表归属检查通过。实际OpenAPI已导出；当前VM新SHA部署尚待执行，状态开发中。详细范围和取舍见[Platform审计查询](docs/PLATFORM_AUDIT_ALIGNMENT.md)。
+
+
+审计时间对齐修正（开发中）：VM逐字段比对发现TIMESTAMP相差8小时。platform取消单体未使用的forceConnectionTimeZoneToSession，沿用单体连接时区设置，并使用JDBC LocalDateTime读取，避免Timestamp转JVM时间。验收保留原SQL时间逐字段断言，不放宽比较；本地测试按本次fixture排序位置读取，兼容保留的历史验收数据。无DDL/OpenAPI结构或权限变化。
+
+本次修正本地验证：5项platform运行测试全部通过（0失败/错误/跳过），compile、dependency:tree、package和51表/服务边界检查通过，实际OpenAPI重新导出且契约无变化。新源码远程验收待部署，不提前标记完成。

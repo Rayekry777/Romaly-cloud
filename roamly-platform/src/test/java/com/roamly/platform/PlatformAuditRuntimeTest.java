@@ -93,13 +93,19 @@ class PlatformAuditRuntimeTest {
         }
     }
     @Test void realOwnedDatabaseKeepsOrderingNullFieldsAndLongIdentifiers() throws Exception {
-        jdbc.update("INSERT INTO operation_audit_log(actor_type,actor_id,action,object_type,result,create_time) "
-            + "VALUES('SYSTEM',NULL,'LOCAL_AUDIT_TEST','TEST','SUCCEEDED','2030-12-31 23:59:59')");
-        jdbc.update("INSERT INTO operation_audit_log(actor_type,actor_id,action,object_type,result,create_time) "
-            + "VALUES('ADMIN',9007199254740993,'LOCAL_AUDIT_TEST','TEST','FAILED','2030-12-31 23:59:59')");
-        var data=call("/v1/admin/audit-logs?size=2","root",200).path("data");
+        String trace = UUID.randomUUID().toString();
+        jdbc.update("INSERT INTO operation_audit_log(actor_type,actor_id,action,object_type,result,trace_id,create_time) "
+            + "VALUES('SYSTEM',NULL,'LOCAL_AUDIT_TEST','TEST','SUCCEEDED',?,'2030-12-31 23:59:59')", trace);
+        jdbc.update("INSERT INTO operation_audit_log(actor_type,actor_id,action,object_type,result,trace_id,create_time) "
+            + "VALUES('ADMIN',9007199254740993,'LOCAL_AUDIT_TEST','TEST','FAILED',?,'2030-12-31 23:59:59')", trace);
+        // Existing fixtures are retained; locate this run without assuming an empty database.
+        long id = jdbc.queryForObject("SELECT MAX(id) FROM operation_audit_log WHERE trace_id=?", Long.class, trace);
+        long newer = jdbc.queryForObject("SELECT COUNT(*) FROM operation_audit_log WHERE create_time > '2030-12-31 23:59:59' "
+            + "OR (create_time = '2030-12-31 23:59:59' AND id > ?)", Long.class, id);
+        var data=call("/v1/admin/audit-logs?size=1&page="+(newer+1),"root",200).path("data");
+        var system=call("/v1/admin/audit-logs?size=1&page="+(newer+2),"root",200).path("data");
         assertEquals("9007199254740993",data.path("items").get(0).path("actorId").asString());
-        assertFalse(data.path("items").get(1).has("actorId"));
+        assertFalse(system.path("items").get(0).has("actorId"));
         assertFalse(data.path("items").get(0).has("reason"));
         assertTrue(data.path("items").get(0).path("id").isString());
         assertEquals("2030-12-31T23:59:59",data.path("items").get(0).path("createTime").asString());

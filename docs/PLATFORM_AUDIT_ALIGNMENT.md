@@ -30,3 +30,8 @@ Boot4.0.8/Cloud2025.1.3/Alibaba2025.1.0.0沿用已核验BOM；JDBC Starter由Boo
 - 5项platform运行测试0失败0跳过：真实HTTP/MySQL/Flyway、跨库拒绝、真实Feign签名与故障存根、503/超时不重试、OpenAPI完整引用、Knife4j唯一UI、prod文档关闭。存根结果仅验证本服务边界，真实服务间调用须VM补足。
 - compile和dependency:tree通过；Python编译、51表归属与服务边界通过。当前实际OpenAPI导出于openapi/platform.json。
 - 尚待源码提交SHA部署、23项Gateway/Nacos/Feign对比与受限日志/恢复验收，当前子项保持开发中。
+
+
+审计时间对齐修正（开发中）：VM逐字段比对发现TIMESTAMP相差8小时。platform取消单体未使用的forceConnectionTimeZoneToSession，沿用单体连接时区设置，并使用JDBC LocalDateTime读取，避免Timestamp转JVM时间。验收保留原SQL时间逐字段断言，不放宽比较；本地测试按本次fixture排序位置读取，兼容保留的历史验收数据。无DDL/OpenAPI结构或权限变化。
+
+本次修正本地验证：5项platform运行测试全部通过（0失败/错误/跳过），compile、dependency:tree、package和51表/服务边界检查通过，实际OpenAPI重新导出且契约无变化。新源码远程验收待部署，不提前标记完成。

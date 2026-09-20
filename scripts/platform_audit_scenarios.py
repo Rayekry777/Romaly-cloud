@@ -59,7 +59,8 @@ def exercise(request, identity_db, audit_db=None):
                 values[0]=str(values[0]); values[2]=str(values[2]) if values[2] is not None else None
                 values[9]=values[9].isoformat(timespec='seconds')
                 expected.append({k:v for k,v in zip(keys,values) if v is not None})
-        assert data == dict(items=expected,page=page,size=size,total=total), 'Audit rows or paging differ from facts'
+        assert data['page'] == page and data['size'] == size and data['total'] == total, 'Audit page metadata differs from facts'
+        assert data['items'] == expected, 'Audit rows or paging differ from facts'
         if page==1: assert [x['id'] for x in data['items'][:min(size,3)]] == list(reversed(ids))[:min(size,3)]
         cases[-1].update(page=page,size=size,rowsMatchDatabase=True,nullFieldsOmitted=True,stringIdentifiers=True)
     with identity_db.cursor() as cur:

@@ -18,7 +18,7 @@ spring:
             readTimeout: 3000
             loggerLevel: none
   datasource:
-    url: jdbc:mysql://${DB_HOST}:${DB_PORT:3306}/roamly_platform?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai&forceConnectionTimeZoneToSession=true&characterEncoding=UTF-8
+    url: jdbc:mysql://${DB_HOST}:${DB_PORT:3306}/roamly_platform?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai&characterEncoding=UTF-8
     username: roamly_platform
     password: ${PLATFORM_DB_PASSWORD}
     hikari:
