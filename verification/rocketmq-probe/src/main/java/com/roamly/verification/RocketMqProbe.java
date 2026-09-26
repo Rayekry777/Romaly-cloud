@@ -134,7 +134,21 @@ public final class RocketMqProbe {
     }
 
     private static void ensureAcl(DefaultMQAdminExt admin, String name, List<String> resources, String action) throws Exception {
-        AclInfo desired = AclInfo.of("User:" + name, resources, List.of(action), List.of(), "Allow");
+        AclInfo desired = new AclInfo();
+        desired.setSubject("User:" + name);
+        AclInfo.PolicyInfo desiredPolicy = new AclInfo.PolicyInfo();
+        desiredPolicy.setPolicyType("Custom");
+        List<AclInfo.PolicyEntryInfo> entries = new ArrayList<>();
+        for (String resource : resources) {
+            // AclInfo.of shares action/source lists across entries. Avoid Fastjson reference encoding on the wire.
+            AclInfo.PolicyEntryInfo entry = new AclInfo.PolicyEntryInfo();
+            entry.setResource(resource);
+            entry.setActions(new ArrayList<>(List.of(action)));
+            entry.setDecision("Allow");
+            entries.add(entry);
+        }
+        desiredPolicy.setEntries(entries);
+        desired.setPolicies(List.of(desiredPolicy));
         AclInfo existing = admin.getAcl(BROKER, desired.getSubject());
         if (existing == null) {
             admin.createAcl(BROKER, desired);
