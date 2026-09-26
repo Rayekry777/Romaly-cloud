@@ -1,6 +1,6 @@
 # 实施进度与Git提交总结
 
-2026-09-20。用户批准的22阶段仍是完整目标，当前尚未完成全部迁移，不能切换单体流量或宣称严格业务零差异。
+2026-09-26。用户批准的22阶段仍是完整目标，当前尚未完成全部迁移，不能切换单体流量或宣称严格业务零差异。
 
 ## 已落地的范围
 
@@ -43,7 +43,7 @@
 ## 明确保留的限制
 
 - 原单体仓库和既有业务数据未修改；基线采集使用新的隔离容器。
-- 目前运行MySQL、Redis、Nacos、Gateway、identity以及隔离单体基线依赖。Nacos已通过官方包校验、鉴权、命名空间、LB发现及重启恢复；RocketMQ、Seata、MinIO和XXL-JOB尚无健康验证。
+- 目前运行MySQL、Redis、Nacos、Gateway、identity、platform与RocketMQ NameServer/Broker，共8容器。隔离单体基线依赖已停止并保留数据。Nacos发现恢复和RocketMQ基础发送/查询/重建恢复已验收；Seata、MinIO和XXL-JOB尚未部署验收。
 - 业务事件已经持久化，但没有启动Broker发布器；UNKNOWN事件不会发布，注册事件留在PENDING。
 - Flyway提示其最新验证MySQL为8.1，实际8.4空库/增量迁移与校验已通过，该提示保留在依赖兼容记录。
 - rollback JSON记录已执行的历史版本演练，deployment JSON记录当前版本。回滚应用不会降级或清空数据库。
@@ -211,3 +211,19 @@ identity 已开始迁移原单体管理员创建、编辑、启用、停用和�
 ### 2026-09-26 RocketMQ Outbox 适配器开发中
 
 `roamly-infrastructure` 已接入 Alibaba BOM 解析的 RocketMQ client `5.3.1`。新增 `RocketMqEventTransport` 和 `OutboxDispatcher`：发送使用事件 ID 作为稳定消息 Key，Broker 接受后才确认 Outbox，发送异常保留租约并重试，不加入业务事务。dependency:tree、compile 和 4 项传输/确认/重试单元测试通过；RocketMQ Broker、服务配置、实际生产消费、死信和业务事件迁移仍未实现，identity 临时 HTTP 审计链路保持不变。
+
+
+### 2026-09-26 RocketMQ基础部署与持久化恢复（已实现）
+
+源码`92dd3c0`已在VM部署，官方5.3.1 ZIP经SHA512校验后使用固定Java21镜像构建。非root、只读根文件系统、独立持久卷及内网运行；真实Broker注册、Topic路由、SEND_OK、消息Key查询、两容器重建后相同消息ID/队列/偏移恢复通过。既有6个容器保持原ID，8容器健康，仅Gateway18080；网关健康和identity/platform未认证拒绝、外部internal拒绝通过。
+
+| 提交 | 变化 |
+|---|---|
+| 63848f9 | 官方包校验、内网Compose、SHA构建部署与恢复脚本 |
+| 368f177 | 修正YAML逗号导致的tmpfs挂载拆分 |
+| 566662a | 等待真实Broker注册，延长正常停机宽限 |
+| 92dd3c0 | 合法Topic名称、CLI异常检测和网关回归；当前VM版本 |
+
+验证：Python语法、51表唯一归属、服务边界、diff检查和VM实测通过。无Java/OpenAPI/数据库结构变化，不把此前模拟测试算作本次真实消费验收。证据为`rocketmq-deployment.json`及`rocketmq-runtime.json`。验收提交采用`test(infra): 记录RocketMQ基础运行与重建恢复验收`，仅同步证据和文档，不重新构建镜像。
+
+下一子阶段先完成Broker ACL、逻辑Topic到物理Topic的固定映射，再接identity审计生产及platform幂等消费，验证重复、失败重试与死信。原HTTP Outbox仍运行；五个业务Topic、延迟任务、Seata、XXL-JOB尚未完成。本次只验证正常容器重建，未验证断电/强杀、多副本或跨版本MQ回滚。阶段4/6/20继续开发中，整体仍不能替代完整单体。

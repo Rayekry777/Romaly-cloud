@@ -1,0 +1,19 @@
+{
+  "gitSha": "92dd3c0c209dfcb232599151cc17a8e006c3f3b6",
+  "imageId": "sha256:69cdf1017ce37c251da51e21dac47826ac9899825cd982fa0ff11a5ed1b15b60",
+  "baseImage": "mcr.microsoft.com/openjdk/jdk@sha256:803c332e11faff2e697b5edd901488628c8ee6347f737d956ddfa1f7e17e7157",
+  "release": "/home/ub001/roamly-cloud/releases/92dd3c0c209dfcb232599151cc17a8e006c3f3b6/rocketmq",
+  "version": "5.3.1",
+  "officialReleaseSha512": "f918887e395eb5a4b7b6036cf0e549530e0d92febfc71125b25f2a003d0ef4acd2ef36fd122a3a0f48731b17587653fe20822f40805b985e4c2449072fde854a",
+  "verifiedAt": "2026-09-26T10:45:16.533275+00:00",
+  "healthyServices": [
+    "rocketmq-nameserver",
+    "rocketmq-broker"
+  ],
+  "publishedPorts": [],
+  "registeredBroker": "roamly-broker",
+  "testTopic": "roamly-verification",
+  "businessTransportEnabled": false,
+  "aclImplemented": false,
+  "persistenceRecoveryVerified": false
+}

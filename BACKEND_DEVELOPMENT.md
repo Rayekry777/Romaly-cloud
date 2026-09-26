@@ -3,13 +3,13 @@
 本文档约束 Roamly-cloud 的架构、接口状态、数据演进和阶段验收。运行时 OpenAPI 是 HTTP 契约真源；各服务 Flyway 历史是数据库结构真源。
 
 version: 1
-updatedAt: 2026-09-20
+updatedAt: 2026-09-26
 scope: Roamly 单体到独立微服务的等价迁移
 reviewStatus: confirmed
 implementationStatus: 开发中
 singleMonolithBaseline: 61530c8
 
-2026-09-26当前子项：RocketMQ5.3.1内网NameServer/Broker部署开发中。首次部署发现YAML流式数组将tmpfs逗号选项拆为多个挂载路径，已改用引号保护完整值；Compose语法通过不等于容器创建成功，需继续实测。限定基础运行、消息发送查询和持久化恢复；业务发布/消费、ACL、延迟/死信与Seata仍待验收。详见[部署边界](docs/ROCKETMQ_ALIGNMENT.md)。
+2026-09-26当前子项：RocketMQ 5.3.1内网基础部署与消息持久化恢复已实现，部署源码92dd3c0。真实发送、查询及两容器重建后同一消息恢复通过；业务发布/消费、ACL、延迟/死信与Seata仍待验收。详见[部署边界](docs/ROCKETMQ_ALIGNMENT.md)。
 
 ## 1. 维护规则
 
@@ -26,7 +26,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 
 - 基线单体：Java 21、Spring Boot 3.5.15、MyBatis-Plus、Sa-Token、Redis、Redisson、MySQL、S3、WebSocket、SSE、Spring Scheduling。
 - 目标运行时：Java 21、Spring Boot 4.0.8、Spring Cloud 2025.1.3、Spring Cloud Alibaba 2025.1.0.0。
-- 目标中间件：Nacos、RocketMQ、Seata AT、XXL-JOB、MySQL 8.4、Redis 7.4、MinIO、OpenTelemetry、Prometheus、Grafana、Loki、Tempo。RocketMQ 5.3.1传输适配器已加入，Broker运行仍待验收。
+- 目标中间件：Nacos、RocketMQ、Seata AT、XXL-JOB、MySQL 8.4、Redis 7.4、MinIO、OpenTelemetry、Prometheus、Grafana、Loki、Tempo。RocketMQ 5.3.1传输适配器已加入，Broker内网基础运行与持久化恢复已验收，业务集成仍开发中。
 - 单体 51 张业务表和全部 REST 行为为唯一业务基线。
 - 已建立15个聚合模块（10服务、3公共库、2兼容探针）、214项运行时OpenAPI基线、9库V1/V2、事件持久化组件；网关与identity的消费者能力、管理员认证4项、私有资料3项、管理员查询2项和写治理5项已分项部署验收，Nacos3.1.1注册发现已实测。platform审计查询1项已部署验收（当前identity/platform公开操作累计28项），其余业务迁移未完成。
 
@@ -336,3 +336,12 @@ VM的5项故障恢复验证通过：platform停止时管理员登录仍成功，
 限制保持明确：当前是临时@Scheduled+HTTP Outbox适配器，RocketMQ、XXL-JOB、死信处理和完整观测仍待后续阶段；afterCompletion本地保存前崩溃或保存失败仍保留原单体同类丢失风险，不承诺零丢失。管理员写治理、商户/其他领域审计、头像/城市等跨域资料和实时断连未完成，阶段8/10/20整体继续开发中。
 
 证据：`docs/verification/identity-audit.json`、`identity-audit-operations.json`、`identity-audit-tests.json`、`identity-rollback.json`及既有接口回归文件。
+
+
+### 2026-09-26 RocketMQ基础部署与恢复（已实现）
+
+源码`92dd3c0`在VM运行。官方5.3.1发布ZIP经过SHA512核验，使用固定Java21镜像摘要、Git SHA标签和实际镜像ID部署。NameServer/Broker非root、只读根文件系统、独立存储日志卷、无主机端口。真实Broker注册、合法测试Topic、SEND_OK、按Key查询、两容器重建后同一消息ID/队列/偏移恢复通过。既有6容器ID不变，8容器健康，仅Gateway18080；网关readiness=200、消费者/审计未认证=401、internal=404。
+
+本次仅部署配置和脚本变化，无Java依赖、OpenAPI、Flyway或业务规则变化。Python语法、51表唯一归属、服务边界和diff检查通过；无需重新生成业务OpenAPI或重跑未变化Java模块。证据见`docs/verification/rocketmq-deployment.json`与`rocketmq-runtime.json`；前者记录部署瞬间，后者记录后续恢复验收。
+
+阶段4/6/20整体继续开发中。既有审计仍使用HTTP Outbox；Topic逻辑名到物理名的传输映射、ACL、真实生产消费、重复/乱序/死信与延迟任务、Seata、XXL-JOB未完成。只实测保留卷的正常容器重建，未实测断电、强杀、多副本或跨版本MQ回滚；单机SYNC_FLUSH不等于高可用。

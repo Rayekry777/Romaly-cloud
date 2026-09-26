@@ -11,7 +11,7 @@
 | Sa-Token | 1.46.0，Boot 4 starter | identity真实Redis会话、注册签发、注销和非法Bearer通过；完整三域集成待验证 |
 | Springdoc / Knife4j | 3.0.3 / 5.2.1 纯 UI | `/v3/api-docs`、全部引用、`/doc.html`、swagger-config 通过；其他 UI 返回 404 |
 | MyBatis-Plus | 3.5.17，Boot 4 starter | identity真实注册事务写user与user_profile、条件查询及主键回填通过 |
-| RocketMQ / Seata | RocketMQ client 5.3.1 / Alibaba Seata 2025.1.0.0 | RocketMQ Outbox transport adapter compile/unit verified；Broker and Seata runtime pending |
+| RocketMQ / Seata | RocketMQ client 5.3.1 / Alibaba Seata 2025.1.0.0 | RocketMQ适配器编译/模拟测试通过；5.3.1 Broker在Java21真实发送/查询/重建恢复通过；业务集成和Seata待验收 |
 | Flyway / MySQL driver | 11.14.1 / 9.7.0 | 9库真实V1迁移、重复校验、51表字段索引与隔离权限通过；Flyway提示最新验证MySQL为8.1，实测8.4通过 |
 | Redisson / XXL-JOB | 3.52.0 / 3.2.0 | 依赖解析通过；真实锁与调度待验证 |
 
@@ -54,3 +54,6 @@ identity审计生产端复用roamly-clients及既有Cloud/OpenFeign BOM，未覆
 0e95a8f两服务实际启动、生产密钥签名、Nacos/Feign投递及中断恢复已通过；未引入版本覆盖，Broker/Seata/XXL-JOB完整集成仍未验收。
 
 2026-09-26：roamly-infrastructure 引入 Alibaba BOM 解析的 `org.apache.rocketmq:rocketmq-client:5.3.1`。新增 RocketMqEventTransport 和 OutboxDispatcher，dependency:tree、compile 与 4 项协议/确认/重试单元测试通过；未启动 Broker、未接 identity 业务发布器，不能标记 RocketMQ 运行集成完成。
+
+
+2026-09-26 Broker基础运行补充：官方5.3.1发布ZIP SHA512验证通过，以已有固定摘要Java21镜像运行。真实CLI发送、查询和重建持久化通过，不代表Boot4应用已使用Broker。实测Topic禁止句点，原计划逻辑名称需映射为连字符物理名称；mqadmin异常可能退出码0，部署脚本增加Java异常识别。详见ROCKETMQ_ALIGNMENT.md。没有新增或覆盖Maven版本，本子阶段不重复未变化的依赖树验证。

@@ -40,3 +40,6 @@ Nacos3.1.1已部署并验证发现、鉴权和重启恢复。部署前执行scri
 审计接收与事务幂等：[接收契约与验收](docs/AUDIT_INGESTION.md)。跨版本恢复使用 `scripts/verify_platform_rollback.py --previous-evidence-commit <保存已验证部署证据的提交>`；不降级数据库，旧版本无接收能力时由后续生产端保留待投递命令。
 
 [管理员认证审计与恢复](docs/IDENTITY_AUDIT_DELIVERY.md)：目前使用临时HTTP Outbox投递，RocketMQ/XXL-JOB尚未完成。VM验证包含平台中断、identity重启和同一命令重放。
+
+
+[RocketMQ基础部署与恢复](docs/ROCKETMQ_ALIGNMENT.md)：5.3.1 NameServer/Broker已在VM内网运行，真实发送/查询和保留卷重建恢复通过。部署使用`scripts/deploy_rocketmq.py`，恢复验收使用`scripts/verify_rocketmq.py`。业务ACL、Topic映射、生产消费和死信仍待接入，当前审计继续HTTP Outbox。

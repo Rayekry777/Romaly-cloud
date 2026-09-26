@@ -1,4 +1,4 @@
-# RocketMQ 测试部署（开发中）
+# RocketMQ 基础测试部署（已实现；业务接入开发中）
 
 本子阶段仅验证官方5.3.1 NameServer/Broker的启动、内部路由、发送查询与重建后持久化。既有identity HTTP审计投递保持运行；不启动通用Outbox发布器，不领取历史业务事件。无业务HTTP/OpenAPI或Flyway变化。
 
@@ -29,3 +29,21 @@
 | roamly.dead-letter | roamly-dead-letter |
 
 旧Outbox事实不改写；正式启用业务发布器前必须实现显式白名单映射并验证真实发送。现有适配器模拟测试未发现此限制，不能作为业务接入验收。
+
+
+## 真实验收与运行操作
+
+`92dd3c0`已部署；[部署证据](verification/rocketmq-deployment.json)记录注册与Topic，[恢复证据](verification/rocketmq-runtime.json)记录SEND_OK及相同消息ID、队列和偏移在两容器重建后仍可查询。原6容器ID保持，8容器全部健康；Gateway readiness=200，identity与platform无凭据请求=401，外部internal=404。只有Gateway发布18080。无新增OpenAPI或Flyway。
+
+本地使用`.venv/Scripts/python.exe scripts/deploy_rocketmq.py`按已提交SHA构建部署；使用`scripts/verify_rocketmq.py`执行真实发送及保留卷重建演练。IDEA业务发布器尚未接入，不能通过添加地址就启用历史Outbox发送。
+
+VM进入`/home/ub001/roamly-cloud/releases/92dd3c0c209dfcb232599151cc17a8e006c3f3b6/rocketmq`后，使用以下操作（后续发布以verified记录为准）：
+
+```sh
+docker compose up -d --wait rocketmq-nameserver rocketmq-broker
+docker compose ps rocketmq-nameserver rocketmq-broker
+docker compose logs --tail 50 rocketmq-nameserver rocketmq-broker
+docker compose stop rocketmq-broker rocketmq-nameserver
+```
+
+不得添加`--remove-orphans`、删除卷或覆盖其他分组配置。受限store日志中重启末尾包含空记录边界与逻辑队列截断提示，本次已通过原消息恢复检查；不据此宣称完整日志无告警。恢复验收仅覆盖正常重建，ACL、业务幂等、延迟/死信、断电/强杀、多副本和跨版本回滚未验证。

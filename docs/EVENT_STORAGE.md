@@ -18,6 +18,9 @@
 
 ## 尚未接通
 
-Seata全局结果适配器、RocketMQ Broker生产消费、死信重放、各业务投影版本条件、Feign服务身份及链路追踪仍未实现。当前已加入 `RocketMqEventTransport`（5.3.1）和 `OutboxDispatcher`：使用事件ID作为消息Key，发送成功才确认，异常沿用同租约重试；4项协议与派发单元测试通过，但没有启动后台发布器，不宣称 Broker 已接通。
+Seata全局结果适配器、RocketMQ Broker生产消费、死信重放、各业务投影版本条件、Feign服务身份及链路追踪仍未实现。当前已加入 `RocketMqEventTransport`（5.3.1）和 `OutboxDispatcher`：使用事件ID作为消息Key，发送成功才确认，异常沿用同租约重试；4项协议与派发单元测试通过，但没有启动后台发布器，不宣称业务链路已接通。
 
 业务服务必须只使用自身的DataSource。`append`的globalXid由可靠事务适配器提供，不能由外部请求直接指定。调用方身份必须先经过内部身份验证，不能从外部任意请求头直接填入命令去重键。
+
+
+2026-09-26：Broker内网部署及隔离测试Topic的真实发送、查询、重建后持久化已通过。既有HTTP审计发布器保持运行；没有领取历史通用Outbox。真实客户端拒绝逻辑Topic中的句点，传输适配器仍需按ROCKETMQ_ALIGNMENT.md实现固定物理名称映射后才能接业务。此次不是Outbox→Broker→Inbox全链路验收；ACL、重复/乱序、延迟和死信验证尚未完成。

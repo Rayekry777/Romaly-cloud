@@ -2,7 +2,7 @@
 
 结构基线为单体 ray-server/src/main/resources/schema-init.sql。本工程使用各服务独立 Flyway 迁移；9 个服务库已在隔离虚拟机执行并验证 V1、V2。
 
-updatedAt: 2026-09-18
+updatedAt: 2026-09-26
 baselineBusinessTables: 51
 migrationStrategy: independent-database-per-service
 physicalForeignKeys: false
@@ -141,3 +141,6 @@ f01e1f0接收端VM验收：16项SQL/HTTP门禁通过；新增事实与AUDIT_APPE
 不写platform事实表、不变更Flyway，仍V2。新的identity生产私钥与平台receiver公钥配置采用新文件，既有.env不覆盖。
 
 0e95a8f生产验收：真实认证业务产生14条对齐审计；中断/重启恢复和当次测试事件的回执丢失重放通过，平台保持一条事实/原回执。只写各域自有表，V2结构、51表及账号边界不变。原审计本地保存失败不影响业务的边界仍保留。
+
+
+2026-09-26 RocketMQ恢复验收：`92dd3c0`仅在独立`roamly-verification` Topic追加测试消息；同一存储卷经过两容器重建，原消息ID/队列/偏移保持。无DDL、Flyway、业务库权限或既有Outbox/Inbox修改。旧逻辑Topic名称保留，后续由传输层映射为合法物理名称，不批量改写已提交事件。
