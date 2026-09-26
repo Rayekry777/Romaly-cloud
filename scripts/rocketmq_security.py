@@ -53,7 +53,22 @@ def ensure_security(ssh):
             path = SECURITY + '/' + name
             try:
                 with sftp.open(path) as stream:
-                    if stream.read().decode() != value:
+                    existing = stream.read().decode()
+                    if name == 'bootstrap.json':
+                        current = json.loads(existing)
+                        desired = json.loads(value)
+                        # One-time additive migration: preserve every existing secret, add only the new role.
+                        if any(current.get(key) != val for key, val in desired.items() if key in current):
+                            raise RuntimeError('Existing RocketMQ bootstrap credentials differ; refusing overwrite')
+                        if current.get('auditProducerPassword') is None:
+                            current['auditProducerPassword'] = desired['auditProducerPassword']
+                            value = json.dumps(current) + '\n'
+                            with sftp.open(path, 'w') as target:
+                                sftp.chmod(path, 0o444)
+                                target.write(value)
+                        elif existing != value:
+                            raise RuntimeError('Existing RocketMQ bootstrap credentials differ; refusing overwrite')
+                    elif existing != value:
                         raise RuntimeError('Existing RocketMQ credential file differs; refusing to overwrite')
                 if sftp.stat(path).st_mode & 0o777 != 0o444:
                     raise RuntimeError('Mounted RocketMQ credential file must be 0444 under private directory')
