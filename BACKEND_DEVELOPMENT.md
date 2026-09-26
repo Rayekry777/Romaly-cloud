@@ -9,6 +9,8 @@ reviewStatus: confirmed
 implementationStatus: 开发中
 singleMonolithBaseline: 61530c8
 
+2026-09-26当前子项：RocketMQ5.3.1内网NameServer/Broker部署开发中。限定基础运行、消息发送查询和持久化恢复；业务发布/消费、ACL、延迟/死信与Seata仍待验收。详见[部署边界](docs/ROCKETMQ_ALIGNMENT.md)。
+
 ## 1. 维护规则
 
 - 阶段开始将目标能力标记为开发中；仅在实现、权限、校验、测试、OpenAPI、编译和文档一致后标记为已实现。

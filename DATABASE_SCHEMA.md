@@ -6,6 +6,8 @@ updatedAt: 2026-09-18
 baselineBusinessTables: 51
 migrationStrategy: independent-database-per-service
 physicalForeignKeys: false
+
+2026-09-26 RocketMQ测试部署：新增独立消息存储及日志Docker卷，不新增数据库表、不改变51业务表归属或Flyway V2；本阶段不领取或修改历史Outbox/Inbox。
 businessId: Long internally, string over HTTP
 money: integer cents
 rate: basis points
