@@ -13,6 +13,8 @@ singleMonolithBaseline: 61530c8
 
 ## 1. 维护规则
 
+RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝，物理Topic改用连字符；已有Outbox保留逻辑名称，待传输层显式映射后方可启用。当前部署测试仅用`roamly-verification`，业务适配器仍开发中。
+
 - 阶段开始将目标能力标记为开发中；仅在实现、权限、校验、测试、OpenAPI、编译和文档一致后标记为已实现。
 - 服务只写入本服务数据库的表。禁止跨库 Join、跨服务 Mapper、共享 Entity 和共享可写表。
 - 公开 HTTP 接口保持单体 v1 路径、DTO、VO、字符串 ID、错误码和认证语义；网关对外提供 api v1 路径。

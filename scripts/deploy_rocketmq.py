@@ -13,11 +13,14 @@ ROOT = Path(__file__).resolve().parents[1]
 SERVICES = ['rocketmq-nameserver', 'rocketmq-broker']
 
 
-def capture(ssh, command):
+def capture(ssh, command, check_java_error=False):
     _, out, err = ssh.exec_command(command, timeout=300)
     value = out.read().decode()
     error = err.read().decode()
-    if out.channel.recv_exit_status():
+    java_error = check_java_error and re.search(
+        r'(?m)^(?:Exception in thread |(?:Caused by: )?(?:[\w$]+\.)*[\w$]*(?:Exception|Error)(?::|$))',
+        error + '\n' + value)
+    if out.channel.recv_exit_status() or java_error:
         raise RuntimeError(f'Command failed: {command}\n{error[-3000:]}\n{value[-1000:]}')
     return value
 
@@ -33,7 +36,7 @@ def admin(ssh, args):
     return capture(ssh, 'docker exec roamly-cloud-rocketmq-broker-1 java '
         '-Xms32m -Xmx128m -XX:MaxDirectMemorySize=64m -XX:ActiveProcessorCount=2 '
         "-Duser.home=/home/rocketmq -cp '/opt/rocketmq/conf:/opt/rocketmq/lib/*' "
-        'org.apache.rocketmq.tools.command.MQAdminStartup ' + shlex.join(args))
+        'org.apache.rocketmq.tools.command.MQAdminStartup ' + shlex.join(args), check_java_error=True)
 
 
 def wait_registered(ssh):
@@ -103,7 +106,7 @@ def main():
             capture(ssh, command + ' up -d --wait --wait-timeout 180 ' + ' '.join(SERVICES))
             wait_registered(ssh)
             admin(ssh, ['updateTopic', '-n', 'rocketmq-nameserver:9876', '-c', 'RoamlyTest',
-                '-t', 'roamly.verification', '-r', '2', '-w', '2'])
+                '-t', 'roamly-verification', '-r', '2', '-w', '2'])
             containers = json.loads(capture(ssh, 'docker inspect ' + ' '.join('roamly-cloud-' + s + '-1' for s in SERVICES)))
             for item in containers:
                 assert item['State']['Health']['Status'] == 'healthy'
@@ -118,7 +121,7 @@ def main():
         evidence = dict(gitSha=sha, imageId=image, baseImage=digest, release=release,
             version='5.3.1', officialReleaseSha512=SHA512, verifiedAt=datetime.now(timezone.utc).isoformat(),
             healthyServices=SERVICES, publishedPorts=[], registeredBroker='roamly-broker',
-            testTopic='roamly.verification', businessTransportEnabled=False,
+            testTopic='roamly-verification', businessTransportEnabled=False,
             aclImplemented=False, persistenceRecoveryVerified=False)
         with ssh.open_sftp() as sftp, sftp.open(REMOTE_ROOT + '/rocketmq-verified.json', 'w') as stream:
             stream.write(json.dumps(evidence, indent=2) + '\n')

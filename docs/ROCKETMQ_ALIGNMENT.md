@@ -10,8 +10,22 @@
 - https://github.com/apache/rocketmq/blob/rocketmq-all-5.3.1/tools/src/main/java/org/apache/rocketmq/tools/command/message/SendMessageCommand.java
 - https://github.com/apache/rocketmq/blob/rocketmq-all-5.3.1/tools/src/main/java/org/apache/rocketmq/tools/command/message/QueryMsgByKeySubCommand.java
 
-测试环境限制：NameServer容器384MiB/Broker容器1GiB；显式Java堆及直接内存上限，避免官方默认8GiB堆。独立rocketmq-store与日志卷；禁止删除数据卷或覆盖core/.env。自动建Topic和订阅组关闭；部署只创建独立roamly.verification Topic。五个计划中的业务Topic待权限与消费者语义就绪后分别创建，延迟/重试/死信尚未验收。
+测试环境限制：NameServer容器384MiB/Broker容器1GiB；显式Java堆及直接内存上限，避免官方默认8GiB堆。独立rocketmq-store与日志卷；禁止删除数据卷或覆盖core/.env。自动建Topic和订阅组关闭；部署只创建独立roamly-verification Topic。五个计划中的业务Topic待权限与消费者语义就绪后分别创建，延迟/重试/死信尚未验收。
 
 健康检查只探测本地监听；发布验收另查实际集群注册、Topic路由、SEND_OK、消息查询和容器重建后的旧消息。首次部署没有前一已验证MQ版本，失败停止新增两容器并保留卷；后续失败定向恢复旧MQ镜像及配置，不操作应用容器。
 
 首次实测发现端口就绪早于异步注册，部署和重建验收增加最多60秒的真实集群注册等待。首次失败停止时默认10秒宽限不足，Broker退出137但OOMKilled=false；两容器改为90秒正常退出宽限，后续恢复仍需实际消息验证。
+
+实际客户端拒绝Topic中的句点（允许字符为`[%|a-zA-Z0-9_-]`），而mqadmin异常时可能仍返回退出码0。部署脚本同时检查Java异常并要求真实业务结果；此前只凭退出码的Topic创建结果不作为验收证据。测试使用`roamly-verification`。
+
+业务接入采用以下逻辑名称到物理Topic的固定映射（开发中，尚未写入适配器）：
+
+| 原计划及已有Outbox逻辑名称 | Broker物理Topic |
+|---|---|
+| roamly.domain-event | roamly-domain-event |
+| roamly.order-delay | roamly-order-delay |
+| roamly.refund-execution | roamly-refund-execution |
+| roamly.realtime-event | roamly-realtime-event |
+| roamly.dead-letter | roamly-dead-letter |
+
+旧Outbox事实不改写；正式启用业务发布器前必须实现显式白名单映射并验证真实发送。现有适配器模拟测试未发现此限制，不能作为业务接入验收。

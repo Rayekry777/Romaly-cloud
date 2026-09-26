@@ -5,7 +5,9 @@ from pathlib import Path
 import re
 import time
 import uuid
-from remote import connect, REMOTE_ROOT
+import urllib.error
+import urllib.request
+from remote import connect, REMOTE_ROOT, HOST
 from deploy_rocketmq import admin, capture, compose_command, SERVICES, wait_registered
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -13,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def message_rows(ssh, key):
     output = admin(ssh, ['queryMsgByKey', '-n', 'rocketmq-nameserver:9876',
-        '-t', 'roamly.verification', '-k', key])
+        '-t', 'roamly-verification', '-k', key])
     return re.findall(r'^([A-Fa-f0-9]{32,})\s+(\d+)\s+(\d+)\s*$', output, re.MULTILINE)
 
 
@@ -39,7 +41,7 @@ def main():
         # Keep established application and data containers unchanged throughout the drill.
         peers = ['mysql', 'redis', 'nacos', 'gateway', 'identity', 'platform']
         before = json.loads(capture(ssh, 'docker inspect ' + ' '.join('roamly-cloud-' + s + '-1' for s in peers)))
-        sent = admin(ssh, ['sendMessage', '-n', 'rocketmq-nameserver:9876', '-t', 'roamly.verification',
+        sent = admin(ssh, ['sendMessage', '-n', 'rocketmq-nameserver:9876', '-t', 'roamly-verification',
             '-p', key, '-k', key, '-c', 'InfrastructureVerification'])
         assert 'SEND_OK' in sent, 'Broker did not confirm successful send'
         rows = wait_message(ssh, key)
@@ -49,7 +51,7 @@ def main():
             capture(ssh, command + ' up -d --force-recreate --wait --wait-timeout 180 ' + ' '.join(SERVICES))
             wait_registered(ssh)
             assert wait_message(ssh, key) == rows, 'Stored message identity or offset changed'
-            route = admin(ssh, ['topicRoute', '-n', 'rocketmq-nameserver:9876', '-t', 'roamly.verification'])
+            route = admin(ssh, ['topicRoute', '-n', 'rocketmq-nameserver:9876', '-t', 'roamly-verification'])
             assert 'roamly-broker' in route
         finally:
             capture(ssh, command + ' up -d --wait --wait-timeout 180 ' + ' '.join(SERVICES))
@@ -65,11 +67,24 @@ def main():
         for old, current in zip(original, after[-2:]):
             assert old['Id'] != current['Id'] and current['Image'] == deployment['imageId']
             assert old['Mounts'] == current['Mounts']
+        gateway_checks = {}
+        for path, expected in [('/actuator/health/readiness', 200),
+                               ('/api/v1/users/me', 401),
+                               ('/api/v1/admin/audit-logs', 401),
+                               ('/internal/v1/admins/session', 404)]:
+            try:
+                response = urllib.request.urlopen(f'http://{HOST}:18080{path}', timeout=15)
+            except urllib.error.HTTPError as error:
+                response = error
+            with response:
+                assert response.status == expected, (path, response.status)
+                gateway_checks[path] = response.status
         evidence = dict(gitSha=deployment['gitSha'], imageId=deployment['imageId'],
             verifiedAt=datetime.now(timezone.utc).isoformat(), sendStatus='SEND_OK',
-            topic='roamly.verification', testMessageKey=key, queriedMessage=rows[0],
+            topic='roamly-verification', testMessageKey=key, queriedMessage=rows[0],
             recreatedBothContainers=True, sameStoredMessageAfterRecreation=True,
             applicationContainersUnchanged=True, healthyServices=peers + SERVICES,
+            gatewayChecks=gateway_checks,
             publishedPorts={'gateway': [18080]}, businessOutboxConsumed=False,
             notVerified=['ACL', 'business consumer deduplication', 'delay', 'DLQ', 'cross-version rollback'])
         (ROOT / 'docs/verification/rocketmq-runtime.json').write_text(json.dumps(evidence, indent=2) + '\n', encoding='utf-8')
