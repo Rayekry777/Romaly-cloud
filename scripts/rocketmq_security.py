@@ -63,9 +63,11 @@ def ensure_security(ssh):
                         if current.get('auditProducerPassword') is None:
                             current['auditProducerPassword'] = desired['auditProducerPassword']
                             value = json.dumps(current) + '\n'
-                            with sftp.open(path, 'w') as target:
-                                sftp.chmod(path, 0o444)
+                            temporary = path + '.migration'
+                            with sftp.open(temporary, 'wx') as target:
+                                sftp.chmod(temporary, 0o444)
                                 target.write(value)
+                            sftp.rename(temporary, path)
                         elif existing != value:
                             raise RuntimeError('Existing RocketMQ bootstrap credentials differ; refusing overwrite')
                     elif existing != value:
