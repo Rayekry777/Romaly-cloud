@@ -100,7 +100,7 @@ def main():
                 assert not ports
         # Restrict log access and report only booleans, never secret-bearing source output.
         logs = capture(ssh, 'docker exec roamly-cloud-rocketmq-broker-1 sh -c '
-            "'tail -200 /home/rocketmq/logs/rocketmqlogs/broker.log /home/rocketmq/logs/rocketmqlogs/auth_audit.log'")
+            "'tail -n 200 /home/rocketmq/logs/rocketmqlogs/broker.log /home/rocketmq/logs/rocketmqlogs/auth_audit.log'")
         assert not any(secret in logs for secret in secrets.values()), 'Credential found in restricted broker logs'
         evidence = dict(probeGitSha=sha, probeImageId=image, brokerGitSha=deployment['gitSha'],
             verifiedAt=datetime.now(timezone.utc).isoformat(), aclVersion=2, results=results,
