@@ -359,3 +359,8 @@ Broker使用5.3.1 ACL 2.0无白名单绕过，管理、内部、发送、消费�
 有限探针复用实际RocketMqEventTransport，真实验证映射发送、完整事件信封读取、匿名/错误签名/跨Topic/跨组/反向读写/管理权限拒绝；Broker与账号策略重建后再次通过，旧消息ID/队列/偏移保持，应用容器未重建，仅Gateway18080。证据见`docs/verification/rocketmq-acl.json`；部署证据更新为ACL启用。
 
 本子项无业务数据库、Flyway、公开OpenAPI变化；6项传输测试零失败零跳过，probe package、依赖树、Python语法、51表归属、服务边界通过。未接入通用Outbox发布器或业务消费者，未验证NameServer客户端鉴权、TLS、业务去重、延迟/死信、断电和跨版本回滚。
+
+
+### identity审计RocketMQ生产发布器（开发中）
+
+IdentityAuditPublisher增加显式`ray.audit.transport=rocketmq`分支，复用同一Outbox租约和eventId，实际发送由ACL角色`roamly-identity-audit`完成；SEND_OK后确认，异常沿用重试，HTTP为默认兼容路径。新增RocketMqIdentityConfiguration只在该配置启用时创建生产者，业务请求不等待platform HTTP。5项发布器测试通过，真实管理员业务、Broker故障重试与platform事实对齐待VM验收。

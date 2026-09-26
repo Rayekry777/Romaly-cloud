@@ -10,7 +10,7 @@ IdentityAdminAuditService复制原afterCompletion规则：已提交保留原结�
 
 IdentityAuditWriter通过REQUIRES_NEW在identity.event_outbox保存AdminAuditRecorded。eventId为稳定技术UUID，也作为平台Idempotency-Key；AUDIT_COMMAND聚合技术ID是同一事件ID，version=0，属于不可变追加事实，不参与业务投影覆盖。occurredAt记录本次持久化时刻，producer=roamly-identity，topic沿用roamly.domain-event。payload为原审计字段，不包含Token、密码、原用户名；原单体traceId为空时保持为空，投递追踪使用独立信封traceId。
 
-当前尚无RocketMQ发布器。HTTP适配器仅领取本producer+eventType的COMMITTED/PENDING或过期SENT，短事务领取30秒租约，释放事务后经Nacos/OpenFeign调用platform，再用当前租约条件确认。成功回执才CONFIRMED，超时/5xx/404/429延后5秒重试；其他4xx保留1小时并记录需人工检查（不是已接入死信队列）。再次投递保留事件ID和payload、重新签名，平台去重返回原auditId。不存在双通道同时发布；后续Broker接入必须先完成按eventType的传输交接，禁止通用publisher同时领取这些事件。
+RocketMQ适配器已实现但默认关闭。显式设置`RAY_AUDIT_TRANSPORT=rocketmq`后，IdentityAuditPublisher领取同一事件并通过ACL账号`roamly-identity-audit`发送合法物理Topic；Broker接受后才确认。HTTP适配器仅领取本producer+eventType的COMMITTED/PENDING或过期SENT，短事务领取30秒租约，释放事务后经Nacos/OpenFeign调用platform，再用当前租约条件确认。成功回执才CONFIRMED，超时/5xx/404/429延后5秒重试；其他4xx保留1小时并记录需人工检查（不是已接入死信队列）。再次投递保留事件ID和payload、重新签名，平台去重返回原auditId。不存在双通道同时发布；后续Broker接入必须先完成按eventType的传输交接，禁止通用publisher同时领取这些事件。
 
 每轮最多20条，临时@Scheduled每秒唤醒。ray.audit.delivery-enabled只控制投递调度，不关闭审计保存；测试在进程环境禁用调度以隔离故障注入。该临时调度须在阶段20迁到XXL-JOB/消息唤醒，不能作为最终消息栈已完成的证据。
 
@@ -52,3 +52,6 @@ VM的5项故障恢复验证通过：platform停止时管理员登录仍成功，
 限制保持明确：当前是临时@Scheduled+HTTP Outbox适配器，RocketMQ、XXL-JOB、死信处理和完整观测仍待后续阶段；afterCompletion本地保存前崩溃或保存失败仍保留原单体同类丢失风险，不承诺零丢失。管理员写治理、商户/其他领域审计、头像/城市等跨域资料和实时断连未完成，阶段8/10/20整体继续开发中。
 
 证据：`docs/verification/identity-audit.json`、`identity-audit-operations.json`、`identity-audit-tests.json`、`identity-rollback.json`及既有接口回归文件。
+
+
+2026-09-26：identity新增条件RocketMQ发布配置与5项发布器测试，默认HTTP行为不变。生产账号只允许`roamly-domain-event`发布，凭据由VM安全目录生成并只读挂载；当前仅完成代码和模拟Broker验收，待部署后验证真实管理员审计、Outbox确认和Broker不可用重试。

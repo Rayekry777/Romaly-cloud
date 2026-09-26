@@ -27,3 +27,6 @@ Seata全局结果适配器、RocketMQ Broker生产消费、死信重放、各业
 
 
 2026-09-26 ACL与适配器子项：RocketMqEventTransport已使用五个逻辑Topic的固定物理白名单，6项单元测试和真实ACL探针通过。真实探针只发布/消费InfrastructureVerification事件，不领取历史业务Outbox；业务生产端、Inbox去重、投影版本、延迟/死信仍未接通。
+
+
+identity生产发布开发中：RocketMqEventTransport已接入IdentityAuditPublisher条件分支，仍保留原eventId、逻辑Topic和租约确认语义。未启用配置时继续HTTP；启用后不同时领取双通道。真实Broker账号和业务审计行为待VM验证。
