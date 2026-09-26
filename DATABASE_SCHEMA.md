@@ -137,7 +137,7 @@ f01e1f0接收端VM验收：16项SQL/HTTP门禁通过；新增事实与AUDIT_APPE
 
 ### identity管理员认证审计生产与恢复（已实现）
 迁移原ADMIN_LOGIN、ADMIN_LOGOUT、ADMIN_PASSWORD_CHANGE的审计调用位置与内容。业务事务结束后按最终结果生成不可变AuditAppendCommand，在identity自有REQUIRES_NEW事务保存event_outbox。回滚将SUCCEEDED改为FAILED/业务事务已回滚，已有失败原因保留，截断500字符；保存失败只记脱敏错误，不改变业务返回。
-临时HTTP Outbox适配器仅领取producer=roamly-identity、eventType=AdminAuditRecorded的已提交事件，网络调用位于事务外，使用事件ID作为稳定幂等键；租约失效不可确认，平台故障保留重试。当前@Scheduled轮询是阶段20前的过渡调度，RocketMQ/XXL-JOB仍未实现。已持久化命令可恢复；进程在业务完成与afterCompletion保存之间退出，或本地保存失败仍有原单体同类缺口，不宣称零丢失。
+HTTP Outbox适配器仅作兼容回退；VM当前RocketMQ适配器领取producer=roamly-identity、eventType=AdminAuditRecorded的已提交事件，网络发送位于事务外，使用事件ID作为稳定消息Key，Broker接受后才确认，租约失效或Broker故障保留重试。@Scheduled轮询是阶段20前的过渡调度，XXL-JOB、platform Inbox仍未实现。已持久化命令可恢复；进程在业务完成与afterCompletion保存之间退出，或本地保存失败仍有原单体同类缺口，不宣称零丢失。
 不写platform事实表、不变更Flyway，仍V2。新的identity生产私钥与平台receiver公钥配置采用新文件，既有.env不覆盖。
 
 0e95a8f生产验收：真实认证业务产生14条对齐审计；中断/重启恢复和当次测试事件的回执丢失重放通过，平台保持一条事实/原回执。只写各域自有表，V2结构、51表及账号边界不变。原审计本地保存失败不影响业务的边界仍保留。
@@ -150,3 +150,10 @@ RocketMQ ACL 2.0子项开发中：认证/授权元数据保存于Broker独立sto
 
 
 2026-09-26 ACL 2.0验收：认证/授权元数据、用户和策略随RocketMQ独立store卷保存；`rocketmq-acl.json`证明容器重建后账号、Topic/Group权限与测试消息保留。无MySQL表、Flyway、业务账号权限、Outbox或Inbox变更。
+
+
+### 2026-09-26 identity 审计 RocketMQ 发布（无结构变化）
+
+identity 的管理员审计仍只写本服务 `event_outbox`；本轮没有新增 Flyway、列、索引、外键或数据库账号权限。启用 RocketMQ 后，发布器读取既有 `AdminAuditRecorded` Outbox 行并在 Broker 接受后更新既有投递状态，失败保留租约和 attempts；platform 未实现 RocketMQ Inbox/审计事实消费，因此不写 `roamly_platform.operation_audit_log`。
+
+VM 证据 `docs/verification/identity-rocketmq.json`：首条事件真实查询成功，Broker 停止期间事件保持待重试，恢复后同一 eventId 确认；V2 技术表与 51 张业务表归属保持不变。

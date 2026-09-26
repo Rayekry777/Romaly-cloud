@@ -1,8 +1,8 @@
 {
-  "gitSha": "46acecc760d962fa12da22c22deb364fc10adf9b",
-  "imageId": "sha256:f5d43ee17ace34053b49dc080f460bcaa98c03326fe3ce9e0e378a9e048b4a04",
+  "gitSha": "1057f3454df8b28021d43bdafaf4f2fb5fbc1484",
+  "imageId": "sha256:11b61dfa3d1e9f476ea2a56e742a509570d8b0fb0c9b484e3834695909e1795c",
   "gatewayGitSha": "7cf6a398add0dbd39c465acb5c1ba3473367a0ca",
-  "release": "/home/ub001/roamly-cloud/releases/46acecc760d962fa12da22c22deb364fc10adf9b/identity",
+  "release": "/home/ub001/roamly-cloud/releases/1057f3454df8b28021d43bdafaf4f2fb5fbc1484/identity",
   "externalUrl": "http://192.168.126.129:18080/api/v1/auth",
   "publishedService": "gateway",
   "verified": [
@@ -17,9 +17,10 @@
   ],
   "accountSecurityParityCases": 22,
   "adminAuditProducerEnabled": true,
-  "adminAuditTransport": "OUTBOX_HTTP_INTERIM",
+  "adminAuditTransport": "ROCKETMQ_OUTBOX",
   "fullIdentityDomainImplemented": false,
   "outboxStorageImplemented": true,
-  "brokerPublishingImplemented": false,
-  "rollbackDrillCompleted": false
+  "brokerPublishingImplemented": true,
+  "rollbackDrillCompleted": false,
+  "businessAuditConsumerImplemented": false
 }

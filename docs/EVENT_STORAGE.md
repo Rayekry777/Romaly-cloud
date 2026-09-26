@@ -23,10 +23,17 @@ Seata全局结果适配器、RocketMQ Broker生产消费、死信重放、各业
 业务服务必须只使用自身的DataSource。`append`的globalXid由可靠事务适配器提供，不能由外部请求直接指定。调用方身份必须先经过内部身份验证，不能从外部任意请求头直接填入命令去重键。
 
 
-2026-09-26：Broker内网部署及隔离测试Topic的真实发送、查询、重建后持久化已通过。既有HTTP审计发布器保持运行；没有领取历史通用Outbox。真实客户端拒绝逻辑Topic中的句点，传输适配器仍需按ROCKETMQ_ALIGNMENT.md实现固定物理名称映射后才能接业务。此次不是Outbox→Broker→Inbox全链路验收；ACL、重复/乱序、延迟和死信验证尚未完成。
+2026-09-26：Broker内网部署及隔离测试Topic的真实发送、查询、重建后持久化已通过。随后 identity 管理员审计已切换到条件RocketMQ生产端；HTTP只保留兼容回退，未与RocketMQ双通道领取。此次仍不是Outbox→Broker→Inbox全链路验收；platform消费者、重复/乱序、延迟和死信验证尚未完成。
 
 
 2026-09-26 ACL与适配器子项：RocketMqEventTransport已使用五个逻辑Topic的固定物理白名单，6项单元测试和真实ACL探针通过。真实探针只发布/消费InfrastructureVerification事件，不领取历史业务Outbox；业务生产端、Inbox去重、投影版本、延迟/死信仍未接通。
 
 
-identity生产发布开发中：RocketMqEventTransport已接入IdentityAuditPublisher条件分支，仍保留原eventId、逻辑Topic和租约确认语义。未启用配置时继续HTTP；启用后不同时领取双通道。真实Broker账号和业务审计行为待VM验证。
+identity生产发布已实现：RocketMqEventTransport已接入IdentityAuditPublisher条件分支，仍保留原eventId、逻辑Topic和租约确认语义。未启用配置时继续HTTP；启用后不同时领取双通道。VM 已用真实管理员登录验证 Broker 查询、停止期间待重试和恢复后确认；platform 消费与 Inbox 去重仍未实现。
+
+
+### 2026-09-26 identity Outbox → RocketMQ 生产端验收
+
+identity 已在 VM 启用 RocketMQ 生产模式。真实审计事件由既有本地 Outbox 领取，映射逻辑 Topic `roamly.domain-event` 到物理 `roamly-domain-event`，使用受限发送账号并以 eventId 作为消息 Key；Broker 接受后才将 Outbox 置为 `CONFIRMED`。NameServer/Broker 停止时事件保持未确认并增加 attempts，恢复后重连并确认。
+
+这只完成生产端可靠发布，不代表消费者处理成功。platform RocketMQ 消费者、Inbox 去重、审计事实落库、延迟 Topic、死信重放和投影版本控制仍未实现。

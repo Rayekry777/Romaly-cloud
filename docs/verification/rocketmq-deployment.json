@@ -1,11 +1,11 @@
 {
-  "gitSha": "dbb0122c055f3b6c39bf0bab0d5c13bb7dc92242",
-  "imageId": "sha256:5f28ebc0aa53144943d687816a832262bc2bd05a8c4c0616b161fcf11502f3db",
+  "gitSha": "1057f3454df8b28021d43bdafaf4f2fb5fbc1484",
+  "imageId": "sha256:d70155b9bb4a0079fa4780408f8c94c03d325a4a2f963306c0aa8605a14db1f7",
   "baseImage": "mcr.microsoft.com/openjdk/jdk@sha256:803c332e11faff2e697b5edd901488628c8ee6347f737d956ddfa1f7e17e7157",
-  "release": "/home/ub001/roamly-cloud/releases/dbb0122c055f3b6c39bf0bab0d5c13bb7dc92242/rocketmq",
+  "release": "/home/ub001/roamly-cloud/releases/1057f3454df8b28021d43bdafaf4f2fb5fbc1484/rocketmq",
   "version": "5.3.1",
   "officialReleaseSha512": "f918887e395eb5a4b7b6036cf0e549530e0d92febfc71125b25f2a003d0ef4acd2ef36fd122a3a0f48731b17587653fe20822f40805b985e4c2449072fde854a",
-  "verifiedAt": "2026-09-26T11:08:08.771171+00:00",
+  "verifiedAt": "2026-09-26T11:32:58.054118+00:00",
   "healthyServices": [
     "rocketmq-nameserver",
     "rocketmq-broker"

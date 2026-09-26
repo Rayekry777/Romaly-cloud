@@ -1,8 +1,8 @@
 # RocketMQ基础部署与ACL（已实现；业务接入开发中）
 
-本子阶段仅验证官方5.3.1 NameServer/Broker的启动、内部路由、发送查询与重建后持久化。既有identity HTTP审计投递保持运行；不启动通用Outbox发布器，不领取历史业务事件。无业务HTTP/OpenAPI或Flyway变化。
+本子阶段已验证官方5.3.1 NameServer/Broker的启动、内部路由、发送查询、ACL与重建后持久化；并完成identity管理员审计 Outbox 的真实RocketMQ生产与Broker故障恢复。identity当前不走HTTP主通道；不启动通用业务Outbox发布器，platform消费者和其他领域事件仍未接入。无业务HTTP/OpenAPI或Flyway变化。
 
-使用与现有5.3.1客户端相同版本的Apache官方发布ZIP，核验官方SHA512后提取到忽略的.runtime目录，以已有固定摘要的Microsoft Java21镜像构建并按Git SHA标记。镜像加速站停滞及官方Registry EOF后采用此方式，不修改Docker配置。broker为单机测试实例，SYNC_FLUSH仅提供本机刷盘确认，不代表多副本高可用。各服务只连接Compose内网，不发布端口；当前内网测试未配置Broker ACL，正式业务生产消费接入前必须补齐客户端认证和Topic授权。
+使用与现有5.3.1客户端相同版本的Apache官方发布ZIP，核验官方SHA512后提取到忽略的.runtime目录，以已有固定摘要的Microsoft Java21镜像构建并按Git SHA标记。镜像加速站停滞及官方Registry EOF后采用此方式，不修改Docker配置。broker为单机测试实例，SYNC_FLUSH仅提供本机刷盘确认，不代表多副本高可用。各服务只连接Compose内网，不发布端口；当前内网测试已配置Broker ACL 2.0；identity生产账号仅允许发布domain-event，其他业务生产消费仍须按各自Topic/Group契约接入。
 
 官方依据：
 - https://archive.apache.org/dist/rocketmq/5.3.1/rocketmq-all-5.3.1-bin-release.zip.sha512
@@ -18,7 +18,7 @@
 
 实际客户端拒绝Topic中的句点（允许字符为`[%|a-zA-Z0-9_-]`），而mqadmin异常时可能仍返回退出码0。部署脚本同时检查Java异常并要求真实业务结果；此前只凭退出码的Topic创建结果不作为验收证据。测试使用`roamly-verification`。
 
-业务接入采用以下逻辑名称到物理Topic的固定映射（已加入适配器，真实Broker适配器验收开发中）：
+业务接入采用以下逻辑名称到物理Topic的固定映射（已加入适配器；identity管理员审计已完成真实Broker生产验收）：
 
 | 原计划及已有Outbox逻辑名称 | Broker物理Topic |
 |---|---|
@@ -28,7 +28,7 @@
 | roamly.realtime-event | roamly-realtime-event |
 | roamly.dead-letter | roamly-dead-letter |
 
-旧Outbox事实不改写；正式启用业务发布器前必须验证真实发送。最初适配器模拟测试未发现此限制，本轮新增官方客户端Topic校验及未知名称拒绝测试，仍需真实运行补足。
+旧Outbox事实不改写；每个业务发布器正式启用前必须验证真实发送。identity管理员审计已完成真实发送与Broker不可用重试验证；其他业务适配器仍需真实运行验收。
 
 ## ACL 2.0与真实客户端子项（开发中）
 
@@ -39,6 +39,7 @@
 | roamly-mq-admin | Super，建用户/ACL/Topic/组 | 受限运维工具和有限bootstrap探针 |
 | roamly-mq-internal | Super，官方Broker内部客户端 | Broker |
 | roamly-verification-producer | 仅Topic:roamly-domain-event的Pub | 发送验收探针 |
+| roamly-identity-audit | 仅Topic:roamly-domain-event的Pub | identity管理员审计生产器 |
 | roamly-verification-consumer | 仅Topic:roamly-domain-event及Group:roamly-verification-consumer的Sub | 消费验收探针 |
 
 不使用IP白名单绕过认证。NameServer仍只依赖Compose网络隔离，本子项不宣称其客户端鉴权或TLS已实现。五个逻辑Topic可映射，但只创建domain-event与既有verification测试Topic，未创建未来业务消费组。domain-event只追加InfrastructureVerification测试信封，未来业务消费者必须按自己的事件契约选择处理。
@@ -52,7 +53,7 @@
 
 `92dd3c0`已部署；[部署证据](verification/rocketmq-deployment.json)记录注册与Topic，[恢复证据](verification/rocketmq-runtime.json)记录SEND_OK及相同消息ID、队列和偏移在两容器重建后仍可查询。原6容器ID保持，8容器全部健康；Gateway readiness=200，identity与platform无凭据请求=401，外部internal=404。只有Gateway发布18080。无新增OpenAPI或Flyway。
 
-本地使用`.venv/Scripts/python.exe scripts/deploy_rocketmq.py`按已提交SHA构建部署；使用`scripts/verify_rocketmq.py`执行真实发送及保留卷重建演练。IDEA业务发布器尚未接入，不能通过添加地址就启用历史Outbox发送。
+本地使用`.venv/Scripts/python.exe scripts/deploy_rocketmq.py`按已提交SHA构建部署；使用`scripts/verify_rocketmq.py`执行真实发送及保留卷重建演练。identity管理员审计生产器已接入并通过环境开关启用；其他业务发布器尚未接入，不能通过添加地址就启用历史Outbox发送。
 
 VM进入`/home/ub001/roamly-cloud/releases/92dd3c0c209dfcb232599151cc17a8e006c3f3b6/rocketmq`后，使用以下操作（后续发布以verified记录为准）：
 
@@ -72,4 +73,4 @@ docker compose stop rocketmq-broker rocketmq-nameserver
 c1fcb9b后的ACL重建验收业务检查均通过；最后日志安全读取因基础镜像tail仅接受POSIX的-n参数失败，已修正脚本，不涉及Broker权限或消息结果。
 
 
-ACL最终证据：`docs/verification/rocketmq-acl.json`记录dbb0122 Broker、e42e6c6探针和重建后的5组结果。`aclImplemented`、`authorizationVerified`和`persistenceRecoveryVerified`均为true。该状态只代表基础Broker、Topic映射、ACL和隔离测试信封；`businessTransportEnabled`仍为false，identity历史HTTP Outbox没有切换。
+ACL最终证据：`docs/verification/rocketmq-acl.json`记录dbb0122 Broker、e42e6c6探针和重建后的5组结果。`aclImplemented`、`authorizationVerified`和`persistenceRecoveryVerified`均为true。该状态代表基础Broker、Topic映射、ACL和隔离测试信封；`businessTransportEnabled`仍为false表示通用业务发布器未启用，identity管理员审计是已单独验收的例外，当前使用RocketMQ Outbox生产端。

@@ -106,7 +106,7 @@ with connect() as client:
         'externalUrl':f'http://{HOST}:18080/api/v1/auth','publishedService':'gateway',
         'verified':['400 validation','404 unknown account','204 mock SMS','200 registration','204 logout','401 revoked token','409 duplicate registration','404 internal path'],
         'accountSecurityParityCases':len(security_cases),
-        'adminAuditProducerEnabled':True,'adminAuditTransport':'OUTBOX_HTTP_INTERIM','fullIdentityDomainImplemented':False,'outboxStorageImplemented':True,'brokerPublishingImplemented':False,'rollbackDrillCompleted':False}
+        'adminAuditProducerEnabled':True,'adminAuditTransport':'ROCKETMQ_OUTBOX','fullIdentityDomainImplemented':False,'outboxStorageImplemented':True,'brokerPublishingImplemented':True,'businessAuditConsumerImplemented':False,'rollbackDrillCompleted':False}
     with client.open_sftp() as sftp:
         with sftp.open(REMOTE_ROOT+'/identity-verified.json','w') as f: f.write(json.dumps(evidence,indent=2))
     (ROOT/'docs/verification/identity-deployment.json').write_text(json.dumps(evidence,indent=2)+'\n',encoding='utf-8')
