@@ -199,3 +199,11 @@ VM的5项故障恢复验证通过：platform停止时管理员登录仍成功，
 ### 2026-09-26 管理员写治理开发中
 
 identity 已开始迁移原单体管理员创建、编辑、启用、停用和密码重置五项接口。实现保留 `ADMIN_USER_MANAGE` 权限门禁、用户名归一化、乐观锁版本、最后有效平台超级管理员保护、目标会话失效、错误码和五类审计动作；所有写入只落 identity 自有 `admin_user`，审计仍由本域 Outbox 投递 platform。4 项治理单元测试和 identity 模块编译已通过，真实接口、OpenAPI 和 VM 对比待完成，当前不标记已实现。
+
+### 2026-09-26 管理员写治理最终验收
+
+`46acecc feat(identity): 开发管理员账号写治理` 已构建并部署到虚拟机。真实 Gateway 验证创建、编辑、旧版本冲突、密码重置后的强制改密、停用登录拒绝、重新启用及五类审计动作到达 platform；当前运行 identity SHA 为 `46acecc760d962fa12da22c22deb364fc10adf9b`。部署 OpenAPI 已包含五个新增操作，未修改数据库迁移，仍为 V2。
+
+4 项治理单元测试、identity 模块编译和打包通过；管理员查询35项、治理写操作7项场景和既有注册/账号安全回归通过。验收脚本只创建带 `gov-` 前缀的临时账号，未修改已有管理员或真实环境文件。证据见 `docs/verification/identity-admin-governance.json`、`docs/openapi/identity.json` 和 `docs/openapi/identity-deployed.json`。
+
+本子阶段源码提交：`46acecc feat(identity): 开发管理员账号写治理`；验收证据将随本提交归档。完整 identity 资料域、merchant、交易资金服务、RocketMQ、Seata、XXL-JOB 和实时联动仍未完成。

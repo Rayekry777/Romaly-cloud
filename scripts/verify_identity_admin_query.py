@@ -28,7 +28,7 @@ if __name__ == '__main__':
     evidence = dict(gitSha=revision[0],imageId=revision[1],baselineCommit=baseline['sourceCommit'],
         verifiedAt=datetime.now(timezone.utc).isoformat(),transport='VM_GATEWAY_HTTP',cases=cases,allMatched=True,
         sensitiveDataStored=False,existingAdministratorsModified=False,deployedOpenApiVerified=True,
-        notImplemented=['administrator write governance','platform audit and realtime integration'])
+        notImplemented=['platform realtime integration'])
     (ROOT / 'docs/verification/identity-admin-query.json').write_text(
         json.dumps(evidence,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     (ROOT / 'docs/openapi/identity-deployed.json').write_text(

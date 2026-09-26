@@ -1,0 +1,35 @@
+{
+  "gitSha": "46acecc760d962fa12da22c22deb364fc10adf9b",
+  "imageId": "sha256:f5d43ee17ace34053b49dc080f460bcaa98c03326fe3ce9e0e378a9e048b4a04",
+  "verifiedAt": "2026-09-26T09:52:06.842289+00:00",
+  "transport": "VM_GATEWAY_HTTP",
+  "fixturePrefix": "gov-095203764741",
+  "cases": [
+    "create requires first password change",
+    "update increments version",
+    "stale version conflicts",
+    "password reset invalidates and forces password change",
+    "disable rejects subsequent login",
+    "activate restores disabled account",
+    "audit actions reach platform"
+  ],
+  "openApiPaths": [
+    "/v1/admin/users",
+    "/v1/admin/users/{adminUserId}",
+    "/v1/admin/users/{adminUserId}/activation",
+    "/v1/admin/users/{adminUserId}/disablement",
+    "/v1/admin/users/{adminUserId}/password-reset"
+  ],
+  "auditActions": {
+    "ADMIN_PASSWORD_RESET": 1,
+    "ADMIN_LOGIN": 2,
+    "ADMIN_PASSWORD_CHANGE": 1,
+    "ADMIN_USER_DISABLE": 1,
+    "ADMIN_USER_ACTIVATE": 1,
+    "ADMIN_USER_CREATE": 1,
+    "ADMIN_USER_UPDATE": 2
+  },
+  "allMatched": true,
+  "existingAdministratorsModified": false,
+  "sensitiveDataStored": false
+}

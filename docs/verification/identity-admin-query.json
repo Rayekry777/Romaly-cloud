@@ -1,8 +1,8 @@
 {
-  "gitSha": "0e95a8f7d4573208c359663b1cb81dcda1edb9fb",
-  "imageId": "sha256:22411e6de2397d1b5cb1bd783e71b47fc8ca658c589cb82bcb141e0b60a99a70",
+  "gitSha": "46acecc760d962fa12da22c22deb364fc10adf9b",
+  "imageId": "sha256:f5d43ee17ace34053b49dc080f460bcaa98c03326fe3ce9e0e378a9e048b4a04",
   "baselineCommit": "61530c8a4d9f3557f0c91f51f0f092d8ddeb4e36",
-  "verifiedAt": "2026-09-20T11:19:21.818030+00:00",
+  "verifiedAt": "2026-09-26T10:07:11.515670+00:00",
   "transport": "VM_GATEWAY_HTTP",
   "cases": [
     {
@@ -341,7 +341,6 @@
   "existingAdministratorsModified": false,
   "deployedOpenApiVerified": true,
   "notImplemented": [
-    "administrator write governance",
-    "platform audit and realtime integration"
+    "platform realtime integration"
   ]
 }

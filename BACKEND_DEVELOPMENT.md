@@ -24,7 +24,7 @@ singleMonolithBaseline: 61530c8
 - 目标运行时：Java 21、Spring Boot 4.0.8、Spring Cloud 2025.1.3、Spring Cloud Alibaba 2025.1.0.0。
 - 目标中间件：Nacos、RocketMQ、Seata AT、XXL-JOB、MySQL 8.4、Redis 7.4、MinIO、OpenTelemetry、Prometheus、Grafana、Loki、Tempo。
 - 单体 51 张业务表和全部 REST 行为为唯一业务基线。
-- 已建立15个聚合模块（10服务、3公共库、2兼容探针）、214项运行时OpenAPI基线、9库V1/V2、事件持久化组件；网关与identity的13项消费者能力已部署，管理员认证4项已验收，消费者私有资料3项及管理员查询2项已验收，Nacos3.1.1注册发现已实测。platform审计查询1项已部署验收（公开操作累计23项），其余业务迁移未完成。
+- 已建立15个聚合模块（10服务、3公共库、2兼容探针）、214项运行时OpenAPI基线、9库V1/V2、事件持久化组件；网关与identity的消费者能力、管理员认证4项、私有资料3项、管理员查询2项和写治理5项已分项部署验收，Nacos3.1.1注册发现已实测。platform审计查询1项已部署验收（当前identity/platform公开操作累计28项），其余业务迁移未完成。
 
 ## 3. 接口状态
 
@@ -38,7 +38,7 @@ singleMonolithBaseline: 61530c8
 | 管理员认证会话4项 | admin/auth | 21项改密/会话VM对齐；认证审计已接入，实时联动未完成 |
 | 管理员内部权威授权 | GET internal/v1/admins/session | 独立服务范围、admin会话与权限、9项VM Nacos/Feign验收 |
 | 管理员只读治理2项 | GET admin/users及admin/users/{adminUserId} | 35项单体与VM对齐，角色、强制改密与停用状态实时检查 |
-| 管理员写治理5项 | POST/PUT admin/users及启用、停用、重置密码 | 开发中：权限、乐观锁、最后超级管理员保护和认证审计已接入，待VM行为对比 |
+| 管理员写治理5项 | POST/PUT admin/users及启用、停用、重置密码 | 真实Gateway验收：权限、乐观锁、最后超级管理员保护、会话失效和认证审计一致 |
 | 管理员认证审计生产 | 原admin/auth操作，无新增HTTP接口 | 16项单体事实对比及5项VM中断恢复；临时HTTP投递，非最终MQ方案 |
 | 受限审计接收 | POST internal/v1/audit-logs | 16项VM签名/SQL、真实Feign及跨版本恢复；管理员认证生产端已接入 |
 | 管理员审计查询 | GET admin/audit-logs | 23项单体/VM对比，独立platform库和签名Feign权威授权；管理员认证审计已写入 |
@@ -54,7 +54,7 @@ singleMonolithBaseline: 61530c8
 
 | 能力 | 目标边界 | 状态 |
 |---|---|---|
-| identity | 消费者认证/账号安全、消费者摘要与签到13项；管理员认证4项已完成；私有资料3项已完成；完整资料域待迁移 | 开发中 |
+| identity | 消费者认证/账号安全、消费者摘要与签到13项；管理员认证4项、私有资料3项、管理员只读2项、写治理5项已完成；完整资料域待迁移 | 开发中 |
 | merchant | 商户、门店、地域、点评 | 未实现 |
 | platform | 审计查询、受限接收和管理员认证审计已实现；其他领域、媒体、实时待迁移 | 开发中 |
 | content | 分区、动态、评论、互动 | 未实现 |
