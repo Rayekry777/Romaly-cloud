@@ -66,7 +66,7 @@ def main():
                 assert not ports, item['Name']
         for old, current in zip(original, after[-2:]):
             assert old['Id'] != current['Id'] and current['Image'] == deployment['imageId']
-            assert old['Mounts'] == current['Mounts']
+            assert sorted(old['Mounts'], key=lambda m: m['Destination']) == sorted(current['Mounts'], key=lambda m: m['Destination'])
         gateway_checks = {}
         for path, expected in [('/actuator/health/readiness', 200),
                                ('/api/v1/users/me', 401),

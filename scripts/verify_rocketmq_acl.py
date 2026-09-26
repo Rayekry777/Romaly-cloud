@@ -89,7 +89,8 @@ def main():
         after = json.loads(capture(ssh, 'docker inspect ' + ' '.join(names)))
         assert [c['Id'] for c in before[:6]] == [c['Id'] for c in after[:6]]
         for old, current in zip(before[-2:], after[-2:]):
-            assert old['Id'] != current['Id'] and old['Mounts'] == current['Mounts']
+            assert old['Id'] != current['Id']
+            assert sorted(old['Mounts'], key=lambda m: m['Destination']) == sorted(current['Mounts'], key=lambda m: m['Destination'])
         for container in after:
             assert container['State']['Health']['Status'] == 'healthy'
             ports = container['HostConfig']['PortBindings'] or {}
@@ -99,7 +100,7 @@ def main():
                 assert not ports
         # Restrict log access and report only booleans, never secret-bearing source output.
         logs = capture(ssh, 'docker exec roamly-cloud-rocketmq-broker-1 sh -c '
-            "'tail -200 /home/rocketmq/logs/rocketmqlogs/broker.log /home/rocketmq/logs/rocketmqlogs/auth_audit.log 2>/dev/null || true'")
+            "'tail -200 /home/rocketmq/logs/rocketmqlogs/broker.log /home/rocketmq/logs/rocketmqlogs/auth_audit.log'")
         assert not any(secret in logs for secret in secrets.values()), 'Credential found in restricted broker logs'
         evidence = dict(probeGitSha=sha, probeImageId=image, brokerGitSha=deployment['gitSha'],
             verifiedAt=datetime.now(timezone.utc).isoformat(), aclVersion=2, results=results,
