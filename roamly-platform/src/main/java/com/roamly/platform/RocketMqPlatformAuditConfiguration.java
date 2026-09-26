@@ -11,11 +11,14 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
 import com.roamly.infrastructure.event.JdbcInbox;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /** Starts the platform audit consumer only after its broker ACL and database boundary are configured. */
 @Configuration
 @ConditionalOnProperty(name = "ray.rocketmq.audit-consumer-enabled", havingValue = "true")
 public class RocketMqPlatformAuditConfiguration {
+    private static final Logger log = LoggerFactory.getLogger(RocketMqPlatformAuditConfiguration.class);
     /** Provides the platform-owned Inbox transaction boundary used by the consumer. */
     @Bean
     JdbcInbox platformAuditInbox(JdbcTemplate jdbc, PlatformTransactionManager transactionManager) {
@@ -39,9 +42,11 @@ public class RocketMqPlatformAuditConfiguration {
         consumer.setConsumeThreadMax(2);
         consumer.setConsumeMessageBatchMaxSize(1);
         try {
-            consumer.subscribe("roamly-domain-event", "AdminAuditRecorded");
+            // Filter by the immutable envelope after delivery so broker-side tag differences cannot drop a valid event.
+            consumer.subscribe("roamly-domain-event", "*");
             consumer.registerMessageListener(listener);
             consumer.start();
+            log.info("[平台审计] RocketMQ消费者已启动，group={}，topic={}", "roamly-platform-audit", "roamly-domain-event");
             return consumer;
         } catch (Exception exception) {
             consumer.shutdown();
