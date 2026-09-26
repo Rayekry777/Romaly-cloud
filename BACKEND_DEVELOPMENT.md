@@ -9,7 +9,7 @@ reviewStatus: confirmed
 implementationStatus: 开发中
 singleMonolithBaseline: 61530c8
 
-2026-09-26当前子项：RocketMQ5.3.1内网NameServer/Broker部署开发中。限定基础运行、消息发送查询和持久化恢复；业务发布/消费、ACL、延迟/死信与Seata仍待验收。详见[部署边界](docs/ROCKETMQ_ALIGNMENT.md)。
+2026-09-26当前子项：RocketMQ5.3.1内网NameServer/Broker部署开发中。首次部署发现YAML流式数组将tmpfs逗号选项拆为多个挂载路径，已改用引号保护完整值；Compose语法通过不等于容器创建成功，需继续实测。限定基础运行、消息发送查询和持久化恢复；业务发布/消费、ACL、延迟/死信与Seata仍待验收。详见[部署边界](docs/ROCKETMQ_ALIGNMENT.md)。
 
 ## 1. 维护规则
 
