@@ -6,7 +6,7 @@ import re
 import time
 import uuid
 from remote import connect, REMOTE_ROOT
-from deploy_rocketmq import admin, capture, compose_command, SERVICES
+from deploy_rocketmq import admin, capture, compose_command, SERVICES, wait_registered
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -47,6 +47,7 @@ def main():
         command = compose_command(deployment['release'])
         try:
             capture(ssh, command + ' up -d --force-recreate --wait --wait-timeout 180 ' + ' '.join(SERVICES))
+            wait_registered(ssh)
             assert wait_message(ssh, key) == rows, 'Stored message identity or offset changed'
             route = admin(ssh, ['topicRoute', '-n', 'rocketmq-nameserver:9876', '-t', 'roamly.verification'])
             assert 'roamly-broker' in route

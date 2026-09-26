@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 import shlex
 import subprocess
+import time
 from remote import connect, REMOTE_ROOT
 from prepare_rocketmq import BUILD, SHA512, prepare
 
@@ -33,6 +34,17 @@ def admin(ssh, args):
         '-Xms32m -Xmx128m -XX:MaxDirectMemorySize=64m -XX:ActiveProcessorCount=2 '
         "-Duser.home=/home/rocketmq -cp '/opt/rocketmq/conf:/opt/rocketmq/lib/*' "
         'org.apache.rocketmq.tools.command.MQAdminStartup ' + shlex.join(args))
+
+
+def wait_registered(ssh):
+    """TCP readiness precedes asynchronous registration; require a real bounded cluster check."""
+    deadline = time.monotonic() + 60
+    while time.monotonic() < deadline:
+        cluster = admin(ssh, ['clusterList', '-n', 'rocketmq-nameserver:9876'])
+        if 'roamly-broker' in cluster and 'RoamlyTest' in cluster:
+            return
+        time.sleep(2)
+    raise RuntimeError('Broker did not register within 60 seconds')
 
 
 def main():
@@ -89,9 +101,7 @@ def main():
         capture(ssh, command + ' config --quiet')
         try:
             capture(ssh, command + ' up -d --wait --wait-timeout 180 ' + ' '.join(SERVICES))
-            cluster = admin(ssh, ['clusterList', '-n', 'rocketmq-nameserver:9876'])
-            if 'roamly-broker' not in cluster or 'RoamlyTest' not in cluster:
-                raise RuntimeError('Broker did not register')
+            wait_registered(ssh)
             admin(ssh, ['updateTopic', '-n', 'rocketmq-nameserver:9876', '-c', 'RoamlyTest',
                 '-t', 'roamly.verification', '-r', '2', '-w', '2'])
             containers = json.loads(capture(ssh, 'docker inspect ' + ' '.join('roamly-cloud-' + s + '-1' for s in SERVICES)))

@@ -4,6 +4,7 @@ services:
     image: ${ROCKETMQ_DEPLOY_IMAGE:?required immutable image ID}
     pull_policy: never
     command: [nameserver]
+    stop_grace_period: 90s
     mem_limit: 384m
     restart: unless-stopped
     read_only: true
@@ -21,6 +22,7 @@ services:
     image: ${ROCKETMQ_DEPLOY_IMAGE:?required immutable image ID}
     pull_policy: never
     command: [broker]
+    stop_grace_period: 90s
     mem_limit: 1024m
     restart: unless-stopped
     read_only: true
