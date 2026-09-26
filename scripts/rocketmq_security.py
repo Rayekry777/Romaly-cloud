@@ -67,6 +67,7 @@ def ensure_security(ssh):
                             with sftp.open(temporary, 'wx') as target:
                                 sftp.chmod(temporary, 0o444)
                                 target.write(value)
+                            sftp.remove(path)
                             sftp.rename(temporary, path)
                         elif existing != value:
                             raise RuntimeError('Existing RocketMQ bootstrap credentials differ; refusing overwrite')
