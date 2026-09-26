@@ -33,6 +33,7 @@ public class RocketMqPlatformAuditConfiguration {
             new AclClientRPCHook(new SessionCredentials(accessKey, secretKey)));
         consumer.setNamesrvAddr(namesrv);
         consumer.setInstanceName("roamly-platform-audit");
+        consumer.setVipChannelEnabled(false);
         consumer.setConsumeFromWhere(ConsumeFromWhere.CONSUME_FROM_LAST_OFFSET);
         consumer.setConsumeThreadMin(1);
         consumer.setConsumeThreadMax(2);
