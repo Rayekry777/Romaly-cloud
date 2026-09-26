@@ -43,7 +43,7 @@
 ## 明确保留的限制
 
 - 原单体仓库和既有业务数据未修改；基线采集使用新的隔离容器。
-- 目前运行MySQL、Redis、Nacos、Gateway、identity、platform与RocketMQ NameServer/Broker，共8容器。隔离单体基线依赖已停止并保留数据。Nacos发现恢复和RocketMQ基础发送/查询/重建恢复已验收；Seata、MinIO和XXL-JOB尚未部署验收。
+- 目前运行MySQL、Redis、Nacos、Gateway、identity、platform与RocketMQ NameServer/Broker，共8容器。隔离单体基线依赖已停止并保留数据。Nacos发现恢复、RocketMQ基础发送/查询/重建恢复以及ACL 2.0最小权限验收已通过；Seata、MinIO和XXL-JOB尚未部署验收。
 - 业务事件已经持久化，但没有启动Broker发布器；UNKNOWN事件不会发布，注册事件留在PENDING。
 - Flyway提示其最新验证MySQL为8.1，实际8.4空库/增量迁移与校验已通过，该提示保留在依赖兼容记录。
 - rollback JSON记录已执行的历史版本演练，deployment JSON记录当前版本。回滚应用不会降级或清空数据库。
@@ -227,3 +227,12 @@ identity 已开始迁移原单体管理员创建、编辑、启用、停用和�
 验证：Python语法、51表唯一归属、服务边界、diff检查和VM实测通过。无Java/OpenAPI/数据库结构变化，不把此前模拟测试算作本次真实消费验收。证据为`rocketmq-deployment.json`及`rocketmq-runtime.json`。验收提交采用`test(infra): 记录RocketMQ基础运行与重建恢复验收`，仅同步证据和文档，不重新构建镜像。
 
 下一子阶段先完成Broker ACL、逻辑Topic到物理Topic的固定映射，再接identity审计生产及platform幂等消费，验证重复、失败重试与死信。原HTTP Outbox仍运行；五个业务Topic、延迟任务、Seata、XXL-JOB尚未完成。本次只验证正常容器重建，未验证断电/强杀、多副本或跨版本MQ回滚。阶段4/6/20继续开发中，整体仍不能替代完整单体。
+
+
+### 2026-09-26 RocketMQ ACL 2.0与Topic映射（已实现）
+
+提交链：`dbb0122 feat(infra): 加入RocketMQ主题映射与ACL2访问控制`、`2ecce78 fix(infra): 补充消息权限探针脱敏诊断`、`922d5f6 fix(infra): 避免ACL多资源请求产生共享集合引用`、`c1fcb9b test(infra): 按挂载目标核对消息容器恢复结果`、`e42e6c6 fix(infra): 兼容消息容器日志读取参数`。
+
+RocketMQ 5.3.1 ACL 2.0真实验收通过：管理初始化、发送/消费账号最小权限、Topic/Group白名单、实际传输映射、完整事件信封、错误签名/匿名/越权读写/管理操作拒绝，以及重建后的策略和消息恢复。凭据未出现在探针或受限Broker日志，6个既有应用容器未重建，8个容器健康，仅Gateway 18080。
+
+本轮实际修复包括Fastjson共享集合引用、Docker挂载数组顺序比较和基础镜像`tail`参数兼容；每次均按工作流独立提交。证据：`docs/verification/rocketmq-acl.json`、更新的`rocketmq-deployment.json`。未验证业务Outbox/Inbox、业务去重、延迟/死信、NameServer鉴权、TLS、断电、多副本与跨版本回滚。下一范围为将identity审计从HTTP Outbox切换到RocketMQ受控发布器，再做业务结果对齐。

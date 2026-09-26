@@ -9,7 +9,7 @@ reviewStatus: confirmed
 implementationStatus: 开发中
 singleMonolithBaseline: 61530c8
 
-2026-09-26当前子项：RocketMQ 5.3.1内网基础部署与消息持久化恢复已实现，部署源码92dd3c0。真实发送、查询及两容器重建后同一消息恢复通过；业务发布/消费、ACL、延迟/死信与Seata仍待验收。详见[部署边界](docs/ROCKETMQ_ALIGNMENT.md)。
+2026-09-26当前子项：RocketMQ 5.3.1内网基础部署与消息持久化恢复已实现，部署源码92dd3c0。真实发送、查询及两容器重建后同一消息恢复通过；业务生产/消费、延迟/死信与Seata仍待验收；ACL 2.0和权限恢复已验收。详见[部署边界](docs/ROCKETMQ_ALIGNMENT.md)。
 
 ## 1. 维护规则
 
@@ -26,7 +26,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 
 - 基线单体：Java 21、Spring Boot 3.5.15、MyBatis-Plus、Sa-Token、Redis、Redisson、MySQL、S3、WebSocket、SSE、Spring Scheduling。
 - 目标运行时：Java 21、Spring Boot 4.0.8、Spring Cloud 2025.1.3、Spring Cloud Alibaba 2025.1.0.0。
-- 目标中间件：Nacos、RocketMQ、Seata AT、XXL-JOB、MySQL 8.4、Redis 7.4、MinIO、OpenTelemetry、Prometheus、Grafana、Loki、Tempo。RocketMQ 5.3.1传输适配器已加入，Broker内网基础运行与持久化恢复已验收，业务集成仍开发中。
+- 目标中间件：Nacos、RocketMQ、Seata AT、XXL-JOB、MySQL 8.4、Redis 7.4、MinIO、OpenTelemetry、Prometheus、Grafana、Loki、Tempo。RocketMQ 5.3.1传输适配器已加入，Broker内网基础运行与持久化恢复已验收，ACL 2.0和Topic白名单映射已验收，业务集成仍开发中。
 - 单体 51 张业务表和全部 REST 行为为唯一业务基线。
 - 已建立15个聚合模块（10服务、3公共库、2兼容探针）、214项运行时OpenAPI基线、9库V1/V2、事件持久化组件；网关与identity的消费者能力、管理员认证4项、私有资料3项、管理员查询2项和写治理5项已分项部署验收，Nacos3.1.1注册发现已实测。platform审计查询1项已部署验收（当前identity/platform公开操作累计28项），其余业务迁移未完成。
 
@@ -350,3 +350,12 @@ VM的5项故障恢复验证通过：platform停止时管理员登录仍成功，
 ### RocketMQ ACL 2.0与真实适配器（开发中）
 
 新增有限内部探针，使用RocketMQ 5.3.1官方ACL 2.0。Broker启用认证及授权，独立管理、内部客户端、验收发送与验收消费凭据；业务服务暂不持有Broker凭据。发送账号只发布roamly-domain-event，消费账号只读该Topic及roamly-verification-consumer组，默认拒绝其他资源。物理Topic白名单映射在传输层完成，不改写历史Outbox。真实权限、消息信封、重启恢复及泄密检查全部通过前保持开发中；不提前切换HTTP审计。
+
+
+### 2026-09-26 RocketMQ ACL 2.0与适配器验收（已实现）
+
+Broker使用5.3.1 ACL 2.0无白名单绕过，管理、内部、发送、消费账号分离，权限按物理Topic和消费组最小授予；凭据只在VM私有目录首次生成，漂移拒绝覆盖。传输层将五个逻辑Topic映射为合法连字符Topic，未知名称直接拒绝，并保留Interrupted状态。
+
+有限探针复用实际RocketMqEventTransport，真实验证映射发送、完整事件信封读取、匿名/错误签名/跨Topic/跨组/反向读写/管理权限拒绝；Broker与账号策略重建后再次通过，旧消息ID/队列/偏移保持，应用容器未重建，仅Gateway18080。证据见`docs/verification/rocketmq-acl.json`；部署证据更新为ACL启用。
+
+本子项无业务数据库、Flyway、公开OpenAPI变化；6项传输测试零失败零跳过，probe package、依赖树、Python语法、51表归属、服务边界通过。未接入通用Outbox发布器或业务消费者，未验证NameServer客户端鉴权、TLS、业务去重、延迟/死信、断电和跨版本回滚。

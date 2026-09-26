@@ -1,0 +1,94 @@
+{
+  "probeGitSha": "e42e6c6953c5d2197bef13b63e7b0e0f9b41119d",
+  "probeImageId": "sha256:575af9bd88175b75dea61ee948f9c45ccf00b282e38b9ca1e1e30f377b09c425",
+  "brokerGitSha": "dbb0122c055f3b6c39bf0bab0d5c13bb7dc92242",
+  "verifiedAt": "2026-09-26T11:20:20.144745+00:00",
+  "aclVersion": 2,
+  "results": [
+    {
+      "checks": [
+        "authenticated management",
+        "normal scoped users",
+        "explicit topic and group policies"
+      ],
+      "eventId": "d2c1134e-9067-435b-8f03-eab5c466a49e",
+      "mode": "bootstrap"
+    },
+    {
+      "eventId": "d2c1134e-9067-435b-8f03-eab5c466a49e",
+      "checks": [
+        "real mapped transport SEND_OK",
+        "writer other topic denied",
+        "writer consume denied",
+        "writer management denied",
+        "anonymous denied",
+        "wrong signature denied"
+      ],
+      "mode": "send"
+    },
+    {
+      "checks": [
+        "authorized pull and exact envelope",
+        "reader other topic denied",
+        "reader other group denied",
+        "reader publish denied",
+        "reader management denied"
+      ],
+      "mode": "consume",
+      "eventId": "d2c1134e-9067-435b-8f03-eab5c466a49e"
+    },
+    {
+      "mode": "consume",
+      "checks": [
+        "authorized pull and exact envelope",
+        "reader other topic denied",
+        "reader other group denied",
+        "reader publish denied",
+        "reader management denied"
+      ],
+      "eventId": "d2c1134e-9067-435b-8f03-eab5c466a49e"
+    },
+    {
+      "checks": [
+        "real mapped transport SEND_OK",
+        "writer other topic denied",
+        "writer consume denied",
+        "writer management denied",
+        "anonymous denied",
+        "wrong signature denied"
+      ],
+      "eventId": "96f86107-dbfb-4eb0-bf63-fcbba2f25c3d",
+      "mode": "send"
+    }
+  ],
+  "scopedCredentialsOnly": true,
+  "noBusinessDatabaseAccess": true,
+  "originalMessagePreserved": true,
+  "credentialsAndPoliciesSurviveRecreation": true,
+  "applicationContainersUnchanged": true,
+  "healthyServices": [
+    "mysql",
+    "redis",
+    "nacos",
+    "gateway",
+    "identity",
+    "platform",
+    "rocketmq-nameserver",
+    "rocketmq-broker"
+  ],
+  "publishedPorts": {
+    "gateway": [
+      18080
+    ]
+  },
+  "credentialsAbsentFromProbeAndRestrictedBrokerLogs": true,
+  "notVerified": [
+    "business Outbox/Inbox integration",
+    "business deduplication",
+    "delay and DLQ",
+    "NameServer client authentication",
+    "TLS",
+    "cross-version broker rollback",
+    "power failure"
+  ]
+}

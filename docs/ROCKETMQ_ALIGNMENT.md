@@ -1,4 +1,4 @@
-# RocketMQ 基础测试部署（已实现；业务接入开发中）
+# RocketMQ基础部署与ACL（已实现；业务接入开发中）
 
 本子阶段仅验证官方5.3.1 NameServer/Broker的启动、内部路由、发送查询与重建后持久化。既有identity HTTP审计投递保持运行；不启动通用Outbox发布器，不领取历史业务事件。无业务HTTP/OpenAPI或Flyway变化。
 
@@ -70,3 +70,6 @@ docker compose stop rocketmq-broker rocketmq-nameserver
 922d5f6探针的管理、真实发送/读取与全部权限拒绝检查通过，容器重建后再次通过。最终挂载核对发现Docker返回的Mounts数组顺序不稳定；改为按Destination排序后比较完整挂载对象，不忽略来源、权限或卷字段，随后重新执行全部验收。
 
 c1fcb9b后的ACL重建验收业务检查均通过；最后日志安全读取因基础镜像tail仅接受POSIX的-n参数失败，已修正脚本，不涉及Broker权限或消息结果。
+
+
+ACL最终证据：`docs/verification/rocketmq-acl.json`记录dbb0122 Broker、e42e6c6探针和重建后的5组结果。`aclImplemented`、`authorizationVerified`和`persistenceRecoveryVerified`均为true。该状态只代表基础Broker、Topic映射、ACL和隔离测试信封；`businessTransportEnabled`仍为false，identity历史HTTP Outbox没有切换。

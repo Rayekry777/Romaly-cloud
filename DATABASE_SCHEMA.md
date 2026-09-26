@@ -147,3 +147,6 @@ f01e1f0接收端VM验收：16项SQL/HTTP门禁通过；新增事实与AUDIT_APPE
 
 
 RocketMQ ACL 2.0子项开发中：认证/授权元数据保存于Broker独立store/config目录，不占用任何业务MySQL库；业务51表与Flyway V2不变。只追加带InfrastructureVerification标记的Broker测试事件，不领取历史Outbox或写业务Inbox。
+
+
+2026-09-26 ACL 2.0验收：认证/授权元数据、用户和策略随RocketMQ独立store卷保存；`rocketmq-acl.json`证明容器重建后账号、Topic/Group权限与测试消息保留。无MySQL表、Flyway、业务账号权限、Outbox或Inbox变更。
