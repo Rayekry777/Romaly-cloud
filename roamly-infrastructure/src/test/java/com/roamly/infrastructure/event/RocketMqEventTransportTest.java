@@ -1,0 +1,88 @@
+package com.roamly.infrastructure.event;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.never;
+
+import com.roamly.api.event.DomainEvent;
+import java.time.Instant;
+import java.time.Duration;
+import org.apache.rocketmq.client.producer.DefaultMQProducer;
+import org.apache.rocketmq.client.producer.SendResult;
+import org.apache.rocketmq.client.producer.SendStatus;
+import org.apache.rocketmq.common.message.Message;
+import org.junit.jupiter.api.Test;
+import tools.jackson.databind.node.JsonNodeFactory;
+
+class RocketMqEventTransportTest {
+    @Test
+    void sendsEnvelopeWithStableEventKeyAndHeaders() throws Exception {
+        DefaultMQProducer producer = mock(DefaultMQProducer.class);
+        SendResult accepted = mock(SendResult.class);
+        when(accepted.getSendStatus()).thenReturn(SendStatus.SEND_OK);
+        when(producer.send(any(Message.class))).thenReturn(accepted);
+        DomainEvent event = new DomainEvent("event-1", "AdminAuditRecorded", "AUDIT_COMMAND", "audit-1", 0,
+                Instant.parse("2026-09-26T10:00:00Z"), "trace-1", "roamly-identity", JsonNodeFactory.instance.objectNode());
+
+        new RocketMqEventTransport(producer).send(new JdbcOutbox.Delivery(event, "roamly.domain-event", "lease"));
+
+        var captor = org.mockito.ArgumentCaptor.forClass(Message.class);
+        verify(producer).send(captor.capture());
+        assertEquals("event-1", captor.getValue().getKeys());
+        assertEquals("event-1", captor.getValue().getProperty("ROAMLY_EVENT_ID"));
+        assertEquals("AdminAuditRecorded", captor.getValue().getTags());
+    }
+
+    @Test
+    void rejectsBrokerNonAcceptance() throws Exception {
+        DefaultMQProducer producer = mock(DefaultMQProducer.class);
+        SendResult rejected = mock(SendResult.class);
+        when(rejected.getSendStatus()).thenReturn(SendStatus.FLUSH_DISK_TIMEOUT);
+        when(producer.send(any(Message.class))).thenReturn(rejected);
+        DomainEvent event = new DomainEvent("event-2", "TestEvent", "TEST", "1", 0, Instant.now(), "trace-2",
+                "roamly-test", JsonNodeFactory.instance.objectNode());
+
+        assertThrows(IllegalStateException.class,
+                () -> new RocketMqEventTransport(producer).send(new JdbcOutbox.Delivery(event, "topic", "lease")));
+    }
+
+    @Test
+    void dispatcherConfirmsAcceptedEventAndRetriesTransportFailure() {
+        JdbcOutbox outbox = mock(JdbcOutbox.class);
+        BrokerEventTransport transport = mock(BrokerEventTransport.class);
+        DomainEvent event = new DomainEvent("event-3", "TestEvent", "TEST", "1", 0, Instant.now(), "trace-3",
+                "roamly-test", JsonNodeFactory.instance.objectNode());
+        JdbcOutbox.Delivery delivery = new JdbcOutbox.Delivery(event, "topic", "lease");
+        when(outbox.claim(any(), org.mockito.ArgumentMatchers.eq("roamly-test"), org.mockito.ArgumentMatchers.eq("TestEvent")))
+                .thenReturn(delivery).thenReturn(null);
+        OutboxDispatcher dispatcher = new OutboxDispatcher(outbox, transport, Duration.ofSeconds(5), Duration.ofSeconds(2));
+
+        assertTrue(dispatcher.dispatchOnce("roamly-test", "TestEvent"));
+        verify(transport).send(delivery);
+        verify(outbox).confirm(delivery);
+        assertEquals(false, dispatcher.dispatchOnce("roamly-test", "TestEvent"));
+        verify(outbox, never()).retry(delivery, Duration.ofSeconds(2));
+    }
+
+    @Test
+    void dispatcherRetriesWhenTransportThrows() {
+        JdbcOutbox outbox = mock(JdbcOutbox.class);
+        BrokerEventTransport transport = mock(BrokerEventTransport.class);
+        DomainEvent event = new DomainEvent("event-4", "TestEvent", "TEST", "1", 0, Instant.now(), "trace-4",
+                "roamly-test", JsonNodeFactory.instance.objectNode());
+        JdbcOutbox.Delivery delivery = new JdbcOutbox.Delivery(event, "topic", "lease");
+        when(outbox.claim(any(), org.mockito.ArgumentMatchers.eq("roamly-test"), org.mockito.ArgumentMatchers.eq("TestEvent")))
+                .thenReturn(delivery);
+        org.mockito.Mockito.doThrow(new IllegalStateException("broker down")).when(transport).send(delivery);
+        OutboxDispatcher dispatcher = new OutboxDispatcher(outbox, transport, Duration.ofSeconds(5), Duration.ofSeconds(2));
+
+        assertTrue(dispatcher.dispatchOnce("roamly-test", "TestEvent"));
+        verify(outbox).retry(delivery, Duration.ofSeconds(2));
+        verify(outbox, never()).confirm(delivery);
+    }
+}

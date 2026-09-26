@@ -207,3 +207,7 @@ identity 已开始迁移原单体管理员创建、编辑、启用、停用和�
 4 项治理单元测试、identity 模块编译和打包通过；管理员查询35项、治理写操作7项场景和既有注册/账号安全回归通过。验收脚本只创建带 `gov-` 前缀的临时账号，未修改已有管理员或真实环境文件。证据见 `docs/verification/identity-admin-governance.json`、`docs/openapi/identity.json` 和 `docs/openapi/identity-deployed.json`。
 
 本子阶段源码提交：`46acecc feat(identity): 开发管理员账号写治理`；验收证据将随本提交归档。完整 identity 资料域、merchant、交易资金服务、RocketMQ、Seata、XXL-JOB 和实时联动仍未完成。
+
+### 2026-09-26 RocketMQ Outbox 适配器开发中
+
+`roamly-infrastructure` 已接入 Alibaba BOM 解析的 RocketMQ client `5.3.1`。新增 `RocketMqEventTransport` 和 `OutboxDispatcher`：发送使用事件 ID 作为稳定消息 Key，Broker 接受后才确认 Outbox，发送异常保留租约并重试，不加入业务事务。dependency:tree、compile 和 4 项传输/确认/重试单元测试通过；RocketMQ Broker、服务配置、实际生产消费、死信和业务事件迁移仍未实现，identity 临时 HTTP 审计链路保持不变。

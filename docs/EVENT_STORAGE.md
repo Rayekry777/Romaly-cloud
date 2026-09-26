@@ -1,6 +1,6 @@
 # 事件与命令持久化子项
 
-阶段6开发中。`roamly-api` 只存放不可变事件信封；`roamly-infrastructure` 提供每个服务本地使用的Jdbc组件，不含业务Entity或跨服务Mapper。
+阶段6开发中。`roamly-api` 只存放不可变事件信封；`roamly-infrastructure` 提供每个服务本地使用的Jdbc组件和 RocketMQ 传输适配器，不含业务Entity或跨服务Mapper。
 
 ## 已实现并在真实InnoDB验证
 
@@ -18,6 +18,6 @@
 
 ## 尚未接通
 
-Seata全局结果适配器、RocketMQ生产消费与Broker ACK、死信重放、各业务投影版本条件、Feign服务身份及链路追踪仍未实现。测试使用明确标注的测试提交证据验证数据库门控，不宣称已执行Seata全局事务。当前不启动后台发布器；不会把尚未确认的事件送出。
+Seata全局结果适配器、RocketMQ Broker生产消费、死信重放、各业务投影版本条件、Feign服务身份及链路追踪仍未实现。当前已加入 `RocketMqEventTransport`（5.3.1）和 `OutboxDispatcher`：使用事件ID作为消息Key，发送成功才确认，异常沿用同租约重试；4项协议与派发单元测试通过，但没有启动后台发布器，不宣称 Broker 已接通。
 
 业务服务必须只使用自身的DataSource。`append`的globalXid由可靠事务适配器提供，不能由外部请求直接指定。调用方身份必须先经过内部身份验证，不能从外部任意请求头直接填入命令去重键。
