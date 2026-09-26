@@ -19,4 +19,10 @@ public interface AdminAuthService {
     void assertRequestAllowed(String method, String path);
     /** 校验当前启用管理员是否持有指定固定权限。 */
     void requirePermission(String permission);
+
+    /** 返回当前管理员 ID，要求当前会话有效。 */
+    Long currentAdminId();
+
+    /** 使指定管理员的全部会话失效。 */
+    void invalidateAllSessions(Long adminId);
 }

@@ -38,6 +38,7 @@ singleMonolithBaseline: 61530c8
 | 管理员认证会话4项 | admin/auth | 21项改密/会话VM对齐；认证审计已接入，实时联动未完成 |
 | 管理员内部权威授权 | GET internal/v1/admins/session | 独立服务范围、admin会话与权限、9项VM Nacos/Feign验收 |
 | 管理员只读治理2项 | GET admin/users及admin/users/{adminUserId} | 35项单体与VM对齐，角色、强制改密与停用状态实时检查 |
+| 管理员写治理5项 | POST/PUT admin/users及启用、停用、重置密码 | 开发中：权限、乐观锁、最后超级管理员保护和认证审计已接入，待VM行为对比 |
 | 管理员认证审计生产 | 原admin/auth操作，无新增HTTP接口 | 16项单体事实对比及5项VM中断恢复；临时HTTP投递，非最终MQ方案 |
 | 受限审计接收 | POST internal/v1/audit-logs | 16项VM签名/SQL、真实Feign及跨版本恢复；管理员认证生产端已接入 |
 | 管理员审计查询 | GET admin/audit-logs | 23项单体/VM对比，独立platform库和签名Feign权威授权；管理员认证审计已写入 |

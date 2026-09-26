@@ -116,6 +116,18 @@ public class AdminAuthServiceImpl implements AdminAuthService {
         }
     }
 
+    /** 返回当前管理员 ID，并执行账号状态与会话校验。 */
+    @Override
+    public Long currentAdminId() {
+        return requireCurrent().getId();
+    }
+
+    /** 注销指定管理员的全部会话，供治理写操作在状态变更后调用。 */
+    @Override
+    public void invalidateAllSessions(Long adminId) {
+        adminStpLogic.logout(adminId);
+    }
+
     private AdminUser requireCurrent() {
         adminStpLogic.checkLogin();
         Long id = adminStpLogic.getLoginIdAsLong();

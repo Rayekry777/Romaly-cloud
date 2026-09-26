@@ -195,3 +195,7 @@ VM的5项故障恢复验证通过：platform停止时管理员登录仍成功，
 证据：`docs/verification/identity-audit.json`、`identity-audit-operations.json`、`identity-audit-tests.json`、`identity-rollback.json`及既有接口回归文件。
 
 本子阶段源码提交：`0e95a8f feat(identity): 接入管理员认证审计与持久化恢复投递`。验收提交使用`test(identity): 完成认证审计对齐与中断恢复验收`，归档实际证据、只读运维检查脚本及文档状态；唯一Java改动为JdbcOutbox注释澄清并已编译，无运行行为变化，无需重新构建镜像。下一子阶段为管理员写治理及其审计对齐。
+
+### 2026-09-26 管理员写治理开发中
+
+identity 已开始迁移原单体管理员创建、编辑、启用、停用和密码重置五项接口。实现保留 `ADMIN_USER_MANAGE` 权限门禁、用户名归一化、乐观锁版本、最后有效平台超级管理员保护、目标会话失效、错误码和五类审计动作；所有写入只落 identity 自有 `admin_user`，审计仍由本域 Outbox 投递 platform。4 项治理单元测试和 identity 模块编译已通过，真实接口、OpenAPI 和 VM 对比待完成，当前不标记已实现。

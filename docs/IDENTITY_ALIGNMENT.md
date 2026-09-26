@@ -86,6 +86,8 @@ b9e0c3c已部署。`verification/identity-admin-security.json`记录21项与隔�
 
 新增GET /v1/admin/users和GET /v1/admin/users/{adminUserId}，保留原分页结构与中文角色/状态、字符串ID、关键字修剪、LIKE通配符和ID升序。查询由本域Repository使用参数化JDBC实现，不引入分页依赖或共享Entity；计数后超出页保持原页码和空items，页偏移用long避免溢出。
 
+管理员写治理已进入开发：POST创建、PUT编辑、POST启用、POST停用和POST密码重置均只写identity.admin_user，使用当前管理员权威权限、版本条件更新、最后平台超级管理员保护和目标会话失效；每个动作沿用单体的ADMIN_USER_*审计动作，经本域Outbox投递platform。未完成VM行为对比前不标记已实现。
+
 原管理员请求门禁迁移至服务端：每个请求读取账号状态与强制改密标记，只有PLATFORM_ADMIN拥有ADMIN_USER_MANAGE，权限判断早于目标ID解析。36项本地测试全执行通过；35项隔离单体基线涵盖正常/非法分页、交叉筛选、显示名搜索、SQL注入字面量、三角色403、强制改密403和角色/停用即时生效。实际22项公开OpenAPI与Knife4j已验收；等待当前提交SHA的VM对齐，两个操作暂标开发中。写治理、审计和实时断开仍未实现。
 
 ## 管理员只读治理最终验收（已实现）
