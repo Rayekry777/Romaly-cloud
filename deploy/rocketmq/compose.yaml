@@ -26,10 +26,14 @@ services:
     mem_limit: 1024m
     restart: unless-stopped
     read_only: true
-    tmpfs: ['/tmp:rw,noexec,nosuid,size=64m']
+    tmpfs: ['/tmp:rw,noexec,nosuid,size=64m', '/home/rocketmq/native:rw,exec,nosuid,nodev,size=64m,uid=3000,gid=3000,mode=0700']
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
-    volumes: [rocketmq-store:/home/rocketmq/store, rocketmq-broker-logs:/home/rocketmq/logs]
+    volumes:
+      - rocketmq-store:/home/rocketmq/store
+      - rocketmq-broker-logs:/home/rocketmq/logs
+      - ${ROCKETMQ_SECURITY_DIR:?required external security directory}/broker-auth.properties:/run/roamly/broker-auth.properties:ro
+      - ${ROCKETMQ_SECURITY_DIR:?required external security directory}/tools.yml:/opt/rocketmq/conf/tools.yml:ro
     depends_on:
       rocketmq-nameserver:
         condition: service_healthy

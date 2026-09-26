@@ -57,3 +57,6 @@ identity审计生产端复用roamly-clients及既有Cloud/OpenFeign BOM，未覆
 
 
 2026-09-26 Broker基础运行补充：官方5.3.1发布ZIP SHA512验证通过，以已有固定摘要Java21镜像运行。真实CLI发送、查询和重建持久化通过，不代表Boot4应用已使用Broker。实测Topic禁止句点，原计划逻辑名称需映射为连字符物理名称；mqadmin异常可能退出码0，部署脚本增加Java异常识别。详见ROCKETMQ_ALIGNMENT.md。没有新增或覆盖Maven版本，本子阶段不重复未变化的依赖树验证。
+
+
+ACL 2.0子项开发中：新增独立rocketmq-probe模块，只用于有限VM验收。ACL和tools显式5.3.1与Alibaba管理的client一致；dependency:tree实解client/common/remoting/tools/srvutil/acl均5.3.1、proto2.0.3、Jackson3.1.5、SLF4J2.0.18，无RocketMQ混版。6项传输测试、compile与package通过，真实客户端认证/授权与序列化待VM验收。低层DefaultMQPullConsumer仅用于无业务副作用的读权限探针（官方已弃用API），不作为后续生产消费实现选型。

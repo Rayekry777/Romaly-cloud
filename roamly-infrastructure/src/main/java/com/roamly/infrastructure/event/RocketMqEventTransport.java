@@ -30,7 +30,8 @@ public final class RocketMqEventTransport implements BrokerEventTransport {
     public void send(JdbcOutbox.Delivery delivery) {
         Objects.requireNonNull(delivery);
         DomainEvent event = delivery.event();
-        Message message = new Message(delivery.topic(), event.eventType(), json.writeValueAsString(event).getBytes(StandardCharsets.UTF_8));
+        Message message = new Message(RocketMqTopics.physical(delivery.topic()), event.eventType(),
+                json.writeValueAsString(event).getBytes(StandardCharsets.UTF_8));
         message.setKeys(event.eventId());
         message.putUserProperty("ROAMLY_EVENT_ID", event.eventId());
         message.putUserProperty("ROAMLY_EVENT_TYPE", event.eventType());
@@ -38,6 +39,9 @@ public final class RocketMqEventTransport implements BrokerEventTransport {
         SendResult result;
         try {
             result = producer.send(message);
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("RocketMQ event send interrupted", exception);
         } catch (Exception exception) {
             throw new IllegalStateException("RocketMQ event send failed", exception);
         }

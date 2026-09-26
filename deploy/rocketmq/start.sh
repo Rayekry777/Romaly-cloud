@@ -8,10 +8,12 @@ case "${1:-}" in
       -cp "${ROCKETMQ_HOME}/conf:${ROCKETMQ_HOME}/lib/*" org.apache.rocketmq.namesrv.NamesrvStartup
     ;;
   broker)
+    umask 077
+    cat /etc/roamly/broker.conf /run/roamly/broker-auth.properties > /tmp/roamly-broker.conf
     exec java -Xms256m -Xmx512m -XX:MaxDirectMemorySize=128m -XX:ActiveProcessorCount=2 \
-      -Duser.home=/home/rocketmq -Dfile.encoding=UTF-8 \
+      -Duser.home=/home/rocketmq -Dfile.encoding=UTF-8 -Djava.io.tmpdir=/home/rocketmq/native \
       -cp "${ROCKETMQ_HOME}/conf:${ROCKETMQ_HOME}/lib/*" org.apache.rocketmq.broker.BrokerStartup \
-      -n rocketmq-nameserver:9876 -c /etc/roamly/broker.conf
+      -n rocketmq-nameserver:9876 -c /tmp/roamly-broker.conf
     ;;
   *) echo 'Expected nameserver or broker' >&2; exit 2 ;;
 esac

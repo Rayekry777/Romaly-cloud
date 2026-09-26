@@ -144,3 +144,6 @@ f01e1f0接收端VM验收：16项SQL/HTTP门禁通过；新增事实与AUDIT_APPE
 
 
 2026-09-26 RocketMQ恢复验收：`92dd3c0`仅在独立`roamly-verification` Topic追加测试消息；同一存储卷经过两容器重建，原消息ID/队列/偏移保持。无DDL、Flyway、业务库权限或既有Outbox/Inbox修改。旧逻辑Topic名称保留，后续由传输层映射为合法物理名称，不批量改写已提交事件。
+
+
+RocketMQ ACL 2.0子项开发中：认证/授权元数据保存于Broker独立store/config目录，不占用任何业务MySQL库；业务51表与Flyway V2不变。只追加带InfrastructureVerification标记的Broker测试事件，不领取历史Outbox或写业务Inbox。

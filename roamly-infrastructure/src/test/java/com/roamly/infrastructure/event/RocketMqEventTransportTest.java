@@ -33,6 +33,7 @@ class RocketMqEventTransportTest {
 
         var captor = org.mockito.ArgumentCaptor.forClass(Message.class);
         verify(producer).send(captor.capture());
+        assertEquals("roamly-domain-event", captor.getValue().getTopic());
         assertEquals("event-1", captor.getValue().getKeys());
         assertEquals("event-1", captor.getValue().getProperty("ROAMLY_EVENT_ID"));
         assertEquals("AdminAuditRecorded", captor.getValue().getTags());
@@ -48,7 +49,39 @@ class RocketMqEventTransportTest {
                 "roamly-test", JsonNodeFactory.instance.objectNode());
 
         assertThrows(IllegalStateException.class,
-                () -> new RocketMqEventTransport(producer).send(new JdbcOutbox.Delivery(event, "topic", "lease")));
+                () -> new RocketMqEventTransport(producer).send(new JdbcOutbox.Delivery(event, "roamly.domain-event", "lease")));
+    }
+
+    @Test
+    void mapsOnlyKnownLogicalTopics() throws Exception {
+        for (String suffix : new String[]{"domain-event", "order-delay", "refund-execution", "realtime-event", "dead-letter"}) {
+            String physical = RocketMqTopics.physical("roamly." + suffix);
+            assertEquals("roamly-" + suffix, physical);
+            org.apache.rocketmq.client.Validators.checkTopic(physical);
+        }
+        for (String unknown : new String[]{"other.topic", "roamly-domain-event", "%RETRY%admin", "roamly.domain-event "}) {
+            assertThrows(IllegalArgumentException.class, () -> RocketMqTopics.physical(unknown));
+        }
+        assertThrows(IllegalArgumentException.class, () -> RocketMqTopics.physical(null));
+    }
+
+    @Test
+    void preservesInterruptionAndRejectsUnknownTopicBeforeSend() throws Exception {
+        DefaultMQProducer producer = mock(DefaultMQProducer.class);
+        DomainEvent event = new DomainEvent("interrupt", "TestEvent", "TEST", "1", 0, Instant.now(), "trace",
+                "roamly-test", JsonNodeFactory.instance.objectNode());
+        RocketMqEventTransport transport = new RocketMqEventTransport(producer);
+        assertThrows(IllegalArgumentException.class,
+                () -> transport.send(new JdbcOutbox.Delivery(event, "%RETRY%admin", "lease")));
+        verify(producer, never()).send(any(Message.class));
+        when(producer.send(any(Message.class))).thenThrow(new InterruptedException());
+        try {
+            assertThrows(IllegalStateException.class,
+                    () -> transport.send(new JdbcOutbox.Delivery(event, "roamly.domain-event", "lease")));
+            assertTrue(Thread.currentThread().isInterrupted());
+        } finally {
+            Thread.interrupted();
+        }
     }
 
     @Test

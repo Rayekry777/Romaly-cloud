@@ -1,0 +1,273 @@
+package com.roamly.verification;
+
+import com.roamly.api.event.DomainEvent;
+import com.roamly.infrastructure.event.JdbcOutbox;
+import com.roamly.infrastructure.event.RocketMqEventTransport;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.apache.rocketmq.acl.common.AclClientRPCHook;
+import org.apache.rocketmq.acl.common.SessionCredentials;
+import org.apache.rocketmq.client.ClientConfig;
+import org.apache.rocketmq.client.consumer.DefaultMQPullConsumer;
+import org.apache.rocketmq.client.consumer.PullStatus;
+import org.apache.rocketmq.client.exception.MQBrokerException;
+import org.apache.rocketmq.client.exception.MQClientException;
+import org.apache.rocketmq.client.producer.DefaultMQProducer;
+import org.apache.rocketmq.common.TopicConfig;
+import org.apache.rocketmq.common.message.Message;
+import org.apache.rocketmq.common.message.MessageQueue;
+import org.apache.rocketmq.remoting.RPCHook;
+import org.apache.rocketmq.remoting.protocol.body.AclInfo;
+import org.apache.rocketmq.remoting.protocol.body.UserInfo;
+import org.apache.rocketmq.remoting.protocol.subscription.SubscriptionGroupConfig;
+import org.apache.rocketmq.tools.admin.DefaultMQAdminExt;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+/** Finite VM-only protocol and ACL checks; never connects to business databases or consumes business Outbox. */
+public final class RocketMqProbe {
+    private static final Logger log = LoggerFactory.getLogger(RocketMqProbe.class);
+    private static final JsonMapper JSON = JsonMapper.builder().build();
+    private static final String TOPIC = "roamly-domain-event";
+    private static final String GROUP = "roamly-verification-consumer";
+    private static final String BROKER = "rocketmq-broker:10911";
+    private static final String WRITER = "roamly-verification-producer";
+    private static final String READER = "roamly-verification-consumer";
+
+    private RocketMqProbe() { }
+
+    /** Reads only the mounted role-specific file; emits no credentials, payloads or exception messages. */
+    public static void main(String[] args) {
+        String mode = args.length > 0 ? args[0] : "";
+        try {
+            JsonNode credentials = JSON.readTree(Files.readString(Path.of("/run/roamly/credentials.json")));
+            String eventId = args.length > 1 ? UUID.fromString(args[1]).toString() : UUID.randomUUID().toString();
+            List<String> checks = switch (mode) {
+                case "bootstrap" -> bootstrap(credentials);
+                case "send" -> send(credentials, eventId);
+                case "consume" -> consume(credentials, eventId);
+                default -> throw new IllegalArgumentException("Unknown probe mode");
+            };
+            log.info("ROAMLY_PROBE_RESULT {}", JSON.writeValueAsString(Map.of(
+                    "mode", mode, "eventId", eventId, "checks", checks)));
+        } catch (Exception exception) {
+            // SDK exception messages can contain request signatures. Retain diagnostic type/code only.
+            log.error("[MQ验收] 检查失败，mode={}, type={}, brokerCode={}", mode,
+                    exception.getClass().getSimpleName(), responseCode(exception));
+            System.exit(1);
+        }
+    }
+
+    private static RPCHook hook(JsonNode credentials) {
+        return new AclClientRPCHook(new SessionCredentials(
+                credentials.required("username").asText(), credentials.required("password").asText()));
+    }
+
+    private static void configure(ClientConfig client) {
+        client.setNamesrvAddr("rocketmq-nameserver:9876");
+        client.setInstanceName("verification-" + UUID.randomUUID());
+        client.setVipChannelEnabled(false);
+        client.setClientCallbackExecutorThreads(2);
+    }
+
+    private static DefaultMQProducer producer(RPCHook hook) throws Exception {
+        DefaultMQProducer producer = new DefaultMQProducer("roamly-verification-producer", hook);
+        configure(producer);
+        producer.setRetryTimesWhenSendFailed(0);
+        producer.setSendMsgTimeout(5000);
+        producer.start();
+        return producer;
+    }
+
+    private static DefaultMQPullConsumer consumer(RPCHook hook, String group) throws Exception {
+        DefaultMQPullConsumer consumer = new DefaultMQPullConsumer(group, hook);
+        configure(consumer);
+        consumer.start();
+        return consumer;
+    }
+
+    private static List<String> bootstrap(JsonNode credentials) throws Exception {
+        DefaultMQAdminExt admin = new DefaultMQAdminExt(hook(credentials), 5000);
+        configure(admin);
+        admin.start();
+        try {
+            for (String topic : List.of(TOPIC, "roamly-verification")) {
+                admin.createAndUpdateTopicConfig(BROKER, new TopicConfig(topic, 2, 2, 6));
+            }
+            SubscriptionGroupConfig group = new SubscriptionGroupConfig();
+            group.setGroupName(GROUP);
+            admin.createAndUpdateSubscriptionGroupConfig(BROKER, group);
+            ensureUser(admin, WRITER, credentials.required("producerPassword").asText());
+            ensureUser(admin, READER, credentials.required("consumerPassword").asText());
+            ensureAcl(admin, WRITER, List.of("Topic:" + TOPIC), "Pub");
+            ensureAcl(admin, READER, List.of("Topic:" + TOPIC, "Group:" + GROUP), "Sub");
+            return List.of("authenticated management", "normal scoped users", "explicit topic and group policies");
+        } finally {
+            admin.shutdown();
+        }
+    }
+
+    private static void ensureUser(DefaultMQAdminExt admin, String name, String password) throws Exception {
+        UserInfo existing = admin.getUser(BROKER, name);
+        if (existing == null) {
+            admin.createUser(BROKER, UserInfo.of(name, password, "Normal", "Enable"));
+        } else if (!"Normal".equalsIgnoreCase(existing.getUserType())
+                || !"Enable".equalsIgnoreCase(existing.getUserStatus())
+                || !password.equals(existing.getPassword())) {
+            throw new IllegalStateException("Existing verification account differs; credentials not overwritten");
+        }
+    }
+
+    private static void ensureAcl(DefaultMQAdminExt admin, String name, List<String> resources, String action) throws Exception {
+        AclInfo desired = AclInfo.of("User:" + name, resources, List.of(action), List.of(), "Allow");
+        AclInfo existing = admin.getAcl(BROKER, desired.getSubject());
+        if (existing == null) {
+            admin.createAcl(BROKER, desired);
+        } else {
+            // Compare semantic entries; the broker can normalize enum names and list order.
+            List<String> expected = resources.stream().map(r -> r + ":" + action.toLowerCase() + ":allow").sorted().toList();
+            List<String> actual = new ArrayList<>();
+            for (var policy : existing.getPolicies()) {
+                for (var entry : policy.getEntries()) {
+                    if (entry.getSourceIps() != null && !entry.getSourceIps().isEmpty()) {
+                        throw new IllegalStateException("Unexpected verification source IP policy");
+                    }
+                    actual.add(entry.getResource() + ":" + String.join(",", entry.getActions()).toLowerCase()
+                            + ":" + entry.getDecision().toLowerCase());
+                }
+            }
+            if (!expected.equals(actual.stream().sorted().toList())) throw new IllegalStateException("ACL drift detected");
+        }
+    }
+
+    private static List<String> send(JsonNode credentials, String eventId) throws Exception {
+        DefaultMQProducer writer = producer(hook(credentials));
+        try {
+            DomainEvent event = new DomainEvent(eventId, "InfrastructureVerification", "VERIFICATION", eventId, 1,
+                    Instant.parse("2026-09-26T00:00:00Z"), eventId, "roamly-verification",
+                    JSON.createObjectNode().put("purpose", "acl-and-envelope"));
+            new RocketMqEventTransport(writer).send(new JdbcOutbox.Delivery(event, "roamly.domain-event", "probe-only"));
+            denied("writer other topic", () -> writer.send(new Message("roamly-verification", "denied".getBytes(StandardCharsets.UTF_8))));
+        } finally {
+            writer.shutdown();
+        }
+        DefaultMQPullConsumer reader = consumer(hook(credentials), GROUP);
+        try {
+            denied("writer cannot consume", () -> reader.pull(new MessageQueue(TOPIC, "roamly-broker", 0), "*", 0, 1));
+        } finally {
+            reader.shutdown();
+        }
+        rejectAdministration(credentials);
+        DefaultMQProducer anonymous = producer(null);
+        try {
+            denied("anonymous send", () -> anonymous.send(new Message(TOPIC, "denied".getBytes(StandardCharsets.UTF_8))));
+        } finally {
+            anonymous.shutdown();
+        }
+        RPCHook wrongKey = new AclClientRPCHook(new SessionCredentials(credentials.required("username").asText(), "invalid-" + UUID.randomUUID()));
+        DefaultMQProducer invalid = producer(wrongKey);
+        try {
+            denied("wrong signature", () -> invalid.send(new Message(TOPIC, "denied".getBytes(StandardCharsets.UTF_8))));
+        } finally {
+            invalid.shutdown();
+        }
+        return List.of("real mapped transport SEND_OK", "writer other topic denied", "writer consume denied",
+                "writer management denied", "anonymous denied", "wrong signature denied");
+    }
+
+    private static List<String> consume(JsonNode credentials, String eventId) throws Exception {
+        DefaultMQPullConsumer reader = consumer(hook(credentials), GROUP);
+        boolean found = false;
+        try {
+            long deadline = System.nanoTime() + java.time.Duration.ofSeconds(20).toNanos();
+            while (!found && System.nanoTime() < deadline) {
+                for (int queueId = 0; queueId < 2; queueId++) {
+                    MessageQueue queue = new MessageQueue(TOPIC, "roamly-broker", queueId);
+                    long offset = 0;
+                    for (int page = 0; page < 100; page++) {
+                        var result = reader.pull(queue, "*", offset, 32, 5000);
+                        if (result.getPullStatus() == PullStatus.FOUND) {
+                            for (var message : result.getMsgFoundList()) {
+                                if (eventId.equals(message.getKeys())) {
+                                    JsonNode body = JSON.readTree(message.getBody());
+                                    if (!eventId.equals(body.required("eventId").asText())
+                                            || !eventId.equals(body.required("aggregateId").asText())
+                                            || body.required("aggregateVersion").asLong() != 1
+                                            || !"InfrastructureVerification".equals(body.required("eventType").asText())
+                                            || !"acl-and-envelope".equals(body.required("payload").required("purpose").asText())
+                                            || !eventId.equals(message.getProperty("ROAMLY_EVENT_ID"))) {
+                                        throw new IllegalStateException("Envelope differs from published event");
+                                    }
+                                    found = true;
+                                }
+                            }
+                        }
+                        if (result.getPullStatus() == PullStatus.NO_NEW_MSG || result.getNextBeginOffset() <= offset) break;
+                        offset = result.getNextBeginOffset();
+                    }
+                }
+                if (!found) Thread.sleep(500);
+            }
+            if (!found) throw new IllegalStateException("Published event not found before deadline");
+            denied("reader other topic", () -> reader.pull(new MessageQueue("roamly-verification", "roamly-broker", 0), "*", 0, 1));
+        } finally {
+            reader.shutdown();
+        }
+        DefaultMQPullConsumer wrongGroup = consumer(hook(credentials), "roamly-denied-group");
+        try {
+            denied("reader other group", () -> wrongGroup.pull(new MessageQueue(TOPIC, "roamly-broker", 0), "*", 0, 1));
+        } finally {
+            wrongGroup.shutdown();
+        }
+        DefaultMQProducer writer = producer(hook(credentials));
+        try {
+            denied("reader cannot publish", () -> writer.send(new Message(TOPIC, "denied".getBytes(StandardCharsets.UTF_8))));
+        } finally {
+            writer.shutdown();
+        }
+        rejectAdministration(credentials);
+        return List.of("authorized pull and exact envelope", "reader other topic denied", "reader other group denied",
+                "reader publish denied", "reader management denied");
+    }
+
+    private static void rejectAdministration(JsonNode credentials) throws Exception {
+        DefaultMQAdminExt admin = new DefaultMQAdminExt(hook(credentials), 5000);
+        configure(admin);
+        admin.start();
+        try {
+            // Read-only administration tests permission without creating a resource if authorization is broken.
+            denied("normal user management", () -> admin.getUser(BROKER, "roamly-mq-admin"));
+        } finally {
+            admin.shutdown();
+        }
+    }
+
+    private static void denied(String check, CheckedAction action) throws Exception {
+        try {
+            action.run();
+        } catch (Exception exception) {
+            if (responseCode(exception) == 16) return;
+            throw exception;
+        }
+        throw new IllegalStateException("Expected NO_PERMISSION for " + check);
+    }
+
+    private static int responseCode(Throwable exception) {
+        for (Throwable current = exception; current != null; current = current.getCause()) {
+            if (current instanceof MQBrokerException broker) return broker.getResponseCode();
+            if (current instanceof MQClientException client && client.getResponseCode() == 16) return 16;
+        }
+        return -1;
+    }
+
+    @FunctionalInterface
+    private interface CheckedAction { void run() throws Exception; }
+}

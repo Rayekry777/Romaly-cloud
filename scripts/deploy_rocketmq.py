@@ -8,6 +8,7 @@ import subprocess
 import time
 from remote import connect, REMOTE_ROOT
 from prepare_rocketmq import BUILD, SHA512, prepare
+from rocketmq_security import ensure_security, SECURITY
 
 ROOT = Path(__file__).resolve().parents[1]
 SERVICES = ['rocketmq-nameserver', 'rocketmq-broker']
@@ -53,11 +54,12 @@ def wait_registered(ssh):
 def main():
     sha = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
     pending = subprocess.check_output(['git', 'status', '--porcelain', '--',
-        'deploy/rocketmq', 'scripts/deploy_rocketmq.py', 'scripts/prepare_rocketmq.py'], cwd=ROOT, text=True)
+        'deploy/rocketmq', 'scripts/deploy_rocketmq.py', 'scripts/prepare_rocketmq.py', 'scripts/rocketmq_security.py'], cwd=ROOT, text=True)
     if pending.strip():
         raise RuntimeError('Commit deployment sources before building an image')
     prepare()
     with connect() as ssh:
+        ensure_security(ssh)
         with ssh.open_sftp() as sftp, sftp.open(REMOTE_ROOT + '/gateway-verified.json') as stream:
             digest = json.loads(stream.read())['baseImage']
         if not re.fullmatch(r'mcr.microsoft.com/openjdk/jdk@sha256:[a-f0-9]{64}', digest):
@@ -99,7 +101,8 @@ def main():
         # .env is not needed: put the immutable non-secret image reference in release YAML.
         with ssh.open_sftp() as sftp, sftp.open(release + '/compose.yaml', 'w') as stream:
             stream.write((ROOT / 'deploy/rocketmq/compose.yaml').read_text(encoding='utf-8')
-                .replace('${ROCKETMQ_DEPLOY_IMAGE:?required immutable image ID}', image))
+                .replace('${ROCKETMQ_DEPLOY_IMAGE:?required immutable image ID}', image)
+                .replace('${ROCKETMQ_SECURITY_DIR:?required external security directory}', SECURITY))
         command = compose_command(release)
         capture(ssh, command + ' config --quiet')
         try:
@@ -122,7 +125,7 @@ def main():
             version='5.3.1', officialReleaseSha512=SHA512, verifiedAt=datetime.now(timezone.utc).isoformat(),
             healthyServices=SERVICES, publishedPorts=[], registeredBroker='roamly-broker',
             testTopic='roamly-verification', businessTransportEnabled=False,
-            aclImplemented=False, persistenceRecoveryVerified=False)
+            aclImplemented=False, acl2Configured=True, authorizationVerified=False, persistenceRecoveryVerified=False)
         with ssh.open_sftp() as sftp, sftp.open(REMOTE_ROOT + '/rocketmq-verified.json', 'w') as stream:
             stream.write(json.dumps(evidence, indent=2) + '\n')
         (ROOT / 'docs/verification/rocketmq-deployment.json').write_text(json.dumps(evidence, indent=2) + '\n', encoding='utf-8')

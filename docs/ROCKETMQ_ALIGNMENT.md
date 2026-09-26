@@ -18,7 +18,7 @@
 
 实际客户端拒绝Topic中的句点（允许字符为`[%|a-zA-Z0-9_-]`），而mqadmin异常时可能仍返回退出码0。部署脚本同时检查Java异常并要求真实业务结果；此前只凭退出码的Topic创建结果不作为验收证据。测试使用`roamly-verification`。
 
-业务接入采用以下逻辑名称到物理Topic的固定映射（开发中，尚未写入适配器）：
+业务接入采用以下逻辑名称到物理Topic的固定映射（已加入适配器，真实Broker适配器验收开发中）：
 
 | 原计划及已有Outbox逻辑名称 | Broker物理Topic |
 |---|---|
@@ -28,7 +28,24 @@
 | roamly.realtime-event | roamly-realtime-event |
 | roamly.dead-letter | roamly-dead-letter |
 
-旧Outbox事实不改写；正式启用业务发布器前必须实现显式白名单映射并验证真实发送。现有适配器模拟测试未发现此限制，不能作为业务接入验收。
+旧Outbox事实不改写；正式启用业务发布器前必须验证真实发送。最初适配器模拟测试未发现此限制，本轮新增官方客户端Topic校验及未知名称拒绝测试，仍需真实运行补足。
+
+## ACL 2.0与真实客户端子项（开发中）
+
+采用5.3.1官方发布包的DefaultAuthenticationProvider/DefaultAuthorizationProvider、本地元数据Provider和Stateless策略；开启authenticationEnabled及authorizationEnabled，两类白名单均为空。官方源站访问本轮出现SSL EOF，因此以此前SHA512核验的官方固定版本JAR API/字节码确认配置字段、管理API及签名方式，不根据其他版本示例猜测。AuthConfig的初始化用户不会随BrokerStartup常规配置打印；验收额外扫描真实日志中的原始密钥。
+
+| 账号 | 权限 | 凭据持有者 |
+|---|---|---|
+| roamly-mq-admin | Super，建用户/ACL/Topic/组 | 受限运维工具和有限bootstrap探针 |
+| roamly-mq-internal | Super，官方Broker内部客户端 | Broker |
+| roamly-verification-producer | 仅Topic:roamly-domain-event的Pub | 发送验收探针 |
+| roamly-verification-consumer | 仅Topic:roamly-domain-event及Group:roamly-verification-consumer的Sub | 消费验收探针 |
+
+不使用IP白名单绕过认证。NameServer仍只依赖Compose网络隔离，本子项不宣称其客户端鉴权或TLS已实现。五个逻辑Topic可映射，但只创建domain-event与既有verification测试Topic，未创建未来业务消费组。domain-event只追加InfrastructureVerification测试信封，未来业务消费者必须按自己的事件契约选择处理。
+
+真实密钥只保存在VM的`rocketmq-security`目录（0700）。主凭据JSON为0600；只读挂载文件为0444，宿主访问仍由0700父目录保护，容器只挂载自身所需文件。所有文件仅首次创建，内容漂移拒绝覆盖；真实密钥不进入镜像、命令行、Git、原.env或验收证据。脱敏结构见`deploy/rocketmq-security.example.json`。Broker合并配置只在0600临时文件，授权数据随store卷持久化；RocksDB JNI使用独立64MiB可执行临时目录，其余/tmp保持noexec。
+
+新增有限探针模块，复用实际RocketMqEventTransport并检查完整信封；正常发送读取后，分别检查匿名、错误签名、其他Topic、反向读写、其他组及管理读取均返回NO_PERMISSION。恢复后不重新创建账号/策略，验证权限和旧消息确实来自持久卷。消息业务去重、重试/死信仍不在本子项验收范围。
 
 
 ## 真实验收与运行操作

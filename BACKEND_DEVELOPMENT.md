@@ -345,3 +345,8 @@ VM的5项故障恢复验证通过：platform停止时管理员登录仍成功，
 本次仅部署配置和脚本变化，无Java依赖、OpenAPI、Flyway或业务规则变化。Python语法、51表唯一归属、服务边界和diff检查通过；无需重新生成业务OpenAPI或重跑未变化Java模块。证据见`docs/verification/rocketmq-deployment.json`与`rocketmq-runtime.json`；前者记录部署瞬间，后者记录后续恢复验收。
 
 阶段4/6/20整体继续开发中。既有审计仍使用HTTP Outbox；Topic逻辑名到物理名的传输映射、ACL、真实生产消费、重复/乱序/死信与延迟任务、Seata、XXL-JOB未完成。只实测保留卷的正常容器重建，未实测断电、强杀、多副本或跨版本MQ回滚；单机SYNC_FLUSH不等于高可用。
+
+
+### RocketMQ ACL 2.0与真实适配器（开发中）
+
+新增有限内部探针，使用RocketMQ 5.3.1官方ACL 2.0。Broker启用认证及授权，独立管理、内部客户端、验收发送与验收消费凭据；业务服务暂不持有Broker凭据。发送账号只发布roamly-domain-event，消费账号只读该Topic及roamly-verification-consumer组，默认拒绝其他资源。物理Topic白名单映射在传输层完成，不改写历史Outbox。真实权限、消息信封、重启恢复及泄密检查全部通过前保持开发中；不提前切换HTTP审计。
