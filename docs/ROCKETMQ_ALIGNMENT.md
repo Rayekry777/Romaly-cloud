@@ -64,3 +64,5 @@ docker compose stop rocketmq-broker rocketmq-nameserver
 ```
 
 不得添加`--remove-orphans`、删除卷或覆盖其他分组配置。受限store日志中重启末尾包含空记录边界与逻辑队列截断提示，本次已通过原消息恢复检查；不据此宣称完整日志无告警。恢复验收仅覆盖正常重建，ACL、业务幂等、延迟/死信、断电/强杀、多副本和跨版本回滚未验证。
+
+首次ACL部署dbb0122已健康，官方管理CLI可读取新建验收账号与写权限；有限探针bootstrap返回Broker code=1，完整权限仍待验收。增加脱敏错误原因定位并消除探针重复repackage，不输出原始凭据或签名。

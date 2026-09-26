@@ -47,8 +47,9 @@ public final class RocketMqProbe {
     /** Reads only the mounted role-specific file; emits no credentials, payloads or exception messages. */
     public static void main(String[] args) {
         String mode = args.length > 0 ? args[0] : "";
+        JsonNode credentials = null;
         try {
-            JsonNode credentials = JSON.readTree(Files.readString(Path.of("/run/roamly/credentials.json")));
+            credentials = JSON.readTree(Files.readString(Path.of("/run/roamly/credentials.json")));
             String eventId = args.length > 1 ? UUID.fromString(args[1]).toString() : UUID.randomUUID().toString();
             List<String> checks = switch (mode) {
                 case "bootstrap" -> bootstrap(credentials);
@@ -60,8 +61,14 @@ public final class RocketMqProbe {
                     "mode", mode, "eventId", eventId, "checks", checks)));
         } catch (Exception exception) {
             // SDK exception messages can contain request signatures. Retain diagnostic type/code only.
-            log.error("[MQ验收] 检查失败，mode={}, type={}, brokerCode={}", mode,
-                    exception.getClass().getSimpleName(), responseCode(exception));
+            String reason = String.valueOf(exception.getMessage());
+            if (credentials != null) {
+                for (JsonNode value : credentials) reason = reason.replace(value.asText(), "[REDACTED]");
+            }
+            reason = reason.replaceAll("(?i)(signature|accessKey|secretKey|password)[=:\\s]+[^,}\\s]+", "$1=[REDACTED]")
+                    .replaceAll("[\\r\\n]", " ");
+            log.error("[MQ验收] 检查失败，mode={}, type={}, brokerCode={}, reason={}", mode,
+                    exception.getClass().getSimpleName(), responseCode(exception), reason.substring(0, Math.min(400, reason.length())));
             System.exit(1);
         }
     }
