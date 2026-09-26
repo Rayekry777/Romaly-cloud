@@ -36,6 +36,11 @@ spring:
   jackson:
     default-property-inclusion: non_null
 ray:
+  rocketmq:
+    audit-consumer-enabled: ${RAY_ROCKETMQ_AUDIT_CONSUMER_ENABLED:false}
+    namesrv-addr: ${RAY_ROCKETMQ_NAMESRV_ADDR:}
+    access-key: ${RAY_ROCKETMQ_ACCESS_KEY:}
+    secret-key: ${RAY_ROCKETMQ_SECRET_KEY:}
   internal:
     audit-trusted-keys: ${AUDIT_TRUSTED_KEYS_JSON:{}}
     caller: roamly-platform

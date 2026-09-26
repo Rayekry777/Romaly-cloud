@@ -9,14 +9,16 @@ from audit_ingestion_env import ensure_audit_receiver_env
 from verify_audit_ingestion import verify_ingestion
 from remote import connect, execute, REMOTE_ROOT
 from verify_platform_audit import verify
+from rocketmq_security import ensure_security, SECURITY
 
 ROOT=Path(__file__).resolve().parents[1]
 sha=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
 sources=['roamly-platform','roamly-api','roamly-clients','roamly-infrastructure','pom.xml','deploy',
-         'scripts/deploy_platform.py','scripts/platform_service_env.py','scripts/verify_platform_audit.py','scripts/platform_audit_scenarios.py','scripts/identity_audit_env.py','scripts/audit_ingestion_env.py','scripts/verify_audit_ingestion.py']
+         'scripts/deploy_platform.py','scripts/platform_service_env.py','scripts/verify_platform_audit.py','scripts/platform_audit_scenarios.py','scripts/identity_audit_env.py','scripts/audit_ingestion_env.py','scripts/verify_audit_ingestion.py','scripts/rocketmq_security.py']
 if subprocess.check_output(['git','status','--porcelain','--',*sources],cwd=ROOT,text=True).strip():
     raise SystemExit('Commit service/deployment sources before deployment')
 with connect() as ssh:
+    ensure_security(ssh)
     receiver,caller=ensure_platform_service_env(ssh)
     audit_receiver,_=ensure_audit_receiver_env(ssh)
     with ssh.open_sftp() as sftp:
@@ -40,7 +42,7 @@ with connect() as ssh:
     _,out,_=ssh.exec_command(f"docker image inspect roamly-platform:{sha} --format '{{{{.Id}}}}'")
     image=out.read().decode().strip(); assert re.fullmatch(r'sha256:[a-f0-9]{64}',image)
     compose['services']['platform']={
-        'image':image,'pull_policy':'never','env_file':[caller,audit_receiver,REMOTE_ROOT+'/nacos/client.env'],
+        'image':image,'pull_policy':'never','env_file':[caller,audit_receiver,REMOTE_ROOT+'/nacos/client.env',SECURITY+'/platform-audit.env'],
         'mem_limit':'384m','read_only':True,'tmpfs':['/tmp:rw,noexec,nosuid,size=64m'],
         'cap_drop':['ALL'],'security_opt':['no-new-privileges:true'],'restart':'unless-stopped',
         'environment':{'JAVA_TOOL_OPTIONS':'-XX:MaxRAMPercentage=65 -XX:+ExitOnOutOfMemoryError -Duser.home=/tmp -Duser.timezone=Asia/Shanghai -Dfile.encoding=UTF-8',

@@ -1,0 +1,49 @@
+package com.roamly.platform;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
+import com.roamly.api.event.DomainEvent;
+import com.roamly.infrastructure.event.JdbcInbox;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.util.List;
+import org.apache.rocketmq.client.consumer.listener.ConsumeConcurrentlyStatus;
+import org.apache.rocketmq.common.message.MessageExt;
+import org.junit.jupiter.api.Test;
+import tools.jackson.databind.json.JsonMapper;
+
+class PlatformAuditEventConsumerTest {
+    private final JsonMapper json = JsonMapper.builder().build();
+
+    @Test
+    void validIdentityAuditIsGivenToInboxAndAcknowledged() throws Exception {
+        JdbcInbox inbox = mock(JdbcInbox.class);
+        when(inbox.consume(anyString(), any(), any())).thenReturn(true);
+        PlatformAuditEventConsumer consumer = new PlatformAuditEventConsumer(inbox, mock(AuditAppendService.class));
+        DomainEvent event = new DomainEvent("event-1234", "AdminAuditRecorded", "AUDIT_COMMAND", "audit-1234", 0,
+            Instant.now(), "trace-1234", "roamly-identity",
+            json.createObjectNode().put("actorType", "ADMIN").put("actorId", "1")
+                .put("action", "ADMIN_LOGIN").put("objectType", "ADMIN_USER").put("objectId", "1")
+                .put("result", "SUCCEEDED"));
+        MessageExt message = new MessageExt();
+        message.setBody(json.writeValueAsString(event).getBytes(StandardCharsets.UTF_8));
+
+        assertEquals(ConsumeConcurrentlyStatus.CONSUME_SUCCESS,
+            consumer.consumeMessage(List.of(message), null));
+        verify(inbox).consume(eq("roamly-platform-audit"), any(DomainEvent.class), any(Runnable.class));
+    }
+
+    @Test
+    void invalidProducerIsRetried() throws Exception {
+        PlatformAuditEventConsumer consumer = new PlatformAuditEventConsumer(mock(JdbcInbox.class), mock(AuditAppendService.class));
+        DomainEvent event = new DomainEvent("event-5678", "AdminAuditRecorded", "AUDIT_COMMAND", "audit-5678", 0,
+            Instant.now(), "trace-5678", "other-service", json.createObjectNode());
+        MessageExt message = new MessageExt();
+        message.setBody(json.writeValueAsString(event).getBytes(StandardCharsets.UTF_8));
+
+        assertEquals(ConsumeConcurrentlyStatus.RECONSUME_LATER,
+            consumer.consumeMessage(List.of(message), null));
+    }
+}
