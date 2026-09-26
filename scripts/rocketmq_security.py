@@ -64,6 +64,10 @@ def ensure_security(ssh):
                             current['auditProducerPassword'] = desired['auditProducerPassword']
                             value = json.dumps(current) + '\n'
                             temporary = path + '.migration'
+                            try:
+                                sftp.remove(temporary)
+                            except IOError:
+                                pass
                             with sftp.open(temporary, 'wx') as target:
                                 sftp.chmod(temporary, 0o444)
                                 target.write(value)
