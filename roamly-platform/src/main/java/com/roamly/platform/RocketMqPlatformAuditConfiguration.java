@@ -8,11 +8,20 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.PlatformTransactionManager;
+import com.roamly.infrastructure.event.JdbcInbox;
 
 /** Starts the platform audit consumer only after its broker ACL and database boundary are configured. */
 @Configuration
 @ConditionalOnProperty(name = "ray.rocketmq.audit-consumer-enabled", havingValue = "true")
 public class RocketMqPlatformAuditConfiguration {
+    /** Provides the platform-owned Inbox transaction boundary used by the consumer. */
+    @Bean
+    JdbcInbox platformAuditInbox(JdbcTemplate jdbc, PlatformTransactionManager transactionManager) {
+        return new JdbcInbox(jdbc, transactionManager);
+    }
+
     /** Creates a latest-offset consumer so previously HTTP-delivered facts are not replayed as new facts. */
     @Bean(destroyMethod = "shutdown")
     DefaultMQPushConsumer platformAuditConsumer(
