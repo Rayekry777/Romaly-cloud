@@ -5,6 +5,7 @@ ray:
   audit:
     delivery-enabled: true
     delivery-delay-ms: 1000
+    transport: ${RAY_AUDIT_TRANSPORT:http}
   internal:
     caller: roamly-identity
     key-id: identity-audit-v1
@@ -12,6 +13,10 @@ ray:
     trusted-keys: ${INTERNAL_TRUSTED_KEYS_JSON}
   gateway:
     forwarding-key: ${GATEWAY_FORWARDING_KEY}
+  rocketmq:
+    namesrv-addr: ${RAY_ROCKETMQ_NAMESRV_ADDR:rocketmq-nameserver:9876}
+    access-key: ${RAY_ROCKETMQ_ACCESS_KEY:}
+    secret-key: ${RAY_ROCKETMQ_SECRET_KEY:}
 spring:
   application:
     name: roamly-identity

@@ -1,5 +1,6 @@
 """Create-once external credentials for broker ACL 2.0; never print or overwrite secrets."""
 import json
+import re
 import secrets
 from remote import REMOTE_ROOT
 
@@ -24,14 +25,29 @@ def ensure_security(ssh):
             with sftp.open(master, 'wx') as stream:
                 sftp.chmod(master, 0o600)
                 stream.write(json.dumps(credentials) + '\n')
+        audit_path = SECURITY + '/identity-audit-producer.secret'
+        try:
+            with sftp.open(audit_path) as stream:
+                audit_password = stream.read().decode().strip()
+            if not re.fullmatch(r'[0-9a-f]{64}', audit_password):
+                raise RuntimeError('Invalid identity audit producer secret')
+        except FileNotFoundError:
+            audit_password = secrets.token_hex(32)
+            with sftp.open(audit_path, 'wx') as stream:
+                sftp.chmod(audit_path, 0o600)
+                stream.write(audit_password + '\n')
         contents = {
             'broker-auth.properties': 'initAuthenticationUser=' + json.dumps(dict(username='roamly-mq-admin', password=credentials['admin']))
                 + '\ninnerClientAuthenticationCredentials=' + json.dumps(dict(accessKey='roamly-mq-internal', secretKey=credentials['internal'])) + '\n',
             'tools.yml': 'accessKey: roamly-mq-admin\nsecretKey: ' + credentials['admin'] + '\n',
             'bootstrap.json': json.dumps(dict(username='roamly-mq-admin', password=credentials['admin'],
-                producerPassword=credentials['producer'], consumerPassword=credentials['consumer'])) + '\n',
+                producerPassword=credentials['producer'], consumerPassword=credentials['consumer'],
+                auditProducerPassword=audit_password)) + '\n',
             'producer.json': json.dumps(dict(username='roamly-verification-producer', password=credentials['producer'])) + '\n',
             'consumer.json': json.dumps(dict(username='roamly-verification-consumer', password=credentials['consumer'])) + '\n',
+            'identity-audit.json': json.dumps(dict(username='roamly-identity-audit', password=audit_password)) + '\n',
+            'identity-audit.env': 'RAY_AUDIT_TRANSPORT=rocketmq\nRAY_ROCKETMQ_NAMESRV_ADDR=rocketmq-nameserver:9876\n'
+                'RAY_ROCKETMQ_ACCESS_KEY=roamly-identity-audit\nRAY_ROCKETMQ_SECRET_KEY=' + audit_password + '\n',
         }
         for name, value in contents.items():
             path = SECURITY + '/' + name

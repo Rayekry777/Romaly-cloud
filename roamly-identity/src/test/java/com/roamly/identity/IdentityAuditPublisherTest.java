@@ -6,6 +6,7 @@ import com.roamly.api.event.DomainEvent;
 import com.roamly.api.platform.*;
 import com.roamly.clients.PlatformAuditClient;
 import com.roamly.infrastructure.event.JdbcOutbox;
+import com.roamly.infrastructure.event.RocketMqEventTransport;
 import java.time.*;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -48,5 +49,17 @@ class IdentityAuditPublisherTest {
         when(client.append(anyString(),any(),anyString(),anyString())).thenThrow(missing).thenThrow(conflict);
         publisher.publishNext();verify(outbox).retry(d,Duration.ofSeconds(5));
         publisher.publishNext();verify(outbox).retry(d,Duration.ofHours(1));verify(outbox,never()).confirm(any());
+    }
+
+    @Test void rocketMqModeConfirmsAfterBrokerAcceptsAndSkipsHttp() throws Exception {
+        var producer=mock(org.apache.rocketmq.client.producer.DefaultMQProducer.class);
+        var accepted=mock(org.apache.rocketmq.client.producer.SendResult.class);
+        when(accepted.getSendStatus()).thenReturn(org.apache.rocketmq.client.producer.SendStatus.SEND_OK);
+        when(producer.send(any(org.apache.rocketmq.common.message.Message.class))).thenReturn(accepted);
+        var d=delivery();when(outbox.claim(any(),eq("roamly-identity"),eq("AdminAuditRecorded"))).thenReturn(d);
+        var rocketPublisher=new IdentityAuditPublisher(outbox,client,new RocketMqEventTransport(producer));
+        assertTrue(rocketPublisher.publishNext());
+        verify(producer).send(any(org.apache.rocketmq.common.message.Message.class));
+        verify(outbox).confirm(d);verify(client,never()).append(anyString(),any(),anyString(),anyString());
     }
 }

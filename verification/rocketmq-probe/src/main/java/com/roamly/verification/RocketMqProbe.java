@@ -41,6 +41,7 @@ public final class RocketMqProbe {
     private static final String BROKER = "rocketmq-broker:10911";
     private static final String WRITER = "roamly-verification-producer";
     private static final String READER = "roamly-verification-consumer";
+    private static final String AUDIT_WRITER = "roamly-identity-audit";
 
     private RocketMqProbe() { }
 
@@ -114,8 +115,10 @@ public final class RocketMqProbe {
             admin.createAndUpdateSubscriptionGroupConfig(BROKER, group);
             ensureUser(admin, WRITER, credentials.required("producerPassword").asText());
             ensureUser(admin, READER, credentials.required("consumerPassword").asText());
+            ensureUser(admin, AUDIT_WRITER, credentials.required("auditProducerPassword").asText());
             ensureAcl(admin, WRITER, List.of("Topic:" + TOPIC), "Pub");
             ensureAcl(admin, READER, List.of("Topic:" + TOPIC, "Group:" + GROUP), "Sub");
+            ensureAcl(admin, AUDIT_WRITER, List.of("Topic:" + TOPIC), "Pub");
             return List.of("authenticated management", "normal scoped users", "explicit topic and group policies");
         } finally {
             admin.shutdown();
