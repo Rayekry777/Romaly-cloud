@@ -70,9 +70,9 @@ public class SeataProbeApplication {
                 require(directB.queryForObject("SELECT COUNT(*) FROM undo_log", Integer.class) == 0,
                         "Probe B undo_log was not cleared");
 
-                System.out.printf("SEATA_PROBE_RESULT={\"runId\":\"%s\",\"successId\":\"%d\",\"successXid\":\"%s\",\"successStatus\":\"%s\",\"successQueriedStatus\":\"%s\",\"rollbackId\":\"%d\",\"rollbackXid\":\"%s\",\"rollbackStatus\":\"%s\",\"rollbackQueriedStatus\":\"%s\",\"failureType\":\"%s\"}%n",
-                        runId, successId, success.xid(), success.status(), success.queriedStatus(),
-                        rollbackId, rollback.xid(), rollback.status(), rollback.queriedStatus(), rollback.failureType());
+                System.out.printf("SEATA_PROBE_RESULT={\"runId\":\"%s\",\"successId\":\"%d\",\"successXid\":\"%s\",\"successStatus\":\"%s\",\"successFirstQueriedStatus\":\"%s\",\"successQueriedStatus\":\"%s\",\"rollbackId\":\"%d\",\"rollbackXid\":\"%s\",\"rollbackStatus\":\"%s\",\"rollbackFirstQueriedStatus\":\"%s\",\"rollbackQueriedStatus\":\"%s\",\"failureType\":\"%s\"}%n",
+                        runId, successId, success.xid(), success.status(), success.firstQueriedStatus(), success.queriedStatus(),
+                        rollbackId, rollback.xid(), rollback.status(), rollback.firstQueriedStatus(), rollback.queriedStatus(), rollback.failureType());
             }
         }
 
@@ -87,10 +87,8 @@ public class SeataProbeApplication {
                 transaction.commit();
                 GlobalStatus status = transaction.getLocalStatus();
                 require(status == GlobalStatus.Committed, "Unexpected commit status: " + status);
-                GlobalStatus queried = GlobalTransactionContext.reload(xid).getStatus();
-                require(queried == GlobalStatus.Committed || queried == GlobalStatus.Finished,
-                        "Unexpected queried commit status: " + queried);
-                return new Scenario(xid, status.name(), queried.name(), null);
+                QueryOutcome queried = awaitQueriedStatus(xid, true);
+                return new Scenario(xid, status.name(), queried.first().name(), queried.terminal().name(), null);
             } catch (Exception error) {
                 if (transaction.getLocalStatus() == GlobalStatus.Begin) transaction.rollback();
                 throw error;
@@ -114,10 +112,28 @@ public class SeataProbeApplication {
             }
             GlobalStatus status = transaction.getLocalStatus();
             require(status == GlobalStatus.Rollbacked, "Unexpected rollback status: " + status);
-            GlobalStatus queried = GlobalTransactionContext.reload(xid).getStatus();
-            require(queried == GlobalStatus.Rollbacked || queried == GlobalStatus.Finished,
-                    "Unexpected queried rollback status: " + queried);
-            return new Scenario(xid, status.name(), queried.name(), failureType);
+            QueryOutcome queried = awaitQueriedStatus(xid, false);
+            return new Scenario(xid, status.name(), queried.first().name(), queried.terminal().name(), failureType);
+        }
+
+        private static QueryOutcome awaitQueriedStatus(String xid, boolean commit) throws Exception {
+            GlobalStatus first = null;
+            for (int attempt = 0; attempt < 100; attempt++) {
+                GlobalStatus current = GlobalTransactionContext.reload(xid).getStatus();
+                if (first == null) first = current;
+                if (current == GlobalStatus.Finished
+                        || commit && current == GlobalStatus.Committed
+                        || !commit && current == GlobalStatus.Rollbacked) {
+                    return new QueryOutcome(first, current);
+                }
+                boolean progressing = commit
+                        ? current == GlobalStatus.AsyncCommitting || current == GlobalStatus.Committing
+                            || current == GlobalStatus.CommitRetrying
+                        : current == GlobalStatus.Rollbacking || current == GlobalStatus.RollbackRetrying;
+                require(progressing, "Unexpected queried " + (commit ? "commit" : "rollback") + " status: " + current);
+                Thread.sleep(100);
+            }
+            throw new IllegalStateException("Global result query did not reach a terminal state");
         }
 
         private static HikariDataSource raw(String url, String user, String password) {
@@ -148,6 +164,8 @@ public class SeataProbeApplication {
             if (!condition) throw new IllegalStateException(message);
         }
 
-        private record Scenario(String xid, String status, String queriedStatus, String failureType) {}
+        private record QueryOutcome(GlobalStatus first, GlobalStatus terminal) {}
+        private record Scenario(String xid, String status, String firstQueriedStatus,
+                                String queriedStatus, String failureType) {}
     }
 }

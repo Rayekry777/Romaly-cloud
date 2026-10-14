@@ -187,9 +187,10 @@ def main():
             'javaRuntimeImage': java_image,
             'runId': result['runId'],
             'success': {key: result[key] for key in
-                        ('successId', 'successXid', 'successStatus', 'successQueriedStatus')},
+                        ('successId', 'successXid', 'successStatus', 'successFirstQueriedStatus', 'successQueriedStatus')},
             'rollback': {key: result[key] for key in
-                         ('rollbackId', 'rollbackXid', 'rollbackStatus', 'rollbackQueriedStatus', 'failureType')},
+                         ('rollbackId', 'rollbackXid', 'rollbackStatus', 'rollbackFirstQueriedStatus',
+                          'rollbackQueriedStatus', 'failureType')},
             'resources': resources,
             'coordinatorRowsAfterCompletion': coordinator,
             'dedicatedVerificationDatabases': ['roamly_seata_probe_a', 'roamly_seata_probe_b'],
