@@ -43,3 +43,7 @@ identity 已在 VM 启用 RocketMQ 生产模式。真实审计事件由既有本
 platform专用消费组已显式注册，使用最小ACL读取`roamly-domain-event`。消费者先按Tag过滤共享Topic，再校验identity审计信封；Inbox记录与审计事实在platform本地事务提交后才ACK。真实管理员登录首次消费各产生一条记录；将同一测试Outbox事件重新置为待投递后，Broker再次接受同一eventId，identity attempts从1增至2，platform两张表仍各一条。
 
 证据见`docs/verification/platform-rocketmq.json`。该结果只覆盖管理员认证审计，不代表通用消费者、乱序版本投影、死信重放或Seata已完成。
+
+### 2026-10-14 platform 审计死信验收
+
+目标审计消息处理失败前三次返回重试；达到上限后将原body和event key发布到固定`roamly-dead-letter`，附带原Topic/Tag、消费者和脱敏异常类型。死信Broker确认失败时不ACK原消息。VM毒消息最终在死信Topic仅查询到一条，platform Inbox没有成功记录；正常事件与重复投递去重随后再次通过。人工重放和死信运维告警仍未实现。

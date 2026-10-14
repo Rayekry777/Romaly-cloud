@@ -254,3 +254,7 @@ RocketMQ 5.3.1 ACL 2.0真实验收通过：管理初始化、发送/消费账号
 `988e2cc fix(platform): 注册审计消费组并过滤共享事件`修复Broker关闭自动建组时消费者空转的问题，并让共享Topic上的非审计Tag安全跳过。ACL探针显式创建`roamly-platform-audit`组，重建后最小权限检查继续通过。
 
 真实Gateway管理员登录事件完成identity Outbox→Broker→platform Inbox→operation_audit_log。仅对当次fixture重置Outbox投递状态后，同一eventId第二次发送并确认，attempts从1增至2，platform Inbox与审计事实仍各一条。公开接口、业务规则、Flyway和51表归属不变；死信、Seata、延迟消息和完整观测仍未实现。
+
+## 2026-10-14 platform 审计死信验收
+
+`9097818 feat(platform): 加入审计有限重试与死信发布`使用独立只写账号发布固定`roamly-dead-letter`。VM毒消息经历3次重试后在死信Topic仅出现一次，platform Inbox没有成功记录；同一镜像随后重新通过正常审计和重复投递去重。公开接口、Flyway和业务规则不变。人工重放、死信告警、Seata、延迟消息和其他消费者仍未实现。

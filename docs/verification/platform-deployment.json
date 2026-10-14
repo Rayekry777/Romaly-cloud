@@ -1,7 +1,7 @@
 {
-  "gitSha": "988e2cc20ef2213cef8d65ade381f79ca2d44336",
-  "imageId": "sha256:5aed898314e4d8cfdb0c0abca44890c06eb408f739074b367427acf53d55d77e",
-  "release": "/home/ub001/roamly-cloud/releases/988e2cc20ef2213cef8d65ade381f79ca2d44336/platform",
+  "gitSha": "9097818d3acb4e1ad1a6e0c81b1408492b3a1969",
+  "imageId": "sha256:a1b84b38e136db19348d0a979217a33e28bc44b3cc42a5f063d679e416a8d942",
+  "release": "/home/ub001/roamly-cloud/releases/9097818d3acb4e1ad1a6e0c81b1408492b3a1969/platform",
   "identityGitSha": "1057f3454df8b28021d43bdafaf4f2fb5fbc1484",
   "gatewayGitSha": "7cf6a398add0dbd39c465acb5c1ba3473367a0ca",
   "publishedPorts": [],
@@ -13,5 +13,10 @@
   "auditIngestionChecks": 16,
   "fullPlatformImplemented": false,
   "rocketmqAuditConsumerImplemented": true,
-  "businessAuditInboxDedupVerified": true
+  "businessAuditInboxDedupVerified": true,
+  "deadLetterPublishingImplemented": true,
+  "deadLetterPublishingConfigured": true,
+  "deadLetterTopic": "roamly-dead-letter",
+  "deadLetterRetryLimit": 3,
+  "manualDeadLetterReplayImplemented": false
 }

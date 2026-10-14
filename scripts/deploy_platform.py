@@ -67,6 +67,8 @@ with connect() as ssh:
     evidence=dict(gitSha=sha,imageId=image,release=release,identityGitSha=identity_revision[0],
         gatewayGitSha=gateway['gitSha'],publishedPorts=[],parityCases=len(cases),deployedOpenApiVerified=True,
         databaseMigration='V2',auditIngestionImplemented=True,auditProducerConnected=False,auditIngestionChecks=len(ingestion['checks']),fullPlatformImplemented=False)
+    evidence.update(rocketmqAuditConsumerConfigured=True, deadLetterPublishingConfigured=True,
+        deadLetterTopic='roamly-dead-letter', manualDeadLetterReplayImplemented=False)
     with ssh.open_sftp() as sftp, sftp.open(REMOTE_ROOT+'/platform-verified.json','w') as stream:
         stream.write(json.dumps(evidence,indent=2))
     (ROOT/'docs/verification/platform-deployment.json').write_text(json.dumps(evidence,indent=2)+'\n',encoding='utf-8')

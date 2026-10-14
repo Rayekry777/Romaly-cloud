@@ -9,7 +9,7 @@ reviewStatus: confirmed
 implementationStatus: 开发中
 singleMonolithBaseline: 61530c8
 
-2026-10-14当前子项：RocketMQ 5.3.1内网基础部署、ACL 2.0、逻辑Topic映射，以及 identity 管理员审计的 Outbox→Broker→platform Inbox→审计事实链路已实现。Broker故障恢复和相同eventId强制重复投递均通过；重复消息保持一条Inbox记录和一条审计事实。platform有限重试与固定死信Topic代码处于开发中，真实毒消息和重放尚待验收；其他业务投影、延迟消息、Seata仍待实现。详见[事件持久化记录](docs/EVENT_STORAGE.md)和[部署边界](docs/ROCKETMQ_ALIGNMENT.md)。
+2026-10-14当前子项：RocketMQ 5.3.1内网基础部署、ACL 2.0、逻辑Topic映射，以及 identity 管理员审计的 Outbox→Broker→platform Inbox→审计事实链路已实现。Broker故障恢复、相同eventId强制重复投递及三次重试后进入固定死信Topic均通过；重复消息保持一条Inbox和审计事实，毒消息不产生成功Inbox。人工重放、其他业务投影、延迟消息和Seata仍待实现。详见[事件持久化记录](docs/EVENT_STORAGE.md)和[部署边界](docs/ROCKETMQ_ALIGNMENT.md)。
 
 ## 1. 维护规则
 
@@ -100,7 +100,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 3 | Boot 4 依赖与最小应用验证 | 开发中 |
 | 4 | 中间件 Compose、数据库与账号 | 开发中 |
 | 5 | 虚拟机预检、公钥与部署基线 | 已实现 |
-| 6 | 事务、身份、事件与去重组件 | 开发中（本地Outbox、RocketMQ传输及identity审计发布/platform Inbox去重子项已实现；Seata结果适配、通用消费者与死信未实现） |
+| 6 | 事务、身份、事件与去重组件 | 开发中（本地Outbox、RocketMQ传输、identity审计发布/platform Inbox去重及固定死信子项已实现；Seata结果适配、通用消费者与人工重放未实现） |
 | 7 | 精确路由网关与安全过滤 | 开发中 |
 | 8 | 消费者与管理员身份域 | 开发中（消费者、管理员认证/治理及identity审计生产子项已实现；完整资料与实时联动未实现） |
 | 9 | 商户、门店、地域与点评 | 未实现 |
@@ -381,3 +381,9 @@ platform使用专用`roamly-platform-audit`消费组和仅含domain-event Topic/
 本地platform与探针模块测试、打包和Python语法检查通过。VM真实管理员登录事件完成Outbox→Broker→Inbox→审计事实；仅重置该fixture的Outbox投递状态后，同一eventId第二次发送，attempts从1增至2，Inbox和审计事实均保持1条。ACL重建验收、23项审计接口对齐、实际OpenAPI和容器健康同时通过。证据：`docs/verification/platform-rocketmq.json`、`platform-deployment.json`和`rocketmq-acl.json`。
 
 本子项不改变公开HTTP、业务规则、Flyway或51表归属。死信重放、消费失败达到上限后的人工处理、Seata全局事务、断电/强杀和跨版本Broker回滚仍未实现。
+
+### 2026-10-14 platform 审计有限重试与固定死信（已实现）
+
+platform审计消费者最多重试3次；达到上限后由独立只写账号将原body、event key、原Topic/Tag和脱敏失败类型发布到`roamly-dead-letter`。只有死信获得`SEND_OK`才确认原消息，死信发布失败继续重试。消费账号不获得死信写权限，死信账号不获得业务Topic读取权限。
+
+VM隔离毒消息真实经历重试并在固定死信Topic可查询且仅一条，platform `event_consumption`没有该key；随后同一镜像再次通过正常审计消费和相同eventId重复投递去重。证据：`docs/verification/platform-dead-letter.json`、`platform-rocketmq.json`和`rocketmq-acl.json`。人工重放、保留策略、告警、最终重试时断电和其他业务消费者仍未实现。

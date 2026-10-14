@@ -1,8 +1,8 @@
 {
-  "probeGitSha": "988e2cc20ef2213cef8d65ade381f79ca2d44336",
-  "probeImageId": "sha256:4cb5a06f904c7579985c7f0582fbdaf65b1cfc31b714be04d296e9fc6276fd62",
+  "probeGitSha": "9097818d3acb4e1ad1a6e0c81b1408492b3a1969",
+  "probeImageId": "sha256:f9a2d456692c9bf09fe3aa794bf9c3dea2ab8f778bc8a26499b2ef4aae195add",
   "brokerGitSha": "1057f3454df8b28021d43bdafaf4f2fb5fbc1484",
-  "verifiedAt": "2026-10-14T07:24:50.102610+00:00",
+  "verifiedAt": "2026-10-14T07:48:33.841754+00:00",
   "aclVersion": 2,
   "results": [
     {
@@ -12,10 +12,11 @@
         "explicit subscription groups",
         "explicit topic and group policies"
       ],
-      "eventId": "41934292-5a77-4edd-a111-ef733ef15763",
+      "eventId": "dc5fc4c4-c3ff-4376-a070-0664dadc5f8f",
       "mode": "bootstrap"
     },
     {
+      "mode": "send",
       "checks": [
         "real mapped transport SEND_OK",
         "writer other topic denied",
@@ -24,8 +25,7 @@
         "anonymous denied",
         "wrong signature denied"
       ],
-      "eventId": "41934292-5a77-4edd-a111-ef733ef15763",
-      "mode": "send"
+      "eventId": "dc5fc4c4-c3ff-4376-a070-0664dadc5f8f"
     },
     {
       "checks": [
@@ -35,22 +35,21 @@
         "reader publish denied",
         "reader management denied"
       ],
-      "eventId": "41934292-5a77-4edd-a111-ef733ef15763",
+      "eventId": "dc5fc4c4-c3ff-4376-a070-0664dadc5f8f",
       "mode": "consume"
     },
     {
-      "mode": "consume",
-      "eventId": "41934292-5a77-4edd-a111-ef733ef15763",
       "checks": [
         "authorized pull and exact envelope",
         "reader other topic denied",
         "reader other group denied",
         "reader publish denied",
         "reader management denied"
-      ]
+      ],
+      "eventId": "dc5fc4c4-c3ff-4376-a070-0664dadc5f8f",
+      "mode": "consume"
     },
     {
-      "eventId": "fac4620a-e5b5-442c-a3aa-05c191065d43",
       "checks": [
         "real mapped transport SEND_OK",
         "writer other topic denied",
@@ -59,6 +58,7 @@
         "anonymous denied",
         "wrong signature denied"
       ],
+      "eventId": "7b129aaa-b06e-47dd-8148-3cfb53d93e9e",
       "mode": "send"
     }
   ],
