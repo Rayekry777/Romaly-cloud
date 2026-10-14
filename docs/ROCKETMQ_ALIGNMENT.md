@@ -10,7 +10,7 @@
 - https://github.com/apache/rocketmq/blob/rocketmq-all-5.3.1/tools/src/main/java/org/apache/rocketmq/tools/command/message/SendMessageCommand.java
 - https://github.com/apache/rocketmq/blob/rocketmq-all-5.3.1/tools/src/main/java/org/apache/rocketmq/tools/command/message/QueryMsgByKeySubCommand.java
 
-测试环境限制：NameServer容器384MiB/Broker容器1GiB；显式Java堆及直接内存上限，避免官方默认8GiB堆。独立rocketmq-store与日志卷；禁止删除数据卷或覆盖core/.env。自动建Topic和订阅组关闭；部署只创建独立roamly-verification Topic。五个计划中的业务Topic待权限与消费者语义就绪后分别创建，延迟/重试/死信尚未验收。
+测试环境限制：NameServer容器384MiB/Broker容器1GiB；显式Java堆及直接内存上限，避免官方默认8GiB堆。独立rocketmq-store与日志卷；禁止删除数据卷或覆盖core/.env。自动建Topic和订阅组关闭；当前已显式创建roamly-verification与roamly-domain-event，并注册验证组和platform审计组。其余计划Topic待权限与消费者语义就绪后分别创建，延迟/重试/死信尚未验收。
 
 健康检查只探测本地监听；发布验收另查实际集群注册、Topic路由、SEND_OK、消息查询和容器重建后的旧消息。首次部署没有前一已验证MQ版本，失败停止新增两容器并保留卷；后续失败定向恢复旧MQ镜像及配置，不操作应用容器。
 
