@@ -28,13 +28,16 @@ def ensure_merchant_identity_env(client):
             if sftp.stat(path).st_mode & 0o077:
                 raise RuntimeError('Merchant identity configuration requires mode 600')
 
-        credentials_path = directory + '/credentials.json'
+        # 管理端入驻详情既要实时校验当前管理员权限，也要展示历史审核人摘要。
+        # 保留旧的只读摘要凭据文件，使用新 keyId 原子升级，避免改写远程密钥。
+        credentials_path = directory + '/review-credentials.json'
         try:
             with sftp.open(credentials_path) as stream:
                 credentials = json.loads(stream.read())
         except FileNotFoundError:
             private, trust = generate(
-                'roamly-merchant', 'merchant-identity-v1', ['identity.admin.summary'])
+                'roamly-merchant', 'merchant-identity-review-v1',
+                ['identity.admin.verify', 'identity.admin.summary'])
             credentials = dict(privateKey=private, trustedKeys=json.loads(trust))
             immutable(credentials_path, json.dumps(credentials))
         if sftp.stat(credentials_path).st_mode & 0o077:
@@ -49,9 +52,9 @@ def ensure_merchant_identity_env(client):
             trusted, separators=(',', ':'), sort_keys=True) + '\n'
         receiver = directory + '/identity-' + hashlib.sha256(content.encode()).hexdigest()[:16] + '.env'
         immutable(receiver, content)
-        caller = directory + '/merchant-identity.env'
+        caller = directory + '/merchant-identity-review.env'
         immutable(caller,
             'RAY_INTERNAL_IDENTITY_PRIVATE_KEY=' + credentials['privateKey'] + '\n'
             'RAY_INTERNAL_IDENTITY_CALLER=roamly-merchant\n'
-            'RAY_INTERNAL_IDENTITY_KEY_ID=merchant-identity-v1\n')
+            'RAY_INTERNAL_IDENTITY_KEY_ID=merchant-identity-review-v1\n')
     return receiver, caller

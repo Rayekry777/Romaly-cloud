@@ -362,3 +362,7 @@ platform 26项、clients 6项测试通过；真实MySQL/HTTP/OpenAPI 12项集成
 ## 2026-10-14 merchant 敏感申请查看审计前置能力（已实现）
 
 platform 已在原内部审计入口加入商户专用 scope，并按调用方、动作和对象类型联合授权；反向跨域写入被拒绝。商户内部客户端拆分为 identity、media、audit 三套签名属性，部署凭据分别生成并保持不可变。客户端 8 项测试与 platform 13 项真实 MySQL/HTTP 测试通过，无 Flyway 或表结构变化。`d9dfd7e` 已部署，6项真实签名/SQL检查及跨版本回滚恢复后复验通过。该接收能力已实现；尚未由管理端详情接口触发生产审计，因此阶段 9 继续标记开发中。
+
+## 2026-10-14 merchant 入驻审核 identity 最小范围（开发中）
+
+真实本地联调确认旧商户身份仅有`identity.admin.summary`，调用管理员会话权威校验被identity以403拒绝。已改为新不可变keyId，并仅授予`identity.admin.verify`和`identity.admin.summary`；不复用平台或通用管理员验收凭据，也不改写旧私钥文件。待identity定向部署、当前会话和历史摘要双路径及原回归通过后标记已实现。

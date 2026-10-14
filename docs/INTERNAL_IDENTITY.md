@@ -49,5 +49,7 @@ IDEA：identity必须显式注入INTERNAL_TRUSTED_KEYS_JSON；测试脚本自动
 - `roamly-clients` 仅放最小 Feign 契约；merchant 后续管理端入驻查询只能通过该接口解析审核人，不得读取 `admin_user`。错误、超时或服务不可用不伪造审核人。
 - 本地真实 MySQL/Redis 验证：identity 48 项、client 5 项通过；摘要覆盖有效和停用账号、错误 scope、Bearer 拒绝、非法/不存在 ID，实际 OpenAPI 为 27 项公开和 4 项内部操作。VM 的 `roamly-merchant` 调用身份、Nacos/OpenFeign、Gateway 外部拒绝及跨版本回滚均已验证。
 
+管理端入驻只读查询需要同一商户调用方先通过`identity.admin.verify`实时校验当前会话，再按需用`identity.admin.summary`解析历史审核人。部署脚本为此生成新的`merchant-identity-review-v1`不可变身份，只授予上述两个范围；旧的摘要专用密钥保留但不覆盖。该合并信任在identity定向部署和双路径验收前标记开发中。
+
 
 最终验收：identity运行`8ec8fc5`，探针版本`3cd6810`。最小`identity.admin.summary`范围完成7项真实Nacos/OpenFeign检查，并在回滚`1057f34`再恢复后重复通过；管理员会话21项、只读查询35项、写治理与审计均回归通过。核心6服务健康且仅Gateway发布18080，审计队列为0，凭据文件0600，受限最近日志无ERROR或敏感标记。证据见`docs/verification/identity-admin-summary.json`、`identity-deployment.json`、`identity-rollback.json`及`identity-audit-operations.json`。该能力只为后续merchant查询审核人，不代表管理端入驻列表、详情、审批或驳回已实现。
