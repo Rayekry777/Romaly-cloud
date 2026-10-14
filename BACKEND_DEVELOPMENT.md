@@ -9,7 +9,7 @@ reviewStatus: confirmed
 implementationStatus: 开发中
 singleMonolithBaseline: 61530c8
 
-2026-10-14当前子项：RocketMQ 5.3.1内网基础部署、ACL 2.0、逻辑Topic映射，以及 identity 管理员审计的 Outbox→Broker→platform Inbox→审计事实链路已实现。Broker故障恢复、相同eventId重复投递、固定死信及受限人工重放均通过；重复发布或重复重放仍保持一条Inbox和审计事实。Seata 2.5.0事务协调器内网部署与独立系统库正在实施，双分支事务探针尚未通过前不接入业务编排。其他业务投影和延迟消息仍待实现。详见[事件持久化记录](docs/EVENT_STORAGE.md)和[部署边界](docs/ROCKETMQ_ALIGNMENT.md)。
+2026-10-14当前子项：RocketMQ 5.3.1内网基础部署、ACL 2.0、逻辑Topic映射，以及 identity 管理员审计的 Outbox→Broker→platform Inbox→审计事实链路已实现。Broker故障恢复、相同eventId重复投递、固定死信及受限人工重放均通过；重复发布或重复重放仍保持一条Inbox和审计事实。Seata 2.5.0事务协调器已完成内网部署、独立系统库、Nacos注册、双向数据库隔离和重启恢复验收；双分支事务探针尚未通过前不接入业务编排。其他业务投影和延迟消息仍待实现。详见[事件持久化记录](docs/EVENT_STORAGE.md)、[Seata对齐记录](docs/SEATA_ALIGNMENT.md)和[部署边界](docs/ROCKETMQ_ALIGNMENT.md)。
 
 ## 1. 维护规则
 
@@ -100,7 +100,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 3 | Boot 4 依赖与最小应用验证 | 开发中 |
 | 4 | 中间件 Compose、数据库与账号 | 开发中 |
 | 5 | 虚拟机预检、公钥与部署基线 | 已实现 |
-| 6 | 事务、身份、事件与去重组件 | 开发中（本地Outbox、RocketMQ传输、identity审计发布/platform Inbox去重、固定死信及受限重放子项已实现；Seata 2.5.0协调器部署中，结果适配和业务编排未实现） |
+| 6 | 事务、身份、事件与去重组件 | 开发中（本地Outbox、RocketMQ传输、identity审计发布/platform Inbox去重、固定死信及受限重放、Seata 2.5.0协调器部署已实现；双分支事务、结果适配和业务编排未实现） |
 | 7 | 精确路由网关与安全过滤 | 开发中 |
 | 8 | 消费者与管理员身份域 | 开发中（消费者、管理员认证/治理及identity审计生产子项已实现；完整资料与实时联动未实现） |
 | 9 | 商户、门店、地域与点评 | 未实现 |
@@ -393,3 +393,11 @@ VM隔离毒消息真实经历重试并在固定死信Topic可查询且仅一条�
 运维重放工具使用独立账号，只能读取`roamly-dead-letter`及自身消费组、写入`roamly-domain-event`；无管理权限、数据库凭据或外部HTTP入口。重放前拒绝重复key、未知原Topic/Tag、错误事件类型、非identity生产者以及eventId与key不一致；通过后原body和eventId不变。
 
 VM为真实测试管理员生成合法死信信封，首次重放产生一条Inbox与审计事实；第二次显式重放可在Broker查询到第二条相同key消息，但platform仍各一条，证明业务幂等继续生效。证据：`docs/verification/dead-letter-replay.json`。审批工作流、保留/告警、其他事件类型及重放中断恢复仍未实现。
+
+### 2026-10-14 Seata 2.5.0 协调器部署（已实现）
+
+Alibaba 2025.1.0.0 BOM实际解析Seata Client 2.5.0，服务端固定为相同版本。官方服务端镜像仅作为发布内容来源，最终容器运行在已验证Java 21基础镜像；MySQL Connector 9.7.0按固定SHA256加入外部驱动目录。协调器使用独立`roamly_seata`库、账号和官方五张系统表，业务账号与协调器账号双向跨库访问均被拒绝。
+
+VM真实验证一个健康Nacos注册实例、无主机端口、UID/GID 10001、只读根文件系统、Java 21、数据库存储及容器重启后注册/系统表恢复。当前共9个健康容器，仍仅Gateway公开18080，readiness通过。证据：`docs/verification/seata-deployment.json`和`seata-runtime.json`。
+
+本子项只完成事务协调器运行底座，不代表任何业务已使用全局事务。双分支成功/回滚、超时恢复、全局结果查询、Outbox结果适配和下单/支付/核销/退款编排仍未实现，阶段6继续开发中。

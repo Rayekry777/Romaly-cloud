@@ -6,12 +6,12 @@
 |---|---|---|
 | Spring Boot / Framework | 4.0.8 / 7.0.9 | 实际 Tomcat 启动与 HTTP 测试通过 |
 | Spring Cloud | 2025.1.3 | 官方 BOM 解析通过；Feign 运行验证待完成 |
-| Spring Cloud Alibaba | 2025.1.0.0 | Nacos真实注册、鉴权、Gateway LB及重启恢复通过；Seata、Sentinel运行待完成 |
+| Spring Cloud Alibaba | 2025.1.0.0 | Nacos真实注册、鉴权、Gateway LB及重启恢复通过；BOM解析Seata Client 2.5.0，匹配服务端Java21/DB/Nacos运行通过；双分支事务和Sentinel待完成 |
 | Jackson | Boot 管理的 Jackson 3，兼容依赖保留 Jackson 2 | 请求 record 反序列化、校验错误及 OpenAPI 序列化通过 |
 | Sa-Token | 1.46.0，Boot 4 starter | identity真实Redis会话、注册签发、注销和非法Bearer通过；完整三域集成待验证 |
 | Springdoc / Knife4j | 3.0.3 / 5.2.1 纯 UI | `/v3/api-docs`、全部引用、`/doc.html`、swagger-config 通过；其他 UI 返回 404 |
 | MyBatis-Plus | 3.5.17，Boot 4 starter | identity真实注册事务写user与user_profile、条件查询及主键回填通过 |
-| RocketMQ / Seata | RocketMQ client 5.3.1 / Alibaba Seata 2025.1.0.0 | RocketMQ适配器编译/模拟测试通过；5.3.1 Broker在Java21真实发送/查询/重建恢复通过；业务集成和Seata待验收 |
+| RocketMQ / Seata | RocketMQ client 5.3.1 / Seata Client与Server 2.5.0 | RocketMQ真实生产消费、去重、死信及受限重放通过；Seata Server在Java21使用独立DB、Nacos注册和重启恢复通过；Seata双分支事务及业务接入待验收 |
 | Flyway / MySQL driver | 11.14.1 / 9.7.0 | 9库真实V1迁移、重复校验、51表字段索引与隔离权限通过；Flyway提示最新验证MySQL为8.1，实测8.4通过 |
 | Redisson / XXL-JOB | 3.52.0 / 3.2.0 | 依赖解析通过；真实锁与调度待验证 |
 

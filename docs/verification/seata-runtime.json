@@ -1,0 +1,63 @@
+{
+  "gitSha": "6bb62ca9201fa4d9311b2ad2b54d737575fa95f5",
+  "version": "2.5.0",
+  "baseImage": "apache/seata-server@sha256:e66df08010eccd2b4b5e033b4a075a4e184dcb969efa003f2d0082a1c586d684",
+  "javaRuntimeImage": "mcr.microsoft.com/openjdk/jdk@sha256:803c332e11faff2e697b5edd901488628c8ee6347f737d956ddfa1f7e17e7157",
+  "javaVersion": 21,
+  "mysqlConnectorVersion": "9.7.0",
+  "mysqlConnectorSha256": "0353648eaa1c91e0f4020c959abf756bc866ffd583df22ae6b6f6e0cbd43eb44",
+  "imageId": "sha256:44789b0d72c9172053be7d2850ffe357ae0e5845b30c504df999031b623151ff",
+  "release": "/home/ub001/roamly-cloud/releases/6bb62ca9201fa4d9311b2ad2b54d737575fa95f5/seata",
+  "verifiedAt": "2026-10-14T08:26:28.458548+00:00",
+  "healthy": true,
+  "publishedPorts": [],
+  "runtimeUser": "10001:10001",
+  "readOnlyRootFilesystem": true,
+  "storeMode": "db",
+  "systemDatabase": "roamly_seata",
+  "systemTables": [
+    "branch_table",
+    "distributed_lock",
+    "global_table",
+    "lock_table",
+    "vgroup_table"
+  ],
+  "serverSchemaSha256": "8ddb7d0294e703de7f07e988e6951f96d30413fefa77028ae6112640631922c7",
+  "registry": {
+    "type": "nacos",
+    "namespace": "roamly-dev",
+    "group": "SEATA_GROUP"
+  },
+  "clientTransactionProbeVerified": false,
+  "javaRuntimeVerified": 21,
+  "nacosRegistration": {
+    "healthyInstances": 1,
+    "port": 8091,
+    "cluster": "default"
+  },
+  "databaseBoundary": {
+    "tables": [
+      "branch_table",
+      "distributed_lock",
+      "global_table",
+      "lock_table",
+      "vgroup_table"
+    ],
+    "distributedLockRows": 8,
+    "globalRowsBeforeBusinessProbe": 0,
+    "denied": [
+      "roamly_seata->roamly_identity",
+      "roamly_identity->roamly_seata"
+    ]
+  },
+  "restartVerified": true,
+  "registrationAfterRestart": {
+    "healthyInstances": 1,
+    "port": 8091,
+    "cluster": "default"
+  },
+  "nineHealthyServices": true,
+  "onlyGatewayPublished": true,
+  "gatewayReadinessVerified": true,
+  "recentRestrictedLogsClean": true
+}

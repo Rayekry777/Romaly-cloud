@@ -8,7 +8,7 @@
 |---|---|---|
 | 仓库与边界 | 独立仓库、开发/数据契约、51表唯一归属、静态违规反例、真实9账号跨库拒绝 | 后续领域仍须持续执行边界校验 |
 | 行为基线 | 214真实OpenAPI操作、51表结构、19项原业务/鉴权样例及22项账号安全场景，重复支付一张券一条冻结账本 | 全权限、核销、退款、结算、并发和故障基线 |
-| 技术栈 | Boot4.0.8、Cloud2025.1.3、Alibaba2025.1.0.0依赖解析；Boot4文档/鉴权/校验、MyBatis、Redis、Flyway真实运行 | Seata 2.5.0协调器正在部署，双分支事务仍待验收；XXL-JOB等完整运行兼容仍待完成；Nacos真实注册/LB/重启已通过 |
+| 技术栈 | Boot4.0.8、Cloud2025.1.3、Alibaba2025.1.0.0依赖解析；Boot4文档/鉴权/校验、MyBatis、Redis、Flyway真实运行；Seata 2.5.0协调器Java21/DB/Nacos运行通过 | Seata双分支事务、结果查询与业务接入仍待验收；XXL-JOB等完整运行兼容仍待完成；Nacos真实注册/LB/重启已通过 |
 | 数据 | 独立MySQL/Redis、9库V1/V2；51业务表与36技术表；原业务全部字段/索引比对通过 | discovery投影与各领域开发种子 |
 | 事件底座 | 5项真实MySQL测试；identity审计Outbox→Broker→platform Inbox与审计事实；Broker故障恢复和相同eventId强制重复投递去重 | Seata结果适配、通用业务消息、死信、版本防旧 |
 | 网关 | 214路由的真实HTTP转发测试、内部路径拒绝、清除伪造身份头、VM健康与失败状态 | CORS、限流、实时协议、文档聚合；注册发现和可信地址已通过 |
@@ -43,7 +43,13 @@
 ## 明确保留的限制
 
 - 原单体仓库和既有业务数据未修改；基线采集使用新的隔离容器。
-- 目前运行MySQL、Redis、Nacos、Gateway、identity、platform与RocketMQ NameServer/Broker，共8容器。隔离单体基线依赖已停止并保留数据。Nacos发现恢复、RocketMQ基础发送/查询/重建恢复以及ACL 2.0最小权限验收已通过；Seata、MinIO和XXL-JOB尚未部署验收。
+- 目前运行MySQL、Redis、Nacos、Gateway、identity、platform、RocketMQ NameServer/Broker与Seata Server，共9个健康容器。隔离单体基线依赖已停止并保留数据。Nacos发现恢复、RocketMQ基础发送/查询/重建恢复和ACL 2.0最小权限已通过；Seata协调器部署/注册/重启已通过，但双分支事务尚未验收；MinIO和XXL-JOB尚未部署。
+
+## 2026-10-14 Seata 协调器部署验收
+
+`6bb62ca fix(infra): 配置Seata外部数据库驱动目录`对应镜像在VM运行：Apache Seata 2.5.0发布内容、Java 21、MySQL Connector 9.7.0均固定摘要或SHA256。协调器只使用独立`roamly_seata`系统库和受限账号，在Nacos `roamly-dev/SEATA_GROUP`中保持一个健康实例；容器无主机端口、非root、只读根文件系统。
+
+重启后Nacos注册和五张系统表恢复，协调器账号读取identity库与identity账号读取协调器库均被拒绝；9容器健康且只有Gateway映射18080。证据见`seata-deployment.json`和`seata-runtime.json`。这不代表业务全局事务完成：双分支提交/回滚、结果查询、超时恢复和Outbox全局结果适配是下一子阶段。
 - 业务事件已经持久化；identity管理员审计Outbox已在VM启用RocketMQ发布并完成Broker故障恢复，platform专用Inbox已完成真实消费和重复投递去重。其他业务事件仍未接入发布器，UNKNOWN事件不会发布，未接通的注册事件留在PENDING。
 - Flyway提示其最新验证MySQL为8.1，实际8.4空库/增量迁移与校验已通过，该提示保留在依赖兼容记录。
 - rollback JSON记录已执行的历史版本演练，deployment JSON记录当前版本。回滚应用不会降级或清空数据库。
