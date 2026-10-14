@@ -4,9 +4,9 @@ server:
 ray:
   internal:
     trusted-keys: ${INTERNAL_TRUSTED_KEYS_JSON}
-    caller: ${RAY_INTERNAL_CALLER}
-    key-id: ${RAY_INTERNAL_KEY_ID}
-    private-key: ${INTERNAL_PRIVATE_KEY}
+    caller: ${RAY_INTERNAL_CALLER:roamly-merchant}
+    key-id: ${RAY_INTERNAL_KEY_ID:unused}
+    private-key: ${INTERNAL_PRIVATE_KEY:unused}
     identity:
       caller: ${RAY_INTERNAL_IDENTITY_CALLER:${RAY_INTERNAL_CALLER}}
       key-id: ${RAY_INTERNAL_IDENTITY_KEY_ID:${RAY_INTERNAL_KEY_ID}}
@@ -34,6 +34,21 @@ spring:
     nacos:
       discovery:
         enabled: false
+    openfeign:
+      client:
+        config:
+          identityClient:
+            connectTimeout: 2000
+            readTimeout: 3000
+            loggerLevel: none
+          platformAuditClient:
+            connectTimeout: 2000
+            readTimeout: 3000
+            loggerLevel: none
+          platformMediaClient:
+            connectTimeout: 2000
+            readTimeout: 3000
+            loggerLevel: none
   datasource:
     url: jdbc:mysql://${DB_HOST}:${DB_PORT:3306}/roamly_merchant?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai&forceConnectionTimeZoneToSession=true&characterEncoding=UTF-8
     username: roamly_merchant

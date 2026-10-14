@@ -20,6 +20,7 @@ import java.util.List;
 import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.core.env.Environment;
 import org.springframework.web.servlet.HandlerInterceptor;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
@@ -31,10 +32,13 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 public class MerchantWebConfiguration implements WebMvcConfigurer {
     private final Environment environment;
     private final MerchantAuthService merchantAuthService;
+    private final ObjectProvider<AdminAuthorityService> adminAuthorityService;
 
-    public MerchantWebConfiguration(Environment environment, MerchantAuthService merchantAuthService) {
+    public MerchantWebConfiguration(Environment environment, MerchantAuthService merchantAuthService,
+            ObjectProvider<AdminAuthorityService> adminAuthorityService) {
         this.environment = environment;
         this.merchantAuthService = merchantAuthService;
+        this.adminAuthorityService = adminAuthorityService;
     }
 
     @Bean
@@ -53,6 +57,13 @@ public class MerchantWebConfiguration implements WebMvcConfigurer {
                         "/v1/merchant/auth/login",
                         "/v1/merchant/auth/registrations",
                         "/v1/merchant/auth/password-sessions");
+        registry.addInterceptor(new HandlerInterceptor() {
+            @Override public boolean preHandle(jakarta.servlet.http.HttpServletRequest request,
+                    jakarta.servlet.http.HttpServletResponse response,Object handler) {
+                adminAuthorityService.getObject().authorize(request,"MERCHANT_APPLICATION_REVIEW");
+                return true;
+            }
+        }).addPathPatterns("/v1/admin/merchant-applications", "/v1/admin/merchant-applications/**");
         registry.addInterceptor(notFoundInterceptor()).addPathPatterns("/swagger-ui/**", "/swagger-ui.html");
         if (environment.matchesProfiles("prod")) {
             registry.addInterceptor(notFoundInterceptor())
@@ -115,13 +126,23 @@ public class MerchantWebConfiguration implements WebMvcConfigurer {
                 }
                 if (operation.getSecurity() != null && !operation.getSecurity().isEmpty()) {
                     operation.getResponses().putIfAbsent("401", new ApiResponse()
-                            .description("商户登录无效或已过期")
+                            .description(path.startsWith("/v1/admin/") ? "管理员登录无效或已过期":"商户登录无效或已过期")
                             .content(new Content().addMediaType("application/json", new MediaType()
                                     .schema(new Schema<>().$ref("#/components/schemas/ErrorResult")))));
                 }
                 if (path.startsWith("/v1/merchant/application")) {
                     operation.getResponses().putIfAbsent("403", new ApiResponse()
                             .description("当前商户角色无权维护入驻申请")
+                            .content(new Content().addMediaType("application/json", new MediaType()
+                                    .schema(new Schema<>().$ref("#/components/schemas/ErrorResult")))));
+                }
+                if (path.startsWith("/v1/admin/merchant-applications")) {
+                    operation.getResponses().putIfAbsent("403", new ApiResponse()
+                            .description("当前管理员无审核权限")
+                            .content(new Content().addMediaType("application/json", new MediaType()
+                                    .schema(new Schema<>().$ref("#/components/schemas/ErrorResult")))));
+                    operation.getResponses().putIfAbsent("503", new ApiResponse()
+                            .description("管理员认证、媒体、摘要或审计服务不可用")
                             .content(new Content().addMediaType("application/json", new MediaType()
                                     .schema(new Schema<>().$ref("#/components/schemas/ErrorResult")))));
                 }

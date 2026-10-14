@@ -1,0 +1,45 @@
+package com.ray.service.impl;
+
+import com.ray.exception.BusinessException;
+import com.roamly.api.platform.AuditAppendCommand;
+import com.roamly.clients.PlatformAuditClient;
+import com.roamly.merchant.AdminAuthorityService;
+import feign.FeignException;
+import jakarta.servlet.http.HttpServletRequest;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+
+/** 敏感详情只有在platform确认审计事实后才允许成功返回。 */
+@Slf4j
+@Service
+public class ApplicationReviewAuditGateway {
+    private final PlatformAuditClient client;
+    private final HttpServletRequest request;
+    public ApplicationReviewAuditGateway(PlatformAuditClient client,HttpServletRequest request) {
+        this.client=client;this.request=request;
+    }
+
+    /** 以当前管理员、申请和请求标识生成稳定幂等键，追加一次敏感查看事实。 */
+    public void recordSensitiveView(String adminId,String applicationId) {
+        var context=AdminAuthorityService.context(request);
+        String key="merchant-view-"+sha256(adminId+"\n"+applicationId+"\n"+context.requestId());
+        String traceId=context.requestId().length()<=64 ? context.requestId():sha256(context.requestId());
+        var command=new AuditAppendCommand("ADMIN",adminId,"MERCHANT_APPLICATION_SENSITIVE_VIEWED",
+            "MERCHANT_APPLICATION",applicationId,"SUCCEEDED",null,traceId);
+        try {
+            client.append(key,command,context.requestId(),context.traceparent());
+        } catch(FeignException exception) {
+            log.warn("[入驻审核审计] platform调用失败，status={}",exception.status());
+            throw new BusinessException(503,"PLATFORM_AUDIT_SERVICE_UNAVAILABLE","审计服务暂不可用");
+        }
+    }
+
+    private String sha256(String value) {
+        try { return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8))); }
+        catch(NoSuchAlgorithmException exception) { throw new IllegalStateException(exception); }
+    }
+}

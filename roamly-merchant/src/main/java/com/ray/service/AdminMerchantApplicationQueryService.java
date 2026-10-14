@@ -1,0 +1,18 @@
+package com.ray.service;
+
+import com.ray.enums.MerchantApplicationStatus;
+import com.ray.result.PageResult;
+import com.ray.vo.MerchantApplicationReviewDetailVO;
+import com.ray.vo.MerchantApplicationReviewListItemVO;
+import com.roamly.api.identity.AdminAuthority;
+import java.time.LocalDateTime;
+
+/** 提供管理端入驻申请的只读审核上下文。 */
+public interface AdminMerchantApplicationQueryService {
+    /** 按状态、地域、类目、手机号与提交时间分页查询申请。 */
+    PageResult<MerchantApplicationReviewListItemVO> list(AdminAuthority authority,
+        MerchantApplicationStatus status,String cityCode,Long shopTypeId,String phone,
+        LocalDateTime submittedFrom,LocalDateTime submittedTo,int page,int size);
+    /** 查询敏感详情，并确保权威依赖和查看审计成功。 */
+    MerchantApplicationReviewDetailVO get(AdminAuthority authority,String applicationId);
+}

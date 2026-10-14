@@ -202,3 +202,7 @@ platform 复用既有 `operation_audit_log` 和 `command_deduplication`，只新
 ### merchant 入驻审核 identity 范围（无结构变化）
 
 `roamly-merchant`内部服务身份新增`identity.admin.verify`并保留`identity.admin.summary`，只改变签名身份信任范围。没有新增或修改数据库、Flyway、表、列、索引、外键、数据库账号或Redis键；merchant仍不持有identity数据库权限，也不跨库读取`admin_user`。
+
+### merchant 管理端入驻只读查询（无结构变化）
+
+列表与详情只读取`roamly_merchant.merchant_application`、`merchant_account`、`shop_type`、`city`和`district`，不新增Flyway、表、列、索引、外键或数据库账号。媒体摘要通过platform权威接口读取，查看审计由platform在自有`operation_audit_log`和`command_deduplication`中追加；管理员会话及历史摘要通过identity接口读取。merchant不连接platform或identity数据库，不执行跨库Join，也不修改历史申请快照。

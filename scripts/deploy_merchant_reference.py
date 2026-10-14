@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 import json
 from pathlib import Path
 import re
+import secrets
 import subprocess
 import time
 import urllib.error
@@ -14,6 +15,7 @@ import yaml
 from gateway_forwarding_env import ensure_gateway_forwarding_env
 from merchant_account_scenarios import exercise as exercise_account
 from merchant_application_scenarios import exercise as exercise_application
+from merchant_application_admin_query_scenarios import exercise as exercise_admin_application
 from merchant_auth_scenarios import exercise as exercise_auth
 from merchant_location_scenarios import exercise as exercise_location
 from merchant_platform_media_env import ensure_merchant_platform_media_env
@@ -31,6 +33,8 @@ SOURCES = [
     'scripts/deploy_merchant_reference.py', 'scripts/vm_tunnel.py',
     'scripts/merchant_auth_scenarios.py', 'scripts/merchant_account_scenarios.py',
     'scripts/merchant_application_scenarios.py', 'scripts/merchant_platform_media_env.py',
+    'scripts/merchant_application_admin_query_scenarios.py',
+    'docs/baseline/merchant-application-admin-query-samples.json',
     'scripts/merchant_platform_audit_env.py', 'scripts/merchant_identity_env.py',
     'scripts/merchant_location_scenarios.py', 'scripts/gateway_forwarding_env.py',
     'scripts/merchant_service_env.py', 'scripts/platform_service_env.py', 'scripts/internal_admin_env.py',
@@ -38,8 +42,9 @@ SOURCES = [
 ]
 
 
-def gateway_request(method, path, body=None, token=None, expected=200):
-    headers = {'Content-Type': 'application/json'}
+def gateway_request(method, path, body=None, token=None, expected=200, headers=None):
+    headers = dict(headers or {})
+    headers.setdefault('Content-Type', 'application/json')
     if token:
         headers['Authorization'] = 'Bearer ' + token
     request = urllib.request.Request(
@@ -90,6 +95,8 @@ with connect() as ssh:
     forwarding_env = ensure_gateway_forwarding_env(ssh)
     merchant_internal_env, _ = ensure_merchant_service_env(ssh)
     _, merchant_media_caller_env, _ = ensure_merchant_platform_media_env(ssh)
+    identity_receiver, merchant_identity_caller_env = ensure_merchant_identity_env(ssh)
+    merchant_audit_caller_env, _, _ = ensure_merchant_platform_audit_env(ssh)
     with ssh.open_sftp() as sftp:
         with sftp.open(REMOTE_ROOT + '/gateway-verified.json') as stream:
             gateway = json.loads(stream.read())
@@ -97,6 +104,12 @@ with connect() as ssh:
             platform = json.loads(stream.read())
         with sftp.open(platform['release'] + '/compose.yaml') as stream:
             compose = yaml.safe_load(stream.read())
+        with sftp.open(REMOTE_ROOT + '/identity-verified.json') as stream:
+            identity = json.loads(stream.read())
+        with sftp.open(identity['release'] + '/compose.yaml') as stream:
+            identity_compose = yaml.safe_load(stream.read())
+        if identity_receiver not in identity_compose['services']['identity']['env_file']:
+            raise RuntimeError('Deploy current merchant identity trust before merchant admin queries')
         try:
             with sftp.open(REMOTE_ROOT + '/merchant-verified.json') as stream:
                 previous = json.loads(stream.read())
@@ -127,7 +140,8 @@ with connect() as ssh:
         'image': image_id,
         'pull_policy': 'never',
         'env_file': [forwarding_env, REMOTE_ROOT + '/nacos/client.env', merchant_internal_env,
-                     merchant_media_caller_env],
+                     merchant_media_caller_env, merchant_identity_caller_env,
+                     merchant_audit_caller_env],
         'mem_limit': '384m',
         'read_only': True,
         'tmpfs': ['/tmp:rw,noexec,nosuid,size=64m'],
@@ -191,6 +205,52 @@ with connect() as ssh:
         assert application_cases == application_baseline['cases'], (
             'Merchant onboarding differs from isolated monolith baseline')
 
+        env = dict(line.split('=', 1) for line in
+                   (ROOT / '.runtime/cloud.env').read_text().splitlines() if '=' in line)
+        with forward(ssh, container_ip(ssh, 'roamly-cloud-mysql-1'), 3306) as port, \
+                pymysql.connect(host='127.0.0.1', port=port, user='roamly_merchant',
+                    password=env['MERCHANT_DB_PASSWORD'], database='roamly_merchant',
+                    charset='utf8mb4', autocommit=True) as merchant_database, \
+                pymysql.connect(host='127.0.0.1', port=port, user='roamly_platform',
+                    password=env['PLATFORM_DB_PASSWORD'], database='roamly_platform',
+                    charset='utf8mb4', autocommit=True) as platform_database, \
+                pymysql.connect(host='127.0.0.1', port=port, user='roamly_identity',
+                    password=env['IDENTITY_DB_PASSWORD'], database='roamly_identity',
+                    charset='utf8mb4', autocommit=True) as identity_database:
+            prefix = 'mr-' + secrets.token_hex(4)
+            with identity_database.cursor() as cursor:
+                cursor.execute("INSERT INTO admin_user(username,password_hash,display_name,role,status,force_password_change,version) VALUES(%s,%s,%s,'FINANCE','ACTIVE',0,0)",
+                    (prefix + '-finance', '$2a$10$G6hLqHvzx2zpA.jIIqth4eDd.A3zafy5cFx8SflOvSl4vRKcaktxO', '入驻查询财务'))
+                cursor.execute("INSERT INTO admin_user(username,password_hash,display_name,role,status,force_password_change,version) VALUES(%s,%s,%s,'MERCHANT_REVIEWER','ACTIVE',0,0)",
+                    (prefix + '-reviewer', '$2a$10$G6hLqHvzx2zpA.jIIqth4eDd.A3zafy5cFx8SflOvSl4vRKcaktxO', '入驻查询审核员'))
+            with merchant_database.cursor() as cursor:
+                cursor.execute("""
+                    SELECT CAST(a.id AS CHAR),a.contact_phone,CAST(a.license_media_id AS CHAR),
+                           CAST(a.shop_type_id AS CHAR),a.city_code,a.version,
+                           CASE WHEN p.id IS NULL THEN t.name ELSE CONCAT(p.name,' / ',t.name) END,
+                           c.name,JSON_LENGTH(a.gallery_media_ids_json)
+                    FROM merchant_application a
+                    JOIN shop_type t ON t.id=a.shop_type_id
+                    LEFT JOIN shop_type p ON p.id=t.parent_id
+                    JOIN city c ON c.code=a.city_code
+                    WHERE a.status='PENDING' AND a.license_media_id IS NOT NULL
+                    ORDER BY a.id DESC LIMIT 1
+                    """)
+                fixture = cursor.fetchone()
+            if fixture is None:
+                raise RuntimeError('No submitted merchant application fixture available')
+            admin_application_cases = exercise_admin_application(
+                gateway_request, merchant_database, platform_database,
+                application_id=fixture[0], phone=fixture[1], license_media_id=fixture[2],
+                shop_type_id='1', city_code=fixture[4], expected_shop_type_name=fixture[6],
+                expected_city_name=fixture[7], expected_version=fixture[5],
+                expected_gallery_count=fixture[8], finance_username=prefix + '-finance',
+                reviewer_username=prefix + '-reviewer', evidence_masked_phone='139****0003')
+        admin_baseline = json.loads(
+            (ROOT / 'docs/baseline/merchant-application-admin-query-samples.json').read_text(encoding='utf-8'))
+        assert admin_application_cases == admin_baseline['cases'], (
+            'Admin merchant application query differs from isolated monolith baseline')
+
         with forward(ssh, container_ip(ssh, 'roamly-cloud-merchant-1'), 8080) as port:
             base_url = f'http://127.0.0.1:{port}'
             api = direct_request(base_url, '/v3/api-docs')
@@ -219,7 +279,9 @@ with connect() as ssh:
         expected_application_operations = {
             ('get', '/v1/merchant/application'): 'MerchantApplicationController_current',
             ('put', '/v1/merchant/application'): 'MerchantApplicationController_save',
-            ('post', '/v1/merchant/application/submission'): 'MerchantApplicationController_submit'
+            ('post', '/v1/merchant/application/submission'): 'MerchantApplicationController_submit',
+            ('get', '/v1/admin/merchant-applications'): 'AdminMerchantApplicationController_list',
+            ('get', '/v1/admin/merchant-applications/{applicationId}'): 'AdminMerchantApplicationController_get'
         }
         public_paths = {
             '/v1/cities', '/v1/shop-types', '/v1/shop-types/tree',
@@ -261,7 +323,6 @@ with connect() as ssh:
         assert set(authority['properties']) == {'id', 'role', 'status', 'shopId', 'permissions'}
         assert set(authority['required']) == {'id', 'role', 'status', 'permissions'}
 
-        env = dict(line.split('=', 1) for line in (ROOT / '.runtime/cloud.env').read_text().splitlines() if '=' in line)
         with forward(ssh, container_ip(ssh, 'roamly-cloud-mysql-1'), 3306) as port, pymysql.connect(
                 host='127.0.0.1', port=port, user='roamly_merchant', password=env['MERCHANT_DB_PASSWORD'],
                 database='roamly_merchant', charset='utf8mb4', autocommit=True) as database:
@@ -310,11 +371,12 @@ with connect() as ssh:
             method.upper() + ' ' + path for method, path in expected_application_operations],
         'deployedOpenApiVerified': True,
         'nacosDiscoveryVerifiedThroughGateway': True,
-        'localTests': 39,
+        'localTests': 44,
         'merchantAuthParityCases': len(auth_cases),
         'merchantAccountParityCases': len(account_cases),
         'merchantLocationParityCases': len(location_cases),
         'merchantApplicationParityCases': len(application_cases),
+        'merchantAdminApplicationQueryParityCases': len(admin_application_cases),
         'merchantAuthImplemented': True,
         'merchantAccountProfileAndSecurityImplemented': True,
         'merchantAvatarImplemented': False,
@@ -322,13 +384,15 @@ with connect() as ssh:
         'merchantLocationResolutionImplemented': True,
         'merchantInternalAuthorityImplemented': True,
         'merchantApplicationImplemented': True,
+        'merchantAdminApplicationListImplemented': True,
+        'merchantAdminApplicationDetailImplemented': True,
         'merchantApplicationAutomaticCrashRecoveryImplemented': False,
         'merchantInternalScope': 'merchant.session.verify',
         'merchantInternalAuthorityFields': ['id', 'role', 'status', 'shopId', 'permissions'],
         'separateMerchantLoginDomain': True,
         'trustedGatewayAddressVerified': True,
         'fullMerchantDomainImplemented': False,
-        'notImplemented': ['merchant avatar binding', 'application review and crash-window recovery',
+        'notImplemented': ['merchant avatar binding', 'application approval/rejection, private media content and crash-window recovery',
                            'staff', 'shop governance', 'reviews']
     }
     with ssh.open_sftp() as sftp, sftp.open(REMOTE_ROOT + '/merchant-verified.json', 'w') as stream:
@@ -343,6 +407,24 @@ with connect() as ssh:
         json.dumps(evidence, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     (ROOT / 'docs/verification/merchant-application.json').write_text(
         json.dumps(evidence, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    admin_evidence = {
+        'gitSha': sha,
+        'imageId': image_id,
+        'verifiedAt': evidence['verifiedAt'],
+        'transport': 'VM_GATEWAY_NACOS_OPENFEIGN',
+        'baselineSourceCommit': admin_baseline['sourceCommit'],
+        'cases': admin_application_cases,
+        'allMatched': True,
+        'openApiOperations': [
+            'GET /v1/admin/merchant-applications',
+            'GET /v1/admin/merchant-applications/{applicationId}'
+        ],
+        'publishedPorts': [18080],
+        'secretsStored': False,
+        'notImplemented': ['approval', 'rejection', 'private media content']
+    }
+    (ROOT / 'docs/verification/merchant-admin-application-query.json').write_text(
+        json.dumps(admin_evidence, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     (ROOT / 'docs/openapi/merchant-deployed.json').write_text(
         json.dumps(api, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     print('PASS: merchant reference, location, authentication, account-security, and onboarding slices verified through Gateway/Nacos.')
