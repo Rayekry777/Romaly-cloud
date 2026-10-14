@@ -28,6 +28,7 @@ class PlatformAuditEventConsumerTest {
                 .put("action", "ADMIN_LOGIN").put("objectType", "ADMIN_USER").put("objectId", "1")
                 .put("result", "SUCCEEDED"));
         MessageExt message = new MessageExt();
+        message.setTags("AdminAuditRecorded");
         message.setBody(json.writeValueAsString(event).getBytes(StandardCharsets.UTF_8));
 
         assertEquals(ConsumeConcurrentlyStatus.CONSUME_SUCCESS,
@@ -41,9 +42,24 @@ class PlatformAuditEventConsumerTest {
         DomainEvent event = new DomainEvent("event-5678", "AdminAuditRecorded", "AUDIT_COMMAND", "audit-5678", 0,
             Instant.now(), "trace-5678", "other-service", json.createObjectNode());
         MessageExt message = new MessageExt();
+        message.setTags("AdminAuditRecorded");
         message.setBody(json.writeValueAsString(event).getBytes(StandardCharsets.UTF_8));
 
         assertEquals(ConsumeConcurrentlyStatus.RECONSUME_LATER,
             consumer.consumeMessage(List.of(message), null));
+    }
+
+    @Test
+    void unrelatedSharedTopicEventIsIgnoredAndAcknowledged() {
+        JdbcInbox inbox = mock(JdbcInbox.class);
+        AuditAppendService append = mock(AuditAppendService.class);
+        PlatformAuditEventConsumer consumer = new PlatformAuditEventConsumer(inbox, append);
+        MessageExt message = new MessageExt();
+        message.setTags("InfrastructureVerification");
+        message.setBody("not-an-audit-envelope".getBytes(StandardCharsets.UTF_8));
+
+        assertEquals(ConsumeConcurrentlyStatus.CONSUME_SUCCESS,
+            consumer.consumeMessage(List.of(message), null));
+        verifyNoInteractions(inbox, append);
     }
 }

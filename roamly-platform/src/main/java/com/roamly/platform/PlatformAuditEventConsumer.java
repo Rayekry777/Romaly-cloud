@@ -43,9 +43,11 @@ public final class PlatformAuditEventConsumer implements MessageListenerConcurre
     }
 
     private void consume(MessageExt message) throws Exception {
+        // The domain Topic is shared. Messages tagged for other consumers are successful no-ops here.
+        if (!EVENT_TYPE.equals(message.getTags())) return;
         DomainEvent event = json.readValue(new String(message.getBody(), StandardCharsets.UTF_8), DomainEvent.class);
         if (!EVENT_TYPE.equals(event.eventType()) || !PRODUCER.equals(event.producerService()))
-            throw new IllegalArgumentException("Unsupported audit event");
+            throw new IllegalArgumentException("Invalid identity audit event envelope");
         AuditAppendCommand command = json.treeToValue(event.payload(), AuditAppendCommand.class);
         inbox.consume(CONSUMER, event,
             () -> append.append("roamly-identity-audit", event.eventId(), command));

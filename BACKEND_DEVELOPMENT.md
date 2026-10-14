@@ -9,7 +9,7 @@ reviewStatus: confirmed
 implementationStatus: 开发中
 singleMonolithBaseline: 61530c8
 
-2026-09-26当前子项：RocketMQ 5.3.1内网基础部署、ACL 2.0、逻辑Topic映射，以及 identity 管理员审计 Outbox 的真实生产与故障恢复已实现。identity 以 `RAY_AUDIT_TRANSPORT=rocketmq` 启用受控发布，首条事件查询、Broker 停止期间保留待重试、恢复后同一 eventId 重投并确认均通过；platform 消费、Inbox 去重、业务投影、延迟/死信、Seata 仍待实现。详见[事件持久化记录](docs/EVENT_STORAGE.md)和[部署边界](docs/ROCKETMQ_ALIGNMENT.md)。
+2026-09-26当前子项：RocketMQ 5.3.1内网基础部署、ACL 2.0、逻辑Topic映射，以及 identity 管理员审计 Outbox 的真实生产与故障恢复已实现。identity 以 `RAY_AUDIT_TRANSPORT=rocketmq` 启用受控发布，首条事件查询、Broker 停止期间保留待重试、恢复后同一 eventId 重投并确认均通过；platform 消费端代码和专用消费组注册处于开发中，真实 Inbox 去重与审计落库仍待验收，业务投影、延迟/死信、Seata 仍待实现。详见[事件持久化记录](docs/EVENT_STORAGE.md)和[部署边界](docs/ROCKETMQ_ALIGNMENT.md)。
 
 ## 1. 维护规则
 

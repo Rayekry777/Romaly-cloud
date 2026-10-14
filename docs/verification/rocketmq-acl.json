@@ -1,22 +1,20 @@
 {
-  "probeGitSha": "1057f3454df8b28021d43bdafaf4f2fb5fbc1484",
-  "probeImageId": "sha256:2a0f667af9bb1f926e8855bda023308d5a79449e0a4f590d178eefde94467f60",
+  "probeGitSha": "b15577f5747d5d8ddd55a8af7c9825c089bc1e87",
+  "probeImageId": "sha256:4b1c451d97522b77c6b20bbd54049948a1be7106597050ef628811ac73528695",
   "brokerGitSha": "1057f3454df8b28021d43bdafaf4f2fb5fbc1484",
-  "verifiedAt": "2026-09-26T11:34:51.371550+00:00",
+  "verifiedAt": "2026-09-26T12:04:14.347532+00:00",
   "aclVersion": 2,
   "results": [
     {
-      "eventId": "1a944002-e144-4be6-90ac-ed331055df10",
-      "mode": "bootstrap",
       "checks": [
         "authenticated management",
         "normal scoped users",
         "explicit topic and group policies"
-      ]
+      ],
+      "eventId": "49e5f63d-a395-4926-9aaf-38bcba49261c",
+      "mode": "bootstrap"
     },
     {
-      "mode": "send",
-      "eventId": "1a944002-e144-4be6-90ac-ed331055df10",
       "checks": [
         "real mapped transport SEND_OK",
         "writer other topic denied",
@@ -24,18 +22,20 @@
         "writer management denied",
         "anonymous denied",
         "wrong signature denied"
-      ]
+      ],
+      "eventId": "49e5f63d-a395-4926-9aaf-38bcba49261c",
+      "mode": "send"
     },
     {
-      "mode": "consume",
-      "eventId": "1a944002-e144-4be6-90ac-ed331055df10",
       "checks": [
         "authorized pull and exact envelope",
         "reader other topic denied",
         "reader other group denied",
         "reader publish denied",
         "reader management denied"
-      ]
+      ],
+      "eventId": "49e5f63d-a395-4926-9aaf-38bcba49261c",
+      "mode": "consume"
     },
     {
       "checks": [
@@ -46,11 +46,10 @@
         "reader management denied"
       ],
       "mode": "consume",
-      "eventId": "1a944002-e144-4be6-90ac-ed331055df10"
+      "eventId": "49e5f63d-a395-4926-9aaf-38bcba49261c"
     },
     {
       "mode": "send",
-      "eventId": "d4447d57-284e-4f92-9c0a-99a40c96438a",
       "checks": [
         "real mapped transport SEND_OK",
         "writer other topic denied",
@@ -58,7 +57,8 @@
         "writer management denied",
         "anonymous denied",
         "wrong signature denied"
-      ]
+      ],
+      "eventId": "fb0bcb19-80ee-4cbe-bcaf-93953fdf9522"
     }
   ],
   "scopedCredentialsOnly": true,

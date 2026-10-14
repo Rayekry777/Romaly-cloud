@@ -41,8 +41,9 @@
 | roamly-verification-producer | 仅Topic:roamly-domain-event的Pub | 发送验收探针 |
 | roamly-identity-audit | 仅Topic:roamly-domain-event的Pub | identity管理员审计生产器 |
 | roamly-verification-consumer | 仅Topic:roamly-domain-event及Group:roamly-verification-consumer的Sub | 消费验收探针 |
+| roamly-platform-audit | 仅Topic:roamly-domain-event及Group:roamly-platform-audit的Sub | platform管理员审计消费者 |
 
-不使用IP白名单绕过认证。NameServer仍只依赖Compose网络隔离，本子项不宣称其客户端鉴权或TLS已实现。五个逻辑Topic可映射，但只创建domain-event与既有verification测试Topic，未创建未来业务消费组。domain-event只追加InfrastructureVerification测试信封，未来业务消费者必须按自己的事件契约选择处理。
+不使用IP白名单绕过认证。NameServer仍只依赖Compose网络隔离，本子项不宣称其客户端鉴权或TLS已实现。五个逻辑Topic可映射，但只创建domain-event与既有verification测试Topic；Broker关闭自动建订阅组，因此验收bootstrap显式注册验证组和platform审计组。共享domain-event同时存在InfrastructureVerification和业务事件，消费者按消息Tag先过滤，再校验完整信封；非目标Tag确认并跳过，目标Tag信封不合法才进入重试。
 
 真实密钥只保存在VM的`rocketmq-security`目录（0700）。主凭据JSON为0600；只读挂载文件为0444，宿主访问仍由0700父目录保护，容器只挂载自身所需文件。所有文件仅首次创建，内容漂移拒绝覆盖；真实密钥不进入镜像、命令行、Git、原.env或验收证据。脱敏结构见`deploy/rocketmq-security.example.json`。Broker合并配置只在0600临时文件，授权数据随store卷持久化；RocksDB JNI使用独立64MiB可执行临时目录，其余/tmp保持noexec。
 

@@ -111,9 +111,8 @@ public final class RocketMqProbe {
             for (String topic : List.of(TOPIC, "roamly-verification")) {
                 admin.createAndUpdateTopicConfig(BROKER, new TopicConfig(topic, 2, 2, 6));
             }
-            SubscriptionGroupConfig group = new SubscriptionGroupConfig();
-            group.setGroupName(GROUP);
-            admin.createAndUpdateSubscriptionGroupConfig(BROKER, group);
+            ensureSubscriptionGroup(admin, GROUP);
+            ensureSubscriptionGroup(admin, PLATFORM_AUDIT_CONSUMER);
             ensureUser(admin, WRITER, credentials.required("producerPassword").asText());
             ensureUser(admin, READER, credentials.required("consumerPassword").asText());
             ensureUser(admin, AUDIT_WRITER, credentials.required("auditProducerPassword").asText());
@@ -122,10 +121,17 @@ public final class RocketMqProbe {
             ensureAcl(admin, READER, List.of("Topic:" + TOPIC, "Group:" + GROUP), "Sub");
             ensureAcl(admin, AUDIT_WRITER, List.of("Topic:" + TOPIC), "Pub");
             ensureAcl(admin, PLATFORM_AUDIT_CONSUMER, List.of("Topic:" + TOPIC, "Group:roamly-platform-audit"), "Sub");
-            return List.of("authenticated management", "normal scoped users", "explicit topic and group policies");
+            return List.of("authenticated management", "normal scoped users", "explicit subscription groups",
+                    "explicit topic and group policies");
         } finally {
             admin.shutdown();
         }
+    }
+
+    private static void ensureSubscriptionGroup(DefaultMQAdminExt admin, String name) throws Exception {
+        SubscriptionGroupConfig group = new SubscriptionGroupConfig();
+        group.setGroupName(name);
+        admin.createAndUpdateSubscriptionGroupConfig(BROKER, group);
     }
 
     private static void ensureUser(DefaultMQAdminExt admin, String name, String password) throws Exception {
