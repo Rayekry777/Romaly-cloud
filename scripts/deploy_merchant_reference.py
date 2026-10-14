@@ -1,0 +1,215 @@
+"""Deploy the committed public merchant reference slice and verify it through Gateway."""
+from datetime import datetime, timezone
+import json
+from pathlib import Path
+import re
+import subprocess
+import time
+import urllib.error
+import urllib.request
+
+import pymysql
+import yaml
+
+from remote import connect, execute, HOST, REMOTE_ROOT
+from vm_tunnel import container_ip, forward
+
+ROOT = Path(__file__).resolve().parents[1]
+JAR = ROOT / 'roamly-merchant/target/roamly-merchant-1.0.0-SNAPSHOT.jar'
+SOURCES = [
+    'roamly-merchant', 'pom.xml', 'deploy/Dockerfile.runtime', 'deploy/Healthcheck.java',
+    'scripts/deploy_merchant_reference.py', 'scripts/vm_tunnel.py'
+]
+
+
+def gateway_request(path):
+    request = urllib.request.Request(f'http://{HOST}:18080/api{path}', method='GET')
+    with urllib.request.urlopen(request, timeout=20) as response:
+        assert response.status == 200, path
+        return json.load(response)
+
+
+def direct_request(base, path, expected=200):
+    try:
+        response = urllib.request.urlopen(base + path, timeout=20)
+    except urllib.error.HTTPError as error:
+        response = error
+    with response:
+        assert response.status == expected, f'{path}: {response.status}'
+        return json.load(response) if expected == 200 and path.endswith('api-docs') else None
+
+
+def read_output(ssh, command):
+    _, out, err = ssh.exec_command(command)
+    value = out.read().decode().strip()
+    status = out.channel.recv_exit_status()
+    if status:
+        raise RuntimeError(err.read().decode().strip() or 'remote verification command failed')
+    return value
+
+
+sha = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+dirty = subprocess.check_output(['git', 'status', '--porcelain', '--', *SOURCES], cwd=ROOT, text=True).strip()
+if dirty:
+    raise SystemExit('Commit merchant service and deployment sources before deployment')
+if not JAR.is_file():
+    raise SystemExit('Package roamly-merchant before deployment')
+subprocess.run(['javac', '--release', '21', '-d', str(ROOT / '.runtime'),
+                str(ROOT / 'deploy/Healthcheck.java')], check=True)
+
+with connect() as ssh:
+    with ssh.open_sftp() as sftp:
+        with sftp.open(REMOTE_ROOT + '/gateway-verified.json') as stream:
+            gateway = json.loads(stream.read())
+        with sftp.open(REMOTE_ROOT + '/platform-verified.json') as stream:
+            platform = json.loads(stream.read())
+        with sftp.open(platform['release'] + '/compose.yaml') as stream:
+            compose = yaml.safe_load(stream.read())
+        try:
+            with sftp.open(REMOTE_ROOT + '/merchant-verified.json') as stream:
+                previous = json.loads(stream.read())
+        except FileNotFoundError:
+            previous = None
+        release = f'{REMOTE_ROOT}/releases/{sha}/merchant'
+        for directory in (f'{REMOTE_ROOT}/releases/{sha}', release):
+            try:
+                sftp.mkdir(directory, mode=0o700)
+            except IOError:
+                sftp.stat(directory)
+        sftp.put(str(JAR), release + '/application.jar')
+        sftp.put(str(ROOT / 'deploy/Dockerfile.runtime'), release + '/Dockerfile')
+        sftp.put(str(ROOT / '.runtime/Healthcheck.class'), release + '/Healthcheck.class')
+
+    base = gateway['baseImage']
+    if not re.fullmatch(r'[a-z0-9./:_-]+@sha256:[a-f0-9]{64}', base):
+        raise RuntimeError('Invalid immutable Java runtime image')
+    build = (f'cd {release} && docker build --build-arg JAVA_RUNTIME_IMAGE={base} '
+             f'--label org.opencontainers.image.revision={sha} -t roamly-merchant:{sha} .')
+    if execute(ssh, build):
+        raise RuntimeError('Merchant image build failed')
+    image_id = read_output(ssh, f"docker image inspect roamly-merchant:{sha} --format '{{{{.Id}}}}'")
+    if not re.fullmatch(r'sha256:[a-f0-9]{64}', image_id):
+        raise RuntimeError('Invalid merchant image ID')
+
+    compose['services']['merchant'] = {
+        'image': image_id,
+        'pull_policy': 'never',
+        'env_file': [REMOTE_ROOT + '/nacos/client.env'],
+        'mem_limit': '384m',
+        'read_only': True,
+        'tmpfs': ['/tmp:rw,noexec,nosuid,size=64m'],
+        'cap_drop': ['ALL'],
+        'security_opt': ['no-new-privileges:true'],
+        'restart': 'unless-stopped',
+        'environment': {
+            'JAVA_TOOL_OPTIONS': ('-XX:MaxRAMPercentage=65 -XX:+ExitOnOutOfMemoryError '
+                                  '-Duser.home=/tmp -Duser.timezone=Asia/Shanghai -Dfile.encoding=UTF-8'),
+            'SPRING_PROFILES_ACTIVE': 'dev,discovery',
+            'DB_HOST': 'mysql',
+            'MERCHANT_DB_PASSWORD': '${MERCHANT_DB_PASSWORD:?}'
+        },
+        'healthcheck': {
+            'test': ['CMD', 'java', '-Xmx32m', '-cp', '/app', 'Healthcheck'],
+            'interval': '5s', 'timeout': '3s', 'retries': 30, 'start_period': '20s'
+        }
+    }
+    with ssh.open_sftp() as sftp, sftp.open(release + '/compose.yaml', 'w') as stream:
+        stream.write(yaml.safe_dump(compose, sort_keys=False))
+    command = f'cd {release} && docker compose --env-file {REMOTE_ROOT}/core/.env'
+
+    try:
+        if execute(ssh, command + ' config --quiet && ' + command + ' up -d --no-deps --wait --wait-timeout 180 merchant'):
+            raise RuntimeError('Merchant failed readiness')
+
+        expected_cities = [
+            {'code': '330100', 'name': '杭州'},
+            {'code': '630100', 'name': '西宁'}
+        ]
+        expected_ids = ['1', '2', '101', '102', '103', '104', '105', '106',
+                        '201', '202', '203', '204', '205', '206', '3', '208']
+        cities = gateway_request('/v1/cities')
+        flat = gateway_request('/v1/shop-types')
+        tree = gateway_request('/v1/shop-types/tree')
+        assert cities == {'code': 'OK', 'message': '操作成功', 'data': expected_cities}
+        assert [item['id'] for item in flat['data']] == expected_ids
+        assert flat['code'] == 'OK' and flat['message'] == '操作成功'
+        assert [root['id'] for root in tree['data']] == ['1', '2']
+        assert [item['id'] for item in tree['data'][0]['children']] == ['101', '102', '103', '104', '105', '106']
+        assert [item['id'] for item in tree['data'][1]['children']] == ['201', '202', '203', '204', '205', '206', '3', '208']
+
+        with forward(ssh, container_ip(ssh, 'roamly-cloud-merchant-1'), 8080) as port:
+            base_url = f'http://127.0.0.1:{port}'
+            api = direct_request(base_url, '/v3/api-docs')
+            direct_request(base_url, '/doc.html')
+            direct_request(base_url, '/swagger-ui.html', 404)
+        expected_operations = {
+            '/v1/cities': 'CityController_listCities',
+            '/v1/shop-types': 'ShopTypeController_list',
+            '/v1/shop-types/tree': 'ShopTypeController_tree'
+        }
+        for path, operation_id in expected_operations.items():
+            operation = api['paths'][path]['get']
+            assert operation['operationId'] == operation_id
+            assert operation.get('security') in (None, [])
+            assert {'200', '400', '500'} <= set(operation['responses'])
+        assert api.get('security') in (None, [])
+
+        env = dict(line.split('=', 1) for line in (ROOT / '.runtime/cloud.env').read_text().splitlines() if '=' in line)
+        with forward(ssh, container_ip(ssh, 'roamly-cloud-mysql-1'), 3306) as port, pymysql.connect(
+                host='127.0.0.1', port=port, user='roamly_merchant', password=env['MERCHANT_DB_PASSWORD'],
+                database='roamly_merchant', charset='utf8mb4', autocommit=True) as database:
+            with database.cursor() as cursor:
+                cursor.execute('SELECT version,success FROM flyway_schema_history ORDER BY installed_rank')
+                migrations = [(str(version), bool(success)) for version, success in cursor.fetchall()]
+                cursor.execute('SELECT (SELECT COUNT(*) FROM city),(SELECT COUNT(*) FROM district),(SELECT COUNT(*) FROM shop_type)')
+                counts = cursor.fetchone()
+                cursor.execute("SHOW INDEX FROM city WHERE Key_name='uk_city_code'")
+                city_unique = cursor.fetchone() is not None
+        assert migrations == [('1', True), ('2', True), ('3', True)]
+        assert counts == (2, 6, 16) and city_unique
+
+        deadline = time.monotonic() + 30
+        while True:
+            healthy = read_output(ssh, "docker inspect -f '{{.State.Health.Status}}' roamly-cloud-identity-1 roamly-cloud-platform-1 roamly-cloud-merchant-1").splitlines()
+            if healthy == ['healthy', 'healthy', 'healthy']:
+                break
+            if time.monotonic() >= deadline:
+                raise RuntimeError('Existing service health regression')
+            time.sleep(1)
+        ports = read_output(ssh, "docker ps --format '{{.Names}}|{{.Ports}}'").splitlines()
+        published = [line for line in ports if '0.0.0.0:' in line or '[::]:' in line]
+        assert len(published) == 1 and published[0].startswith('roamly-cloud-gateway-1|') and '18080' in published[0]
+    except Exception:
+        if previous:
+            rollback = previous['release']
+            if not re.fullmatch(REMOTE_ROOT + r'/releases/[a-f0-9]{40}/merchant', rollback):
+                raise RuntimeError('Invalid merchant rollback release')
+            execute(ssh, f'cd {rollback} && docker compose --env-file {REMOTE_ROOT}/core/.env up -d --no-deps --wait --wait-timeout 180 merchant')
+        else:
+            execute(ssh, command + ' stop merchant')
+        raise
+
+    evidence = {
+        'gitSha': sha,
+        'imageId': image_id,
+        'release': release,
+        'verifiedAt': datetime.now(timezone.utc).isoformat(),
+        'externalBaseUrl': f'http://{HOST}:18080/api',
+        'publishedService': 'gateway',
+        'publishedPorts': [18080],
+        'databaseMigration': 'V3',
+        'referenceCounts': {'city': 2, 'district': 6, 'shopType': 16},
+        'gatewayOperations': list(expected_operations),
+        'deployedOpenApiVerified': True,
+        'nacosDiscoveryVerifiedThroughGateway': True,
+        'localTests': 4,
+        'fullMerchantDomainImplemented': False,
+        'notImplemented': ['merchant authentication', 'applications', 'staff', 'shop governance', 'reviews']
+    }
+    with ssh.open_sftp() as sftp, sftp.open(REMOTE_ROOT + '/merchant-verified.json', 'w') as stream:
+        stream.write(json.dumps(evidence, ensure_ascii=False, indent=2))
+    (ROOT / 'docs/verification/merchant-reference.json').write_text(
+        json.dumps(evidence, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    (ROOT / 'docs/openapi/merchant-deployed.json').write_text(
+        json.dumps(api, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    print('PASS: merchant reference catalogs deployed privately and verified through Gateway/Nacos.')
