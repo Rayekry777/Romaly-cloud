@@ -1,11 +1,13 @@
 # 对象存储对齐
 
 updatedAt: 2026-10-14
-status: SeaweedFS 4.47 内网基础部署开发中；platform业务接入未实现
+status: SeaweedFS 4.47 内网基础部署已实现；platform业务接入未实现
 
 ## 选型变更
 
 原计划的MinIO社区版已于2026-04-25归档，最后社区容器停留在2025版本，后续安全修复仅存在于商业产品。为满足“使用当前主流维护版本”的要求，对象存储运行时改为仍持续发布的SeaweedFS 4.47。应用仅依赖标准S3 API，`business_media_asset`和`media_asset`结构、对象键、私有访问与业务生命周期规则不变。
+
+官方依据：[MinIO归档仓库与安装说明](https://github.com/minio/minio)、[MinIO归档后安全公告示例](https://github.com/minio/minio/security/advisories/GHSA-xh8f-g2qw-gcm7)、[SeaweedFS 4.47发布记录](https://github.com/seaweedfs/seaweedfs/releases/tag/4.47)和[SeaweedFS官方Docker说明](https://github.com/seaweedfs/seaweedfs/blob/master/docker/README.md)。
 
 ## 运行边界
 
@@ -18,3 +20,9 @@ status: SeaweedFS 4.47 内网基础部署开发中；platform业务接入未实�
 ## 当前缺口
 
 本子项只建立S3基础设施。platform的经营媒体上传、鉴权读取、临时删除、续租、绑定、提交后清理和过期扫描仍未实现；断电、多节点复制和异机备份也未验收。
+
+## 真实验收
+
+提交`def5b35`使用固定镜像摘要部署到VM。受限S3账号真实完成Put/Get/Delete；在对象写入后强制重建SeaweedFS容器，原对象仍可逐字节读取，再执行删除。匿名桶访问返回403。容器以`1000:1000`运行、根文件系统只读、全部capability移除，凭据与S3身份文件权限为0600。
+
+VM当前11个容器健康，仅Gateway映射宿主机18080；SeaweedFS只显示容器内部声明端口，没有宿主机绑定，最近受限日志无ERROR/FATAL。证据见`docs/verification/seaweedfs-deployment.json`。该验收不代表platform已接入S3，也不覆盖断电、多节点复制和异机备份。

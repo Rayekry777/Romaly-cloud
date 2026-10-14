@@ -1,0 +1,24 @@
+{
+  "gitSha": "def5b358bbf9911bdc55cc0fc78070a354eb5c87",
+  "image": "chrislusf/seaweedfs@sha256:ce9e796f1fe6f06968f4c04bdaf8f678dad9c8acdfef3d244133d71bfa6bf882",
+  "version": "4.47",
+  "release": "/home/ub001/roamly-cloud/releases/def5b358bbf9911bdc55cc0fc78070a354eb5c87/seaweedfs",
+  "verifiedAt": "2026-10-14T10:52:22.708639+00:00",
+  "service": "seaweedfs",
+  "s3Endpoint": "http://seaweedfs:8333",
+  "bucket": "roamly-business",
+  "publishedPorts": [],
+  "anonymousDenied": true,
+  "credentialFileMode": "0600",
+  "runtimeUser": "1000:1000",
+  "readOnlyRoot": true,
+  "putGetDeleteVerified": true,
+  "recreatePersistenceVerified": true,
+  "platformEnv": "/home/ub001/roamly-cloud/seaweedfs/platform.env",
+  "businessIntegrationImplemented": false,
+  "notVerified": [
+    "power loss",
+    "multi-node replication",
+    "off-host backup"
+  ]
+}
