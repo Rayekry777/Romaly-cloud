@@ -12,10 +12,12 @@ sha = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True)
 sources = ['verification/internal-call-probe', 'roamly-clients', 'roamly-api', 'roamly-infrastructure',
            'scripts/verify_merchant_internal_feign.py', 'scripts/merchant_service_env.py',
            'scripts/platform_service_env.py', 'scripts/internal_admin_env.py', 'scripts/internal_service_env.py',
-           'scripts/service_identity_keys.py', 'deploy/Dockerfile.runtime']
+           'scripts/service_identity_keys.py', 'deploy/Dockerfile.runtime', 'deploy/Healthcheck.java']
 if subprocess.check_output(['git', 'status', '--porcelain', '--', *sources], cwd=ROOT, text=True).strip():
     raise SystemExit('Commit merchant client and verification sources before image build')
 jar = ROOT / 'verification/internal-call-probe/target/internal-call-probe-1.0.0-SNAPSHOT.jar'
+subprocess.run(['javac', '--release', '21', '-d', str(ROOT / '.runtime'),
+                str(ROOT / 'deploy/Healthcheck.java')], check=True)
 
 with connect() as ssh:
     _, caller_env = ensure_merchant_service_env(ssh)
@@ -30,6 +32,7 @@ with connect() as ssh:
             except IOError: sftp.stat(path)
         sftp.put(str(jar), release + '/application.jar')
         sftp.put(str(ROOT / 'deploy/Dockerfile.runtime'), release + '/Dockerfile')
+        sftp.put(str(ROOT / '.runtime/Healthcheck.class'), release + '/Healthcheck.class')
     base = gateway['baseImage']
     assert re.fullmatch(r'[a-z0-9./:_-]+@sha256:[a-f0-9]{64}', base)
     if execute(ssh, f'cd {release} && docker build --build-arg JAVA_RUNTIME_IMAGE={base} '
