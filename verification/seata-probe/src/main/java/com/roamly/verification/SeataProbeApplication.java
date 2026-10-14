@@ -50,6 +50,7 @@ public class SeataProbeApplication {
             String runId = UUID.randomUUID().toString();
             long successId = positiveId();
             long rollbackId = positiveId();
+            long timeoutId = positiveId();
             try (HikariDataSource rawA = raw(jdbcA, "roamly_seata_probe_a", passwordA);
                  HikariDataSource rawB = raw(jdbcB, "roamly_seata_probe_b", passwordB)) {
                 JdbcTemplate directA = new JdbcTemplate(rawA);
@@ -60,6 +61,8 @@ public class SeataProbeApplication {
                 seed(directB, successId, runId, "SUCCESS", 100);
                 seed(directA, rollbackId, runId, "ROLLBACK", 200);
                 seed(directB, rollbackId, runId, "ROLLBACK", 200);
+                seed(directA, timeoutId, runId, "TIMEOUT", 300);
+                seed(directB, timeoutId, runId, "TIMEOUT", 300);
 
                 Scenario success = commit(branchA, branchB, successId);
                 require(value(directA, successId) == 101 && value(directB, successId) == 101,
@@ -67,14 +70,18 @@ public class SeataProbeApplication {
                 Scenario rollback = rollbackOnSecondResourceFailure(branchA, branchB, rollbackId);
                 require(value(directA, rollbackId) == 200 && value(directB, rollbackId) == 200,
                         "Rollback values do not match");
+                Scenario timeout = timeoutRollback(branchA, branchB, directA, directB, timeoutId);
+                require(value(directA, timeoutId) == 300 && value(directB, timeoutId) == 300,
+                        "Timeout rollback values do not match");
                 require(directA.queryForObject("SELECT COUNT(*) FROM undo_log", Integer.class) == 0,
                         "Probe A undo_log was not cleared");
                 require(directB.queryForObject("SELECT COUNT(*) FROM undo_log", Integer.class) == 0,
                         "Probe B undo_log was not cleared");
 
-                System.out.printf("SEATA_PROBE_RESULT={\"runId\":\"%s\",\"successId\":\"%d\",\"successXid\":\"%s\",\"successStatus\":\"%s\",\"successFirstQueriedStatus\":\"%s\",\"successQueriedStatus\":\"%s\",\"successQueryTerminal\":%s,\"rollbackId\":\"%d\",\"rollbackXid\":\"%s\",\"rollbackStatus\":\"%s\",\"rollbackFirstQueriedStatus\":\"%s\",\"rollbackQueriedStatus\":\"%s\",\"rollbackQueryTerminal\":%s,\"failureType\":\"%s\"}%n",
+                System.out.printf("SEATA_PROBE_RESULT={\"runId\":\"%s\",\"successId\":\"%d\",\"successXid\":\"%s\",\"successStatus\":\"%s\",\"successFirstQueriedStatus\":\"%s\",\"successQueriedStatus\":\"%s\",\"successQueryTerminal\":%s,\"rollbackId\":\"%d\",\"rollbackXid\":\"%s\",\"rollbackStatus\":\"%s\",\"rollbackFirstQueriedStatus\":\"%s\",\"rollbackQueriedStatus\":\"%s\",\"rollbackQueryTerminal\":%s,\"failureType\":\"%s\",\"timeoutId\":\"%d\",\"timeoutXid\":\"%s\",\"timeoutStatus\":\"%s\",\"timeoutFirstQueriedStatus\":\"%s\",\"timeoutQueriedStatus\":\"%s\",\"timeoutQueryTerminal\":%s}%n",
                         runId, successId, success.xid(), success.status(), success.firstQueriedStatus(), success.queriedStatus(), success.queryTerminal(),
-                        rollbackId, rollback.xid(), rollback.status(), rollback.firstQueriedStatus(), rollback.queriedStatus(), rollback.queryTerminal(), rollback.failureType());
+                        rollbackId, rollback.xid(), rollback.status(), rollback.firstQueriedStatus(), rollback.queriedStatus(), rollback.queryTerminal(), rollback.failureType(),
+                        timeoutId, timeout.xid(), timeout.status(), timeout.firstQueriedStatus(), timeout.queriedStatus(), timeout.queryTerminal());
             }
         }
 
@@ -117,6 +124,37 @@ public class SeataProbeApplication {
             require(status == GlobalStatus.Rollbacked, "Unexpected rollback status: " + status);
             QueryOutcome queried = awaitQueriedStatus(xid, false);
             return new Scenario(xid, status.name(), queried.first().name(), queried.last().name(), queried.terminal(), failureType);
+        }
+
+        private static Scenario timeoutRollback(JdbcTemplate a, JdbcTemplate b,
+                                                JdbcTemplate directA, JdbcTemplate directB,
+                                                long id) throws Exception {
+            GlobalTransaction transaction = GlobalTransactionContext.createNew();
+            transaction.begin(1_000, "roamly-probe-timeout");
+            String xid = transaction.getXid();
+            require(xid != null && xid.equals(RootContext.getXID()), "Timeout XID was not bound");
+            GlobalStatus first = null;
+            GlobalStatus last = GlobalStatus.Begin;
+            try {
+                require(a.update("UPDATE probe_entry SET value=value+1 WHERE id=?", id) == 1, "Probe A timeout update failed");
+                require(b.update("UPDATE probe_entry SET value=value+1 WHERE id=?", id) == 1, "Probe B timeout update failed");
+                for (int attempt = 0; attempt < 900; attempt++) {
+                    last = queriedStatus(xid);
+                    if (first == null) first = last;
+                    boolean restored = value(directA, id) == 300 && value(directB, id) == 300;
+                    boolean terminal = last == GlobalStatus.TimeoutRollbacked || last == GlobalStatus.Finished;
+                    if (restored && terminal)
+                        return new Scenario(xid, "TimeoutRollbacked", first.name(), last.name(), true, null);
+                    require(last == GlobalStatus.Begin || last == GlobalStatus.TimeoutRollbacking
+                                    || last == GlobalStatus.TimeoutRollbackRetrying || last == GlobalStatus.TimeoutRollbacked
+                                    || last == GlobalStatus.Finished,
+                            "Unexpected timeout status: " + last);
+                    Thread.sleep(100);
+                }
+                throw new IllegalStateException("Timed out waiting for coordinator-driven rollback; last status=" + last);
+            } finally {
+                if (xid.equals(RootContext.getXID())) RootContext.unbind();
+            }
         }
 
         private static QueryOutcome awaitQueriedStatus(String xid, boolean commit) throws Exception {

@@ -81,12 +81,12 @@ def query_result(ssh, values, result):
             with pymysql.connect(host='127.0.0.1', port=port, user=schema,
                                  password=values[f'PROBE_{suffix.upper()}_DB_PASSWORD'], database=schema) as database:
                 with database.cursor() as cursor:
-                    cursor.execute('SELECT scenario,value FROM probe_entry WHERE id IN (%s,%s) ORDER BY scenario',
-                                   (int(result['successId']), int(result['rollbackId'])))
+                    cursor.execute('SELECT scenario,value FROM probe_entry WHERE id IN (%s,%s,%s) ORDER BY scenario',
+                                   (int(result['successId']), int(result['rollbackId']), int(result['timeoutId'])))
                     rows = {scenario: value for scenario, value in cursor.fetchall()}
                     cursor.execute('SELECT COUNT(*) FROM undo_log')
                     undo = cursor.fetchone()[0]
-            if rows != {'ROLLBACK': 200, 'SUCCESS': 101} or undo != 0:
+            if rows != {'ROLLBACK': 200, 'SUCCESS': 101, 'TIMEOUT': 300} or undo != 0:
                 raise RuntimeError(f'Seata AT result mismatch in resource {suffix}')
             resources[suffix] = {'values': rows, 'undoRows': undo}
         cloud = parse_env((ROOT / '.runtime/cloud.env').read_text(encoding='utf-8'))
@@ -178,6 +178,10 @@ def main():
             raise RuntimeError('Unexpected queried commit outcome')
         if result['rollbackQueriedStatus'] not in ('Rollbacked', 'Finished', 'Rollbacking', 'RollbackRetrying'):
             raise RuntimeError('Unexpected queried rollback outcome')
+        if result['timeoutStatus'] != 'TimeoutRollbacked':
+            raise RuntimeError('Coordinator did not restore the timed-out transaction')
+        if result['timeoutQueriedStatus'] not in ('TimeoutRollbacked', 'Finished'):
+            raise RuntimeError('Unexpected queried timeout outcome')
         resources, coordinator, cleanup_seconds = query_result(ssh, probe_values, result)
         evidence = {
             'gitSha': sha,
@@ -193,6 +197,9 @@ def main():
             'rollback': {key: result[key] for key in
                          ('rollbackId', 'rollbackXid', 'rollbackStatus', 'rollbackFirstQueriedStatus',
                           'rollbackQueriedStatus', 'rollbackQueryTerminal', 'failureType')},
+            'timeout': {key: result[key] for key in
+                        ('timeoutId', 'timeoutXid', 'timeoutStatus', 'timeoutFirstQueriedStatus',
+                         'timeoutQueriedStatus', 'timeoutQueryTerminal')},
             'resources': resources,
             'coordinatorRowsAfterCompletion': coordinator,
             'coordinatorCleanupSeconds': cleanup_seconds,
@@ -207,7 +214,7 @@ def main():
         }
         (ROOT / 'docs/verification/seata-transactions.json').write_text(
             json.dumps(evidence, indent=2) + '\n', encoding='utf-8')
-    print('PASS: two-resource Seata AT commit, rollback, shared status adapter, and cleanup verified.')
+    print('PASS: two-resource Seata AT commit, explicit rollback, timeout rollback, and cleanup verified.')
 
 
 if __name__ == '__main__':
