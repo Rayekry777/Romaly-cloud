@@ -1,7 +1,7 @@
 # Merchant公开入驻对齐
 
 updatedAt: 2026-10-14
-status: 隔离单体基线与本地真实跨服务链路通过；VM部署和崩溃窗口自动收敛待完成
+status: 已实现并通过隔离单体、本地真实跨服务和VM Gateway验收；崩溃窗口自动收敛待完成
 
 ## 公开接口
 
@@ -26,11 +26,13 @@ merchant独占写入`merchant_application`和`merchant_account`，只读取自�
 - merchant 39项测试零失败；clients 6项签名HTTP测试零失败；模块编译、打包与服务边界检查通过。
 - 实际OpenAPI包含三条路径、原operationId、Bearer安全声明、单体响应集合和提交必填幂等头；`/doc.html`可用，旧Swagger入口为404。
 - 没有新增Flyway，继续使用V1中的账号与申请状态约束和唯一索引。
+- 提交`5d748f3`按Git SHA构建并定向部署VM；真实Gateway执行23项场景，认证、账号安全和地域链路回归通过。
+- VM有11个正式运行容器且全部健康，仅Gateway公开18080；merchant使用只读根文件系统，三个服务身份文件均为0600，最近受限日志无`ERROR`/`FATAL`或凭据标记。
+- 已从`5d748f3`回滚到上一个已验证merchant版本`1b8be14`，确认健康和Gateway基础接口后恢复；恢复后23项入驻场景再次全部通过。
 
 ## 尚未完成
 
-- 当前源码尚未构建提交SHA镜像并定向部署VM。
 - platform绑定提交后、merchant事务提交前若进程崩溃，公开请求重试可凭相同绑定与提交幂等语义向前恢复，但尚无自动扫描、补偿命令或Seata全局结果收敛。
 - 管理端申请列表、敏感详情、媒体查看、审核通过建店、驳回和驳回后受控重编辑未迁移。
 
-证据：`docs/baseline/merchant-application-samples.json`、`docs/verification/merchant-application-local.json`和`docs/openapi/merchant.json`。
+证据：`docs/baseline/merchant-application-samples.json`、`docs/verification/merchant-application-local.json`、`docs/verification/merchant-application.json`、`docs/openapi/merchant.json`和`docs/openapi/merchant-deployed.json`。

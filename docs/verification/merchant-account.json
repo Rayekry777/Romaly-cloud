@@ -1,8 +1,8 @@
 {
-  "gitSha": "1b8be14f1f1857f79801b851b27e2e273086ea16",
-  "imageId": "sha256:5ba5e85d8fd1ad973a79fb6982dba6175fbf7b227ed4becd6afe06914d89937d",
-  "release": "/home/ub001/roamly-cloud/releases/1b8be14f1f1857f79801b851b27e2e273086ea16/merchant",
-  "verifiedAt": "2026-10-14T10:40:47.718970+00:00",
+  "gitSha": "5d748f341e3362e6ff08ee59ec1112ba6e0f9a14",
+  "imageId": "sha256:ba9665b7aaaa58dd2a7200ae99efb0a70582da556ae488828b5c709a04e73dec",
+  "release": "/home/ub001/roamly-cloud/releases/5d748f341e3362e6ff08ee59ec1112ba6e0f9a14/merchant",
+  "verifiedAt": "2026-10-14T12:29:16.794940+00:00",
   "externalBaseUrl": "http://192.168.126.129:18080/api",
   "publishedService": "gateway",
   "publishedPorts": [
@@ -32,20 +32,26 @@
     "/v1/merchant/account/phone-change/sms-codes",
     "/v1/merchant/account/phone",
     "/v1/merchant/account/password-change/sms-codes",
-    "/v1/merchant/account/password"
+    "/v1/merchant/account/password",
+    "GET /v1/merchant/application",
+    "PUT /v1/merchant/application",
+    "POST /v1/merchant/application/submission"
   ],
   "deployedOpenApiVerified": true,
   "nacosDiscoveryVerifiedThroughGateway": true,
-  "localTests": 31,
+  "localTests": 39,
   "merchantAuthParityCases": 28,
   "merchantAccountParityCases": 28,
   "merchantLocationParityCases": 5,
+  "merchantApplicationParityCases": 23,
   "merchantAuthImplemented": true,
   "merchantAccountProfileAndSecurityImplemented": true,
   "merchantAvatarImplemented": false,
   "merchantReferenceImplemented": true,
   "merchantLocationResolutionImplemented": true,
   "merchantInternalAuthorityImplemented": true,
+  "merchantApplicationImplemented": true,
+  "merchantApplicationAutomaticCrashRecoveryImplemented": false,
   "merchantInternalScope": "merchant.session.verify",
   "merchantInternalAuthorityFields": [
     "id",
@@ -58,11 +64,23 @@
   "trustedGatewayAddressVerified": true,
   "fullMerchantDomainImplemented": false,
   "notImplemented": [
-    "platform media integration",
     "merchant avatar binding",
-    "applications",
+    "application review and crash-window recovery",
     "staff",
     "shop governance",
     "reviews"
-  ]
+  ],
+  "runningContainerCount": 11,
+  "allRunningContainersHealthy": true,
+  "merchantReadOnlyRootFilesystem": true,
+  "credentialFilesMode600": true,
+  "recentMerchantErrorOrFatalCount": 0,
+  "recentMerchantSensitiveMarkerCount": 0,
+  "rollbackAutomationConfigured": true,
+  "rollbackDrillVerified": true,
+  "rollbackFromGitSha": "5d748f341e3362e6ff08ee59ec1112ba6e0f9a14",
+  "rollbackToGitSha": "1b8be14f1f1857f79801b851b27e2e273086ea16",
+  "rollbackRestoredGitSha": "5d748f341e3362e6ff08ee59ec1112ba6e0f9a14",
+  "rollbackGatewayHealthVerified": true,
+  "postRollbackMerchantApplicationParityCases": 23
 }
