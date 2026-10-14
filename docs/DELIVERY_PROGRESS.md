@@ -43,7 +43,11 @@
 ## 明确保留的限制
 
 - 原单体仓库和既有业务数据未修改；基线采集使用新的隔离容器。
-- 目前运行MySQL、Redis、Nacos、Gateway、identity、platform、RocketMQ NameServer/Broker与Seata Server，共9个健康容器。隔离单体基线依赖已停止并保留数据。Nacos发现恢复、RocketMQ基础发送/查询/重建恢复和ACL 2.0最小权限已通过；Seata协调器部署/注册/重启已通过，但双分支事务尚未验收；MinIO和XXL-JOB尚未部署。
+- 目前运行MySQL、Redis、Nacos、Gateway、identity、merchant、platform、RocketMQ NameServer/Broker与Seata Server，共10个健康容器。隔离单体基线依赖已停止并保留数据。Nacos发现恢复、RocketMQ基础发送/查询/重建恢复和ACL 2.0最小权限已通过；Seata协调器与双资源AT已通过；SeaweedFS S3开发中，XXL-JOB尚未部署。
+
+### 2026-10-14 SeaweedFS S3基础设施（开发中）
+
+MinIO社区版已归档且不再提供后续社区安全修复，因此按主流维护要求将对象存储运行时调整为SeaweedFS 4.47，应用侧仍保持标准S3协议。已加入固定镜像摘要、非root只读容器、私有桶、最小读写身份、权限0600凭据、独立持久卷及Put/Get/Delete与重建恢复探针；真实VM验收完成前保持开发中，platform媒体业务仍未实现。
 
 ## 2026-10-14 Seata 协调器部署验收
 
