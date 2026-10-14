@@ -1,0 +1,89 @@
+{
+  "gitSha": "b131b2b5e0307e734dee821ecc7fa5dc135146df",
+  "imageId": "sha256:04255c0c15b801b7784ffa273f28ccea5f86ccce781902b257f8389aa65c5e9b",
+  "verifiedAt": "2026-10-14T14:32:04.571544+00:00",
+  "transport": "VM_GATEWAY_NACOS_OPENFEIGN",
+  "baselineSourceCommit": "61530c8a4d9f3557f0c91f51f0f092d8ddeb4e36",
+  "cases": [
+    {
+      "name": "unauthenticated-list",
+      "status": 401,
+      "code": "UNAUTHORIZED"
+    },
+    {
+      "name": "finance-forbidden",
+      "status": 403,
+      "code": "ADMIN_FORBIDDEN"
+    },
+    {
+      "name": "invalid-page",
+      "status": 400,
+      "code": "VALIDATION_FAILED"
+    },
+    {
+      "name": "invalid-submitted-range",
+      "status": 400,
+      "code": "INVALID_ARGUMENT"
+    },
+    {
+      "name": "pending-filter",
+      "status": 200,
+      "code": "OK",
+      "page": {
+        "page": 1,
+        "size": 20,
+        "containsSeed": true,
+        "maskedPhone": "139****0003",
+        "stringIds": true
+      }
+    },
+    {
+      "name": "exact-phone-filter",
+      "status": 200,
+      "code": "OK",
+      "matchedOnlySeed": true
+    },
+    {
+      "name": "empty-page",
+      "status": 200,
+      "code": "OK"
+    },
+    {
+      "name": "sensitive-detail",
+      "status": 200,
+      "code": "OK",
+      "detail": {
+        "stringIds": true,
+        "fullSensitiveFieldsPresent": true,
+        "businessDayCount": 7,
+        "licensePurpose": "LICENSE",
+        "contentPathOwnedByAdminRoute": true
+      },
+      "auditAppended": true
+    },
+    {
+      "name": "missing-detail",
+      "status": 404,
+      "code": "MERCHANT_APPLICATION_NOT_FOUND"
+    },
+    {
+      "name": "invalid-detail-id",
+      "status": 400,
+      "code": "INVALID_ID"
+    }
+  ],
+  "allMatched": true,
+  "openApiOperations": [
+    "GET /v1/admin/merchant-applications",
+    "GET /v1/admin/merchant-applications/{applicationId}"
+  ],
+  "publishedPorts": [
+    18080
+  ],
+  "secretsStored": false,
+  "notImplemented": [
+    "approval",
+    "rejection",
+    "private media content"
+  ]
+}

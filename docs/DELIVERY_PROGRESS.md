@@ -347,16 +347,16 @@ platform 26项、clients 6项测试通过；真实MySQL/HTTP/OpenAPI 12项集成
 
 绑定成功后进程崩溃的自动收敛仍未实现，当前仅允许相同命令重试向前恢复；管理员审核建店和驳回后重编辑也未迁移，因此阶段9与阶段10整体继续开发中。证据见`docs/verification/merchant-application.json`。
 
-### 2026-10-14 管理端入驻申请只读基线（开发中）
+### 2026-10-14 管理端入驻申请只读查询（已实现）
 
-隔离单体已固化10项管理端入驻查询场景：登录域与审核权限、非法分页和时间范围、组合筛选、精确手机号筛选、空页、手机号脱敏、敏感详情、查看审计、缺失与非法ID。证据不保存Token、完整手机号、证件号、结算资料或媒体ID以外的敏感详情值。当前仅列表与详情进入开发，审批、驳回和私有媒体内容读取仍未实现。
+隔离单体已固化10项管理端入驻查询场景：登录域与审核权限、非法分页和时间范围、组合筛选、精确手机号筛选、空页、手机号脱敏、敏感详情、查看审计、缺失与非法ID。证据不保存Token、完整手机号、证件号、结算资料或媒体ID以外的敏感详情值。本子项只覆盖列表与详情，审批、驳回和私有媒体内容读取仍未实现。
 
-merchant已在本地实现列表与详情。当前管理员权限每次由identity同步校验，媒体由platform权威快照提供，敏感详情返回前由platform同步追加幂等审计；merchant只查询自有申请和地域类目表。44项merchant、8项clients测试通过，本地连接VM真实依赖执行23项公开入驻和10项管理端基线全部一致，实际OpenAPI新增两条原operationId。正式VM merchant尚未部署，本子项保持开发中。
+merchant已实现列表与详情。当前管理员权限每次由identity同步校验，媒体由platform权威快照提供，敏感详情返回前由platform同步追加幂等审计；merchant只查询自有申请和地域类目表。44项merchant、8项clients测试通过，本地和VM Gateway执行23项公开入驻与10项管理端基线全部一致，实际OpenAPI保留两条原operationId。`b131b2b`定向部署后回滚`5d748f3`再恢复，业务行数、健康、路由行为和仅18080公开均保持，恢复后全量验收再次通过。本子项已实现；审批、驳回和私有媒体内容仍未实现。
 
 
 ## 2026-10-14 identity 管理员受控摘要（已实现）
 
-为管理端入驻查询建立只读依赖：identity 新增服务身份专用管理员摘要，clients 增加最小 Feign DTO。服务范围与管理员会话校验范围分离，摘要不接受 Bearer，允许展示已停用历史审核人；merchant 不读取 identity 数据库。identity 48 项和 clients 5 项真实测试通过，实际 OpenAPI 已更新为 27 项公开操作和 4 项内部操作。identity `8ec8fc5` 已部署，`roamly-merchant` 仅获 `identity.admin.summary`。7项真实 Nacos/OpenFeign 检查在部署后及回滚恢复后均通过；21项管理员会话、35项查询、写治理与审计回归通过。核心服务健康、仅 Gateway 18080、凭据0600且受限日志无敏感标记。该内部能力已实现；管理端入驻列表、详情和查看审计仍未实现。
+为管理端入驻查询建立只读依赖：identity 新增服务身份专用管理员摘要，clients 增加最小 Feign DTO。摘要不接受 Bearer，允许展示已停用历史审核人；merchant 不读取 identity 数据库。后续商户审核身份以新keyId仅合并`identity.admin.verify`与`identity.admin.summary`，identity `21f56d9`及7项真实Nacos/OpenFeign检查、回滚恢复均通过。该内部能力已由管理端入驻列表与详情生产调用。
 
 
 本子阶段提交：`884f3ac feat(identity): 提供受控管理员摘要`、`8ec8fc5 test(identity): 加入管理员摘要远程探针`、`3cd6810 fix(identity): 对齐摘要探针统一错误契约`。验收证据提交只归档实际运行结果与状态，不重建服务镜像。

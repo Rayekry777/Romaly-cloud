@@ -52,4 +52,4 @@ IDEA：identity必须显式注入INTERNAL_TRUSTED_KEYS_JSON；测试脚本自动
 管理端入驻只读查询需要同一商户调用方先通过`identity.admin.verify`实时校验当前会话，再按需用`identity.admin.summary`解析历史审核人。部署脚本为此生成新的`merchant-identity-review-v1`不可变身份，只授予上述两个范围；旧的摘要专用密钥保留但不覆盖。identity `21f56d9`已定向部署，7项真实Nacos/OpenFeign检查及跨版本回滚恢复通过，合并信任标记已实现。
 
 
-最终验收：identity运行`8ec8fc5`，探针版本`3cd6810`。最小`identity.admin.summary`范围完成7项真实Nacos/OpenFeign检查，并在回滚`1057f34`再恢复后重复通过；管理员会话21项、只读查询35项、写治理与审计均回归通过。核心6服务健康且仅Gateway发布18080，审计队列为0，凭据文件0600，受限最近日志无ERROR或敏感标记。证据见`docs/verification/identity-admin-summary.json`、`identity-deployment.json`、`identity-rollback.json`及`identity-audit-operations.json`。该能力只为后续merchant查询审核人，不代表管理端入驻列表、详情、审批或驳回已实现。
+最终验收：identity运行`21f56d9`，双范围探针版本`63bd4d7`。`identity.admin.verify`与`identity.admin.summary`完成7项真实Nacos/OpenFeign检查，并在回滚恢复后重复通过；公开认证与管理员治理回归保持。证据见`docs/verification/identity-admin-summary.json`、`identity-deployment.json`、`identity-rollback.json`及`identity-audit-operations.json`。该能力已由merchant管理端入驻列表与详情使用；审批和驳回仍未实现。

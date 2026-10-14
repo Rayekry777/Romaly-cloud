@@ -1,7 +1,7 @@
 # Merchant公开入驻对齐
 
 updatedAt: 2026-10-14
-status: 已实现并通过隔离单体、本地真实跨服务和VM Gateway验收；崩溃窗口自动收敛待完成
+status: 公开入驻与管理端只读查询已实现并通过隔离单体、本地真实跨服务、VM Gateway及回滚恢复验收；崩溃窗口自动收敛待完成
 
 ## 公开接口
 
@@ -9,7 +9,7 @@ status: 已实现并通过隔离单体、本地真实跨服务和VM Gateway验�
 - `PUT /v1/merchant/application`
 - `POST /v1/merchant/application/submission`
 
-管理端只读接口已完成本地实现并等待VM正式部署：
+管理端只读接口已完成实现与VM验收：
 
 - `GET /v1/admin/merchant-applications`
 - `GET /v1/admin/merchant-applications/{applicationId}`
@@ -34,12 +34,13 @@ merchant独占写入`merchant_application`和`merchant_account`，只读取自�
 - 提交`5d748f3`按Git SHA构建并定向部署VM；真实Gateway执行23项场景，认证、账号安全和地域链路回归通过。
 - VM有11个正式运行容器且全部健康，仅Gateway公开18080；merchant使用只读根文件系统，三个服务身份文件均为0600，最近受限日志无`ERROR`/`FATAL`或凭据标记。
 - 已从`5d748f3`回滚到上一个已验证merchant版本`1b8be14`，确认健康和Gateway基础接口后恢复；恢复后23项入驻场景再次全部通过。
-- 管理端列表与详情完成44项merchant、8项clients测试；本地连接VM真实依赖执行10项隔离单体管理端基线，identity权限、platform媒体快照和敏感查看审计全部通过。
-- 实际OpenAPI已增加两条管理端只读路径，保留单体operationId、Bearer声明、参数校验和错误响应；正式VM merchant部署及回滚待完成。
+- 管理端列表与详情完成44项merchant、8项clients测试；本地和VM Gateway均执行10项隔离单体管理端基线，identity权限、platform媒体快照和敏感查看审计全部通过。
+- 实际OpenAPI已增加两条管理端只读路径，保留单体operationId、Bearer声明、参数校验和错误响应。
+- 提交`b131b2b`按Git SHA定向部署；回滚`5d748f3`确认旧版本健康且新路由不存在，再恢复`b131b2b`。业务行数、仅Gateway 18080公开和容器健康保持，恢复后完整认证、账号、地域、公开入驻和管理端查询再次通过。
 
 ## 尚未完成
 
 - platform绑定提交后、merchant事务提交前若进程崩溃，公开请求重试可凭相同绑定与提交幂等语义向前恢复，但尚无自动扫描、补偿命令或Seata全局结果收敛。
-- 管理端私有媒体内容、审核通过建店、驳回和驳回后受控重编辑未迁移；列表与敏感详情尚待VM部署验收。
+- 管理端私有媒体内容、审核通过建店、驳回和驳回后受控重编辑未迁移。
 
-证据：`docs/baseline/merchant-application-samples.json`、`docs/baseline/merchant-application-admin-query-samples.json`、`docs/verification/merchant-application-local.json`、`docs/verification/merchant-admin-application-query-local.json`、`docs/verification/merchant-application.json`、`docs/openapi/merchant.json`和`docs/openapi/merchant-deployed.json`。
+证据：`docs/baseline/merchant-application-samples.json`、`docs/baseline/merchant-application-admin-query-samples.json`、`docs/verification/merchant-application-local.json`、`docs/verification/merchant-admin-application-query-local.json`、`docs/verification/merchant-application.json`、`docs/verification/merchant-admin-application-query.json`、`docs/verification/merchant-rollback.json`、`docs/openapi/merchant.json`和`docs/openapi/merchant-deployed.json`。

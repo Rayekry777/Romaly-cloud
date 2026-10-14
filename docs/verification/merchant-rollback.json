@@ -1,0 +1,14 @@
+{
+  "rolledBackFrom": "b131b2b5e0307e734dee821ecc7fa5dc135146df",
+  "rolledBackTo": "5d748f341e3362e6ff08ee59ec1112ba6e0f9a14",
+  "restoredTo": "b131b2b5e0307e734dee821ecc7fa5dc135146df",
+  "previousRouteAbsent": true,
+  "restoredRouteProtected": true,
+  "merchantRowCountsPreserved": true,
+  "previousAndRestoredHealthVerified": true,
+  "publishedPorts": [
+    18080
+  ],
+  "databaseDowngradePerformed": false,
+  "dataVolumesRemoved": false
+}

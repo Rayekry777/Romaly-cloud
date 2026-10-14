@@ -463,13 +463,13 @@ merchant已接入`GET/PUT /v1/merchant/application`与`POST /v1/merchant/applica
 
 本子项标记已实现。platform绑定成功后、merchant本地提交前若进程崩溃，只能由相同公开请求重试向前恢复，自动扫描或Seata全局收敛尚未实现；管理员审核建店和驳回后重编辑也未迁移，因此阶段9与阶段10整体继续开发中。证据见`docs/MERCHANT_APPLICATION_ALIGNMENT.md`和`docs/verification/merchant-application.json`。
 
-### 2026-10-14 管理端入驻申请只读查询（开发中）
+### 2026-10-14 管理端入驻申请只读查询（已实现）
 
 下一子项只迁移`GET /v1/admin/merchant-applications`和`GET /v1/admin/merchant-applications/{applicationId}`。隔离单体已完成10项基线，覆盖管理员域隔离、`MERCHANT_APPLICATION_REVIEW`权限、分页和时间范围校验、状态/城市/父类目/精确手机号筛选、列表手机号脱敏、敏感详情字段、查看审计、404与非法ID。历史一级类目在查询中保持原值，只在后续审核建店时映射到“其他”二级类目。
 
 审批建店、驳回和私有媒体内容读取不属于本子项，继续标记未实现。微服务实现必须由merchant读取自有申请、账号和地域类目，identity同步校验管理员权限，platform提供媒体权威摘要并承接不可变审计；禁止跨库查询。基线见`docs/baseline/merchant-application-admin-query-samples.json`。
 
-两条只读接口已完成本地实现：每次请求同步调用identity校验当前管理员与`MERCHANT_APPLICATION_REVIEW`，列表在merchant自有库完成相同筛选、排序、分页和手机号脱敏；详情读取platform权威媒体快照，历史审核人只通过identity最小摘要解析，并在返回敏感字段前同步提交platform查看审计。下游超时或拒绝均失败关闭，不使用投影做权限或敏感资源判断。merchant 44项、clients 8项测试通过；本地进程连接VM独立MySQL、Redis、identity、platform时，23项公开入驻与10项管理端基线逐项一致，实际OpenAPI新增两条原operationId。VM正式merchant镜像尚未更新，因此本子项继续标记开发中。
+两条只读接口已实现：每次请求同步调用identity校验当前管理员与`MERCHANT_APPLICATION_REVIEW`，列表在merchant自有库完成相同筛选、排序、分页和手机号脱敏；详情读取platform权威媒体快照，历史审核人只通过identity最小摘要解析，并在返回敏感字段前同步提交platform查看审计。下游超时或拒绝均失败关闭，不使用投影做权限或敏感资源判断。merchant 44项、clients 8项测试通过；本地和VM Gateway均完成23项公开入驻与10项管理端基线，实际OpenAPI保留原operationId。提交`b131b2b`已定向部署；回滚`5d748f3`确认新路由不存在后恢复，业务行数、健康与端口隔离保持，恢复后全量场景再次通过。本子项标记已实现。
 
 商户原有内部身份只包含`identity.admin.summary`，无法调用管理员会话校验；真实联调因此按预期返回403。现已将商户入驻审核专用身份升级为新的不可变keyId，并只合并`identity.admin.verify`与`identity.admin.summary`两个范围。旧密钥文件未覆盖，接收端信任通过新的只读环境文件原子切换。identity `21f56d9`已定向部署，真实注册与会话撤销回归通过；7项Nacos/OpenFeign检查覆盖停用历史摘要、审核会话范围、消费者跨范围拒绝及Gateway隔离。回滚到`8ec8fc5`后恢复`21f56d9`，账号数据和恢复后的双范围调用均通过，该配置子项标记已实现。
 
@@ -478,10 +478,10 @@ merchant已接入`GET/PUT /v1/merchant/application`与`POST /v1/merchant/applica
 
 为管理端入驻申请详情补充 `GET /internal/v1/admins/{adminId}`。接口只接受服务身份和独立 `identity.admin.summary` 范围，不接受外部 Bearer；返回字符串 ID、显示名、当前角色和当前状态，不返回用户名、密码摘要、Token、会话或权限集合。历史申请即使由现已停用管理员审核，仍可显示审核人名称；不存在 ID 返回 404，非法 ID 返回 400。
 
-`roamly-clients` 已增加固定路径、签名和最小 DTO 解码。identity 仍只读自身 `admin_user`，merchant 不获得 identity 数据库凭据，也不建立跨库 Join。真实 MySQL/Redis 集成中 identity 48 项、客户端 5 项均通过，实际 OpenAPI 为 27 项公开操作和 4 项内部操作；创建及无响应体管理员治理接口的成功状态文档同时按单体基线修正。identity `8ec8fc5` 已部署；`roamly-merchant` 最小范围经真实 Nacos/OpenFeign 完成停用历史账号、缺失账号、跨 scope 与 Gateway 双路径拒绝共 7 项检查。回滚到 `1057f34` 再恢复后同组检查再次通过；管理员会话 21 项、查询 35 项、写治理与审计回归通过。该内部能力标记已实现，管理端入驻列表与详情仍未实现。
+`roamly-clients` 已增加固定路径、签名和最小 DTO 解码。identity 仍只读自身 `admin_user`，merchant 不获得 identity 数据库凭据，也不建立跨库 Join。真实 MySQL/Redis 集成中 identity 48 项、客户端 5 项均通过，实际 OpenAPI 为 27 项公开操作和 4 项内部操作；创建及无响应体管理员治理接口的成功状态文档同时按单体基线修正。identity `8ec8fc5` 已部署；`roamly-merchant` 最小范围经真实 Nacos/OpenFeign 完成停用历史账号、缺失账号、跨 scope 与 Gateway 双路径拒绝共 7 项检查。回滚到 `1057f34` 再恢复后同组检查再次通过；管理员会话 21 项、查询 35 项、写治理与审计回归通过。该内部能力标记已实现，并已由后续管理端入驻列表与详情投入生产调用。
 
 ### 2026-10-14 merchant 敏感申请查看审计接收（已实现）
 
 platform 审计入口新增 `platform.audit.merchant` 范围，但只允许调用方 `roamly-merchant` 追加 `MERCHANT_APPLICATION_SENSITIVE_VIEWED` / `MERCHANT_APPLICATION`。identity 和验收调用方仍只能追加原身份域动作；商户调用身份域动作、身份调用商户动作、scope 交叉配置均失败关闭。原幂等、正文签名、nonce 防重放及本地事务语义不变。
 
-内部 Feign 配置增加 identity、media、audit 三组独立凭据命名空间并保留旧配置回退。VM 凭据生成脚本为商户审计创建独立不可变密钥，只把公钥及单一 scope 合并到 platform 信任文件；既有媒体和 identity 密钥文件不覆盖。客户端 8 项及 platform 真实 MySQL/HTTP 13 项测试通过。platform `d9dfd7e` 已定向部署，6项真实签名/SQL检查覆盖允许动作、幂等回执、双向跨域拒绝、Gateway 隔离和单事实落库；回滚至上一已验收镜像再恢复后同组检查通过。该前置能力已实现，商户管理端列表、详情及详情生产调用仍未实现，因此阶段 9 保持开发中。证据见 `docs/verification/merchant-audit-ingestion.json` 和 `platform-rollback.json`。
+内部 Feign 配置增加 identity、media、audit 三组独立凭据命名空间并保留旧配置回退。VM 凭据生成脚本为商户审计创建独立不可变密钥，只把公钥及单一 scope 合并到 platform 信任文件；既有媒体和 identity 密钥文件不覆盖。客户端 8 项及 platform 真实 MySQL/HTTP 13 项测试通过。platform `d9dfd7e` 已定向部署，6项真实签名/SQL检查覆盖允许动作、幂等回执、双向跨域拒绝、Gateway 隔离和单事实落库；回滚至上一已验收镜像再恢复后同组检查通过。该前置能力已实现，并已由后续商户管理端敏感详情生产调用。证据见 `docs/verification/merchant-audit-ingestion.json` 和 `platform-rollback.json`。
