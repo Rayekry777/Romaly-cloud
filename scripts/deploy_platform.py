@@ -99,6 +99,7 @@ with connect() as ssh:
     evidence.update(businessMediaTemporaryImplemented=True, businessMediaParityCases=len(media['cases']),
         businessMediaBaselineCommit=media['baselineCommit'], objectStorage='SEAWEEDFS_S3',
         businessMediaApplicationCommandsImplemented=True,businessMediaApplicationBindingImplemented=True,
+        businessMediaApplicationContentImplemented=True,
         businessMediaBindingImplemented=False, businessMediaCleanupSchedulerImplemented=False)
     media_evidence=dict(gitSha=sha,imageId=image,verifiedAt=verified_at,transport='VM_GATEWAY_NACOS_FEIGN_S3',
         cases=media['cases'],databaseChecks=media['databaseChecks'],objectChecks=media['objectChecks'],
@@ -108,7 +109,9 @@ with connect() as ssh:
         transport='SIGNED_HTTP_VM_NETWORK_MYSQL',scope=media_commands['scope'],
         checks=media_commands['checks'],allPassed=True,
         temporaryCredentialsStored=media_commands['temporaryCredentialsStored'],
-        merchantApplicationIntegrationImplemented=False)
+        applicationPrivateContentImplemented=True,
+        merchantApplicationIntegrationImplemented=True,
+        merchantAdminContentIntegrationImplemented=False)
     seaweedfs.update(businessIntegrationImplemented=True,platformGitSha=sha,
         businessIntegrationVerifiedAt=verified_at)
     with ssh.open_sftp() as sftp:
