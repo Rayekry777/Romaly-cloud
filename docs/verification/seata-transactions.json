@@ -1,22 +1,22 @@
 {
-  "gitSha": "a7d8e701d93ad2ec667a0686112a691be9112116",
-  "verifiedAt": "2026-10-14T08:44:34.649810+00:00",
+  "gitSha": "8412bfecb690b49d83f557c2c9d9aa2be27389ec",
+  "verifiedAt": "2026-10-14T09:03:39.851621+00:00",
   "serverVersion": "2.5.0",
   "serverImageId": "sha256:44789b0d72c9172053be7d2850ffe357ae0e5845b30c504df999031b623151ff",
-  "probeImageId": "sha256:4193516524628a10fbda7c9a9619f72219a82ed13d8cb49d9ba7297e76542558",
+  "probeImageId": "sha256:93f1ad673346cfa4243080d3fed33f74f73506ce31855ee1bfd2c6415b06e1e2",
   "javaRuntimeImage": "mcr.microsoft.com/openjdk/jdk@sha256:803c332e11faff2e697b5edd901488628c8ee6347f737d956ddfa1f7e17e7157",
-  "runId": "c2b9495a-d002-4e9a-8390-93aea1b359b2",
+  "runId": "00939c69-bbfc-4717-b5af-0ad3cef5d37a",
   "success": {
-    "successId": "6919671124328991717",
-    "successXid": "172.19.0.10:8091:3855914944766190170",
+    "successId": "1803629927120325322",
+    "successXid": "172.19.0.10:8091:3855914944766190296",
     "successStatus": "Committed",
     "successFirstQueriedStatus": "AsyncCommitting",
     "successQueriedStatus": "Finished",
     "successQueryTerminal": true
   },
   "rollback": {
-    "rollbackId": "5225138165788265119",
-    "rollbackXid": "172.19.0.10:8091:3855914944766190186",
+    "rollbackId": "5619020221023995897",
+    "rollbackXid": "172.19.0.10:8091:3855914944766190306",
     "rollbackStatus": "Rollbacked",
     "rollbackFirstQueriedStatus": "Rollbacking",
     "rollbackQueriedStatus": "Rollbacking",
@@ -44,13 +44,30 @@
     "branch_table": 0,
     "lock_table": 0
   },
-  "coordinatorCleanupSeconds": 59.839,
+  "coordinatorCleanupSeconds": 59.893,
   "dedicatedVerificationDatabases": [
     "roamly_seata_probe_a",
     "roamly_seata_probe_b"
   ],
   "businessDatabasesTouched": false,
   "publicPorts": [],
-  "outboxOutcomeAdapterVerified": false,
-  "businessOrchestrationVerified": false
+  "statusQueryAdapterVerified": true,
+  "allSeata25StatusNamesMappedByUnitTest": true,
+  "queryFailureHoldsOutboxByUnitTest": true,
+  "outboxOutcomeAdapterVerified": true,
+  "businessOrchestrationVerified": false,
+  "outboxIntegration": {
+    "gitSha": "e161dc2cfbf67b717cd1cdebe05aa91cb1db39fd",
+    "verifiedAt": "2026-10-14T09:06:43.1274659Z",
+    "database": "roamly_platform",
+    "serviceAccountOnly": true,
+    "testsRun": 25,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "explicitCommitEvidencePersisted": true,
+    "timeoutRollbackCancelled": true,
+    "queryFailureHeldUnknown": true,
+    "fixtureRowsQuarantined": true
+  }
 }

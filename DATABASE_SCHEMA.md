@@ -168,4 +168,4 @@ VM 证据 `docs/verification/identity-rocketmq.json`：首条事件真实查询�
 
 platform死信子项不新增数据库表或状态行；达到消费重试上限的原消息由独立ACL生产账号写入Broker的`roamly-dead-letter`，只有Broker确认后才ACK原消息。人工重放仍待实现，不能通过修改Inbox或审计事实绕过去重规则。
 
-2026-10-14 Seata结果查询协调器无DDL、Flyway、索引或权限变化。明确终态只更新各服务既有`event_outbox.global_outcome/outcome_evidence`；`Finished`、进行中、未知、查无结果和查询失败均不改行。当前仅完成本地组件和专用探针改造，业务库尚未接入恢复任务。
+2026-10-14 Seata结果查询协调器无DDL、Flyway、索引或权限变化。明确终态只更新各服务既有`event_outbox.global_outcome/outcome_evidence`；`Finished`、进行中、未知、查无结果和查询失败均不改行。真实platform库联调仅追加并隔离随机`StorageVerification`测试行，验证提交、取消和失败保持；业务库尚未接入恢复任务。
