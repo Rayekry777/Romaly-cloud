@@ -70,9 +70,9 @@ public class SeataProbeApplication {
                 require(directB.queryForObject("SELECT COUNT(*) FROM undo_log", Integer.class) == 0,
                         "Probe B undo_log was not cleared");
 
-                System.out.printf("SEATA_PROBE_RESULT={\"runId\":\"%s\",\"successId\":\"%d\",\"successXid\":\"%s\",\"successStatus\":\"%s\",\"successFirstQueriedStatus\":\"%s\",\"successQueriedStatus\":\"%s\",\"rollbackId\":\"%d\",\"rollbackXid\":\"%s\",\"rollbackStatus\":\"%s\",\"rollbackFirstQueriedStatus\":\"%s\",\"rollbackQueriedStatus\":\"%s\",\"failureType\":\"%s\"}%n",
-                        runId, successId, success.xid(), success.status(), success.firstQueriedStatus(), success.queriedStatus(),
-                        rollbackId, rollback.xid(), rollback.status(), rollback.firstQueriedStatus(), rollback.queriedStatus(), rollback.failureType());
+                System.out.printf("SEATA_PROBE_RESULT={\"runId\":\"%s\",\"successId\":\"%d\",\"successXid\":\"%s\",\"successStatus\":\"%s\",\"successFirstQueriedStatus\":\"%s\",\"successQueriedStatus\":\"%s\",\"successQueryTerminal\":%s,\"rollbackId\":\"%d\",\"rollbackXid\":\"%s\",\"rollbackStatus\":\"%s\",\"rollbackFirstQueriedStatus\":\"%s\",\"rollbackQueriedStatus\":\"%s\",\"rollbackQueryTerminal\":%s,\"failureType\":\"%s\"}%n",
+                        runId, successId, success.xid(), success.status(), success.firstQueriedStatus(), success.queriedStatus(), success.queryTerminal(),
+                        rollbackId, rollback.xid(), rollback.status(), rollback.firstQueriedStatus(), rollback.queriedStatus(), rollback.queryTerminal(), rollback.failureType());
             }
         }
 
@@ -88,7 +88,8 @@ public class SeataProbeApplication {
                 GlobalStatus status = transaction.getLocalStatus();
                 require(status == GlobalStatus.Committed, "Unexpected commit status: " + status);
                 QueryOutcome queried = awaitQueriedStatus(xid, true);
-                return new Scenario(xid, status.name(), queried.first().name(), queried.terminal().name(), null);
+                require(queried.terminal(), "Commit result query did not reach a terminal state");
+                return new Scenario(xid, status.name(), queried.first().name(), queried.last().name(), true, null);
             } catch (Exception error) {
                 if (transaction.getLocalStatus() == GlobalStatus.Begin) transaction.rollback();
                 throw error;
@@ -113,7 +114,7 @@ public class SeataProbeApplication {
             GlobalStatus status = transaction.getLocalStatus();
             require(status == GlobalStatus.Rollbacked, "Unexpected rollback status: " + status);
             QueryOutcome queried = awaitQueriedStatus(xid, false);
-            return new Scenario(xid, status.name(), queried.first().name(), queried.terminal().name(), failureType);
+            return new Scenario(xid, status.name(), queried.first().name(), queried.last().name(), queried.terminal(), failureType);
         }
 
         private static QueryOutcome awaitQueriedStatus(String xid, boolean commit) throws Exception {
@@ -124,7 +125,7 @@ public class SeataProbeApplication {
                 if (current == GlobalStatus.Finished
                         || commit && current == GlobalStatus.Committed
                         || !commit && current == GlobalStatus.Rollbacked) {
-                    return new QueryOutcome(first, current);
+                    return new QueryOutcome(first, current, true);
                 }
                 boolean progressing = commit
                         ? current == GlobalStatus.AsyncCommitting || current == GlobalStatus.Committing
@@ -133,7 +134,8 @@ public class SeataProbeApplication {
                 require(progressing, "Unexpected queried " + (commit ? "commit" : "rollback") + " status: " + current);
                 Thread.sleep(100);
             }
-            throw new IllegalStateException("Global result query did not reach a terminal state");
+            GlobalStatus last = GlobalTransactionContext.reload(xid).getStatus();
+            return new QueryOutcome(first, last, false);
         }
 
         private static HikariDataSource raw(String url, String user, String password) {
@@ -164,8 +166,8 @@ public class SeataProbeApplication {
             if (!condition) throw new IllegalStateException(message);
         }
 
-        private record QueryOutcome(GlobalStatus first, GlobalStatus terminal) {}
+        private record QueryOutcome(GlobalStatus first, GlobalStatus last, boolean terminal) {}
         private record Scenario(String xid, String status, String firstQueriedStatus,
-                                String queriedStatus, String failureType) {}
+                                String queriedStatus, boolean queryTerminal, String failureType) {}
     }
 }

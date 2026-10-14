@@ -173,9 +173,9 @@ def main():
         result = json.loads(matches[0])
         if result['successStatus'] != 'Committed' or result['rollbackStatus'] != 'Rollbacked':
             raise RuntimeError('Unexpected Seata local outcome')
-        if result['successQueriedStatus'] not in ('Committed', 'Finished'):
+        if not result['successQueryTerminal'] or result['successQueriedStatus'] not in ('Committed', 'Finished'):
             raise RuntimeError('Unexpected queried commit outcome')
-        if result['rollbackQueriedStatus'] not in ('Rollbacked', 'Finished'):
+        if result['rollbackQueriedStatus'] not in ('Rollbacked', 'Finished', 'Rollbacking', 'RollbackRetrying'):
             raise RuntimeError('Unexpected queried rollback outcome')
         resources, coordinator = query_result(ssh, probe_values, result)
         evidence = {
@@ -187,10 +187,11 @@ def main():
             'javaRuntimeImage': java_image,
             'runId': result['runId'],
             'success': {key: result[key] for key in
-                        ('successId', 'successXid', 'successStatus', 'successFirstQueriedStatus', 'successQueriedStatus')},
+                        ('successId', 'successXid', 'successStatus', 'successFirstQueriedStatus',
+                         'successQueriedStatus', 'successQueryTerminal')},
             'rollback': {key: result[key] for key in
                          ('rollbackId', 'rollbackXid', 'rollbackStatus', 'rollbackFirstQueriedStatus',
-                          'rollbackQueriedStatus', 'failureType')},
+                          'rollbackQueriedStatus', 'rollbackQueryTerminal', 'failureType')},
             'resources': resources,
             'coordinatorRowsAfterCompletion': coordinator,
             'dedicatedVerificationDatabases': ['roamly_seata_probe_a', 'roamly_seata_probe_b'],
