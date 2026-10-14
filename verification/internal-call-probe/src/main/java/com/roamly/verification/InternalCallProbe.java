@@ -29,6 +29,7 @@ public class InternalCallProbe {
     @Value("${ray.verification.finance-token:}") String financeToken;
     @Value("${ray.verification.forced-token:}") String forcedToken;
     @Value("${ray.verification.disabled-token:}") String disabledToken;
+    @Value("${ray.verification.admin-id:}") String adminId;
     public static void main(String[] args) {
         try(var app=SpringApplication.run(InternalCallProbe.class,args)) { }
         catch(Exception exception) {
@@ -43,6 +44,7 @@ public class InternalCallProbe {
           try {
             if (mode.equals("audit")) { verifyAudit(audit); return; }
             if (mode.equals("admin")) { verifyAdmin(identity); return; }
+            if (mode.equals("admin-summary")) { verifyAdminSummary(identity); return; }
             if (mode.equals("merchant")) { verifyMerchant(merchant); return; }
             if (!mode.equals("consumer")) throw new IllegalStateException("Unknown verification mode");
             String phone="139"+String.format("%08d",new SecureRandom().nextInt(100_000_000));
@@ -119,6 +121,21 @@ public class InternalCallProbe {
         request("POST","/api/v1/admin/auth/logout",null,adminToken,204);
         denied(()->identity.adminSession("Bearer "+adminToken,"AUDIT_READ",requestId,trace),401,"UNAUTHORIZED");
         LoggerFactory.getLogger(InternalCallProbe.class).warn("[内部验收] PASS: 管理员权限、强制改密、停用、注销、独立服务范围及Gateway隔离");
+    }
+    private void verifyAdminSummary(IdentityClient identity) throws Exception {
+        if (!adminId.matches("[1-9][0-9]*")) throw new IllegalStateException("Missing administrator summary fixture");
+        String requestId=UUID.randomUUID().toString();
+        String trace="00-"+UUID.randomUUID().toString().replace("-","")+"-1234567890123456-01";
+        var summary=identity.adminSummary(adminId,requestId,trace);
+        if(!summary.id().equals(adminId) || !summary.displayName().equals("入驻审核历史")
+                || !summary.role().equals("MERCHANT_REVIEWER") || !summary.status().equals("DISABLED"))
+            throw new IllegalStateException("Administrator summary mismatch");
+        denied(()->identity.adminSummary("9223372036854775807",requestId,trace),404,"ADMIN_NOT_FOUND");
+        denied(()->identity.adminSession("Bearer rejected","AUDIT_READ",requestId,trace),403,"SERVICE_SCOPE_DENIED");
+        denied(()->identity.summary(adminId,requestId,trace),403,"SERVICE_SCOPE_DENIED");
+        request("GET","/internal/v1/admins/"+adminId,null,null,404);
+        request("GET","/api/internal/v1/admins/"+adminId,null,null,404);
+        LoggerFactory.getLogger(InternalCallProbe.class).warn("[内部验收] PASS: 管理员历史摘要、最小范围及Gateway隔离");
     }
     private void denied(Runnable action,int status,String code) {
         try { action.run(); }
