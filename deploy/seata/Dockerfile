@@ -1,15 +1,22 @@
 ARG SEATA_BASE_IMAGE
-FROM ${SEATA_BASE_IMAGE}
+FROM ${SEATA_BASE_IMAGE} AS seata-distribution
 
-RUN groupadd --gid 10001 roamly \
-    && useradd --uid 10001 --gid 10001 --home-dir /home/roamly --create-home --shell /usr/sbin/nologin roamly \
-    && mkdir -p /seata-server/logs \
-    && chown -R 10001:10001 /home/roamly /seata-server/logs
+ARG JAVA_RUNTIME_IMAGE
+FROM ${JAVA_RUNTIME_IMAGE}
+WORKDIR /seata-server
+
+COPY --from=seata-distribution /seata-server /seata-server
+COPY --from=seata-distribution /seata-server-entrypoint.sh /seata-server-entrypoint.sh
+COPY --from=seata-distribution /seata-setup.sh /seata-setup.sh
 
 COPY --chown=10001:10001 application.yml /seata-server/resources/application.yml
+COPY --chown=10001:10001 mysql-connector-j.jar /seata-server/libs/jdbc/mysql-connector-j.jar
+
+RUN mkdir -p /seata-server/logs \
+    && chown -R 10001:10001 /seata-server/logs
 
 USER 10001:10001
-ENV HOME=/home/roamly \
+ENV HOME=/tmp \
     LOG_HOME=/seata-server/logs \
     JVM_XMS=128m \
     JVM_XMX=448m \
@@ -17,4 +24,6 @@ ENV HOME=/home/roamly \
     JVM_MetaspaceSize=96m \
     JVM_MaxMetaspaceSize=192m \
     JVM_MaxDirectMemorySize=192m
+
+ENTRYPOINT ["/bin/bash", "/seata-server-entrypoint.sh"]
 

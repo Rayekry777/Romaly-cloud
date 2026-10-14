@@ -19,6 +19,8 @@ DEPLOY = ROOT / 'deploy/seata'
 VERSION = '2.5.0'
 BASE_IMAGE = 'apache/seata-server@sha256:e66df08010eccd2b4b5e033b4a075a4e184dcb969efa003f2d0082a1c586d684'
 SERVER_SQL_SHA256 = '8ddb7d0294e703de7f07e988e6951f96d30413fefa77028ae6112640631922c7'
+MYSQL_CONNECTOR_VERSION = '9.7.0'
+MYSQL_CONNECTOR_SHA256 = '0353648eaa1c91e0f4020c959abf756bc866ffd583df22ae6b6f6e0cbd43eb44'
 
 
 def parse_env(content):
@@ -106,9 +108,16 @@ def main():
                 pass
             with sftp.open(REMOTE_ROOT + '/nacos/client.env') as stream:
                 nacos_client = parse_env(stream.read().decode('ascii'))
+            with sftp.open(REMOTE_ROOT + '/gateway-verified.json') as stream:
+                java_image = json.loads(stream.read())['baseImage']
             if nacos_client.get('NACOS_SERVER_ADDR') != 'nacos:8848':
                 raise RuntimeError('Unexpected Nacos client address')
+            if not re.fullmatch(r'mcr\.microsoft\.com/openjdk/jdk@sha256:[a-f0-9]{64}', java_image):
+                raise RuntimeError('Expected verified Java 21 runtime image digest')
         tables = initialize_database(ssh, secret['SEATA_DB_PASSWORD'])
+        mysql_connector = Path.home() / '.m2/repository/com/mysql/mysql-connector-j' / MYSQL_CONNECTOR_VERSION / f'mysql-connector-j-{MYSQL_CONNECTOR_VERSION}.jar'
+        if not mysql_connector.exists() or hashlib.sha256(mysql_connector.read_bytes()).hexdigest() != MYSQL_CONNECTOR_SHA256:
+            raise RuntimeError('Pinned MySQL connector is missing or has an unexpected checksum')
         release = f'{REMOTE_ROOT}/releases/{sha}/seata'
         with ssh.open_sftp() as sftp:
             for directory in [f'{REMOTE_ROOT}/releases/{sha}', release]:
@@ -119,8 +128,10 @@ def main():
             for source in (DEPLOY / 'Dockerfile', DEPLOY / 'application.yml'):
                 with sftp.open(release + '/' + source.name, 'w') as stream:
                     stream.write(source.read_text(encoding='utf-8').replace('\r\n', '\n'))
+            sftp.put(str(mysql_connector), release + '/mysql-connector-j.jar')
         if execute(ssh, f'cd {shlex.quote(release)} && docker build '
                 f'--build-arg SEATA_BASE_IMAGE={shlex.quote(BASE_IMAGE)} '
+                f'--build-arg JAVA_RUNTIME_IMAGE={shlex.quote(java_image)} '
                 f'--label org.opencontainers.image.revision={sha} -t roamly-seata:{sha} .'):
             raise SystemExit('Seata image build failed')
         _, output, _ = ssh.exec_command(f"docker image inspect roamly-seata:{sha} --format '{{{{.Id}}}}'")
@@ -160,6 +171,10 @@ def main():
             'gitSha': sha,
             'version': VERSION,
             'baseImage': BASE_IMAGE,
+            'javaRuntimeImage': java_image,
+            'javaVersion': 21,
+            'mysqlConnectorVersion': MYSQL_CONNECTOR_VERSION,
+            'mysqlConnectorSha256': MYSQL_CONNECTOR_SHA256,
             'imageId': image,
             'release': release,
             'verifiedAt': datetime.now(timezone.utc).isoformat(),
