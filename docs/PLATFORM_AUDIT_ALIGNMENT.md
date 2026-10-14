@@ -4,7 +4,7 @@
 
 本子阶段新增真实Boot4 platform进程，只迁移 `GET /v1/admin/audit-logs`。只读本服务数据库operation_audit_log，按create_time DESC、id DESC排序，先统计再分页，溢出页保持原页码和空items。所有ID以字符串返回；null字段省略，时间使用原本地日期时间格式。ADMIN/MERCHANT/SYSTEM记录均展示，不新增筛选或更改可见范围。
 
-查询阶段之后，身份域受限审计接收已完成，见[AUDIT_INGESTION.md](AUDIT_INGESTION.md)。管理员认证的提交/回滚审计投递已接入，见[identity投递](IDENTITY_AUDIT_DELIVERY.md)；管理员写治理联动、媒体与实时连接未实现。管理员认证审计现由真实identity生产；查询对比仍使用明确fixture，其他业务审计链路尚未完整。
+查询阶段之后，身份域受限审计接收已完成，见[AUDIT_INGESTION.md](AUDIT_INGESTION.md)。管理员认证的提交/回滚审计投递已接入，见[identity投递](IDENTITY_AUDIT_DELIVERY.md)。临时经营媒体已在后续子项实现，见[经营媒体对齐](PLATFORM_MEDIA_ALIGNMENT.md)；管理员写治理联动、媒体绑定/清理与实时连接仍未实现。管理员认证审计现由真实identity生产；查询对比仍使用明确fixture，其他业务审计链路尚未完整。
 
 ## 跨服务权限与故障
 
@@ -20,7 +20,7 @@ platform使用独立roamly-platform/platform-v1签名密钥，只获identity.adm
 
 Boot4.0.8/Cloud2025.1.3/Alibaba2025.1.0.0沿用已核验BOM；JDBC Starter由Boot BOM管理，其余Nacos/OpenFeign/Flyway/Springdoc/Knife4j与identity既有版本相同。无新第三方版本覆盖。独立库账号roamly_platform，Flyway保持V2、禁止自动SQL初始化/clean；不引入Sa-Token或Redis读取到本服务。
 
-`application.yml`保存共享配置和必填PLATFORM_DB_PASSWORD/INTERNAL_PRIVATE_KEY占位符，默认dev；discovery启用内部Nacos，prod关闭文档。IDEA运行PlatformApplication，显式注入数据库连接、独立私钥与identityClient地址或discovery配置；无需启动媒体等未实现组件。
+`application.yml`保存共享配置和必填PLATFORM_DB_PASSWORD/INTERNAL_PRIVATE_KEY占位符，默认dev；discovery启用内部Nacos，prod关闭文档。IDEA运行PlatformApplication，显式注入数据库连接、独立私钥与identityClient地址或discovery配置；经营媒体仅在显式启用S3配置时加载。
 
 `platform_service_env.py`创建600权限的独立平台凭据，将合并公钥写入新的哈希命名接收配置，不修改旧.env。先部署identity新公钥配置，再部署platform；镜像按Git SHA、仅内部网络、不映射主机端口。首次部署失败仅停止新platform，后续失败恢复上一已验证platform镜像与Compose，数据不降级。
 
@@ -55,7 +55,7 @@ platform运行`56a77af`，identity运行`1a78442`，gateway保持`7cf6a39`。`GE
 
 platform在自身数据库事务内同时写`event_consumption`和`operation_audit_log`，事务提交后才返回消费成功。真实Gateway登录事件完成端到端写入；同一eventId强制二次投递后，Inbox和审计事实仍各一条。公开审计查询、受限HTTP兼容接收、业务规则、OpenAPI与Flyway均未改变。证据：`docs/verification/platform-rocketmq.json`。
 
-该结果只覆盖identity管理员认证审计。媒体、实时连接、其他领域审计、死信重放、Seata和完整观测仍未实现，阶段10整体继续开发中。
+该结果只覆盖identity管理员认证审计。临时经营媒体和受限死信重放已在后续子项实现；媒体绑定/清理、实时连接、其他领域审计、业务Seata编排和完整观测仍未实现，阶段10整体继续开发中。
 
 同日后续版本加入三次有限重试和固定`roamly-dead-letter`发布。独立只写账号获得最小Topic权限；毒消息真实进入死信一次且未生成Inbox成功记录，正常审计与重复投递去重回归通过。人工重放、告警和其他领域消费者仍待开发。
 

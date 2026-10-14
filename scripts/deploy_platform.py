@@ -102,4 +102,6 @@ with connect() as ssh:
         json.dumps(media_evidence,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     (ROOT/'docs/verification/seaweedfs-deployment.json').write_text(
         json.dumps(seaweedfs,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+    (ROOT/'docs/openapi/platform-deployed.json').write_text(
+        json.dumps(api,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     print('PASS: platform deployed privately; actual Gateway/Nacos/Feign audit parity passed.')

@@ -1,0 +1,144 @@
+{
+  "gitSha": "882b7b52651e2eff79bca83e500b5eb0d1c419cd",
+  "imageId": "sha256:14eb2efaa5549a66a3ef0f59cd79eefdfb99520f000a564a123ee149691fed8d",
+  "verifiedAt": "2026-10-14T11:22:27.956418+00:00",
+  "transport": "VM_GATEWAY_NACOS_FEIGN_S3",
+  "cases": [
+    {
+      "name": "anonymous",
+      "status": 401,
+      "code": "UNAUTHORIZED"
+    },
+    {
+      "name": "registration-code-138",
+      "status": 204
+    },
+    {
+      "name": "registration-138",
+      "status": 200,
+      "code": "OK"
+    },
+    {
+      "name": "registration-code-139",
+      "status": 204
+    },
+    {
+      "name": "registration-139",
+      "status": 200,
+      "code": "OK"
+    },
+    {
+      "name": "consumer-registration-code",
+      "status": 204
+    },
+    {
+      "name": "consumer-registration",
+      "status": 200,
+      "code": "OK"
+    },
+    {
+      "name": "consumer-domain-denied",
+      "status": 401,
+      "code": "UNAUTHORIZED"
+    },
+    {
+      "name": "invalid-purpose",
+      "status": 400,
+      "code": "BUSINESS_MEDIA_INVALID_TYPE"
+    },
+    {
+      "name": "mime-extension-mismatch",
+      "status": 400,
+      "code": "BUSINESS_MEDIA_INVALID_TYPE"
+    },
+    {
+      "name": "dimensions-too-small",
+      "status": 400,
+      "code": "BUSINESS_MEDIA_INVALID_DIMENSIONS"
+    },
+    {
+      "name": "visitor-voucher-denied",
+      "status": 403,
+      "code": "MERCHANT_ACTIVATION_REQUIRED"
+    },
+    {
+      "name": "upload-license",
+      "status": 201,
+      "code": "OK",
+      "responseShapeMatches": true,
+      "identifierIsString": true
+    },
+    {
+      "name": "read-private-content",
+      "status": 200,
+      "bytesMatch": true,
+      "privateCache": true,
+      "inlineDisposition": true
+    },
+    {
+      "name": "cross-account-read",
+      "status": 403,
+      "code": "BUSINESS_MEDIA_NOT_OWNED"
+    },
+    {
+      "name": "cross-account-delete",
+      "status": 403,
+      "code": "BUSINESS_MEDIA_NOT_OWNED"
+    },
+    {
+      "name": "invalid-id",
+      "status": 400,
+      "code": "INVALID_ID"
+    },
+    {
+      "name": "missing-media",
+      "status": 404,
+      "code": "BUSINESS_MEDIA_NOT_FOUND"
+    },
+    {
+      "name": "delete-temporary",
+      "status": 204
+    },
+    {
+      "name": "delete-idempotent",
+      "status": 204
+    },
+    {
+      "name": "deleted-content-hidden",
+      "status": 404,
+      "code": "BUSINESS_MEDIA_NOT_FOUND"
+    },
+    {
+      "name": "owner-logout",
+      "status": 204
+    },
+    {
+      "name": "logout-immediate",
+      "status": 401,
+      "code": "UNAUTHORIZED"
+    },
+    {
+      "name": "other-logout",
+      "status": 204
+    },
+    {
+      "name": "consumer-logout",
+      "status": 204
+    }
+  ],
+  "databaseChecks": [
+    "single valid row",
+    "platform-owned metadata",
+    "deleted lifecycle",
+    "cleanup retry marker cleared"
+  ],
+  "objectChecks": [
+    "authenticated private write/read",
+    "deleted object absent"
+  ],
+  "baselineCommit": "61530c8a4d9f3557f0c91f51f0f092d8ddeb4e36",
+  "allMatched": true,
+  "sensitiveDataStored": false,
+  "bindingImplemented": false,
+  "cleanupSchedulerImplemented": false
+}

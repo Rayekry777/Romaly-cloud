@@ -1,7 +1,7 @@
 # Platform经营媒体对齐
 
 updatedAt: 2026-10-14
-status: 临时上传、私有读取和临时删除已完成本地实现；VM真实链路待验收
+status: 临时上传、私有读取和临时删除已完成VM真实链路验收
 
 ## 当前范围
 
@@ -37,12 +37,14 @@ status: 临时上传、私有读取和临时删除已完成本地实现；VM真�
 - `MERCHANT_AVATAR`允许当前有效merchant账号上传；绑定仍由后续内部命令完成。
 - 对象键由platform生成，客户端文件名只保存清理后的末段，不参与路径。
 
-## 本地验证
+## 验证
 
 - 隔离单体25项真实场景通过，证据不保存Token或手机号。
 - `BusinessImageInspectorTest`与`BusinessMediaServiceTest`共7项通过。
 - platform真实MySQL/HTTP/OpenAPI运行测试11项通过；Flyway保持V2，三个媒体operationId、Bearer安全声明和响应状态集合与基线一致。
 - AWS SDK for Java 2固定为2.55.14；依赖树、完整platform测试、打包、Python语法和服务边界检查在提交前执行。
+- 提交`882b7b5`在VM通过25项真实Gateway对齐场景；数据库只新增一条有效元数据，删除后状态和重试标记正确，S3对象经签名读取为404。
+- 11个容器健康且只公开Gateway 18080；platform容器只读根文件系统、无主机端口，最近受限日志无ERROR/FATAL。
 
 ## 尚未实现
 
@@ -50,4 +52,5 @@ status: 临时上传、私有读取和临时删除已完成本地实现；VM真�
 - 商户头像绑定、旧头像提交后清理和merchant资料联动。
 - 商品封面/详情绑定、商品权限读取与公开商品媒体读取。
 - 过期临时对象和删除失败对象的XXL-JOB清理、指标与告警。
-- VM真实Gateway→platform→merchant及platform→SeaweedFS链路验收。
+
+证据：`docs/verification/business-media.json`、`platform-deployment.json`、`seaweedfs-deployment.json`和`docs/openapi/platform-deployed.json`。

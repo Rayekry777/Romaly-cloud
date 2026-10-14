@@ -105,9 +105,9 @@
 | POST | `/v1/merchant/auth/password-sessions` | merchant | `MerchantAuthController_passwordLogin` | 未实现 |
 | POST | `/v1/merchant/auth/registrations` | merchant | `MerchantAuthController_register` | 未实现 |
 | POST | `/v1/merchant/auth/sms-codes` | merchant | `MerchantAuthController_sendCode` | 未实现 |
-| POST | `/v1/merchant/business-media/images` | platform | `BusinessMediaController_upload` | 开发中（本地实现，VM待验收） |
-| DELETE | `/v1/merchant/business-media/images/{mediaId}` | platform | `BusinessMediaController_delete` | 开发中（本地实现，VM待验收） |
-| GET | `/v1/merchant/business-media/images/{mediaId}/content` | platform | `BusinessMediaController_content` | 开发中（本地实现，VM待验收） |
+| POST | `/v1/merchant/business-media/images` | platform | `BusinessMediaController_upload` | 已实现（临时媒体） |
+| DELETE | `/v1/merchant/business-media/images/{mediaId}` | platform | `BusinessMediaController_delete` | 已实现（临时媒体） |
+| GET | `/v1/merchant/business-media/images/{mediaId}/content` | platform | `BusinessMediaController_content` | 已实现（临时媒体） |
 | GET | `/v1/merchant/customer-service/tickets` | support | `CustomerServiceController_merchantList` | 未实现 |
 | POST | `/v1/merchant/customer-service/tickets` | support | `CustomerServiceController_merchantCreate` | 未实现 |
 | GET | `/v1/merchant/customer-service/tickets/{id}` | support | `CustomerServiceController_merchantGet` | 未实现 |

@@ -26,9 +26,9 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 
 - 基线单体：Java 21、Spring Boot 3.5.15、MyBatis-Plus、Sa-Token、Redis、Redisson、MySQL、S3、WebSocket、SSE、Spring Scheduling。
 - 目标运行时：Java 21、Spring Boot 4.0.8、Spring Cloud 2025.1.3、Spring Cloud Alibaba 2025.1.0.0。
-- 目标中间件：Nacos、RocketMQ、Seata AT、XXL-JOB、MySQL 8.4、Redis 7.4、SeaweedFS S3、OpenTelemetry、Prometheus、Grafana、Loki、Tempo。原MinIO社区版因归档和后续安全修复中止改用持续维护的SeaweedFS 4.47；S3内网认证、对象读写删除与重建持久化已验收，platform临时经营媒体接入已完成本地开发并等待VM验收。RocketMQ 5.3.1传输适配器已加入，Broker内网基础运行与持久化恢复已验收，ACL 2.0和Topic白名单映射已验收，业务集成仍开发中。
+- 目标中间件：Nacos、RocketMQ、Seata AT、XXL-JOB、MySQL 8.4、Redis 7.4、SeaweedFS S3、OpenTelemetry、Prometheus、Grafana、Loki、Tempo。原MinIO社区版因归档和后续安全修复中止改用持续维护的SeaweedFS 4.47；S3内网认证、对象读写删除与重建持久化，以及platform临时经营媒体接入均已验收。RocketMQ 5.3.1传输适配器已加入，Broker内网基础运行与持久化恢复已验收，ACL 2.0和Topic白名单映射已验收，业务集成仍开发中。
 - 单体 51 张业务表和全部 REST 行为为唯一业务基线。
-- 已建立17个聚合模块（10服务、3公共库、4个有限验证探针）、214项运行时OpenAPI基线、9库V1/V2、事件持久化组件；网关与identity的消费者能力、管理员认证4项、私有资料3项、管理员查询2项和写治理5项已分项部署验收，Nacos3.1.1注册发现已实测。platform审计查询1项已部署验收（当前identity/platform公开操作累计28项），其余业务迁移未完成。
+- 已建立17个聚合模块（10服务、3公共库、4个有限验证探针）、214项运行时OpenAPI基线、9库V1/V2、事件持久化组件；网关与identity的消费者能力、管理员认证4项、私有资料3项、管理员查询2项和写治理5项已分项部署验收，Nacos3.1.1注册发现已实测。platform审计查询1项和临时经营媒体3项已部署验收（当前identity/platform公开操作累计31项），其余业务迁移未完成。
 
 ## 3. 接口状态
 
@@ -106,7 +106,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 7 | 精确路由网关与安全过滤 | 开发中 |
 | 8 | 消费者与管理员身份域 | 开发中（消费者、管理员认证/治理及identity审计生产子项已实现；完整资料与实时联动未实现） |
 | 9 | 商户、门店、地域与点评 | 开发中（公开字典、真实定位、认证、账号资料安全与内部权威会话子项已实现） |
-| 10 | 媒体、审计与实时连接 | 开发中（管理员认证审计消息消费已实现；临时经营媒体已完成本地实现并等待VM验收；媒体绑定、清理调度与实时连接未实现） |
+| 10 | 媒体、审计与实时连接 | 开发中（管理员认证审计消息消费与临时经营媒体已实现；媒体绑定、清理调度与实时连接未实现） |
 | 11 | 内容与互动 | 未实现 |
 | 12 | 商品、审核、库存与销量 | 未实现 |
 | 13 | 店铺发现投影 | 未实现 |
@@ -432,10 +432,12 @@ VM真实验证一个健康Nacos注册实例、无主机端口、UID/GID 10001、
 
 `JdbcOutbox`按最小事务年龄、最多100个不同XID有限扫描；扫描不锁定业务行，多实例重复工作由既有`global_outcome='UNKNOWN'`条件更新隔离。`SeataOutboxOutcomeRecovery`只汇总提交、回滚、保持和已被其他实例解析的数量，调度频率与告警仍由服务负责。提交`7ee4274`在真实platform InnoDB上通过28项基础设施测试且零跳过：同XID两事件只查询一次并一起释放，回滚取消，Begin保持，重复解析不覆盖。基础组件已实现；业务服务、XXL-JOB和告警接入仍未完成。
 
-### 2026-10-14 platform临时经营媒体（开发中）
+### 2026-10-14 platform临时经营媒体（已实现）
 
 platform已实现单体原有三个公开接口：临时图片上传、商户鉴权读取和临时删除。外部Bearer只由merchant权威内部接口解析；platform不读取merchant库或共享会话。图片保持10MiB、320至8192像素、JPEG/PNG/WebP内容与扩展名一致等规则，业务ID仍返回字符串，临时有效期保持24小时。
 
 对象写入和删除均在数据库事务外执行：上传先写私有S3对象再以单条短事务保存`roamly_platform.business_media_asset`，数据库失败时补偿删除；删除先在行锁事务中推进`TEMPORARY→DELETED`，提交后删除对象，成功后清除重试标记。不会把文件调用纳入Seata。25项隔离单体基线、7项媒体单元测试及11项platform真实MySQL/HTTP/OpenAPI测试通过；AWS SDK for Java 2使用当前2.55.14版本，实际OpenAPI已包含三个接口并固定各自响应状态集合。
 
-本子项尚未部署到VM，状态保持开发中。入驻续租/绑定、头像绑定与旧对象清理、商品媒体绑定与跨商户读取、过期/删除失败清理任务均未实现；绑定商品媒体读取当前明确失败关闭为503，不能用于商品链路。详细边界见`docs/PLATFORM_MEDIA_ALIGNMENT.md`。
+提交`882b7b5`已定向部署VM。真实Gateway的25项场景与隔离单体逐项一致；有效图片经platform写入SeaweedFS后可逐字节读取，私有缓存和内联下载头一致，删除后数据库为`DELETED`且重试标记清空，签名S3读取确认对象不存在。11个容器健康且只有Gateway公开18080，platform只读根文件系统且最近日志无ERROR/FATAL。证据见`docs/verification/business-media.json`、`platform-deployment.json`、`seaweedfs-deployment.json`及`docs/openapi/platform-deployed.json`。
+
+入驻续租/绑定、头像绑定与旧对象清理、商品媒体绑定与跨商户读取、过期/删除失败清理任务仍未实现；绑定商品媒体读取当前明确失败关闭为503，不能用于商品链路。详细边界见`docs/PLATFORM_MEDIA_ALIGNMENT.md`，阶段10整体继续开发中。

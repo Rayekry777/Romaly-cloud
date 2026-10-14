@@ -15,10 +15,12 @@
   "putGetDeleteVerified": true,
   "recreatePersistenceVerified": true,
   "platformEnv": "/home/ub001/roamly-cloud/seaweedfs/platform.env",
-  "businessIntegrationImplemented": false,
+  "businessIntegrationImplemented": true,
   "notVerified": [
     "power loss",
     "multi-node replication",
     "off-host backup"
-  ]
+  ],
+  "platformGitSha": "882b7b52651e2eff79bca83e500b5eb0d1c419cd",
+  "businessIntegrationVerifiedAt": "2026-10-14T11:22:27.956418+00:00"
 }
