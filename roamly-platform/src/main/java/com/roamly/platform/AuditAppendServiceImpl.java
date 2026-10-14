@@ -15,7 +15,10 @@ import tools.jackson.databind.json.JsonMapper;
 public class AuditAppendServiceImpl implements AuditAppendService {
     private static final Set<String> IDENTITY_ACTIONS=Set.of("ADMIN_LOGIN","ADMIN_LOGOUT","ADMIN_PASSWORD_CHANGE",
         "ADMIN_USER_CREATE","ADMIN_USER_UPDATE","ADMIN_USER_ACTIVATE","ADMIN_USER_DISABLE","ADMIN_PASSWORD_RESET");
-    private static final String MERCHANT_SENSITIVE_VIEW="MERCHANT_APPLICATION_SENSITIVE_VIEWED";
+    private static final Set<String> MERCHANT_APPLICATION_ACTIONS=Set.of(
+        "MERCHANT_APPLICATION_SENSITIVE_VIEWED",
+        "MERCHANT_APPLICATION_APPROVED",
+        "MERCHANT_APPLICATION_REJECTED");
     private final JdbcCommandDeduplication dedup;
     private final AuditAppendRepository repository;
     private final JsonMapper json=JsonMapper.builder().build();
@@ -28,7 +31,7 @@ public class AuditAppendServiceImpl implements AuditAppendService {
         boolean allowed=switch(caller) {
             case "roamly-identity","roamly-audit-verification" ->
                 IDENTITY_ACTIONS.contains(command.action()) && "ADMIN_USER".equals(command.objectType());
-            case "roamly-merchant" -> MERCHANT_SENSITIVE_VIEW.equals(command.action())
+            case "roamly-merchant" -> MERCHANT_APPLICATION_ACTIONS.contains(command.action())
                 && "MERCHANT_APPLICATION".equals(command.objectType());
             default -> false;
         };

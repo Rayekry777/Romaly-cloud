@@ -382,3 +382,7 @@ platform 已在原内部审计入口加入商户专用 scope，并按调用方�
 ## 2026-10-14 merchant 入驻审核 identity 最小范围（已实现）
 
 真实本地联调确认旧商户身份仅有`identity.admin.summary`，调用管理员会话权威校验被identity以403拒绝。现使用新不可变keyId，并仅授予`identity.admin.verify`和`identity.admin.summary`；未复用平台或通用管理员验收凭据，也未改写旧私钥文件。identity `21f56d9`定向部署后，公开认证回归和7项Nacos/OpenFeign双范围检查通过；回滚`8ec8fc5`再恢复后账号数据及双范围检查继续通过。本前置子项已实现，商户管理端查询仍待正式服务部署。
+
+## 2026-10-14 merchant 入驻批准/驳回审计前置（开发中）
+
+platform 将商户申请审计白名单扩展为敏感查看、批准和驳回三种固定动作，对象仍固定为`MERCHANT_APPLICATION`；其他商户动作、身份域动作和交叉调用保持拒绝。本地真实MySQL/HTTP 13项测试、常规platform 28项、clients 8项和infrastructure 28项通过，其中常规测试按设计跳过需显式环境的20项集成用例。无OpenAPI、Flyway、依赖或账号范围变化。VM定向部署、真实签名事实、回滚和恢复尚待完成，本前置能力保持开发中，merchant批准/驳回接口仍未实现。
