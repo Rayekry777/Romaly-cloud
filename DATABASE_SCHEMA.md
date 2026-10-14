@@ -67,7 +67,9 @@ rate: basis points
 
 Seata 事务协调器使用独立基础设施库 `roamly_seata`，仅包含官方 2.5.0 的 `global_table`、`branch_table`、`lock_table`、`distributed_lock` 和 `vgroup_table`。该库不属于51张业务表，不授予任一业务服务账号访问权限；各服务仍只在自己的数据库保存 `undo_log`。协调器部署与双分支事务验收完成前，不把任何业务编排标记为已实现。
 
-2026-10-14 VM验收确认上述五张系统表、官方锁种子和Seata运行时追加的内部锁行可在容器重启后恢复；`roamly_seata`账号不能读取`roamly_identity`，`roamly_identity`账号也不能读取`roamly_seata`。协调器部署已实现，双分支事务仍未验收，因此业务库`undo_log`尚无真实全局分支证据。
+2026-10-14 VM验收确认上述五张系统表、官方锁种子和Seata运行时追加的内部锁行可在容器重启后恢复；`roamly_seata`账号不能读取`roamly_identity`，`roamly_identity`账号也不能读取`roamly_seata`。协调器部署已实现；业务库仍未接入，因此业务库`undo_log`尚无真实全局分支证据。
+
+2026-10-14双资源AT探针另建`roamly_seata_probe_a/b`验证库，每库仅含`probe_entry`和与业务V2相同结构的`undo_log`；两账号互不替代业务账号，探针不访问51张业务表。成功提交和SQL故障回滚后，两库`undo_log`均清零，协调器活动表最终清零。该证据验证V2 `undo_log`结构兼容性，但业务库尚未注册真实全局分支。
 
 ## 逐表字段与索引证据
 

@@ -1,0 +1,56 @@
+{
+  "gitSha": "a7d8e701d93ad2ec667a0686112a691be9112116",
+  "verifiedAt": "2026-10-14T08:44:34.649810+00:00",
+  "serverVersion": "2.5.0",
+  "serverImageId": "sha256:44789b0d72c9172053be7d2850ffe357ae0e5845b30c504df999031b623151ff",
+  "probeImageId": "sha256:4193516524628a10fbda7c9a9619f72219a82ed13d8cb49d9ba7297e76542558",
+  "javaRuntimeImage": "mcr.microsoft.com/openjdk/jdk@sha256:803c332e11faff2e697b5edd901488628c8ee6347f737d956ddfa1f7e17e7157",
+  "runId": "c2b9495a-d002-4e9a-8390-93aea1b359b2",
+  "success": {
+    "successId": "6919671124328991717",
+    "successXid": "172.19.0.10:8091:3855914944766190170",
+    "successStatus": "Committed",
+    "successFirstQueriedStatus": "AsyncCommitting",
+    "successQueriedStatus": "Finished",
+    "successQueryTerminal": true
+  },
+  "rollback": {
+    "rollbackId": "5225138165788265119",
+    "rollbackXid": "172.19.0.10:8091:3855914944766190186",
+    "rollbackStatus": "Rollbacked",
+    "rollbackFirstQueriedStatus": "Rollbacking",
+    "rollbackQueriedStatus": "Rollbacking",
+    "rollbackQueryTerminal": false,
+    "failureType": "UncategorizedSQLException"
+  },
+  "resources": {
+    "a": {
+      "values": {
+        "ROLLBACK": 200,
+        "SUCCESS": 101
+      },
+      "undoRows": 0
+    },
+    "b": {
+      "values": {
+        "ROLLBACK": 200,
+        "SUCCESS": 101
+      },
+      "undoRows": 0
+    }
+  },
+  "coordinatorRowsAfterCompletion": {
+    "global_table": 0,
+    "branch_table": 0,
+    "lock_table": 0
+  },
+  "coordinatorCleanupSeconds": 59.839,
+  "dedicatedVerificationDatabases": [
+    "roamly_seata_probe_a",
+    "roamly_seata_probe_b"
+  ],
+  "businessDatabasesTouched": false,
+  "publicPorts": [],
+  "outboxOutcomeAdapterVerified": false,
+  "businessOrchestrationVerified": false
+}

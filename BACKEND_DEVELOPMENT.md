@@ -100,7 +100,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 3 | Boot 4 依赖与最小应用验证 | 开发中 |
 | 4 | 中间件 Compose、数据库与账号 | 开发中 |
 | 5 | 虚拟机预检、公钥与部署基线 | 已实现 |
-| 6 | 事务、身份、事件与去重组件 | 开发中（本地Outbox、RocketMQ传输、identity审计发布/platform Inbox去重、固定死信及受限重放、Seata 2.5.0协调器部署已实现；双资源AT探针正在验证，结果适配和业务编排未实现） |
+| 6 | 事务、身份、事件与去重组件 | 开发中（本地Outbox、RocketMQ传输、identity审计发布/platform Inbox去重、固定死信及受限重放、Seata 2.5.0协调器与双资源AT探针已实现；结果适配、超时恢复和业务编排未实现） |
 | 7 | 精确路由网关与安全过滤 | 开发中 |
 | 8 | 消费者与管理员身份域 | 开发中（消费者、管理员认证/治理及identity审计生产子项已实现；完整资料与实时联动未实现） |
 | 9 | 商户、门店、地域与点评 | 未实现 |
@@ -401,3 +401,11 @@ Alibaba 2025.1.0.0 BOM实际解析Seata Client 2.5.0，服务端固定为相同�
 VM真实验证一个健康Nacos注册实例、无主机端口、UID/GID 10001、只读根文件系统、Java 21、数据库存储及容器重启后注册/系统表恢复。当前共9个健康容器，仍仅Gateway公开18080，readiness通过。证据：`docs/verification/seata-deployment.json`和`seata-runtime.json`。
 
 本子项只完成事务协调器运行底座，不代表任何业务已使用全局事务。双分支成功/回滚、超时恢复、全局结果查询、Outbox结果适配和下单/支付/核销/退款编排仍未实现，阶段6继续开发中。
+
+### 2026-10-14 Seata 双资源 AT 验收（已实现）
+
+一次性Java21探针只连接`roamly_seata_probe_a/b`两个专用验证库，各库独立账号、`probe_entry`和`undo_log`，不持业务库凭据且不开放端口。成功场景的两条记录均由100变为101；第二资源执行不存在表的SQL后触发全局回滚，两条记录均从阶段一的201恢复为200。两个`undo_log`最终为0，协调器`global_table`、`branch_table`、`lock_table`最终为0。
+
+真实状态时序显示：同步提交返回`Committed`，紧随其后的查询先见`AsyncCommitting`，最终为`Finished`；同步回滚返回`Rollbacked`，同XID查询仍可持续`Rollbacking`，协调器约60秒后才清理完成。因此进行中、`Finished`、`UnKnown`或查无记录均不得单独转换为Outbox提交证据。证据见`docs/verification/seata-transactions.json`。
+
+该子项证明两个AT资源的提交与SQL失败回滚，不代表服务间HTTP传播、业务状态机、超时/进程崩溃恢复或Outbox全局结果适配已完成。阶段6继续开发中。
