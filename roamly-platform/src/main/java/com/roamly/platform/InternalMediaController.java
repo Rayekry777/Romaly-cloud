@@ -3,10 +3,20 @@ package com.roamly.platform;
 import com.roamly.api.platform.ApplicationMediaCommand;
 import com.roamly.api.platform.ApplicationMediaSnapshot;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import java.nio.charset.StandardCharsets;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -50,5 +60,26 @@ public class InternalMediaController {
             summary = "查询入驻申请媒体权威快照")
     public ApplicationMediaSnapshot snapshot(@Valid @RequestBody ApplicationMediaCommand command) {
         return service.applicationSnapshot(command);
+    }
+
+    /** 返回申请归属校验后的私有媒体字节和权威响应元数据。 */
+    @GetMapping(InternalMediaFilter.CONTENT_PATH)
+    @Operation(operationId = "InternalMediaController_applicationContent",
+            summary = "读取入驻申请已绑定私有媒体")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "读取成功", content = @Content(mediaType = "image/*")),
+        @ApiResponse(responseCode = "404", description = "媒体不存在"),
+        @ApiResponse(responseCode = "503", description = "对象存储不可用")
+    })
+    public ResponseEntity<byte[]> content(@PathVariable String applicationId, @PathVariable String mediaId) {
+        BusinessMediaService.BusinessMediaContent content =
+                service.readApplicationContent(applicationId, mediaId);
+        ContentDisposition disposition = ContentDisposition.inline()
+                .filename(content.filename(), StandardCharsets.UTF_8).build();
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(content.mimeType()))
+                .contentLength(content.content().length)
+                .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
+                .body(content.content());
     }
 }

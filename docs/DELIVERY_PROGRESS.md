@@ -353,6 +353,12 @@ platform 26项、clients 6项测试通过；真实MySQL/HTTP/OpenAPI 12项集成
 
 merchant已实现列表与详情。当前管理员权限每次由identity同步校验，媒体由platform权威快照提供，敏感详情返回前由platform同步追加幂等审计；merchant只查询自有申请和地域类目表。44项merchant、8项clients测试通过，本地和VM Gateway执行23项公开入驻与10项管理端基线全部一致，实际OpenAPI保留两条原operationId。`b131b2b`定向部署后回滚`5d748f3`再恢复，业务行数、健康、路由行为和仅18080公开均保持，恢复后全量验收再次通过。本子项已实现；审批、驳回和私有媒体内容仍未实现。
 
+### 2026-10-14 platform申请私有媒体内部读取（开发中）
+
+platform新增申请与媒体双重归属校验后的签名内部GET，只读取已绑定到该申请的营业执照或经营图，并从私有SeaweedFS S3返回二进制和受控响应头。客户端白名单按方法和精确动态路径限制，不传播外部Token、事务头或幂等键；Gateway根路径和`/api`兼容路径均必须返回404。
+
+platform 7项媒体单元测试、clients 3项真实HTTP测试、platform 13项真实MySQL/HTTP/OpenAPI测试通过，实际OpenAPI已包含内部内容路径。当前只完成本地与VM数据库隧道的真实运行验证，尚未部署新platform镜像、执行跨版本回滚或验证实际已绑定对象的成功读取，因此保持开发中；merchant公开管理端内容接口仍未标记完成。
+
 
 ## 2026-10-14 identity 管理员受控摘要（已实现）
 

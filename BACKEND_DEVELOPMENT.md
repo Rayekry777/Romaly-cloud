@@ -107,7 +107,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 7 | 精确路由网关与安全过滤 | 开发中 |
 | 8 | 消费者与管理员身份域 | 开发中（消费者、管理员认证/治理及identity审计生产子项已实现；完整资料与实时联动未实现） |
 | 9 | 商户、门店、地域与点评 | 开发中（公开字典、真实定位、认证、账号安全、内部权威会话和公开入驻已实现；入驻审核建店、头像、员工、门店治理与点评未完成） |
-| 10 | 媒体、审计与实时连接 | 开发中（管理员认证审计消息消费、临时经营媒体、申请媒体内部续租/绑定及公开入驻媒体编排已实现；崩溃窗口自动收敛、其他媒体绑定、清理调度与实时连接未完成） |
+| 10 | 媒体、审计与实时连接 | 开发中（管理员认证审计消息消费、临时经营媒体、申请媒体内部续租/绑定/快照已实现；申请私有媒体内部读取已完成本地真实运行验证、待VM部署；崩溃窗口自动收敛、其他媒体绑定、清理调度与实时连接未完成） |
 | 11 | 内容与互动 | 未实现 |
 | 12 | 商品、审核、库存与销量 | 未实现 |
 | 13 | 店铺发现投影 | 未实现 |
@@ -452,6 +452,12 @@ platform已实现入驻草稿引用校验与续租、提交绑定和有序权威
 本地platform 26项测试、clients 6项测试通过；真实MySQL/HTTP/OpenAPI的12项集成测试零失败，覆盖续租、绑定、安全重放、指纹冲突、有序快照和失败回滚。提交`fb39fc0`已定向部署VM，merchant专用服务身份、10项内网命令检查、Gateway双路径隔离、11容器健康、仅18080公开、只读platform和受限日志全部通过。证据见`docs/verification/platform-media-commands.json`。
 
 本子项标记已实现；merchant公开入驻已在后续子项完成VM部署和真实链路验收，但崩溃窗口自动收敛尚未完成，阶段9与阶段10整体继续开发中。详细边界见`docs/PLATFORM_MEDIA_COMMANDS.md`。
+
+### 2026-10-14 platform申请私有媒体内部读取（开发中）
+
+新增`GET /internal/v1/business-media/applications/{applicationId}/media/{mediaId}/content`，只允许merchant媒体服务身份签名调用。platform先验证媒体为`BOUND`、绑定对象为请求中的`MERCHANT_APPLICATION`、用途为营业执照或经营图，再从私有S3桶读取；返回二进制、权威MIME类型、长度和内联文件名，不暴露桶名、对象键或S3凭据。对象存储故障明确返回503，Gateway继续拒绝根路径和`/api`兼容路径下的全部内部请求。
+
+OpenFeign客户端只接受精确正整数路径的签名GET，不携带幂等键、用户Bearer或`TX_XID`；原三个媒体POST能力保持固定白名单。platform 7项媒体单元测试、clients 3项真实HTTP测试及platform 13项真实MySQL/HTTP/OpenAPI测试通过；实际OpenAPI新增`InternalMediaController_applicationContent`、`ServiceIdentity`和`image/*`响应。本子项尚未部署VM，因此仍标记开发中；merchant公开管理端内容接口也不得提前标记已实现。
 
 ### 2026-10-14 merchant公开入驻（已实现）
 

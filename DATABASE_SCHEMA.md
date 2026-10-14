@@ -206,3 +206,7 @@ platform 复用既有 `operation_audit_log` 和 `command_deduplication`，只新
 ### merchant 管理端入驻只读查询（无结构变化）
 
 列表与详情只读取`roamly_merchant.merchant_application`、`merchant_account`、`shop_type`、`city`和`district`，不新增Flyway、表、列、索引、外键或数据库账号。媒体摘要通过platform权威接口读取，查看审计由platform在自有`operation_audit_log`和`command_deduplication`中追加；管理员会话及历史摘要通过identity接口读取。merchant不连接platform或identity数据库，不执行跨库Join，也不修改历史申请快照。
+
+### platform申请私有媒体内部读取（无结构变化）
+
+私有内容读取只查询`roamly_platform.business_media_asset`，要求`status=BOUND`、`owner_type=MERCHANT_APPLICATION`、`owner_id`等于请求申请且`purpose`为`LICENSE`或`GALLERY`，随后按该记录的对象定位从私有S3桶读取。该能力不写业务表、技术表或对象，不新增Flyway、表、列、索引、外键、数据库账号或跨库SQL；merchant只接收受控响应头和对象字节，不获得platform数据库或对象存储凭据。

@@ -100,6 +100,26 @@ public class BusinessMediaService {
         return snapshot(context, assets);
     }
 
+    /** 只读取归属于指定申请且已绑定的营业执照或经营图片。 */
+    public BusinessMediaContent readApplicationContent(String applicationIdValue, String mediaIdValue) {
+        Long applicationId = parseId(applicationIdValue, "applicationId");
+        Long mediaId = parseId(mediaIdValue, "mediaId");
+        BusinessMediaAsset asset = repository.find(mediaId)
+                .orElseThrow(() -> BusinessException.notFound("BUSINESS_MEDIA_NOT_FOUND", "经营媒体不存在"));
+        if (asset.status() != BusinessMediaStatus.BOUND
+                || !"MERCHANT_APPLICATION".equals(asset.ownerType())
+                || !applicationId.equals(asset.ownerId())
+                || !Set.of(BusinessMediaPurpose.LICENSE, BusinessMediaPurpose.GALLERY).contains(asset.purpose())) {
+            throw BusinessException.notFound("BUSINESS_MEDIA_NOT_FOUND", "经营媒体不存在");
+        }
+        try {
+            var object = storage.get(asset.objectKey());
+            return new BusinessMediaContent(object.content(), asset.mimeType(), asset.originalFilename());
+        } catch (ObjectStorageException exception) {
+            throw unavailable(exception);
+        }
+    }
+
     /** 在事务外写对象，再以短本地事务保存临时媒体；数据库失败时补偿删除对象。 */
     public BusinessMediaView upload(MerchantAuthority authority, MultipartFile file, String purposeValue) {
         BusinessMediaPurpose purpose = parsePurpose(purposeValue);

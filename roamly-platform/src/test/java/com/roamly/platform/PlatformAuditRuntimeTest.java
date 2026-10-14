@@ -133,6 +133,7 @@ class PlatformAuditRuntimeTest {
         var doc=call("/v3/api-docs",null,200);
         assertEquals(Set.of("/v1/admin/audit-logs","/internal/v1/audit-logs",
                 InternalMediaFilter.RENEW_PATH, InternalMediaFilter.BIND_PATH, InternalMediaFilter.SNAPSHOT_PATH,
+                InternalMediaFilter.CONTENT_PATH,
                 "/v1/merchant/business-media/images",
                 "/v1/merchant/business-media/images/{mediaId}",
                 "/v1/merchant/business-media/images/{mediaId}/content"),doc.path("paths").propertyNames());
@@ -162,6 +163,12 @@ class PlatformAuditRuntimeTest {
             assertEquals(Set.of("200","400","401","403","404","409","413","415","500","503"),
                     operation.path("responses").propertyNames());
         }
+        var internalContent=doc.path("paths").path(InternalMediaFilter.CONTENT_PATH).path("get");
+        assertEquals("InternalMediaController_applicationContent",
+                internalContent.path("operationId").asString());
+        assertEquals(JSON.readTree("[{\"ServiceIdentity\":[]}]") ,internalContent.path("security"));
+        for(String status:List.of("200","400","401","403","404","500","503"))
+            assertTrue(internalContent.path("responses").has(status));
         assertEquals("string",doc.at("/components/schemas/AuditReceipt/properties/auditId/type").asString());
         refs(doc,doc);
         assertEquals("string",doc.at("/components/schemas/AdminAuditLogVO/properties/id/type").asString());
@@ -205,6 +212,7 @@ class PlatformAuditRuntimeTest {
         assertEquals(0, ((Number) rows.get(0).get("sort_order")).intValue());
         assertEquals(0, ((Number) rows.get(1).get("sort_order")).intValue());
         assertEquals(bound, media(InternalMediaFilter.SNAPSHOT_PATH, null, body, 200));
+        code(mediaContent(applicationId, licenseId, 503), "OBJECT_STORAGE_UNAVAILABLE");
 
         String duplicate = JSON.writeValueAsString(Map.of(
                 "merchantAccountId", Long.toString(accountId), "applicationId", Long.toString(applicationId),
@@ -253,6 +261,22 @@ class PlatformAuditRuntimeTest {
         var response = http.send(request.POST(HttpRequest.BodyPublishers.ofString(body)).build(),
                 HttpResponse.BodyHandlers.ofString());
         assertEquals(expected, response.statusCode(), path + " " + response.body());
+        return JSON.readTree(response.body());
+    }
+    private JsonNode mediaContent(long applicationId,long mediaId,int expected) throws Exception {
+        String path="/internal/v1/business-media/applications/"+applicationId+"/media/"+mediaId+"/content";
+        String requestId=UUID.randomUUID().toString();
+        String trace="00-0123456789abcdef0123456789abcdef-0123456789abcdef-01";
+        var proof=new ServiceRequestProof.Request("roamly-platform","roamly-merchant","GET",path,null,
+            requestId,trace,null,null,null,null);
+        var request=HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+port+path))
+            .header(ServiceRequestProof.CALLER,"roamly-merchant")
+            .header(ServiceRequestProof.REQUEST_ID,requestId).header("traceparent",trace)
+            .header(ServiceRequestProof.TOKEN,ServiceRequestProof.sign(
+                Base64.getEncoder().encodeToString(KEYS.getPrivate().getEncoded()),
+                "merchant-media-v1",proof,Clock.systemUTC())).GET().build();
+        var response=http.send(request,HttpResponse.BodyHandlers.ofString());
+        assertEquals(expected,response.statusCode(),path+" "+response.body());
         return JSON.readTree(response.body());
     }
     private void refs(JsonNode root,JsonNode node) {

@@ -20,6 +20,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.Ordered;
@@ -37,6 +38,10 @@ public class InternalMediaFilter extends OncePerRequestFilter {
     static final String RENEW_PATH = "/internal/v1/business-media/application-draft-renewals";
     static final String BIND_PATH = "/internal/v1/business-media/application-bindings";
     static final String SNAPSHOT_PATH = "/internal/v1/business-media/application-snapshots";
+    static final String CONTENT_PATH =
+            "/internal/v1/business-media/applications/{applicationId}/media/{mediaId}/content";
+    private static final Pattern CONTENT_REQUEST = Pattern.compile(
+            "/internal/v1/business-media/applications/[1-9][0-9]*/media/[1-9][0-9]*/content");
     private static final Set<String> PATHS = Set.of(RENEW_PATH, BIND_PATH, SNAPSHOT_PATH);
     private static final Set<String> COMMAND_PATHS = Set.of(RENEW_PATH, BIND_PATH);
     private record Trust(String caller, PublicKey key, Set<String> scopes) {}
@@ -67,13 +72,15 @@ public class InternalMediaFilter extends OncePerRequestFilter {
     }
 
     @Override protected boolean shouldNotFilter(HttpServletRequest request) {
-        return !PATHS.contains(request.getRequestURI());
+        return !PATHS.contains(request.getRequestURI())
+                && !CONTENT_REQUEST.matcher(request.getRequestURI()).matches();
     }
 
     @Override protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
             FilterChain chain) throws ServletException, IOException {
         String path = request.getRequestURI();
         boolean command = COMMAND_PATHS.contains(path);
+        boolean content = CONTENT_REQUEST.matcher(path).matches();
         for (String name : List.of(ServiceRequestProof.TOKEN, ServiceRequestProof.CALLER,
                 ServiceRequestProof.REQUEST_ID, "traceparent")) {
             if (Collections.list(request.getHeaders(name)).size() != 1) {
@@ -84,7 +91,7 @@ public class InternalMediaFilter extends OncePerRequestFilter {
         if ((command && idempotencyValues != 1) || (!command && idempotencyValues != 0)) {
             reject(response, 400, "INVALID_IDEMPOTENCY_KEY"); return;
         }
-        if (!"POST".equals(request.getMethod()) || request.getQueryString() != null
+        if (!(content ? "GET" : "POST").equals(request.getMethod()) || request.getQueryString() != null
                 || request.getHeader("Authorization") != null || request.getHeader("TX_XID") != null) {
             reject(response, 403, "SERVICE_SCOPE_DENIED"); return;
         }
@@ -94,7 +101,7 @@ public class InternalMediaFilter extends OncePerRequestFilter {
         if (trust == null || !trust.caller().equals(request.getHeader(ServiceRequestProof.CALLER))) {
             reject(response, 401, "INVALID_SERVICE_IDENTITY"); return;
         }
-        byte[] body = request.getInputStream().readNBytes(8193);
+        byte[] body = content ? new byte[0] : request.getInputStream().readNBytes(8193);
         if (body.length > 8192) { reject(response, 413, "MEDIA_COMMAND_TOO_LARGE"); return; }
         String idempotencyKey = request.getHeader("Idempotency-Key");
         var signed = new ServiceRequestProof.Request(

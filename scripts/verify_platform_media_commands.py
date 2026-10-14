@@ -29,10 +29,10 @@ def _encoded(value):
     return base64.urlsafe_b64encode(raw).decode().rstrip('=')
 
 
-def _token(private_key, key_id, caller, path, request_id, idempotency_key, body):
+def _token(private_key, key_id, caller, method, path, request_id, idempotency_key, body):
     prefix = f'v1.{key_id}.{int(time.time())}.{uuid.uuid4()}'
     digest = hashlib.sha256(body).hexdigest()
-    fields = ['roamly-service-request-v1', prefix, 'roamly-platform', caller, 'POST', path,
+    fields = ['roamly-service-request-v1', prefix, 'roamly-platform', caller, method, path,
               None, request_id, TRACE, None, None, idempotency_key, digest]
     message = '.'.join(_encoded(value) for value in fields).encode()
     signature = private_key.sign(message)
@@ -48,7 +48,7 @@ def _send(base, private_key, path, body, expected, idempotency_key=None):
         'X-Roamly-Request-Id': request_id,
         'traceparent': TRACE,
         'X-Roamly-Service-Token': _token(private_key, 'merchant-media-v1', 'roamly-merchant',
-                                         path, request_id, idempotency_key, raw)
+                                         'POST', path, request_id, idempotency_key, raw)
     }
     if idempotency_key is not None:
         headers['Idempotency-Key'] = idempotency_key
@@ -63,6 +63,29 @@ def _send(base, private_key, path, body, expected, idempotency_key=None):
     if status != expected:
         raise AssertionError(f'Platform media command {path} expected {expected}, got {status}')
     return value
+
+
+def _content(base, private_key, application_id, media_id, expected):
+    path = f'/internal/v1/business-media/applications/{application_id}/media/{media_id}/content'
+    request_id = str(uuid.uuid4())
+    headers = {
+        'X-Roamly-Caller': 'roamly-merchant',
+        'X-Roamly-Request-Id': request_id,
+        'traceparent': TRACE,
+        'X-Roamly-Service-Token': _token(private_key, 'merchant-media-v1', 'roamly-merchant',
+                                         'GET', path, request_id, None, b'')
+    }
+    try:
+        response = urllib.request.urlopen(
+            urllib.request.Request(base + path, headers=headers, method='GET'), timeout=20)
+    except urllib.error.HTTPError as error:
+        response = error
+    with response:
+        raw = response.read()
+        status = response.status
+    if status != expected:
+        raise AssertionError(f'Platform media content expected {expected}, got {status}')
+    return json.loads(raw) if raw.startswith(b'{') else raw
 
 
 def verify_platform_media_commands(ssh, credentials_path):
@@ -113,6 +136,9 @@ def verify_platform_media_commands(ssh, credentials_path):
             raise AssertionError('Bound application snapshot differs from command result')
         if [item['id'] for item in bound['media']] != [str(license_id), str(gallery_id)]:
             raise AssertionError('Application media order changed')
+        unavailable = _content(base, private_key, application_id, license_id, 503)
+        if unavailable.get('code') != 'OBJECT_STORAGE_UNAVAILABLE':
+            raise AssertionError('Application content storage error changed')
         with database.cursor() as cursor:
             cursor.execute('''SELECT status,owner_type,owner_id,sort_order,expires_at
                               FROM business_media_asset WHERE id IN (%s,%s) ORDER BY id''',
@@ -148,9 +174,14 @@ def verify_platform_media_commands(ssh, credentials_path):
             if cursor.fetchone()[0] != 0:
                 raise AssertionError('Failed binding retained a successful command receipt')
 
-    for external in [f'http://{HOST}:18080{SNAPSHOT}', f'http://{HOST}:18080/api{SNAPSHOT}']:
+    content_path = f'/internal/v1/business-media/applications/{application_id}/media/{license_id}/content'
+    for external, method, body in [
+            (f'http://{HOST}:18080{SNAPSHOT}', 'POST', b'{}'),
+            (f'http://{HOST}:18080/api{SNAPSHOT}', 'POST', b'{}'),
+            (f'http://{HOST}:18080{content_path}', 'GET', None),
+            (f'http://{HOST}:18080/api{content_path}', 'GET', None)]:
         try:
-            response = urllib.request.urlopen(urllib.request.Request(external, data=b'{}', method='POST'), timeout=10)
+            response = urllib.request.urlopen(urllib.request.Request(external, data=body, method=method), timeout=10)
         except urllib.error.HTTPError as error:
             response = error
         with response:
@@ -159,7 +190,7 @@ def verify_platform_media_commands(ssh, credentials_path):
     return {
         'scope': 'platform.media.application',
         'checks': ['signed body and context', 'renewal', 'renew replay', 'fingerprint conflict',
-                   'binding', 'bind replay', 'ordered snapshot', 'local rollback',
+                   'binding', 'bind replay', 'ordered snapshot', 'private content ownership and storage error', 'local rollback',
                    'failed command receipt rollback', 'gateway internal-path rejection'],
         'temporaryCredentialsStored': False
     }

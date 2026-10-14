@@ -133,6 +133,24 @@ class BusinessMediaServiceTest {
         assertEquals("MERCHANT_APPLICATION_INCOMPLETE", duplicate.code());
     }
 
+    @Test
+    void readsOnlyMediaBoundToRequestedApplication() {
+        BusinessMediaAsset bound = new BusinessMediaAsset(9L, 8L, BusinessMediaPurpose.LICENSE,
+                BusinessMediaStatus.BOUND, "roamly-business", "onboarding/license/8/bound.png",
+                "营业执照.png", "image/png", 2, 320, 320,
+                "MERCHANT_APPLICATION", 20L, 0, null);
+        when(repository.find(9L)).thenReturn(Optional.of(bound));
+        when(storage.get(bound.objectKey()))
+                .thenReturn(new ObjectStoragePort.StoredObject(new byte[] {1, 2}, "image/png"));
+
+        var content = service.readApplicationContent("20", "9");
+
+        assertArrayEquals(new byte[] {1, 2}, content.content());
+        assertEquals("营业执照.png", content.filename());
+        assertEquals("BUSINESS_MEDIA_NOT_FOUND", assertThrows(BusinessException.class,
+                () -> service.readApplicationContent("21", "9")).code());
+    }
+
     private MerchantAuthority visitor() {
         return new MerchantAuthority("8", "VISITOR", "NOT_APPLIED", null,
                 List.of("merchant:profile:read", "merchant:onboarding:write"));

@@ -59,18 +59,31 @@ class PlatformMediaClientRuntimeTest {
                     byte[] body = exchange.getRequestBody().readAllBytes();
                     var headers = exchange.getRequestHeaders();
                     String path = exchange.getRequestURI().getRawPath();
+                    String method = exchange.getRequestMethod();
                     String key = headers.getFirst("Idempotency-Key");
                     var signed = new ServiceRequestProof.Request(
-                            "roamly-platform", headers.getFirst(ServiceRequestProof.CALLER), "POST", path, null,
+                            "roamly-platform", headers.getFirst(ServiceRequestProof.CALLER), method, path, null,
                             headers.getFirst(ServiceRequestProof.REQUEST_ID), headers.getFirst("traceparent"),
                             null, null, key, body);
                     boolean valid = ServiceRequestProof.verify(headers.getFirst(ServiceRequestProof.TOKEN),
                             KEYS.getPublic(), signed, Clock.systemUTC()) != null
                             && headers.getFirst("Authorization") == null && headers.getFirst("TX_XID") == null;
-                    boolean query = path.endsWith("application-snapshots");
+                    boolean content = path.matches(
+                            "/internal/v1/business-media/applications/[1-9][0-9]*/media/[1-9][0-9]*/content");
+                    boolean query = path.endsWith("application-snapshots") || content;
                     valid &= query ? key == null : key != null;
+                    valid &= content ? method.equals("GET") : method.equals("POST");
                     String request = new String(body, StandardCharsets.UTF_8);
                     int status = valid ? (request.contains("\"applicationId\":\"503\"") ? 503 : 200) : 401;
+                    if (content) {
+                        byte[] response = new byte[] {1, 2, 3};
+                        exchange.getResponseHeaders().set("Content-Type", "image/png");
+                        exchange.getResponseHeaders().set("Content-Disposition",
+                                "inline; filename=license.png");
+                        exchange.sendResponseHeaders(status, response.length);
+                        exchange.getResponseBody().write(response);
+                        return;
+                    }
                     byte[] response = "{\"media\":[{\"id\":\"9007199254740993\",\"purpose\":\"LICENSE\",\"purposeLabel\":\"营业执照\",\"originalFilename\":\"license.png\",\"mimeType\":\"image/png\",\"byteSize\":2,\"width\":320,\"height\":320,\"contentUrl\":\"/v1/merchant/business-media/images/9007199254740993/content\"}]}"
                             .getBytes(StandardCharsets.UTF_8);
                     exchange.getResponseHeaders().set("Content-Type", "application/json");
@@ -108,6 +121,9 @@ class PlatformMediaClientRuntimeTest {
         var snapshot = client.snapshot(command, "request-query", TRACE);
         assertEquals("LICENSE", snapshot.media().getFirst().purpose());
         assertFalse(snapshot.media().isEmpty());
+        var content = client.applicationContent("20", "9", "request-content", TRACE);
+        assertEquals("image/png", content.getHeaders().getContentType().toString());
+        assertEquals(3, content.getBody().length);
     }
 
     @Test void unavailableCommandIsNotRetriedOrConvertedToSuccess() {
