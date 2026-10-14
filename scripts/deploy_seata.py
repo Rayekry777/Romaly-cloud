@@ -82,6 +82,10 @@ def initialize_database(ssh, password):
                 cursor.execute('GRANT ALL PRIVILEGES ON `roamly_seata`.* TO %s@%s', ('roamly_seata', '%'))
                 cursor.execute('USE `roamly_seata`')
                 for statement in statements:
+                    # The official seed statements are plain INSERTs. Preserve the
+                    # official schema file and make repeated deployment convergent.
+                    if statement.lstrip().upper().startswith('INSERT INTO `DISTRIBUTED_LOCK`'):
+                        statement = re.sub(r'(?i)^\s*INSERT\s+INTO', 'INSERT IGNORE INTO', statement, count=1)
                     cursor.execute(statement)
                 cursor.execute("SELECT table_name FROM information_schema.tables WHERE table_schema='roamly_seata' ORDER BY table_name")
                 tables = [row[0] for row in cursor.fetchall()]
