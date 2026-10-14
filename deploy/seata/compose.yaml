@@ -1,0 +1,30 @@
+name: roamly-cloud
+services:
+  seata-server:
+    image: ${SEATA_DEPLOY_IMAGE:?required immutable image ID}
+    pull_policy: never
+    env_file:
+      - ${SEATA_SECRET_ENV:?required mode-600 Seata environment}
+      - ${NACOS_CLIENT_ENV:?required mode-600 Nacos client environment}
+    mem_limit: 768m
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m,uid=10001,gid=10001,mode=0700
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    volumes:
+      - seata-logs:/seata-server/logs
+    healthcheck:
+      test: [CMD, bash, -c, 'exec 3<>/dev/tcp/127.0.0.1/8091']
+      interval: 5s
+      timeout: 3s
+      retries: 40
+      start_period: 30s
+volumes:
+  seata-logs: {}
+networks:
+  default:
+    external: true
+    name: roamly-cloud_default
+
