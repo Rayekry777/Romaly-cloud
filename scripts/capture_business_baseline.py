@@ -22,7 +22,8 @@ STATE = ROOT / '.runtime'
 
 
 def capture(security_only=False, profile_only=False, admin_security_only=False, admin_query_only=False,
-            audit_only=False, admin_audit_only=False, merchant_auth_only=False, merchant_account_only=False):
+            audit_only=False, admin_audit_only=False, merchant_auth_only=False, merchant_account_only=False,
+            merchant_location_only=False):
     sha = subprocess.check_output(['git', '-C', str(SOURCE), 'rev-parse', 'HEAD'], text=True).strip()
     assert sha.startswith('61530c8'), 'Baseline source changed'
     assert not subprocess.check_output(['git','-C',str(SOURCE),'status','--porcelain'],text=True).strip()
@@ -86,8 +87,11 @@ def capture(security_only=False, profile_only=False, admin_security_only=False, 
         else: raise RuntimeError('Baseline startup timed out')
         assert len([m for p in api['paths'].values() for m in p if m in {'get','post','put','patch','delete'}]) == 214
         if (security_only or profile_only or admin_security_only or admin_query_only or audit_only
-                or admin_audit_only or merchant_auth_only or merchant_account_only):
-            if merchant_account_only:
+                or admin_audit_only or merchant_auth_only or merchant_account_only or merchant_location_only):
+            if merchant_location_only:
+                from merchant_location_scenarios import exercise
+                evidence_name = 'merchant-location-samples.json'
+            elif merchant_account_only:
                 from merchant_account_scenarios import exercise
                 evidence_name = 'merchant-account-samples.json'
             elif merchant_auth_only:
@@ -190,6 +194,8 @@ if __name__ == '__main__':
     mode.add_argument('--admin-audit-only',action='store_true')
     mode.add_argument('--merchant-auth-only',action='store_true')
     mode.add_argument('--merchant-account-only',action='store_true')
+    mode.add_argument('--merchant-location-only',action='store_true')
     args = parser.parse_args()
     capture(args.security_only, args.profile_only, args.admin_security_only, args.admin_query_only,
-            args.audit_only, args.admin_audit_only, args.merchant_auth_only, args.merchant_account_only)
+            args.audit_only, args.admin_audit_only, args.merchant_auth_only, args.merchant_account_only,
+            args.merchant_location_only)

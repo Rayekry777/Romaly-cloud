@@ -302,3 +302,9 @@ VM一次性SHA镜像探针复用相同适配器，双资源提交、第二资源
 头像更新没有提前实现：它依赖platform权威校验与绑定`media_asset`/`business_media_asset`，当前缺少对应内部命令。merchant不跨库写媒体表，也不以只校验ID格式的占位逻辑冒充业务对齐。
 
 VM当前10个微服务与中间件容器健康，仍只有Gateway公开18080；merchant使用独立MySQL账号和Redis数据库1，没有新增Flyway迁移。证据为`docs/baseline/merchant-account-samples.json`、`docs/verification/merchant-account.json`与`docs/openapi/merchant-deployed.json`。阶段9仍需继续迁移头像依赖、入驻、员工、门店治理、区县和点评。
+
+### 2026-10-14 merchant真实定位解析（开发中）
+
+已迁入公开`POST /v1/location/context`，以merchant自有城市/区县中心点和服务半径计算最近可服务区域，不接受客户端指定城市。隔离单体5项真实场景和微服务28项测试通过；没有新增DDL或跨库读取。提交SHA、VM Gateway对比、公开OpenAPI安全声明和运行健康尚待验收，当前不标记已实现。
+
+入驻链路的下一依赖已明确：草稿保存需要续租platform临时媒体，提交需要绑定营业执照和相册。后续按merchant内部会话校验、platform商户媒体、入驻草稿/提交的顺序实施，不以跳过媒体所有权和状态校验的方式提前迁移。

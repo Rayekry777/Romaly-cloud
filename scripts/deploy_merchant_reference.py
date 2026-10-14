@@ -14,6 +14,7 @@ import yaml
 from gateway_forwarding_env import ensure_gateway_forwarding_env
 from merchant_account_scenarios import exercise as exercise_account
 from merchant_auth_scenarios import exercise as exercise_auth
+from merchant_location_scenarios import exercise as exercise_location
 from remote import connect, execute, HOST, REMOTE_ROOT
 from vm_tunnel import container_ip, forward
 
@@ -23,7 +24,7 @@ SOURCES = [
     'roamly-merchant', 'pom.xml', 'deploy/Dockerfile.runtime', 'deploy/Healthcheck.java',
     'scripts/deploy_merchant_reference.py', 'scripts/vm_tunnel.py',
     'scripts/merchant_auth_scenarios.py', 'scripts/merchant_account_scenarios.py',
-    'scripts/gateway_forwarding_env.py'
+    'scripts/merchant_location_scenarios.py', 'scripts/gateway_forwarding_env.py'
 ]
 
 
@@ -167,6 +168,10 @@ with connect() as ssh:
         account_baseline = json.loads(
             (ROOT / 'docs/baseline/merchant-account-samples.json').read_text(encoding='utf-8'))
         assert account_cases == account_baseline['cases'], 'Merchant account security differs from isolated monolith baseline'
+        location_cases = exercise_location(gateway_request)
+        location_baseline = json.loads(
+            (ROOT / 'docs/baseline/merchant-location-samples.json').read_text(encoding='utf-8'))
+        assert location_cases == location_baseline['cases'], 'Location resolution differs from isolated monolith baseline'
 
         with forward(ssh, container_ip(ssh, 'roamly-cloud-merchant-1'), 8080) as port:
             base_url = f'http://127.0.0.1:{port}'
@@ -177,6 +182,7 @@ with connect() as ssh:
             '/v1/cities': 'CityController_listCities',
             '/v1/shop-types': 'ShopTypeController_list',
             '/v1/shop-types/tree': 'ShopTypeController_tree',
+            '/v1/location/context': 'LocationController_resolve',
             '/v1/merchant/auth/sms-codes': 'MerchantAuthController_sendCode',
             '/v1/merchant/auth/login': 'MerchantAuthController_login',
             '/v1/merchant/auth/registrations': 'MerchantAuthController_register',
@@ -194,6 +200,7 @@ with connect() as ssh:
         }
         public_paths = {
             '/v1/cities', '/v1/shop-types', '/v1/shop-types/tree',
+            '/v1/location/context',
             '/v1/merchant/auth/sms-codes', '/v1/merchant/auth/login',
             '/v1/merchant/auth/registrations', '/v1/merchant/auth/password-sessions'
         }
@@ -261,13 +268,15 @@ with connect() as ssh:
         'gatewayOperations': list(expected_operations),
         'deployedOpenApiVerified': True,
         'nacosDiscoveryVerifiedThroughGateway': True,
-        'localTests': 26,
+        'localTests': 28,
         'merchantAuthParityCases': len(auth_cases),
         'merchantAccountParityCases': len(account_cases),
+        'merchantLocationParityCases': len(location_cases),
         'merchantAuthImplemented': True,
         'merchantAccountProfileAndSecurityImplemented': True,
         'merchantAvatarImplemented': False,
         'merchantReferenceImplemented': True,
+        'merchantLocationResolutionImplemented': True,
         'separateMerchantLoginDomain': True,
         'trustedGatewayAddressVerified': True,
         'fullMerchantDomainImplemented': False,
@@ -281,6 +290,8 @@ with connect() as ssh:
         json.dumps(evidence, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     (ROOT / 'docs/verification/merchant-account.json').write_text(
         json.dumps(evidence, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    (ROOT / 'docs/verification/merchant-location.json').write_text(
+        json.dumps(evidence, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     (ROOT / 'docs/openapi/merchant-deployed.json').write_text(
         json.dumps(api, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-    print('PASS: merchant reference, authentication, and account-security slices verified through Gateway/Nacos.')
+    print('PASS: merchant reference, location, authentication, and account-security slices verified through Gateway/Nacos.')

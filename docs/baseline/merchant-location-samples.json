@@ -1,0 +1,44 @@
+{
+  "sourceCommit": "61530c8a4d9f3557f0c91f51f0f092d8ddeb4e36",
+  "kind": "REAL_MONOLITH_ISOLATED_MYSQL_REDIS",
+  "scheduledJobsEnabled": false,
+  "cases": [
+    {
+      "name": "missing-latitude",
+      "status": 400,
+      "code": "VALIDATION_FAILED"
+    },
+    {
+      "name": "longitude-out-of-range",
+      "status": 400,
+      "code": "VALIDATION_FAILED"
+    },
+    {
+      "name": "unsupported-location",
+      "status": 400,
+      "code": "LOCATION_CITY_UNSUPPORTED"
+    },
+    {
+      "name": "xining-chengbei",
+      "status": 200,
+      "code": "OK",
+      "location": {
+        "cityCode": "630100",
+        "districtCode": "630105",
+        "label": "西宁 · 城北区",
+        "status": "READY"
+      }
+    },
+    {
+      "name": "hangzhou-gongshu",
+      "status": 200,
+      "code": "OK",
+      "location": {
+        "cityCode": "330100",
+        "districtCode": "330105",
+        "label": "杭州 · 拱墅区",
+        "nullableFieldsOmitted": true
+      }
+    }
+  ]
+}

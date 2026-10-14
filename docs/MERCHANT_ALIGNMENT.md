@@ -1,7 +1,7 @@
 # Merchant 服务对齐
 
 updatedAt: 2026-10-14
-status: 公开参考字典、认证与账号资料安全子项已实现；阶段9开发中
+status: 公开参考字典、认证与账号资料安全已实现；真实定位子项待VM验收；阶段9开发中
 
 ## 当前范围
 
@@ -15,13 +15,19 @@ status: 公开参考字典、认证与账号资料安全子项已实现；阶段
 
 响应继续使用`code=OK`、`message=操作成功`和`data`。外部入口仍是Gateway的`/api/v1/**`，merchant容器不映射主机端口。OpenAPI operationId保持`CityController_listCities`、`ShopTypeController_list`和`ShopTypeController_tree`。
 
+## 真实定位解析子项（开发中）
+
+`POST /v1/location/context`是公开接口，输入GCJ-02经纬度和可选精度。merchant从启用区县中计算Haversine距离，只返回服务半径内最近区县，再读取启用城市组装城市、区县、标签、原坐标、精度和`READY`状态。坐标越界由Bean Validation返回400；所有服务范围外的坐标返回`LOCATION_CITY_UNSUPPORTED`，城市字典缺失返回500配置错误。
+
+隔离单体5项真实场景已通过，覆盖必填/范围校验、西宁城北、杭州拱墅和不支持位置；微服务28项模块测试零失败零跳过。待提交SHA部署、Gateway逐项对比及实际OpenAPI公开安全声明通过后标记已实现。
+
 ## 数据与迁移
 
 V1继续定义merchant独占业务表，V2提供可靠事件技术表，V3从单体已接受的开发种子初始化2个城市、6个区县和16个门店分类。V3只用于独立新库引导，不访问单体库；使用固定主键和普通`INSERT`，遇到冲突时失败，以便暴露数据库漂移。
 
 ## 未完成范围
 
-商户头像、入驻申请与审核、员工邀请、门店状态治理、区县接口、点评资格和点评写入仍未实现。`/v1/merchant/reference/**`依赖商户登录域，不能通过公开接口绕过权限。
+商户头像、入驻申请与审核、员工邀请、门店状态治理、点评资格和点评写入仍未实现。`/v1/merchant/reference/**`依赖商户登录域，不能通过公开接口绕过权限。
 
 ## 商户认证子项（已实现）
 

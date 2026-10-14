@@ -2166,7 +2166,7 @@
     "method": "POST",
     "operationId": "LocationController_resolve",
     "path": "/v1/location/context",
-    "status": "未实现",
+    "status": "开发中",
     "summary": "解析真实定位",
     "owner": "merchant",
     "responses": [

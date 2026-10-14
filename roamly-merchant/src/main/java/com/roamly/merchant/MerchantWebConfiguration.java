@@ -94,6 +94,7 @@ public class MerchantWebConfiguration implements WebMvcConfigurer {
                     .referencedSchemas.forEach(api.getComponents()::addSchemas);
             api.getPaths().forEach((path, item) -> item.readOperations().forEach(operation -> {
                 if (path.equals("/v1/cities") || path.startsWith("/v1/shop-types")
+                        || path.equals("/v1/location/context")
                         || path.equals("/v1/merchant/auth/sms-codes")
                         || path.equals("/v1/merchant/auth/login")
                         || path.equals("/v1/merchant/auth/registrations")
