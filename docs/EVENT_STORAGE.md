@@ -18,7 +18,7 @@
 
 ## 尚未接通
 
-Seata结果查询协调器已完成实现、单元测试、VM真实状态查询和真实MySQL Outbox联调；业务事务完成钩子和周期恢复任务仍未接通，因此带XID的生产事件暂不得依赖该能力。死信人工重放已覆盖identity管理员审计这一种事件；其他事件的重放、各业务投影版本条件和完整链路追踪仍未实现。`RocketMqEventTransport`（5.3.1）与`OutboxDispatcher`已由identity管理员审计实际使用，platform只接入该事件的Inbox消费者；其他业务发布器和消费者仍未接通。
+Seata结果查询协调器已完成实现、单元测试、VM真实状态查询和真实MySQL Outbox联调；证据拆分为`seata-transactions.json`与`event-storage.json`，避免探针重跑覆盖独立数据库联调。业务事务完成钩子和周期恢复任务仍未接通，因此带XID的生产事件暂不得依赖该能力。死信人工重放已覆盖identity管理员审计这一种事件；其他事件的重放、各业务投影版本条件和完整链路追踪仍未实现。`RocketMqEventTransport`（5.3.1）与`OutboxDispatcher`已由identity管理员审计实际使用，platform只接入该事件的Inbox消费者；其他业务发布器和消费者仍未接通。
 
 业务服务必须只使用自身的DataSource。`append`的globalXid由可靠事务适配器提供，不能由外部请求直接指定。调用方身份必须先经过内部身份验证，不能从外部任意请求头直接填入命令去重键。
 

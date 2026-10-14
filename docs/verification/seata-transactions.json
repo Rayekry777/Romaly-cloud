@@ -1,40 +1,50 @@
 {
-  "gitSha": "8412bfecb690b49d83f557c2c9d9aa2be27389ec",
-  "verifiedAt": "2026-10-14T09:03:39.851621+00:00",
+  "gitSha": "274f06e5249f73835611665ba2df61124ce1f813",
+  "verifiedAt": "2026-10-14T09:13:13.328828+00:00",
   "serverVersion": "2.5.0",
   "serverImageId": "sha256:44789b0d72c9172053be7d2850ffe357ae0e5845b30c504df999031b623151ff",
-  "probeImageId": "sha256:93f1ad673346cfa4243080d3fed33f74f73506ce31855ee1bfd2c6415b06e1e2",
+  "probeImageId": "sha256:388dcfadfb8e39488de73699a6341d1b2f7900f4318030457280c8d9ae27abd0",
   "javaRuntimeImage": "mcr.microsoft.com/openjdk/jdk@sha256:803c332e11faff2e697b5edd901488628c8ee6347f737d956ddfa1f7e17e7157",
-  "runId": "00939c69-bbfc-4717-b5af-0ad3cef5d37a",
+  "runId": "8ebd67ae-b5a3-4a7f-a303-94ec0a1a5acc",
   "success": {
-    "successId": "1803629927120325322",
-    "successXid": "172.19.0.10:8091:3855914944766190296",
+    "successId": "749020408364877720",
+    "successXid": "172.19.0.10:8091:3855914944766190416",
     "successStatus": "Committed",
     "successFirstQueriedStatus": "AsyncCommitting",
     "successQueriedStatus": "Finished",
     "successQueryTerminal": true
   },
   "rollback": {
-    "rollbackId": "5619020221023995897",
-    "rollbackXid": "172.19.0.10:8091:3855914944766190306",
+    "rollbackId": "7120330348170593861",
+    "rollbackXid": "172.19.0.10:8091:3855914944766190427",
     "rollbackStatus": "Rollbacked",
     "rollbackFirstQueriedStatus": "Rollbacking",
     "rollbackQueriedStatus": "Rollbacking",
     "rollbackQueryTerminal": false,
     "failureType": "UncategorizedSQLException"
   },
+  "timeout": {
+    "timeoutId": "3451580783859289646",
+    "timeoutXid": "172.19.0.10:8091:3855914944766190534",
+    "timeoutStatus": "TimeoutRollbacked",
+    "timeoutFirstQueriedStatus": "Begin",
+    "timeoutQueriedStatus": "Finished",
+    "timeoutQueryTerminal": true
+  },
   "resources": {
     "a": {
       "values": {
         "ROLLBACK": 200,
-        "SUCCESS": 101
+        "SUCCESS": 101,
+        "TIMEOUT": 300
       },
       "undoRows": 0
     },
     "b": {
       "values": {
         "ROLLBACK": 200,
-        "SUCCESS": 101
+        "SUCCESS": 101,
+        "TIMEOUT": 300
       },
       "undoRows": 0
     }
@@ -44,7 +54,7 @@
     "branch_table": 0,
     "lock_table": 0
   },
-  "coordinatorCleanupSeconds": 59.893,
+  "coordinatorCleanupSeconds": 57.033,
   "dedicatedVerificationDatabases": [
     "roamly_seata_probe_a",
     "roamly_seata_probe_b"
@@ -52,22 +62,8 @@
   "businessDatabasesTouched": false,
   "publicPorts": [],
   "statusQueryAdapterVerified": true,
-  "allSeata25StatusNamesMappedByUnitTest": true,
   "queryFailureHoldsOutboxByUnitTest": true,
-  "outboxOutcomeAdapterVerified": true,
   "businessOrchestrationVerified": false,
-  "outboxIntegration": {
-    "gitSha": "e161dc2cfbf67b717cd1cdebe05aa91cb1db39fd",
-    "verifiedAt": "2026-10-14T09:06:43.1274659Z",
-    "database": "roamly_platform",
-    "serviceAccountOnly": true,
-    "testsRun": 25,
-    "failures": 0,
-    "errors": 0,
-    "skipped": 0,
-    "explicitCommitEvidencePersisted": true,
-    "timeoutRollbackCancelled": true,
-    "queryFailureHeldUnknown": true,
-    "fixtureRowsQuarantined": true
-  }
+  "allKnownSeataStatusNamesMappedByUnitTest": true,
+  "outboxOutcomeAdapterVerifiedByThisProbe": false
 }

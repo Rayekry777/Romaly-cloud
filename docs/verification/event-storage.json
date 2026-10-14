@@ -1,0 +1,22 @@
+{
+  "gitSha": "495639f9102026137cb75eb2279f494c43ac48d6",
+  "verifiedAt": "2026-10-14T09:15:13.450987+00:00",
+  "database": "roamly_platform",
+  "serviceAccountOnly": true,
+  "testSummary": {
+    "tests": 25,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "seataOutboxIntegration": {
+    "explicitCommitEvidencePersisted": true,
+    "committedEventClaimedAndConfirmed": true,
+    "timeoutRollbackCancelled": true,
+    "queryFailureHeldUnknown": true
+  },
+  "fixtureEventType": "StorageVerification",
+  "fixtureRowsQuarantined": true,
+  "businessTablesModified": false,
+  "flywayChanged": false
+}
