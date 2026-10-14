@@ -210,3 +210,7 @@ platform 复用既有 `operation_audit_log` 和 `command_deduplication`，只新
 ### platform申请私有媒体内部读取（无结构变化）
 
 私有内容读取只查询`roamly_platform.business_media_asset`，要求`status=BOUND`、`owner_type=MERCHANT_APPLICATION`、`owner_id`等于请求申请且`purpose`为`LICENSE`或`GALLERY`，随后按该记录的对象定位从私有S3桶读取。该能力不写业务表、技术表或对象，不新增Flyway、表、列、索引、外键、数据库账号或跨库SQL；merchant只接收受控响应头和对象字节，不获得platform数据库或对象存储凭据。
+
+### merchant管理端申请私有媒体读取（无结构变化）
+
+公开读取接口只按主键确认`roamly_merchant.merchant_application`存在，不读取或写入其他merchant表；媒体绑定事实和对象内容由platform权威内部接口提供。该能力不新增或修改Flyway、表、列、索引、外键、数据库账号、Redis键或对象；merchant不连接platform数据库或S3，也不缓存私有媒体字节。

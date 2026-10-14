@@ -67,17 +67,58 @@
       "name": "invalid-detail-id",
       "status": 400,
       "code": "INVALID_ID"
+    },
+    {
+      "name": "media-unauthenticated",
+      "status": 401,
+      "code": "UNAUTHORIZED"
+    },
+    {
+      "name": "media-finance-forbidden",
+      "status": 403,
+      "code": "ADMIN_FORBIDDEN"
+    },
+    {
+      "name": "media-invalid-application-id",
+      "status": 400,
+      "code": "INVALID_ID"
+    },
+    {
+      "name": "media-invalid-id",
+      "status": 400,
+      "code": "INVALID_ID"
+    },
+    {
+      "name": "media-missing-application",
+      "status": 404,
+      "code": "MERCHANT_APPLICATION_NOT_FOUND"
+    },
+    {
+      "name": "media-wrong-application",
+      "status": 404,
+      "code": "BUSINESS_MEDIA_NOT_FOUND"
+    },
+    {
+      "name": "media-content",
+      "status": 200,
+      "response": {
+        "bytesMatchMetadata": true,
+        "imageContentType": true,
+        "contentLengthHeader": true,
+        "privateCache": true,
+        "inlineDisposition": true
+      }
     }
   ],
   "allMatched": true,
   "openApiOperations": [
     "GET /v1/admin/merchant-applications",
-    "GET /v1/admin/merchant-applications/{applicationId}"
+    "GET /v1/admin/merchant-applications/{applicationId}",
+    "GET /v1/admin/merchant-applications/{applicationId}/media/{mediaId}/content"
   ],
   "secretsStored": false,
   "notImplemented": [
     "approval",
-    "rejection",
-    "private media content"
+    "rejection"
   ]
 }

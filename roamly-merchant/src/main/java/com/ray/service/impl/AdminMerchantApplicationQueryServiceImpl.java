@@ -77,6 +77,17 @@ public class AdminMerchantApplicationQueryServiceImpl implements AdminMerchantAp
         return result;
     }
 
+    /** {@inheritDoc} */
+    @Override public AdminMediaContent readMedia(AdminAuthority authority,String applicationId,String mediaId) {
+        requireAuthority(authority);
+        Long id=IdUtils.parse(applicationId,"applicationId");
+        IdUtils.parse(mediaId,"mediaId");
+        if(applications.selectById(id)==null)
+            throw BusinessException.notFound("MERCHANT_APPLICATION_NOT_FOUND","商户申请不存在");
+        ApplicationMediaGateway.MediaContent content=media.readContent(applicationId,mediaId);
+        return new AdminMediaContent(content.content(),content.mimeType(),content.filename());
+    }
+
     private MerchantApplicationReviewDetailVO detail(MerchantApplication application) {
         ShopType type=application.getShopTypeId()==null ? null:shopTypes.selectById(application.getShopTypeId());
         City city=application.getCityCode()==null ? null:cities.selectOne(new QueryWrapper<City>()

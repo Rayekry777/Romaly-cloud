@@ -63,6 +63,23 @@ def gateway_request(method, path, body=None, token=None, expected=200, headers=N
         return json.loads(raw) if raw else None
 
 
+def gateway_content_request(method, path, token=None, expected=200):
+    headers = {'Authorization': 'Bearer ' + token} if token else {}
+    try:
+        response = urllib.request.urlopen(
+            urllib.request.Request(f'http://{HOST}:18080/api{path}', headers=headers, method=method), timeout=30)
+    except urllib.error.HTTPError as error:
+        response = error
+    with response:
+        raw = response.read()
+        status = response.status
+        response_headers = {key.lower(): value for key, value in response.headers.items()}
+    if status != expected:
+        raise RuntimeError(f'{method} {path}: expected {expected}, got {status}')
+    value = json.loads(raw) if response_headers.get('content-type', '').startswith('application/json') else raw
+    return value, response_headers
+
+
 def direct_request(base, path, expected=200):
     try:
         response = urllib.request.urlopen(base + path, timeout=20)
@@ -239,13 +256,22 @@ with connect() as ssh:
                 fixture = cursor.fetchone()
             if fixture is None:
                 raise RuntimeError('No submitted merchant application fixture available')
+            with merchant_database.cursor() as cursor:
+                cursor.execute("SELECT CAST(id AS CHAR) FROM merchant_application WHERE id<>%s ORDER BY id LIMIT 1",
+                               (fixture[0],))
+                other_application_id = cursor.fetchone()[0]
+            with platform_database.cursor() as cursor:
+                cursor.execute("SELECT byte_size FROM business_media_asset WHERE id=%s", (fixture[2],))
+                expected_license_bytes = cursor.fetchone()[0]
             admin_application_cases = exercise_admin_application(
                 gateway_request, merchant_database, platform_database,
                 application_id=fixture[0], phone=fixture[1], license_media_id=fixture[2],
                 shop_type_id='1', city_code=fixture[4], expected_shop_type_name=fixture[6],
                 expected_city_name=fixture[7], expected_version=fixture[5],
                 expected_gallery_count=fixture[8], finance_username=prefix + '-finance',
-                reviewer_username=prefix + '-reviewer', evidence_masked_phone='139****0003')
+                reviewer_username=prefix + '-reviewer', evidence_masked_phone='139****0003',
+                request_content=gateway_content_request, other_application_id=other_application_id,
+                expected_license_bytes=expected_license_bytes)
         admin_baseline = json.loads(
             (ROOT / 'docs/baseline/merchant-application-admin-query-samples.json').read_text(encoding='utf-8'))
         assert admin_application_cases == admin_baseline['cases'], (
@@ -281,7 +307,9 @@ with connect() as ssh:
             ('put', '/v1/merchant/application'): 'MerchantApplicationController_save',
             ('post', '/v1/merchant/application/submission'): 'MerchantApplicationController_submit',
             ('get', '/v1/admin/merchant-applications'): 'AdminMerchantApplicationController_list',
-            ('get', '/v1/admin/merchant-applications/{applicationId}'): 'AdminMerchantApplicationController_get'
+            ('get', '/v1/admin/merchant-applications/{applicationId}'): 'AdminMerchantApplicationController_get',
+            ('get', '/v1/admin/merchant-applications/{applicationId}/media/{mediaId}/content'):
+                'AdminMerchantApplicationController_content'
         }
         public_paths = {
             '/v1/cities', '/v1/shop-types', '/v1/shop-types/tree',
@@ -371,7 +399,7 @@ with connect() as ssh:
             method.upper() + ' ' + path for method, path in expected_application_operations],
         'deployedOpenApiVerified': True,
         'nacosDiscoveryVerifiedThroughGateway': True,
-        'localTests': 44,
+        'localTests': 47,
         'merchantAuthParityCases': len(auth_cases),
         'merchantAccountParityCases': len(account_cases),
         'merchantLocationParityCases': len(location_cases),
@@ -386,13 +414,14 @@ with connect() as ssh:
         'merchantApplicationImplemented': True,
         'merchantAdminApplicationListImplemented': True,
         'merchantAdminApplicationDetailImplemented': True,
+        'merchantAdminApplicationMediaContentImplemented': True,
         'merchantApplicationAutomaticCrashRecoveryImplemented': False,
         'merchantInternalScope': 'merchant.session.verify',
         'merchantInternalAuthorityFields': ['id', 'role', 'status', 'shopId', 'permissions'],
         'separateMerchantLoginDomain': True,
         'trustedGatewayAddressVerified': True,
         'fullMerchantDomainImplemented': False,
-        'notImplemented': ['merchant avatar binding', 'application approval/rejection, private media content and crash-window recovery',
+        'notImplemented': ['merchant avatar binding', 'application approval/rejection and crash-window recovery',
                            'staff', 'shop governance', 'reviews']
     }
     with ssh.open_sftp() as sftp, sftp.open(REMOTE_ROOT + '/merchant-verified.json', 'w') as stream:
@@ -417,11 +446,12 @@ with connect() as ssh:
         'allMatched': True,
         'openApiOperations': [
             'GET /v1/admin/merchant-applications',
-            'GET /v1/admin/merchant-applications/{applicationId}'
+            'GET /v1/admin/merchant-applications/{applicationId}',
+            'GET /v1/admin/merchant-applications/{applicationId}/media/{mediaId}/content'
         ],
         'publishedPorts': [18080],
         'secretsStored': False,
-        'notImplemented': ['approval', 'rejection', 'private media content']
+        'notImplemented': ['approval', 'rejection']
     }
     (ROOT / 'docs/verification/merchant-admin-application-query.json').write_text(
         json.dumps(admin_evidence, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')

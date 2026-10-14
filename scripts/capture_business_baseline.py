@@ -64,6 +64,10 @@ def capture(security_only=False, profile_only=False, admin_security_only=False, 
             REDIS_HOST='127.0.0.1',REDIS_PORT=str(redisport),REDIS_PASSWORD='',TEST_REDIS_DATABASE='15',
             SERVER_PORT=str(port),SERVER_ADDRESS='127.0.0.1',SPRING_SQL_INIT_MODE='never',
             TEST_OBJECT_STORAGE_ROOT=str(STATE/'baseline-objects'),MEDIA_STORAGE_ROOT=str(STATE/'baseline-media'))
+        if merchant_application_admin_query_only:
+            seed_object = STATE/'baseline-objects/seed/onboarding/license/application-3-license.png'
+            seed_object.parent.mkdir(parents=True, exist_ok=True)
+            seed_object.write_bytes(b'\x89PNG\r\n\x1a\n' + bytes(535))
         log = stack.enter_context((STATE/'baseline-runtime.log').open('w',encoding='utf-8'))
         app = subprocess.Popen(['java','@'+str(args)],cwd=ROOT,env=env,stdout=log,stderr=subprocess.STDOUT)
         stack.callback(lambda: app.wait(timeout=30))
@@ -80,6 +84,17 @@ def capture(security_only=False, profile_only=False, admin_security_only=False, 
             if expected is None: return response.status, value
             if response.status != expected: raise AssertionError(f'{method} {path}: expected {expected}, got {response.status}; code={value.get("code") if isinstance(value,dict) else None}')
             return value
+        def request_content(method,path,token=None,expected=200):
+            headers = {'Authorization':'Bearer '+token} if token else {}
+            req = urllib.request.Request(base+path,headers=headers,method=method)
+            try: response = urllib.request.urlopen(req,timeout=30)
+            except urllib.error.HTTPError as error: response = error
+            with response:
+                raw=response.read(); status=response.status
+                response_headers={key.lower():value for key,value in response.headers.items()}
+            if status != expected: raise AssertionError(f'{method} {path}: expected {expected}, got {status}')
+            value=json.loads(raw) if response_headers.get('content-type','').startswith('application/json') else raw
+            return value,response_headers
         for _ in range(90):
             if app.poll() is not None: raise RuntimeError('Baseline startup failed; inspect ignored runtime log')
             try:
@@ -129,8 +144,9 @@ def capture(security_only=False, profile_only=False, admin_security_only=False, 
             if business_media_only or merchant_application_only:
                 cases = exercise(base)
             else:
-                cases = exercise(request, db) if (admin_security_only or admin_query_only or audit_only
-                    or admin_audit_only or merchant_application_admin_query_only) else exercise(request)
+                cases = exercise(request, db, request_content=request_content) if merchant_application_admin_query_only else (
+                    exercise(request, db) if (admin_security_only or admin_query_only or audit_only
+                    or admin_audit_only) else exercise(request))
             result = {'sourceCommit':sha,'kind':'REAL_MONOLITH_ISOLATED_MYSQL_REDIS',
                       'scheduledJobsEnabled':False,'cases':cases}
             (BASELINE/evidence_name).write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')

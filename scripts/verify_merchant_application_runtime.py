@@ -59,6 +59,23 @@ def api_request(base, method, path, body=None, token=None, expected=200, headers
         return json.loads(raw) if raw else None
 
 
+def api_content_request(base, method, path, token=None, expected=200):
+    headers = {'Authorization': 'Bearer ' + token} if token else {}
+    try:
+        response = urllib.request.urlopen(
+            urllib.request.Request(base + path, headers=headers, method=method), timeout=20)
+    except urllib.error.HTTPError as error:
+        response = error
+    with response:
+        raw = response.read()
+        status = response.status
+        response_headers = {key.lower(): value for key, value in response.headers.items()}
+    if status != expected:
+        raise AssertionError(f'{method} {path}: expected {expected}, got {status}')
+    value = json.loads(raw) if response_headers.get('content-type', '').startswith('application/json') else raw
+    return value, response_headers
+
+
 if not JAR.is_file():
     raise SystemExit('Package roamly-merchant before runtime verification')
 
@@ -147,15 +164,25 @@ with connect() as ssh, contextlib.ExitStack() as stack:
                         WHERE a.status='PENDING' ORDER BY a.id DESC LIMIT 1
                         """)
                     fixture=cursor.fetchone()
+                    cursor.execute("SELECT CAST(id AS CHAR) FROM merchant_application WHERE id<>%s ORDER BY id LIMIT 1",
+                                   (fixture[0],))
+                    other_application_id=cursor.fetchone()[0]
+                with platform_db.cursor() as cursor:
+                    cursor.execute("SELECT byte_size FROM business_media_asset WHERE id=%s", (fixture[2],))
+                    expected_license_bytes=cursor.fetchone()[0]
                 def routed(method,path,body=None,token=None,expected=200,headers=None):
                     target=base if path.startswith('/v1/admin/merchant-applications') else f'http://{HOST}:18080/api'
                     return api_request(target,method,path,body,token,expected,headers)
+                def routed_content(method,path,token=None,expected=200):
+                    return api_content_request(base,method,path,token,expected)
                 admin_cases=exercise_admin(routed,merchant_db,platform_db,
                     application_id=fixture[0],phone=fixture[1],license_media_id=fixture[2],
                     shop_type_id='1',city_code=fixture[3],expected_shop_type_name=fixture[5],
                     expected_city_name=fixture[6],expected_version=fixture[4],expected_gallery_count=fixture[7],
                     finance_username=prefix+'-finance',reviewer_username=prefix+'-reviewer',
-                    evidence_masked_phone='139****0003')
+                    evidence_masked_phone='139****0003',request_content=routed_content,
+                    other_application_id=other_application_id,
+                    expected_license_bytes=expected_license_bytes)
             admin_baseline=json.loads((ROOT/'docs/baseline/merchant-application-admin-query-samples.json').read_text(encoding='utf-8'))
             if admin_cases!=admin_baseline['cases']:
                 raise AssertionError('Admin merchant application queries differ from isolated monolith baseline')
@@ -172,6 +199,9 @@ with connect() as ssh, contextlib.ExitStack() as stack:
                 },
                 '/v1/admin/merchant-applications/{applicationId}': {
                     'get': 'AdminMerchantApplicationController_get'
+                },
+                '/v1/admin/merchant-applications/{applicationId}/media/{mediaId}/content': {
+                    'get': 'AdminMerchantApplicationController_content'
                 }
             }
             baseline_operations = json.loads((ROOT / 'docs/baseline/operations.json').read_text(encoding='utf-8'))
@@ -196,7 +226,7 @@ evidence = {
     'transport': 'LOCAL_MERCHANT_VM_MYSQL_REDIS_PLATFORM_GATEWAY',
     'baselineCases': len(cases),
     'allPassed': True,
-    'publicOperations': 5,
+    'publicOperations': 6,
     'adminQueryBaselineCases': len(admin_cases),
     'platformMediaCommandIntegrated': True,
     'automaticCrashWindowRecoveryImplemented': False,
@@ -211,10 +241,11 @@ admin_evidence = {
     'allMatched': True,
     'openApiOperations': [
         'GET /v1/admin/merchant-applications',
-        'GET /v1/admin/merchant-applications/{applicationId}'
+        'GET /v1/admin/merchant-applications/{applicationId}',
+        'GET /v1/admin/merchant-applications/{applicationId}/media/{mediaId}/content'
     ],
     'secretsStored': False,
-    'notImplemented': ['approval', 'rejection', 'private media content']
+    'notImplemented': ['approval', 'rejection']
 }
 (ROOT / 'docs/verification/merchant-admin-application-query-local.json').write_text(
     json.dumps(admin_evidence, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')

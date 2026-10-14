@@ -15,4 +15,12 @@ public interface AdminMerchantApplicationQueryService {
         LocalDateTime submittedFrom,LocalDateTime submittedTo,int page,int size);
     /** 查询敏感详情，并确保权威依赖和查看审计成功。 */
     MerchantApplicationReviewDetailVO get(AdminAuthority authority,String applicationId);
+    /** 读取申请实际绑定的私有媒体内容。 */
+    AdminMediaContent readMedia(AdminAuthority authority,String applicationId,String mediaId);
+
+    /** 私有媒体字节和HTTP响应元数据。 */
+    record AdminMediaContent(byte[] content,String mimeType,String filename) {
+        public AdminMediaContent { content=content.clone(); }
+        @Override public byte[] content() { return content.clone(); }
+    }
 }

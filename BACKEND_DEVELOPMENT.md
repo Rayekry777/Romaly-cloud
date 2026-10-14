@@ -479,6 +479,12 @@ merchant已接入`GET/PUT /v1/merchant/application`与`POST /v1/merchant/applica
 
 两条只读接口已实现：每次请求同步调用identity校验当前管理员与`MERCHANT_APPLICATION_REVIEW`，列表在merchant自有库完成相同筛选、排序、分页和手机号脱敏；详情读取platform权威媒体快照，历史审核人只通过identity最小摘要解析，并在返回敏感字段前同步提交platform查看审计。下游超时或拒绝均失败关闭，不使用投影做权限或敏感资源判断。merchant 44项、clients 8项测试通过；本地和VM Gateway均完成23项公开入驻与10项管理端基线，实际OpenAPI保留原operationId。提交`b131b2b`已定向部署；回滚`5d748f3`确认新路由不存在后恢复，业务行数、健康与端口隔离保持，恢复后全量场景再次通过。本子项标记已实现。
 
+### 2026-10-14 管理端入驻申请私有媒体读取（开发中）
+
+新增`GET /v1/admin/merchant-applications/{applicationId}/media/{mediaId}/content`。merchant每次请求先通过identity权威校验管理员会话和`MERCHANT_APPLICATION_REVIEW`，按顺序校验两个字符串正整数ID并确认自有申请存在，再通过签名OpenFeign调用platform；platform负责媒体绑定、用途和申请归属的最终判断。外部响应保持单体的权威MIME类型、长度、UTF-8内联文件名与`max-age=300, private`，下游对象存储或协议异常明确失败，不返回投影或占位字节。
+
+隔离单体真实MySQL/Redis已把管理端基线从10项扩展为17项，新增未认证、无权限、两个非法ID、申请不存在、媒体绑定到其他申请和成功字节/响应头。merchant 47项、clients 8项测试通过；本地merchant连接VM MySQL、Redis、identity、platform及真实SeaweedFS，23项公开入驻与17项管理端基线逐项相等，实际OpenAPI保留`AdminMerchantApplicationController_content`、Bearer和`image/*`。尚未部署新merchant镜像或执行回滚，因此本子项保持开发中。
+
 商户原有内部身份只包含`identity.admin.summary`，无法调用管理员会话校验；真实联调因此按预期返回403。现已将商户入驻审核专用身份升级为新的不可变keyId，并只合并`identity.admin.verify`与`identity.admin.summary`两个范围。旧密钥文件未覆盖，接收端信任通过新的只读环境文件原子切换。identity `21f56d9`已定向部署，真实注册与会话撤销回归通过；7项Nacos/OpenFeign检查覆盖停用历史摘要、审核会话范围、消费者跨范围拒绝及Gateway隔离。回滚到`8ec8fc5`后恢复`21f56d9`，账号数据和恢复后的双范围调用均通过，该配置子项标记已实现。
 
 

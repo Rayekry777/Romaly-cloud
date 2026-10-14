@@ -6,7 +6,8 @@ def exercise(request, database, audit_database=None, application_id="9001", phon
              expected_shop_type_name="美食", expected_city_name="杭州",
              expected_version=1, expected_gallery_count=0,
              finance_username="finance.demo", reviewer_username="reviewer.demo",
-             admin_password="Roamly123", evidence_masked_phone=None):
+             admin_password="Roamly123", evidence_masked_phone=None,
+             request_content=None, other_application_id="9002", expected_license_bytes=543):
     cases = []
     audit_database = audit_database or database
 
@@ -96,4 +97,46 @@ def exercise(request, database, audit_database=None, application_id="9001", phon
     assert missing["code"] == "MERCHANT_APPLICATION_NOT_FOUND"
     invalid = record("invalid-detail-id", "GET", "/v1/admin/merchant-applications/not-a-number", 400, reviewer)
     assert invalid["code"] == "INVALID_ID"
+
+    if request_content is not None:
+        def media(name, path, expected=200, token=None):
+            value, response_headers = request_content("GET", path, token=token, expected=expected)
+            entry = {"name": name, "status": expected}
+            if isinstance(value, dict):
+                entry["code"] = value.get("code")
+            cases.append(entry)
+            return value, response_headers
+
+        path = f"/v1/admin/merchant-applications/{application_id}/media/{license_media_id}/content"
+        value, _ = media("media-unauthenticated", path, 401)
+        assert value["code"] == "UNAUTHORIZED"
+        value, _ = media("media-finance-forbidden", path, 403, finance)
+        assert value["code"] == "ADMIN_FORBIDDEN"
+        value, _ = media("media-invalid-application-id",
+                         f"/v1/admin/merchant-applications/invalid/media/{license_media_id}/content",
+                         400, reviewer)
+        assert value["code"] == "INVALID_ID"
+        value, _ = media("media-invalid-id",
+                         f"/v1/admin/merchant-applications/{application_id}/media/invalid/content",
+                         400, reviewer)
+        assert value["code"] == "INVALID_ID"
+        value, _ = media("media-missing-application",
+                         f"/v1/admin/merchant-applications/9223372036854775807/media/{license_media_id}/content",
+                         404, reviewer)
+        assert value["code"] == "MERCHANT_APPLICATION_NOT_FOUND"
+        value, _ = media("media-wrong-application",
+                         f"/v1/admin/merchant-applications/{other_application_id}/media/{license_media_id}/content",
+                         404, reviewer)
+        assert value["code"] == "BUSINESS_MEDIA_NOT_FOUND"
+        content, response_headers = media("media-content", path, token=reviewer)
+        assert isinstance(content, bytes) and len(content) == expected_license_bytes
+        assert response_headers.get("content-type", "").startswith("image/")
+        assert response_headers.get("content-length") == str(expected_license_bytes)
+        assert "max-age=300" in response_headers.get("cache-control", "")
+        assert "private" in response_headers.get("cache-control", "")
+        assert "inline" in response_headers.get("content-disposition", "")
+        cases[-1]["response"] = {
+            "bytesMatchMetadata": True, "imageContentType": True,
+            "contentLengthHeader": True, "privateCache": True, "inlineDisposition": True
+        }
     return cases

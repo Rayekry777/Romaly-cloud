@@ -10,9 +10,10 @@ import java.util.Set;
 import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.http.ResponseEntity;
 import tools.jackson.databind.json.JsonMapper;
 
-/** 将入驻媒体调用限制在三条已审查命令，并只透传固定业务错误。 */
+/** 将入驻媒体调用限制在已审查命令和私有读取路径，并只透传固定业务错误。 */
 @Slf4j
 @Service
 public class ApplicationMediaGateway {
@@ -58,6 +59,29 @@ public class ApplicationMediaGateway {
         }
     }
 
+    /** 读取platform已确认属于申请的私有媒体字节和权威响应元数据。 */
+    public MediaContent readContent(String applicationId, String mediaId) {
+        Context context = context();
+        try {
+            ResponseEntity<byte[]> response = client.applicationContent(
+                    applicationId, mediaId, context.requestId(), context.traceparent());
+            byte[] content = response.getBody();
+            String mimeType = response.getHeaders().getContentType() == null
+                    ? null : response.getHeaders().getContentType().toString();
+            String filename = response.getHeaders().getContentDisposition().getFilename();
+            if (content == null || mimeType == null || filename == null) {
+                throw new IllegalStateException("Platform media response metadata incomplete");
+            }
+            return new MediaContent(content, mimeType, filename);
+        } catch (FeignException exception) {
+            throw translate(exception);
+        } catch (RuntimeException exception) {
+            log.warn("[商户入驻] platform媒体内容响应无效，异常类型={}",
+                    exception.getClass().getSimpleName());
+            throw new BusinessException(503, "PLATFORM_MEDIA_SERVICE_UNAVAILABLE", "经营媒体服务暂不可用");
+        }
+    }
+
     private Context context() {
         String requestId = request.getHeader("X-Roamly-Request-Id");
         if (requestId == null || !requestId.matches("[A-Za-z0-9._:-]{1,128}")) {
@@ -89,6 +113,9 @@ public class ApplicationMediaGateway {
         if (exception.status() == 409 && CONFLICT.contains(code)) {
             return BusinessException.conflict(code, reviewedMessage(code));
         }
+        if (exception.status() == 503 && code.equals("OBJECT_STORAGE_UNAVAILABLE")) {
+            return new BusinessException(503, code, "对象存储暂不可用");
+        }
         log.warn("[商户入驻] platform媒体调用失败，status={}", exception.status());
         return new BusinessException(503, "PLATFORM_MEDIA_SERVICE_UNAVAILABLE", "经营媒体服务暂不可用");
     }
@@ -106,4 +133,10 @@ public class ApplicationMediaGateway {
     }
 
     private record Context(String requestId, String traceparent) {}
+
+    /** 私有媒体字节和外部响应所需的权威元数据。 */
+    public record MediaContent(byte[] content, String mimeType, String filename) {
+        public MediaContent { content = content.clone(); }
+        @Override public byte[] content() { return content.clone(); }
+    }
 }

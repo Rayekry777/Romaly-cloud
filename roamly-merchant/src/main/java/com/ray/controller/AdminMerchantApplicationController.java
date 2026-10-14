@@ -15,12 +15,15 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.constraints.*;
 import java.time.LocalDateTime;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import org.springframework.http.*;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.util.StringUtils;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
-/** 管理端商户入驻申请列表与敏感详情只读接口。 */
+/** 管理端商户入驻申请列表、敏感详情和私有媒体只读接口。 */
 @Validated
 @RestController
 @RequestMapping("/v1/admin/merchant-applications")
@@ -65,6 +68,27 @@ public class AdminMerchantApplicationController {
     public Result<MerchantApplicationReviewDetailVO> get(
             @Parameter(description="字符串商户申请 ID") @PathVariable String applicationId) {
         return Result.ok(service.get(authority(),applicationId));
+    }
+
+    /** 读取申请归属校验后的私有图片并保持单体响应头。 */
+    @GetMapping("/{applicationId}/media/{mediaId}/content")
+    @Operation(summary="读取申请私有经营图片",operationId="getAdminMerchantApplicationMediaContent")
+    @ApiResponses({
+        @ApiResponse(responseCode="200",description="读取成功",content=@Content(mediaType="image/*")),
+        @ApiResponse(responseCode="403",description="无审核权限",content=@Content(schema=@Schema(implementation=ErrorResult.class))),
+        @ApiResponse(responseCode="404",description="申请或媒体不存在",content=@Content(schema=@Schema(implementation=ErrorResult.class))),
+        @ApiResponse(responseCode="503",description="对象存储不可用",content=@Content(schema=@Schema(implementation=ErrorResult.class)))
+    })
+    public ResponseEntity<byte[]> content(@PathVariable String applicationId,@PathVariable String mediaId) {
+        AdminMerchantApplicationQueryService.AdminMediaContent content=
+            service.readMedia(authority(),applicationId,mediaId);
+        byte[] bytes=content.content();
+        ContentDisposition disposition=ContentDisposition.inline()
+            .filename(content.filename(),StandardCharsets.UTF_8).build();
+        return ResponseEntity.ok().contentType(MediaType.parseMediaType(content.mimeType()))
+            .contentLength(bytes.length)
+            .cacheControl(CacheControl.maxAge(Duration.ofMinutes(5)).cachePrivate())
+            .header(HttpHeaders.CONTENT_DISPOSITION,disposition.toString()).body(bytes);
     }
 
     private AdminAuthority authority() {

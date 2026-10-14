@@ -93,6 +93,24 @@ class AdminMerchantApplicationQueryServiceImplTest {
         verifyNoInteractions(media,identity,audit);
     }
 
+    @Test void readsApplicationOwnedMediaOnlyAfterApplicationExists() {
+        when(applications.selectById(20L)).thenReturn(application());
+        when(media.readContent("20","9"))
+            .thenReturn(new ApplicationMediaGateway.MediaContent(new byte[] {1,2},"image/png","license.png"));
+
+        var content=service.readMedia(reviewer,"20","9");
+
+        assertArrayEquals(new byte[] {1,2},content.content());
+        assertEquals("image/png",content.mimeType());
+        verify(media).readContent("20","9");
+    }
+
+    @Test void missingApplicationDoesNotCallPlatformForMedia() {
+        BusinessException error=assertThrows(BusinessException.class,()->service.readMedia(reviewer,"999","9"));
+        assertEquals("MERCHANT_APPLICATION_NOT_FOUND",error.code());
+        verifyNoInteractions(media);
+    }
+
     private MerchantApplication application() {
         return new MerchantApplication().setId(20L).setMerchantAccountId(8L).setStatus("PENDING")
             .setShopName("门店").setLicenseNumber("LICENSE").setLegalRepresentative("法人")
