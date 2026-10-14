@@ -1,18 +1,23 @@
 {
   "checks": [
-    "merchant scope appends one sensitive-view fact",
-    "semantic retry returns original receipt",
+    "merchant scope appends view approval and rejection facts",
+    "all allowed actions preserve semantic retry receipts",
     "merchant caller cannot append identity action",
     "identity verification caller cannot append merchant action",
+    "merchant caller cannot append unrelated governance action",
     "gateway rejects both internal paths",
-    "platform database contains one fact and one receipt"
+    "platform database contains one fact and receipt per allowed action"
   ],
   "allPassed": true,
   "databaseMigration": "V2",
   "merchantAuditScope": "platform.audit.merchant",
-  "allowedAction": "MERCHANT_APPLICATION_SENSITIVE_VIEWED",
+  "allowedActions": [
+    "MERCHANT_APPLICATION_SENSITIVE_VIEWED",
+    "MERCHANT_APPLICATION_APPROVED",
+    "MERCHANT_APPLICATION_REJECTED"
+  ],
   "allowedObjectType": "MERCHANT_APPLICATION",
-  "gitSha": "d9dfd7e3abb96e03ff979a27372872c5fe655cc1",
-  "imageId": "sha256:a2791ae07bd31693e4f6a34a2d9fdddf7e6b37f1288ffa0d8cb767065f26bf37",
-  "verifiedAt": "2026-10-14T13:42:20.742248+00:00"
+  "gitSha": "c51b3c8c2fbe337464061bf292938128e67d7cc4",
+  "imageId": "sha256:b9be949046ef0c51380bbbea4dcd9af0560781b0beb18cee4d5bc68dc8d282a5",
+  "verifiedAt": "2026-10-14T15:38:07.271135+00:00"
 }

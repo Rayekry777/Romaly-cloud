@@ -197,7 +197,7 @@ platform死信子项不新增数据库表或状态行；达到消费重试上限
 
 ### merchant 敏感申请查看审计（无结构变化）
 
-platform 复用既有 `operation_audit_log` 和 `command_deduplication`，只为 `roamly-merchant` 调用方的 `platform.audit.merchant` 授权维护申请动作白名单。已验收动作是 `MERCHANT_APPLICATION_SENSITIVE_VIEWED`；本次开发中的批准与驳回扩展增加 `MERCHANT_APPLICATION_APPROVED`、`MERCHANT_APPLICATION_REJECTED`，对象均固定为 `MERCHANT_APPLICATION`。没有新增表、列、索引、Flyway 或数据库权限；merchant 不写 platform 表，由 platform 在自有本地事务追加事实和幂等回执。identity 调用方继续只能写 `ADMIN_USER` 身份域动作。
+platform 复用既有 `operation_audit_log` 和 `command_deduplication`，只为 `roamly-merchant` 调用方的 `platform.audit.merchant` 授权维护申请动作白名单。已验收动作是 `MERCHANT_APPLICATION_SENSITIVE_VIEWED`、`MERCHANT_APPLICATION_APPROVED`和`MERCHANT_APPLICATION_REJECTED`，对象均固定为 `MERCHANT_APPLICATION`。没有新增表、列、索引、Flyway 或数据库权限；merchant 不写 platform 表，由 platform 在自有本地事务追加事实和幂等回执。identity 调用方继续只能写 `ADMIN_USER` 身份域动作。VM回滚恢复期间502条既有审计事实和命令回执保持，未执行结构降级或删除数据卷。
 
 ### merchant 入驻审核 identity 范围（无结构变化）
 

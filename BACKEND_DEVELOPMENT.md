@@ -502,8 +502,8 @@ platform 审计入口新增 `platform.audit.merchant` 范围，但只允许调�
 
 内部 Feign 配置增加 identity、media、audit 三组独立凭据命名空间并保留旧配置回退。VM 凭据生成脚本为商户审计创建独立不可变密钥，只把公钥及单一 scope 合并到 platform 信任文件；既有媒体和 identity 密钥文件不覆盖。客户端 8 项及 platform 真实 MySQL/HTTP 13 项测试通过。platform `d9dfd7e` 已定向部署，6项真实签名/SQL检查覆盖允许动作、幂等回执、双向跨域拒绝、Gateway 隔离和单事实落库；回滚至上一已验收镜像再恢复后同组检查通过。该前置能力已实现，并已由后续商户管理端敏感详情生产调用。证据见 `docs/verification/merchant-audit-ingestion.json` 和 `platform-rollback.json`。
 
-### 2026-10-14 merchant 入驻批准/驳回审计接收（开发中）
+### 2026-10-14 merchant 入驻批准/驳回审计接收（已实现）
 
 在既有 `platform.audit.merchant` 身份和同一内部审计接口上，白名单精确增加 `MERCHANT_APPLICATION_APPROVED` 与 `MERCHANT_APPLICATION_REJECTED`，对象类型仍只能是 `MERCHANT_APPLICATION`。没有放宽身份域动作、其他商户治理动作、对象类型或服务调用方；幂等回执、正文签名、nonce 防重放和本地事务保持不变。
 
-本地 platform 真实 MySQL/HTTP 13 项测试零失败零跳过，允许三种申请动作并拒绝身份域反向写入和无关商户动作；常规 platform、clients 与 infrastructure 测试通过。当前源码和契约已完成，VM 定向部署、实际签名 SQL 事实、跨版本回滚和恢复复验尚待执行，因此本能力保持“开发中”，也不代表 merchant 批准/驳回接口已实现。
+本地 platform 真实 MySQL/HTTP 13 项测试零失败零跳过，允许三种申请动作并拒绝身份域反向写入和无关商户动作；常规 platform、clients 与 infrastructure 测试通过。`c51b3c8`已定向部署VM，7项真实签名与SQL检查确认三种动作分别只有一条事实和幂等回执，Gateway双路径继续拒绝内部接口。回滚到`102eccb`并恢复当前镜像后，509条既有审计记录、测试回执、实际OpenAPI、23项审计查询、服务健康和端口隔离保持，恢复后7项检查再次通过。本前置能力标记已实现，但 merchant 批准/驳回公开接口仍未实现。
