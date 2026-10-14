@@ -51,4 +51,4 @@ VM通过16项签名接收/SQL检查及5项真实Nacos/OpenFeign检查，原23项
 
 为管理端入驻详情新增第二个最小范围 `platform.audit.merchant`。只有 `roamly-merchant` 可用该范围写入动作 `MERCHANT_APPLICATION_SENSITIVE_VIEWED`、对象 `MERCHANT_APPLICATION`；actor 仍必须是正 Long 管理员 ID，result 仍为 `SUCCEEDED|FAILED`。调用方与动作、对象类型是联合白名单，不能仅凭持有任一审计 scope 写入其他领域。
 
-merchant 的 identity、media、audit OpenFeign 各自读取独立签名凭据，配置缺省时才回退原全局属性。部署脚本创建新的不可变商户审计密钥并合并公钥信任，不修改既有密钥文件。当前已完成本地真实 MySQL/HTTP 验证，VM 接收端部署和商户详情生产调用将在管理端查询子项中一并验收。
+merchant 的 identity、media、audit OpenFeign 各自读取独立签名凭据，配置缺省时才回退原全局属性。部署脚本创建新的不可变商户审计密钥并合并公钥信任，不修改既有密钥文件。platform `d9dfd7e` 已部署；6项 VM 检查验证允许动作、稳定回执、双向跨域拒绝、Gateway 隔离及 platform 自有库单事实/单回执，跨版本回滚恢复后复验通过。商户详情生产调用将在管理端查询子项中验收。

@@ -1,7 +1,7 @@
 {
-  "gitSha": "fb39fc0ac9376608cb3e2563e02f64b725ac88dd",
-  "imageId": "sha256:ee53dab65596904f7f954b299fdc76d47d9c9d6ab851797d50ac9a13ad132cc8",
-  "verifiedAt": "2026-10-14T11:49:47.677174+00:00",
+  "gitSha": "d9dfd7e3abb96e03ff979a27372872c5fe655cc1",
+  "imageId": "sha256:a2791ae07bd31693e4f6a34a2d9fdddf7e6b37f1288ffa0d8cb767065f26bf37",
+  "verifiedAt": "2026-10-14T13:36:50.134609+00:00",
   "transport": "SIGNED_HTTP_VM_NETWORK_MYSQL",
   "scope": "platform.media.application",
   "checks": [

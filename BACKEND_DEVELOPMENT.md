@@ -476,8 +476,8 @@ merchant已接入`GET/PUT /v1/merchant/application`与`POST /v1/merchant/applica
 
 `roamly-clients` 已增加固定路径、签名和最小 DTO 解码。identity 仍只读自身 `admin_user`，merchant 不获得 identity 数据库凭据，也不建立跨库 Join。真实 MySQL/Redis 集成中 identity 48 项、客户端 5 项均通过，实际 OpenAPI 为 27 项公开操作和 4 项内部操作；创建及无响应体管理员治理接口的成功状态文档同时按单体基线修正。identity `8ec8fc5` 已部署；`roamly-merchant` 最小范围经真实 Nacos/OpenFeign 完成停用历史账号、缺失账号、跨 scope 与 Gateway 双路径拒绝共 7 项检查。回滚到 `1057f34` 再恢复后同组检查再次通过；管理员会话 21 项、查询 35 项、写治理与审计回归通过。该内部能力标记已实现，管理端入驻列表与详情仍未实现。
 
-### 2026-10-14 merchant 敏感申请查看审计接收（开发中）
+### 2026-10-14 merchant 敏感申请查看审计接收（已实现）
 
 platform 审计入口新增 `platform.audit.merchant` 范围，但只允许调用方 `roamly-merchant` 追加 `MERCHANT_APPLICATION_SENSITIVE_VIEWED` / `MERCHANT_APPLICATION`。identity 和验收调用方仍只能追加原身份域动作；商户调用身份域动作、身份调用商户动作、scope 交叉配置均失败关闭。原幂等、正文签名、nonce 防重放及本地事务语义不变。
 
-内部 Feign 配置增加 identity、media、audit 三组独立凭据命名空间并保留旧配置回退。VM 凭据生成脚本为商户审计创建独立不可变密钥，只把公钥及单一 scope 合并到 platform 信任文件；既有媒体和 identity 密钥文件不覆盖。客户端 8 项及 platform 真实 MySQL/HTTP 13 项测试通过，其中商户审计覆盖允许动作、反向越权和同事务落库。当前只是详情接口的前置能力，商户管理端列表、详情及 VM 业务链路仍未实现，因此阶段 9 保持开发中。
+内部 Feign 配置增加 identity、media、audit 三组独立凭据命名空间并保留旧配置回退。VM 凭据生成脚本为商户审计创建独立不可变密钥，只把公钥及单一 scope 合并到 platform 信任文件；既有媒体和 identity 密钥文件不覆盖。客户端 8 项及 platform 真实 MySQL/HTTP 13 项测试通过。platform `d9dfd7e` 已定向部署，6项真实签名/SQL检查覆盖允许动作、幂等回执、双向跨域拒绝、Gateway 隔离和单事实落库；回滚至上一已验收镜像再恢复后同组检查通过。该前置能力已实现，商户管理端列表、详情及详情生产调用仍未实现，因此阶段 9 保持开发中。证据见 `docs/verification/merchant-audit-ingestion.json` 和 `platform-rollback.json`。

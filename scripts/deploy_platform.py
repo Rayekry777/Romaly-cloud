@@ -16,12 +16,14 @@ from seaweedfs_env import ensure_seaweedfs_env
 from verify_business_media import verify_business_media
 from merchant_platform_media_env import ensure_merchant_platform_media_env
 from verify_platform_media_commands import verify_platform_media_commands
+from verify_merchant_audit_ingestion import run as verify_merchant_audit_ingestion
 
 ROOT=Path(__file__).resolve().parents[1]
 sha=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
 sources=['roamly-platform','roamly-api','roamly-clients','roamly-infrastructure','pom.xml','deploy',
          'scripts/deploy_platform.py','scripts/platform_service_env.py','scripts/verify_platform_audit.py','scripts/platform_audit_scenarios.py','scripts/identity_audit_env.py','scripts/audit_ingestion_env.py','scripts/verify_audit_ingestion.py','scripts/rocketmq_security.py']
 sources += ['scripts/merchant_platform_audit_env.py','scripts/merchant_identity_env.py']
+sources += ['scripts/verify_merchant_audit_ingestion.py']
 sources += ['scripts/seaweedfs_env.py','scripts/verify_business_media.py',
             'scripts/business_media_scenarios.py','docs/baseline/business-media-samples.json']
 sources += ['scripts/merchant_platform_media_env.py','scripts/verify_platform_media_commands.py']
@@ -76,6 +78,7 @@ with connect() as ssh:
         ingestion=verify_ingestion(ssh)
         media=verify_business_media(ssh)
         media_commands=verify_platform_media_commands(ssh,media_credentials)
+        merchant_audit=verify_merchant_audit_ingestion(ssh)
     except Exception:
         if previous:
             assert re.fullmatch(REMOTE_ROOT+r'/releases/[a-f0-9]{40}/platform',previous['release'])
@@ -89,6 +92,8 @@ with connect() as ssh:
         gatewayGitSha=gateway['gitSha'],publishedPorts=[],parityCases=len(cases),deployedOpenApiVerified=True,
         verifiedAt=verified_at,databaseMigration='V2',auditIngestionImplemented=True,
         auditIngestionChecks=len(ingestion['checks']),fullPlatformImplemented=False,
+        merchantAuditIngestionImplemented=True,merchantAuditScope=merchant_audit['merchantAuditScope'],
+        merchantAuditChecks=len(merchant_audit['checks']),
         rocketmqAuditConsumerConfigured=True,deadLetterPublishingConfigured=True,
         deadLetterTopic='roamly-dead-letter')
     evidence.update(businessMediaTemporaryImplemented=True, businessMediaParityCases=len(media['cases']),

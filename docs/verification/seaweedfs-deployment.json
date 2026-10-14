@@ -21,6 +21,6 @@
     "multi-node replication",
     "off-host backup"
   ],
-  "platformGitSha": "fb39fc0ac9376608cb3e2563e02f64b725ac88dd",
-  "businessIntegrationVerifiedAt": "2026-10-14T11:49:47.677174+00:00"
+  "platformGitSha": "d9dfd7e3abb96e03ff979a27372872c5fe655cc1",
+  "businessIntegrationVerifiedAt": "2026-10-14T13:36:50.134609+00:00"
 }

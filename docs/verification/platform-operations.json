@@ -1,7 +1,7 @@
 {
-  "gitSha": "56a77afb4b5a0f6e274205e3763c20142edb58f7",
-  "identityGitSha": "1a7844273191a9dd8e7d29beac89874740b33d07",
-  "verifiedAt": "2026-09-20T10:31:09.192725+00:00",
+  "gitSha": "d9dfd7e3abb96e03ff979a27372872c5fe655cc1",
+  "identityGitSha": "8ec8fc541a4c1ba9ad9d76577d919415f80cbb89",
+  "verifiedAt": "2026-10-14T13:41:59.560337+00:00",
   "healthyServices": [
     "mysql",
     "redis",
@@ -32,7 +32,7 @@
   "fixedUpstreamOverride": false,
   "platformHasIdentityDatabaseOrRedisSecret": false,
   "platformCredentialFileMode": "0600",
-  "restartPreservedAuditRows": 21,
+  "restartPreservedAuditRows": 449,
   "postRestartParityCases": 23,
   "boundedRecentLogsChecked": true,
   "crossVersionRollbackVerified": false,

@@ -1,0 +1,18 @@
+{
+  "checks": [
+    "merchant scope appends one sensitive-view fact",
+    "semantic retry returns original receipt",
+    "merchant caller cannot append identity action",
+    "identity verification caller cannot append merchant action",
+    "gateway rejects both internal paths",
+    "platform database contains one fact and one receipt"
+  ],
+  "allPassed": true,
+  "databaseMigration": "V2",
+  "merchantAuditScope": "platform.audit.merchant",
+  "allowedAction": "MERCHANT_APPLICATION_SENSITIVE_VIEWED",
+  "allowedObjectType": "MERCHANT_APPLICATION",
+  "gitSha": "d9dfd7e3abb96e03ff979a27372872c5fe655cc1",
+  "imageId": "sha256:a2791ae07bd31693e4f6a34a2d9fdddf7e6b37f1288ffa0d8cb767065f26bf37",
+  "verifiedAt": "2026-10-14T13:42:20.742248+00:00"
+}

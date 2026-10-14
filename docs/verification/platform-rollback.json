@@ -1,10 +1,10 @@
 {
-  "gitSha": "f01e1f0123abc5c273dd056ece9fb46029a2aef3",
-  "previousGitSha": "56a77afb4b5a0f6e274205e3763c20142edb58f7",
-  "previousEvidenceCommit": "716edd9",
-  "verifiedAt": "2026-09-20T10:59:14.702939+00:00",
+  "gitSha": "d9dfd7e3abb96e03ff979a27372872c5fe655cc1",
+  "previousGitSha": "fb39fc0ac9376608cb3e2563e02f64b725ac88dd",
+  "previousEvidenceCommit": "0a1db5d",
+  "verifiedAt": "2026-10-14T13:39:47.088706+00:00",
   "oldImageAndActualOpenApiVerified": true,
-  "auditRowsPreservedAcrossBothVersions": 57,
+  "auditRowsPreservedAcrossBothVersions": 445,
   "idempotentReceiptPreserved": true,
   "postRecoveryQueryParityCases": 23,
   "healthyServices": [
@@ -22,5 +22,5 @@
   },
   "boundedRecentLogsChecked": true,
   "databaseDowngraded": false,
-  "limitation": "Old image has no audit ingestion; producers must retain pending commands during rollback."
+  "limitation": "Previous image has no merchant audit scope; merchant must fail closed and retry after recovery."
 }
