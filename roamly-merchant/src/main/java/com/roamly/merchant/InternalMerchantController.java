@@ -30,7 +30,7 @@ public class InternalMerchantController {
     public InternalMerchantController(MerchantAuthService service) { this.service = service; }
 
     @GetMapping("/session")
-    @Operation(summary = "校验当前商户会话", operationId = "verifyMerchantSession")
+    @Operation(summary = "校验当前商户会话", operationId = "InternalMerchantController_session")
     @SecurityRequirement(name = "ServiceIdentity")
     @SecurityRequirement(name = "BearerAuth")
     public MerchantAuthority session() { return service.currentAuthority(); }

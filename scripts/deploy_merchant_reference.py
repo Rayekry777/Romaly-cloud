@@ -225,7 +225,7 @@ with connect() as ssh:
                 assert operation.get('security') == [{'BearerAuth': []}]
         assert api.get('security') == [{'BearerAuth': []}]
         internal = api['paths']['/internal/v1/merchants/session']['get']
-        assert internal['operationId'] == 'verifyMerchantSession'
+        assert internal['operationId'] == 'InternalMerchantController_session'
         assert internal['security'] == [{'ServiceIdentity': [], 'BearerAuth': []}]
         assert {'200', '401', '403', '503'} <= set(internal['responses'])
         authority = api['components']['schemas']['MerchantAuthority']
