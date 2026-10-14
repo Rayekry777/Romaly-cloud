@@ -60,5 +60,6 @@
     <module>verification/boot4-probe</module>
     <module>verification/internal-call-probe</module>
     <module>verification/rocketmq-probe</module>
+    <module>verification/seata-probe</module>
   </modules>
 </project>
