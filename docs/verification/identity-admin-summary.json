@@ -1,0 +1,34 @@
+{
+  "probeGitSha": "3cd68101e1f672e164aa896780e8977055952afd",
+  "probeImageId": "sha256:9454005aed9d5ed4c5dd1c8df1f2399fab2ddcded342b3f03d8397a535369ef4",
+  "identityGitSha": "8ec8fc541a4c1ba9ad9d76577d919415f80cbb89",
+  "identityImageId": "sha256:e509892dff7193e5ed96d9f5cb7ef3a1bb381f142f2931ec84216f3b480dc3d3",
+  "verifiedAt": "2026-10-14T13:17:09.122399+00:00",
+  "transport": "BOOT4_OPENFEIGN_NACOS_VM_NETWORK",
+  "caller": "roamly-merchant",
+  "scope": "identity.admin.summary",
+  "checks": [
+    "disabled administrator summary",
+    "minimal response fields",
+    "missing administrator 404",
+    "admin authority scope denied",
+    "consumer summary scope denied",
+    "gateway rejects direct internal",
+    "gateway rejects api/internal"
+  ],
+  "deployedOpenApiVerified": true,
+  "minimalFields": [
+    "id",
+    "displayName",
+    "role",
+    "status"
+  ],
+  "publishedProbePorts": [],
+  "temporaryCredentialsRemoved": true,
+  "sensitiveDataStored": false,
+  "existingAdministratorsModified": false,
+  "notVerified": [
+    "merchant administrator application query",
+    "administrator review commands"
+  ]
+}

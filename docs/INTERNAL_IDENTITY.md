@@ -42,9 +42,12 @@ IDEA：identity必须显式注入INTERNAL_TRUSTED_KEYS_JSON；测试脚本自动
 最终验收：54c7438已部署，9项管理员Nacos/Feign、原消费者调用和双向服务范围隔离通过。回滚4ab4e25再恢复通过，39项identity与4项Feign测试0跳过；公开接口78项回归通过。临时凭据清理、只开放18080、真实OpenAPI与日志修正已验收，详见verification/internal-admin-feign.json、internal-admin-operations.json。平台审计、实时联动、商户权威身份及命令仍未实现。
 
 
-## 管理员受控摘要（开发中）
+## 管理员受控摘要（已实现）
 
 - `GET /internal/v1/admins/{adminId}` 使用独立 `identity.admin.summary` 范围和 ServiceIdentity，不携带或接受外部 Bearer。请求继续绑定接收服务、调用方、路径、requestId、traceparent、时间戳与 nonce。
 - 响应固定为字符串 `id`、`displayName`、`role`、`status`。接口允许读取已停用账号以保持历史审核展示，不把摘要结果当作当前授权；当前授权仍必须调用 `/internal/v1/admins/session`。
 - `roamly-clients` 仅放最小 Feign 契约；merchant 后续管理端入驻查询只能通过该接口解析审核人，不得读取 `admin_user`。错误、超时或服务不可用不伪造审核人。
-- 本地真实 MySQL/Redis 验证：identity 48 项、client 5 项通过；摘要覆盖有效和停用账号、错误 scope、Bearer 拒绝、非法/不存在 ID，实际 OpenAPI 为 27 项公开和 4 项内部操作。VM 的新调用身份、Nacos/OpenFeign、Gateway 外部拒绝及回滚尚待验证，状态保持开发中。
+- 本地真实 MySQL/Redis 验证：identity 48 项、client 5 项通过；摘要覆盖有效和停用账号、错误 scope、Bearer 拒绝、非法/不存在 ID，实际 OpenAPI 为 27 项公开和 4 项内部操作。VM 的 `roamly-merchant` 调用身份、Nacos/OpenFeign、Gateway 外部拒绝及跨版本回滚均已验证。
+
+
+最终验收：identity运行`8ec8fc5`，探针版本`3cd6810`。最小`identity.admin.summary`范围完成7项真实Nacos/OpenFeign检查，并在回滚`1057f34`再恢复后重复通过；管理员会话21项、只读查询35项、写治理与审计均回归通过。核心6服务健康且仅Gateway发布18080，审计队列为0，凭据文件0600，受限最近日志无ERROR或敏感标记。证据见`docs/verification/identity-admin-summary.json`、`identity-deployment.json`、`identity-rollback.json`及`identity-audit-operations.json`。该能力只为后续merchant查询审核人，不代表管理端入驻列表、详情、审批或驳回已实现。

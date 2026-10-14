@@ -41,6 +41,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 消费者私有资料3项 | GET/PUT users/me/profile、PUT users/me/nickname | 21项单体与VM对齐，含并发昵称修改 |
 | 管理员认证会话4项 | admin/auth | 21项改密/会话VM对齐；认证审计已接入，实时联动未完成 |
 | 管理员内部权威授权 | GET internal/v1/admins/session | 独立服务范围、admin会话与权限、9项VM Nacos/Feign验收 |
+| 管理员受控摘要 | GET internal/v1/admins/{adminId} | 独立merchant范围、最小DTO、停用历史账号展示及7项VM Nacos/OpenFeign验收 |
 | 管理员只读治理2项 | GET admin/users及admin/users/{adminUserId} | 35项单体与VM对齐，角色、强制改密与停用状态实时检查 |
 | 管理员写治理5项 | POST/PUT admin/users及启用、停用、重置密码 | 真实Gateway验收：权限、乐观锁、最后超级管理员保护、会话失效和认证审计一致 |
 | 管理员认证审计消息链路 | 原admin/auth操作，无新增HTTP接口 | 16项单体事实对比；identity Outbox→RocketMQ→platform Inbox与审计事实通过，强制重复投递不重复落库 |
@@ -54,13 +55,12 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 |---|---|---|
 | 兼容验证探针 | compatibility、v3/api-docs、doc.html | HTTP 验证通过，基础设施运行验证待完成；不是业务接口 |
 | 单体兼容网关 | api/v1、v1 | 214项精确路由、可信地址、Nacos和identity真实转发通过；限流、跨域、实时连接及其他业务上游待完成 |
-| 管理员受控摘要 | GET internal/v1/admins/{adminId} | 最小DTO与服务范围本地真实集成通过；VM Nacos/OpenFeign、外部拒绝和回滚待验收 |
 
 ### 未实现或未确认
 
 | 能力 | 目标边界 | 状态 |
 |---|---|---|
-| identity | 消费者认证/账号安全、消费者摘要与签到13项；管理员认证4项、私有资料3项、管理员只读2项、写治理5项已完成；完整资料域待迁移 | 开发中 |
+| identity | 消费者认证/账号安全、消费者摘要与签到13项；管理员认证4项、私有资料3项、管理员只读2项、写治理5项及受控管理员摘要已完成；完整资料域待迁移 | 开发中 |
 | merchant | 城市与分类、真实定位、商户认证、账号安全、内部权威会话及公开入驻查询/草稿/提交已实现并通过VM真实链路验收；头像、入驻审核、员工、门店与点评未实现 | 开发中 |
 | platform | 审计查询、受限接收和管理员认证审计已实现；其他领域、媒体、实时待迁移 | 开发中 |
 | content | 分区、动态、评论、互动 | 未实现 |
@@ -470,8 +470,8 @@ merchant已接入`GET/PUT /v1/merchant/application`与`POST /v1/merchant/applica
 审批建店、驳回和私有媒体内容读取不属于本子项，继续标记未实现。微服务实现必须由merchant读取自有申请、账号和地域类目，identity同步校验管理员权限，platform提供媒体权威摘要并承接不可变审计；禁止跨库查询。基线见`docs/baseline/merchant-application-admin-query-samples.json`。
 
 
-### 2026-10-14 identity 管理员受控摘要（开发中）
+### 2026-10-14 identity 管理员受控摘要（已实现）
 
 为管理端入驻申请详情补充 `GET /internal/v1/admins/{adminId}`。接口只接受服务身份和独立 `identity.admin.summary` 范围，不接受外部 Bearer；返回字符串 ID、显示名、当前角色和当前状态，不返回用户名、密码摘要、Token、会话或权限集合。历史申请即使由现已停用管理员审核，仍可显示审核人名称；不存在 ID 返回 404，非法 ID 返回 400。
 
-`roamly-clients` 已增加固定路径、签名和最小 DTO 解码。identity 仍只读自身 `admin_user`，merchant 不获得 identity 数据库凭据，也不建立跨库 Join。真实 MySQL/Redis 集成中 identity 48 项、客户端 5 项均通过，实际 OpenAPI 为 27 项公开操作和 4 项内部操作；创建及无响应体管理员治理接口的成功状态文档同时按单体基线修正。当前缺少 VM 服务身份配置、真实 Nacos/OpenFeign 调用和回滚复验，故保持开发中；管理端入驻列表与详情仍未实现。
+`roamly-clients` 已增加固定路径、签名和最小 DTO 解码。identity 仍只读自身 `admin_user`，merchant 不获得 identity 数据库凭据，也不建立跨库 Join。真实 MySQL/Redis 集成中 identity 48 项、客户端 5 项均通过，实际 OpenAPI 为 27 项公开操作和 4 项内部操作；创建及无响应体管理员治理接口的成功状态文档同时按单体基线修正。identity `8ec8fc5` 已部署；`roamly-merchant` 最小范围经真实 Nacos/OpenFeign 完成停用历史账号、缺失账号、跨 scope 与 Gateway 双路径拒绝共 7 项检查。回滚到 `1057f34` 再恢复后同组检查再次通过；管理员会话 21 项、查询 35 项、写治理与审计回归通过。该内部能力标记已实现，管理端入驻列表与详情仍未实现。

@@ -731,6 +731,16 @@
               }
             }
           },
+          "404": {
+            "description": "管理员账号不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
           "409": {
             "description": "请求或账号状态错误",
             "content": {
@@ -1491,16 +1501,6 @@
           "required": true
         },
         "responses": {
-          "200": {
-            "description": "查询成功",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/Result"
-                }
-              }
-            }
-          },
           "400": {
             "description": "参数校验失败",
             "content": {
@@ -1607,9 +1607,6 @@
           "required": true
         },
         "responses": {
-          "200": {
-            "description": "查询成功"
-          },
           "400": {
             "description": "参数校验失败",
             "content": {
@@ -1652,6 +1649,16 @@
           },
           "204": {
             "description": "密码重置成功"
+          },
+          "404": {
+            "description": "管理员账号不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
           },
           "409": {
             "description": "请求或账号状态错误",
@@ -1709,9 +1716,6 @@
           "required": true
         },
         "responses": {
-          "200": {
-            "description": "查询成功"
-          },
           "400": {
             "description": "参数校验失败",
             "content": {
@@ -1754,6 +1758,16 @@
           },
           "204": {
             "description": "停用成功"
+          },
+          "404": {
+            "description": "管理员账号不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
           },
           "409": {
             "description": "请求或账号状态错误",
@@ -1811,9 +1825,6 @@
           "required": true
         },
         "responses": {
-          "200": {
-            "description": "查询成功"
-          },
           "400": {
             "description": "参数校验失败",
             "content": {
@@ -1856,6 +1867,16 @@
           },
           "204": {
             "description": "启用成功"
+          },
+          "404": {
+            "description": "管理员账号不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
           },
           "409": {
             "description": "请求或账号状态错误",
@@ -2622,6 +2643,124 @@
         ]
       }
     },
+    "/internal/v1/admins/{adminId}": {
+      "get": {
+        "tags": [
+          "内部管理员身份"
+        ],
+        "summary": "查询受控管理员摘要",
+        "operationId": "InternalAdminController_summary",
+        "parameters": [
+          {
+            "name": "adminId",
+            "in": "path",
+            "description": "字符串管理员ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "[1-9][0-9]{0,18}"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "最小管理员摘要",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "管理员ID格式无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "服务身份无效或请求重放",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "服务能力范围不足",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "管理员不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "服务身份防重放存储不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "请求或账号状态错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "请求或账号状态错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "请求或账号状态错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ServiceIdentity": []
+          }
+        ]
+      }
+    },
     "/internal/v1/admins/session": {
       "get": {
         "tags": [
@@ -3286,6 +3425,28 @@
         "required": [
           "id"
         ]
+      },
+      "AdminSummary": {
+        "type": "object",
+        "description": "受控管理员摘要",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "字符串管理员ID"
+          },
+          "displayName": {
+            "type": "string",
+            "description": "管理员显示名"
+          },
+          "role": {
+            "type": "string",
+            "description": "当前固定角色"
+          },
+          "status": {
+            "type": "string",
+            "description": "当前账号状态"
+          }
+        }
       },
       "AdminAuthority": {
         "type": "object",

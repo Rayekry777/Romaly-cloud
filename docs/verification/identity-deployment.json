@@ -1,8 +1,8 @@
 {
-  "gitSha": "1057f3454df8b28021d43bdafaf4f2fb5fbc1484",
-  "imageId": "sha256:11b61dfa3d1e9f476ea2a56e742a509570d8b0fb0c9b484e3834695909e1795c",
+  "gitSha": "8ec8fc541a4c1ba9ad9d76577d919415f80cbb89",
+  "imageId": "sha256:e509892dff7193e5ed96d9f5cb7ef3a1bb381f142f2931ec84216f3b480dc3d3",
   "gatewayGitSha": "7cf6a398add0dbd39c465acb5c1ba3473367a0ca",
-  "release": "/home/ub001/roamly-cloud/releases/1057f3454df8b28021d43bdafaf4f2fb5fbc1484/identity",
+  "release": "/home/ub001/roamly-cloud/releases/8ec8fc541a4c1ba9ad9d76577d919415f80cbb89/identity",
   "externalUrl": "http://192.168.126.129:18080/api/v1/auth",
   "publishedService": "gateway",
   "verified": [
@@ -21,6 +21,6 @@
   "fullIdentityDomainImplemented": false,
   "outboxStorageImplemented": true,
   "brokerPublishingImplemented": true,
-  "rollbackDrillCompleted": false,
-  "businessAuditConsumerImplemented": false
+  "businessAuditConsumerImplemented": false,
+  "rollbackDrillCompleted": false
 }
