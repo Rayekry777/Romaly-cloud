@@ -75,7 +75,7 @@ Seata 事务协调器使用独立基础设施库 `roamly_seata`，仅包含官�
 
 2026-10-14 merchant认证子项已实现：只读写merchant自有`merchant_account`、`merchant_application`和`shop`，没有新增DDL或跨库SQL。验证码、登录失败计数、Gateway地址证明和`merchant`登录域会话使用Redis数据库1，与identity使用的数据库0隔离；权威账号状态仍每次从`roamly_merchant`读取。VM的28项单体对齐场景已通过。
 
-2026-10-14 merchant账号资料安全子项开发中：资料、昵称、换号和改密继续只读写`roamly_merchant.merchant_account`，门店摘要只读自有`shop`；安全验证码使用Redis数据库1中的独立`roamly:merchant:security-*`前缀。手机号以旧值条件更新，密码以旧摘要条件更新，并在数据库提交后注销该账号全部merchant会话。没有新增DDL、跨库SQL或共享Entity。头像写入依赖platform对`media_asset`与`business_media_asset`的权威校验和绑定命令，当前不以本地占位实现。
+2026-10-14 merchant账号资料安全子项已实现：资料、昵称、换号和改密继续只读写`roamly_merchant.merchant_account`，门店摘要只读自有`shop`；安全验证码使用Redis数据库1中的独立`roamly:merchant:security-*`前缀。手机号以旧值条件更新，密码以旧摘要条件更新，并在数据库提交后注销该账号全部merchant会话。没有新增DDL、跨库SQL或共享Entity，VM的28项单体对齐场景已通过。头像写入依赖platform对`media_asset`与`business_media_asset`的权威校验和绑定命令，当前不以本地占位实现。
 
 ## 逐表字段与索引证据
 

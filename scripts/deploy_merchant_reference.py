@@ -283,4 +283,4 @@ with connect() as ssh:
         json.dumps(evidence, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     (ROOT / 'docs/openapi/merchant-deployed.json').write_text(
         json.dumps(api, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-    print('PASS: merchant reference and authentication slices verified through Gateway/Nacos.')
+    print('PASS: merchant reference, authentication, and account-security slices verified through Gateway/Nacos.')

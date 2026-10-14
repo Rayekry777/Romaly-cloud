@@ -295,8 +295,10 @@ VM一次性SHA镜像探针复用相同适配器，双资源提交、第二资源
 
 入口地址负向验证通过：直连merchant伪造内部证明返回401；经Gateway更换四类地址/内部证明头无法分散密码失败计数，第五次仍返回429。证据`merchant-gateway-address.json`不保存测试手机号、密码或Token。
 
-### 2026-10-14 merchant账号资料与安全（开发中）
+### 2026-10-14 merchant账号资料与安全（已实现）
 
-已迁入本人资料、昵称、换手机号和修改密码六项接口，保持单体的数据库行锁、旧值条件更新、版本递增、两分钟验证码、60秒限流、BCrypt校验及事务提交后注销全部merchant会话。隔离单体28项真实场景已固化，微服务26项测试零失败零跳过；源码尚待提交SHA部署和Gateway逐项对比，因此本子项仍为开发中。
+已迁入本人资料、昵称、换手机号和修改密码六项接口，保持单体的数据库行锁、旧值条件更新、版本递增、两分钟验证码、60秒限流、BCrypt校验及事务提交后注销全部merchant会话。提交`900b570`已部署，隔离单体与VM经Gateway执行的28项真实场景逐项相等；微服务26项测试零失败零跳过，实际OpenAPI六项契约与Bearer声明通过。
 
 头像更新没有提前实现：它依赖platform权威校验与绑定`media_asset`/`business_media_asset`，当前缺少对应内部命令。merchant不跨库写媒体表，也不以只校验ID格式的占位逻辑冒充业务对齐。
+
+VM当前10个微服务与中间件容器健康，仍只有Gateway公开18080；merchant使用独立MySQL账号和Redis数据库1，没有新增Flyway迁移。证据为`docs/baseline/merchant-account-samples.json`、`docs/verification/merchant-account.json`与`docs/openapi/merchant-deployed.json`。阶段9仍需继续迁移头像依赖、入驻、员工、门店治理、区县和点评。

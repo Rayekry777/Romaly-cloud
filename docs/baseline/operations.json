@@ -2273,7 +2273,7 @@
     "method": "PUT",
     "operationId": "MerchantAccountController_updateNickname",
     "path": "/v1/merchant/account/nickname",
-    "status": "开发中",
+    "status": "已实现",
     "summary": "修改商户本人昵称",
     "owner": "merchant",
     "responses": [
@@ -2300,7 +2300,7 @@
     "method": "PUT",
     "operationId": "MerchantAccountController_changePassword",
     "path": "/v1/merchant/account/password",
-    "status": "开发中",
+    "status": "已实现",
     "summary": "修改商户本人密码",
     "owner": "merchant",
     "responses": [
@@ -2327,7 +2327,7 @@
     "method": "POST",
     "operationId": "MerchantAccountController_sendPasswordChangeCode",
     "path": "/v1/merchant/account/password-change/sms-codes",
-    "status": "开发中",
+    "status": "已实现",
     "summary": "发送商户本人密码修改验证码",
     "owner": "merchant",
     "responses": [
@@ -2354,7 +2354,7 @@
     "method": "PUT",
     "operationId": "MerchantAccountController_changePhone",
     "path": "/v1/merchant/account/phone",
-    "status": "开发中",
+    "status": "已实现",
     "summary": "换绑商户本人手机号",
     "owner": "merchant",
     "responses": [
@@ -2381,7 +2381,7 @@
     "method": "POST",
     "operationId": "MerchantAccountController_sendPhoneChangeCode",
     "path": "/v1/merchant/account/phone-change/sms-codes",
-    "status": "开发中",
+    "status": "已实现",
     "summary": "发送商户新手机号换绑验证码",
     "owner": "merchant",
     "responses": [
@@ -2408,7 +2408,7 @@
     "method": "GET",
     "operationId": "MerchantAccountController_profile",
     "path": "/v1/merchant/account/profile",
-    "status": "开发中",
+    "status": "已实现",
     "summary": "查询商户本人资料",
     "owner": "merchant",
     "responses": [

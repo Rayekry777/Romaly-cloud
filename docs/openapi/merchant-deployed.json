@@ -15,6 +15,190 @@
     }
   ],
   "paths": {
+    "/v1/merchant/account/phone": {
+      "put": {
+        "tags": [
+          "商户账号资料"
+        ],
+        "summary": "换绑商户本人手机号",
+        "operationId": "MerchantAccountController_changePhone",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MerchantPhoneChangeDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "手机号已换绑且全部商户会话已注销"
+          },
+          "400": {
+            "description": "请求参数或服务错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "请求参数或服务错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "商户登录无效或已过期",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/merchant/account/password": {
+      "put": {
+        "tags": [
+          "商户账号资料"
+        ],
+        "summary": "修改商户本人密码",
+        "operationId": "MerchantAccountController_changePassword",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MerchantPasswordChangeDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "密码已修改且全部商户会话已注销"
+          },
+          "400": {
+            "description": "请求参数或服务错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "请求参数或服务错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "商户登录无效或已过期",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/merchant/account/nickname": {
+      "put": {
+        "tags": [
+          "商户账号资料"
+        ],
+        "summary": "修改商户本人昵称",
+        "operationId": "MerchantAccountController_updateNickname",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MerchantNicknameUpdateDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数或服务错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "请求参数或服务错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "商户登录无效或已过期",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
     "/v1/merchant/auth/sms-codes": {
       "post": {
         "tags": [
@@ -315,6 +499,114 @@
         "security": []
       }
     },
+    "/v1/merchant/account/phone-change/sms-codes": {
+      "post": {
+        "tags": [
+          "商户账号资料"
+        ],
+        "summary": "发送商户新手机号换绑验证码",
+        "operationId": "MerchantAccountController_sendPhoneChangeCode",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MerchantPhoneSmsCodeDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "验证码已发送"
+          },
+          "400": {
+            "description": "请求参数或服务错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "请求参数或服务错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "商户登录无效或已过期",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/merchant/account/password-change/sms-codes": {
+      "post": {
+        "tags": [
+          "商户账号资料"
+        ],
+        "summary": "发送商户本人密码修改验证码",
+        "operationId": "MerchantAccountController_sendPasswordChangeCode",
+        "responses": {
+          "204": {
+            "description": "验证码已发送"
+          },
+          "400": {
+            "description": "请求参数或服务错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "请求参数或服务错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "商户登录无效或已过期",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
     "/v1/shop-types": {
       "get": {
         "tags": [
@@ -567,6 +859,62 @@
         ]
       }
     },
+    "/v1/merchant/account/profile": {
+      "get": {
+        "tags": [
+          "商户账号资料"
+        ],
+        "summary": "查询商户本人资料",
+        "operationId": "MerchantAccountController_profile",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数或服务错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "请求参数或服务错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "商户登录无效或已过期",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
     "/v1/cities": {
       "get": {
         "tags": [
@@ -612,6 +960,192 @@
   },
   "components": {
     "schemas": {
+      "MerchantPhoneChangeDTO": {
+        "type": "object",
+        "description": "商户手机号换绑请求",
+        "properties": {
+          "currentPassword": {
+            "type": "string",
+            "description": "当前密码",
+            "maxLength": 64,
+            "minLength": 0,
+            "writeOnly": true
+          },
+          "newPhone": {
+            "type": "string",
+            "description": "待绑定的新手机号",
+            "example": "13800000001",
+            "minLength": 1,
+            "pattern": "^1[3-9]\\d{9}$"
+          },
+          "code": {
+            "type": "string",
+            "description": "新手机号收到的六位验证码",
+            "minLength": 1,
+            "pattern": "^\\d{6}$"
+          }
+        },
+        "required": [
+          "code",
+          "currentPassword",
+          "newPhone"
+        ]
+      },
+      "MerchantPasswordChangeDTO": {
+        "type": "object",
+        "description": "商户密码修改请求",
+        "properties": {
+          "currentPassword": {
+            "type": "string",
+            "description": "当前密码",
+            "maxLength": 64,
+            "minLength": 0,
+            "writeOnly": true
+          },
+          "newPassword": {
+            "type": "string",
+            "description": "8 至 64 位且同时包含字母和数字的新密码",
+            "minLength": 1,
+            "pattern": "^(?=.*[A-Za-z])(?=.*\\d).{8,64}$",
+            "writeOnly": true
+          },
+          "confirmPassword": {
+            "type": "string",
+            "description": "确认新密码",
+            "minLength": 1,
+            "writeOnly": true
+          },
+          "code": {
+            "type": "string",
+            "description": "当前手机号收到的六位验证码",
+            "minLength": 1,
+            "pattern": "^\\d{6}$"
+          }
+        },
+        "required": [
+          "code",
+          "confirmPassword",
+          "currentPassword",
+          "newPassword"
+        ]
+      },
+      "MerchantNicknameUpdateDTO": {
+        "type": "object",
+        "description": "商户昵称修改请求",
+        "properties": {
+          "nickname": {
+            "type": "string",
+            "description": "商户账号昵称，去除首尾空白后为 2 至 64 个字符",
+            "maxLength": 64,
+            "minLength": 2
+          }
+        },
+        "required": [
+          "nickname"
+        ]
+      },
+      "MerchantAccountProfileVO": {
+        "type": "object",
+        "description": "当前商户账号个人信息",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "字符串商户账号 ID"
+          },
+          "nickname": {
+            "type": "string",
+            "description": "商户账号昵称"
+          },
+          "phone": {
+            "type": "string",
+            "description": "完整中国大陆手机号",
+            "example": "13900000001"
+          },
+          "avatarContentPath": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Bearer 鉴权的私有头像内容路径"
+          },
+          "role": {
+            "type": "string",
+            "description": "固定商户角色",
+            "enum": [
+              "VISITOR",
+              "TENANT",
+              "MANAGER",
+              "VERIFIER"
+            ]
+          },
+          "roleLabel": {
+            "type": "string",
+            "description": "角色中文名"
+          },
+          "status": {
+            "type": "string",
+            "description": "商户账号状态",
+            "enum": [
+              "NOT_APPLIED",
+              "PENDING",
+              "ACTIVE",
+              "REJECTED",
+              "DISABLED"
+            ]
+          },
+          "statusLabel": {
+            "type": "string",
+            "description": "状态中文名"
+          },
+          "shop": {
+            "type": "null",
+            "$ref": "#/components/schemas/MerchantShopSummaryVO",
+            "description": "所属门店摘要，未绑定门店时为空"
+          }
+        },
+        "required": [
+          "id",
+          "nickname",
+          "phone",
+          "role",
+          "roleLabel",
+          "status",
+          "statusLabel"
+        ]
+      },
+      "MerchantShopSummaryVO": {
+        "type": "object",
+        "description": "商户账号绑定门店摘要",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "字符串门店 ID"
+          },
+          "name": {
+            "type": "string",
+            "description": "门店名称"
+          },
+          "address": {
+            "type": "string",
+            "description": "门店地址"
+          }
+        }
+      },
+      "Result": {
+        "type": "object",
+        "description": "统一成功响应",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/MerchantAccountProfileVO"
+          }
+        }
+      },
       "MerchantSmsCodeDTO": {
         "type": "object",
         "description": "商户短信验证码请求",
@@ -703,47 +1237,6 @@
           "phone"
         ]
       },
-      "AuthTokenVO": {
-        "type": "object",
-        "description": "登录令牌",
-        "properties": {
-          "tokenType": {
-            "type": "string",
-            "description": "请求头认证类型",
-            "enum": [
-              "Bearer"
-            ],
-            "example": "Bearer"
-          },
-          "accessToken": {
-            "type": "string",
-            "description": "不透明访问令牌",
-            "example": "8b2f0b18-5e27-4d0d-bd35-9d5d567ea123"
-          },
-          "expiresIn": {
-            "type": "integer",
-            "format": "int64",
-            "description": "令牌最长剩余有效期，单位秒",
-            "example": 2592000,
-            "minimum": 0
-          }
-        }
-      },
-      "Result": {
-        "type": "object",
-        "description": "统一成功响应",
-        "properties": {
-          "code": {
-            "type": "string"
-          },
-          "message": {
-            "type": "string"
-          },
-          "data": {
-            "$ref": "#/components/schemas/AuthTokenVO"
-          }
-        }
-      },
       "MerchantPasswordLoginDTO": {
         "type": "object",
         "description": "商户密码登录请求",
@@ -788,6 +1281,22 @@
         "required": [
           "code",
           "phone"
+        ]
+      },
+      "MerchantPhoneSmsCodeDTO": {
+        "type": "object",
+        "description": "商户新手机号验证码请求",
+        "properties": {
+          "newPhone": {
+            "type": "string",
+            "description": "待绑定的新手机号",
+            "example": "13800000001",
+            "minLength": 1,
+            "pattern": "^1[3-9]\\d{9}$"
+          }
+        },
+        "required": [
+          "newPhone"
         ]
       }
     },

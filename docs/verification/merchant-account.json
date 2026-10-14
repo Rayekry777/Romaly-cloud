@@ -1,0 +1,62 @@
+{
+  "gitSha": "900b570728a87c82daa7d77c32a789bd0e905ab3",
+  "imageId": "sha256:529a1a053f1861618d42a71156511c52cc774d95865a3fe2cc169193e8111994",
+  "release": "/home/ub001/roamly-cloud/releases/900b570728a87c82daa7d77c32a789bd0e905ab3/merchant",
+  "verifiedAt": "2026-10-14T10:15:52.381509+00:00",
+  "externalBaseUrl": "http://192.168.126.129:18080/api",
+  "publishedService": "gateway",
+  "publishedPorts": [
+    18080
+  ],
+  "databaseMigration": "V3",
+  "referenceCounts": {
+    "city": 2,
+    "district": 6,
+    "shopType": 16
+  },
+  "gatewayOperations": [
+    "/v1/cities",
+    "/v1/shop-types",
+    "/v1/shop-types/tree",
+    "/v1/merchant/auth/sms-codes",
+    "/v1/merchant/auth/login",
+    "/v1/merchant/auth/registrations",
+    "/v1/merchant/auth/password-sessions",
+    "/v1/merchant/auth/me",
+    "/v1/merchant/auth/logout",
+    "/v1/merchant/reference/cities",
+    "/v1/merchant/reference/shop-types",
+    "/v1/merchant/account/profile",
+    "/v1/merchant/account/nickname",
+    "/v1/merchant/account/phone-change/sms-codes",
+    "/v1/merchant/account/phone",
+    "/v1/merchant/account/password-change/sms-codes",
+    "/v1/merchant/account/password"
+  ],
+  "deployedOpenApiVerified": true,
+  "nacosDiscoveryVerifiedThroughGateway": true,
+  "localTests": 26,
+  "merchantAuthParityCases": 28,
+  "merchantAccountParityCases": 28,
+  "merchantAuthImplemented": true,
+  "merchantAccountProfileAndSecurityImplemented": true,
+  "merchantAvatarImplemented": false,
+  "merchantReferenceImplemented": true,
+  "separateMerchantLoginDomain": true,
+  "trustedGatewayAddressVerified": true,
+  "fullMerchantDomainImplemented": false,
+  "notImplemented": [
+    "merchant avatar binding",
+    "applications",
+    "staff",
+    "shop governance",
+    "reviews"
+  ],
+  "healthyRuntimeContainers": 10,
+  "restrictedRecentLogCheck": {
+    "errorLevelEntries": 0,
+    "credentialOrPhoneValues": 0,
+    "nettyNoexecFallbackInfoOnly": true
+  },
+  "isolatedBaselineContainersStoppedAfterCapture": true
+}
