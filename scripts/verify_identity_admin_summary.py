@@ -31,7 +31,8 @@ def main():
         document = verify_deployed_document(ssh)
         operation = document['paths']['/internal/v1/admins/{adminId}']['get']
         assert operation['security'] == [{'ServiceIdentity': []}]
-        assert set(operation['responses']) == {'200', '400', '401', '403', '404', '503'}
+        assert set(operation['responses']) == {
+            '200', '400', '401', '403', '404', '409', '429', '500', '503'}
         assert set(document['components']['schemas']['AdminSummary']['properties']) == {
             'id', 'displayName', 'role', 'status'}
 
