@@ -42,7 +42,8 @@ with connect() as ssh:
     _,out,_=ssh.exec_command(f"docker image inspect roamly-platform:{sha} --format '{{{{.Id}}}}'")
     image=out.read().decode().strip(); assert re.fullmatch(r'sha256:[a-f0-9]{64}',image)
     compose['services']['platform']={
-        'image':image,'pull_policy':'never','env_file':[caller,audit_receiver,REMOTE_ROOT+'/nacos/client.env',SECURITY+'/platform-audit.env'],
+        'image':image,'pull_policy':'never','env_file':[caller,audit_receiver,REMOTE_ROOT+'/nacos/client.env',
+            SECURITY+'/platform-audit.env',SECURITY+'/platform-dead-letter.env'],
         'mem_limit':'384m','read_only':True,'tmpfs':['/tmp:rw,noexec,nosuid,size=64m'],
         'cap_drop':['ALL'],'security_opt':['no-new-privileges:true'],'restart':'unless-stopped',
         'environment':{'JAVA_TOOL_OPTIONS':'-XX:MaxRAMPercentage=65 -XX:+ExitOnOutOfMemoryError -Duser.home=/tmp -Duser.timezone=Asia/Shanghai -Dfile.encoding=UTF-8',

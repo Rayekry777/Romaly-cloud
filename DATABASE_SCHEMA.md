@@ -159,3 +159,5 @@ identity 的管理员审计仍只写本服务 `event_outbox`；启用 RocketMQ �
 VM 证据 `docs/verification/identity-rocketmq.json`：首条事件真实查询成功，Broker 停止期间事件保持待重试，恢复后同一 eventId 确认；V2 技术表与 51 张业务表归属保持不变。
 
 2026-10-14 VM证据`docs/verification/platform-rocketmq.json`：真实事件首次消费生成一条Inbox记录和一条审计事实；强制以同一eventId二次发布后仍各一条。没有新增Flyway、列、索引、外键或数据库权限，V2结构与51表唯一归属保持不变。
+
+platform死信子项不新增数据库表或状态行；达到消费重试上限的原消息由独立ACL生产账号写入Broker的`roamly-dead-letter`，只有Broker确认后才ACK原消息。人工重放仍待实现，不能通过修改Inbox或审计事实绕过去重规则。

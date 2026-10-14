@@ -21,7 +21,8 @@ class PlatformAuditEventConsumerTest {
     void validIdentityAuditIsGivenToInboxAndAcknowledged() throws Exception {
         JdbcInbox inbox = mock(JdbcInbox.class);
         when(inbox.consume(anyString(), any(), any())).thenReturn(true);
-        PlatformAuditEventConsumer consumer = new PlatformAuditEventConsumer(inbox, mock(AuditAppendService.class));
+        PlatformAuditEventConsumer consumer = new PlatformAuditEventConsumer(inbox, mock(AuditAppendService.class),
+            mock(PlatformAuditDeadLetterPublisher.class));
         DomainEvent event = new DomainEvent("event-1234", "AdminAuditRecorded", "AUDIT_COMMAND", "audit-1234", 0,
             Instant.now(), "trace-1234", "roamly-identity",
             json.createObjectNode().put("actorType", "ADMIN").put("actorId", "1")
@@ -38,7 +39,8 @@ class PlatformAuditEventConsumerTest {
 
     @Test
     void invalidProducerIsRetried() throws Exception {
-        PlatformAuditEventConsumer consumer = new PlatformAuditEventConsumer(mock(JdbcInbox.class), mock(AuditAppendService.class));
+        PlatformAuditEventConsumer consumer = new PlatformAuditEventConsumer(mock(JdbcInbox.class), mock(AuditAppendService.class),
+            mock(PlatformAuditDeadLetterPublisher.class));
         DomainEvent event = new DomainEvent("event-5678", "AdminAuditRecorded", "AUDIT_COMMAND", "audit-5678", 0,
             Instant.now(), "trace-5678", "other-service", json.createObjectNode());
         MessageExt message = new MessageExt();
@@ -53,7 +55,8 @@ class PlatformAuditEventConsumerTest {
     void unrelatedSharedTopicEventIsIgnoredAndAcknowledged() {
         JdbcInbox inbox = mock(JdbcInbox.class);
         AuditAppendService append = mock(AuditAppendService.class);
-        PlatformAuditEventConsumer consumer = new PlatformAuditEventConsumer(inbox, append);
+        PlatformAuditEventConsumer consumer = new PlatformAuditEventConsumer(inbox, append,
+            mock(PlatformAuditDeadLetterPublisher.class));
         MessageExt message = new MessageExt();
         message.setTags("InfrastructureVerification");
         message.setBody("not-an-audit-envelope".getBytes(StandardCharsets.UTF_8));
@@ -61,5 +64,36 @@ class PlatformAuditEventConsumerTest {
         assertEquals(ConsumeConcurrentlyStatus.CONSUME_SUCCESS,
             consumer.consumeMessage(List.of(message), null));
         verifyNoInteractions(inbox, append);
+    }
+
+    @Test
+    void exhaustedTargetEventIsDeadLetteredAndAcknowledged() throws Exception {
+        PlatformAuditDeadLetterPublisher deadLetters = mock(PlatformAuditDeadLetterPublisher.class);
+        PlatformAuditEventConsumer consumer = new PlatformAuditEventConsumer(mock(JdbcInbox.class),
+            mock(AuditAppendService.class), deadLetters);
+        MessageExt message = new MessageExt();
+        message.setTags("AdminAuditRecorded");
+        message.setKeys("event-dead-letter");
+        message.setReconsumeTimes(PlatformAuditEventConsumer.MAX_RECONSUME_TIMES);
+        message.setBody("invalid-envelope".getBytes(StandardCharsets.UTF_8));
+
+        assertEquals(ConsumeConcurrentlyStatus.CONSUME_SUCCESS,
+            consumer.consumeMessage(List.of(message), null));
+        verify(deadLetters).publish(eq(message), any(Exception.class));
+    }
+
+    @Test
+    void failedDeadLetterPublishKeepsOriginalMessageRetrying() throws Exception {
+        PlatformAuditDeadLetterPublisher deadLetters = mock(PlatformAuditDeadLetterPublisher.class);
+        doThrow(new IllegalStateException("broker unavailable")).when(deadLetters).publish(any(), any());
+        PlatformAuditEventConsumer consumer = new PlatformAuditEventConsumer(mock(JdbcInbox.class),
+            mock(AuditAppendService.class), deadLetters);
+        MessageExt message = new MessageExt();
+        message.setTags("AdminAuditRecorded");
+        message.setReconsumeTimes(PlatformAuditEventConsumer.MAX_RECONSUME_TIMES);
+        message.setBody("invalid-envelope".getBytes(StandardCharsets.UTF_8));
+
+        assertEquals(ConsumeConcurrentlyStatus.RECONSUME_LATER,
+            consumer.consumeMessage(List.of(message), null));
     }
 }

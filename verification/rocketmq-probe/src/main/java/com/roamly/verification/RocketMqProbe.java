@@ -43,6 +43,7 @@ public final class RocketMqProbe {
     private static final String READER = "roamly-verification-consumer";
     private static final String AUDIT_WRITER = "roamly-identity-audit";
     private static final String PLATFORM_AUDIT_CONSUMER = "roamly-platform-audit";
+    private static final String PLATFORM_DEAD_LETTER_WRITER = "roamly-platform-dead-letter";
 
     private RocketMqProbe() { }
 
@@ -108,7 +109,7 @@ public final class RocketMqProbe {
         configure(admin);
         admin.start();
         try {
-            for (String topic : List.of(TOPIC, "roamly-verification")) {
+            for (String topic : List.of(TOPIC, "roamly-verification", "roamly-dead-letter")) {
                 admin.createAndUpdateTopicConfig(BROKER, new TopicConfig(topic, 2, 2, 6));
             }
             ensureSubscriptionGroup(admin, GROUP);
@@ -117,10 +118,13 @@ public final class RocketMqProbe {
             ensureUser(admin, READER, credentials.required("consumerPassword").asText());
             ensureUser(admin, AUDIT_WRITER, credentials.required("auditProducerPassword").asText());
             ensureUser(admin, PLATFORM_AUDIT_CONSUMER, credentials.required("platformAuditPassword").asText());
+            ensureUser(admin, PLATFORM_DEAD_LETTER_WRITER,
+                    credentials.required("platformDeadLetterPassword").asText());
             ensureAcl(admin, WRITER, List.of("Topic:" + TOPIC), "Pub");
             ensureAcl(admin, READER, List.of("Topic:" + TOPIC, "Group:" + GROUP), "Sub");
             ensureAcl(admin, AUDIT_WRITER, List.of("Topic:" + TOPIC), "Pub");
             ensureAcl(admin, PLATFORM_AUDIT_CONSUMER, List.of("Topic:" + TOPIC, "Group:roamly-platform-audit"), "Sub");
+            ensureAcl(admin, PLATFORM_DEAD_LETTER_WRITER, List.of("Topic:roamly-dead-letter"), "Pub");
             return List.of("authenticated management", "normal scoped users", "explicit subscription groups",
                     "explicit topic and group policies");
         } finally {

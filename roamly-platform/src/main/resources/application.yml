@@ -41,6 +41,8 @@ ray:
     namesrv-addr: ${RAY_ROCKETMQ_NAMESRV_ADDR:}
     access-key: ${RAY_ROCKETMQ_ACCESS_KEY:}
     secret-key: ${RAY_ROCKETMQ_SECRET_KEY:}
+    dead-letter-access-key: ${RAY_ROCKETMQ_DEAD_LETTER_ACCESS_KEY:}
+    dead-letter-secret-key: ${RAY_ROCKETMQ_DEAD_LETTER_SECRET_KEY:}
   internal:
     audit-trusted-keys: ${AUDIT_TRUSTED_KEYS_JSON:{}}
     caller: roamly-platform

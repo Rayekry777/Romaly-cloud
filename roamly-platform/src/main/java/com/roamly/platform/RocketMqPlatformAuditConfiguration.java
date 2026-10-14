@@ -3,6 +3,7 @@ package com.roamly.platform;
 import org.apache.rocketmq.acl.common.AclClientRPCHook;
 import org.apache.rocketmq.acl.common.SessionCredentials;
 import org.apache.rocketmq.client.consumer.DefaultMQPushConsumer;
+import org.apache.rocketmq.client.producer.DefaultMQProducer;
 import org.apache.rocketmq.common.consumer.ConsumeFromWhere;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -25,6 +26,30 @@ public class RocketMqPlatformAuditConfiguration {
         return new JdbcInbox(jdbc, transactionManager);
     }
 
+    /** Creates the separately authorized producer used only after consumer retries are exhausted. */
+    @Bean(destroyMethod = "shutdown")
+    DefaultMQProducer platformAuditDeadLetterProducer(
+            @Value("${ray.rocketmq.namesrv-addr}") String namesrv,
+            @Value("${ray.rocketmq.dead-letter-access-key}") String accessKey,
+            @Value("${ray.rocketmq.dead-letter-secret-key}") String secretKey) throws Exception {
+        DefaultMQProducer producer = new DefaultMQProducer("roamly-platform-dead-letter",
+            new AclClientRPCHook(new SessionCredentials(accessKey, secretKey)));
+        producer.setNamesrvAddr(namesrv);
+        producer.setInstanceName("roamly-platform-dead-letter");
+        producer.setVipChannelEnabled(false);
+        producer.setRetryTimesWhenSendFailed(0);
+        producer.setSendMsgTimeout(5000);
+        producer.start();
+        return producer;
+    }
+
+    /** Wraps the dedicated producer so the listener can acknowledge only after SEND_OK. */
+    @Bean
+    PlatformAuditDeadLetterPublisher platformAuditDeadLetterPublisher(
+            DefaultMQProducer platformAuditDeadLetterProducer) {
+        return new PlatformAuditDeadLetterPublisher(platformAuditDeadLetterProducer);
+    }
+
     /** Creates a latest-offset consumer so previously HTTP-delivered facts are not replayed as new facts. */
     @Bean(destroyMethod = "shutdown")
     DefaultMQPushConsumer platformAuditConsumer(
@@ -41,6 +66,7 @@ public class RocketMqPlatformAuditConfiguration {
         consumer.setConsumeThreadMin(1);
         consumer.setConsumeThreadMax(2);
         consumer.setConsumeMessageBatchMaxSize(1);
+        consumer.setMaxReconsumeTimes(PlatformAuditEventConsumer.MAX_RECONSUME_TIMES);
         try {
             // Filter by the immutable envelope after delivery so broker-side tag differences cannot drop a valid event.
             consumer.subscribe("roamly-domain-event", "*");
