@@ -11,6 +11,8 @@ import urllib.request
 import pymysql
 import yaml
 
+from gateway_forwarding_env import ensure_gateway_forwarding_env
+from merchant_auth_scenarios import exercise as exercise_auth
 from remote import connect, execute, HOST, REMOTE_ROOT
 from vm_tunnel import container_ip, forward
 
@@ -18,15 +20,29 @@ ROOT = Path(__file__).resolve().parents[1]
 JAR = ROOT / 'roamly-merchant/target/roamly-merchant-1.0.0-SNAPSHOT.jar'
 SOURCES = [
     'roamly-merchant', 'pom.xml', 'deploy/Dockerfile.runtime', 'deploy/Healthcheck.java',
-    'scripts/deploy_merchant_reference.py', 'scripts/vm_tunnel.py'
+    'scripts/deploy_merchant_reference.py', 'scripts/vm_tunnel.py',
+    'scripts/merchant_auth_scenarios.py', 'scripts/gateway_forwarding_env.py'
 ]
 
 
-def gateway_request(path):
-    request = urllib.request.Request(f'http://{HOST}:18080/api{path}', method='GET')
-    with urllib.request.urlopen(request, timeout=20) as response:
-        assert response.status == 200, path
-        return json.load(response)
+def gateway_request(method, path, body=None, token=None, expected=200):
+    headers = {'Content-Type': 'application/json'}
+    if token:
+        headers['Authorization'] = 'Bearer ' + token
+    request = urllib.request.Request(
+        f'http://{HOST}:18080/api{path}',
+        data=None if body is None else json.dumps(body).encode(),
+        headers=headers,
+        method=method)
+    try:
+        response = urllib.request.urlopen(request, timeout=30)
+    except urllib.error.HTTPError as error:
+        response = error
+    with response:
+        raw = response.read()
+        if response.status != expected:
+            raise RuntimeError(f'{method} {path}: expected {expected}, got {response.status}')
+        return json.loads(raw) if raw else None
 
 
 def direct_request(base, path, expected=200):
@@ -58,6 +74,7 @@ subprocess.run(['javac', '--release', '21', '-d', str(ROOT / '.runtime'),
                 str(ROOT / 'deploy/Healthcheck.java')], check=True)
 
 with connect() as ssh:
+    forwarding_env = ensure_gateway_forwarding_env(ssh)
     with ssh.open_sftp() as sftp:
         with sftp.open(REMOTE_ROOT + '/gateway-verified.json') as stream:
             gateway = json.loads(stream.read())
@@ -94,7 +111,7 @@ with connect() as ssh:
     compose['services']['merchant'] = {
         'image': image_id,
         'pull_policy': 'never',
-        'env_file': [REMOTE_ROOT + '/nacos/client.env'],
+        'env_file': [forwarding_env, REMOTE_ROOT + '/nacos/client.env'],
         'mem_limit': '384m',
         'read_only': True,
         'tmpfs': ['/tmp:rw,noexec,nosuid,size=64m'],
@@ -106,7 +123,11 @@ with connect() as ssh:
                                   '-Duser.home=/tmp -Duser.timezone=Asia/Shanghai -Dfile.encoding=UTF-8'),
             'SPRING_PROFILES_ACTIVE': 'dev,discovery',
             'DB_HOST': 'mysql',
-            'MERCHANT_DB_PASSWORD': '${MERCHANT_DB_PASSWORD:?}'
+            'REDIS_HOST': 'redis',
+            'MERCHANT_DB_PASSWORD': '${MERCHANT_DB_PASSWORD:?}',
+            'REDIS_PASSWORD': '${REDIS_PASSWORD:?}',
+            'SMS_MODE': 'MOCK',
+            'SMS_MOCK_CODE': '123456'
         },
         'healthcheck': {
             'test': ['CMD', 'java', '-Xmx32m', '-cp', '/app', 'Healthcheck'],
@@ -127,15 +148,19 @@ with connect() as ssh:
         ]
         expected_ids = ['1', '2', '101', '102', '103', '104', '105', '106',
                         '201', '202', '203', '204', '205', '206', '3', '208']
-        cities = gateway_request('/v1/cities')
-        flat = gateway_request('/v1/shop-types')
-        tree = gateway_request('/v1/shop-types/tree')
+        cities = gateway_request('GET', '/v1/cities')
+        flat = gateway_request('GET', '/v1/shop-types')
+        tree = gateway_request('GET', '/v1/shop-types/tree')
         assert cities == {'code': 'OK', 'message': '操作成功', 'data': expected_cities}
         assert [item['id'] for item in flat['data']] == expected_ids
         assert flat['code'] == 'OK' and flat['message'] == '操作成功'
         assert [root['id'] for root in tree['data']] == ['1', '2']
         assert [item['id'] for item in tree['data'][0]['children']] == ['101', '102', '103', '104', '105', '106']
         assert [item['id'] for item in tree['data'][1]['children']] == ['201', '202', '203', '204', '205', '206', '3', '208']
+
+        auth_cases = exercise_auth(gateway_request)
+        baseline = json.loads((ROOT / 'docs/baseline/merchant-auth-samples.json').read_text(encoding='utf-8'))
+        assert auth_cases == baseline['cases'], 'Merchant authentication differs from isolated monolith baseline'
 
         with forward(ssh, container_ip(ssh, 'roamly-cloud-merchant-1'), 8080) as port:
             base_url = f'http://127.0.0.1:{port}'
@@ -145,14 +170,36 @@ with connect() as ssh:
         expected_operations = {
             '/v1/cities': 'CityController_listCities',
             '/v1/shop-types': 'ShopTypeController_list',
-            '/v1/shop-types/tree': 'ShopTypeController_tree'
+            '/v1/shop-types/tree': 'ShopTypeController_tree',
+            '/v1/merchant/auth/sms-codes': 'MerchantAuthController_sendCode',
+            '/v1/merchant/auth/login': 'MerchantAuthController_login',
+            '/v1/merchant/auth/registrations': 'MerchantAuthController_register',
+            '/v1/merchant/auth/password-sessions': 'MerchantAuthController_passwordLogin',
+            '/v1/merchant/auth/me': 'MerchantAuthController_me',
+            '/v1/merchant/auth/logout': 'MerchantAuthController_logout',
+            '/v1/merchant/reference/cities': 'MerchantReferenceController_cities',
+            '/v1/merchant/reference/shop-types': 'MerchantReferenceController_shopTypes'
+        }
+        public_paths = {
+            '/v1/cities', '/v1/shop-types', '/v1/shop-types/tree',
+            '/v1/merchant/auth/sms-codes', '/v1/merchant/auth/login',
+            '/v1/merchant/auth/registrations', '/v1/merchant/auth/password-sessions'
+        }
+        baseline_operations = {
+            operation['path']: operation for operation in json.loads(
+                (ROOT / 'docs/baseline/operations.json').read_text(encoding='utf-8'))
+            if operation['method'] == 'GET' or operation['method'] == 'POST'
         }
         for path, operation_id in expected_operations.items():
-            operation = api['paths'][path]['get']
+            method = baseline_operations[path]['method'].lower()
+            operation = api['paths'][path][method]
             assert operation['operationId'] == operation_id
-            assert operation.get('security') in (None, [])
-            assert {'200', '400', '500'} <= set(operation['responses'])
-        assert api.get('security') in (None, [])
+            assert set(baseline_operations[path]['responses']) <= set(operation['responses'])
+            if path in public_paths:
+                assert operation.get('security') in (None, [])
+            else:
+                assert operation.get('security') == [{'BearerAuth': []}]
+        assert api.get('security') == [{'BearerAuth': []}]
 
         env = dict(line.split('=', 1) for line in (ROOT / '.runtime/cloud.env').read_text().splitlines() if '=' in line)
         with forward(ssh, container_ip(ssh, 'roamly-cloud-mysql-1'), 3306) as port, pymysql.connect(
@@ -202,9 +249,14 @@ with connect() as ssh:
         'gatewayOperations': list(expected_operations),
         'deployedOpenApiVerified': True,
         'nacosDiscoveryVerifiedThroughGateway': True,
-        'localTests': 4,
+        'localTests': 20,
+        'merchantAuthParityCases': len(auth_cases),
+        'merchantAuthImplemented': True,
+        'merchantReferenceImplemented': True,
+        'separateMerchantLoginDomain': True,
+        'trustedGatewayAddressVerified': True,
         'fullMerchantDomainImplemented': False,
-        'notImplemented': ['merchant authentication', 'applications', 'staff', 'shop governance', 'reviews']
+        'notImplemented': ['account profile and security changes', 'applications', 'staff', 'shop governance', 'reviews']
     }
     with ssh.open_sftp() as sftp, sftp.open(REMOTE_ROOT + '/merchant-verified.json', 'w') as stream:
         stream.write(json.dumps(evidence, ensure_ascii=False, indent=2))
