@@ -32,6 +32,10 @@ ray:
     caller: roamly-verification
     key-id: verification-v1
     private-key: ${INTERNAL_PRIVATE_KEY}
+    identity:
+      caller: ${RAY_INTERNAL_IDENTITY_CALLER:${ray.internal.caller}}
+      key-id: ${RAY_INTERNAL_IDENTITY_KEY_ID:${ray.internal.key-id}}
+      private-key: ${RAY_INTERNAL_IDENTITY_PRIVATE_KEY:${ray.internal.private-key}}
   verification:
     gateway-url: http://gateway:8080
 logging:
