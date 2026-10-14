@@ -2656,7 +2656,7 @@
     "method": "POST",
     "operationId": "MerchantAuthController_login",
     "path": "/v1/merchant/auth/login",
-    "status": "未实现",
+    "status": "已实现",
     "summary": "商户短信登录",
     "owner": "merchant",
     "responses": [
@@ -2679,7 +2679,7 @@
     "method": "POST",
     "operationId": "MerchantAuthController_logout",
     "path": "/v1/merchant/auth/logout",
-    "status": "未实现",
+    "status": "已实现",
     "summary": "注销商户当前会话",
     "owner": "merchant",
     "responses": [
@@ -2706,7 +2706,7 @@
     "method": "GET",
     "operationId": "MerchantAuthController_me",
     "path": "/v1/merchant/auth/me",
-    "status": "未实现",
+    "status": "已实现",
     "summary": "查询当前商户账号",
     "owner": "merchant",
     "responses": [
@@ -2733,7 +2733,7 @@
     "method": "POST",
     "operationId": "MerchantAuthController_passwordLogin",
     "path": "/v1/merchant/auth/password-sessions",
-    "status": "未实现",
+    "status": "已实现",
     "summary": "商户密码登录",
     "owner": "merchant",
     "responses": [
@@ -2757,7 +2757,7 @@
     "method": "POST",
     "operationId": "MerchantAuthController_register",
     "path": "/v1/merchant/auth/registrations",
-    "status": "未实现",
+    "status": "已实现",
     "summary": "注册商户并登录",
     "owner": "merchant",
     "responses": [
@@ -2779,7 +2779,7 @@
     "method": "POST",
     "operationId": "MerchantAuthController_sendCode",
     "path": "/v1/merchant/auth/sms-codes",
-    "status": "未实现",
+    "status": "已实现",
     "summary": "发送商户短信验证码",
     "owner": "merchant",
     "responses": [
@@ -3436,7 +3436,7 @@
     "method": "GET",
     "operationId": "MerchantReferenceController_cities",
     "path": "/v1/merchant/reference/cities",
-    "status": "未实现",
+    "status": "已实现",
     "summary": "查询商户可选城市",
     "owner": "merchant",
     "responses": [
@@ -3463,7 +3463,7 @@
     "method": "GET",
     "operationId": "MerchantReferenceController_shopTypes",
     "path": "/v1/merchant/reference/shop-types",
-    "status": "未实现",
+    "status": "已实现",
     "summary": "查询商户可选门店类目",
     "owner": "merchant",
     "responses": [

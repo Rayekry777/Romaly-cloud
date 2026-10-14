@@ -1,7 +1,7 @@
 # Merchant 服务对齐
 
 updatedAt: 2026-10-14
-status: 公开参考字典子项已实现；认证子项开发中；阶段9开发中
+status: 公开参考字典与认证子项已实现；阶段9开发中
 
 ## 当前范围
 
@@ -23,13 +23,15 @@ V1继续定义merchant独占业务表，V2提供可靠事件技术表，V3从单
 
 商户账号资料与安全修改、入驻申请与审核、员工邀请、门店状态治理、区县接口、点评资格和点评写入仍未实现。`/v1/merchant/reference/**`依赖商户登录域，不能通过公开接口绕过权限。
 
-## 商户认证子项（开发中）
+## 商户认证子项（已实现）
 
 本子项保持单体的六个认证接口：发送登录/注册验证码、短信登录、注册、密码登录、当前账号和退出；同时接入两个必须登录的merchant参考字典接口。使用独立`merchant` Sa-Token登录类型和Redis数据库1，消费者Token不能进入商户域。密码仍使用BCrypt，验证码两分钟有效且只能使用一次，发送间隔60秒；密码失败按手机号与可信客户端地址在15分钟内限制5次。
 
 Gateway客户端地址只有在HMAC证明、请求绑定、时间窗和Redis重放校验都通过后才用于密码失败计数。账号角色、状态、门店摘要、是否可接受邀请和权限仍从merchant权威表即时计算；没有为未实现门店或入驻能力返回占位成功。
 
-隔离单体真实MySQL/Redis已执行28项场景，证据为`docs/baseline/merchant-auth-samples.json`。微服务已通过20项merchant测试和服务边界检查；VM、实际OpenAPI及逐项对比待完成，因此认证接口暂不标记已实现。
+隔离单体真实MySQL/Redis与VM微服务均执行同一组28项场景并逐项一致，证据为`docs/baseline/merchant-auth-samples.json`和`docs/verification/merchant-auth.json`。微服务20项merchant测试零失败零跳过，服务边界检查通过。部署后的11项OpenAPI路径、operationId、响应状态和公开/受保护安全声明均与基线一致；只有Gateway公开18080。
+
+入口地址负向验收另确认：直连merchant伪造内部地址证明返回401；从Gateway连续更换`Forwarded`、`X-Forwarded-For`、`X-Real-IP`及伪造内部证明仍进入同一密码失败桶，第五次返回429。证据见`docs/verification/merchant-gateway-address.json`。
 
 ## 真实验收
 

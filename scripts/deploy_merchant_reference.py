@@ -262,6 +262,8 @@ with connect() as ssh:
         stream.write(json.dumps(evidence, ensure_ascii=False, indent=2))
     (ROOT / 'docs/verification/merchant-reference.json').write_text(
         json.dumps(evidence, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    (ROOT / 'docs/verification/merchant-auth.json').write_text(
+        json.dumps(evidence, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     (ROOT / 'docs/openapi/merchant-deployed.json').write_text(
         json.dumps(api, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-    print('PASS: merchant reference catalogs deployed privately and verified through Gateway/Nacos.')
+    print('PASS: merchant reference and authentication slices verified through Gateway/Nacos.')

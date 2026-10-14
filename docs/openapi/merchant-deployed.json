@@ -9,7 +9,312 @@
       "url": "/api"
     }
   ],
+  "security": [
+    {
+      "BearerAuth": []
+    }
+  ],
   "paths": {
+    "/v1/merchant/auth/sms-codes": {
+      "post": {
+        "tags": [
+          "商户端认证"
+        ],
+        "summary": "发送商户短信验证码",
+        "operationId": "MerchantAuthController_sendCode",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MerchantSmsCodeDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "验证码已发送"
+          },
+          "429": {
+            "description": "发送过于频繁",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "短信或认证服务不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数或服务错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "请求参数或服务错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/v1/merchant/auth/registrations": {
+      "post": {
+        "tags": [
+          "商户端认证"
+        ],
+        "summary": "注册商户并登录",
+        "operationId": "MerchantAuthController_register",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MerchantRegistrationDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "注册并登录成功",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数或服务错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "请求参数或服务错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/v1/merchant/auth/password-sessions": {
+      "post": {
+        "tags": [
+          "商户端认证"
+        ],
+        "summary": "商户密码登录",
+        "operationId": "MerchantAuthController_passwordLogin",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MerchantPasswordLoginDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "登录成功",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "手机号或密码错误",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "密码登录尝试过多",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数或服务错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "请求参数或服务错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/v1/merchant/auth/logout": {
+      "post": {
+        "tags": [
+          "商户端认证"
+        ],
+        "summary": "注销商户当前会话",
+        "operationId": "MerchantAuthController_logout",
+        "responses": {
+          "204": {
+            "description": "注销成功"
+          },
+          "400": {
+            "description": "请求参数或服务错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "请求参数或服务错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "商户登录无效或已过期",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/merchant/auth/login": {
+      "post": {
+        "tags": [
+          "商户端认证"
+        ],
+        "summary": "商户短信登录",
+        "operationId": "MerchantAuthController_login",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "登录成功",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "认证服务不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数或服务错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "请求参数或服务错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
     "/v1/shop-types": {
       "get": {
         "tags": [
@@ -48,7 +353,8 @@
               }
             }
           }
-        }
+        },
+        "security": []
       }
     },
     "/v1/shop-types/tree": {
@@ -89,7 +395,176 @@
               }
             }
           }
-        }
+        },
+        "security": []
+      }
+    },
+    "/v1/merchant/reference/shop-types": {
+      "get": {
+        "tags": [
+          "merchant-reference-controller"
+        ],
+        "summary": "查询商户可选门店类目",
+        "operationId": "MerchantReferenceController_shopTypes",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数或服务错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "请求参数或服务错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "商户登录无效或已过期",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/merchant/reference/cities": {
+      "get": {
+        "tags": [
+          "merchant-reference-controller"
+        ],
+        "summary": "查询商户可选城市",
+        "operationId": "MerchantReferenceController_cities",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数或服务错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "请求参数或服务错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "商户登录无效或已过期",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/merchant/auth/me": {
+      "get": {
+        "tags": [
+          "商户端认证"
+        ],
+        "summary": "查询当前商户账号",
+        "operationId": "MerchantAuthController_me",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数或服务错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "请求参数或服务错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "商户登录无效或已过期",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
       }
     },
     "/v1/cities": {
@@ -130,51 +605,37 @@
               }
             }
           }
-        }
+        },
+        "security": []
       }
     }
   },
   "components": {
     "schemas": {
-      "Result": {
+      "MerchantSmsCodeDTO": {
         "type": "object",
-        "description": "统一成功响应",
+        "description": "商户短信验证码请求",
         "properties": {
-          "code": {
-            "type": "string"
+          "phone": {
+            "type": "string",
+            "description": "中国大陆手机号",
+            "example": "13900000001",
+            "minLength": 1,
+            "pattern": "^1[3-9]\\d{9}$"
           },
-          "message": {
-            "type": "string"
-          },
-          "data": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ShopTypeVO"
-            }
+          "scene": {
+            "type": "string",
+            "description": "验证码场景",
+            "enum": [
+              "LOGIN",
+              "REGISTRATION"
+            ]
           }
-        }
-      },
-      "ShopTypeVO": {
-        "type": "object",
-        "description": "门店分类",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "icon": {
-            "type": "string"
-          },
-          "sort": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "parentId": {
-            "type": "string"
-          }
-        }
+        },
+        "required": [
+          "phone",
+          "scene"
+        ]
       },
       "ErrorResult": {
         "description": "统一错误响应",
@@ -188,10 +649,153 @@
           "fieldErrors": {
             "type": "array",
             "items": {
-              "type": "object"
+              "$ref": "#/components/schemas/FieldErrorDetail"
             }
           }
         }
+      },
+      "FieldErrorDetail": {
+        "description": "字段校验错误",
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "MerchantRegistrationDTO": {
+        "type": "object",
+        "description": "商户注册请求",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "description": "注册手机号",
+            "example": "13900000001",
+            "minLength": 1,
+            "pattern": "^1[3-9]\\d{9}$"
+          },
+          "code": {
+            "type": "string",
+            "description": "六位注册验证码",
+            "minLength": 1,
+            "pattern": "^\\d{6}$"
+          },
+          "password": {
+            "type": "string",
+            "description": "8 至 64 位且同时包含字母和数字",
+            "minLength": 1,
+            "pattern": "^(?=.*[A-Za-z])(?=.*\\d).{8,64}$",
+            "writeOnly": true
+          },
+          "confirmPassword": {
+            "type": "string",
+            "description": "确认密码",
+            "minLength": 1,
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "code",
+          "confirmPassword",
+          "password",
+          "phone"
+        ]
+      },
+      "AuthTokenVO": {
+        "type": "object",
+        "description": "登录令牌",
+        "properties": {
+          "tokenType": {
+            "type": "string",
+            "description": "请求头认证类型",
+            "enum": [
+              "Bearer"
+            ],
+            "example": "Bearer"
+          },
+          "accessToken": {
+            "type": "string",
+            "description": "不透明访问令牌",
+            "example": "8b2f0b18-5e27-4d0d-bd35-9d5d567ea123"
+          },
+          "expiresIn": {
+            "type": "integer",
+            "format": "int64",
+            "description": "令牌最长剩余有效期，单位秒",
+            "example": 2592000,
+            "minimum": 0
+          }
+        }
+      },
+      "Result": {
+        "type": "object",
+        "description": "统一成功响应",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/AuthTokenVO"
+          }
+        }
+      },
+      "MerchantPasswordLoginDTO": {
+        "type": "object",
+        "description": "商户密码登录请求",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "description": "商户账号手机号",
+            "example": "13900000001",
+            "minLength": 1,
+            "pattern": "^1[3-9]\\d{9}$"
+          },
+          "password": {
+            "type": "string",
+            "description": "商户账号密码",
+            "maxLength": 64,
+            "minLength": 0,
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "password",
+          "phone"
+        ]
+      },
+      "LoginDTO": {
+        "type": "object",
+        "description": "短信验证码登录请求",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "example": "13800138000",
+            "minLength": 1,
+            "pattern": "^1[3-9]\\d{9}$"
+          },
+          "code": {
+            "type": "string",
+            "example": "123456",
+            "minLength": 1,
+            "pattern": "^\\d{6}$"
+          }
+        },
+        "required": [
+          "code",
+          "phone"
+        ]
+      }
+    },
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "opaque"
       }
     }
   }

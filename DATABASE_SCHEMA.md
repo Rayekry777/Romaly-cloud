@@ -73,7 +73,7 @@ Seata 事务协调器使用独立基础设施库 `roamly_seata`，仅包含官�
 
 2026-10-14 merchant V3已实现：独立新库按V1、V2、V3顺序成功迁移，写入单体已接受开发种子中的2个城市、6个区县和16个门店分类；`city.code`唯一索引真实存在。V3使用确定性主键和普通`INSERT`，重复或漂移会使迁移失败，不用忽略冲突掩盖数据问题。它不读取旧库、不执行在线迁移，也不改变51张业务表的归属。
 
-2026-10-14 merchant认证子项开发中：只读写merchant自有`merchant_account`、`merchant_application`和`shop`，没有新增DDL或跨库SQL。验证码、登录失败计数、Gateway地址证明和`merchant`登录域会话使用Redis数据库1，与identity使用的数据库0隔离；权威账号状态仍每次从`roamly_merchant`读取。
+2026-10-14 merchant认证子项已实现：只读写merchant自有`merchant_account`、`merchant_application`和`shop`，没有新增DDL或跨库SQL。验证码、登录失败计数、Gateway地址证明和`merchant`登录域会话使用Redis数据库1，与identity使用的数据库0隔离；权威账号状态仍每次从`roamly_merchant`读取。VM的28项单体对齐场景已通过。
 
 ## 逐表字段与索引证据
 

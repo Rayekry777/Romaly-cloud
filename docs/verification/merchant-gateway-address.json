@@ -1,0 +1,27 @@
+{
+  "gitSha": "a448a392207035b428d0bd17ff2e3185aaa9cf2e",
+  "imageId": "sha256:fa94b94e7d146bebe995d9affd6c3543b503955998fb3ea5a030e7e83e93f6af",
+  "verifiedAt": "2026-10-14T10:02:05.808308+00:00",
+  "directForgedProof": {
+    "status": 401,
+    "code": "INVALID_GATEWAY_PROOF"
+  },
+  "spoofedExternalHeaders": {
+    "attemptStatuses": [
+      401,
+      401,
+      401,
+      401,
+      429
+    ],
+    "attemptCodes": [
+      "AUTHENTICATION_FAILED",
+      "AUTHENTICATION_FAILED",
+      "AUTHENTICATION_FAILED",
+      "AUTHENTICATION_FAILED",
+      "PASSWORD_LOGIN_LIMITED"
+    ],
+    "singleTrustedAddressBucket": true
+  },
+  "phoneOrCredentialsPersisted": false
+}
