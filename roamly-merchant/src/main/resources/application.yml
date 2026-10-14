@@ -1,0 +1,40 @@
+server:
+  port: ${SERVER_PORT:8080}
+  forward-headers-strategy: none
+spring:
+  application:
+    name: roamly-merchant
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+  cloud:
+    nacos:
+      discovery:
+        enabled: false
+  datasource:
+    url: jdbc:mysql://${DB_HOST}:${DB_PORT:3306}/roamly_merchant?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai&forceConnectionTimeZoneToSession=true&characterEncoding=UTF-8
+    username: roamly_merchant
+    password: ${MERCHANT_DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 5
+      minimum-idle: 1
+  flyway:
+    clean-disabled: true
+    validate-on-migrate: true
+  jackson:
+    default-property-inclusion: non_null
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+springdoc:
+  swagger-ui:
+    enabled: false
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
