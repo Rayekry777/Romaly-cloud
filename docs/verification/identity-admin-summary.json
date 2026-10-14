@@ -1,17 +1,20 @@
 {
-  "probeGitSha": "3cd68101e1f672e164aa896780e8977055952afd",
-  "probeImageId": "sha256:9454005aed9d5ed4c5dd1c8df1f2399fab2ddcded342b3f03d8397a535369ef4",
-  "identityGitSha": "8ec8fc541a4c1ba9ad9d76577d919415f80cbb89",
-  "identityImageId": "sha256:e509892dff7193e5ed96d9f5cb7ef3a1bb381f142f2931ec84216f3b480dc3d3",
-  "verifiedAt": "2026-10-14T13:17:09.122399+00:00",
+  "probeGitSha": "63bd4d72825ca0d61c76013d0b493c642b1aacba",
+  "probeImageId": "sha256:34381dee0e4bab3efa40e3fd3792b5c3213761833d952e8ccc0bf30fe86a4065",
+  "identityGitSha": "21f56d928c3b94af901af9d3cefdfe4ca317489f",
+  "identityImageId": "sha256:d25ed7836026871ee469de3d5ce0d7ff4ecf2acc6060505d0509d3cf3a48d52b",
+  "verifiedAt": "2026-10-14T14:23:08.997160+00:00",
   "transport": "BOOT4_OPENFEIGN_NACOS_VM_NETWORK",
   "caller": "roamly-merchant",
-  "scope": "identity.admin.summary",
+  "scopes": [
+    "identity.admin.verify",
+    "identity.admin.summary"
+  ],
   "checks": [
     "disabled administrator summary",
     "minimal response fields",
     "missing administrator 404",
-    "admin authority scope denied",
+    "admin authority scope accepted and invalid bearer rejected",
     "consumer summary scope denied",
     "gateway rejects direct internal",
     "gateway rejects api/internal"

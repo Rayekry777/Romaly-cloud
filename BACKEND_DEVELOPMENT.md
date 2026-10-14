@@ -469,7 +469,7 @@ merchant已接入`GET/PUT /v1/merchant/application`与`POST /v1/merchant/applica
 
 审批建店、驳回和私有媒体内容读取不属于本子项，继续标记未实现。微服务实现必须由merchant读取自有申请、账号和地域类目，identity同步校验管理员权限，platform提供媒体权威摘要并承接不可变审计；禁止跨库查询。基线见`docs/baseline/merchant-application-admin-query-samples.json`。
 
-商户原有内部身份只包含`identity.admin.summary`，无法调用管理员会话校验；真实联调因此按预期返回403。现将商户入驻审核专用身份升级为新的不可变keyId，并只合并`identity.admin.verify`与`identity.admin.summary`两个范围。旧密钥文件不覆盖，接收端信任通过新的只读环境文件原子切换；该配置变更标记开发中，需在identity定向部署和真实会话/摘要双路径验收后标记已实现。
+商户原有内部身份只包含`identity.admin.summary`，无法调用管理员会话校验；真实联调因此按预期返回403。现已将商户入驻审核专用身份升级为新的不可变keyId，并只合并`identity.admin.verify`与`identity.admin.summary`两个范围。旧密钥文件未覆盖，接收端信任通过新的只读环境文件原子切换。identity `21f56d9`已定向部署，真实注册与会话撤销回归通过；7项Nacos/OpenFeign检查覆盖停用历史摘要、审核会话范围、消费者跨范围拒绝及Gateway隔离。回滚到`8ec8fc5`后恢复`21f56d9`，账号数据和恢复后的双范围调用均通过，该配置子项标记已实现。
 
 
 ### 2026-10-14 identity 管理员受控摘要（已实现）
