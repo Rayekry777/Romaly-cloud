@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.ray.service.AdminMerchantApplicationQueryService;
+import com.ray.service.AdminMerchantApplicationReviewService;
 import com.roamly.api.identity.AdminAuthority;
 import com.roamly.merchant.AdminAuthorityService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -21,6 +22,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 class AdminMerchantApplicationControllerTest {
     @Test void returnsPrivateImageHeadersAndBytes() throws Exception {
         AdminMerchantApplicationQueryService service=mock(AdminMerchantApplicationQueryService.class);
+        AdminMerchantApplicationReviewService reviews=mock(AdminMerchantApplicationReviewService.class);
         HttpServletRequest request=mock(HttpServletRequest.class);
         AdminAuthority authority=new AdminAuthority("7","MERCHANT_REVIEWER",
             List.of("MERCHANT_APPLICATION_REVIEW"));
@@ -29,7 +31,7 @@ class AdminMerchantApplicationControllerTest {
             new AdminMerchantApplicationQueryService.AdminMediaContent(
                 new byte[] {1,2,3},"image/png","营业执照.png"));
         MockMvc mvc=MockMvcBuilders.standaloneSetup(
-            new AdminMerchantApplicationController(service,request)).build();
+            new AdminMerchantApplicationController(service,reviews,request)).build();
 
         mvc.perform(get("/v1/admin/merchant-applications/20/media/9/content"))
             .andExpect(status().isOk())

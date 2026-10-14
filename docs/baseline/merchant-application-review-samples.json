@@ -1,0 +1,107 @@
+{
+  "sourceCommit": "61530c8a4d9f3557f0c91f51f0f092d8ddeb4e36",
+  "kind": "REAL_MONOLITH_ISOLATED_MYSQL_REDIS",
+  "scheduledJobsEnabled": false,
+  "cases": [
+    {
+      "name": "approval-unauthenticated",
+      "status": 401,
+      "code": "UNAUTHORIZED"
+    },
+    {
+      "name": "approval-finance-forbidden",
+      "status": 403,
+      "code": "ADMIN_FORBIDDEN"
+    },
+    {
+      "name": "approval-missing-key",
+      "status": 400,
+      "code": "INVALID_PARAMETER"
+    },
+    {
+      "name": "approval-malformed-key",
+      "status": 400,
+      "code": "VALIDATION_FAILED"
+    },
+    {
+      "name": "approval-invalid-id",
+      "status": 400,
+      "code": "INVALID_ID"
+    },
+    {
+      "name": "approval-stale-version",
+      "status": 409,
+      "code": "MERCHANT_APPLICATION_REVIEW_VERSION_CONFLICT"
+    },
+    {
+      "name": "approval",
+      "status": 200,
+      "code": "OK",
+      "result": {
+        "versionAdvanced": true,
+        "stringIds": true,
+        "activeShop": true
+      }
+    },
+    {
+      "name": "approval-invalidates-merchant-session",
+      "status": 401,
+      "code": "UNAUTHORIZED"
+    },
+    {
+      "name": "approval-replay",
+      "status": 200,
+      "code": "OK",
+      "sameResult": true
+    },
+    {
+      "name": "approval-same-key-changed-version",
+      "status": 409,
+      "code": "MERCHANT_APPLICATION_REVIEW_IDEMPOTENCY_CONFLICT"
+    },
+    {
+      "name": "approval-opposite-decision",
+      "status": 409,
+      "code": "MERCHANT_APPLICATION_ALREADY_REVIEWED"
+    },
+    {
+      "name": "rejection-stale-version",
+      "status": 409,
+      "code": "MERCHANT_APPLICATION_REVIEW_VERSION_CONFLICT"
+    },
+    {
+      "name": "rejection",
+      "status": 200,
+      "code": "OK",
+      "result": {
+        "trimmedReasonStored": true,
+        "versionAdvanced": true,
+        "shopAbsent": true
+      }
+    },
+    {
+      "name": "rejection-invalidates-merchant-session",
+      "status": 401,
+      "code": "UNAUTHORIZED"
+    },
+    {
+      "name": "rejection-replay",
+      "status": 200,
+      "code": "OK",
+      "sameResult": true
+    },
+    {
+      "name": "rejection-same-key-changed-reason",
+      "status": 409,
+      "code": "MERCHANT_APPLICATION_REVIEW_IDEMPOTENCY_CONFLICT"
+    },
+    {
+      "name": "review-database-facts",
+      "status": 200,
+      "approvalAtomic": true,
+      "rejectionAtomic": true,
+      "uniqueSourceShop": true,
+      "auditFacts": 2
+    }
+  ]
+}

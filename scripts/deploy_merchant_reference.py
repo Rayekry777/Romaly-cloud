@@ -16,6 +16,7 @@ from gateway_forwarding_env import ensure_gateway_forwarding_env
 from merchant_account_scenarios import exercise as exercise_account
 from merchant_application_scenarios import exercise as exercise_application
 from merchant_application_admin_query_scenarios import exercise as exercise_admin_application
+from merchant_application_review_scenarios import exercise as exercise_review
 from merchant_auth_scenarios import exercise as exercise_auth
 from merchant_location_scenarios import exercise as exercise_location
 from merchant_platform_media_env import ensure_merchant_platform_media_env
@@ -35,6 +36,8 @@ SOURCES = [
     'scripts/merchant_application_scenarios.py', 'scripts/merchant_platform_media_env.py',
     'scripts/merchant_application_admin_query_scenarios.py',
     'docs/baseline/merchant-application-admin-query-samples.json',
+    'scripts/merchant_application_review_scenarios.py',
+    'docs/baseline/merchant-application-review-samples.json',
     'scripts/merchant_platform_audit_env.py', 'scripts/merchant_identity_env.py',
     'scripts/merchant_location_scenarios.py', 'scripts/gateway_forwarding_env.py',
     'scripts/merchant_service_env.py', 'scripts/platform_service_env.py', 'scripts/internal_admin_env.py',
@@ -272,10 +275,17 @@ with connect() as ssh:
                 reviewer_username=prefix + '-reviewer', evidence_masked_phone='139****0003',
                 request_content=gateway_content_request, other_application_id=other_application_id,
                 expected_license_bytes=expected_license_bytes)
+            review_cases = exercise_review(
+                gateway_request, merchant_database, platform_database,
+                finance_username=prefix + '-finance', reviewer_username=prefix + '-reviewer')
         admin_baseline = json.loads(
             (ROOT / 'docs/baseline/merchant-application-admin-query-samples.json').read_text(encoding='utf-8'))
         assert admin_application_cases == admin_baseline['cases'], (
             'Admin merchant application query differs from isolated monolith baseline')
+        review_baseline = json.loads(
+            (ROOT / 'docs/baseline/merchant-application-review-samples.json').read_text(encoding='utf-8'))
+        assert review_cases == review_baseline['cases'], (
+            'Admin merchant application review differs from isolated monolith baseline')
 
         with forward(ssh, container_ip(ssh, 'roamly-cloud-merchant-1'), 8080) as port:
             base_url = f'http://127.0.0.1:{port}'
@@ -309,7 +319,11 @@ with connect() as ssh:
             ('get', '/v1/admin/merchant-applications'): 'AdminMerchantApplicationController_list',
             ('get', '/v1/admin/merchant-applications/{applicationId}'): 'AdminMerchantApplicationController_get',
             ('get', '/v1/admin/merchant-applications/{applicationId}/media/{mediaId}/content'):
-                'AdminMerchantApplicationController_content'
+                'AdminMerchantApplicationController_content',
+            ('post', '/v1/admin/merchant-applications/{applicationId}/approval'):
+                'AdminMerchantApplicationController_approve',
+            ('post', '/v1/admin/merchant-applications/{applicationId}/rejection'):
+                'AdminMerchantApplicationController_reject'
         }
         public_paths = {
             '/v1/cities', '/v1/shop-types', '/v1/shop-types/tree',
@@ -342,6 +356,11 @@ with connect() as ssh:
             assert operation.get('security') == [{'BearerAuth': []}]
         submit_parameters = api['paths']['/v1/merchant/application/submission']['post']['parameters']
         assert any(item['name'] == 'Idempotency-Key' and item['required'] for item in submit_parameters)
+        for path in ('/v1/admin/merchant-applications/{applicationId}/approval',
+                     '/v1/admin/merchant-applications/{applicationId}/rejection'):
+            parameters = api['paths'][path]['post']['parameters']
+            key = next(item for item in parameters if item['name'] == 'Idempotency-Key')
+            assert key['required'] and key['schema']['pattern'] == '[A-Za-z0-9._:-]{8,128}'
         assert api.get('security') == [{'BearerAuth': []}]
         internal = api['paths']['/internal/v1/merchants/session']['get']
         assert internal['operationId'] == 'InternalMerchantController_session'
@@ -406,12 +425,13 @@ with connect() as ssh:
             method.upper() + ' ' + path for method, path in expected_application_operations],
         'deployedOpenApiVerified': True,
         'nacosDiscoveryVerifiedThroughGateway': True,
-        'localTests': 47,
+        'localTests': 55,
         'merchantAuthParityCases': len(auth_cases),
         'merchantAccountParityCases': len(account_cases),
         'merchantLocationParityCases': len(location_cases),
         'merchantApplicationParityCases': len(application_cases),
         'merchantAdminApplicationQueryParityCases': len(admin_application_cases),
+        'merchantAdminApplicationReviewParityCases': len(review_cases),
         'merchantAuthImplemented': True,
         'merchantAccountProfileAndSecurityImplemented': True,
         'merchantAvatarImplemented': False,
@@ -422,6 +442,8 @@ with connect() as ssh:
         'merchantAdminApplicationListImplemented': True,
         'merchantAdminApplicationDetailImplemented': True,
         'merchantAdminApplicationMediaContentImplemented': True,
+        'merchantApplicationApprovalImplemented': True,
+        'merchantApplicationRejectionImplemented': True,
         'merchantApplicationAutomaticCrashRecoveryImplemented': False,
         'merchantInternalScope': 'merchant.session.verify',
         'merchantInternalAuthorityFields': ['id', 'role', 'status', 'shopId', 'permissions'],
@@ -431,7 +453,7 @@ with connect() as ssh:
         'readOnlyRootFilesystem': True,
         'boundedRecentLogsChecked': True,
         'fullMerchantDomainImplemented': False,
-        'notImplemented': ['merchant avatar binding', 'application approval/rejection and crash-window recovery',
+        'notImplemented': ['merchant avatar binding', 'application crash-window automatic recovery',
                            'staff', 'shop governance', 'reviews']
     }
     with ssh.open_sftp() as sftp, sftp.open(REMOTE_ROOT + '/merchant-verified.json', 'w') as stream:
@@ -465,10 +487,31 @@ with connect() as ssh:
         'readOnlyRootFilesystem': True,
         'boundedRecentLogsChecked': True,
         'secretsStored': False,
-        'notImplemented': ['approval', 'rejection']
+        'reviewImplemented': True
     }
     (ROOT / 'docs/verification/merchant-admin-application-query.json').write_text(
         json.dumps(admin_evidence, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    review_evidence = {
+        'gitSha': sha,
+        'imageId': image_id,
+        'verifiedAt': evidence['verifiedAt'],
+        'transport': 'VM_GATEWAY_NACOS_OPENFEIGN',
+        'baselineSourceCommit': review_baseline['sourceCommit'],
+        'cases': review_cases,
+        'allMatched': True,
+        'openApiOperations': [
+            'POST /v1/admin/merchant-applications/{applicationId}/approval',
+            'POST /v1/admin/merchant-applications/{applicationId}/rejection'
+        ],
+        'databaseMigration': 'V3',
+        'platformAuditIntegrated': True,
+        'publishedPorts': [18080],
+        'readOnlyRootFilesystem': True,
+        'boundedRecentLogsChecked': True,
+        'secretsStored': False
+    }
+    (ROOT / 'docs/verification/merchant-application-review.json').write_text(
+        json.dumps(review_evidence, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     (ROOT / 'docs/openapi/merchant-deployed.json').write_text(
         json.dumps(api, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-    print('PASS: merchant reference, location, authentication, account-security, and onboarding slices verified through Gateway/Nacos.')
+    print('PASS: merchant reference, authentication, account, onboarding, admin query and review slices verified through Gateway/Nacos.')

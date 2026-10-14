@@ -1,8 +1,10 @@
 package com.ray.controller;
 
 import com.ray.enums.MerchantApplicationStatus;
+import com.ray.dto.*;
 import com.ray.result.*;
 import com.ray.service.AdminMerchantApplicationQueryService;
+import com.ray.service.AdminMerchantApplicationReviewService;
 import com.ray.utils.converter.IdUtils;
 import com.ray.vo.*;
 import com.roamly.api.identity.AdminAuthority;
@@ -13,6 +15,7 @@ import io.swagger.v3.oas.annotations.responses.*;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.time.LocalDateTime;
 import java.nio.charset.StandardCharsets;
@@ -23,7 +26,7 @@ import org.springframework.util.StringUtils;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
-/** 管理端商户入驻申请列表、敏感详情和私有媒体只读接口。 */
+/** 管理端商户入驻申请查询、私有媒体读取和审核命令接口。 */
 @Validated
 @RestController
 @RequestMapping("/v1/admin/merchant-applications")
@@ -31,9 +34,11 @@ import org.springframework.web.bind.annotation.*;
 @Tag(name="管理端商户申请审核")
 public class AdminMerchantApplicationController {
     private final AdminMerchantApplicationQueryService service;
+    private final AdminMerchantApplicationReviewService reviews;
     private final HttpServletRequest request;
-    public AdminMerchantApplicationController(AdminMerchantApplicationQueryService service,HttpServletRequest request) {
-        this.service=service;this.request=request;
+    public AdminMerchantApplicationController(AdminMerchantApplicationQueryService service,
+            AdminMerchantApplicationReviewService reviews,HttpServletRequest request) {
+        this.service=service;this.reviews=reviews;this.request=request;
     }
 
     /** 按单体筛选和排序规则分页查询申请。 */
@@ -89,6 +94,42 @@ public class AdminMerchantApplicationController {
             .contentLength(bytes.length)
             .cacheControl(CacheControl.maxAge(Duration.ofMinutes(5)).cachePrivate())
             .header(HttpHeaders.CONTENT_DISPOSITION,disposition.toString()).body(bytes);
+    }
+
+    /** 幂等审核通过申请并返回已提交的申请和门店结果。 */
+    @PostMapping("/{applicationId}/approval")
+    @Operation(summary="审核通过商户申请",operationId="approveAdminMerchantApplication")
+    @ApiResponses({
+        @ApiResponse(responseCode="200",description="审核通过",useReturnTypeSchema=true),
+        @ApiResponse(responseCode="403",description="无审核权限",content=@Content(schema=@Schema(implementation=ErrorResult.class))),
+        @ApiResponse(responseCode="404",description="申请不存在",content=@Content(schema=@Schema(implementation=ErrorResult.class))),
+        @ApiResponse(responseCode="409",description="状态、版本或幂等冲突",content=@Content(schema=@Schema(implementation=ErrorResult.class))),
+        @ApiResponse(responseCode="503",description="媒体、审计或管理员摘要不可用",content=@Content(schema=@Schema(implementation=ErrorResult.class)))
+    })
+    public Result<MerchantApplicationReviewResultVO> approve(@PathVariable String applicationId,
+            @Parameter(description="8至128位审核幂等键",required=true)
+            @RequestHeader("Idempotency-Key")
+            @Pattern(regexp="[A-Za-z0-9._:-]{8,128}",message="Idempotency-Key 格式无效") String idempotencyKey,
+            @Valid @RequestBody MerchantApplicationApprovalDTO command) {
+        return Result.ok(reviews.approve(authority(),applicationId,idempotencyKey,command));
+    }
+
+    /** 幂等驳回申请并返回已提交的审核结果。 */
+    @PostMapping("/{applicationId}/rejection")
+    @Operation(summary="驳回商户申请",operationId="rejectAdminMerchantApplication")
+    @ApiResponses({
+        @ApiResponse(responseCode="200",description="审核驳回",useReturnTypeSchema=true),
+        @ApiResponse(responseCode="403",description="无审核权限",content=@Content(schema=@Schema(implementation=ErrorResult.class))),
+        @ApiResponse(responseCode="404",description="申请不存在",content=@Content(schema=@Schema(implementation=ErrorResult.class))),
+        @ApiResponse(responseCode="409",description="状态、版本或幂等冲突",content=@Content(schema=@Schema(implementation=ErrorResult.class))),
+        @ApiResponse(responseCode="503",description="审计或管理员摘要不可用",content=@Content(schema=@Schema(implementation=ErrorResult.class)))
+    })
+    public Result<MerchantApplicationReviewResultVO> reject(@PathVariable String applicationId,
+            @Parameter(description="8至128位审核幂等键",required=true)
+            @RequestHeader("Idempotency-Key")
+            @Pattern(regexp="[A-Za-z0-9._:-]{8,128}",message="Idempotency-Key 格式无效") String idempotencyKey,
+            @Valid @RequestBody MerchantApplicationRejectionDTO command) {
+        return Result.ok(reviews.reject(authority(),applicationId,idempotencyKey,command));
     }
 
     private AdminAuthority authority() {

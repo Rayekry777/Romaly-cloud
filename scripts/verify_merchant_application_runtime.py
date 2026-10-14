@@ -13,6 +13,7 @@ import pymysql
 
 from merchant_application_scenarios import exercise
 from merchant_application_admin_query_scenarios import exercise as exercise_admin
+from merchant_application_review_scenarios import exercise as exercise_review
 from merchant_platform_media_env import ensure_merchant_platform_media_env
 from merchant_platform_audit_env import ensure_merchant_platform_audit_env
 from merchant_identity_env import ensure_merchant_identity_env
@@ -183,9 +184,14 @@ with connect() as ssh, contextlib.ExitStack() as stack:
                     evidence_masked_phone='139****0003',request_content=routed_content,
                     other_application_id=other_application_id,
                     expected_license_bytes=expected_license_bytes)
+                review_cases=exercise_review(routed,merchant_db,platform_db,
+                    finance_username=prefix+'-finance',reviewer_username=prefix+'-reviewer')
             admin_baseline=json.loads((ROOT/'docs/baseline/merchant-application-admin-query-samples.json').read_text(encoding='utf-8'))
             if admin_cases!=admin_baseline['cases']:
                 raise AssertionError('Admin merchant application queries differ from isolated monolith baseline')
+            review_baseline=json.loads((ROOT/'docs/baseline/merchant-application-review-samples.json').read_text(encoding='utf-8'))
+            if review_cases!=review_baseline['cases']:
+                raise AssertionError('Admin merchant application review differs from isolated monolith baseline')
             operations = {
                 '/v1/merchant/application': {
                     'get': 'MerchantApplicationController_current',
@@ -202,6 +208,12 @@ with connect() as ssh, contextlib.ExitStack() as stack:
                 },
                 '/v1/admin/merchant-applications/{applicationId}/media/{mediaId}/content': {
                     'get': 'AdminMerchantApplicationController_content'
+                },
+                '/v1/admin/merchant-applications/{applicationId}/approval': {
+                    'post': 'AdminMerchantApplicationController_approve'
+                },
+                '/v1/admin/merchant-applications/{applicationId}/rejection': {
+                    'post': 'AdminMerchantApplicationController_reject'
                 }
             }
             baseline_operations = json.loads((ROOT / 'docs/baseline/operations.json').read_text(encoding='utf-8'))
@@ -214,6 +226,11 @@ with connect() as ssh, contextlib.ExitStack() as stack:
                     assert set(by_key[(method, path)]['responses']) <= set(operation['responses'])
             submit_parameters = api['paths']['/v1/merchant/application/submission']['post']['parameters']
             assert any(item['name'] == 'Idempotency-Key' and item['required'] for item in submit_parameters)
+            for path in ('/v1/admin/merchant-applications/{applicationId}/approval',
+                         '/v1/admin/merchant-applications/{applicationId}/rejection'):
+                parameters=api['paths'][path]['post']['parameters']
+                key=next(item for item in parameters if item['name']=='Idempotency-Key')
+                assert key['required'] and key['schema']['pattern']=='[A-Za-z0-9._:-]{8,128}'
             request_json(base, '/doc.html')
             request_json(base, '/swagger-ui.html', 404)
         finally:
@@ -226,8 +243,9 @@ evidence = {
     'transport': 'LOCAL_MERCHANT_VM_MYSQL_REDIS_PLATFORM_GATEWAY',
     'baselineCases': len(cases),
     'allPassed': True,
-    'publicOperations': 6,
+    'publicOperations': 8,
     'adminQueryBaselineCases': len(admin_cases),
+    'adminReviewBaselineCases': len(review_cases),
     'platformMediaCommandIntegrated': True,
     'automaticCrashWindowRecoveryImplemented': False,
     'secretsStored': False
@@ -245,8 +263,23 @@ admin_evidence = {
         'GET /v1/admin/merchant-applications/{applicationId}/media/{mediaId}/content'
     ],
     'secretsStored': False,
-    'notImplemented': ['approval', 'rejection']
+    'reviewImplementedLocally': True
 }
 (ROOT / 'docs/verification/merchant-admin-application-query-local.json').write_text(
     json.dumps(admin_evidence, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-print(f'PASS: {len(cases)} onboarding cases match the isolated monolith; OpenAPI and signed platform calls passed.')
+review_evidence = {
+    'transport': 'LOCAL_MERCHANT_VM_MYSQL_REDIS_PLATFORM_IDENTITY',
+    'baselineSourceCommit': review_baseline['sourceCommit'],
+    'cases': review_cases,
+    'allMatched': True,
+    'openApiOperations': [
+        'POST /v1/admin/merchant-applications/{applicationId}/approval',
+        'POST /v1/admin/merchant-applications/{applicationId}/rejection'
+    ],
+    'databaseMigration': 'V3',
+    'platformAuditIntegrated': True,
+    'secretsStored': False
+}
+(ROOT / 'docs/verification/merchant-application-review-local.json').write_text(
+    json.dumps(review_evidence, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+print(f'PASS: {len(cases)} onboarding, {len(admin_cases)} admin query and {len(review_cases)} review cases match the monolith.')

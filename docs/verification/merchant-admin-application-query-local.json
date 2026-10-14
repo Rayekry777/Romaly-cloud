@@ -117,8 +117,5 @@
     "GET /v1/admin/merchant-applications/{applicationId}/media/{mediaId}/content"
   ],
   "secretsStored": false,
-  "notImplemented": [
-    "approval",
-    "rejection"
-  ]
+  "reviewImplementedLocally": true
 }

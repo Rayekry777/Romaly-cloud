@@ -1,7 +1,7 @@
 # Merchant公开入驻对齐
 
 updatedAt: 2026-10-14
-status: 公开入驻、管理端列表/详情和私有媒体读取已完成隔离单体、本地真实跨服务、VM Gateway与回滚恢复验收
+status: 公开入驻、管理端列表/详情和私有媒体读取已完成VM验收；批准/驳回已完成隔离单体与本地真实跨服务对齐，VM验收中
 
 ## 公开接口
 
@@ -15,6 +15,11 @@ status: 公开入驻、管理端列表/详情和私有媒体读取已完成隔�
 - `GET /v1/admin/merchant-applications/{applicationId}`
 - `GET /v1/admin/merchant-applications/{applicationId}/media/{mediaId}/content`
 
+管理端审核命令已完成本地真实链路，远程部署验收前保持开发中：
+
+- `POST /v1/admin/merchant-applications/{applicationId}/approval`
+- `POST /v1/admin/merchant-applications/{applicationId}/rejection`
+
 公开路径、响应信封、字符串业务ID、Bearer登录域、提交`Idempotency-Key`格式、错误码和OpenAPI operationId保持单体定义。23项无敏感信息场景覆盖空申请、完整草稿、权威媒体摘要、乐观锁冲突、必填幂等头、提交、相同键重放、不同键冲突、待审核不可编辑、绑定媒体不可删除、账号状态与跨账号隔离。
 
 ## 服务与数据边界
@@ -24,6 +29,10 @@ merchant独占写入`merchant_application`和`merchant_account`，只读取自�
 草稿保存先在merchant事务中完成字段、营业时间、城市区县、二级类目和乐观锁判断，再调用platform幂等续租；只有续租成功才允许merchant事务提交。提交锁定账号与申请，校验完整资料，使用外部幂等键派生固定内部绑定键；platform绑定成功后，merchant在同一本地事务中把申请和账号推进为`PENDING`。任一远程错误都失败关闭，不能降级为成功。
 
 内部请求签名绑定方法、精确路径、请求ID、追踪上下文、内部幂等键和实际正文。OpenFeign不自动重试，不传播用户Bearer或`TX_XID`。platform已审查的媒体错误映射为稳定公开错误，连接失败、超时或未知下游响应统一返回`PLATFORM_MEDIA_SERVICE_UNAVAILABLE`。
+
+批准命令先读取申请并在事务外向platform确认已绑定媒体快照；绑定媒体在申请提交后不可换绑，待审核申请也不可编辑。随后merchant本地短事务按申请ID加锁，按原顺序处理终态重放、状态、版本、完整资料和区县，创建唯一`source_application_id`门店并条件更新申请和游客账号。驳回在同类短事务中保存去空白原因并条件更新账号。远程媒体、Redis会话失效、identity摘要和platform审计都不进入数据库事务。
+
+本地事务提交后，每次原命令和精确重放都会重新执行商户会话失效，并用“申请+决定+外部幂等键”派生稳定platform审计键和稳定追踪ID。platform审计或identity摘要不可用时接口明确失败；merchant决定不会回滚，客户端用原幂等键重试会读取原决定、补齐同一审计事实后返回原结果。同键异版本/原因继续返回审核幂等冲突，不会重复建店或改变决定。
 
 ## 已验证
 
@@ -41,10 +50,12 @@ merchant独占写入`merchant_application`和`merchant_account`，只读取自�
 - 管理端基线已从10项扩展为17项，新增私有媒体权限、ID、申请与媒体归属及成功字节响应头；真实单体与本地微服务逐项相等。
 - 当前merchant 47项、clients 8项测试通过，本地真实SeaweedFS成功读取的字节长度与platform元数据一致；实际OpenAPI包含第三条管理端只读路径、原operationId、Bearer和`image/*`。
 - `d35763d`已部署VM；17项管理端场景经Gateway全部通过。回滚`b131b2b`确认旧OpenAPI无私有媒体路径后恢复，merchant行数、迁移、健康和端口隔离保持，恢复后23项公开入驻与17项管理端场景再次通过。
+- 管理端批准/驳回已固化17项隔离单体基线，并在本地merchant连接VM MySQL、Redis、identity、platform和SeaweedFS时逐项相等；覆盖权限、请求校验、版本冲突、建店与账号原子更新、根类目映射、会话失效、精确重放、同键冲突、相反决定及两条platform审计事实。
+- merchant当前55项测试零失败，实际本地OpenAPI已增加两条POST、原operationId、Bearer、必填幂等头与请求Schema；无新依赖或Flyway。VM部署、Gateway复验与跨版本回滚尚待执行，因此两条命令仍标记开发中。
 
 ## 尚未完成
 
 - platform绑定提交后、merchant事务提交前若进程崩溃，公开请求重试可凭相同绑定与提交幂等语义向前恢复，但尚无自动扫描、补偿命令或Seata全局结果收敛。
-- 审核通过建店、驳回和驳回后受控重编辑未迁移。
+- 批准/驳回的VM部署、回滚恢复尚未完成；驳回后公开草稿重编辑需随当前命令远程复验。
 
-证据：`docs/baseline/merchant-application-samples.json`、`docs/baseline/merchant-application-admin-query-samples.json`、`docs/verification/merchant-application-local.json`、`docs/verification/merchant-admin-application-query-local.json`、`docs/verification/merchant-application.json`、`docs/verification/merchant-admin-application-query.json`、`docs/verification/merchant-rollback.json`、`docs/openapi/merchant.json`和`docs/openapi/merchant-deployed.json`。
+证据：`docs/baseline/merchant-application-samples.json`、`docs/baseline/merchant-application-admin-query-samples.json`、`docs/baseline/merchant-application-review-samples.json`、`docs/verification/merchant-application-local.json`、`docs/verification/merchant-admin-application-query-local.json`、`docs/verification/merchant-application-review-local.json`、`docs/verification/merchant-application.json`、`docs/verification/merchant-admin-application-query.json`、`docs/verification/merchant-rollback.json`、`docs/openapi/merchant.json`和`docs/openapi/merchant-deployed.json`。
