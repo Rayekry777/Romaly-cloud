@@ -1,0 +1,33 @@
+{
+  "gitSha": "f85e771ecdcced9a726fea1aff6c2d12fdf84b3a",
+  "imageId": "sha256:45b44995a4621ce9501b205c853cae3256aa0f9bc887fbbd75c044fd76e821f5",
+  "release": "/home/ub001/roamly-cloud/releases/f85e771ecdcced9a726fea1aff6c2d12fdf84b3a/merchant",
+  "verifiedAt": "2026-10-14T09:41:17.610096+00:00",
+  "externalBaseUrl": "http://192.168.126.129:18080/api",
+  "publishedService": "gateway",
+  "publishedPorts": [
+    18080
+  ],
+  "databaseMigration": "V3",
+  "referenceCounts": {
+    "city": 2,
+    "district": 6,
+    "shopType": 16
+  },
+  "gatewayOperations": [
+    "/v1/cities",
+    "/v1/shop-types",
+    "/v1/shop-types/tree"
+  ],
+  "deployedOpenApiVerified": true,
+  "nacosDiscoveryVerifiedThroughGateway": true,
+  "localTests": 4,
+  "fullMerchantDomainImplemented": false,
+  "notImplemented": [
+    "merchant authentication",
+    "applications",
+    "staff",
+    "shop governance",
+    "reviews"
+  ]
+}

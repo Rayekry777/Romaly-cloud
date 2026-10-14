@@ -285,4 +285,6 @@ VM一次性SHA镜像探针复用相同适配器，双资源提交、第二资源
 
 ## 2026-10-14 merchant公开参考字典（开发中）
 
-阶段9从不依赖商户会话的三个公开接口开始：`GET /v1/cities`、`GET /v1/shop-types`、`GET /v1/shop-types/tree`。可运行merchant服务、独立数据库读取、字符串业务ID、单体响应信封及V3确定性地域/分类种子已完成本地实现，4项测试零失败零跳过。VM Flyway、Gateway/Nacos转发、实际OpenAPI与Knife4j仍待本提交部署验收，因此当前只标记开发中；商户认证、入驻、员工、门店治理和点评均未实现。
+阶段9从不依赖商户会话的三个公开接口开始：`GET /v1/cities`、`GET /v1/shop-types`、`GET /v1/shop-types/tree`。可运行merchant服务、独立数据库读取、字符串业务ID、单体响应信封及V3确定性地域/分类种子均已实现，4项测试零失败零跳过。
+
+提交`f85e771`镜像已定向部署VM：Flyway V1、V2、V3全部成功，真实数据量为城市2、区县6、分类16；三个接口经Gateway/Nacos逐字段通过，实际OpenAPI、Knife4j、operationId和公开安全声明通过。merchant不映射主机端口，环境仍只有Gateway 18080对外；identity、platform和merchant健康。本公开字典子项标记已实现，阶段9整体继续开发中；商户认证、入驻、员工、门店治理、区县接口和点评均未实现。

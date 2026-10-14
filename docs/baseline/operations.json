@@ -1952,7 +1952,7 @@
     "method": "GET",
     "operationId": "CityController_listCities",
     "path": "/v1/cities",
-    "status": "未实现",
+    "status": "已实现",
     "summary": "查询可用城市",
     "owner": "merchant",
     "responses": [
@@ -4278,7 +4278,7 @@
     "method": "GET",
     "operationId": "ShopTypeController_list",
     "path": "/v1/shop-types",
-    "status": "未实现",
+    "status": "已实现",
     "summary": "查询商户分类",
     "owner": "merchant",
     "responses": [
@@ -4300,7 +4300,7 @@
     "method": "GET",
     "operationId": "ShopTypeController_tree",
     "path": "/v1/shop-types/tree",
-    "status": "未实现",
+    "status": "已实现",
     "summary": "查询两级店铺分类树",
     "owner": "merchant",
     "responses": [
