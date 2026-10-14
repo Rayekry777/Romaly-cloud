@@ -171,3 +171,5 @@ platform死信子项不新增数据库表或状态行；达到消费重试上限
 2026-10-14 Seata结果查询协调器无DDL、Flyway、索引或权限变化。明确终态只更新各服务既有`event_outbox.global_outcome/outcome_evidence`；`Finished`、进行中、未知、查无结果和查询失败均不改行。真实platform库联调仅追加并隔离随机`StorageVerification`测试行，验证提交、取消和失败保持；业务库尚未接入恢复任务。
 
 2026-10-14 双资源超时探针只向`roamly_seata_probe_a/b.probe_entry`追加随机ID的`TIMEOUT`验证行，并使用既有`undo_log`完成AT恢复；无业务库DDL、Flyway、账号授权或51张业务表变化。两库最终值均为300，undo_log均为空。
+
+2026-10-14 UNKNOWN批量恢复基础组件只查询并条件更新既有`event_outbox.global_xid/global_outcome/outcome_evidence`，不新增表、列、索引或权限。真实platform联调仅操作随机`StorageVerification`行并将遗留未决fixture隔离到未来可用时间；业务表未修改。
