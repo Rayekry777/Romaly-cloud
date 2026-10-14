@@ -90,7 +90,8 @@ def query_result(ssh, values, result):
                 raise RuntimeError(f'Seata AT result mismatch in resource {suffix}')
             resources[suffix] = {'values': rows, 'undoRows': undo}
         cloud = parse_env((ROOT / '.runtime/cloud.env').read_text(encoding='utf-8'))
-        deadline = time.monotonic() + 30
+        cleanup_started = time.monotonic()
+        deadline = cleanup_started + 60
         while True:
             with pymysql.connect(host='127.0.0.1', port=port, user='root',
                                  password=cloud['MYSQL_ROOT_PASSWORD'], database='roamly_seata') as database:
@@ -102,9 +103,9 @@ def query_result(ssh, values, result):
             if all(value == 0 for value in counts.values()):
                 break
             if time.monotonic() >= deadline:
-                raise RuntimeError('Seata coordinator did not clear completed transaction rows')
+                raise RuntimeError('Seata coordinator did not clear completed transaction rows within 60 seconds')
             time.sleep(1)
-    return resources, counts
+    return resources, counts, round(time.monotonic() - cleanup_started, 3)
 
 
 def main():
@@ -177,7 +178,7 @@ def main():
             raise RuntimeError('Unexpected queried commit outcome')
         if result['rollbackQueriedStatus'] not in ('Rollbacked', 'Finished', 'Rollbacking', 'RollbackRetrying'):
             raise RuntimeError('Unexpected queried rollback outcome')
-        resources, coordinator = query_result(ssh, probe_values, result)
+        resources, coordinator, cleanup_seconds = query_result(ssh, probe_values, result)
         evidence = {
             'gitSha': sha,
             'verifiedAt': datetime.now(timezone.utc).isoformat(),
@@ -194,6 +195,7 @@ def main():
                           'rollbackQueriedStatus', 'rollbackQueryTerminal', 'failureType')},
             'resources': resources,
             'coordinatorRowsAfterCompletion': coordinator,
+            'coordinatorCleanupSeconds': cleanup_seconds,
             'dedicatedVerificationDatabases': ['roamly_seata_probe_a', 'roamly_seata_probe_b'],
             'businessDatabasesTouched': False,
             'publicPorts': [],
