@@ -1,7 +1,7 @@
 # Merchant公开入驻对齐
 
 updatedAt: 2026-10-14
-status: 公开入驻与管理端列表/详情已实现；管理端私有媒体读取完成隔离单体和本地真实跨服务验收，待VM部署与回滚
+status: 公开入驻、管理端列表/详情和私有媒体读取已完成隔离单体、本地真实跨服务、VM Gateway与回滚恢复验收
 
 ## 公开接口
 
@@ -13,7 +13,7 @@ status: 公开入驻与管理端列表/详情已实现；管理端私有媒体�
 
 - `GET /v1/admin/merchant-applications`
 - `GET /v1/admin/merchant-applications/{applicationId}`
-- `GET /v1/admin/merchant-applications/{applicationId}/media/{mediaId}/content`（开发中）
+- `GET /v1/admin/merchant-applications/{applicationId}/media/{mediaId}/content`
 
 公开路径、响应信封、字符串业务ID、Bearer登录域、提交`Idempotency-Key`格式、错误码和OpenAPI operationId保持单体定义。23项无敏感信息场景覆盖空申请、完整草稿、权威媒体摘要、乐观锁冲突、必填幂等头、提交、相同键重放、不同键冲突、待审核不可编辑、绑定媒体不可删除、账号状态与跨账号隔离。
 
@@ -40,10 +40,11 @@ merchant独占写入`merchant_application`和`merchant_account`，只读取自�
 - 提交`b131b2b`按Git SHA定向部署；回滚`5d748f3`确认旧版本健康且新路由不存在，再恢复`b131b2b`。业务行数、仅Gateway 18080公开和容器健康保持，恢复后完整认证、账号、地域、公开入驻和管理端查询再次通过。
 - 管理端基线已从10项扩展为17项，新增私有媒体权限、ID、申请与媒体归属及成功字节响应头；真实单体与本地微服务逐项相等。
 - 当前merchant 47项、clients 8项测试通过，本地真实SeaweedFS成功读取的字节长度与platform元数据一致；实际OpenAPI包含第三条管理端只读路径、原operationId、Bearer和`image/*`。
+- `d35763d`已部署VM；17项管理端场景经Gateway全部通过。回滚`b131b2b`确认旧OpenAPI无私有媒体路径后恢复，merchant行数、迁移、健康和端口隔离保持，恢复后23项公开入驻与17项管理端场景再次通过。
 
 ## 尚未完成
 
 - platform绑定提交后、merchant事务提交前若进程崩溃，公开请求重试可凭相同绑定与提交幂等语义向前恢复，但尚无自动扫描、补偿命令或Seata全局结果收敛。
-- 管理端私有媒体内容尚待VM部署和跨版本回滚；审核通过建店、驳回和驳回后受控重编辑未迁移。
+- 审核通过建店、驳回和驳回后受控重编辑未迁移。
 
 证据：`docs/baseline/merchant-application-samples.json`、`docs/baseline/merchant-application-admin-query-samples.json`、`docs/verification/merchant-application-local.json`、`docs/verification/merchant-admin-application-query-local.json`、`docs/verification/merchant-application.json`、`docs/verification/merchant-admin-application-query.json`、`docs/verification/merchant-rollback.json`、`docs/openapi/merchant.json`和`docs/openapi/merchant-deployed.json`。

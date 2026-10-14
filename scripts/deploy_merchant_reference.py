@@ -375,6 +375,13 @@ with connect() as ssh:
         ports = read_output(ssh, "docker ps --format '{{.Names}}|{{.Ports}}'").splitlines()
         published = [line for line in ports if '0.0.0.0:' in line or '[::]:' in line]
         assert len(published) == 1 and published[0].startswith('roamly-cloud-gateway-1|') and '18080' in published[0]
+        assert read_output(ssh,
+            "docker inspect roamly-cloud-merchant-1 --format '{{.HostConfig.ReadonlyRootfs}}'") == 'true'
+        recent_logs = read_output(ssh,
+            'docker logs --since 10m --tail 1200 roamly-cloud-merchant-1 2>&1')
+        assert not re.search(
+            r'\bERROR\b|\bFATAL\b|(?i:authorization\s*[:=]\s*bearer|BEGIN PRIVATE KEY|INTERNAL_PRIVATE_KEY=)',
+            recent_logs)
     except Exception:
         if previous:
             rollback = previous['release']
@@ -420,6 +427,9 @@ with connect() as ssh:
         'merchantInternalAuthorityFields': ['id', 'role', 'status', 'shopId', 'permissions'],
         'separateMerchantLoginDomain': True,
         'trustedGatewayAddressVerified': True,
+        'platformGitSha': platform['gitSha'],
+        'readOnlyRootFilesystem': True,
+        'boundedRecentLogsChecked': True,
         'fullMerchantDomainImplemented': False,
         'notImplemented': ['merchant avatar binding', 'application approval/rejection and crash-window recovery',
                            'staff', 'shop governance', 'reviews']
@@ -450,6 +460,10 @@ with connect() as ssh:
             'GET /v1/admin/merchant-applications/{applicationId}/media/{mediaId}/content'
         ],
         'publishedPorts': [18080],
+        'platformGitSha': platform['gitSha'],
+        'realBoundObjectBytesVerified': True,
+        'readOnlyRootFilesystem': True,
+        'boundedRecentLogsChecked': True,
         'secretsStored': False,
         'notImplemented': ['approval', 'rejection']
     }

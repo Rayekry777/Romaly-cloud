@@ -35,7 +35,7 @@
 | GET | `/v1/admin/merchant-applications` | merchant | `AdminMerchantApplicationController_list` | 已实现（本地与VM 10项基线、回滚恢复通过） |
 | GET | `/v1/admin/merchant-applications/{applicationId}` | merchant | `AdminMerchantApplicationController_get` | 已实现（本地与VM 10项基线、回滚恢复通过） |
 | POST | `/v1/admin/merchant-applications/{applicationId}/approval` | merchant | `AdminMerchantApplicationController_approve` | 未实现 |
-| GET | `/v1/admin/merchant-applications/{applicationId}/media/{mediaId}/content` | merchant | `AdminMerchantApplicationController_content` | 开发中（17项单体与本地真实跨服务基线通过，待VM部署） |
+| GET | `/v1/admin/merchant-applications/{applicationId}/media/{mediaId}/content` | merchant | `AdminMerchantApplicationController_content` | 已实现（17项单体、本地与VM真实字节链路及回滚恢复通过） |
 | POST | `/v1/admin/merchant-applications/{applicationId}/rejection` | merchant | `AdminMerchantApplicationController_reject` | 未实现 |
 | GET | `/v1/admin/orders` | trade | `AdminOrderController_list` | 未实现 |
 | GET | `/v1/admin/orders/{id}` | trade | `AdminOrderController_get` | 未实现 |

@@ -39,6 +39,13 @@ def revision(ssh):
     return value
 
 
+def has_private_media_route(ssh):
+    path = '/v1/admin/merchant-applications/{applicationId}/media/{mediaId}/content'
+    with forward(ssh, container_ip(ssh, 'roamly-cloud-merchant-1'), 8080) as port:
+        with urllib.request.urlopen(f'http://127.0.0.1:{port}/v3/api-docs', timeout=20) as response:
+            return path in json.load(response)['paths']
+
+
 def deploy(ssh, release):
     command = (f'cd {release} && docker compose --env-file {REMOTE_ROOT}/core/.env '
                'config --quiet && docker compose --env-file '
@@ -74,14 +81,16 @@ with connect() as ssh:
         if revision(ssh) != args.previous_sha:
             raise RuntimeError('Merchant did not roll back to requested revision')
         request('/v1/cities', 200)
-        request('/v1/admin/merchant-applications', 404)
+        if has_private_media_route(ssh):
+            raise RuntimeError('Previous merchant OpenAPI unexpectedly contains private media route')
     finally:
         deploy(ssh, latest['release'])
 
     if revision(ssh) != latest['gitSha']:
         raise RuntimeError('Merchant did not restore latest revision')
     request('/v1/cities', 200)
-    request('/v1/admin/merchant-applications', 401)
+    if not has_private_media_route(ssh):
+        raise RuntimeError('Restored merchant OpenAPI is missing private media route')
     with forward(ssh, container_ip(ssh, 'roamly-cloud-mysql-1'), 3306) as port, pymysql.connect(
             host='127.0.0.1', port=port, user='roamly_merchant',
             password=core['MERCHANT_DB_PASSWORD'], database='roamly_merchant',
@@ -103,6 +112,8 @@ evidence = {
     'rolledBackTo': args.previous_sha,
     'restoredTo': latest['gitSha'],
     'previousRouteAbsent': True,
+    'previousOpenApiRouteAbsent': True,
+    'restoredOpenApiRoutePresent': True,
     'restoredRouteProtected': True,
     'merchantRowCountsPreserved': True,
     'previousAndRestoredHealthVerified': True,

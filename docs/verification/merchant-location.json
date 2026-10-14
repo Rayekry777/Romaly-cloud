@@ -1,8 +1,8 @@
 {
-  "gitSha": "b131b2b5e0307e734dee821ecc7fa5dc135146df",
-  "imageId": "sha256:04255c0c15b801b7784ffa273f28ccea5f86ccce781902b257f8389aa65c5e9b",
-  "release": "/home/ub001/roamly-cloud/releases/b131b2b5e0307e734dee821ecc7fa5dc135146df/merchant",
-  "verifiedAt": "2026-10-14T14:32:04.571544+00:00",
+  "gitSha": "d35763d1da669cc8ffc96c1e15fc9588b13b505f",
+  "imageId": "sha256:a9a866d8a806780147d910c5401eab2dcb54a09900a8721a299b1f6d235e9ac0",
+  "release": "/home/ub001/roamly-cloud/releases/d35763d1da669cc8ffc96c1e15fc9588b13b505f/merchant",
+  "verifiedAt": "2026-10-14T15:16:56.299794+00:00",
   "externalBaseUrl": "http://192.168.126.129:18080/api",
   "publishedService": "gateway",
   "publishedPorts": [
@@ -37,16 +37,17 @@
     "PUT /v1/merchant/application",
     "POST /v1/merchant/application/submission",
     "GET /v1/admin/merchant-applications",
-    "GET /v1/admin/merchant-applications/{applicationId}"
+    "GET /v1/admin/merchant-applications/{applicationId}",
+    "GET /v1/admin/merchant-applications/{applicationId}/media/{mediaId}/content"
   ],
   "deployedOpenApiVerified": true,
   "nacosDiscoveryVerifiedThroughGateway": true,
-  "localTests": 44,
+  "localTests": 47,
   "merchantAuthParityCases": 28,
   "merchantAccountParityCases": 28,
   "merchantLocationParityCases": 5,
   "merchantApplicationParityCases": 23,
-  "merchantAdminApplicationQueryParityCases": 10,
+  "merchantAdminApplicationQueryParityCases": 17,
   "merchantAuthImplemented": true,
   "merchantAccountProfileAndSecurityImplemented": true,
   "merchantAvatarImplemented": false,
@@ -56,6 +57,7 @@
   "merchantApplicationImplemented": true,
   "merchantAdminApplicationListImplemented": true,
   "merchantAdminApplicationDetailImplemented": true,
+  "merchantAdminApplicationMediaContentImplemented": true,
   "merchantApplicationAutomaticCrashRecoveryImplemented": false,
   "merchantInternalScope": "merchant.session.verify",
   "merchantInternalAuthorityFields": [
@@ -70,9 +72,13 @@
   "fullMerchantDomainImplemented": false,
   "notImplemented": [
     "merchant avatar binding",
-    "application approval/rejection, private media content and crash-window recovery",
+    "application approval/rejection and crash-window recovery",
     "staff",
     "shop governance",
     "reviews"
-  ]
+  ],
+  "platformGitSha": "102eccbfc90d843aa31f8975e956cafb681cb0c5",
+  "readOnlyRootFilesystem": true,
+  "boundedRecentLogsChecked": true,
+  "rollbackVerified": true
 }
