@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 import secrets
 import shlex
+import shutil
 import subprocess
 import time
 
@@ -113,7 +114,10 @@ def main():
         'deploy/seata/probe.sql', 'scripts/verify_seata_transactions.py'], cwd=ROOT, text=True)
     if pending.strip():
         raise RuntimeError('Commit the Seata probe sources before building a SHA-tagged image')
-    subprocess.run(['mvn', '-B', '-pl', 'verification/seata-probe', '-am', 'package', '-DskipTests'],
+    maven = shutil.which('mvn.cmd') or shutil.which('mvn')
+    if not maven:
+        raise RuntimeError('Maven executable not found')
+    subprocess.run([maven, '-B', '-pl', 'verification/seata-probe', '-am', 'package', '-DskipTests'],
                    cwd=ROOT, check=True)
     jar = MODULE / 'target/seata-probe-1.0.0-SNAPSHOT.jar'
     with connect() as ssh:
