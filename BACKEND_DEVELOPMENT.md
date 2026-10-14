@@ -9,7 +9,7 @@ reviewStatus: confirmed
 implementationStatus: 开发中
 singleMonolithBaseline: 61530c8
 
-2026-10-14当前子项：RocketMQ 5.3.1内网基础部署、ACL 2.0、逻辑Topic映射，以及 identity 管理员审计的 Outbox→Broker→platform Inbox→审计事实链路已实现。Broker故障恢复、相同eventId强制重复投递及三次重试后进入固定死信Topic均通过；重复消息保持一条Inbox和审计事实，毒消息不产生成功Inbox。保留原eventId的受限人工重放工具处于开发中，真实ACL与重放去重待验收；其他业务投影、延迟消息和Seata仍待实现。详见[事件持久化记录](docs/EVENT_STORAGE.md)和[部署边界](docs/ROCKETMQ_ALIGNMENT.md)。
+2026-10-14当前子项：RocketMQ 5.3.1内网基础部署、ACL 2.0、逻辑Topic映射，以及 identity 管理员审计的 Outbox→Broker→platform Inbox→审计事实链路已实现。Broker故障恢复、相同eventId重复投递、固定死信及受限人工重放均通过；重复发布或重复重放仍保持一条Inbox和审计事实。其他业务投影、延迟消息和Seata仍待实现。详见[事件持久化记录](docs/EVENT_STORAGE.md)和[部署边界](docs/ROCKETMQ_ALIGNMENT.md)。
 
 ## 1. 维护规则
 
@@ -100,7 +100,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 3 | Boot 4 依赖与最小应用验证 | 开发中 |
 | 4 | 中间件 Compose、数据库与账号 | 开发中 |
 | 5 | 虚拟机预检、公钥与部署基线 | 已实现 |
-| 6 | 事务、身份、事件与去重组件 | 开发中（本地Outbox、RocketMQ传输、identity审计发布/platform Inbox去重及固定死信子项已实现；Seata结果适配、通用消费者与人工重放未实现） |
+| 6 | 事务、身份、事件与去重组件 | 开发中（本地Outbox、RocketMQ传输、identity审计发布/platform Inbox去重、固定死信及受限重放子项已实现；Seata结果适配和通用消费者未实现） |
 | 7 | 精确路由网关与安全过滤 | 开发中 |
 | 8 | 消费者与管理员身份域 | 开发中（消费者、管理员认证/治理及identity审计生产子项已实现；完整资料与实时联动未实现） |
 | 9 | 商户、门店、地域与点评 | 未实现 |
@@ -387,3 +387,9 @@ platform使用专用`roamly-platform-audit`消费组和仅含domain-event Topic/
 platform审计消费者最多重试3次；达到上限后由独立只写账号将原body、event key、原Topic/Tag和脱敏失败类型发布到`roamly-dead-letter`。只有死信获得`SEND_OK`才确认原消息，死信发布失败继续重试。消费账号不获得死信写权限，死信账号不获得业务Topic读取权限。
 
 VM隔离毒消息真实经历重试并在固定死信Topic可查询且仅一条，platform `event_consumption`没有该key；随后同一镜像再次通过正常审计消费和相同eventId重复投递去重。证据：`docs/verification/platform-dead-letter.json`、`platform-rocketmq.json`和`rocketmq-acl.json`。人工重放、保留策略、告警、最终重试时断电和其他业务消费者仍未实现。
+
+### 2026-10-14 受限死信人工重放（已实现）
+
+运维重放工具使用独立账号，只能读取`roamly-dead-letter`及自身消费组、写入`roamly-domain-event`；无管理权限、数据库凭据或外部HTTP入口。重放前拒绝重复key、未知原Topic/Tag、错误事件类型、非identity生产者以及eventId与key不一致；通过后原body和eventId不变。
+
+VM为真实测试管理员生成合法死信信封，首次重放产生一条Inbox与审计事实；第二次显式重放可在Broker查询到第二条相同key消息，但platform仍各一条，证明业务幂等继续生效。证据：`docs/verification/dead-letter-replay.json`。审批工作流、保留/告警、其他事件类型及重放中断恢复仍未实现。

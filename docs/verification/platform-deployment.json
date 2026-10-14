@@ -18,5 +18,7 @@
   "deadLetterPublishingConfigured": true,
   "deadLetterTopic": "roamly-dead-letter",
   "deadLetterRetryLimit": 3,
-  "manualDeadLetterReplayImplemented": false
+  "manualDeadLetterReplayImplemented": true,
+  "manualDeadLetterReplayPreservesEventId": true,
+  "manualDeadLetterReplayDedupVerified": true
 }

@@ -47,3 +47,5 @@ platform专用消费组已显式注册，使用最小ACL读取`roamly-domain-eve
 ### 2026-10-14 platform 审计死信验收
 
 目标审计消息处理失败前三次返回重试；达到上限后将原body和event key发布到固定`roamly-dead-letter`，附带原Topic/Tag、消费者和脱敏异常类型。死信Broker确认失败时不ACK原消息。VM毒消息最终在死信Topic仅查询到一条，platform Inbox没有成功记录；正常事件与重复投递去重随后再次通过。人工重放和死信运维告警仍未实现。
+
+受限人工重放已在后续子项实现：工具只读死信和自身Group、只写domain-event，重放前校验唯一key、路由与信封，保持原body/eventId。VM连续重放同一事件两次，Broker可查询两条相同key消息，platform Inbox与审计事实仍各一条。审批、告警、保留策略和其他事件类型仍待实现。
