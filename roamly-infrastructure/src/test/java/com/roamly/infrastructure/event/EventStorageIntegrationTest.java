@@ -66,6 +66,32 @@ class EventStorageIntegrationTest {
         assertNull(outbox.claim(Duration.ofSeconds(5)));
         assertEquals("CANCELLED",jdbc.queryForObject("SELECT delivery_state FROM event_outbox WHERE event_id=?",String.class,rollback.eventId()));
     }
+    @Test void seataCoordinatorPersistsExplicitEvidenceAndHoldsQueryFailure() {
+        var committed=event(); String commitXid=UUID.randomUUID().toString(); append(committed,commitXid);
+        var commitResult=new SeataOutboxOutcomeCoordinator(xid->"Committed",
+                new SeataGlobalOutcomeResolver(outbox)).reconcile(commitXid);
+        assertEquals(SeataGlobalOutcomeResolver.Resolution.COMMITTED,commitResult.resolution());
+        Map<String,Object> commitRow=jdbc.queryForMap(
+                "SELECT global_outcome,outcome_evidence FROM event_outbox WHERE event_id=?",committed.eventId());
+        assertEquals("COMMITTED",commitRow.get("global_outcome"));
+        assertTrue(commitRow.get("outcome_evidence").toString().startsWith("seata-tc-query;status=Committed;observedAt="));
+        var delivery=outbox.claim(Duration.ofSeconds(5)); assertEquals(committed.eventId(),delivery.event().eventId());
+        assertTrue(outbox.confirm(delivery));
+
+        var rolledBack=event(); String rollbackXid=UUID.randomUUID().toString(); append(rolledBack,rollbackXid);
+        var rollbackResult=new SeataOutboxOutcomeCoordinator(xid->"TimeoutRollbacked",
+                new SeataGlobalOutcomeResolver(outbox)).reconcile(rollbackXid);
+        assertEquals(SeataGlobalOutcomeResolver.Resolution.ROLLED_BACK,rollbackResult.resolution());
+        assertEquals("CANCELLED",jdbc.queryForObject(
+                "SELECT delivery_state FROM event_outbox WHERE event_id=?",String.class,rolledBack.eventId()));
+
+        var held=event(); String heldXid=UUID.randomUUID().toString(); append(held,heldXid);
+        var heldResult=new SeataOutboxOutcomeCoordinator(xid->{throw new TimeoutException("TC unavailable");},
+                new SeataGlobalOutcomeResolver(outbox)).reconcile(heldXid);
+        assertEquals(SeataGlobalOutcomeResolver.ObservedStatus.QUERY_FAILED,heldResult.observedStatus());
+        assertEquals("UNKNOWN",jdbc.queryForObject(
+                "SELECT global_outcome FROM event_outbox WHERE event_id=?",String.class,held.eventId()));
+    }
     @Test void expiredPublisherCannotConfirmOrRescheduleANewerLease() throws Exception {
         var event=event(); append(event,null);
         var stale=outbox.claim(Duration.ofMillis(100));
