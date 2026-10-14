@@ -53,6 +53,21 @@ public final class JdbcOutbox {
             """,outcome.name(),evidence,outcome.name(),xid);
     }
 
+    /** Finds distinct unresolved transactions without locking rows; duplicate recovery work is fenced by resolveGlobalOutcome. */
+    public List<String> findUnresolvedGlobalXids(Duration minimumAge,int limit) {
+        requireNoOuterTransaction();
+        if(minimumAge==null || minimumAge.isNegative() || minimumAge.compareTo(Duration.ofDays(1))>0)
+            throw new IllegalArgumentException("Invalid unresolved transaction age");
+        if(limit<1 || limit>100) throw new IllegalArgumentException("Invalid recovery batch size");
+        long offsetMicros=-minimumAge.toNanos()/1000;
+        return jdbc.queryForList("""
+            SELECT global_xid FROM event_outbox
+            WHERE global_outcome='UNKNOWN' AND global_xid IS NOT NULL
+              AND created_at<=TIMESTAMPADD(MICROSECOND,?,CURRENT_TIMESTAMP(6))
+            GROUP BY global_xid ORDER BY MIN(created_at),global_xid LIMIT ?
+            """,String.class,offsetMicros,limit);
+    }
+
     /** Claims one due event under a short row lock; SENT rows become retryable after lease expiry. */
     public Delivery claim(Duration lease) { return claimMatching(lease,null,null); }
 

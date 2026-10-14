@@ -25,8 +25,11 @@ for report in reports:
     for name in totals:
         totals[name]+=int(suite.attrib.get(name,0))
     methods.extend(case.attrib['name'] for case in suite.findall('testcase'))
-required='seataCoordinatorPersistsExplicitEvidenceAndHoldsQueryFailure'
-if totals!={'tests':25,'failures':0,'errors':0,'skipped':0} or required not in methods:
+required={
+    'seataCoordinatorPersistsExplicitEvidenceAndHoldsQueryFailure',
+    'recoveryBatchResolvesEachDistinctXidAndCanBeRepeatedSafely',
+}
+if totals!={'tests':28,'failures':0,'errors':0,'skipped':0} or not required.issubset(methods):
     raise RuntimeError(f'Unexpected event storage test summary: {totals}')
 evidence={
     'gitSha':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
@@ -39,6 +42,8 @@ evidence={
         'committedEventClaimedAndConfirmed':True,
         'timeoutRollbackCancelled':True,
         'queryFailureHeldUnknown':True,
+        'distinctXidRecoveryBatchVerified':True,
+        'repeatedResolutionFenced':True,
     },
     'fixtureEventType':'StorageVerification',
     'fixtureRowsQuarantined':True,

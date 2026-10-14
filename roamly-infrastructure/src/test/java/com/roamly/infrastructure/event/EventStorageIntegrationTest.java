@@ -92,6 +92,28 @@ class EventStorageIntegrationTest {
         assertEquals("UNKNOWN",jdbc.queryForObject(
                 "SELECT global_outcome FROM event_outbox WHERE event_id=?",String.class,held.eventId()));
     }
+    @Test void recoveryBatchResolvesEachDistinctXidAndCanBeRepeatedSafely() {
+        String commitXid=UUID.randomUUID().toString(); var commitA=event(); var commitB=event();
+        String rollbackXid=UUID.randomUUID().toString(); var rollback=event();
+        String heldXid=UUID.randomUUID().toString(); var held=event();
+        append(commitA,commitXid); append(commitB,commitXid); append(rollback,rollbackXid); append(held,heldXid);
+        for(String eventId:List.of(commitA.eventId(),commitB.eventId(),rollback.eventId(),held.eventId()))
+            jdbc.update("UPDATE event_outbox SET created_at='2000-01-01 00:00:00' WHERE event_id=?",eventId);
+        Map<String,String> statuses=Map.of(commitXid,"Committed",rollbackXid,"TimeoutRollbacked",heldXid,"Begin");
+        var coordinator=new SeataOutboxOutcomeCoordinator(
+                xid->statuses.getOrDefault(xid,"UnKnown"),new SeataGlobalOutcomeResolver(outbox));
+        var batch=new SeataOutboxOutcomeRecovery(outbox,coordinator).recover(Duration.ZERO,100);
+
+        assertEquals(1,batch.committed()); assertEquals(1,batch.rolledBack()); assertTrue(batch.held()>=1);
+        assertEquals(2,jdbc.queryForObject(
+                "SELECT COUNT(*) FROM event_outbox WHERE global_xid=? AND global_outcome='COMMITTED'",Integer.class,commitXid));
+        assertEquals("CANCELLED",jdbc.queryForObject(
+                "SELECT delivery_state FROM event_outbox WHERE event_id=?",String.class,rollback.eventId()));
+        assertEquals("UNKNOWN",jdbc.queryForObject(
+                "SELECT global_outcome FROM event_outbox WHERE event_id=?",String.class,held.eventId()));
+        assertEquals(SeataGlobalOutcomeResolver.Resolution.ALREADY_RESOLVED,coordinator.reconcile(commitXid).resolution());
+        assertEquals(SeataGlobalOutcomeResolver.Resolution.HELD,coordinator.reconcile(heldXid).resolution());
+    }
     @Test void expiredPublisherCannotConfirmOrRescheduleANewerLease() throws Exception {
         var event=event(); append(event,null);
         var stale=outbox.claim(Duration.ofMillis(100));
