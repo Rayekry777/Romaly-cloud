@@ -1,0 +1,36 @@
+# Merchant公开入驻对齐
+
+updatedAt: 2026-10-14
+status: 隔离单体基线与本地真实跨服务链路通过；VM部署和崩溃窗口自动收敛待完成
+
+## 公开接口
+
+- `GET /v1/merchant/application`
+- `PUT /v1/merchant/application`
+- `POST /v1/merchant/application/submission`
+
+公开路径、响应信封、字符串业务ID、Bearer登录域、提交`Idempotency-Key`格式、错误码和OpenAPI operationId保持单体定义。23项无敏感信息场景覆盖空申请、完整草稿、权威媒体摘要、乐观锁冲突、必填幂等头、提交、相同键重放、不同键冲突、待审核不可编辑、绑定媒体不可删除、账号状态与跨账号隔离。
+
+## 服务与数据边界
+
+merchant独占写入`merchant_application`和`merchant_account`，只读取自有城市、区县与门店分类。platform独占写入`business_media_asset`；merchant只发送账号ID、申请ID、营业执照ID和有序经营图ID，并接收不含桶、对象键或存储凭据的最小摘要。没有跨库SQL、共享Mapper、共享Entity或客户端自行判断媒体状态。
+
+草稿保存先在merchant事务中完成字段、营业时间、城市区县、二级类目和乐观锁判断，再调用platform幂等续租；只有续租成功才允许merchant事务提交。提交锁定账号与申请，校验完整资料，使用外部幂等键派生固定内部绑定键；platform绑定成功后，merchant在同一本地事务中把申请和账号推进为`PENDING`。任一远程错误都失败关闭，不能降级为成功。
+
+内部请求签名绑定方法、精确路径、请求ID、追踪上下文、内部幂等键和实际正文。OpenFeign不自动重试，不传播用户Bearer或`TX_XID`。platform已审查的媒体错误映射为稳定公开错误，连接失败、超时或未知下游响应统一返回`PLATFORM_MEDIA_SERVICE_UNAVAILABLE`。
+
+## 已验证
+
+- 隔离单体真实MySQL/Redis执行23项入驻场景，证据不保存Token、手机号、媒体ID或时间戳。
+- 本地merchant连接VM独立MySQL、Redis、真实platform和Gateway媒体接口，执行相同23项场景并逐项相等。
+- merchant 39项测试零失败；clients 6项签名HTTP测试零失败；模块编译、打包与服务边界检查通过。
+- 实际OpenAPI包含三条路径、原operationId、Bearer安全声明、单体响应集合和提交必填幂等头；`/doc.html`可用，旧Swagger入口为404。
+- 没有新增Flyway，继续使用V1中的账号与申请状态约束和唯一索引。
+
+## 尚未完成
+
+- 当前源码尚未构建提交SHA镜像并定向部署VM。
+- platform绑定提交后、merchant事务提交前若进程崩溃，公开请求重试可凭相同绑定与提交幂等语义向前恢复，但尚无自动扫描、补偿命令或Seata全局结果收敛。
+- 管理端申请列表、敏感详情、媒体查看、审核通过建店、驳回和驳回后受控重编辑未迁移。
+
+证据：`docs/baseline/merchant-application-samples.json`、`docs/verification/merchant-application-local.json`和`docs/openapi/merchant.json`。

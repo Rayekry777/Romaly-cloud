@@ -4,6 +4,9 @@ server:
 ray:
   internal:
     trusted-keys: ${INTERNAL_TRUSTED_KEYS_JSON}
+    caller: ${RAY_INTERNAL_CALLER}
+    key-id: ${RAY_INTERNAL_KEY_ID}
+    private-key: ${INTERNAL_PRIVATE_KEY}
   auth:
     sms:
       mode: ${SMS_MODE:MOCK}

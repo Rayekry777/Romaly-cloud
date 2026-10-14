@@ -96,9 +96,9 @@
 | GET | `/v1/merchant/after-sales/candidate` | finance | `MerchantRefundController_candidate` | 未实现 |
 | GET | `/v1/merchant/after-sales/{id}` | finance | `MerchantRefundController_get` | 未实现 |
 | GET | `/v1/merchant/after-sales/{id}/timeline` | finance | `MerchantRefundController_timeline` | 未实现 |
-| GET | `/v1/merchant/application` | merchant | `MerchantApplicationController_current` | 未实现 |
-| PUT | `/v1/merchant/application` | merchant | `MerchantApplicationController_save` | 未实现 |
-| POST | `/v1/merchant/application/submission` | merchant | `MerchantApplicationController_submit` | 未实现 |
+| GET | `/v1/merchant/application` | merchant | `MerchantApplicationController_current` | 本地实现，VM待验收 |
+| PUT | `/v1/merchant/application` | merchant | `MerchantApplicationController_save` | 本地实现，VM待验收 |
+| POST | `/v1/merchant/application/submission` | merchant | `MerchantApplicationController_submit` | 本地实现，VM待验收 |
 | POST | `/v1/merchant/auth/login` | merchant | `MerchantAuthController_login` | 未实现 |
 | POST | `/v1/merchant/auth/logout` | merchant | `MerchantAuthController_logout` | 未实现 |
 | GET | `/v1/merchant/auth/me` | merchant | `MerchantAuthController_me` | 未实现 |

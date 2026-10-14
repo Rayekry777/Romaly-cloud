@@ -37,8 +37,8 @@ platform仍是`business_media_asset`唯一写入者。merchant只传账号ID、�
 
 ## 尚未完成
 
-- merchant公开入驻草稿、提交和查询尚未接入这些能力。
-- 入驻提交跨merchant/platform的一致性编排尚未实现，不能把内部绑定命令视为公开入驻完成。
+- merchant公开入驻草稿、提交和查询已完成本地真实链路接入，VM部署待验收。
+- 成功响应前已完成platform绑定和merchant本地提交；两次提交之间的进程崩溃目前依靠相同请求重试向前恢复，自动扫描或Seata全局收敛尚未实现。
 - 驳回后重新编辑所需的解绑定或受控重绑定规则需随管理端审核流程一起迁移。
 
 证据：`docs/verification/platform-media-commands.json`、`platform-deployment.json`和`docs/openapi/platform-deployed.json`。

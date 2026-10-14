@@ -13,7 +13,8 @@
 | 事件底座 | 5项真实MySQL测试；identity审计Outbox→Broker→platform Inbox与审计事实；Broker故障恢复和相同eventId强制重复投递去重 | Seata结果适配、通用业务消息、死信、版本防旧 |
 | 网关 | 214路由的真实HTTP转发测试、内部路径拒绝、清除伪造身份头、VM健康与失败状态 | CORS、限流、实时协议、文档聚合；注册发现和可信地址已通过 |
 | identity | 13项消费者认证/账号安全/摘要/签到、管理员认证会话4项、私有资料3项、注册Outbox、管理员查询2项、管理员治理5项；RocketMQ审计生产、platform Inbox消费与重复投递去重；VM对齐证据 | 完整资料、实时联动、其他业务域事件 |
-| platform | 管理员审计查询/接收、RocketMQ Inbox去重、有限死信与受限重放；临时经营媒体三个公开接口及申请媒体内部续租/绑定/快照已通过VM验收 | merchant公开入驻接入与跨服务提交一致性、其他媒体绑定/清理调度、通用媒体、实时连接 |
+| merchant | 公开字典、真实定位、认证、账号安全、内部权威会话已通过VM；公开入驻查询/草稿/提交已完成23项本地真实跨服务对齐 | 入驻VM验收、崩溃窗口自动收敛、审核建店、头像、员工、门店治理与点评 |
+| platform | 管理员审计查询/接收、RocketMQ Inbox去重、有限死信与受限重放；临时经营媒体三个公开接口及申请媒体内部续租/绑定/快照已通过VM验收 | 公开入驻VM与崩溃窗口自动收敛、其他媒体绑定/清理调度、通用媒体、实时连接 |
 | 运维 | SSH公钥、SHA标签和内容镜像ID、非root、仅18080、容器健康、真实回滚再恢复且账号保留 | 全组件部署、备份恢复、观测告警与阶段22交付 |
 
 阶段1、5完成；2、3、4、6、7、8为开发中（identity消费者摘要与签到子项已实现，阶段整体仍开发中）；9至22尚未完成。基础数据迁移和共用技术子项提前实现是依赖准备，不表示对应业务服务已经可用。
@@ -330,10 +331,16 @@ VM当前10个微服务与中间件容器健康，仍只有Gateway公开18080；m
 
 隔离单体25项媒体场景已固化，覆盖图片规则、权限、跨账号隔离、读取响应头、删除幂等和会话撤销。媒体单元测试7项以及platform真实MySQL/HTTP/OpenAPI测试11项通过，OpenAPI三个operationId、Bearer声明与各接口响应集合已固定。提交`882b7b5`在VM执行同一组25项Gateway场景逐项相等，真实对象写入/读取和删除后404、platform元数据状态、merchant注销即时失效全部通过。
 
-本轮没有新增Flyway；仅写`roamly_platform.business_media_asset`。VM 11个容器健康且只有Gateway公开18080，platform只读根文件系统、无主机端口且最近日志无ERROR/FATAL。证据见`docs/verification/business-media.json`、`platform-deployment.json`、`seaweedfs-deployment.json`和实际OpenAPI。申请媒体续租/绑定/快照已在后续子项完成VM验收；merchant公开入驻、头像/商品绑定、过期与失败清理任务、公开商品媒体读取仍未实现，阶段10整体继续开发中。
+本轮没有新增Flyway；仅写`roamly_platform.business_media_asset`。VM 11个容器健康且只有Gateway公开18080，platform只读根文件系统、无主机端口且最近日志无ERROR/FATAL。证据见`docs/verification/business-media.json`、`platform-deployment.json`、`seaweedfs-deployment.json`和实际OpenAPI。申请媒体续租/绑定/快照已在后续子项完成VM验收，merchant公开入驻也已完成本地接入；其VM/崩溃收敛、头像/商品绑定、清理任务和公开商品媒体读取仍未完成，阶段10整体继续开发中。
 
 ### 2026-10-14 platform申请媒体内部命令（已实现）
 
 新增草稿引用续租、申请绑定和有序媒体快照三个`/internal/v1/**`能力，以及只允许这三条路径的签名OpenFeign客户端。写命令使用platform既有`command_deduplication`；固定锁顺序、整组预校验、媒体修改和成功回执均在同一本地事务内。相同幂等键可安全重放，同键异载荷冲突，失败命令不留下回执或部分绑定。
 
 platform 26项、clients 6项测试通过；真实MySQL/HTTP/OpenAPI 12项集成测试通过。实际OpenAPI已增加三条`ServiceIdentity`路径。提交`fb39fc0`已定向部署VM，使用merchant专用服务身份完成10项内网命令检查；原23项审计、16项审计接收和25项公开媒体回归继续通过。11个容器健康且只有Gateway公开18080，platform只读根文件系统、无主机端口，最近受限日志无实际`ERROR`/`FATAL`。公开merchant入驻接口、跨服务提交一致性和驳回重编辑规则尚未实现，阶段9与阶段10整体继续开发中。
+
+### 2026-10-14 merchant公开入驻（开发中）
+
+新增查询当前申请、保存完整草稿和幂等提交三条原公开接口。merchant继续独占申请与账号状态，platform继续独占媒体；草稿续租、提交绑定和展示快照均通过签名OpenFeign调用，不传播用户Bearer或`TX_XID`。字段、营业时间、地域类目、乐观锁、状态机和提交幂等规则保持单体结果。
+
+隔离单体23项真实场景已固化，并在本地merchant进程连接VM独立MySQL、Redis、真实platform和Gateway媒体接口时逐项通过。merchant 39项测试、clients 6项测试、打包、服务边界、实际OpenAPI和Knife4j通过。源码尚未部署VM；绑定成功后进程崩溃的自动收敛也未实现，当前仅允许相同命令重试向前恢复，因此阶段9继续开发中。

@@ -119,6 +119,12 @@ public class MerchantWebConfiguration implements WebMvcConfigurer {
                             .content(new Content().addMediaType("application/json", new MediaType()
                                     .schema(new Schema<>().$ref("#/components/schemas/ErrorResult")))));
                 }
+                if (path.startsWith("/v1/merchant/application")) {
+                    operation.getResponses().putIfAbsent("403", new ApiResponse()
+                            .description("当前商户角色无权维护入驻申请")
+                            .content(new Content().addMediaType("application/json", new MediaType()
+                                    .schema(new Schema<>().$ref("#/components/schemas/ErrorResult")))));
+                }
             }));
         };
     }

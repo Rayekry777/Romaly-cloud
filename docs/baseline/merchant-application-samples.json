@@ -1,0 +1,148 @@
+{
+  "sourceCommit": "61530c8a4d9f3557f0c91f51f0f092d8ddeb4e36",
+  "kind": "REAL_MONOLITH_ISOLATED_MYSQL_REDIS",
+  "scheduledJobsEnabled": false,
+  "cases": [
+    {
+      "name": "anonymous-current",
+      "status": 401,
+      "code": "UNAUTHORIZED"
+    },
+    {
+      "name": "registration-code",
+      "status": 204
+    },
+    {
+      "name": "registration",
+      "status": 200,
+      "code": "OK"
+    },
+    {
+      "name": "current-empty",
+      "status": 200,
+      "code": "OK"
+    },
+    {
+      "name": "draft-missing-version",
+      "status": 400,
+      "code": "VALIDATION_FAILED"
+    },
+    {
+      "name": "upload-license",
+      "status": 201,
+      "code": "OK"
+    },
+    {
+      "name": "upload-gallery",
+      "status": 201,
+      "code": "OK"
+    },
+    {
+      "name": "draft-create",
+      "status": 200,
+      "code": "OK",
+      "draft": {
+        "status": "DRAFT",
+        "version": 0,
+        "trimmed": true,
+        "hours": 7,
+        "license": "LICENSE",
+        "gallery": [
+          "GALLERY"
+        ],
+        "temporaryExpiryPresent": true,
+        "privateContentPath": true
+      }
+    },
+    {
+      "name": "current-draft",
+      "status": 200,
+      "code": "OK",
+      "snapshot": {
+        "status": "DRAFT",
+        "version": 0
+      }
+    },
+    {
+      "name": "draft-update",
+      "status": 200,
+      "code": "OK",
+      "version": 1
+    },
+    {
+      "name": "draft-stale-version",
+      "status": 409,
+      "code": "MERCHANT_APPLICATION_VERSION_CONFLICT"
+    },
+    {
+      "name": "submission-missing-key",
+      "status": 400,
+      "code": "INVALID_PARAMETER"
+    },
+    {
+      "name": "submission-malformed-key",
+      "status": 400,
+      "code": "VALIDATION_FAILED"
+    },
+    {
+      "name": "submission",
+      "status": 200,
+      "code": "OK",
+      "submission": {
+        "status": "PENDING",
+        "version": 2,
+        "submittedAtPresent": true,
+        "boundExpiryAbsent": true
+      }
+    },
+    {
+      "name": "submission-replay",
+      "status": 200,
+      "code": "OK",
+      "sameResult": true
+    },
+    {
+      "name": "submission-key-conflict",
+      "status": 409,
+      "code": "MERCHANT_APPLICATION_IDEMPOTENCY_CONFLICT"
+    },
+    {
+      "name": "pending-draft-rejected",
+      "status": 409,
+      "code": "MERCHANT_APPLICATION_NOT_EDITABLE"
+    },
+    {
+      "name": "bound-media-delete",
+      "status": 409,
+      "code": "BUSINESS_MEDIA_ALREADY_BOUND"
+    },
+    {
+      "name": "account-pending",
+      "status": 200,
+      "code": "OK",
+      "account": {
+        "role": "VISITOR",
+        "status": "PENDING"
+      }
+    },
+    {
+      "name": "registration-code",
+      "status": 204
+    },
+    {
+      "name": "registration",
+      "status": 200,
+      "code": "OK"
+    },
+    {
+      "name": "other-current-empty",
+      "status": 200,
+      "code": "OK"
+    },
+    {
+      "name": "cross-account-media-hidden",
+      "status": 403,
+      "code": "BUSINESS_MEDIA_NOT_OWNED"
+    }
+  ]
+}

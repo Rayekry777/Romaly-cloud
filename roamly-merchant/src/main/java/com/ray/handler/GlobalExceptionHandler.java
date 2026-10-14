@@ -15,9 +15,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.ServletRequestBindingException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 @RestControllerAdvice
@@ -68,6 +70,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ErrorResult> unreadableBody(HttpMessageNotReadableException exception) {
         return ResponseEntity.badRequest().body(ErrorResult.of("INVALID_REQUEST_BODY", "请求体格式错误"));
+    }
+
+    @ExceptionHandler({MethodArgumentTypeMismatchException.class, ServletRequestBindingException.class})
+    public ResponseEntity<ErrorResult> invalidRequestParameter(Exception exception) {
+        return ResponseEntity.badRequest().body(ErrorResult.of("INVALID_PARAMETER", "请求参数格式错误或缺失"));
     }
 
     @ExceptionHandler(NoResourceFoundException.class)

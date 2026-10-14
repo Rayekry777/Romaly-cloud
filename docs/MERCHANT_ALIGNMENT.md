@@ -1,7 +1,7 @@
 # Merchant 服务对齐
 
 updatedAt: 2026-10-14
-status: 公开参考字典、真实定位、认证、账号资料安全与内部权威会话子项已实现；阶段9开发中
+status: 公开参考字典、真实定位、认证、账号资料安全与内部权威会话已实现；公开入驻本地真实链路通过并等待VM验收；阶段9开发中
 
 ## 当前范围
 
@@ -27,7 +27,7 @@ V1继续定义merchant独占业务表，V2提供可靠事件技术表，V3从单
 
 ## 未完成范围
 
-商户头像、入驻申请与审核、员工邀请、门店状态治理、点评资格和点评写入仍未实现。`/v1/merchant/reference/**`依赖商户登录域，不能通过公开接口绕过权限。
+商户头像、入驻审核与建店、员工邀请、门店状态治理、点评资格和点评写入仍未实现。公开入驻查询、草稿和提交已完成本地真实链路，但VM部署及崩溃窗口自动收敛尚未验收。`/v1/merchant/reference/**`依赖商户登录域，不能通过公开接口绕过权限。
 
 ## 商户内部权威会话（已实现）
 
@@ -37,7 +37,7 @@ V1继续定义merchant独占业务表，V2提供可靠事件技术表，V3从单
 
 本地merchant 31项与clients 4项测试通过。提交`1b8be14`的merchant镜像已部署，实际OpenAPI包含18项公开操作和1项内部操作；内部操作声明ServiceIdentity与BearerAuth同时满足，Schema严格为五个最小字段。提交`5a5c6ed`的一次性探针通过真实Nacos/OpenFeign完成注册、权威查询、注销即时失效和Gateway双路径隔离，未发布探针端口。证据见`docs/verification/merchant-internal-feign.json`和`docs/openapi/merchant-deployed.json`。
 
-该能力只完成platform后续调用merchant的身份前置条件。platform媒体所有权、临时媒体续租/绑定、merchant头像更新和入驻链路仍为“未实现”。
+该能力是platform媒体所有权校验的前置条件。platform临时媒体与申请媒体内部命令已完成VM验收，merchant公开入驻已完成本地接入；头像更新仍未实现。
 
 ## 商户认证子项（已实现）
 

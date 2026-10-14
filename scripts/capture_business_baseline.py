@@ -23,7 +23,7 @@ STATE = ROOT / '.runtime'
 
 def capture(security_only=False, profile_only=False, admin_security_only=False, admin_query_only=False,
             audit_only=False, admin_audit_only=False, merchant_auth_only=False, merchant_account_only=False,
-            merchant_location_only=False, business_media_only=False):
+            merchant_location_only=False, business_media_only=False, merchant_application_only=False):
     sha = subprocess.check_output(['git', '-C', str(SOURCE), 'rev-parse', 'HEAD'], text=True).strip()
     assert sha.startswith('61530c8'), 'Baseline source changed'
     assert not subprocess.check_output(['git','-C',str(SOURCE),'status','--porcelain'],text=True).strip()
@@ -88,8 +88,11 @@ def capture(security_only=False, profile_only=False, admin_security_only=False, 
         assert len([m for p in api['paths'].values() for m in p if m in {'get','post','put','patch','delete'}]) == 214
         if (security_only or profile_only or admin_security_only or admin_query_only or audit_only
                 or admin_audit_only or merchant_auth_only or merchant_account_only or merchant_location_only
-                or business_media_only):
-            if business_media_only:
+                or business_media_only or merchant_application_only):
+            if merchant_application_only:
+                from merchant_application_scenarios import exercise
+                evidence_name = 'merchant-application-samples.json'
+            elif business_media_only:
                 from business_media_scenarios import exercise
                 evidence_name = 'business-media-samples.json'
             elif merchant_location_only:
@@ -119,7 +122,7 @@ def capture(security_only=False, profile_only=False, admin_security_only=False, 
             else:
                 from identity_security_scenarios import exercise
                 evidence_name = 'identity-security-samples.json'
-            if business_media_only:
+            if business_media_only or merchant_application_only:
                 cases = exercise(base)
             else:
                 cases = exercise(request, db) if admin_security_only or admin_query_only or audit_only or admin_audit_only else exercise(request)
@@ -203,7 +206,8 @@ if __name__ == '__main__':
     mode.add_argument('--merchant-account-only',action='store_true')
     mode.add_argument('--merchant-location-only',action='store_true')
     mode.add_argument('--business-media-only',action='store_true')
+    mode.add_argument('--merchant-application-only',action='store_true')
     args = parser.parse_args()
     capture(args.security_only, args.profile_only, args.admin_security_only, args.admin_query_only,
             args.audit_only, args.admin_audit_only, args.merchant_auth_only, args.merchant_account_only,
-            args.merchant_location_only, args.business_media_only)
+            args.merchant_location_only, args.business_media_only, args.merchant_application_only)

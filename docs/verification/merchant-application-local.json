@@ -1,0 +1,9 @@
+{
+  "transport": "LOCAL_MERCHANT_VM_MYSQL_REDIS_PLATFORM_GATEWAY",
+  "baselineCases": 23,
+  "allPassed": true,
+  "publicOperations": 3,
+  "platformMediaCommandIntegrated": true,
+  "automaticCrashWindowRecoveryImplemented": false,
+  "secretsStored": false
+}

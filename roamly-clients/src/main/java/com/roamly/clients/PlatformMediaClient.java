@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.RequestHeader;
 
 /** merchant调用platform申请媒体权威命令的最小客户端，不传播用户Token。 */
 @FeignClient(name = "roamly-platform", contextId = "platformMediaClient",
-        configuration = PlatformMediaClientConfiguration.class)
+        url = "${ray.platform.media-url:}", configuration = PlatformMediaClientConfiguration.class)
 public interface PlatformMediaClient {
     @PostMapping(value = "/internal/v1/business-media/application-draft-renewals", consumes = "application/json")
     ApplicationMediaSnapshot validateAndRenew(
