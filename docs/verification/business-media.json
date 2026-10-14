@@ -1,7 +1,7 @@
 {
-  "gitSha": "882b7b52651e2eff79bca83e500b5eb0d1c419cd",
-  "imageId": "sha256:14eb2efaa5549a66a3ef0f59cd79eefdfb99520f000a564a123ee149691fed8d",
-  "verifiedAt": "2026-10-14T11:22:27.956418+00:00",
+  "gitSha": "fb39fc0ac9376608cb3e2563e02f64b725ac88dd",
+  "imageId": "sha256:ee53dab65596904f7f954b299fdc76d47d9c9d6ab851797d50ac9a13ad132cc8",
+  "verifiedAt": "2026-10-14T11:49:47.677174+00:00",
   "transport": "VM_GATEWAY_NACOS_FEIGN_S3",
   "cases": [
     {

@@ -1,7 +1,7 @@
 {
-  "gitSha": "882b7b52651e2eff79bca83e500b5eb0d1c419cd",
-  "imageId": "sha256:14eb2efaa5549a66a3ef0f59cd79eefdfb99520f000a564a123ee149691fed8d",
-  "release": "/home/ub001/roamly-cloud/releases/882b7b52651e2eff79bca83e500b5eb0d1c419cd/platform",
+  "gitSha": "fb39fc0ac9376608cb3e2563e02f64b725ac88dd",
+  "imageId": "sha256:ee53dab65596904f7f954b299fdc76d47d9c9d6ab851797d50ac9a13ad132cc8",
+  "release": "/home/ub001/roamly-cloud/releases/fb39fc0ac9376608cb3e2563e02f64b725ac88dd/platform",
   "identityGitSha": "1057f3454df8b28021d43bdafaf4f2fb5fbc1484",
   "gatewayGitSha": "7cf6a398add0dbd39c465acb5c1ba3473367a0ca",
   "publishedPorts": [],
@@ -21,12 +21,14 @@
   "manualDeadLetterReplayImplemented": true,
   "manualDeadLetterReplayPreservesEventId": true,
   "manualDeadLetterReplayDedupVerified": true,
-  "verifiedAt": "2026-10-14T11:22:27.956418+00:00",
+  "verifiedAt": "2026-10-14T11:49:47.677174+00:00",
   "rocketmqAuditConsumerConfigured": true,
   "businessMediaTemporaryImplemented": true,
   "businessMediaParityCases": 25,
   "businessMediaBaselineCommit": "61530c8a4d9f3557f0c91f51f0f092d8ddeb4e36",
   "objectStorage": "SEAWEEDFS_S3",
   "businessMediaBindingImplemented": false,
-  "businessMediaCleanupSchedulerImplemented": false
+  "businessMediaCleanupSchedulerImplemented": false,
+  "businessMediaApplicationCommandsImplemented": true,
+  "businessMediaApplicationBindingImplemented": true
 }

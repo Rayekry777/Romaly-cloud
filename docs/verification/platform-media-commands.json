@@ -1,0 +1,22 @@
+{
+  "gitSha": "fb39fc0ac9376608cb3e2563e02f64b725ac88dd",
+  "imageId": "sha256:ee53dab65596904f7f954b299fdc76d47d9c9d6ab851797d50ac9a13ad132cc8",
+  "verifiedAt": "2026-10-14T11:49:47.677174+00:00",
+  "transport": "SIGNED_HTTP_VM_NETWORK_MYSQL",
+  "scope": "platform.media.application",
+  "checks": [
+    "signed body and context",
+    "renewal",
+    "renew replay",
+    "fingerprint conflict",
+    "binding",
+    "bind replay",
+    "ordered snapshot",
+    "local rollback",
+    "failed command receipt rollback",
+    "gateway internal-path rejection"
+  ],
+  "allPassed": true,
+  "temporaryCredentialsStored": false,
+  "merchantApplicationIntegrationImplemented": false
+}

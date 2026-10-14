@@ -1,7 +1,7 @@
 # Platform经营媒体对齐
 
 updatedAt: 2026-10-14
-status: 临时上传、私有读取和临时删除已完成VM真实链路验收；申请媒体内部命令等待VM验收
+status: 临时上传、私有读取、临时删除和申请媒体内部命令已完成VM真实链路验收
 
 ## 当前范围
 
@@ -45,14 +45,15 @@ status: 临时上传、私有读取和临时删除已完成VM真实链路验收�
 - AWS SDK for Java 2固定为2.55.14；依赖树、完整platform测试、打包、Python语法和服务边界检查在提交前执行。
 - 提交`882b7b5`在VM通过25项真实Gateway对齐场景；数据库只新增一条有效元数据，删除后状态和重试标记正确，S3对象经签名读取为404。
 - 11个容器健康且只公开Gateway 18080；platform容器只读根文件系统、无主机端口，最近受限日志无ERROR/FATAL。
+- 提交`fb39fc0`在VM通过申请媒体续租、绑定、快照、幂等重放、冲突和失败回滚等10项内网检查；原公开媒体与审计链路回归继续通过。
 
 ## 尚未实现
 
-- 入驻草稿媒体续租、提交绑定和快照内部命令已完成本地实现，VM验收及merchant公开入驻接入待完成；驳回后重新编辑规则仍未实现。
+- 入驻草稿媒体续租、提交绑定和快照内部命令已完成VM验收；merchant公开入驻接入、跨服务提交一致性和驳回后重新编辑规则仍未实现。
 - 商户头像绑定、旧头像提交后清理和merchant资料联动。
 - 商品封面/详情绑定、商品权限读取与公开商品媒体读取。
 - 过期临时对象和删除失败对象的XXL-JOB清理、指标与告警。
 
-证据：`docs/verification/business-media.json`、`platform-deployment.json`、`seaweedfs-deployment.json`和`docs/openapi/platform-deployed.json`。
+证据：`docs/verification/business-media.json`、`platform-media-commands.json`、`platform-deployment.json`、`seaweedfs-deployment.json`和`docs/openapi/platform-deployed.json`。
 
 内部命令的锁顺序、幂等与事务边界见`docs/PLATFORM_MEDIA_COMMANDS.md`。

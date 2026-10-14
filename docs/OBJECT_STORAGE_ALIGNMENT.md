@@ -19,10 +19,10 @@ status: SeaweedFS 4.47 内网基础部署与platform临时经营媒体接入已�
 
 ## 当前缺口
 
-platform已完成临时经营媒体上传、商户鉴权读取和临时删除的真实VM验收。申请媒体续租/绑定内部命令已完成本地实现并等待VM验收；merchant公开入驻接入、头像/商品绑定、旧对象提交后清理和过期扫描仍未实现。断电、多节点复制和异机备份也未验收。
+platform已完成临时经营媒体上传、商户鉴权读取、临时删除以及申请媒体续租/绑定内部命令的真实VM验收。merchant公开入驻接入、头像/商品绑定、旧对象提交后清理和过期扫描仍未实现。断电、多节点复制和异机备份也未验收。
 
 ## 真实验收
 
 提交`def5b35`使用固定镜像摘要部署到VM。受限S3账号真实完成Put/Get/Delete；在对象写入后强制重建SeaweedFS容器，原对象仍可逐字节读取，再执行删除。匿名桶访问返回403。容器以`1000:1000`运行、根文件系统只读、全部capability移除，凭据与S3身份文件权限为0600。
 
-VM当前11个容器健康，仅Gateway映射宿主机18080；SeaweedFS只显示容器内部声明端口，没有宿主机绑定，最近受限日志无ERROR/FATAL。提交`882b7b5`的platform经Gateway和merchant权威接口写入、读取并删除私有对象，25项业务场景与单体一致。证据见`docs/verification/seaweedfs-deployment.json`和`business-media.json`；不覆盖断电、多节点复制和异机备份。
+VM当前11个容器健康，仅Gateway映射宿主机18080；SeaweedFS只显示容器内部声明端口，没有宿主机绑定，最近受限日志无ERROR/FATAL。提交`882b7b5`的platform经Gateway和merchant权威接口写入、读取并删除私有对象，25项业务场景与单体一致；提交`fb39fc0`的申请媒体续租/绑定只修改元数据，10项内网命令与失败回滚检查通过。证据见`docs/verification/seaweedfs-deployment.json`、`business-media.json`和`platform-media-commands.json`；不覆盖断电、多节点复制和异机备份。

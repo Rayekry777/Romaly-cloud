@@ -1,7 +1,7 @@
 # Platform申请媒体内部命令
 
 updatedAt: 2026-10-14
-status: 本地实现与真实MySQL/HTTP测试通过；VM部署验收待完成
+status: 已完成VM部署与真实内网签名验收
 
 ## 当前范围
 
@@ -32,10 +32,13 @@ platform仍是`business_media_asset`唯一写入者。merchant只传账号ID、�
 - OpenFeign真实HTTP测试覆盖正文签名、三条路径、字符串ID、禁用隐式重试以及不传播用户Token和`TX_XID`。
 - platform真实MySQL/HTTP测试覆盖续租、相同命令重放、同键异载荷冲突、绑定、绑定重放、查询顺序、过期媒体整体回滚和失败回执回滚。
 - 实际OpenAPI声明三条内部路径、`ServiceIdentity`和完整错误响应集合。
+- 提交`fb39fc0`已定向部署VM；使用权限0600的merchant专用服务身份，经platform内网真实完成10项检查，包括成功、重放、冲突、绑定事实、失败回滚和Gateway隔离。
+- VM 11个容器健康且只有Gateway公开18080；platform只读根文件系统、无主机端口，近期日志无实际`ERROR`/`FATAL`或凭据标记。
 
 ## 尚未完成
 
-- 本提交尚未部署到VM，真实服务身份文件、内网调用、Gateway隔离和部署OpenAPI仍待验收。
 - merchant公开入驻草稿、提交和查询尚未接入这些能力。
 - 入驻提交跨merchant/platform的一致性编排尚未实现，不能把内部绑定命令视为公开入驻完成。
 - 驳回后重新编辑所需的解绑定或受控重绑定规则需随管理端审核流程一起迁移。
+
+证据：`docs/verification/platform-media-commands.json`、`platform-deployment.json`和`docs/openapi/platform-deployed.json`。
