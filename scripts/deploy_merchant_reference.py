@@ -12,6 +12,7 @@ import pymysql
 import yaml
 
 from gateway_forwarding_env import ensure_gateway_forwarding_env
+from merchant_account_scenarios import exercise as exercise_account
 from merchant_auth_scenarios import exercise as exercise_auth
 from remote import connect, execute, HOST, REMOTE_ROOT
 from vm_tunnel import container_ip, forward
@@ -21,7 +22,8 @@ JAR = ROOT / 'roamly-merchant/target/roamly-merchant-1.0.0-SNAPSHOT.jar'
 SOURCES = [
     'roamly-merchant', 'pom.xml', 'deploy/Dockerfile.runtime', 'deploy/Healthcheck.java',
     'scripts/deploy_merchant_reference.py', 'scripts/vm_tunnel.py',
-    'scripts/merchant_auth_scenarios.py', 'scripts/gateway_forwarding_env.py'
+    'scripts/merchant_auth_scenarios.py', 'scripts/merchant_account_scenarios.py',
+    'scripts/gateway_forwarding_env.py'
 ]
 
 
@@ -161,6 +163,10 @@ with connect() as ssh:
         auth_cases = exercise_auth(gateway_request)
         baseline = json.loads((ROOT / 'docs/baseline/merchant-auth-samples.json').read_text(encoding='utf-8'))
         assert auth_cases == baseline['cases'], 'Merchant authentication differs from isolated monolith baseline'
+        account_cases = exercise_account(gateway_request)
+        account_baseline = json.loads(
+            (ROOT / 'docs/baseline/merchant-account-samples.json').read_text(encoding='utf-8'))
+        assert account_cases == account_baseline['cases'], 'Merchant account security differs from isolated monolith baseline'
 
         with forward(ssh, container_ip(ssh, 'roamly-cloud-merchant-1'), 8080) as port:
             base_url = f'http://127.0.0.1:{port}'
@@ -178,7 +184,13 @@ with connect() as ssh:
             '/v1/merchant/auth/me': 'MerchantAuthController_me',
             '/v1/merchant/auth/logout': 'MerchantAuthController_logout',
             '/v1/merchant/reference/cities': 'MerchantReferenceController_cities',
-            '/v1/merchant/reference/shop-types': 'MerchantReferenceController_shopTypes'
+            '/v1/merchant/reference/shop-types': 'MerchantReferenceController_shopTypes',
+            '/v1/merchant/account/profile': 'MerchantAccountController_profile',
+            '/v1/merchant/account/nickname': 'MerchantAccountController_updateNickname',
+            '/v1/merchant/account/phone-change/sms-codes': 'MerchantAccountController_sendPhoneChangeCode',
+            '/v1/merchant/account/phone': 'MerchantAccountController_changePhone',
+            '/v1/merchant/account/password-change/sms-codes': 'MerchantAccountController_sendPasswordChangeCode',
+            '/v1/merchant/account/password': 'MerchantAccountController_changePassword'
         }
         public_paths = {
             '/v1/cities', '/v1/shop-types', '/v1/shop-types/tree',
@@ -188,7 +200,7 @@ with connect() as ssh:
         baseline_operations = {
             operation['path']: operation for operation in json.loads(
                 (ROOT / 'docs/baseline/operations.json').read_text(encoding='utf-8'))
-            if operation['method'] == 'GET' or operation['method'] == 'POST'
+            if operation['path'] in expected_operations
         }
         for path, operation_id in expected_operations.items():
             method = baseline_operations[path]['method'].lower()
@@ -249,20 +261,25 @@ with connect() as ssh:
         'gatewayOperations': list(expected_operations),
         'deployedOpenApiVerified': True,
         'nacosDiscoveryVerifiedThroughGateway': True,
-        'localTests': 20,
+        'localTests': 26,
         'merchantAuthParityCases': len(auth_cases),
+        'merchantAccountParityCases': len(account_cases),
         'merchantAuthImplemented': True,
+        'merchantAccountProfileAndSecurityImplemented': True,
+        'merchantAvatarImplemented': False,
         'merchantReferenceImplemented': True,
         'separateMerchantLoginDomain': True,
         'trustedGatewayAddressVerified': True,
         'fullMerchantDomainImplemented': False,
-        'notImplemented': ['account profile and security changes', 'applications', 'staff', 'shop governance', 'reviews']
+        'notImplemented': ['merchant avatar binding', 'applications', 'staff', 'shop governance', 'reviews']
     }
     with ssh.open_sftp() as sftp, sftp.open(REMOTE_ROOT + '/merchant-verified.json', 'w') as stream:
         stream.write(json.dumps(evidence, ensure_ascii=False, indent=2))
     (ROOT / 'docs/verification/merchant-reference.json').write_text(
         json.dumps(evidence, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     (ROOT / 'docs/verification/merchant-auth.json').write_text(
+        json.dumps(evidence, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    (ROOT / 'docs/verification/merchant-account.json').write_text(
         json.dumps(evidence, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     (ROOT / 'docs/openapi/merchant-deployed.json').write_text(
         json.dumps(api, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
