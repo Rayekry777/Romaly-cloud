@@ -207,9 +207,9 @@ def main():
             'businessDatabasesTouched': False,
             'publicPorts': [],
             'statusQueryAdapterVerified': True,
-            'allSeata25StatusNamesMappedByUnitTest': True,
+            'allKnownSeataStatusNamesMappedByUnitTest': True,
             'queryFailureHoldsOutboxByUnitTest': True,
-            'outboxOutcomeAdapterVerified': False,
+            'outboxOutcomeAdapterVerifiedByThisProbe': False,
             'businessOrchestrationVerified': False,
         }
         (ROOT / 'docs/verification/seata-transactions.json').write_text(
