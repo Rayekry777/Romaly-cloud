@@ -1,0 +1,64 @@
+{
+  "gitSha": "6a2af2de25d5c181ba721b36661297746b326abb",
+  "imageId": "sha256:f7a2f00cbc67bfa012d1d32a165a84d12816123b6fb63df024057f5a47113d53",
+  "release": "/home/ub001/roamly-cloud/releases/6a2af2de25d5c181ba721b36661297746b326abb/merchant",
+  "verifiedAt": "2026-10-14T10:24:48.951481+00:00",
+  "externalBaseUrl": "http://192.168.126.129:18080/api",
+  "publishedService": "gateway",
+  "publishedPorts": [
+    18080
+  ],
+  "databaseMigration": "V3",
+  "referenceCounts": {
+    "city": 2,
+    "district": 6,
+    "shopType": 16
+  },
+  "gatewayOperations": [
+    "/v1/cities",
+    "/v1/shop-types",
+    "/v1/shop-types/tree",
+    "/v1/location/context",
+    "/v1/merchant/auth/sms-codes",
+    "/v1/merchant/auth/login",
+    "/v1/merchant/auth/registrations",
+    "/v1/merchant/auth/password-sessions",
+    "/v1/merchant/auth/me",
+    "/v1/merchant/auth/logout",
+    "/v1/merchant/reference/cities",
+    "/v1/merchant/reference/shop-types",
+    "/v1/merchant/account/profile",
+    "/v1/merchant/account/nickname",
+    "/v1/merchant/account/phone-change/sms-codes",
+    "/v1/merchant/account/phone",
+    "/v1/merchant/account/password-change/sms-codes",
+    "/v1/merchant/account/password"
+  ],
+  "deployedOpenApiVerified": true,
+  "nacosDiscoveryVerifiedThroughGateway": true,
+  "localTests": 28,
+  "merchantAuthParityCases": 28,
+  "merchantAccountParityCases": 28,
+  "merchantLocationParityCases": 5,
+  "merchantAuthImplemented": true,
+  "merchantAccountProfileAndSecurityImplemented": true,
+  "merchantAvatarImplemented": false,
+  "merchantReferenceImplemented": true,
+  "merchantLocationResolutionImplemented": true,
+  "separateMerchantLoginDomain": true,
+  "trustedGatewayAddressVerified": true,
+  "fullMerchantDomainImplemented": false,
+  "notImplemented": [
+    "merchant avatar binding",
+    "applications",
+    "staff",
+    "shop governance",
+    "reviews"
+  ],
+  "healthyRuntimeContainers": 10,
+  "restrictedRecentLogCheck": {
+    "errorLevelEntries": 0,
+    "credentialOrPhoneValues": 0
+  },
+  "isolatedBaselineContainersStoppedAfterCapture": true
+}

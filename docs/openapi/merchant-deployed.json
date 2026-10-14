@@ -607,6 +607,58 @@
         ]
       }
     },
+    "/v1/location/context": {
+      "post": {
+        "tags": [
+          "真实定位"
+        ],
+        "summary": "解析真实定位",
+        "operationId": "LocationController_resolve",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LocationContextDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数或服务错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "请求参数或服务错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
     "/v1/shop-types": {
       "get": {
         "tags": [
@@ -1297,6 +1349,40 @@
         },
         "required": [
           "newPhone"
+        ]
+      },
+      "LocationContextDTO": {
+        "type": "object",
+        "description": "真实定位坐标",
+        "properties": {
+          "longitude": {
+            "type": "number",
+            "format": "double",
+            "description": "经度（GCJ-02）",
+            "example": 101.749746,
+            "maximum": 180.0,
+            "minimum": -180.0
+          },
+          "latitude": {
+            "type": "number",
+            "format": "double",
+            "description": "纬度（GCJ-02）",
+            "example": 36.742782,
+            "maximum": 90.0,
+            "minimum": -90.0
+          },
+          "accuracy": {
+            "type": "number",
+            "format": "double",
+            "description": "定位精度，单位米",
+            "example": 30,
+            "maximum": 100000.0,
+            "minimum": 0.0
+          }
+        },
+        "required": [
+          "latitude",
+          "longitude"
         ]
       }
     },
