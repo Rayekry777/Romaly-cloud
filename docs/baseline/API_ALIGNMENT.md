@@ -32,8 +32,8 @@
 | GET | `/v1/admin/events` | platform | `RealtimeEventController_events` | 未实现 |
 | GET | `/v1/admin/finance/summary` | finance | `FinanceController_adminSummary` | 未实现 |
 | GET | `/v1/admin/ledger-entries` | finance | `FinanceController_ledger` | 未实现 |
-| GET | `/v1/admin/merchant-applications` | merchant | `AdminMerchantApplicationController_list` | 未实现 |
-| GET | `/v1/admin/merchant-applications/{applicationId}` | merchant | `AdminMerchantApplicationController_get` | 未实现 |
+| GET | `/v1/admin/merchant-applications` | merchant | `AdminMerchantApplicationController_list` | 开发中（10项隔离单体基线已固化） |
+| GET | `/v1/admin/merchant-applications/{applicationId}` | merchant | `AdminMerchantApplicationController_get` | 开发中（10项隔离单体基线已固化） |
 | POST | `/v1/admin/merchant-applications/{applicationId}/approval` | merchant | `AdminMerchantApplicationController_approve` | 未实现 |
 | GET | `/v1/admin/merchant-applications/{applicationId}/media/{mediaId}/content` | merchant | `AdminMerchantApplicationController_content` | 未实现 |
 | POST | `/v1/admin/merchant-applications/{applicationId}/rejection` | merchant | `AdminMerchantApplicationController_reject` | 未实现 |

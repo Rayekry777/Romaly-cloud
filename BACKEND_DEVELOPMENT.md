@@ -461,3 +461,9 @@ merchant已接入`GET/PUT /v1/merchant/application`与`POST /v1/merchant/applica
 提交`5d748f3`已按Git SHA构建并定向部署VM。真实Gateway再次执行23项入驻场景，认证、账号安全和地域链路同时回归；11个正式容器健康且仅Gateway公开18080，merchant根文件系统只读、服务身份文件为0600，最近受限日志无`ERROR`/`FATAL`或凭据标记。回滚到`1b8be14`并经Gateway验证后已恢复`5d748f3`，恢复后23项场景再次通过。
 
 本子项标记已实现。platform绑定成功后、merchant本地提交前若进程崩溃，只能由相同公开请求重试向前恢复，自动扫描或Seata全局收敛尚未实现；管理员审核建店和驳回后重编辑也未迁移，因此阶段9与阶段10整体继续开发中。证据见`docs/MERCHANT_APPLICATION_ALIGNMENT.md`和`docs/verification/merchant-application.json`。
+
+### 2026-10-14 管理端入驻申请只读查询（开发中）
+
+下一子项只迁移`GET /v1/admin/merchant-applications`和`GET /v1/admin/merchant-applications/{applicationId}`。隔离单体已完成10项基线，覆盖管理员域隔离、`MERCHANT_APPLICATION_REVIEW`权限、分页和时间范围校验、状态/城市/父类目/精确手机号筛选、列表手机号脱敏、敏感详情字段、查看审计、404与非法ID。历史一级类目在查询中保持原值，只在后续审核建店时映射到“其他”二级类目。
+
+审批建店、驳回和私有媒体内容读取不属于本子项，继续标记未实现。微服务实现必须由merchant读取自有申请、账号和地域类目，identity同步校验管理员权限，platform提供媒体权威摘要并承接不可变审计；禁止跨库查询。基线见`docs/baseline/merchant-application-admin-query-samples.json`。
