@@ -93,12 +93,12 @@ def main():
         assert deployed_revision(ssh) == revision, 'Identity deployment changed during verification'
 
     checks = ['disabled administrator summary', 'minimal response fields', 'missing administrator 404',
-              'admin authority scope denied', 'consumer summary scope denied',
+              'admin authority scope accepted and invalid bearer rejected', 'consumer summary scope denied',
               'gateway rejects direct internal', 'gateway rejects api/internal']
     evidence = dict(probeGitSha=sha, probeImageId=image, identityGitSha=revision[0],
         identityImageId=revision[1], verifiedAt=datetime.now(timezone.utc).isoformat(),
         transport='BOOT4_OPENFEIGN_NACOS_VM_NETWORK', caller='roamly-merchant',
-        scope='identity.admin.summary', checks=checks, deployedOpenApiVerified=True,
+        scopes=['identity.admin.verify', 'identity.admin.summary'], checks=checks, deployedOpenApiVerified=True,
         minimalFields=['id', 'displayName', 'role', 'status'], publishedProbePorts=[],
         temporaryCredentialsRemoved=True, sensitiveDataStored=False, existingAdministratorsModified=False,
         notVerified=['merchant administrator application query', 'administrator review commands'])

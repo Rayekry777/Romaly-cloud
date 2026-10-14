@@ -131,11 +131,13 @@ public class InternalCallProbe {
                 || !summary.role().equals("MERCHANT_REVIEWER") || !summary.status().equals("DISABLED"))
             throw new IllegalStateException("Administrator summary mismatch");
         denied(()->identity.adminSummary("9223372036854775807",requestId,trace),404,"ADMIN_NOT_FOUND");
-        denied(()->identity.adminSession("Bearer rejected","AUDIT_READ",requestId,trace),403,"SERVICE_SCOPE_DENIED");
+        denied(()->identity.adminSession("Bearer rejected","MERCHANT_APPLICATION_REVIEW",requestId,trace),
+            401,"UNAUTHORIZED");
         denied(()->identity.summary(adminId,requestId,trace),403,"SERVICE_SCOPE_DENIED");
         request("GET","/internal/v1/admins/"+adminId,null,null,404);
         request("GET","/api/internal/v1/admins/"+adminId,null,null,404);
-        LoggerFactory.getLogger(InternalCallProbe.class).warn("[内部验收] PASS: 管理员历史摘要、最小范围及Gateway隔离");
+        LoggerFactory.getLogger(InternalCallProbe.class).warn(
+            "[内部验收] PASS: 管理员历史摘要、审核会话范围、消费者范围拒绝及Gateway隔离");
     }
     private void denied(Runnable action,int status,String code) {
         try { action.run(); }
