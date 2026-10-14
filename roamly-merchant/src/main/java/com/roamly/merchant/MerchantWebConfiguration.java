@@ -1,6 +1,9 @@
 package com.roamly.merchant;
 
+import cn.dev33.satoken.context.SaHolder;
+import cn.dev33.satoken.interceptor.SaInterceptor;
 import com.ray.result.ErrorResult;
+import com.ray.service.MerchantAuthService;
 import io.swagger.v3.core.converter.AnnotatedType;
 import io.swagger.v3.core.converter.ModelConverters;
 import io.swagger.v3.oas.models.Components;
@@ -10,6 +13,8 @@ import io.swagger.v3.oas.models.media.Content;
 import io.swagger.v3.oas.models.media.MediaType;
 import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.responses.ApiResponse;
+import io.swagger.v3.oas.models.security.SecurityRequirement;
+import io.swagger.v3.oas.models.security.SecurityScheme;
 import io.swagger.v3.oas.models.servers.Server;
 import java.util.List;
 import org.springdoc.core.customizers.OpenApiCustomizer;
@@ -25,9 +30,11 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 @Configuration
 public class MerchantWebConfiguration implements WebMvcConfigurer {
     private final Environment environment;
+    private final MerchantAuthService merchantAuthService;
 
-    public MerchantWebConfiguration(Environment environment) {
+    public MerchantWebConfiguration(Environment environment, MerchantAuthService merchantAuthService) {
         this.environment = environment;
+        this.merchantAuthService = merchantAuthService;
     }
 
     @Bean
@@ -38,6 +45,14 @@ public class MerchantWebConfiguration implements WebMvcConfigurer {
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
+        registry.addInterceptor(new SaInterceptor(handler -> merchantAuthService.assertRequestAllowed(
+                        SaHolder.getRequest().getMethod(), SaHolder.getRequest().getRequestPath())))
+                .addPathPatterns("/v1/merchant/**")
+                .excludePathPatterns(
+                        "/v1/merchant/auth/sms-codes",
+                        "/v1/merchant/auth/login",
+                        "/v1/merchant/auth/registrations",
+                        "/v1/merchant/auth/password-sessions");
         registry.addInterceptor(notFoundInterceptor()).addPathPatterns("/swagger-ui/**", "/swagger-ui.html");
         if (environment.matchesProfiles("prod")) {
             registry.addInterceptor(notFoundInterceptor())
@@ -67,7 +82,9 @@ public class MerchantWebConfiguration implements WebMvcConfigurer {
         return new OpenAPI()
                 .info(new Info().title("Roamly merchant API").version("1.0.0"))
                 .servers(List.of(new Server().url("/api")))
-                .components(new Components());
+                .components(new Components().addSecuritySchemes("BearerAuth", new SecurityScheme()
+                        .type(SecurityScheme.Type.HTTP).scheme("bearer").bearerFormat("opaque")))
+                .addSecurityItem(new SecurityRequirement().addList("BearerAuth"));
     }
 
     @Bean
@@ -76,9 +93,22 @@ public class MerchantWebConfiguration implements WebMvcConfigurer {
             ModelConverters.getInstance().resolveAsResolvedSchema(new AnnotatedType(ErrorResult.class))
                     .referencedSchemas.forEach(api.getComponents()::addSchemas);
             api.getPaths().forEach((path, item) -> item.readOperations().forEach(operation -> {
+                if (path.equals("/v1/cities") || path.startsWith("/v1/shop-types")
+                        || path.equals("/v1/merchant/auth/sms-codes")
+                        || path.equals("/v1/merchant/auth/login")
+                        || path.equals("/v1/merchant/auth/registrations")
+                        || path.equals("/v1/merchant/auth/password-sessions")) {
+                    operation.setSecurity(List.of());
+                }
                 for (String status : List.of("400", "500")) {
                     operation.getResponses().putIfAbsent(status, new ApiResponse()
                             .description("请求参数或服务错误")
+                            .content(new Content().addMediaType("application/json", new MediaType()
+                                    .schema(new Schema<>().$ref("#/components/schemas/ErrorResult")))));
+                }
+                if (operation.getSecurity() != null && !operation.getSecurity().isEmpty()) {
+                    operation.getResponses().putIfAbsent("401", new ApiResponse()
+                            .description("商户登录无效或已过期")
                             .content(new Content().addMediaType("application/json", new MediaType()
                                     .schema(new Schema<>().$ref("#/components/schemas/ErrorResult")))));
                 }

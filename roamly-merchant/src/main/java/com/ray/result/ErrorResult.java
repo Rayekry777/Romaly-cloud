@@ -4,7 +4,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
 
 @Schema(name = "ErrorResult", description = "统一错误响应")
-public record ErrorResult(String code, String message, List<Object> fieldErrors) {
+public record ErrorResult(String code, String message, List<FieldErrorDetail> fieldErrors) {
     public ErrorResult {
         fieldErrors = fieldErrors == null ? List.of() : List.copyOf(fieldErrors);
     }

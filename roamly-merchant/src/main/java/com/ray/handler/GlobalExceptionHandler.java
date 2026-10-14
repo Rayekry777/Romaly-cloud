@@ -1,16 +1,74 @@
 package com.ray.handler;
 
+import cn.dev33.satoken.exception.NotLoginException;
+import com.ray.exception.BusinessException;
 import com.ray.result.ErrorResult;
+import com.ray.result.FieldErrorDetail;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.ConstraintViolationException;
+import java.io.IOException;
+import java.util.List;
+import java.util.Objects;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
+    @ExceptionHandler(BusinessException.class)
+    public ResponseEntity<ErrorResult> business(BusinessException exception) {
+        return ResponseEntity.status(exception.status()).body(ErrorResult.of(exception.code(), exception.getMessage()));
+    }
+
+    @ExceptionHandler(NotLoginException.class)
+    public void notLoggedIn(NotLoginException exception, HttpServletResponse response) throws IOException {
+        response.setStatus(HttpStatus.UNAUTHORIZED.value());
+        response.setCharacterEncoding("UTF-8");
+        response.setContentType("application/json");
+        response.getWriter().write(
+                "{\"code\":\"UNAUTHORIZED\",\"message\":\"登录已失效，请重新登录\",\"fieldErrors\":[]}");
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<ErrorResult> invalidBody(MethodArgumentNotValidException exception) {
+        List<FieldErrorDetail> errors = exception.getBindingResult().getFieldErrors().stream()
+                .map(error -> new FieldErrorDetail(
+                        error.getField(), Objects.requireNonNullElse(error.getDefaultMessage(), "参数格式错误")))
+                .toList();
+        return ResponseEntity.badRequest().body(new ErrorResult("VALIDATION_FAILED", "请求参数校验失败", errors));
+    }
+
+    @ExceptionHandler(ConstraintViolationException.class)
+    public ResponseEntity<ErrorResult> invalidParameter(ConstraintViolationException exception) {
+        List<FieldErrorDetail> errors = exception.getConstraintViolations().stream()
+                .map(error -> new FieldErrorDetail(error.getPropertyPath().toString(), error.getMessage()))
+                .toList();
+        return ResponseEntity.badRequest().body(new ErrorResult("VALIDATION_FAILED", "请求参数校验失败", errors));
+    }
+
+    @ExceptionHandler(HandlerMethodValidationException.class)
+    public ResponseEntity<ErrorResult> invalidMethodParameter(HandlerMethodValidationException exception) {
+        List<FieldErrorDetail> errors = exception.getParameterValidationResults().stream()
+                .flatMap(result -> result.getResolvableErrors().stream().map(error -> new FieldErrorDetail(
+                        Objects.requireNonNullElse(result.getMethodParameter().getParameterName(), "parameter"),
+                        Objects.requireNonNullElse(error.getDefaultMessage(), "参数格式错误"))))
+                .toList();
+        return ResponseEntity.badRequest().body(new ErrorResult("VALIDATION_FAILED", "请求参数校验失败", errors));
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ErrorResult> unreadableBody(HttpMessageNotReadableException exception) {
+        return ResponseEntity.badRequest().body(ErrorResult.of("INVALID_REQUEST_BODY", "请求体格式错误"));
+    }
 
     @ExceptionHandler(NoResourceFoundException.class)
     public ResponseEntity<ErrorResult> resourceNotFound(NoResourceFoundException exception) {

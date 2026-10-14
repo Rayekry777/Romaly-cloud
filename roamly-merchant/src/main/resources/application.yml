@@ -1,6 +1,13 @@
 server:
   port: ${SERVER_PORT:8080}
   forward-headers-strategy: none
+ray:
+  auth:
+    sms:
+      mode: ${SMS_MODE:MOCK}
+      mock-code: ${SMS_MOCK_CODE:123456}
+  gateway:
+    forwarding-key: ${GATEWAY_FORWARDING_KEY:0000000000000000000000000000000000000000000000000000000000000000}
 spring:
   application:
     name: roamly-merchant
@@ -20,11 +27,32 @@ spring:
   flyway:
     clean-disabled: true
     validate-on-migrate: true
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      database: 1
+      timeout: 3s
   jackson:
     default-property-inclusion: non_null
 mybatis-plus:
   configuration:
     map-underscore-to-camel-case: true
+sa-token:
+  token-name: Authorization
+  token-prefix: Bearer
+  token-style: uuid
+  timeout: 2592000
+  active-timeout: 604800
+  auto-renew: true
+  is-concurrent: true
+  is-share: false
+  is-read-header: true
+  is-read-cookie: false
+  is-read-body: false
+  logout-range: TOKEN
+  is-print: false
 springdoc:
   swagger-ui:
     enabled: false
