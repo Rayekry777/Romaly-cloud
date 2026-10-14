@@ -8,6 +8,134 @@
     "url" : "/api"
   } ],
   "paths" : {
+    "/v1/merchant/business-media/images" : {
+      "post" : {
+        "tags" : [ "商户经营媒体" ],
+        "summary" : "上传临时经营图片",
+        "operationId" : "BusinessMediaController_upload",
+        "parameters" : [ {
+          "name" : "purpose",
+          "in" : "query",
+          "description" : "LICENSE、GALLERY、VOUCHER_COVER、VOUCHER_DETAIL或MERCHANT_AVATAR",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "file" : {
+                    "type" : "string",
+                    "format" : "binary",
+                    "description" : "图片文件"
+                  }
+                },
+                "required" : [ "file" ]
+              }
+            }
+          }
+        },
+        "responses" : {
+          "201" : {
+            "description" : "上传成功",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "413" : {
+            "description" : "文件过大",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503" : {
+            "description" : "对象存储暂不可用",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "请求参数错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "登录无效或已过期",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "经营媒体不属于当前商户或账号不可编辑",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "经营媒体不存在",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "经营媒体已绑定或已过期",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "服务器内部错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "BearerAuth" : [ ]
+        } ]
+      }
+    },
     "/internal/v1/audit-logs" : {
       "post" : {
         "tags" : [ "内部审计" ],
@@ -148,6 +276,107 @@
         } ]
       }
     },
+    "/v1/merchant/business-media/images/{mediaId}/content" : {
+      "get" : {
+        "tags" : [ "商户经营媒体" ],
+        "summary" : "鉴权读取私有经营图片",
+        "operationId" : "BusinessMediaController_content",
+        "parameters" : [ {
+          "name" : "mediaId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "请求参数错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "登录无效或已过期",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "经营媒体不属于当前商户或账号不可编辑",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "经营媒体不存在",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "经营媒体已绑定或已过期",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "服务器内部错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503" : {
+            "description" : "对象存储暂不可用",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "BearerAuth" : [ ]
+        } ]
+      }
+    },
     "/v1/admin/audit-logs" : {
       "get" : {
         "tags" : [ "操作审计" ],
@@ -241,10 +470,196 @@
           "BearerAuth" : [ ]
         } ]
       }
+    },
+    "/v1/merchant/business-media/images/{mediaId}" : {
+      "delete" : {
+        "tags" : [ "商户经营媒体" ],
+        "summary" : "删除临时经营图片",
+        "operationId" : "BusinessMediaController_delete",
+        "parameters" : [ {
+          "name" : "mediaId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "删除成功"
+          },
+          "400" : {
+            "description" : "请求参数错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "登录无效或已过期",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "经营媒体不属于当前商户或账号不可编辑",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "经营媒体不存在",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "经营媒体已绑定或已过期",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "服务器内部错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "BearerAuth" : [ ]
+        } ]
+      }
     }
   },
   "components" : {
     "schemas" : {
+      "ErrorResult" : {
+        "description" : "统一错误响应",
+        "properties" : {
+          "code" : {
+            "type" : "string",
+            "description" : "稳定错误码",
+            "example" : "VALIDATION_FAILED"
+          },
+          "message" : {
+            "type" : "string",
+            "description" : "可安全展示的错误说明",
+            "example" : "请求参数校验失败"
+          },
+          "fieldErrors" : {
+            "type" : "array",
+            "description" : "字段级校验错误；没有时为空数组",
+            "items" : {
+              "$ref" : "#/components/schemas/FieldErrorDetail"
+            }
+          }
+        }
+      },
+      "FieldErrorDetail" : {
+        "description" : "字段校验错误",
+        "properties" : {
+          "field" : {
+            "type" : "string"
+          },
+          "message" : {
+            "type" : "string"
+          }
+        }
+      },
+      "BusinessMediaVO" : {
+        "description" : "私有经营媒体摘要",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "description" : "经营媒体 ID"
+          },
+          "purpose" : {
+            "type" : "string",
+            "description" : "媒体用途",
+            "enum" : [ "LICENSE", "GALLERY", "VOUCHER_COVER", "VOUCHER_DETAIL", "MERCHANT_AVATAR" ]
+          },
+          "purposeLabel" : {
+            "type" : "string",
+            "description" : "用途中文名"
+          },
+          "originalFilename" : {
+            "type" : "string",
+            "description" : "原始文件名"
+          },
+          "mimeType" : {
+            "type" : "string",
+            "description" : "实际 MIME"
+          },
+          "byteSize" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "字节数"
+          },
+          "width" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "像素宽度"
+          },
+          "height" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "像素高度"
+          },
+          "contentPath" : {
+            "type" : "string",
+            "description" : "鉴权内容读取路径"
+          },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "临时媒体过期时间，已绑定时为空"
+          }
+        }
+      },
+      "Result" : {
+        "type" : "object",
+        "description" : "统一成功响应",
+        "properties" : {
+          "code" : {
+            "type" : "string",
+            "description" : "业务结果码",
+            "example" : "OK"
+          },
+          "message" : {
+            "type" : "string",
+            "description" : "结果说明",
+            "example" : "操作成功"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/BusinessMediaVO",
+            "description" : "响应数据，可为空"
+          }
+        }
+      },
       "AuditAppendCommand" : {
         "type" : "object",
         "description" : "生产服务已确定结果的审计追加命令，原因由生产端按原规则截断",
@@ -305,7 +720,6 @@
         "required" : [ "auditId" ]
       },
       "AdminAuditLogVO" : {
-        "type" : "object",
         "description" : "操作审计记录",
         "properties" : {
           "id" : {
@@ -338,94 +752,6 @@
           "createTime" : {
             "type" : "string",
             "format" : "date-time"
-          }
-        }
-      },
-      "PageResultAdminAuditLogVO" : {
-        "type" : "object",
-        "description" : "标准页码分页结果",
-        "properties" : {
-          "items" : {
-            "type" : "array",
-            "description" : "当前页数据",
-            "items" : {
-              "$ref" : "#/components/schemas/AdminAuditLogVO"
-            }
-          },
-          "page" : {
-            "type" : "integer",
-            "format" : "int32",
-            "description" : "当前页码",
-            "example" : 1,
-            "minimum" : 1
-          },
-          "size" : {
-            "type" : "integer",
-            "format" : "int32",
-            "description" : "每页条数",
-            "example" : 10,
-            "maximum" : 100,
-            "minimum" : 1
-          },
-          "total" : {
-            "type" : "integer",
-            "format" : "int64",
-            "description" : "总记录数",
-            "example" : 42,
-            "minimum" : 0
-          }
-        }
-      },
-      "Result" : {
-        "type" : "object",
-        "description" : "统一成功响应",
-        "properties" : {
-          "code" : {
-            "type" : "string",
-            "description" : "业务结果码",
-            "example" : "OK"
-          },
-          "message" : {
-            "type" : "string",
-            "description" : "结果说明",
-            "example" : "操作成功"
-          },
-          "data" : {
-            "$ref" : "#/components/schemas/PageResultAdminAuditLogVO",
-            "description" : "响应数据，可为空"
-          }
-        }
-      },
-      "ErrorResult" : {
-        "description" : "统一错误响应",
-        "properties" : {
-          "code" : {
-            "type" : "string",
-            "description" : "稳定错误码",
-            "example" : "VALIDATION_FAILED"
-          },
-          "message" : {
-            "type" : "string",
-            "description" : "可安全展示的错误说明",
-            "example" : "请求参数校验失败"
-          },
-          "fieldErrors" : {
-            "type" : "array",
-            "description" : "字段级校验错误；没有时为空数组",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldErrorDetail"
-            }
-          }
-        }
-      },
-      "FieldErrorDetail" : {
-        "description" : "字段校验错误",
-        "properties" : {
-          "field" : {
-            "type" : "string"
-          },
-          "message" : {
-            "type" : "string"
           }
         }
       }

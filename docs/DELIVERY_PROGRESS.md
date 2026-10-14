@@ -13,6 +13,7 @@
 | 事件底座 | 5项真实MySQL测试；identity审计Outbox→Broker→platform Inbox与审计事实；Broker故障恢复和相同eventId强制重复投递去重 | Seata结果适配、通用业务消息、死信、版本防旧 |
 | 网关 | 214路由的真实HTTP转发测试、内部路径拒绝、清除伪造身份头、VM健康与失败状态 | CORS、限流、实时协议、文档聚合；注册发现和可信地址已通过 |
 | identity | 13项消费者认证/账号安全/摘要/签到、管理员认证会话4项、私有资料3项、注册Outbox、管理员查询2项、管理员治理5项；RocketMQ审计生产、platform Inbox消费与重复投递去重；VM对齐证据 | 完整资料、实时联动、其他业务域事件 |
+| platform | 管理员审计查询/接收、RocketMQ Inbox去重、有限死信与受限重放；临时经营媒体三个公开接口已完成本地实现和单体基线 | 临时媒体VM验收、媒体绑定/清理调度、通用媒体、实时连接 |
 | 运维 | SSH公钥、SHA标签和内容镜像ID、非root、仅18080、容器健康、真实回滚再恢复且账号保留 | 全组件部署、备份恢复、观测告警与阶段22交付 |
 
 阶段1、5完成；2、3、4、6、7、8为开发中（identity消费者摘要与签到子项已实现，阶段整体仍开发中）；9至22尚未完成。基础数据迁移和共用技术子项提前实现是依赖准备，不表示对应业务服务已经可用。
@@ -322,3 +323,11 @@ VM当前10个微服务与中间件容器健康，仍只有Gateway公开18080；m
 本地merchant 31项、clients 4项和相关基础组件测试通过；没有新增Flyway或依赖版本。提交`1b8be14`的merchant镜像已通过既有61项公开场景、实际OpenAPI与V3数据库回归。提交`5a5c6ed`的一次性探针通过真实Nacos/OpenFeign、最小visitor权限、注销即时失效以及Gateway两种internal路径隔离，且没有发布主机端口。
 
 虚拟机10个容器健康，仍只有Gateway公开18080；merchant最近受限日志无ERROR。证据为`docs/verification/merchant-internal-feign.json`、更新后的五份merchant部署证据及`docs/openapi/merchant-deployed.json`。platform媒体与merchant入驻仍未实现。
+
+### 2026-10-14 platform临时经营媒体（开发中）
+
+三个单体公开接口已迁入platform，使用merchant签名Feign取得当前账号权威角色、状态和门店范围，使用AWS SDK for Java 2.55.14以标准S3协议访问SeaweedFS。上传先写对象再保存platform自有元数据并在数据库失败时补偿；删除先提交状态再删对象，失败保留重试标记；私有读取每次重新校验当前merchant会话。
+
+隔离单体25项媒体场景已固化，覆盖图片规则、权限、跨账号隔离、读取响应头、删除幂等和会话撤销。媒体单元测试7项以及platform真实MySQL/HTTP/OpenAPI测试11项通过，OpenAPI三个operationId、Bearer声明与各接口响应集合已固定。VM部署、真实SeaweedFS业务读写和删除后对象核对尚待执行，所以本子项仍标记开发中。
+
+本轮没有新增Flyway；仅写`roamly_platform.business_media_asset`。入驻/头像/商品绑定、续租、过期与失败清理任务、公开商品媒体读取仍未实现，阶段10整体继续开发中。

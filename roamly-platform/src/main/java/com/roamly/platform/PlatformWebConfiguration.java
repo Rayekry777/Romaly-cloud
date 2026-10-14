@@ -21,9 +21,11 @@ import org.springframework.web.servlet.config.annotation.*;
 @Configuration
 public class PlatformWebConfiguration implements WebMvcConfigurer {
     private final ObjectProvider<AdminAuthorityService> authority;
+    private final ObjectProvider<MerchantAuthorityService> merchantAuthority;
     private final Environment environment;
-    public PlatformWebConfiguration(ObjectProvider<AdminAuthorityService> authority, Environment environment) {
-        this.authority = authority; this.environment = environment;
+    public PlatformWebConfiguration(ObjectProvider<AdminAuthorityService> authority,
+            ObjectProvider<MerchantAuthorityService> merchantAuthority, Environment environment) {
+        this.authority = authority; this.merchantAuthority = merchantAuthority; this.environment = environment;
     }
     @Override public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(new HandlerInterceptor() {
@@ -34,6 +36,13 @@ public class PlatformWebConfiguration implements WebMvcConfigurer {
                 return true;
             }
         }).addPathPatterns("/v1/admin/audit-logs");
+        registry.addInterceptor(new HandlerInterceptor() {
+            @Override public boolean preHandle(jakarta.servlet.http.HttpServletRequest request,
+                    jakarta.servlet.http.HttpServletResponse response, Object handler) {
+                request.setAttribute(MerchantAuthorityService.ATTRIBUTE, merchantAuthority.getObject().current(request));
+                return true;
+            }
+        }).addPathPatterns("/v1/merchant/business-media/**");
         HandlerInterceptor blocked = new HandlerInterceptor() {
             @Override public boolean preHandle(jakarta.servlet.http.HttpServletRequest request,
                     jakarta.servlet.http.HttpServletResponse response, Object handler) {
@@ -58,15 +67,43 @@ public class PlatformWebConfiguration implements WebMvcConfigurer {
         return api -> {
             ModelConverters.getInstance().resolveAsResolvedSchema(new AnnotatedType(ErrorResult.class))
                 .referencedSchemas.forEach(api.getComponents()::addSchemas);
+            ModelConverters.getInstance().resolveAsResolvedSchema(new AnnotatedType(AdminAuditLogVO.class))
+                .referencedSchemas.forEach(api.getComponents()::addSchemas);
+            ModelConverters.getInstance().resolveAsResolvedSchema(new AnnotatedType(BusinessMediaView.class))
+                .referencedSchemas.forEach(api.getComponents()::addSchemas);
             api.getPaths().values().forEach(item -> item.readOperations().forEach(op -> {
                 boolean internal=op.getOperationId().equals("InternalAuditController_append");
-                for (String code : internal ? List.of("400","401","403","409","413","415","500","503") : List.of("400", "401", "403", "500", "503"))
+                boolean media=op.getOperationId().startsWith("BusinessMediaController_");
+                List<String> codes = internal
+                        ? List.of("400","401","403","409","413","415","500","503")
+                        : media ? switch (op.getOperationId()) {
+                            case "BusinessMediaController_upload" ->
+                                List.of("400","401","403","404","409","413","500","503");
+                            case "BusinessMediaController_delete" ->
+                                List.of("400","401","403","404","409","500");
+                            case "BusinessMediaController_content" ->
+                                List.of("400","401","403","404","409","500","503");
+                            default -> throw new IllegalStateException("未知经营媒体接口");
+                        }
+                        : List.of("400", "401", "403", "500", "503");
+                for (String code : codes)
                     op.getResponses().addApiResponse(code, new ApiResponse().description(switch (code) {
-                        case "400" -> internal ? "审计参数或幂等键无效" : "分页参数无效"; case "401" -> internal ? "服务签名无效或重放" : "会话失效或账号停用";
-                        case "403" -> internal ? "缺少服务范围或动作不归属调用域" : "缺少权限或必须先改密"; case "409" -> "幂等内容冲突"; case "413" -> "请求体过大"; case "415" -> "需要JSON正文"; case "503" -> internal ? "服务防重放存储不可用" : "身份服务不可用"; default -> "服务器内部错误";
+                        case "400" -> internal ? "审计参数或幂等键无效" : media ? "请求参数错误" : "分页参数无效";
+                        case "401" -> internal ? "服务签名无效或重放" : media ? "登录无效或已过期" : "会话失效或账号停用";
+                        case "403" -> internal ? "缺少服务范围或动作不归属调用域" : media ? "经营媒体不属于当前商户或账号不可编辑" : "缺少权限或必须先改密";
+                        case "404" -> "经营媒体不存在";
+                        case "409" -> media ? "经营媒体已绑定或已过期" : "幂等内容冲突";
+                        case "413" -> internal ? "请求体过大" : "文件过大";
+                        case "415" -> "需要JSON正文";
+                        case "503" -> internal ? "服务防重放存储不可用" : media ? "对象存储暂不可用" : "身份服务不可用";
+                        default -> "服务器内部错误";
                     }).content(new Content().addMediaType("application/json", new MediaType()
                         .schema(new Schema<>().$ref("#/components/schemas/ErrorResult")))));
             }));
         };
+    }
+
+    @Bean public java.time.Clock businessClock() {
+        return java.time.Clock.systemDefaultZone();
     }
 }

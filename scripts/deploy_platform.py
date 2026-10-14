@@ -1,5 +1,6 @@
 """Deploy platform with private ports and a dedicated caller; verify before recording success."""
 import json
+from datetime import datetime, timezone
 from pathlib import Path
 import re
 import subprocess
@@ -10,20 +11,28 @@ from verify_audit_ingestion import verify_ingestion
 from remote import connect, execute, REMOTE_ROOT
 from verify_platform_audit import verify
 from rocketmq_security import ensure_security, SECURITY
+from seaweedfs_env import ensure_seaweedfs_env
+from verify_business_media import verify_business_media
 
 ROOT=Path(__file__).resolve().parents[1]
 sha=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
 sources=['roamly-platform','roamly-api','roamly-clients','roamly-infrastructure','pom.xml','deploy',
          'scripts/deploy_platform.py','scripts/platform_service_env.py','scripts/verify_platform_audit.py','scripts/platform_audit_scenarios.py','scripts/identity_audit_env.py','scripts/audit_ingestion_env.py','scripts/verify_audit_ingestion.py','scripts/rocketmq_security.py']
+sources += ['scripts/seaweedfs_env.py','scripts/verify_business_media.py',
+            'scripts/business_media_scenarios.py','docs/baseline/business-media-samples.json']
 if subprocess.check_output(['git','status','--porcelain','--',*sources],cwd=ROOT,text=True).strip():
     raise SystemExit('Commit service/deployment sources before deployment')
 with connect() as ssh:
     ensure_security(ssh)
     receiver,caller=ensure_platform_service_env(ssh)
     audit_receiver,_=ensure_audit_receiver_env(ssh)
+    _,storage_env=ensure_seaweedfs_env(ssh)
     with ssh.open_sftp() as sftp:
         with sftp.open(REMOTE_ROOT+'/identity-verified.json') as stream: identity=json.loads(stream.read())
         with sftp.open(REMOTE_ROOT+'/gateway-verified.json') as stream: gateway=json.loads(stream.read())
+        with sftp.open(REMOTE_ROOT+'/seaweedfs-verified.json') as stream: seaweedfs=json.loads(stream.read())
+        if not seaweedfs.get('putGetDeleteVerified') or seaweedfs.get('bucket') != 'roamly-business':
+            raise RuntimeError('Deploy and verify private object storage before platform media')
         with sftp.open(identity['release']+'/compose.yaml') as stream: compose=yaml.safe_load(stream.read())
         assert receiver in compose['services']['identity']['env_file'], 'Deploy current identity trust before platform'
         try:
@@ -43,11 +52,12 @@ with connect() as ssh:
     image=out.read().decode().strip(); assert re.fullmatch(r'sha256:[a-f0-9]{64}',image)
     compose['services']['platform']={
         'image':image,'pull_policy':'never','env_file':[caller,audit_receiver,REMOTE_ROOT+'/nacos/client.env',
-            SECURITY+'/platform-audit.env',SECURITY+'/platform-dead-letter.env'],
-        'mem_limit':'384m','read_only':True,'tmpfs':['/tmp:rw,noexec,nosuid,size=64m'],
+            SECURITY+'/platform-audit.env',SECURITY+'/platform-dead-letter.env',storage_env],
+        'mem_limit':'512m','read_only':True,'tmpfs':['/tmp:rw,noexec,nosuid,size=64m'],
         'cap_drop':['ALL'],'security_opt':['no-new-privileges:true'],'restart':'unless-stopped',
         'environment':{'JAVA_TOOL_OPTIONS':'-XX:MaxRAMPercentage=65 -XX:+ExitOnOutOfMemoryError -Duser.home=/tmp -Duser.timezone=Asia/Shanghai -Dfile.encoding=UTF-8',
-            'SPRING_PROFILES_ACTIVE':'dev,discovery','DB_HOST':'mysql','PLATFORM_DB_PASSWORD':'${PLATFORM_DB_PASSWORD:?}'},
+            'SPRING_PROFILES_ACTIVE':'dev,discovery','DB_HOST':'mysql',
+            'PLATFORM_DB_PASSWORD':'${PLATFORM_DB_PASSWORD:?}','S3_ENABLED':'true'},
         'healthcheck':{'test':['CMD','java','-Xmx32m','-cp','/app','Healthcheck'],'interval':'5s','timeout':'3s','retries':30,'start_period':'20s'}}
     with ssh.open_sftp() as sftp, sftp.open(release+'/compose.yaml','w') as stream:
         stream.write(yaml.safe_dump(compose,sort_keys=False))
@@ -57,6 +67,7 @@ with connect() as ssh:
             raise RuntimeError('Platform failed readiness')
         cases,api,identity_revision=verify(ssh)
         ingestion=verify_ingestion(ssh)
+        media=verify_business_media(ssh)
     except Exception:
         if previous:
             assert re.fullmatch(REMOTE_ROOT+r'/releases/[a-f0-9]{40}/platform',previous['release'])
@@ -64,12 +75,31 @@ with connect() as ssh:
         else:
             execute(ssh,command+' stop platform')
         raise
-    evidence=dict(gitSha=sha,imageId=image,release=release,identityGitSha=identity_revision[0],
+    verified_at=datetime.now(timezone.utc).isoformat()
+    evidence=dict(previous or {})
+    evidence.update(gitSha=sha,imageId=image,release=release,identityGitSha=identity_revision[0],
         gatewayGitSha=gateway['gitSha'],publishedPorts=[],parityCases=len(cases),deployedOpenApiVerified=True,
-        databaseMigration='V2',auditIngestionImplemented=True,auditProducerConnected=False,auditIngestionChecks=len(ingestion['checks']),fullPlatformImplemented=False)
-    evidence.update(rocketmqAuditConsumerConfigured=True, deadLetterPublishingConfigured=True,
-        deadLetterTopic='roamly-dead-letter', manualDeadLetterReplayImplemented=False)
-    with ssh.open_sftp() as sftp, sftp.open(REMOTE_ROOT+'/platform-verified.json','w') as stream:
-        stream.write(json.dumps(evidence,indent=2))
+        verifiedAt=verified_at,databaseMigration='V2',auditIngestionImplemented=True,
+        auditIngestionChecks=len(ingestion['checks']),fullPlatformImplemented=False,
+        rocketmqAuditConsumerConfigured=True,deadLetterPublishingConfigured=True,
+        deadLetterTopic='roamly-dead-letter')
+    evidence.update(businessMediaTemporaryImplemented=True, businessMediaParityCases=len(media['cases']),
+        businessMediaBaselineCommit=media['baselineCommit'], objectStorage='SEAWEEDFS_S3',
+        businessMediaBindingImplemented=False, businessMediaCleanupSchedulerImplemented=False)
+    media_evidence=dict(gitSha=sha,imageId=image,verifiedAt=verified_at,transport='VM_GATEWAY_NACOS_FEIGN_S3',
+        cases=media['cases'],databaseChecks=media['databaseChecks'],objectChecks=media['objectChecks'],
+        baselineCommit=media['baselineCommit'],allMatched=True,sensitiveDataStored=False,
+        bindingImplemented=False,cleanupSchedulerImplemented=False)
+    seaweedfs.update(businessIntegrationImplemented=True,platformGitSha=sha,
+        businessIntegrationVerifiedAt=verified_at)
+    with ssh.open_sftp() as sftp:
+        with sftp.open(REMOTE_ROOT+'/platform-verified.json','w') as stream:
+            stream.write(json.dumps(evidence,indent=2))
+        with sftp.open(REMOTE_ROOT+'/seaweedfs-verified.json','w') as stream:
+            stream.write(json.dumps(seaweedfs,indent=2))
     (ROOT/'docs/verification/platform-deployment.json').write_text(json.dumps(evidence,indent=2)+'\n',encoding='utf-8')
+    (ROOT/'docs/verification/business-media.json').write_text(
+        json.dumps(media_evidence,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+    (ROOT/'docs/verification/seaweedfs-deployment.json').write_text(
+        json.dumps(seaweedfs,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     print('PASS: platform deployed privately; actual Gateway/Nacos/Feign audit parity passed.')

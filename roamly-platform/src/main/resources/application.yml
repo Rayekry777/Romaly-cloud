@@ -20,6 +20,14 @@ spring:
             connectTimeout: 2000
             readTimeout: 3000
             loggerLevel: none
+          merchantClient:
+            connectTimeout: 2000
+            readTimeout: 3000
+            loggerLevel: none
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 11MB
   datasource:
     url: jdbc:mysql://${DB_HOST}:${DB_PORT:3306}/roamly_platform?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai&characterEncoding=UTF-8
     username: roamly_platform
@@ -36,6 +44,15 @@ spring:
   jackson:
     default-property-inclusion: non_null
 ray:
+  storage:
+    enabled: ${S3_ENABLED:false}
+    temporary-retention-hours: 24
+    s3:
+      endpoint: ${S3_ENDPOINT}
+      region: ${S3_REGION}
+      bucket: ${S3_BUCKET}
+      access-key: ${S3_ACCESS_KEY}
+      secret-key: ${S3_SECRET_KEY}
   rocketmq:
     audit-consumer-enabled: ${RAY_ROCKETMQ_AUDIT_CONSUMER_ENABLED:false}
     namesrv-addr: ${RAY_ROCKETMQ_NAMESRV_ADDR:}

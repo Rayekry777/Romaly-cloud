@@ -73,6 +73,12 @@ class PlatformAuditRuntimeTest {
         registry.add("spring.cloud.openfeign.client.config.identityClient.url",()->"http://127.0.0.1:"+IDENTITY.getAddress().getPort());
         registry.add("spring.cloud.openfeign.client.config.identityClient.readTimeout",()->200);
         registry.add("ray.internal.private-key",()->Base64.getEncoder().encodeToString(KEYS.getPrivate().getEncoded()));
+        registry.add("ray.storage.enabled",()->true);
+        registry.add("ray.storage.s3.endpoint",()->"http://127.0.0.1:1");
+        registry.add("ray.storage.s3.region",()->"us-east-1");
+        registry.add("ray.storage.s3.bucket",()->"roamly-business-test");
+        registry.add("ray.storage.s3.access-key",()->"test-access-key");
+        registry.add("ray.storage.s3.secret-key",()->"test-secret-key");
     }
     @AfterAll static void close() { IDENTITY.stop(0); EXECUTOR.shutdownNow(); }
     @Test void sessionValidationAndAuditPermissionRetainTheirOrdering() throws Exception {
@@ -121,7 +127,10 @@ class PlatformAuditRuntimeTest {
     }
     @Test void actualOpenApiAndOnlyKnife4jAreAvailable() throws Exception {
         var doc=call("/v3/api-docs",null,200);
-        assertEquals(Set.of("/v1/admin/audit-logs","/internal/v1/audit-logs"),doc.path("paths").propertyNames());
+        assertEquals(Set.of("/v1/admin/audit-logs","/internal/v1/audit-logs",
+                "/v1/merchant/business-media/images",
+                "/v1/merchant/business-media/images/{mediaId}",
+                "/v1/merchant/business-media/images/{mediaId}/content"),doc.path("paths").propertyNames());
         var op=doc.path("paths").path("/v1/admin/audit-logs").path("get");
         assertEquals("AdminAuditController_list",op.path("operationId").asString());
         assertEquals(JSON.readTree("[{\"BearerAuth\":[]}]"),op.path("security"));
@@ -132,6 +141,15 @@ class PlatformAuditRuntimeTest {
         assertEquals(JSON.readTree("[{\"ServiceIdentity\":[]}]"),append.path("security"));
         for(String status:List.of("400","401","403","409","413","415","500","503"))
             assertEquals("#/components/schemas/ErrorResult",append.path("responses").path(status).at("/content/application~1json/schema/$ref").asString());
+        var upload=doc.at("/paths/~1v1~1merchant~1business-media~1images/post");
+        assertEquals("BusinessMediaController_upload",upload.path("operationId").asString());
+        assertEquals(JSON.readTree("[{\"BearerAuth\":[]}]"),upload.path("security"));
+        assertEquals(Set.of("201","400","401","403","404","409","413","500","503"),upload.path("responses").propertyNames());
+        var deletion=doc.at("/paths/~1v1~1merchant~1business-media~1images~1{mediaId}/delete");
+        assertEquals(Set.of("204","400","401","403","404","409","500"),deletion.path("responses").propertyNames());
+        var content=doc.at("/paths/~1v1~1merchant~1business-media~1images~1{mediaId}~1content/get");
+        assertEquals(Set.of("200","400","401","403","404","409","500","503"),content.path("responses").propertyNames());
+        assertEquals("string",doc.at("/components/schemas/BusinessMediaVO/properties/id/type").asString());
         assertEquals("string",doc.at("/components/schemas/AuditReceipt/properties/auditId/type").asString());
         refs(doc,doc);
         assertEquals("string",doc.at("/components/schemas/AdminAuditLogVO/properties/id/type").asString());

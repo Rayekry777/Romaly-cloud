@@ -81,7 +81,7 @@ Seata 事务协调器使用独立基础设施库 `roamly_seata`，仅包含官�
 
 2026-10-14 merchant内部权威会话已实现：`GET /internal/v1/merchants/session`只读merchant自有`merchant_account`及可选`shop`，不增加DDL、跨库SQL或共享Entity。服务身份防重放使用Redis数据库1的`roamly:merchant:service-nonce:`前缀，存活65秒；返回仅含账号ID、角色、状态、可选门店ID和固定权限，不返回手机号、密码摘要、Token或昵称。VM已通过真实Nacos/OpenFeign、注销即时失效及Gateway隔离验收。
 
-2026-10-14 SeaweedFS 4.47对象存储基础部署已实现：S3对象内容保存于独立命名卷，真实Put/Get/Delete和容器重建持久化通过；它不新增或修改MySQL表、Flyway、账号授权与51张业务表归属。媒体元数据仍只允许platform写入既有`media_asset`和`business_media_asset`，platform业务适配器尚未实现。
+2026-10-14 SeaweedFS 4.47对象存储基础部署已实现：S3对象内容保存于独立命名卷，真实Put/Get/Delete和容器重建持久化通过；它不新增或修改MySQL表、Flyway、账号授权与51张业务表归属。platform临时经营媒体已在代码中只写既有`roamly_platform.business_media_asset`，对象内容只写私有`roamly-business`桶；没有新增DDL、跨库SQL、共享Mapper或共享Entity。VM业务接入尚待验收，`media_asset`和绑定命令仍未迁移。
 
 ## 逐表字段与索引证据
 

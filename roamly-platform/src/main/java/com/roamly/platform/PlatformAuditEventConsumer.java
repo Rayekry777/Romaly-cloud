@@ -10,11 +10,13 @@ import org.apache.rocketmq.client.consumer.listener.MessageListenerConcurrently;
 import org.apache.rocketmq.common.message.MessageExt;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
 
 /** Consumes identity audit facts and commits Inbox de-duplication with the platform audit append. */
 @Component
+@ConditionalOnProperty(name = "ray.rocketmq.audit-consumer-enabled", havingValue = "true")
 public final class PlatformAuditEventConsumer implements MessageListenerConcurrently {
     private static final Logger log = LoggerFactory.getLogger(PlatformAuditEventConsumer.class);
     private static final String CONSUMER = "roamly-platform-audit";
