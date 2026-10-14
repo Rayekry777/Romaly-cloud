@@ -82,6 +82,14 @@ public class IdentityWebConfiguration implements WebMvcConfigurer {
                         .schema(new Schema<>().$ref("#/components/schemas/ErrorResult"))));
                     operation.getResponses().putIfAbsent("403", forbidden);
                 }
+                if(path.startsWith("/v1/admin/users/{adminUserId}"))
+                    operation.getResponses().putIfAbsent("404", new ApiResponse().description("管理员账号不存在")
+                        .content(new Content().addMediaType("application/json", new MediaType()
+                            .schema(new Schema<>().$ref("#/components/schemas/ErrorResult")))));
+                if ((path.equals("/v1/admin/users") && "AdminUserController_create".equals(operation.getOperationId()))
+                        || path.endsWith("/password-reset") || path.endsWith("/disablement")
+                        || path.endsWith("/activation"))
+                    operation.getResponses().remove("200");
                 for(String status:List.of("400","409","429","500"))
                     operation.getResponses().putIfAbsent(status,new ApiResponse().description("请求或账号状态错误")
                         .content(new Content().addMediaType("application/json",new MediaType()

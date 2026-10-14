@@ -34,7 +34,8 @@ public class InternalServiceFilter extends OncePerRequestFilter {
             if(!entry.getKey().matches("[A-Za-z0-9_-]{1,48}") || !caller.matches("roamly-[a-z-]{1,32}"))
                 throw new IllegalArgumentException("Invalid trusted service identity");
             var scopes=new HashSet<String>();value.path("scopes").forEach(scope->scopes.add(scope.asString()));
-            if(scopes.isEmpty() || !Set.of("identity.consumer.verify","identity.consumer.summary","identity.admin.verify").containsAll(scopes))
+            if(scopes.isEmpty() || !Set.of("identity.consumer.verify","identity.consumer.summary",
+                    "identity.admin.verify","identity.admin.summary").containsAll(scopes))
                 throw new IllegalArgumentException("Invalid internal scope");
             map.put(entry.getKey(),new Trust(caller,ServiceRequestProof.publicKey(value.path("publicKey").asString()),Set.copyOf(scopes)));
         }
@@ -71,8 +72,12 @@ public class InternalServiceFilter extends OncePerRequestFilter {
         String path=request.getRequestURI();
         String scope=path.equals("/internal/v1/consumers/session") ? "identity.consumer.verify":
             path.equals("/internal/v1/admins/session") ? "identity.admin.verify":
+            path.matches("/internal/v1/admins/[1-9][0-9]*") ? "identity.admin.summary":
             path.matches("/internal/v1/consumers/[1-9][0-9]*") ? "identity.consumer.summary":null;
         if(scope==null || !trust.scopes().contains(scope)) { reject(response,403,"SERVICE_SCOPE_DENIED");return; }
+        if(scope.equals("identity.admin.summary") && request.getHeader("Authorization")!=null) {
+            reject(response,403,"SERVICE_SCOPE_DENIED");return;
+        }
         try {
             if(!Boolean.TRUE.equals(redis.opsForValue().setIfAbsent("roamly:identity:service-nonce:"+trust.caller()+":"+nonce,
                     "1",Duration.ofSeconds(65)))) { reject(response,401,"SERVICE_REQUEST_REPLAYED");return; }

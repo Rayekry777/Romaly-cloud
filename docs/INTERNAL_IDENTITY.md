@@ -5,10 +5,10 @@
 - identity新增GET /internal/v1/consumers/session与GET /internal/v1/consumers/{userId}，分别要求identity.consumer.verify与identity.consumer.summary权限。消费者会话仍执行StpUtil.checkLogin，逐次读取user；不新增单体没有的消费者停用字段。
 - 服务请求凭据独立于外部Bearer和Gateway地址签名，Ed25519每调用方私钥与keyId、公钥、caller及权限白名单绑定。接收服务只持公钥，可并存多个keyId支持轮换准备；实际轮换演练尚未执行。
 - 签名绑定接收服务、caller、方法、原始路径/查询串、requestId、traceparent、Authorization、XID、幂等键及正文SHA256。30秒前后时间窗、随机nonce，接收方Redis SET NX保留65秒防重放。上下文头缺失或重复、签名篡改、旧签名、未知caller拒绝401，越权限403，防重放存储不可用503。
-- 目前开放三个GET权威查询，带请求体和其他方法拒绝；尚未实现跨服务业务命令与Seata传播，协议预留签名字段不等于已验收这些能力。
+- 目前开放四个GET权威查询，带请求体和其他方法拒绝；尚未实现跨服务业务命令与Seata传播，协议预留签名字段不等于已验收这些能力。
 - 新roamly-clients模块仅包含Feign契约和传输配置，不含Entity/Mapper；DTO位于roamly-api。客户端配置仅作用identity，禁用隐式重试与请求日志，连接2秒/读取3秒配置用于验收进程，实际业务调用方必须显式继承同等超时约束。不存在身份成功降级。
 - 一个一次性verification/internal-call-probe调用进程使用自身roamly-verification凭据，经Nacos和OpenFeign调用真实identity；不提供HTTP服务，不冒充已迁移业务域。私钥仅注入调用进程，受信公钥及只读权限注入identity，均在VM受限独立文件中，不修改已有core.env。
-- OpenAPI当前22项原公开操作+3项internal，session安全声明为服务签名AND消费者Bearer；摘要仅id/nickName/icon，ID始终字符串。Gateway的internal拦截不变，prod继续关闭文档。
+- OpenAPI当前27项原公开操作+4项internal，消费者与管理员session安全声明为服务签名AND对应Bearer；消费者摘要仅id/nickName/icon，管理员摘要仅id/displayName/role/status，ID始终字符串。Gateway的internal拦截不变，prod继续关闭文档。
 
 ## 验证与状态
 
@@ -40,3 +40,11 @@ IDEA：identity必须显式注入INTERNAL_TRUSTED_KEYS_JSON；测试脚本自动
 
 
 最终验收：54c7438已部署，9项管理员Nacos/Feign、原消费者调用和双向服务范围隔离通过。回滚4ab4e25再恢复通过，39项identity与4项Feign测试0跳过；公开接口78项回归通过。临时凭据清理、只开放18080、真实OpenAPI与日志修正已验收，详见verification/internal-admin-feign.json、internal-admin-operations.json。平台审计、实时联动、商户权威身份及命令仍未实现。
+
+
+## 管理员受控摘要（开发中）
+
+- `GET /internal/v1/admins/{adminId}` 使用独立 `identity.admin.summary` 范围和 ServiceIdentity，不携带或接受外部 Bearer。请求继续绑定接收服务、调用方、路径、requestId、traceparent、时间戳与 nonce。
+- 响应固定为字符串 `id`、`displayName`、`role`、`status`。接口允许读取已停用账号以保持历史审核展示，不把摘要结果当作当前授权；当前授权仍必须调用 `/internal/v1/admins/session`。
+- `roamly-clients` 仅放最小 Feign 契约；merchant 后续管理端入驻查询只能通过该接口解析审核人，不得读取 `admin_user`。错误、超时或服务不可用不伪造审核人。
+- 本地真实 MySQL/Redis 验证：identity 48 项、client 5 项通过；摘要覆盖有效和停用账号、错误 scope、Bearer 拒绝、非法/不存在 ID，实际 OpenAPI 为 27 项公开和 4 项内部操作。VM 的新调用身份、Nacos/OpenFeign、Gateway 外部拒绝及回滚尚待验证，状态保持开发中。

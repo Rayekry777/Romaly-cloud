@@ -19,7 +19,9 @@ public class IdentityClientConfiguration {
             @Value("${ray.internal.key-id}") String keyId,@Value("${ray.internal.private-key}") String key) {
         return template->{
             URI uri=URI.create(template.url());
-            if(!uri.getRawPath().startsWith("/internal/v1/consumers/") && !uri.getRawPath().equals("/internal/v1/admins/session"))
+            if(!uri.getRawPath().startsWith("/internal/v1/consumers/")
+                    && !uri.getRawPath().equals("/internal/v1/admins/session")
+                    && !uri.getRawPath().matches("/internal/v1/admins/[1-9][0-9]*"))
                 throw new IllegalArgumentException("Identity client path not allowed");
             String id=header(template,ServiceRequestProof.REQUEST_ID),trace=header(template,"traceparent");
             if(id==null || trace==null) throw new IllegalArgumentException("Internal request requires request ID and trace context");

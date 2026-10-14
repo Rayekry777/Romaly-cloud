@@ -50,6 +50,8 @@ class IdentityClientRuntimeTest {
                             ADMIN_UNAVAILABLE.incrementAndGet();status=503;
                         }
                     }
+                    if(path.matches("/internal/v1/admins/[1-9][0-9]*"))
+                        body="{\"id\":\"9007199254740993\",\"displayName\":\"审核员\",\"role\":\"MERCHANT_REVIEWER\",\"status\":\"ACTIVE\"}".getBytes(java.nio.charset.StandardCharsets.UTF_8);
                     exchange.getResponseHeaders().set("Content-Type","application/json");
                     exchange.sendResponseHeaders(status,body.length);exchange.getResponseBody().write(body);
                 } finally { exchange.close(); }
@@ -78,6 +80,13 @@ class IdentityClientRuntimeTest {
         assertEquals(503,assertThrows(FeignException.class,
             ()->client.adminSession("Bearer opaque-admin","UNAVAILABLE","request",TRACE)).status());
         assertEquals(1,ADMIN_UNAVAILABLE.get());
+    }
+    @Test void administratorSummaryIsSignedAndContainsNoLoginFields() {
+        var result=client.adminSummary("9007199254740993","request",TRACE);
+        assertEquals("9007199254740993",result.id());
+        assertEquals("审核员",result.displayName());
+        assertEquals("MERCHANT_REVIEWER",result.role());
+        assertEquals("ACTIVE",result.status());
     }
     @Test void unavailableAndTimeoutDoNotRetryOrReturnIdentity() {
         assertEquals(503,assertThrows(FeignException.class,()->client.summary("503","request",TRACE)).status());

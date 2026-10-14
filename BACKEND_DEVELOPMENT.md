@@ -54,6 +54,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 |---|---|---|
 | 兼容验证探针 | compatibility、v3/api-docs、doc.html | HTTP 验证通过，基础设施运行验证待完成；不是业务接口 |
 | 单体兼容网关 | api/v1、v1 | 214项精确路由、可信地址、Nacos和identity真实转发通过；限流、跨域、实时连接及其他业务上游待完成 |
+| 管理员受控摘要 | GET internal/v1/admins/{adminId} | 最小DTO与服务范围本地真实集成通过；VM Nacos/OpenFeign、外部拒绝和回滚待验收 |
 
 ### 未实现或未确认
 
@@ -467,3 +468,10 @@ merchant已接入`GET/PUT /v1/merchant/application`与`POST /v1/merchant/applica
 下一子项只迁移`GET /v1/admin/merchant-applications`和`GET /v1/admin/merchant-applications/{applicationId}`。隔离单体已完成10项基线，覆盖管理员域隔离、`MERCHANT_APPLICATION_REVIEW`权限、分页和时间范围校验、状态/城市/父类目/精确手机号筛选、列表手机号脱敏、敏感详情字段、查看审计、404与非法ID。历史一级类目在查询中保持原值，只在后续审核建店时映射到“其他”二级类目。
 
 审批建店、驳回和私有媒体内容读取不属于本子项，继续标记未实现。微服务实现必须由merchant读取自有申请、账号和地域类目，identity同步校验管理员权限，platform提供媒体权威摘要并承接不可变审计；禁止跨库查询。基线见`docs/baseline/merchant-application-admin-query-samples.json`。
+
+
+### 2026-10-14 identity 管理员受控摘要（开发中）
+
+为管理端入驻申请详情补充 `GET /internal/v1/admins/{adminId}`。接口只接受服务身份和独立 `identity.admin.summary` 范围，不接受外部 Bearer；返回字符串 ID、显示名、当前角色和当前状态，不返回用户名、密码摘要、Token、会话或权限集合。历史申请即使由现已停用管理员审核，仍可显示审核人名称；不存在 ID 返回 404，非法 ID 返回 400。
+
+`roamly-clients` 已增加固定路径、签名和最小 DTO 解码。identity 仍只读自身 `admin_user`，merchant 不获得 identity 数据库凭据，也不建立跨库 Join。真实 MySQL/Redis 集成中 identity 48 项、客户端 5 项均通过，实际 OpenAPI 为 27 项公开操作和 4 项内部操作；创建及无响应体管理员治理接口的成功状态文档同时按单体基线修正。当前缺少 VM 服务身份配置、真实 Nacos/OpenFeign 调用和回滚复验，故保持开发中；管理端入驻列表与详情仍未实现。

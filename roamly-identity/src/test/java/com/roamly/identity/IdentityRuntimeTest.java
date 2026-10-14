@@ -114,7 +114,7 @@ class IdentityRuntimeTest {
             }
             assertTrue(ids.add(method.getValue().path("operationId").asString()));
         }));
-        assertEquals(22,ids.size());
+        assertEquals(27,ids.size());
         validateRefs(document,document);
         assertEquals("opaque",document.at("/components/securitySchemes/BearerAuth/bearerFormat").asString());
         call("GET","/doc.html",null,null,200);

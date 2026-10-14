@@ -38,7 +38,8 @@ class IdentityAdminInternalRuntimeTest {
     @DynamicPropertySource static void trust(DynamicPropertyRegistry registry) {
         String publicKey = Base64.getEncoder().encodeToString(PAIR.getPublic().getEncoded());
         registry.add("ray.internal.trusted-keys", () -> JSON.writeValueAsString(Map.of(
-            "admin", Map.of("caller","roamly-admin-verification","publicKey",publicKey,"scopes",List.of("identity.admin.verify")),
+            "admin", Map.of("caller","roamly-admin-verification","publicKey",publicKey,
+                "scopes",List.of("identity.admin.verify","identity.admin.summary")),
             "consumer", Map.of("caller","roamly-verification","publicKey",publicKey,"scopes",List.of("identity.consumer.verify")))));
     }
 
@@ -95,6 +96,26 @@ class IdentityAdminInternalRuntimeTest {
             assertEquals("#/components/schemas/ErrorResult",op.path("responses").path(status).at("/content/application~1json/schema/$ref").asString());
     }
 
+    @Test void serviceOnlyAdminSummaryExposesNoLoginFieldsAndKeepsHistoricalStatus() throws Exception {
+        String name=seed();
+        Long id=jdbc.queryForObject("SELECT id FROM admin_user WHERE username=?",Long.class,name);
+        jdbc.update("UPDATE admin_user SET status='DISABLED' WHERE id=?",id);
+        var response=call(signedSummary(id.toString(),null,"admin","roamly-admin-verification"),200);
+        assertEquals(Set.of("id","displayName","role","status"),response.propertyNames());
+        assertEquals(id.toString(),response.path("id").asString());
+        assertEquals("内部授权验收",response.path("displayName").asString());
+        assertEquals("DISABLED",response.path("status").asString());
+        assertCode(call(signedSummary(id.toString(),null,"consumer","roamly-verification"),403),"SERVICE_SCOPE_DENIED");
+        assertCode(call(signedSummary(id.toString(),"Bearer forbidden","admin","roamly-admin-verification"),403),"SERVICE_SCOPE_DENIED");
+        assertCode(call(signedSummary("999999999999999999",null,"admin","roamly-admin-verification"),404),"ADMIN_NOT_FOUND");
+        var doc=publicCall("GET","/v3/api-docs",null,null,200);
+        var op=doc.path("paths").path("/internal/v1/admins/{adminId}").path("get");
+        assertEquals(Set.of("ServiceIdentity"),op.path("security").get(0).propertyNames());
+        assertEquals(Set.of("id","displayName","role","status"),doc.at("/components/schemas/AdminSummary/properties").propertyNames());
+        for(String status:List.of("400","401","403","404","503"))
+            assertEquals("#/components/schemas/ErrorResult",op.path("responses").path(status).at("/content/application~1json/schema/$ref").asString());
+    }
+
     private String seed() {
         String name="authority-"+UUID.randomUUID().toString().substring(0,8);
         jdbc.update("INSERT INTO admin_user(username,password_hash,display_name,role,status,force_password_change,version) VALUES(?,?,?,'PLATFORM_ADMIN','ACTIVE',0,0)",
@@ -114,6 +135,16 @@ class IdentityAdminInternalRuntimeTest {
         var builder=HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+port+PATH+(query==null?"":"?"+query)))
             .header(ServiceRequestProof.TOKEN,proof).header(ServiceRequestProof.CALLER,caller)
             .header(ServiceRequestProof.REQUEST_ID,"admin-authority-test").header("traceparent",TRACE);
+        if(bearer!=null) builder.header("Authorization",bearer);
+        return builder.build();
+    }
+    private HttpRequest signedSummary(String id,String bearer,String keyId,String caller) {
+        String path="/internal/v1/admins/"+id;
+        String proof=ServiceRequestProof.sign(KEY,keyId,new ServiceRequestProof.Request("roamly-identity",caller,"GET",path,
+            null,"admin-summary-test",TRACE,bearer,null,null,null),Clock.systemUTC());
+        var builder=HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+port+path))
+            .header(ServiceRequestProof.TOKEN,proof).header(ServiceRequestProof.CALLER,caller)
+            .header(ServiceRequestProof.REQUEST_ID,"admin-summary-test").header("traceparent",TRACE);
         if(bearer!=null) builder.header("Authorization",bearer);
         return builder.build();
     }

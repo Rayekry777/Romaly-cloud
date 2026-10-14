@@ -2,6 +2,7 @@ package com.roamly.identity;
 
 import com.ray.result.ErrorResult;
 import com.roamly.api.identity.AdminAuthority;
+import com.roamly.api.identity.AdminSummary;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -42,5 +43,23 @@ public class InternalAdminController {
             @RequestParam @NotBlank @Pattern(regexp = "[A-Z][A-Z_]{0,63}") String permission) {
         log.debug("[内部身份] 校验管理员当前权限");
         return service.session(permission);
+    }
+
+    /** 受控服务可读取审核历史展示所需的最小管理员摘要。 */
+    @GetMapping("/{adminId}")
+    @Operation(summary = "查询受控管理员摘要", operationId = "getInternalAdminSummary")
+    @SecurityRequirement(name = "ServiceIdentity")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "最小管理员摘要", useReturnTypeSchema = true),
+        @ApiResponse(responseCode = "400", description = "管理员ID格式无效", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "401", description = "服务身份无效或请求重放", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "403", description = "服务能力范围不足", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "404", description = "管理员不存在", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "503", description = "服务身份防重放存储不可用", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResult.class)))})
+    public AdminSummary summary(
+            @Parameter(description = "字符串管理员ID", required = true)
+            @PathVariable @Pattern(regexp = "[1-9][0-9]{0,18}", message = "adminId格式无效") String adminId) {
+        log.debug("[内部身份] 查询管理员摘要，adminId={}", adminId);
+        return service.summary(adminId);
     }
 }

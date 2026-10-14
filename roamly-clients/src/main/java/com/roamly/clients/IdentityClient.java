@@ -2,6 +2,7 @@ package com.roamly.clients;
 
 import com.roamly.api.identity.ConsumerSummary;
 import com.roamly.api.identity.AdminAuthority;
+import com.roamly.api.identity.AdminSummary;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.*;
 
@@ -12,6 +13,11 @@ public interface IdentityClient {
     @GetMapping("/internal/v1/admins/session")
     AdminAuthority adminSession(@RequestHeader("Authorization") String bearer,
         @RequestParam("permission") String permission,
+        @RequestHeader("X-Roamly-Request-Id") String requestId,@RequestHeader("traceparent") String traceparent);
+
+    /** 历史业务展示只读取最小管理员摘要，不传播外部Bearer。 */
+    @GetMapping("/internal/v1/admins/{adminId}")
+    AdminSummary adminSummary(@PathVariable("adminId") String adminId,
         @RequestHeader("X-Roamly-Request-Id") String requestId,@RequestHeader("traceparent") String traceparent);
 
     /** 用户Bearer只用于消费者校验，服务签名由独立拦截器生成。 */

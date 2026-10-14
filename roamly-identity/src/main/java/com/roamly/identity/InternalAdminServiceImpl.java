@@ -2,14 +2,20 @@ package com.roamly.identity;
 
 import com.ray.exception.BusinessException;
 import com.ray.service.AdminAuthService;
+import com.ray.mapper.AdminUserMapper;
 import com.roamly.api.identity.AdminAuthority;
+import com.roamly.api.identity.AdminSummary;
 import org.springframework.stereotype.Service;
 
 /** 复用identity原管理员会话及数据库事实，禁止用投影判定授权。 */
 @Service
 public class InternalAdminServiceImpl implements InternalAdminService {
     private final AdminAuthService auth;
-    public InternalAdminServiceImpl(AdminAuthService auth) { this.auth = auth; }
+    private final AdminUserMapper mapper;
+    public InternalAdminServiceImpl(AdminAuthService auth, AdminUserMapper mapper) {
+        this.auth = auth;
+        this.mapper = mapper;
+    }
 
     /** 管理员权限必须来自当前账号；强制改密账号不能通过内部接口绕过限制。 */
     @Override
@@ -22,5 +28,20 @@ public class InternalAdminServiceImpl implements InternalAdminService {
             throw BusinessException.forbidden("ADMIN_FORBIDDEN", "当前管理员无权执行该操作");
         }
         return new AdminAuthority(current.id(), current.role().name(), current.permissions());
+    }
+
+    /** 历史审核记录可展示已停用账号，但不存在的ID保持404。 */
+    @Override
+    public AdminSummary summary(String adminId) {
+        long id;
+        try {
+            id = Long.parseLong(adminId);
+            if (id <= 0) throw new NumberFormatException();
+        } catch (NumberFormatException exception) {
+            throw BusinessException.badRequest("INVALID_ID", "adminId必须是正整数字符串");
+        }
+        var admin = mapper.selectById(id);
+        if (admin == null) throw BusinessException.notFound("ADMIN_NOT_FOUND", "管理员不存在");
+        return new AdminSummary(admin.getId().toString(), admin.getDisplayName(), admin.getRole(), admin.getStatus());
     }
 }
