@@ -12,6 +12,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.roamly.api.merchant.MerchantAuthority;
+import com.roamly.api.platform.ApplicationMediaCommand;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.time.Clock;
@@ -19,12 +20,15 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.PlatformTransactionManager;
 
 class BusinessMediaServiceTest {
     private BusinessMediaRepository repository;
@@ -38,7 +42,8 @@ class BusinessMediaServiceTest {
         storage = mock(ObjectStoragePort.class);
         var properties = new S3StorageProperties();
         properties.setTemporaryRetentionHours(24);
-        service = new BusinessMediaService(repository, new BusinessImageInspector(), storage, clock, properties);
+        service = new BusinessMediaService(repository, new BusinessImageInspector(), storage, clock, properties,
+                mock(JdbcTemplate.class), mock(PlatformTransactionManager.class));
         when(storage.bucketName()).thenReturn("roamly-business");
     }
 
@@ -112,6 +117,22 @@ class BusinessMediaServiceTest {
                 assertThrows(BusinessException.class, () -> service.read(visitor(), 9L)).code());
     }
 
+    @Test
+    void returnsApplicationMediaInSnapshotOrderAndRejectsDuplicateReferences() {
+        BusinessMediaAsset license = asset(9L, BusinessMediaPurpose.LICENSE);
+        BusinessMediaAsset gallery = asset(10L, BusinessMediaPurpose.GALLERY);
+        when(repository.findAll(List.of(9L, 10L), false)).thenReturn(Map.of(9L, license, 10L, gallery));
+
+        var snapshot = service.applicationSnapshot(
+                new ApplicationMediaCommand("8", "20", "9", List.of("10")));
+
+        assertEquals(List.of("9", "10"), snapshot.media().stream().map(value -> value.id()).toList());
+        assertEquals("LICENSE", snapshot.media().getFirst().purpose());
+        var duplicate = assertThrows(BusinessException.class, () -> service.applicationSnapshot(
+                new ApplicationMediaCommand("8", "20", "9", List.of("9"))));
+        assertEquals("MERCHANT_APPLICATION_INCOMPLETE", duplicate.code());
+    }
+
     private MerchantAuthority visitor() {
         return new MerchantAuthority("8", "VISITOR", "NOT_APPLIED", null,
                 List.of("merchant:profile:read", "merchant:onboarding:write"));
@@ -121,6 +142,12 @@ class BusinessMediaServiceTest {
         return new BusinessMediaAsset(9L, 8L, BusinessMediaPurpose.LICENSE, status, "roamly-business",
                 "onboarding/license/8/test.png", "test.png", "image/png", 2, 320, 320,
                 null, null, null, expiry);
+    }
+
+    private BusinessMediaAsset asset(Long id, BusinessMediaPurpose purpose) {
+        return new BusinessMediaAsset(id, 8L, purpose, BusinessMediaStatus.TEMPORARY, "roamly-business",
+                "onboarding/test/8/test.png", "test.png", "image/png", 2, 320, 320,
+                null, null, null, LocalDateTime.now(clock).plusHours(1));
     }
 
     private MockMultipartFile image() throws Exception {

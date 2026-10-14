@@ -38,7 +38,7 @@ public class InternalAuditFilter extends OncePerRequestFilter {
         }
         keys=Map.copyOf(map);
     }
-    @Override protected boolean shouldNotFilter(HttpServletRequest request) { return !request.getRequestURI().startsWith("/internal"); }
+    @Override protected boolean shouldNotFilter(HttpServletRequest request) { return !PATH.equals(request.getRequestURI()); }
     @Override protected void doFilterInternal(HttpServletRequest request,HttpServletResponse response,FilterChain chain) throws ServletException,IOException {
         if(!PATH.equals(request.getRequestURI())) { reject(response,404,"NOT_FOUND");return; }
         for(String name:List.of(ServiceRequestProof.TOKEN,ServiceRequestProof.CALLER,ServiceRequestProof.REQUEST_ID,"traceparent","Idempotency-Key"))

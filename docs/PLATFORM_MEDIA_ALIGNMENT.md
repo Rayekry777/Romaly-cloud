@@ -1,7 +1,7 @@
 # Platform经营媒体对齐
 
 updatedAt: 2026-10-14
-status: 临时上传、私有读取和临时删除已完成VM真实链路验收
+status: 临时上传、私有读取和临时删除已完成VM真实链路验收；申请媒体内部命令等待VM验收
 
 ## 当前范围
 
@@ -48,9 +48,11 @@ status: 临时上传、私有读取和临时删除已完成VM真实链路验收
 
 ## 尚未实现
 
-- 入驻草稿媒体续租、提交绑定和驳回后重新编辑。
+- 入驻草稿媒体续租、提交绑定和快照内部命令已完成本地实现，VM验收及merchant公开入驻接入待完成；驳回后重新编辑规则仍未实现。
 - 商户头像绑定、旧头像提交后清理和merchant资料联动。
 - 商品封面/详情绑定、商品权限读取与公开商品媒体读取。
 - 过期临时对象和删除失败对象的XXL-JOB清理、指标与告警。
 
 证据：`docs/verification/business-media.json`、`platform-deployment.json`、`seaweedfs-deployment.json`和`docs/openapi/platform-deployed.json`。
+
+内部命令的锁顺序、幂等与事务边界见`docs/PLATFORM_MEDIA_COMMANDS.md`。

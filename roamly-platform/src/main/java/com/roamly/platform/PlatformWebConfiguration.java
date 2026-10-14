@@ -17,7 +17,7 @@ import org.springframework.core.env.Environment;
 import org.springframework.web.servlet.HandlerInterceptor;
 import org.springframework.web.servlet.config.annotation.*;
 
-/** 公开审计入口每请求验证权威身份；尚未实现的内部路径不开放。 */
+/** 公开入口验证权威身份，内部命令仅接受各自签名范围。 */
 @Configuration
 public class PlatformWebConfiguration implements WebMvcConfigurer {
     private final ObjectProvider<AdminAuthorityService> authority;
@@ -72,10 +72,12 @@ public class PlatformWebConfiguration implements WebMvcConfigurer {
             ModelConverters.getInstance().resolveAsResolvedSchema(new AnnotatedType(BusinessMediaView.class))
                 .referencedSchemas.forEach(api.getComponents()::addSchemas);
             api.getPaths().values().forEach(item -> item.readOperations().forEach(op -> {
-                boolean internal=op.getOperationId().equals("InternalAuditController_append");
+                boolean internalAudit=op.getOperationId().equals("InternalAuditController_append");
+                boolean internalMedia=op.getOperationId().startsWith("InternalMediaController_");
                 boolean media=op.getOperationId().startsWith("BusinessMediaController_");
-                List<String> codes = internal
+                List<String> codes = internalAudit
                         ? List.of("400","401","403","409","413","415","500","503")
+                        : internalMedia ? List.of("400","401","403","404","409","413","415","500","503")
                         : media ? switch (op.getOperationId()) {
                             case "BusinessMediaController_upload" ->
                                 List.of("400","401","403","404","409","413","500","503");
@@ -88,14 +90,14 @@ public class PlatformWebConfiguration implements WebMvcConfigurer {
                         : List.of("400", "401", "403", "500", "503");
                 for (String code : codes)
                     op.getResponses().addApiResponse(code, new ApiResponse().description(switch (code) {
-                        case "400" -> internal ? "审计参数或幂等键无效" : media ? "请求参数错误" : "分页参数无效";
-                        case "401" -> internal ? "服务签名无效或重放" : media ? "登录无效或已过期" : "会话失效或账号停用";
-                        case "403" -> internal ? "缺少服务范围或动作不归属调用域" : media ? "经营媒体不属于当前商户或账号不可编辑" : "缺少权限或必须先改密";
+                        case "400" -> internalAudit ? "审计参数或幂等键无效" : internalMedia ? "媒体命令参数或幂等键无效" : media ? "请求参数错误" : "分页参数无效";
+                        case "401" -> internalAudit || internalMedia ? "服务签名无效或重放" : media ? "登录无效或已过期" : "会话失效或账号停用";
+                        case "403" -> internalAudit ? "缺少服务范围或动作不归属调用域" : internalMedia ? "缺少媒体服务范围或媒体不属于商户" : media ? "经营媒体不属于当前商户或账号不可编辑" : "缺少权限或必须先改密";
                         case "404" -> "经营媒体不存在";
-                        case "409" -> media ? "经营媒体已绑定或已过期" : "幂等内容冲突";
-                        case "413" -> internal ? "请求体过大" : "文件过大";
+                        case "409" -> media || internalMedia ? "经营媒体已绑定、过期或幂等冲突" : "幂等内容冲突";
+                        case "413" -> internalAudit || internalMedia ? "请求体过大" : "文件过大";
                         case "415" -> "需要JSON正文";
-                        case "503" -> internal ? "服务防重放存储不可用" : media ? "对象存储暂不可用" : "身份服务不可用";
+                        case "503" -> internalAudit || internalMedia ? "服务防重放存储不可用" : media ? "对象存储暂不可用" : "身份服务不可用";
                         default -> "服务器内部错误";
                     }).content(new Content().addMediaType("application/json", new MediaType()
                         .schema(new Schema<>().$ref("#/components/schemas/ErrorResult")))));

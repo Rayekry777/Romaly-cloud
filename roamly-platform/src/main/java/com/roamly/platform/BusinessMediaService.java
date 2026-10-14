@@ -1,15 +1,32 @@
 package com.roamly.platform;
 
 import com.roamly.api.merchant.MerchantAuthority;
+import com.roamly.api.platform.ApplicationMediaCommand;
+import com.roamly.api.platform.ApplicationMediaSnapshot;
+import com.roamly.api.platform.BusinessMediaSummary;
+import com.roamly.infrastructure.event.JdbcCommandDeduplication;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HexFormat;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.web.multipart.MultipartFile;
+import tools.jackson.databind.json.JsonMapper;
 
 /** 协调商户权威身份、platform元数据和S3对象，不跨服务写业务表。 */
 @Slf4j
@@ -21,15 +38,66 @@ public class BusinessMediaService {
     private final ObjectStoragePort storage;
     private final Clock clock;
     private final long retentionHours;
+    private final JdbcCommandDeduplication commands;
+    private final JsonMapper json = JsonMapper.builder().build();
 
     public BusinessMediaService(BusinessMediaRepository repository, BusinessImageInspector inspector,
-            ObjectStoragePort storage, Clock clock, S3StorageProperties properties) {
+            ObjectStoragePort storage, Clock clock, S3StorageProperties properties,
+            JdbcTemplate jdbc, PlatformTransactionManager transactions) {
         this.repository = repository;
         this.inspector = inspector;
         this.storage = storage;
         this.clock = clock;
         retentionHours = properties.getTemporaryRetentionHours();
+        commands = new JdbcCommandDeduplication(jdbc, transactions);
         if (retentionHours <= 0) throw new IllegalArgumentException("经营媒体临时保留时间必须大于0小时");
+    }
+
+    /** 校验入驻草稿引用并续租临时对象；重复命令返回首次成功快照。 */
+    public ApplicationMediaSnapshot validateAndRenewApplication(
+            String caller, String idempotencyKey, ApplicationMediaCommand command) {
+        return execute(caller, "MEDIA_APPLICATION_RENEW", idempotencyKey, command, () -> {
+            var context = context(command);
+            LocalDateTime now = LocalDateTime.now(clock);
+            Map<Long, BusinessMediaAsset> assets = loadReferences(context.references(), true);
+            validate(context, assets, now);
+            LocalDateTime renewedUntil = now.plusHours(retentionHours);
+            for (MediaReference reference : context.references()) {
+                BusinessMediaAsset asset = assets.get(reference.id());
+                if (asset.status() == BusinessMediaStatus.TEMPORARY) {
+                    repository.renewTemporary(asset.id(), now, renewedUntil);
+                }
+            }
+            return snapshot(context, loadIds(context.ids(), false));
+        });
+    }
+
+    /** 原子绑定营业执照和有序经营图；只接受同一申请的安全重放。 */
+    public ApplicationMediaSnapshot bindApplication(
+            String caller, String idempotencyKey, ApplicationMediaCommand command) {
+        return execute(caller, "MEDIA_APPLICATION_BIND", idempotencyKey, command, () -> {
+            var context = context(command);
+            LocalDateTime now = LocalDateTime.now(clock);
+            Map<Long, BusinessMediaAsset> assets = loadReferences(context.references(), true);
+            validate(context, assets, now);
+            for (MediaReference reference : context.references()) {
+                BusinessMediaAsset asset = assets.get(reference.id());
+                if (asset.status() == BusinessMediaStatus.TEMPORARY) {
+                    repository.bindTemporary(asset.id(), context.applicationId(), reference.sortOrder(), now);
+                } else {
+                    repository.updateApplicationSort(asset.id(), context.applicationId(), reference.sortOrder());
+                }
+            }
+            return snapshot(context, loadIds(context.ids(), false));
+        });
+    }
+
+    /** 返回申请快照引用的权威媒体摘要，不暴露S3对象信息。 */
+    public ApplicationMediaSnapshot applicationSnapshot(ApplicationMediaCommand command) {
+        var context = context(command);
+        Map<Long, BusinessMediaAsset> assets = loadReferences(context.references(), false);
+        validate(context, assets, LocalDateTime.now(clock));
+        return snapshot(context, assets);
     }
 
     /** 在事务外写对象，再以短本地事务保存临时媒体；数据库失败时补偿删除对象。 */
@@ -151,6 +219,89 @@ public class BusinessMediaService {
                 "/v1/merchant/business-media/images/" + asset.id() + "/content", asset.expiresAt());
     }
 
+    private ApplicationMediaSnapshot execute(String caller, String type, String key,
+            ApplicationMediaCommand command, java.util.function.Supplier<ApplicationMediaSnapshot> action) {
+        try {
+            String canonical = json.writeValueAsString(command);
+            String fingerprint = HexFormat.of().formatHex(
+                    MessageDigest.getInstance("SHA-256").digest(canonical.getBytes(StandardCharsets.UTF_8)));
+            var result = commands.execute(caller, type, key, fingerprint, () -> json.valueToTree(action.get()));
+            return json.treeToValue(result, ApplicationMediaSnapshot.class);
+        } catch (JdbcCommandDeduplication.FingerprintConflict exception) {
+            throw BusinessException.conflict("BUSINESS_MEDIA_IDEMPOTENCY_CONFLICT", "幂等键已用于不同媒体命令");
+        } catch (NoSuchAlgorithmException exception) {
+            throw new IllegalStateException(exception);
+        }
+    }
+
+    private ApplicationContext context(ApplicationMediaCommand command) {
+        Long accountId = parseId(command.merchantAccountId(), "merchantAccountId");
+        Long applicationId = parseId(command.applicationId(), "applicationId");
+        Long licenseId = command.licenseMediaId() == null ? null : parseId(command.licenseMediaId(), "licenseMediaId");
+        List<Long> galleryIds = command.galleryMediaIds().stream()
+                .map(value -> parseId(value, "galleryMediaIds")).toList();
+        var references = new ArrayList<MediaReference>();
+        if (licenseId != null) references.add(new MediaReference(licenseId, BusinessMediaPurpose.LICENSE, 0));
+        for (int index = 0; index < galleryIds.size(); index++) {
+            references.add(new MediaReference(galleryIds.get(index), BusinessMediaPurpose.GALLERY, index));
+        }
+        Set<Long> distinct = new LinkedHashSet<>();
+        for (MediaReference reference : references) {
+            if (!distinct.add(reference.id())) {
+                throw BusinessException.badRequest("MERCHANT_APPLICATION_INCOMPLETE", "经营媒体不能重复引用");
+            }
+        }
+        return new ApplicationContext(accountId, applicationId, List.copyOf(references));
+    }
+
+    private Map<Long, BusinessMediaAsset> loadReferences(List<MediaReference> references, boolean lock) {
+        return loadIds(references.stream().map(MediaReference::id).toList(), lock);
+    }
+
+    private Map<Long, BusinessMediaAsset> loadIds(List<Long> ids, boolean lock) {
+        Map<Long, BusinessMediaAsset> assets = repository.findAll(ids, lock);
+        if (assets.size() != ids.size()) {
+            throw BusinessException.notFound("BUSINESS_MEDIA_NOT_FOUND", "经营媒体不存在");
+        }
+        return assets;
+    }
+
+    private void validate(ApplicationContext context, Map<Long, BusinessMediaAsset> assets, LocalDateTime now) {
+        for (MediaReference reference : context.references()) {
+            BusinessMediaAsset asset = assets.get(reference.id());
+            if (asset == null) throw BusinessException.notFound("BUSINESS_MEDIA_NOT_FOUND", "经营媒体不存在");
+            if (!context.accountId().equals(asset.uploaderMerchantAccountId())) {
+                throw BusinessException.forbidden("BUSINESS_MEDIA_NOT_OWNED", "经营媒体不属于当前商户");
+            }
+            if (asset.purpose() != reference.purpose()) {
+                throw BusinessException.badRequest("BUSINESS_MEDIA_INVALID_TYPE", "经营媒体用途与表单位置不匹配");
+            }
+            if (asset.status() == BusinessMediaStatus.DELETED) {
+                throw BusinessException.notFound("BUSINESS_MEDIA_NOT_FOUND", "经营媒体不存在");
+            }
+            if (asset.status() == BusinessMediaStatus.TEMPORARY) {
+                if (asset.expiresAt() == null || !asset.expiresAt().isAfter(now)) {
+                    throw BusinessException.conflict("BUSINESS_MEDIA_EXPIRED", "临时经营媒体已过期");
+                }
+            } else if (asset.status() != BusinessMediaStatus.BOUND
+                    || !"MERCHANT_APPLICATION".equals(asset.ownerType())
+                    || !context.applicationId().equals(asset.ownerId())) {
+                throw BusinessException.conflict("BUSINESS_MEDIA_ALREADY_BOUND", "经营媒体已绑定其他业务");
+            }
+        }
+    }
+
+    private ApplicationMediaSnapshot snapshot(ApplicationContext context, Map<Long, BusinessMediaAsset> assets) {
+        var media = new ArrayList<BusinessMediaSummary>();
+        for (MediaReference reference : context.references()) {
+            BusinessMediaAsset asset = assets.get(reference.id());
+            media.add(new BusinessMediaSummary(asset.id().toString(), asset.purpose().name(), asset.purpose().label(),
+                    asset.originalFilename(), asset.mimeType(), asset.byteSize(), asset.width(), asset.height(),
+                    "/v1/merchant/business-media/images/" + asset.id() + "/content", asset.expiresAt()));
+        }
+        return new ApplicationMediaSnapshot(media);
+    }
+
     private Long parseId(String value, String field) {
         try {
             long parsed = Long.parseLong(value);
@@ -183,5 +334,10 @@ public class BusinessMediaService {
         public byte[] content() {
             return content.clone();
         }
+    }
+
+    private record MediaReference(Long id, BusinessMediaPurpose purpose, int sortOrder) {}
+    private record ApplicationContext(Long accountId, Long applicationId, List<MediaReference> references) {
+        private List<Long> ids() { return references.stream().map(MediaReference::id).toList(); }
     }
 }

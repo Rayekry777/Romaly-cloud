@@ -79,6 +79,10 @@ class PlatformAuditRuntimeTest {
         registry.add("ray.storage.s3.bucket",()->"roamly-business-test");
         registry.add("ray.storage.s3.access-key",()->"test-access-key");
         registry.add("ray.storage.s3.secret-key",()->"test-secret-key");
+        registry.add("ray.internal.media-trusted-keys",()->JSON.writeValueAsString(Map.of(
+                "merchant-media-v1", Map.of("caller", "roamly-merchant",
+                        "publicKey", Base64.getEncoder().encodeToString(KEYS.getPublic().getEncoded()),
+                        "scopes", List.of("platform.media.application")))));
     }
     @AfterAll static void close() { IDENTITY.stop(0); EXECUTOR.shutdownNow(); }
     @Test void sessionValidationAndAuditPermissionRetainTheirOrdering() throws Exception {
@@ -128,6 +132,7 @@ class PlatformAuditRuntimeTest {
     @Test void actualOpenApiAndOnlyKnife4jAreAvailable() throws Exception {
         var doc=call("/v3/api-docs",null,200);
         assertEquals(Set.of("/v1/admin/audit-logs","/internal/v1/audit-logs",
+                InternalMediaFilter.RENEW_PATH, InternalMediaFilter.BIND_PATH, InternalMediaFilter.SNAPSHOT_PATH,
                 "/v1/merchant/business-media/images",
                 "/v1/merchant/business-media/images/{mediaId}",
                 "/v1/merchant/business-media/images/{mediaId}/content"),doc.path("paths").propertyNames());
@@ -150,12 +155,105 @@ class PlatformAuditRuntimeTest {
         var content=doc.at("/paths/~1v1~1merchant~1business-media~1images~1{mediaId}~1content/get");
         assertEquals(Set.of("200","400","401","403","404","409","500","503"),content.path("responses").propertyNames());
         assertEquals("string",doc.at("/components/schemas/BusinessMediaVO/properties/id/type").asString());
+        for (String path : List.of(InternalMediaFilter.RENEW_PATH, InternalMediaFilter.BIND_PATH,
+                InternalMediaFilter.SNAPSHOT_PATH)) {
+            var operation = doc.path("paths").path(path).path("post");
+            assertEquals(JSON.readTree("[{\"ServiceIdentity\":[]}]") ,operation.path("security"));
+            assertEquals(Set.of("200","400","401","403","404","409","413","415","500","503"),
+                    operation.path("responses").propertyNames());
+        }
         assertEquals("string",doc.at("/components/schemas/AuditReceipt/properties/auditId/type").asString());
         refs(doc,doc);
         assertEquals("string",doc.at("/components/schemas/AdminAuditLogVO/properties/id/type").asString());
         call("/doc.html",null,200);call("/v3/api-docs/swagger-config",null,200);
         call("/swagger-ui.html",null,404);call("/swagger-ui/index.html",null,404);call("/internal/v1/audits",null,404);
         Files.writeString(Path.of("../docs/openapi/platform.json"),JSON.writerWithDefaultPrettyPrinter().writeValueAsString(doc)+"\n");
+    }
+
+    @Test void internalApplicationMediaCommandsAreAtomicIdempotentAndOrdered() throws Exception {
+        long accountId = 880000000000000001L, applicationId = 770000000000000001L;
+        long licenseId = insertMedia(accountId, "LICENSE", 2);
+        long galleryId = insertMedia(accountId, "GALLERY", 2);
+        String body = JSON.writeValueAsString(Map.of(
+                "merchantAccountId", Long.toString(accountId),
+                "applicationId", Long.toString(applicationId),
+                "licenseMediaId", Long.toString(licenseId),
+                "galleryMediaIds", List.of(Long.toString(galleryId))));
+        String renewKey = "media-renew-" + UUID.randomUUID();
+
+        var renewed = media(InternalMediaFilter.RENEW_PATH, renewKey, body, 200);
+        assertEquals(List.of(Long.toString(licenseId), Long.toString(galleryId)),
+                java.util.stream.StreamSupport.stream(renewed.path("media").spliterator(), false)
+                        .map(value -> value.path("id").asString()).toList());
+        assertEquals(renewed, media(InternalMediaFilter.RENEW_PATH, renewKey, body, 200));
+        assertEquals(1L, jdbc.queryForObject("SELECT COUNT(*) FROM command_deduplication WHERE caller_service='roamly-merchant' AND command_type='MEDIA_APPLICATION_RENEW' AND idempotency_key=?", Long.class, renewKey));
+
+        String conflicting = JSON.writeValueAsString(Map.of(
+                "merchantAccountId", Long.toString(accountId), "applicationId", Long.toString(applicationId),
+                "galleryMediaIds", List.of(Long.toString(galleryId))));
+        code(media(InternalMediaFilter.RENEW_PATH, renewKey, conflicting, 409), "BUSINESS_MEDIA_IDEMPOTENCY_CONFLICT");
+
+        String bindKey = "media-bind-" + UUID.randomUUID();
+        var bound = media(InternalMediaFilter.BIND_PATH, bindKey, body, 200);
+        assertEquals(bound, media(InternalMediaFilter.BIND_PATH, bindKey, body, 200));
+        var rows = jdbc.queryForList("SELECT id,status,owner_type,owner_id,sort_order,expires_at FROM business_media_asset WHERE id IN (?,?) ORDER BY id", licenseId, galleryId);
+        assertEquals(2, rows.size());
+        assertTrue(rows.stream().allMatch(row -> "BOUND".equals(row.get("status"))
+                && "MERCHANT_APPLICATION".equals(row.get("owner_type"))
+                && applicationId == ((Number) row.get("owner_id")).longValue()
+                && row.get("expires_at") == null));
+        assertEquals(0, ((Number) rows.get(0).get("sort_order")).intValue());
+        assertEquals(0, ((Number) rows.get(1).get("sort_order")).intValue());
+        assertEquals(bound, media(InternalMediaFilter.SNAPSHOT_PATH, null, body, 200));
+
+        String duplicate = JSON.writeValueAsString(Map.of(
+                "merchantAccountId", Long.toString(accountId), "applicationId", Long.toString(applicationId),
+                "licenseMediaId", Long.toString(licenseId), "galleryMediaIds", List.of(Long.toString(licenseId))));
+        code(media(InternalMediaFilter.SNAPSHOT_PATH, null, duplicate, 400), "MERCHANT_APPLICATION_INCOMPLETE");
+
+        long rollbackAccount = 880000000000000002L;
+        long validLicense = insertMedia(rollbackAccount, "LICENSE", 2);
+        long expiredGallery = insertMedia(rollbackAccount, "GALLERY", -1);
+        String rollbackBody = JSON.writeValueAsString(Map.of(
+                "merchantAccountId", Long.toString(rollbackAccount),
+                "applicationId", "770000000000000002",
+                "licenseMediaId", Long.toString(validLicense),
+                "galleryMediaIds", List.of(Long.toString(expiredGallery))));
+        String rollbackKey = "media-rollback-" + UUID.randomUUID();
+        code(media(InternalMediaFilter.BIND_PATH, rollbackKey, rollbackBody, 409), "BUSINESS_MEDIA_EXPIRED");
+        assertEquals(2L, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM business_media_asset WHERE id IN (?,?) AND status='TEMPORARY' AND owner_id IS NULL",
+                Long.class, validLicense, expiredGallery));
+        assertEquals(0L, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM command_deduplication WHERE caller_service='roamly-merchant' AND command_type='MEDIA_APPLICATION_BIND' AND idempotency_key=?",
+                Long.class, rollbackKey));
+    }
+
+    private long insertMedia(long accountId, String purpose, int hours) {
+        jdbc.update("INSERT INTO business_media_asset(uploader_merchant_account_id,purpose,status,bucket_name,object_key,original_filename,mime_type,byte_size,width,height,expires_at) VALUES (?,?,'TEMPORARY','roamly-business',?,?,'image/png',2,320,320,?)",
+                accountId, purpose, "integration/" + UUID.randomUUID() + ".png", purpose.toLowerCase() + ".png",
+                java.sql.Timestamp.valueOf(java.time.LocalDateTime.now().plusHours(hours)));
+        return jdbc.queryForObject("SELECT MAX(id) FROM business_media_asset WHERE uploader_merchant_account_id=?", Long.class, accountId);
+    }
+
+    private JsonNode media(String path, String idempotencyKey, String body, int expected) throws Exception {
+        String requestId = UUID.randomUUID().toString();
+        String trace = "00-0123456789abcdef0123456789abcdef-0123456789abcdef-01";
+        var proof = new ServiceRequestProof.Request("roamly-platform", "roamly-merchant", "POST", path, null,
+                requestId, trace, null, null, idempotencyKey, body.getBytes(StandardCharsets.UTF_8));
+        var request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
+                .header("Content-Type", "application/json")
+                .header(ServiceRequestProof.CALLER, "roamly-merchant")
+                .header(ServiceRequestProof.REQUEST_ID, requestId)
+                .header("traceparent", trace)
+                .header(ServiceRequestProof.TOKEN, ServiceRequestProof.sign(
+                        Base64.getEncoder().encodeToString(KEYS.getPrivate().getEncoded()),
+                        "merchant-media-v1", proof, Clock.systemUTC()));
+        if (idempotencyKey != null) request.header("Idempotency-Key", idempotencyKey);
+        var response = http.send(request.POST(HttpRequest.BodyPublishers.ofString(body)).build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertEquals(expected, response.statusCode(), path + " " + response.body());
+        return JSON.readTree(response.body());
     }
     private void refs(JsonNode root,JsonNode node) {
         if(node.isObject()) {

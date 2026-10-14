@@ -3,6 +3,10 @@ package com.roamly.platform;
 import java.sql.Statement;
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
@@ -57,6 +61,55 @@ public class BusinessMediaRepository {
                        mime_type,byte_size,width,height,owner_type,owner_id,sort_order,expires_at
                 FROM business_media_asset WHERE id=?
                 """, (rs, row) -> map(rs), mediaId).stream().findFirst();
+    }
+
+    /** 按ID升序读取或加锁，固定锁顺序避免同一申请的并发命令互锁。 */
+    public Map<Long, BusinessMediaAsset> findAll(List<Long> ids, boolean lock) {
+        if (ids.isEmpty()) return Map.of();
+        List<Long> ordered = ids.stream().distinct().sorted().toList();
+        String placeholders = String.join(",", Collections.nCopies(ordered.size(), "?"));
+        String sql = """
+                SELECT id,uploader_merchant_account_id,purpose,status,bucket_name,object_key,original_filename,
+                       mime_type,byte_size,width,height,owner_type,owner_id,sort_order,expires_at
+                FROM business_media_asset WHERE id IN (%s) ORDER BY id
+                """.formatted(placeholders) + (lock ? " FOR UPDATE" : "");
+        var values = new LinkedHashMap<Long, BusinessMediaAsset>();
+        jdbc.query(sql, (rs, row) -> map(rs), ordered.toArray()).forEach(value -> values.put(value.id(), value));
+        return Map.copyOf(values);
+    }
+
+    /** 仅续租仍有效且未绑定的临时对象。 */
+    public void renewTemporary(Long mediaId, LocalDateTime now, LocalDateTime renewedUntil) {
+        int affected = jdbc.update("""
+                UPDATE business_media_asset SET expires_at=?
+                WHERE id=? AND status='TEMPORARY' AND owner_type IS NULL AND owner_id IS NULL AND expires_at>?
+                """, Timestamp.valueOf(renewedUntil), mediaId, Timestamp.valueOf(now));
+        if (affected != 1) {
+            throw BusinessException.conflict("BUSINESS_MEDIA_ALREADY_BOUND", "经营媒体状态已变化，请重新加载");
+        }
+    }
+
+    /** 将有效临时对象绑定到申请，绑定事实与命令幂等结果共享本地事务。 */
+    public void bindTemporary(Long mediaId, Long applicationId, int sortOrder, LocalDateTime now) {
+        int affected = jdbc.update("""
+                UPDATE business_media_asset
+                SET status='BOUND',owner_type='MERCHANT_APPLICATION',owner_id=?,sort_order=?,bound_at=?,expires_at=NULL
+                WHERE id=? AND status='TEMPORARY' AND owner_type IS NULL AND owner_id IS NULL AND expires_at>?
+                """, applicationId, sortOrder, Timestamp.valueOf(now), mediaId, Timestamp.valueOf(now));
+        if (affected != 1) {
+            throw BusinessException.conflict("BUSINESS_MEDIA_ALREADY_BOUND", "经营媒体状态已变化，请重新加载");
+        }
+    }
+
+    /** 相同申请重复绑定只刷新经营图顺序，不改写绑定时间和所有权。 */
+    public void updateApplicationSort(Long mediaId, Long applicationId, int sortOrder) {
+        int affected = jdbc.update("""
+                UPDATE business_media_asset SET sort_order=?
+                WHERE id=? AND status='BOUND' AND owner_type='MERCHANT_APPLICATION' AND owner_id=?
+                """, sortOrder, mediaId, applicationId);
+        if (affected != 1) {
+            throw BusinessException.conflict("BUSINESS_MEDIA_ALREADY_BOUND", "经营媒体状态已变化，请重新加载");
+        }
     }
 
     /** 锁定媒体并把当前账号拥有的临时状态幂等推进到已删除。 */

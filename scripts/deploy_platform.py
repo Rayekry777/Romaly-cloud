@@ -13,6 +13,8 @@ from verify_platform_audit import verify
 from rocketmq_security import ensure_security, SECURITY
 from seaweedfs_env import ensure_seaweedfs_env
 from verify_business_media import verify_business_media
+from merchant_platform_media_env import ensure_merchant_platform_media_env
+from verify_platform_media_commands import verify_platform_media_commands
 
 ROOT=Path(__file__).resolve().parents[1]
 sha=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
@@ -20,12 +22,14 @@ sources=['roamly-platform','roamly-api','roamly-clients','roamly-infrastructure'
          'scripts/deploy_platform.py','scripts/platform_service_env.py','scripts/verify_platform_audit.py','scripts/platform_audit_scenarios.py','scripts/identity_audit_env.py','scripts/audit_ingestion_env.py','scripts/verify_audit_ingestion.py','scripts/rocketmq_security.py']
 sources += ['scripts/seaweedfs_env.py','scripts/verify_business_media.py',
             'scripts/business_media_scenarios.py','docs/baseline/business-media-samples.json']
+sources += ['scripts/merchant_platform_media_env.py','scripts/verify_platform_media_commands.py']
 if subprocess.check_output(['git','status','--porcelain','--',*sources],cwd=ROOT,text=True).strip():
     raise SystemExit('Commit service/deployment sources before deployment')
 with connect() as ssh:
     ensure_security(ssh)
     receiver,caller=ensure_platform_service_env(ssh)
     audit_receiver,_=ensure_audit_receiver_env(ssh)
+    media_receiver,_,media_credentials=ensure_merchant_platform_media_env(ssh)
     _,storage_env=ensure_seaweedfs_env(ssh)
     with ssh.open_sftp() as sftp:
         with sftp.open(REMOTE_ROOT+'/identity-verified.json') as stream: identity=json.loads(stream.read())
@@ -52,7 +56,7 @@ with connect() as ssh:
     image=out.read().decode().strip(); assert re.fullmatch(r'sha256:[a-f0-9]{64}',image)
     compose['services']['platform']={
         'image':image,'pull_policy':'never','env_file':[caller,audit_receiver,REMOTE_ROOT+'/nacos/client.env',
-            SECURITY+'/platform-audit.env',SECURITY+'/platform-dead-letter.env',storage_env],
+            SECURITY+'/platform-audit.env',SECURITY+'/platform-dead-letter.env',storage_env,media_receiver],
         'mem_limit':'512m','read_only':True,'tmpfs':['/tmp:rw,noexec,nosuid,size=64m'],
         'cap_drop':['ALL'],'security_opt':['no-new-privileges:true'],'restart':'unless-stopped',
         'environment':{'JAVA_TOOL_OPTIONS':'-XX:MaxRAMPercentage=65 -XX:+ExitOnOutOfMemoryError -Duser.home=/tmp -Duser.timezone=Asia/Shanghai -Dfile.encoding=UTF-8',
@@ -68,6 +72,7 @@ with connect() as ssh:
         cases,api,identity_revision=verify(ssh)
         ingestion=verify_ingestion(ssh)
         media=verify_business_media(ssh)
+        media_commands=verify_platform_media_commands(ssh,media_credentials)
     except Exception:
         if previous:
             assert re.fullmatch(REMOTE_ROOT+r'/releases/[a-f0-9]{40}/platform',previous['release'])
@@ -85,11 +90,17 @@ with connect() as ssh:
         deadLetterTopic='roamly-dead-letter')
     evidence.update(businessMediaTemporaryImplemented=True, businessMediaParityCases=len(media['cases']),
         businessMediaBaselineCommit=media['baselineCommit'], objectStorage='SEAWEEDFS_S3',
+        businessMediaApplicationCommandsImplemented=True,businessMediaApplicationBindingImplemented=True,
         businessMediaBindingImplemented=False, businessMediaCleanupSchedulerImplemented=False)
     media_evidence=dict(gitSha=sha,imageId=image,verifiedAt=verified_at,transport='VM_GATEWAY_NACOS_FEIGN_S3',
         cases=media['cases'],databaseChecks=media['databaseChecks'],objectChecks=media['objectChecks'],
         baselineCommit=media['baselineCommit'],allMatched=True,sensitiveDataStored=False,
         bindingImplemented=False,cleanupSchedulerImplemented=False)
+    command_evidence=dict(gitSha=sha,imageId=image,verifiedAt=verified_at,
+        transport='SIGNED_HTTP_VM_NETWORK_MYSQL',scope=media_commands['scope'],
+        checks=media_commands['checks'],allPassed=True,
+        temporaryCredentialsStored=media_commands['temporaryCredentialsStored'],
+        merchantApplicationIntegrationImplemented=False)
     seaweedfs.update(businessIntegrationImplemented=True,platformGitSha=sha,
         businessIntegrationVerifiedAt=verified_at)
     with ssh.open_sftp() as sftp:
@@ -102,6 +113,8 @@ with connect() as ssh:
         json.dumps(media_evidence,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     (ROOT/'docs/verification/seaweedfs-deployment.json').write_text(
         json.dumps(seaweedfs,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+    (ROOT/'docs/verification/platform-media-commands.json').write_text(
+        json.dumps(command_evidence,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     (ROOT/'docs/openapi/platform-deployed.json').write_text(
         json.dumps(api,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     print('PASS: platform deployed privately; actual Gateway/Nacos/Feign audit parity passed.')

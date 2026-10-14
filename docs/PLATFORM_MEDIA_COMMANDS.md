@@ -1,0 +1,41 @@
+# Platform申请媒体内部命令
+
+updatedAt: 2026-10-14
+status: 本地实现与真实MySQL/HTTP测试通过；VM部署验收待完成
+
+## 当前范围
+
+本子项提供merchant入驻编排所需的三个platform权威能力：
+
+- `POST /internal/v1/business-media/application-draft-renewals`
+- `POST /internal/v1/business-media/application-bindings`
+- `POST /internal/v1/business-media/application-snapshots`
+
+续租和绑定是幂等命令，必须携带`Idempotency-Key`；快照是无副作用查询，不接受幂等键。三条路径均只允许具有`platform.media.application`范围的`roamly-merchant`服务身份访问，Gateway继续拒绝所有`/internal/**`和`/api/internal/**`。
+
+## 数据与事务边界
+
+platform仍是`business_media_asset`唯一写入者。merchant只传账号ID、申请ID、营业执照ID和有序经营图ID，不获得Entity、桶名、对象键或S3凭据。
+
+每个命令按媒体ID升序加锁，先完整校验所有引用，再在一个platform本地事务中续租或绑定。`command_deduplication`与业务修改同事务提交，键为调用服务、命令类型和业务幂等键；相同键及相同指纹返回首次结果，相同键及不同指纹返回`BUSINESS_MEDIA_IDEMPOTENCY_CONFLICT`。失败命令不保留成功回执。
+
+绑定只允许以下两种来源：
+
+- 当前商户拥有、用途正确、尚未过期的`TEMPORARY`媒体；
+- 已经绑定到同一`MERCHANT_APPLICATION`的媒体，用于安全重放或经营图排序刷新。
+
+已删除、过期、跨商户、用途错误或绑定到其他业务的引用会使整组命令失败。对象存储不参与续租和绑定事务，因为这两个动作只修改元数据。
+
+## 当前验证
+
+- platform单元测试覆盖有序快照和重复引用拒绝。
+- OpenFeign真实HTTP测试覆盖正文签名、三条路径、字符串ID、禁用隐式重试以及不传播用户Token和`TX_XID`。
+- platform真实MySQL/HTTP测试覆盖续租、相同命令重放、同键异载荷冲突、绑定、绑定重放、查询顺序、过期媒体整体回滚和失败回执回滚。
+- 实际OpenAPI声明三条内部路径、`ServiceIdentity`和完整错误响应集合。
+
+## 尚未完成
+
+- 本提交尚未部署到VM，真实服务身份文件、内网调用、Gateway隔离和部署OpenAPI仍待验收。
+- merchant公开入驻草稿、提交和查询尚未接入这些能力。
+- 入驻提交跨merchant/platform的一致性编排尚未实现，不能把内部绑定命令视为公开入驻完成。
+- 驳回后重新编辑所需的解绑定或受控重绑定规则需随管理端审核流程一起迁移。

@@ -1,0 +1,151 @@
+package com.roamly.platform;
+
+import com.roamly.infrastructure.security.ServiceRequestProof;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ReadListener;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.ServletInputStream;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequestWrapper;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.BufferedReader;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.security.PublicKey;
+import java.time.Clock;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
+import org.springframework.dao.DataAccessException;
+import org.springframework.stereotype.Component;
+import org.springframework.web.filter.OncePerRequestFilter;
+import tools.jackson.databind.json.JsonMapper;
+
+/** 入驻媒体内部命令的服务身份、范围、正文绑定与多实例防重放门禁。 */
+@Component
+@Order(Ordered.HIGHEST_PRECEDENCE + 9)
+@ConditionalOnProperty(prefix = "ray.storage", name = "enabled", havingValue = "true")
+public class InternalMediaFilter extends OncePerRequestFilter {
+    static final String RENEW_PATH = "/internal/v1/business-media/application-draft-renewals";
+    static final String BIND_PATH = "/internal/v1/business-media/application-bindings";
+    static final String SNAPSHOT_PATH = "/internal/v1/business-media/application-snapshots";
+    private static final Set<String> PATHS = Set.of(RENEW_PATH, BIND_PATH, SNAPSHOT_PATH);
+    private static final Set<String> COMMAND_PATHS = Set.of(RENEW_PATH, BIND_PATH);
+    private record Trust(String caller, PublicKey key, Set<String> scopes) {}
+
+    private final Map<String, Trust> keys;
+    private final InternalRequestNonceRepository nonces;
+
+    public InternalMediaFilter(@Value("${ray.internal.media-trusted-keys:{}}") String configuration,
+            InternalRequestNonceRepository nonces) {
+        this.nonces = nonces;
+        var parsed = JsonMapper.builder().build().readTree(configuration);
+        if (!parsed.isObject()) throw new IllegalArgumentException("Trusted media keys must be an object");
+        var values = new HashMap<String, Trust>();
+        for (var entry : parsed.properties()) {
+            var value = entry.getValue();
+            String caller = value.path("caller").asString();
+            var scopes = new HashSet<String>();
+            value.path("scopes").forEach(scope -> scopes.add(scope.asString()));
+            if (!entry.getKey().matches("[A-Za-z0-9_-]{1,48}")
+                    || !caller.matches("roamly-[a-z-]{1,32}")
+                    || !Set.of("platform.media.application").containsAll(scopes)) {
+                throw new IllegalArgumentException("Invalid media service trust");
+            }
+            values.put(entry.getKey(), new Trust(caller,
+                    ServiceRequestProof.publicKey(value.path("publicKey").asString()), Set.copyOf(scopes)));
+        }
+        keys = Map.copyOf(values);
+    }
+
+    @Override protected boolean shouldNotFilter(HttpServletRequest request) {
+        return !PATHS.contains(request.getRequestURI());
+    }
+
+    @Override protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
+            FilterChain chain) throws ServletException, IOException {
+        String path = request.getRequestURI();
+        boolean command = COMMAND_PATHS.contains(path);
+        for (String name : List.of(ServiceRequestProof.TOKEN, ServiceRequestProof.CALLER,
+                ServiceRequestProof.REQUEST_ID, "traceparent")) {
+            if (Collections.list(request.getHeaders(name)).size() != 1) {
+                reject(response, 401, "INVALID_SERVICE_IDENTITY"); return;
+            }
+        }
+        int idempotencyValues = Collections.list(request.getHeaders("Idempotency-Key")).size();
+        if ((command && idempotencyValues != 1) || (!command && idempotencyValues != 0)) {
+            reject(response, 400, "INVALID_IDEMPOTENCY_KEY"); return;
+        }
+        if (!"POST".equals(request.getMethod()) || request.getQueryString() != null
+                || request.getHeader("Authorization") != null || request.getHeader("TX_XID") != null) {
+            reject(response, 403, "SERVICE_SCOPE_DENIED"); return;
+        }
+        String token = request.getHeader(ServiceRequestProof.TOKEN);
+        String[] fields = token.split("\\.", -1);
+        Trust trust = fields.length == 5 ? keys.get(fields[1]) : null;
+        if (trust == null || !trust.caller().equals(request.getHeader(ServiceRequestProof.CALLER))) {
+            reject(response, 401, "INVALID_SERVICE_IDENTITY"); return;
+        }
+        byte[] body = request.getInputStream().readNBytes(8193);
+        if (body.length > 8192) { reject(response, 413, "MEDIA_COMMAND_TOO_LARGE"); return; }
+        String idempotencyKey = request.getHeader("Idempotency-Key");
+        var signed = new ServiceRequestProof.Request(
+                "roamly-platform", trust.caller(), request.getMethod(), path, null,
+                request.getHeader(ServiceRequestProof.REQUEST_ID), request.getHeader("traceparent"),
+                null, null, idempotencyKey, body);
+        String nonce = ServiceRequestProof.verify(token, trust.key(), signed, Clock.systemUTC());
+        if (nonce == null) { reject(response, 401, "INVALID_SERVICE_IDENTITY"); return; }
+        if (!trust.scopes().contains("platform.media.application")) {
+            reject(response, 403, "SERVICE_SCOPE_DENIED"); return;
+        }
+        if (command && !idempotencyKey.matches("[A-Za-z0-9._:-]{8,128}")) {
+            reject(response, 400, "INVALID_IDEMPOTENCY_KEY"); return;
+        }
+        try {
+            if (!nonces.claim(trust.caller(), nonce)) {
+                reject(response, 401, "SERVICE_REQUEST_REPLAYED"); return;
+            }
+        } catch (DataAccessException exception) {
+            reject(response, 503, "SERVICE_IDENTITY_UNAVAILABLE"); return;
+        }
+        request.setAttribute("roamly.service.caller", trust.caller());
+        response.setHeader(ServiceRequestProof.REQUEST_ID, signed.requestId());
+        response.setHeader("traceparent", signed.traceparent());
+        chain.doFilter(withBody(request, body), response);
+    }
+
+    private HttpServletRequestWrapper withBody(HttpServletRequest request, byte[] body) {
+        return new HttpServletRequestWrapper(request) {
+            @Override public ServletInputStream getInputStream() {
+                var input = new ByteArrayInputStream(body);
+                return new ServletInputStream() {
+                    @Override public int read() { return input.read(); }
+                    @Override public boolean isFinished() { return input.available() == 0; }
+                    @Override public boolean isReady() { return true; }
+                    @Override public void setReadListener(ReadListener listener) {
+                        throw new UnsupportedOperationException("Synchronous media command only");
+                    }
+                };
+            }
+            @Override public BufferedReader getReader() {
+                return new BufferedReader(new InputStreamReader(getInputStream(), java.nio.charset.StandardCharsets.UTF_8));
+            }
+        };
+    }
+
+    private void reject(HttpServletResponse response, int status, String code) throws IOException {
+        response.setStatus(status);
+        response.setContentType("application/json");
+        response.setCharacterEncoding("UTF-8");
+        response.getWriter().write("{\"code\":\"" + code
+                + "\",\"message\":\"内部媒体请求未通过验证\",\"fieldErrors\":[]}");
+    }
+}

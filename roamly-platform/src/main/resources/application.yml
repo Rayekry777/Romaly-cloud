@@ -62,6 +62,7 @@ ray:
     dead-letter-secret-key: ${RAY_ROCKETMQ_DEAD_LETTER_SECRET_KEY:}
   internal:
     audit-trusted-keys: ${AUDIT_TRUSTED_KEYS_JSON:{}}
+    media-trusted-keys: ${MEDIA_TRUSTED_KEYS_JSON:{}}
     caller: roamly-platform
     key-id: platform-v1
     private-key: ${INTERNAL_PRIVATE_KEY}
