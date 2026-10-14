@@ -280,7 +280,7 @@ with connect() as ssh:
         'gatewayOperations': list(expected_operations),
         'deployedOpenApiVerified': True,
         'nacosDiscoveryVerifiedThroughGateway': True,
-        'localTests': 28,
+        'localTests': 31,
         'merchantAuthParityCases': len(auth_cases),
         'merchantAccountParityCases': len(account_cases),
         'merchantLocationParityCases': len(location_cases),

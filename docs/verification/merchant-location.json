@@ -1,8 +1,8 @@
 {
-  "gitSha": "6a2af2de25d5c181ba721b36661297746b326abb",
-  "imageId": "sha256:f7a2f00cbc67bfa012d1d32a165a84d12816123b6fb63df024057f5a47113d53",
-  "release": "/home/ub001/roamly-cloud/releases/6a2af2de25d5c181ba721b36661297746b326abb/merchant",
-  "verifiedAt": "2026-10-14T10:24:48.951481+00:00",
+  "gitSha": "1b8be14f1f1857f79801b851b27e2e273086ea16",
+  "imageId": "sha256:5ba5e85d8fd1ad973a79fb6982dba6175fbf7b227ed4becd6afe06914d89937d",
+  "release": "/home/ub001/roamly-cloud/releases/1b8be14f1f1857f79801b851b27e2e273086ea16/merchant",
+  "verifiedAt": "2026-10-14T10:40:47.718970+00:00",
   "externalBaseUrl": "http://192.168.126.129:18080/api",
   "publishedService": "gateway",
   "publishedPorts": [
@@ -36,7 +36,7 @@
   ],
   "deployedOpenApiVerified": true,
   "nacosDiscoveryVerifiedThroughGateway": true,
-  "localTests": 28,
+  "localTests": 31,
   "merchantAuthParityCases": 28,
   "merchantAccountParityCases": 28,
   "merchantLocationParityCases": 5,
@@ -45,20 +45,24 @@
   "merchantAvatarImplemented": false,
   "merchantReferenceImplemented": true,
   "merchantLocationResolutionImplemented": true,
+  "merchantInternalAuthorityImplemented": true,
+  "merchantInternalScope": "merchant.session.verify",
+  "merchantInternalAuthorityFields": [
+    "id",
+    "role",
+    "status",
+    "shopId",
+    "permissions"
+  ],
   "separateMerchantLoginDomain": true,
   "trustedGatewayAddressVerified": true,
   "fullMerchantDomainImplemented": false,
   "notImplemented": [
+    "platform media integration",
     "merchant avatar binding",
     "applications",
     "staff",
     "shop governance",
     "reviews"
-  ],
-  "healthyRuntimeContainers": 10,
-  "restrictedRecentLogCheck": {
-    "errorLevelEntries": 0,
-    "credentialOrPhoneValues": 0
-  },
-  "isolatedBaselineContainersStoppedAfterCapture": true
+  ]
 }

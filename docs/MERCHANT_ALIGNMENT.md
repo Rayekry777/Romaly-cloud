@@ -1,7 +1,7 @@
 # Merchant 服务对齐
 
 updatedAt: 2026-10-14
-status: 公开参考字典、真实定位、认证与账号资料安全子项已实现；内部权威会话开发中；阶段9开发中
+status: 公开参考字典、真实定位、认证、账号资料安全与内部权威会话子项已实现；阶段9开发中
 
 ## 当前范围
 
@@ -29,13 +29,15 @@ V1继续定义merchant独占业务表，V2提供可靠事件技术表，V3从单
 
 商户头像、入驻申请与审核、员工邀请、门店状态治理、点评资格和点评写入仍未实现。`/v1/merchant/reference/**`依赖商户登录域，不能通过公开接口绕过权限。
 
-## 商户内部权威会话（开发中）
+## 商户内部权威会话（已实现）
 
 `GET /internal/v1/merchants/session`为platform后续媒体所有权与绑定命令提供商户身份前置校验。调用方必须同时提供Ed25519服务签名、`merchant.session.verify`范围、唯一请求ID、追踪上下文和原商户Bearer；merchant仍从自身会话与`merchant_account`读取当前状态，注销、停用或权限变化必须即时生效。
 
 响应只包含`id`、`role`、`status`、可选`shopId`和固定`permissions`，不返回手机号、密码摘要、Token、昵称或Entity。请求签名绑定方法、精确路径、请求ID、追踪上下文和Bearer；Redis数据库1以65秒nonce拒绝重放，存储不可用时返回503，不把失败降级为有效商户。运行时operationId固定为`InternalMerchantController_session`，Gateway继续拒绝`/internal/**`和`/api/internal/**`。
 
-本地merchant与clients相关测试已通过，运行时OpenAPI、真实Nacos/OpenFeign、注销即时失效、外部路径拒绝和虚拟机独立密钥仍待提交SHA部署后验收。在这些证据完成前，本能力保持“开发中”，platform媒体绑定和入驻链路仍为“未实现”。
+本地merchant 31项与clients 4项测试通过。提交`1b8be14`的merchant镜像已部署，实际OpenAPI包含18项公开操作和1项内部操作；内部操作声明ServiceIdentity与BearerAuth同时满足，Schema严格为五个最小字段。提交`5a5c6ed`的一次性探针通过真实Nacos/OpenFeign完成注册、权威查询、注销即时失效和Gateway双路径隔离，未发布探针端口。证据见`docs/verification/merchant-internal-feign.json`和`docs/openapi/merchant-deployed.json`。
+
+该能力只完成platform后续调用merchant的身份前置条件。platform媒体所有权、临时媒体续租/绑定、merchant头像更新和入驻链路仍为“未实现”。
 
 ## 商户认证子项（已实现）
 
