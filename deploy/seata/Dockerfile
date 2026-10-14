@@ -18,6 +18,7 @@ RUN mkdir -p /seata-server/logs \
 USER 10001:10001
 ENV HOME=/tmp \
     LOG_HOME=/seata-server/logs \
+    LOADER_PATH=/seata-server/libs \
     JVM_XMS=128m \
     JVM_XMX=448m \
     JVM_XSS=512k \
