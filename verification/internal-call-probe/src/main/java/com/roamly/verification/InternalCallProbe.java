@@ -2,6 +2,7 @@ package com.roamly.verification;
 
 import com.roamly.clients.IdentityClient;
 import com.roamly.clients.PlatformAuditClient;
+import com.roamly.clients.MerchantClient;
 import com.roamly.api.platform.AuditAppendCommand;
 import feign.FeignException;
 import java.net.URI;
@@ -18,7 +19,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 /** 一次性真实内部调用验收进程，无服务器监听，不提供业务成功占位接口。 */
 @SpringBootApplication
-@EnableFeignClients(clients={IdentityClient.class,PlatformAuditClient.class})
+@EnableFeignClients(clients={IdentityClient.class,PlatformAuditClient.class,MerchantClient.class})
 public class InternalCallProbe {
     private final JsonMapper json=JsonMapper.builder().build();
     private final HttpClient http=HttpClient.newBuilder().connectTimeout(java.time.Duration.ofSeconds(3)).build();
@@ -37,11 +38,12 @@ public class InternalCallProbe {
         }
     }
     /** 经公开网关注册真实账号，再经Nacos/Feign校验内部身份、最小字段和注销。 */
-    @Bean ApplicationRunner verify(IdentityClient identity,PlatformAuditClient audit) {
+    @Bean ApplicationRunner verify(IdentityClient identity,PlatformAuditClient audit,MerchantClient merchant) {
         return args->{
           try {
             if (mode.equals("audit")) { verifyAudit(audit); return; }
             if (mode.equals("admin")) { verifyAdmin(identity); return; }
+            if (mode.equals("merchant")) { verifyMerchant(merchant); return; }
             if (!mode.equals("consumer")) throw new IllegalStateException("Unknown verification mode");
             String phone="139"+String.format("%08d",new SecureRandom().nextInt(100_000_000));
             request("POST","/api/v1/auth/sms-codes",Map.of("phone",phone,"scene","REGISTRATION"),null,204);
@@ -66,6 +68,25 @@ public class InternalCallProbe {
             throw new IllegalStateException("Internal verification failed with HTTP " + exception.status());
           }
         };
+    }
+    private void verifyMerchant(MerchantClient merchant) throws Exception {
+        String phone="138"+String.format("%08d",new SecureRandom().nextInt(100_000_000));
+        request("POST","/api/v1/merchant/auth/sms-codes",Map.of("phone",phone,"scene","REGISTRATION"),null,204);
+        String token=json.readTree(request("POST","/api/v1/merchant/auth/registrations",Map.of("phone",phone,
+            "code","123456","password","Internal123","confirmPassword","Internal123"),null,200))
+            .at("/data/accessToken").asString();
+        String requestId=UUID.randomUUID().toString();
+        String trace="00-"+UUID.randomUUID().toString().replace("-","")+"-1234567890123456-01";
+        var authority=merchant.session("Bearer "+token,requestId,trace);
+        if(!authority.id().matches("[1-9][0-9]*") || !authority.role().equals("VISITOR")
+                || !authority.status().equals("NOT_APPLIED") || authority.shopId()!=null
+                || !authority.permissions().equals(List.of("merchant:profile:read","merchant:onboarding:write")))
+            throw new IllegalStateException("Merchant authority mismatch");
+        request("GET","/internal/v1/merchants/session",null,token,404);
+        request("GET","/api/internal/v1/merchants/session",null,token,404);
+        request("POST","/api/v1/merchant/auth/logout",null,token,204);
+        denied(()->merchant.session("Bearer "+token,requestId,trace),401,"UNAUTHORIZED");
+        LoggerFactory.getLogger(InternalCallProbe.class).warn("[内部验收] PASS: 商户Nacos/Feign最小权限、注销即时失效及Gateway隔离");
     }
     private void verifyAudit(PlatformAuditClient audit) throws Exception {
         String key=UUID.randomUUID().toString(),requestId=UUID.randomUUID().toString();

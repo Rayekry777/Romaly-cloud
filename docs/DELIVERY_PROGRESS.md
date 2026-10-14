@@ -310,3 +310,9 @@ VM当前10个微服务与中间件容器健康，仍只有Gateway公开18080；m
 实际OpenAPI公开无Bearer，operationId和200/400/500响应与单体契约一致。10个运行容器健康，仍只有Gateway公开18080；受限日志没有ERROR级记录、明文手机号或凭据。证据为`docs/verification/merchant-location.json`和`docs/openapi/merchant-deployed.json`。
 
 入驻链路的下一依赖已明确：草稿保存需要续租platform临时媒体，提交需要绑定营业执照和相册。后续按merchant内部会话校验、platform商户媒体、入驻草稿/提交的顺序实施，不以跳过媒体所有权和状态校验的方式提前迁移。
+
+### 2026-10-14 merchant内部权威会话（开发中）
+
+新增`GET /internal/v1/merchants/session`及OpenFeign客户端，固定使用`merchant.session.verify`范围、Ed25519服务签名、请求与追踪上下文绑定和Redis nonce防重放。merchant从当前merchant会话和自有账号表计算最小权威摘要，只返回ID、角色、状态、可选门店ID与固定权限；不共享密码、手机号、Token、昵称或Entity。Gateway两种internal路径继续拒绝外部访问。
+
+本地merchant、clients与有限内部探针模块测试已通过；没有新增Flyway或依赖版本。运行时OpenAPI、虚拟机独立信任配置、真实Nacos/OpenFeign、注销即时失效和既有公开接口回归尚待部署验收，因此本子项保持开发中，platform媒体与merchant入驻仍未实现。

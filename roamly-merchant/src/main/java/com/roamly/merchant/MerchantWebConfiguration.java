@@ -83,7 +83,9 @@ public class MerchantWebConfiguration implements WebMvcConfigurer {
                 .info(new Info().title("Roamly merchant API").version("1.0.0"))
                 .servers(List.of(new Server().url("/api")))
                 .components(new Components().addSecuritySchemes("BearerAuth", new SecurityScheme()
-                        .type(SecurityScheme.Type.HTTP).scheme("bearer").bearerFormat("opaque")))
+                        .type(SecurityScheme.Type.HTTP).scheme("bearer").bearerFormat("opaque"))
+                        .addSecuritySchemes("ServiceIdentity", new SecurityScheme().type(SecurityScheme.Type.APIKEY)
+                                .in(SecurityScheme.In.HEADER).name("X-Roamly-Service-Token")))
                 .addSecurityItem(new SecurityRequirement().addList("BearerAuth"));
     }
 
@@ -93,6 +95,10 @@ public class MerchantWebConfiguration implements WebMvcConfigurer {
             ModelConverters.getInstance().resolveAsResolvedSchema(new AnnotatedType(ErrorResult.class))
                     .referencedSchemas.forEach(api.getComponents()::addSchemas);
             api.getPaths().forEach((path, item) -> item.readOperations().forEach(operation -> {
+                if (path.equals("/internal/v1/merchants/session")) {
+                    operation.setSecurity(List.of(new SecurityRequirement()
+                            .addList("ServiceIdentity").addList("BearerAuth")));
+                }
                 if (path.equals("/v1/cities") || path.startsWith("/v1/shop-types")
                         || path.equals("/v1/location/context")
                         || path.equals("/v1/merchant/auth/sms-codes")

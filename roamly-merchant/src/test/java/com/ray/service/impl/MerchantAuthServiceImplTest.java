@@ -25,6 +25,7 @@ import com.ray.mapper.MerchantAccountMapper;
 import com.ray.mapper.MerchantApplicationMapper;
 import com.ray.mapper.ShopMapper;
 import com.ray.vo.CurrentMerchantVO;
+import com.roamly.api.merchant.MerchantAuthority;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -92,6 +93,23 @@ class MerchantAuthServiceImplTest {
         assertEquals("周末放映厅", current.shop().name());
         assertTrue(current.permissions().contains(MerchantPermissionCatalog.STAFF_MANAGE));
         assertTrue(current.permissions().contains(MerchantPermissionCatalog.FINANCE_READ));
+    }
+
+    @Test
+    void internalAuthorityContainsOnlyCurrentScopeAndFixedPermissions() {
+        MerchantAccount account = account(MerchantAccountStatus.ACTIVE)
+                .setRole(MerchantRole.MANAGER.name())
+                .setShopId(3L);
+        when(stpLogic.getLoginIdAsLong()).thenReturn(8L);
+        when(mapper.selectById(8L)).thenReturn(account);
+
+        MerchantAuthority authority = service.currentAuthority();
+
+        assertEquals("8", authority.id());
+        assertEquals("MANAGER", authority.role());
+        assertEquals("ACTIVE", authority.status());
+        assertEquals("3", authority.shopId());
+        assertTrue(authority.permissions().contains(MerchantPermissionCatalog.SHOP_READ));
     }
 
     @Test

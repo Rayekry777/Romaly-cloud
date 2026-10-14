@@ -79,6 +79,8 @@ Seata 事务协调器使用独立基础设施库 `roamly_seata`，仅包含官�
 
 2026-10-14 merchant真实定位子项已实现：`POST /v1/location/context`只读merchant自有`district`和`city`。先过滤启用且中心点、服务半径完整的区县，用Haversine距离选择半径内最近区县，再校验所属城市启用；不读取shop/discovery投影，也不信任客户端城市参数。沿用V3的2城市、6区县种子，不新增Flyway；VM的5项单体对齐场景已通过。
 
+2026-10-14 merchant内部权威会话开发中：`GET /internal/v1/merchants/session`只读merchant自有`merchant_account`及可选`shop`，不增加DDL、跨库SQL或共享Entity。服务身份防重放使用Redis数据库1的`roamly:merchant:service-nonce:`前缀，存活65秒；返回仅含账号ID、角色、状态、可选门店ID和固定权限，不返回手机号、密码摘要、Token或昵称。VM Nacos/OpenFeign与会话即时失效尚待验收。
+
 ## 逐表字段与索引证据
 
 [字段和索引基线](docs/baseline/schema.json)由单体 SQL 自动提取，覆盖全部 51 表。主键、唯一索引和字段声明均保留原定义；独立 V1 已在虚拟机执行，51 表所有字段与索引逐一比对通过。逻辑关系与演示数据参见[原始结构说明](docs/baseline/数据库表结构与开发数据说明.md)。

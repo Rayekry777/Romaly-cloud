@@ -15,16 +15,20 @@ from gateway_forwarding_env import ensure_gateway_forwarding_env
 from merchant_account_scenarios import exercise as exercise_account
 from merchant_auth_scenarios import exercise as exercise_auth
 from merchant_location_scenarios import exercise as exercise_location
+from merchant_service_env import ensure_merchant_service_env
 from remote import connect, execute, HOST, REMOTE_ROOT
 from vm_tunnel import container_ip, forward
 
 ROOT = Path(__file__).resolve().parents[1]
 JAR = ROOT / 'roamly-merchant/target/roamly-merchant-1.0.0-SNAPSHOT.jar'
 SOURCES = [
-    'roamly-merchant', 'pom.xml', 'deploy/Dockerfile.runtime', 'deploy/Healthcheck.java',
+    'roamly-merchant', 'roamly-api', 'roamly-infrastructure', 'pom.xml',
+    'deploy/Dockerfile.runtime', 'deploy/Healthcheck.java',
     'scripts/deploy_merchant_reference.py', 'scripts/vm_tunnel.py',
     'scripts/merchant_auth_scenarios.py', 'scripts/merchant_account_scenarios.py',
-    'scripts/merchant_location_scenarios.py', 'scripts/gateway_forwarding_env.py'
+    'scripts/merchant_location_scenarios.py', 'scripts/gateway_forwarding_env.py',
+    'scripts/merchant_service_env.py', 'scripts/platform_service_env.py', 'scripts/internal_admin_env.py',
+    'scripts/internal_service_env.py', 'scripts/service_identity_keys.py'
 ]
 
 
@@ -78,6 +82,7 @@ subprocess.run(['javac', '--release', '21', '-d', str(ROOT / '.runtime'),
 
 with connect() as ssh:
     forwarding_env = ensure_gateway_forwarding_env(ssh)
+    merchant_internal_env, _ = ensure_merchant_service_env(ssh)
     with ssh.open_sftp() as sftp:
         with sftp.open(REMOTE_ROOT + '/gateway-verified.json') as stream:
             gateway = json.loads(stream.read())
@@ -114,7 +119,7 @@ with connect() as ssh:
     compose['services']['merchant'] = {
         'image': image_id,
         'pull_policy': 'never',
-        'env_file': [forwarding_env, REMOTE_ROOT + '/nacos/client.env'],
+        'env_file': [forwarding_env, REMOTE_ROOT + '/nacos/client.env', merchant_internal_env],
         'mem_limit': '384m',
         'read_only': True,
         'tmpfs': ['/tmp:rw,noexec,nosuid,size=64m'],
@@ -219,6 +224,13 @@ with connect() as ssh:
             else:
                 assert operation.get('security') == [{'BearerAuth': []}]
         assert api.get('security') == [{'BearerAuth': []}]
+        internal = api['paths']['/internal/v1/merchants/session']['get']
+        assert internal['operationId'] == 'verifyMerchantSession'
+        assert internal['security'] == [{'ServiceIdentity': [], 'BearerAuth': []}]
+        assert {'200', '401', '403', '503'} <= set(internal['responses'])
+        authority = api['components']['schemas']['MerchantAuthority']
+        assert set(authority['properties']) == {'id', 'role', 'status', 'shopId', 'permissions'}
+        assert set(authority['required']) == {'id', 'role', 'status', 'permissions'}
 
         env = dict(line.split('=', 1) for line in (ROOT / '.runtime/cloud.env').read_text().splitlines() if '=' in line)
         with forward(ssh, container_ip(ssh, 'roamly-cloud-mysql-1'), 3306) as port, pymysql.connect(
@@ -277,10 +289,14 @@ with connect() as ssh:
         'merchantAvatarImplemented': False,
         'merchantReferenceImplemented': True,
         'merchantLocationResolutionImplemented': True,
+        'merchantInternalAuthorityImplemented': True,
+        'merchantInternalScope': 'merchant.session.verify',
+        'merchantInternalAuthorityFields': ['id', 'role', 'status', 'shopId', 'permissions'],
         'separateMerchantLoginDomain': True,
         'trustedGatewayAddressVerified': True,
         'fullMerchantDomainImplemented': False,
-        'notImplemented': ['merchant avatar binding', 'applications', 'staff', 'shop governance', 'reviews']
+        'notImplemented': ['platform media integration', 'merchant avatar binding', 'applications',
+                           'staff', 'shop governance', 'reviews']
     }
     with ssh.open_sftp() as sftp, sftp.open(REMOTE_ROOT + '/merchant-verified.json', 'w') as stream:
         stream.write(json.dumps(evidence, ensure_ascii=False, indent=2))

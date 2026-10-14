@@ -1,0 +1,100 @@
+package com.roamly.merchant;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import com.roamly.infrastructure.security.ServiceRequestProof;
+import java.security.KeyPairGenerator;
+import java.time.Clock;
+import java.time.Duration;
+import java.util.Base64;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.ValueOperations;
+import org.springframework.data.redis.RedisConnectionFailureException;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
+import tools.jackson.databind.json.JsonMapper;
+
+class InternalServiceFilterTest {
+    @SuppressWarnings("unchecked")
+    @Test
+    void validatesSignedMerchantScopeAndRejectsReplay() throws Exception {
+        var pair = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
+        String config = JsonMapper.builder().build().writeValueAsString(Map.of("platform-v1", Map.of(
+                "caller", "roamly-platform",
+                "publicKey", Base64.getEncoder().encodeToString(pair.getPublic().getEncoded()),
+                "scopes", List.of("merchant.session.verify"))));
+        var redis = mock(StringRedisTemplate.class);
+        ValueOperations<String, String> values = mock(ValueOperations.class);
+        when(redis.opsForValue()).thenReturn(values);
+        when(values.setIfAbsent(anyString(), eq("1"), any(Duration.class))).thenReturn(true, false);
+        var filter = new InternalServiceFilter(config, redis);
+        String path = "/internal/v1/merchants/session";
+        String trace = "00-12345678901234567890123456789012-1234567890123456-01";
+        String authorization = "Bearer merchant-token";
+        String privateKey = Base64.getEncoder().encodeToString(pair.getPrivate().getEncoded());
+        var proofRequest = new ServiceRequestProof.Request(
+                "roamly-merchant", "roamly-platform", "GET", path, null, "request-1", trace,
+                authorization, null, null, null);
+        String proof = ServiceRequestProof.sign(privateKey, "platform-v1", proofRequest, Clock.systemUTC());
+
+        MockHttpServletRequest request = request(path, trace, authorization, proof);
+        var response = new MockHttpServletResponse();
+        filter.doFilter(request, response, (req, res) -> ((MockHttpServletResponse) res).setStatus(204));
+        assertEquals(204, response.getStatus());
+        assertEquals("request-1", response.getHeader(ServiceRequestProof.REQUEST_ID));
+
+        var replay = new MockHttpServletResponse();
+        filter.doFilter(request(path, trace, authorization, proof), replay, (req, res) -> {});
+        assertEquals(401, replay.getStatus());
+        assertTrue(replay.getContentAsString().contains("SERVICE_REQUEST_REPLAYED"));
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void rejectsWhenReplayStoreIsUnavailable() throws Exception {
+        var pair = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
+        String config = JsonMapper.builder().build().writeValueAsString(Map.of("platform-v1", Map.of(
+                "caller", "roamly-platform",
+                "publicKey", Base64.getEncoder().encodeToString(pair.getPublic().getEncoded()),
+                "scopes", List.of("merchant.session.verify"))));
+        var redis = mock(StringRedisTemplate.class);
+        ValueOperations<String, String> values = mock(ValueOperations.class);
+        when(redis.opsForValue()).thenReturn(values);
+        when(values.setIfAbsent(anyString(), eq("1"), any(Duration.class)))
+                .thenThrow(new RedisConnectionFailureException("unavailable"));
+        var filter = new InternalServiceFilter(config, redis);
+        String path = "/internal/v1/merchants/session";
+        String trace = "00-12345678901234567890123456789012-1234567890123456-01";
+        String authorization = "Bearer merchant-token";
+        String privateKey = Base64.getEncoder().encodeToString(pair.getPrivate().getEncoded());
+        var proofRequest = new ServiceRequestProof.Request(
+                "roamly-merchant", "roamly-platform", "GET", path, null, "request-1", trace,
+                authorization, null, null, null);
+        String proof = ServiceRequestProof.sign(privateKey, "platform-v1", proofRequest, Clock.systemUTC());
+
+        var response = new MockHttpServletResponse();
+        filter.doFilter(request(path, trace, authorization, proof), response, (req, res) -> {});
+
+        assertEquals(503, response.getStatus());
+        assertTrue(response.getContentAsString().contains("SERVICE_IDENTITY_UNAVAILABLE"));
+    }
+
+    private MockHttpServletRequest request(String path, String trace, String authorization, String proof) {
+        var request = new MockHttpServletRequest("GET", path);
+        request.addHeader(ServiceRequestProof.CALLER, "roamly-platform");
+        request.addHeader(ServiceRequestProof.REQUEST_ID, "request-1");
+        request.addHeader(ServiceRequestProof.TOKEN, proof);
+        request.addHeader("traceparent", trace);
+        request.addHeader("Authorization", authorization);
+        return request;
+    }
+}

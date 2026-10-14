@@ -23,6 +23,10 @@ spring:
             connectTimeout: 2000
             readTimeout: 3000
             loggerLevel: none
+          merchantClient:
+            connectTimeout: 2000
+            readTimeout: 3000
+            loggerLevel: none
 ray:
   internal:
     caller: roamly-verification

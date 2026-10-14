@@ -26,6 +26,7 @@ import com.ray.utils.validation.RegexUtils;
 import com.ray.vo.AuthTokenVO;
 import com.ray.vo.CurrentMerchantVO;
 import com.ray.vo.MerchantShopSummaryVO;
+import com.roamly.api.merchant.MerchantAuthority;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.concurrent.TimeUnit;
@@ -184,6 +185,16 @@ public class MerchantAuthServiceImpl implements MerchantAuthService {
                 status.label(),
                 shop,
                 canAcceptStaffInvitation,
+                MerchantPermissionCatalog.permissionsFor(role, status));
+    }
+
+    @Override
+    public MerchantAuthority currentAuthority() {
+        MerchantAccount account = requireCurrentAccount();
+        MerchantRole role = MerchantRole.valueOf(account.getRole());
+        MerchantAccountStatus status = MerchantAccountStatus.valueOf(account.getStatus());
+        return new MerchantAuthority(account.getId().toString(), role.name(), status.name(),
+                account.getShopId() == null ? null : account.getShopId().toString(),
                 MerchantPermissionCatalog.permissionsFor(role, status));
     }
 

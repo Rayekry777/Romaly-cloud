@@ -7,6 +7,7 @@ import com.ray.dto.MerchantSmsCodeDTO;
 import com.ray.entity.MerchantAccount;
 import com.ray.vo.AuthTokenVO;
 import com.ray.vo.CurrentMerchantVO;
+import com.roamly.api.merchant.MerchantAuthority;
 import java.util.Collection;
 
 /** 商户注册、短信/密码认证、当前身份与经营状态门禁服务。 */
@@ -25,6 +26,9 @@ public interface MerchantAuthService {
 
     /** 返回当前登录商户账号、展示状态、门店摘要和固定权限。 */
     CurrentMerchantVO currentMerchant();
+
+    /** 返回当前会话的最小权威商户范围，不包含账号安全字段。 */
+    MerchantAuthority currentAuthority();
 
     /** 返回当前商户会话对应的权威账号实体。 */
     MerchantAccount requireCurrentAccount();
