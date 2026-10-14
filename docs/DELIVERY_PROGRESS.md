@@ -1,6 +1,6 @@
 # 实施进度与Git提交总结
 
-2026-09-26。用户批准的22阶段仍是完整目标，当前尚未完成全部迁移，不能切换单体流量或宣称严格业务零差异。
+2026-10-14。用户批准的22阶段仍是完整目标，当前尚未完成全部迁移，不能切换单体流量或宣称严格业务零差异。
 
 ## 已落地的范围
 
@@ -10,9 +10,9 @@
 | 行为基线 | 214真实OpenAPI操作、51表结构、19项原业务/鉴权样例及22项账号安全场景，重复支付一张券一条冻结账本 | 全权限、核销、退款、结算、并发和故障基线 |
 | 技术栈 | Boot4.0.8、Cloud2025.1.3、Alibaba2025.1.0.0依赖解析；Boot4文档/鉴权/校验、MyBatis、Redis、Flyway真实运行 | Seata、RocketMQ、XXL-JOB等完整运行兼容；Nacos真实注册/LB/重启已通过 |
 | 数据 | 独立MySQL/Redis、9库V1/V2；51业务表与36技术表；原业务全部字段/索引比对通过 | discovery投影与各领域开发种子 |
-| 事件底座 | 5项真实MySQL测试，含6路命令及消费并发、UNKNOWN禁止发布、原子回滚、过期租约隔离 | Seata结果适配、Broker确认、死信、版本防旧、服务身份 |
+| 事件底座 | 5项真实MySQL测试；identity审计Outbox→Broker→platform Inbox与审计事实；Broker故障恢复和相同eventId强制重复投递去重 | Seata结果适配、通用业务消息、死信、版本防旧 |
 | 网关 | 214路由的真实HTTP转发测试、内部路径拒绝、清除伪造身份头、VM健康与失败状态 | CORS、限流、实时协议、文档聚合；注册发现和可信地址已通过 |
-| identity | 13项消费者认证/账号安全/摘要/签到、管理员认证会话4项、私有资料3项、注册Outbox、管理员查询2项、管理员治理5项；RocketMQ审计生产端真实发送与故障恢复；VM 对齐证据 | 完整资料、platform RocketMQ消费/Inbox、实时联动、其他业务域事件 |
+| identity | 13项消费者认证/账号安全/摘要/签到、管理员认证会话4项、私有资料3项、注册Outbox、管理员查询2项、管理员治理5项；RocketMQ审计生产、platform Inbox消费与重复投递去重；VM对齐证据 | 完整资料、实时联动、其他业务域事件 |
 | 运维 | SSH公钥、SHA标签和内容镜像ID、非root、仅18080、容器健康、真实回滚再恢复且账号保留 | 全组件部署、备份恢复、观测告警与阶段22交付 |
 
 阶段1、5完成；2、3、4、6、7、8为开发中（identity消费者摘要与签到子项已实现，阶段整体仍开发中）；9至22尚未完成。基础数据迁移和共用技术子项提前实现是依赖准备，不表示对应业务服务已经可用。
@@ -44,7 +44,7 @@
 
 - 原单体仓库和既有业务数据未修改；基线采集使用新的隔离容器。
 - 目前运行MySQL、Redis、Nacos、Gateway、identity、platform与RocketMQ NameServer/Broker，共8容器。隔离单体基线依赖已停止并保留数据。Nacos发现恢复、RocketMQ基础发送/查询/重建恢复以及ACL 2.0最小权限验收已通过；Seata、MinIO和XXL-JOB尚未部署验收。
-- 业务事件已经持久化；identity 管理员审计 Outbox 已在 VM 启用 RocketMQ 发布并完成 Broker 故障恢复，其他业务事件仍未接入发布器。UNKNOWN事件不会发布，未接通的注册事件留在PENDING。
+- 业务事件已经持久化；identity管理员审计Outbox已在VM启用RocketMQ发布并完成Broker故障恢复，platform专用Inbox已完成真实消费和重复投递去重。其他业务事件仍未接入发布器，UNKNOWN事件不会发布，未接通的注册事件留在PENDING。
 - Flyway提示其最新验证MySQL为8.1，实际8.4空库/增量迁移与校验已通过，该提示保留在依赖兼容记录。
 - rollback JSON记录已执行的历史版本演练，deployment JSON记录当前版本。回滚应用不会降级或清空数据库。
 
@@ -190,7 +190,7 @@ VM的5项故障恢复验证通过：platform停止时管理员登录仍成功，
 
 实际生产私钥/受信公钥与单一platform.audit.identity范围已核对；Gateway/identity/platform均通过真实Nacos发现，无固定平台地址覆盖或跨服务库凭据。待投递审计为0，6容器健康，仅Gateway18080公开，受限最近日志与私钥泄露检查通过。临时单体基线依赖已停止，数据卷和原单体仓库未修改。
 
-限制保持明确：VM当前identity管理员审计使用RocketMQ Outbox生产端；@Scheduled仍是阶段20前的过渡调度，HTTP仅保留兼容回退。platform消费者Inbox、XXL-JOB、死信处理和完整观测仍待后续阶段；afterCompletion本地保存前崩溃或保存失败仍保留原单体同类缺口，不承诺零丢失。管理员写治理、商户/其他领域审计、头像/城市等跨域资料和实时断连未完成，阶段8/10/20整体继续开发中。
+限制保持明确：VM当前identity管理员审计使用RocketMQ Outbox生产端，platform专用消费者Inbox已在后续子项实现；@Scheduled仍是阶段20前的过渡调度，HTTP仅保留兼容回退。XXL-JOB、死信处理和完整观测仍待后续阶段；afterCompletion本地保存前崩溃或保存失败仍保留原单体同类缺口，不承诺零丢失。商户/其他领域审计、头像/城市等跨域资料和实时断连未完成，阶段8/10/20整体继续开发中。
 
 证据：`docs/verification/identity-audit.json`、`identity-audit-operations.json`、`identity-audit-tests.json`、`identity-rollback.json`及既有接口回归文件。
 
@@ -226,7 +226,7 @@ identity 已开始迁移原单体管理员创建、编辑、启用、停用和�
 
 验证：Python语法、51表唯一归属、服务边界、diff检查和VM实测通过。无Java/OpenAPI/数据库结构变化，不把此前模拟测试算作本次真实消费验收。证据为`rocketmq-deployment.json`及`rocketmq-runtime.json`。验收提交采用`test(infra): 记录RocketMQ基础运行与重建恢复验收`，仅同步证据和文档，不重新构建镜像。
 
-下一子阶段先完成Broker ACL、逻辑Topic到物理Topic的固定映射，再接identity审计生产及platform幂等消费，验证重复、失败重试与死信。原HTTP Outbox仍运行；五个业务Topic、延迟任务、Seata、XXL-JOB尚未完成。本次只验证正常容器重建，未验证断电/强杀、多副本或跨版本MQ回滚。阶段4/6/20继续开发中，整体仍不能替代完整单体。
+该记录之后已完成Broker ACL、逻辑Topic映射、identity审计生产及platform幂等消费，并验证Broker失败恢复和相同eventId重复投递。五个业务Topic中的延迟/退款/实时/死信处理、Seata和XXL-JOB仍未完成；断电/强杀、多副本或跨版本MQ回滚也未验证。阶段4/6/20继续开发中，整体仍不能替代完整单体。
 
 
 ### 2026-09-26 RocketMQ ACL 2.0与Topic映射（已实现）
@@ -235,7 +235,7 @@ identity 已开始迁移原单体管理员创建、编辑、启用、停用和�
 
 RocketMQ 5.3.1 ACL 2.0真实验收通过：管理初始化、发送/消费账号最小权限、Topic/Group白名单、实际传输映射、完整事件信封、错误签名/匿名/越权读写/管理操作拒绝，以及重建后的策略和消息恢复。凭据未出现在探针或受限Broker日志，6个既有应用容器未重建，8个容器健康，仅Gateway 18080。
 
-本轮实际修复包括Fastjson共享集合引用、Docker挂载数组顺序比较和基础镜像`tail`参数兼容；每次均按工作流独立提交。证据：`docs/verification/rocketmq-acl.json`、更新的`rocketmq-deployment.json`。未验证业务Outbox/Inbox、业务去重、延迟/死信、NameServer鉴权、TLS、断电、多副本与跨版本回滚。下一范围为将identity审计从HTTP Outbox切换到RocketMQ受控发布器，再做业务结果对齐。
+本轮实际修复包括Fastjson共享集合引用、Docker挂载数组顺序比较和基础镜像`tail`参数兼容；每次均按工作流独立提交。证据：`docs/verification/rocketmq-acl.json`、更新的`rocketmq-deployment.json`。该基础验收当时未覆盖业务Outbox/Inbox；后续已单独完成identity审计链路。延迟/死信、NameServer鉴权、TLS、断电、多副本与跨版本回滚仍未验证。
 
 
 ## 2026-09-26 identity RocketMQ 审计生产验收
@@ -245,6 +245,12 @@ RocketMQ 5.3.1 ACL 2.0真实验收通过：管理初始化、发送/消费账号
 - 代码：IdentityAuditPublisher 在 `RAY_AUDIT_TRANSPORT=rocketmq` 下复用既有 Outbox 租约、eventId 和确认语义，ACL 发送账号只允许 `roamly-domain-event`。
 - 验证：Python 全脚本语法检查通过；identity 发布器 5 项测试通过；VM 真实登录事件可通过 `queryMsgByKey` 查询；Broker 停止期间 attempts 增长且事件未确认，恢复后同一 eventId 变为 `CONFIRMED` 并可查询。
 - 证据：`docs/verification/identity-rocketmq.json`、`docs/verification/identity-deployment.json`、`docs/verification/rocketmq-acl.json`。
-- 未完成：platform RocketMQ 消费、Inbox 去重、审计落库、延迟/死信、Seata 全局结果、NameServer 客户端鉴权、TLS、断电/强杀和跨版本回滚。
+- 后续已完成：platform RocketMQ消费、Inbox去重和管理员认证审计落库，见`platform-rocketmq.json`。仍未完成：延迟/死信、Seata全局结果、NameServer客户端鉴权、TLS、断电/强杀和跨版本回滚。
 
 本阶段 Git 提交：待提交 `test(identity): 验证RocketMQ审计生产与故障恢复`。
+
+## 2026-10-14 platform RocketMQ 审计消费验收
+
+`988e2cc fix(platform): 注册审计消费组并过滤共享事件`修复Broker关闭自动建组时消费者空转的问题，并让共享Topic上的非审计Tag安全跳过。ACL探针显式创建`roamly-platform-audit`组，重建后最小权限检查继续通过。
+
+真实Gateway管理员登录事件完成identity Outbox→Broker→platform Inbox→operation_audit_log。仅对当次fixture重置Outbox投递状态后，同一eventId第二次发送并确认，attempts从1增至2，platform Inbox与审计事实仍各一条。公开接口、业务规则、Flyway和51表归属不变；死信、Seata、延迟消息和完整观测仍未实现。

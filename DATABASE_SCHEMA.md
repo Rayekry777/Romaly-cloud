@@ -2,7 +2,7 @@
 
 结构基线为单体 ray-server/src/main/resources/schema-init.sql。本工程使用各服务独立 Flyway 迁移；9 个服务库已在隔离虚拟机执行并验证 V1、V2。
 
-updatedAt: 2026-09-26
+updatedAt: 2026-10-14
 baselineBusinessTables: 51
 migrationStrategy: independent-database-per-service
 physicalForeignKeys: false
@@ -137,7 +137,7 @@ f01e1f0接收端VM验收：16项SQL/HTTP门禁通过；新增事实与AUDIT_APPE
 
 ### identity管理员认证审计生产与恢复（已实现）
 迁移原ADMIN_LOGIN、ADMIN_LOGOUT、ADMIN_PASSWORD_CHANGE的审计调用位置与内容。业务事务结束后按最终结果生成不可变AuditAppendCommand，在identity自有REQUIRES_NEW事务保存event_outbox。回滚将SUCCEEDED改为FAILED/业务事务已回滚，已有失败原因保留，截断500字符；保存失败只记脱敏错误，不改变业务返回。
-HTTP Outbox适配器仅作兼容回退；VM当前RocketMQ适配器领取producer=roamly-identity、eventType=AdminAuditRecorded的已提交事件，网络发送位于事务外，使用事件ID作为稳定消息Key，Broker接受后才确认，租约失效或Broker故障保留重试。@Scheduled轮询是阶段20前的过渡调度，XXL-JOB、platform Inbox仍未实现。已持久化命令可恢复；进程在业务完成与afterCompletion保存之间退出，或本地保存失败仍有原单体同类缺口，不宣称零丢失。
+HTTP Outbox适配器仅作兼容回退；VM当前RocketMQ适配器领取producer=roamly-identity、eventType=AdminAuditRecorded的已提交事件，网络发送位于事务外，使用事件ID作为稳定消息Key，Broker接受后才确认，租约失效或Broker故障保留重试。platform已使用自身event_consumption与operation_audit_log同事务消费该事件。@Scheduled轮询仍是阶段20前的过渡调度，XXL-JOB未实现。已持久化命令可恢复；进程在业务完成与afterCompletion保存之间退出，或本地保存失败仍有原单体同类缺口，不宣称零丢失。
 不写platform事实表、不变更Flyway，仍V2。新的identity生产私钥与平台receiver公钥配置采用新文件，既有.env不覆盖。
 
 0e95a8f生产验收：真实认证业务产生14条对齐审计；中断/重启恢复和当次测试事件的回执丢失重放通过，平台保持一条事实/原回执。只写各域自有表，V2结构、51表及账号边界不变。原审计本地保存失败不影响业务的边界仍保留。
@@ -154,6 +154,8 @@ RocketMQ ACL 2.0子项开发中：认证/授权元数据保存于Broker独立sto
 
 ### 2026-09-26 identity 审计 RocketMQ 发布（无结构变化）
 
-identity 的管理员审计仍只写本服务 `event_outbox`；本轮没有新增 Flyway、列、索引、外键或数据库账号权限。启用 RocketMQ 后，发布器读取既有 `AdminAuditRecorded` Outbox 行并在 Broker 接受后更新既有投递状态，失败保留租约和 attempts；platform 未实现 RocketMQ Inbox/审计事实消费，因此不写 `roamly_platform.operation_audit_log`。
+identity 的管理员审计仍只写本服务 `event_outbox`；启用 RocketMQ 后，发布器读取既有 `AdminAuditRecorded` Outbox 行并在 Broker 接受后更新既有投递状态，失败保留租约和 attempts。后续platform消费者只写自身`event_consumption`和`operation_audit_log`，两者在同一本地事务提交；相同eventId重复投递由既有主键去重，不跨库写入。
 
 VM 证据 `docs/verification/identity-rocketmq.json`：首条事件真实查询成功，Broker 停止期间事件保持待重试，恢复后同一 eventId 确认；V2 技术表与 51 张业务表归属保持不变。
+
+2026-10-14 VM证据`docs/verification/platform-rocketmq.json`：真实事件首次消费生成一条Inbox记录和一条审计事实；强制以同一eventId二次发布后仍各一条。没有新增Flyway、列、索引、外键或数据库权限，V2结构与51表唯一归属保持不变。

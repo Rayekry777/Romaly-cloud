@@ -3,13 +3,13 @@
 本文档约束 Roamly-cloud 的架构、接口状态、数据演进和阶段验收。运行时 OpenAPI 是 HTTP 契约真源；各服务 Flyway 历史是数据库结构真源。
 
 version: 1
-updatedAt: 2026-09-26
+updatedAt: 2026-10-14
 scope: Roamly 单体到独立微服务的等价迁移
 reviewStatus: confirmed
 implementationStatus: 开发中
 singleMonolithBaseline: 61530c8
 
-2026-09-26当前子项：RocketMQ 5.3.1内网基础部署、ACL 2.0、逻辑Topic映射，以及 identity 管理员审计 Outbox 的真实生产与故障恢复已实现。identity 以 `RAY_AUDIT_TRANSPORT=rocketmq` 启用受控发布，首条事件查询、Broker 停止期间保留待重试、恢复后同一 eventId 重投并确认均通过；platform 消费端代码和专用消费组注册处于开发中，真实 Inbox 去重与审计落库仍待验收，业务投影、延迟/死信、Seata 仍待实现。详见[事件持久化记录](docs/EVENT_STORAGE.md)和[部署边界](docs/ROCKETMQ_ALIGNMENT.md)。
+2026-10-14当前子项：RocketMQ 5.3.1内网基础部署、ACL 2.0、逻辑Topic映射，以及 identity 管理员审计的 Outbox→Broker→platform Inbox→审计事实链路已实现。Broker故障恢复和相同eventId强制重复投递均通过；重复消息保持一条Inbox记录和一条审计事实。其他业务投影、延迟/死信、Seata仍待实现。详见[事件持久化记录](docs/EVENT_STORAGE.md)和[部署边界](docs/ROCKETMQ_ALIGNMENT.md)。
 
 ## 1. 维护规则
 
@@ -43,7 +43,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 管理员内部权威授权 | GET internal/v1/admins/session | 独立服务范围、admin会话与权限、9项VM Nacos/Feign验收 |
 | 管理员只读治理2项 | GET admin/users及admin/users/{adminUserId} | 35项单体与VM对齐，角色、强制改密与停用状态实时检查 |
 | 管理员写治理5项 | POST/PUT admin/users及启用、停用、重置密码 | 真实Gateway验收：权限、乐观锁、最后超级管理员保护、会话失效和认证审计一致 |
-| 管理员认证审计生产 | 原admin/auth操作，无新增HTTP接口 | 16项单体事实对比；identity Outbox→RocketMQ真实查询、Broker故障重试恢复通过；platform消费尚未实现 |
+| 管理员认证审计消息链路 | 原admin/auth操作，无新增HTTP接口 | 16项单体事实对比；identity Outbox→RocketMQ→platform Inbox与审计事实通过，强制重复投递不重复落库 |
 | 受限审计接收 | POST internal/v1/audit-logs | 16项VM签名/SQL、真实Feign及跨版本恢复；管理员认证生产端已接入 |
 | 管理员审计查询 | GET admin/audit-logs | 23项单体/VM对比，独立platform库和签名Feign权威授权；管理员认证审计已写入 |
 
@@ -100,11 +100,11 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 3 | Boot 4 依赖与最小应用验证 | 开发中 |
 | 4 | 中间件 Compose、数据库与账号 | 开发中 |
 | 5 | 虚拟机预检、公钥与部署基线 | 已实现 |
-| 6 | 事务、身份、事件与去重组件 | 开发中（本地Outbox、RocketMQ传输与identity审计发布子项已实现；Seata结果适配、消费者Inbox、死信未实现） |
+| 6 | 事务、身份、事件与去重组件 | 开发中（本地Outbox、RocketMQ传输及identity审计发布/platform Inbox去重子项已实现；Seata结果适配、通用消费者与死信未实现） |
 | 7 | 精确路由网关与安全过滤 | 开发中 |
 | 8 | 消费者与管理员身份域 | 开发中（消费者、管理员认证/治理及identity审计生产子项已实现；完整资料与实时联动未实现） |
 | 9 | 商户、门店、地域与点评 | 未实现 |
-| 10 | 媒体、审计与实时连接 | 开发中 |
+| 10 | 媒体、审计与实时连接 | 开发中（管理员认证审计消息消费已实现；媒体与实时连接未实现） |
 | 11 | 内容与互动 | 未实现 |
 | 12 | 商品、审核、库存与销量 | 未实现 |
 | 13 | 店铺发现投影 | 未实现 |
@@ -333,7 +333,7 @@ VM的5项故障恢复验证通过：platform停止时管理员登录仍成功，
 
 实际生产私钥/受信公钥与单一platform.audit.identity范围已核对；Gateway/identity/platform均通过真实Nacos发现，无固定平台地址覆盖或跨服务库凭据。待投递审计为0，6容器健康，仅Gateway18080公开，受限最近日志与私钥泄露检查通过。临时单体基线依赖已停止，数据卷和原单体仓库未修改。
 
-限制保持明确：VM当前identity管理员审计使用RocketMQ Outbox生产端；@Scheduled仍是阶段20前的过渡调度，HTTP仅保留兼容回退。platform消费者Inbox、XXL-JOB、死信处理和完整观测仍待后续阶段；afterCompletion本地保存前崩溃或保存失败仍保留原单体同类缺口，不承诺零丢失。管理员写治理、商户/其他领域审计、头像/城市等跨域资料和实时断连未完成，阶段8/10/20整体继续开发中。
+限制保持明确：VM当前identity管理员审计使用RocketMQ Outbox生产端，platform专用消费者Inbox已在后续子项实现；@Scheduled仍是阶段20前的过渡调度，HTTP仅保留兼容回退。XXL-JOB、死信处理和完整观测仍待后续阶段；afterCompletion本地保存前崩溃或保存失败仍保留原单体同类缺口，不承诺零丢失。商户/其他领域审计、头像/城市等跨域资料和实时断连未完成，阶段8/10/20整体继续开发中。
 
 证据：`docs/verification/identity-audit.json`、`identity-audit-operations.json`、`identity-audit-tests.json`、`identity-rollback.json`及既有接口回归文件。
 
@@ -372,4 +372,12 @@ identity 保留原管理员认证业务规则、公开接口、错误码和审�
 
 本地验证：全部 Python 脚本语法检查通过；identity 相关发布器 5 项测试通过。VM 验证：真实 Gateway 管理员登录产生事件并被 RocketMQ `queryMsgByKey` 查询；停止 NameServer/Broker 后再次登录，事件保持未确认且 attempts 增长；恢复后同一事件确认并可查询。证据：`docs/verification/identity-rocketmq.json`、`docs/verification/identity-deployment.json`。
 
-边界：本轮未实现 platform RocketMQ 消费者、Inbox 去重和审计落库，因此不宣称业务事实已被 platform 接收；延迟消息、死信重放、NameServer 客户端鉴权、TLS、断电/强杀、多副本和跨版本回滚仍未验证。数据库仍为 V2，无新增业务表或跨库写入。
+边界：该生产端验收之后，platform消费者、Inbox去重和审计落库已在后续`988e2cc`子项实现并真实验收；延迟消息、死信重放、NameServer客户端鉴权、TLS、断电/强杀、多副本和跨版本回滚仍未验证。数据库仍为V2，无新增业务表或跨库写入。
+
+### 2026-10-14 platform 审计 RocketMQ 消费与重复投递（已实现）
+
+platform使用专用`roamly-platform-audit`消费组和仅含domain-event Topic/自身Group的ACL权限；Broker关闭自动建组，因此bootstrap显式注册消费组。共享Topic按Tag跳过无关事件，目标事件再校验eventType和producer。`JdbcInbox`在本地事务中同时提交`event_consumption`与既有`operation_audit_log`追加动作，成功提交后才确认消息。
+
+本地platform与探针模块测试、打包和Python语法检查通过。VM真实管理员登录事件完成Outbox→Broker→Inbox→审计事实；仅重置该fixture的Outbox投递状态后，同一eventId第二次发送，attempts从1增至2，Inbox和审计事实均保持1条。ACL重建验收、23项审计接口对齐、实际OpenAPI和容器健康同时通过。证据：`docs/verification/platform-rocketmq.json`、`platform-deployment.json`和`rocketmq-acl.json`。
+
+本子项不改变公开HTTP、业务规则、Flyway或51表归属。死信重放、消费失败达到上限后的人工处理、Seata全局事务、断电/强杀和跨版本Broker回滚仍未实现。

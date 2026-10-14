@@ -18,22 +18,28 @@
 
 ## 尚未接通
 
-Seata全局结果适配器、RocketMQ Broker生产消费、死信重放、各业务投影版本条件、Feign服务身份及链路追踪仍未实现。当前已加入 `RocketMqEventTransport`（5.3.1）和 `OutboxDispatcher`：使用事件ID作为消息Key，发送成功才确认，异常沿用同租约重试；4项协议与派发单元测试通过，但没有启动后台发布器，不宣称业务链路已接通。
+Seata全局结果适配器、死信重放、各业务投影版本条件和完整链路追踪仍未实现。`RocketMqEventTransport`（5.3.1）与`OutboxDispatcher`已由identity管理员审计实际使用，platform只接入该事件的Inbox消费者；其他业务发布器和消费者仍未接通。
 
 业务服务必须只使用自身的DataSource。`append`的globalXid由可靠事务适配器提供，不能由外部请求直接指定。调用方身份必须先经过内部身份验证，不能从外部任意请求头直接填入命令去重键。
 
 
-2026-09-26：Broker内网部署及隔离测试Topic的真实发送、查询、重建后持久化已通过。随后 identity 管理员审计已切换到条件RocketMQ生产端；HTTP只保留兼容回退，未与RocketMQ双通道领取。此次仍不是Outbox→Broker→Inbox全链路验收；platform消费者、重复/乱序、延迟和死信验证尚未完成。
+2026-09-26：Broker内网部署及隔离测试Topic的真实发送、查询、重建后持久化已通过。随后identity管理员审计切换到条件RocketMQ生产端；HTTP只保留兼容回退，未与RocketMQ双通道领取。该次验收尚未覆盖消费者；platform消费与重复投递已在2026-10-14后续验收，乱序投影、延迟和死信仍未完成。
 
 
 2026-09-26 ACL与适配器子项：RocketMqEventTransport已使用五个逻辑Topic的固定物理白名单，6项单元测试和真实ACL探针通过。真实探针只发布/消费InfrastructureVerification事件，不领取历史业务Outbox；业务生产端、Inbox去重、投影版本、延迟/死信仍未接通。
 
 
-identity生产发布已实现：RocketMqEventTransport已接入IdentityAuditPublisher条件分支，仍保留原eventId、逻辑Topic和租约确认语义。未启用配置时继续HTTP；启用后不同时领取双通道。VM 已用真实管理员登录验证 Broker 查询、停止期间待重试和恢复后确认；platform 消费与 Inbox 去重仍未实现。
+identity生产发布已实现：RocketMqEventTransport已接入IdentityAuditPublisher条件分支，仍保留原eventId、逻辑Topic和租约确认语义。未启用配置时继续HTTP；启用后不同时领取双通道。VM已用真实管理员登录验证Broker查询、停止期间待重试和恢复后确认；platform消费与Inbox去重已在后续子项实现。
 
 
 ### 2026-09-26 identity Outbox → RocketMQ 生产端验收
 
 identity 已在 VM 启用 RocketMQ 生产模式。真实审计事件由既有本地 Outbox 领取，映射逻辑 Topic `roamly.domain-event` 到物理 `roamly-domain-event`，使用受限发送账号并以 eventId 作为消息 Key；Broker 接受后才将 Outbox 置为 `CONFIRMED`。NameServer/Broker 停止时事件保持未确认并增加 attempts，恢复后重连并确认。
 
-这只完成生产端可靠发布，不代表消费者处理成功。platform RocketMQ 消费者、Inbox 去重、审计事实落库、延迟 Topic、死信重放和投影版本控制仍未实现。
+该证据当时只完成生产端可靠发布；后续platform RocketMQ消费者、Inbox去重和审计事实落库已在`988e2cc`子项实现并验收。延迟Topic、死信重放和投影版本控制仍未实现。
+
+### 2026-10-14 identity Outbox → RocketMQ → platform Inbox 验收
+
+platform专用消费组已显式注册，使用最小ACL读取`roamly-domain-event`。消费者先按Tag过滤共享Topic，再校验identity审计信封；Inbox记录与审计事实在platform本地事务提交后才ACK。真实管理员登录首次消费各产生一条记录；将同一测试Outbox事件重新置为待投递后，Broker再次接受同一eventId，identity attempts从1增至2，platform两张表仍各一条。
+
+证据见`docs/verification/platform-rocketmq.json`。该结果只覆盖管理员认证审计，不代表通用消费者、乱序版本投影、死信重放或Seata已完成。

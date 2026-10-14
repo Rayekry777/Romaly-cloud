@@ -1,6 +1,6 @@
 # RocketMQ基础部署与ACL（已实现；业务接入开发中）
 
-本子阶段已验证官方5.3.1 NameServer/Broker的启动、内部路由、发送查询、ACL与重建后持久化；并完成identity管理员审计 Outbox 的真实RocketMQ生产与Broker故障恢复。identity当前不走HTTP主通道；不启动通用业务Outbox发布器，platform消费者和其他领域事件仍未接入。无业务HTTP/OpenAPI或Flyway变化。
+本子阶段已验证官方5.3.1 NameServer/Broker的启动、内部路由、发送查询、ACL与重建后持久化；并完成identity管理员审计 Outbox 的真实RocketMQ生产、Broker故障恢复及platform Inbox幂等消费。identity当前不走HTTP主通道；不启动通用业务Outbox发布器，其他领域事件仍未接入。无业务HTTP/OpenAPI或Flyway变化。
 
 使用与现有5.3.1客户端相同版本的Apache官方发布ZIP，核验官方SHA512后提取到忽略的.runtime目录，以已有固定摘要的Microsoft Java21镜像构建并按Git SHA标记。镜像加速站停滞及官方Registry EOF后采用此方式，不修改Docker配置。broker为单机测试实例，SYNC_FLUSH仅提供本机刷盘确认，不代表多副本高可用。各服务只连接Compose内网，不发布端口；当前内网测试已配置Broker ACL 2.0；identity生产账号仅允许发布domain-event，其他业务生产消费仍须按各自Topic/Group契约接入。
 

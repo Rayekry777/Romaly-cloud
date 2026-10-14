@@ -1,7 +1,7 @@
 {
-  "gitSha": "292afeb6e58cadf18ab13d18b68dae1f6357eed4",
-  "imageId": "sha256:fd5e4be2fd544ec75e00772910193e1218e2a632df16e1676b9fb0f89d9b8943",
-  "release": "/home/ub001/roamly-cloud/releases/292afeb6e58cadf18ab13d18b68dae1f6357eed4/platform",
+  "gitSha": "988e2cc20ef2213cef8d65ade381f79ca2d44336",
+  "imageId": "sha256:5aed898314e4d8cfdb0c0abca44890c06eb408f739074b367427acf53d55d77e",
+  "release": "/home/ub001/roamly-cloud/releases/988e2cc20ef2213cef8d65ade381f79ca2d44336/platform",
   "identityGitSha": "1057f3454df8b28021d43bdafaf4f2fb5fbc1484",
   "gatewayGitSha": "7cf6a398add0dbd39c465acb5c1ba3473367a0ca",
   "publishedPorts": [],
@@ -9,7 +9,9 @@
   "deployedOpenApiVerified": true,
   "databaseMigration": "V2",
   "auditIngestionImplemented": true,
-  "auditProducerConnected": false,
+  "auditProducerConnected": true,
   "auditIngestionChecks": 16,
-  "fullPlatformImplemented": false
+  "fullPlatformImplemented": false,
+  "rocketmqAuditConsumerImplemented": true,
+  "businessAuditInboxDedupVerified": true
 }

@@ -49,7 +49,7 @@ VM的5项故障恢复验证通过：platform停止时管理员登录仍成功，
 
 实际生产私钥/受信公钥与单一platform.audit.identity范围已核对；Gateway/identity/platform均通过真实Nacos发现，无固定平台地址覆盖或跨服务库凭据。待投递审计为0，6容器健康，仅Gateway18080公开，受限最近日志与私钥泄露检查通过。临时单体基线依赖已停止，数据卷和原单体仓库未修改。
 
-限制保持明确：VM当前identity管理员审计使用RocketMQ Outbox生产端；@Scheduled仍是阶段20前的过渡调度，HTTP仅保留兼容回退。platform消费者Inbox、XXL-JOB、死信处理和完整观测仍待后续阶段；afterCompletion本地保存前崩溃或保存失败仍保留原单体同类缺口，不承诺零丢失。管理员写治理、商户/其他领域审计、头像/城市等跨域资料和实时断连未完成，阶段8/10/20整体继续开发中。
+限制保持明确：VM当前identity管理员审计使用RocketMQ Outbox生产端，platform专用消费者Inbox已在后续子项实现；@Scheduled仍是阶段20前的过渡调度，HTTP仅保留兼容回退。XXL-JOB、死信处理和完整观测仍待后续阶段；afterCompletion本地保存前崩溃或保存失败仍保留原单体同类缺口，不承诺零丢失。管理员写治理之外的商户/其他领域审计、头像/城市等跨域资料和实时断连未完成，阶段8/10/20整体继续开发中。
 
 证据：`docs/verification/identity-audit.json`、`identity-audit-operations.json`、`identity-audit-tests.json`、`identity-rollback.json`及既有接口回归文件。
 
@@ -61,4 +61,4 @@ VM的5项故障恢复验证通过：platform停止时管理员登录仍成功，
 
 identity 公开管理员认证接口保持不变。通过真实 Gateway 登录产生的 `AdminAuditRecorded` Outbox 事件已被 Broker 接收，`queryMsgByKey` 返回消息定位信息；停止 NameServer/Broker 后再次登录，事件保持未确认且 attempts 增长；恢复两个容器后同一 eventId 重试并变为 `CONFIRMED`，再次查询成功。
 
-本轮证据为 `docs/verification/identity-rocketmq.json` 和更新后的 `docs/verification/identity-deployment.json`。platform 尚未实现 RocketMQ 消费、Inbox 去重或审计落库，故本轮只确认 identity 生产端，不把 platform 事实写入标记为完成。RocketMQ 延迟/死信、Seata 结果适配、NameServer 客户端鉴权、TLS、断电/强杀和跨版本回滚仍未验证。
+本轮证据为 `docs/verification/identity-rocketmq.json` 和更新后的 `docs/verification/identity-deployment.json`。该次验收只确认identity生产端；后续platform消费、Inbox去重及审计落库证据见`docs/verification/platform-rocketmq.json`。RocketMQ延迟/死信、Seata结果适配、NameServer客户端鉴权、TLS、断电/强杀和跨版本回滚仍未验证。

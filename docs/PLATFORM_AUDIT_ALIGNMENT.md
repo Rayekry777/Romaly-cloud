@@ -49,4 +49,12 @@ platform运行`56a77af`，identity运行`1a78442`，gateway保持`7cf6a39`。`GE
 
 这是platform首个验收通过的版本：失败停止路径、停止/启动恢复已实测；跨版本回滚尚未验证，不能当作已完成。审计接收、业务提交/回滚结果投递、管理员写治理联动、媒体及实时连接未实现，阶段10整体仍开发中。证据：`docs/verification/platform-audit.json`、`platform-deployment.json`、`platform-operations.json`及`docs/openapi/platform-deployed.json`。
 
+## 2026-10-14 RocketMQ 审计消费
+
+后续`988e2cc`已为管理员认证审计接入专用RocketMQ消费组。Broker显式注册`roamly-platform-audit`，账号只拥有domain-event Topic和自身Group的订阅权限；消费者在共享Topic上按Tag过滤，并对目标事件校验producer和完整信封。
+
+platform在自身数据库事务内同时写`event_consumption`和`operation_audit_log`，事务提交后才返回消费成功。真实Gateway登录事件完成端到端写入；同一eventId强制二次投递后，Inbox和审计事实仍各一条。公开审计查询、受限HTTP兼容接收、业务规则、OpenAPI与Flyway均未改变。证据：`docs/verification/platform-rocketmq.json`。
+
+该结果只覆盖identity管理员认证审计。媒体、实时连接、其他领域审计、死信重放、Seata和完整观测仍未实现，阶段10整体继续开发中。
+
 公钥合并后的回归补充：9项管理员内部Nacos/Feign检查、原消费者内部签名调用和双向scope拒绝均通过，探针临时会话凭据已移除。审计查询按独立服务身份运行，未新增公开探针端口。

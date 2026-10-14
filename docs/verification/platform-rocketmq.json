@@ -1,0 +1,25 @@
+{
+  "platformGitSha": "988e2cc20ef2213cef8d65ade381f79ca2d44336",
+  "platformImageId": "sha256:5aed898314e4d8cfdb0c0abca44890c06eb408f739074b367427acf53d55d77e",
+  "identityGitSha": "1057f3454df8b28021d43bdafaf4f2fb5fbc1484",
+  "identityImageId": "sha256:11b61dfa3d1e9f476ea2a56e742a509570d8b0fb0c9b484e3834695909e1795c",
+  "brokerGitSha": "1057f3454df8b28021d43bdafaf4f2fb5fbc1484",
+  "verifiedAt": "2026-10-14T07:33:12.781017+00:00",
+  "eventId": "b819b903-4d7f-4487-a614-1a47c5417638",
+  "eventDeliveryState": "CONFIRMED",
+  "eventAttempts": 1,
+  "inboxConsumer": "roamly-platform-audit",
+  "inboxRows": 1,
+  "auditFacts": 1,
+  "forcedDuplicateAttempts": 2,
+  "stableInboxRows": 1,
+  "stableAuditFacts": 1,
+  "publicBusinessLogicUnchanged": true,
+  "duplicateDeliveryUnitTested": true,
+  "duplicateBrokerDeliveryVerified": true,
+  "notVerified": [
+    "consumer dead-letter replay",
+    "Seata global transaction integration",
+    "power failure and cross-version rollback"
+  ]
+}

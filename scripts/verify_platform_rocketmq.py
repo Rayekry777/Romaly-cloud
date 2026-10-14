@@ -31,6 +31,32 @@ def wait_row(identity_db, platform_db, admin_id):
     raise RuntimeError('platform did not commit the identity audit event')
 
 
+def force_duplicate_and_wait(identity_db, platform_db, event, admin_id):
+    with identity_db.cursor() as cur:
+        changed = cur.execute(
+            "UPDATE event_outbox SET delivery_state='PENDING',available_at=CURRENT_TIMESTAMP(6),"
+            "lease_token=NULL,lease_until=NULL,confirmed_at=NULL WHERE event_id=%s AND delivery_state='CONFIRMED'",
+            (event[0],))
+    if changed != 1:
+        raise RuntimeError('fixture event was not eligible for forced duplicate delivery')
+    deadline = time.monotonic() + 45
+    while time.monotonic() < deadline:
+        with identity_db.cursor() as cur:
+            cur.execute('SELECT delivery_state,attempts FROM event_outbox WHERE event_id=%s', (event[0],))
+            delivery_state, attempts = cur.fetchone()
+        with platform_db.cursor() as cur:
+            cur.execute("SELECT COUNT(*) FROM event_consumption WHERE consumer_name='roamly-platform-audit' AND event_id=%s", (event[0],))
+            consumed = cur.fetchone()[0]
+            cur.execute("SELECT COUNT(*) FROM operation_audit_log WHERE object_type='ADMIN_USER' AND object_id=%s AND action='ADMIN_LOGIN'", (admin_id,))
+            facts = cur.fetchone()[0]
+        if delivery_state == 'CONFIRMED' and attempts > event[2]:
+            if consumed != 1 or facts != 1:
+                raise RuntimeError('forced duplicate delivery created duplicate platform state')
+            return attempts, consumed, facts
+        time.sleep(.5)
+    raise RuntimeError('forced duplicate delivery was not republished and confirmed')
+
+
 def main():
     values = dict(line.split('=', 1) for line in (ROOT / '.runtime/cloud.env').read_text().splitlines() if '=' in line)
     with connect() as ssh:
@@ -57,12 +83,8 @@ def main():
             login = request('POST', '/v1/admin/auth/login', {'username': fixture, 'password': 'Roamly123'})
             token = login['data']['token']
             event, consumed, facts = wait_row(identity_db, platform_db, admin_id)
-            with platform_db.cursor() as cur:
-                time.sleep(2)
-                cur.execute("SELECT COUNT(*) FROM event_consumption WHERE consumer_name='roamly-platform-audit' AND event_id=%s", (event[0],))
-                stable_consumed = cur.fetchone()[0]
-                cur.execute("SELECT COUNT(*) FROM operation_audit_log WHERE object_type='ADMIN_USER' AND object_id=%s AND action='ADMIN_LOGIN'", (admin_id,))
-                stable_facts = cur.fetchone()[0]
+            duplicate_attempts, stable_consumed, stable_facts = force_duplicate_and_wait(
+                identity_db, platform_db, event, admin_id)
             request('POST', '/v1/admin/auth/logout', token=token, expected=204)
         platform.update(auditProducerConnected=True, rocketmqAuditConsumerImplemented=True,
                         businessAuditInboxDedupVerified=True, identityGitSha=identity_sha)
@@ -72,13 +94,14 @@ def main():
                         identityImageId=identity_image, brokerGitSha=broker['gitSha'], verifiedAt=datetime.now(timezone.utc).isoformat(),
                         eventId=event[0], eventDeliveryState=event[1], eventAttempts=event[2],
                         inboxConsumer='roamly-platform-audit', inboxRows=consumed, auditFacts=facts,
-                        stableInboxRows=stable_consumed, stableAuditFacts=stable_facts,
-                        publicBusinessLogicUnchanged=True, duplicateDeliveryUnitTested=True,
-                        notVerified=['forced duplicate Broker delivery with identical envelope', 'consumer dead-letter replay',
+                        forcedDuplicateAttempts=duplicate_attempts, stableInboxRows=stable_consumed,
+                        stableAuditFacts=stable_facts, publicBusinessLogicUnchanged=True,
+                        duplicateDeliveryUnitTested=True, duplicateBrokerDeliveryVerified=True,
+                        notVerified=['consumer dead-letter replay',
                                      'Seata global transaction integration', 'power failure and cross-version rollback'])
         (ROOT / 'docs/verification/platform-rocketmq.json').write_text(json.dumps(evidence, indent=2) + '\n', encoding='utf-8')
         (ROOT / 'docs/verification/platform-deployment.json').write_text(json.dumps(platform, indent=2) + '\n', encoding='utf-8')
-        print('PASS: platform consumed a real identity audit event, committed Inbox and one audit fact, and remained stable.')
+        print('PASS: platform consumed a real identity audit event; forced duplicate delivery kept one Inbox row and one audit fact.')
 
 
 if __name__ == '__main__':
