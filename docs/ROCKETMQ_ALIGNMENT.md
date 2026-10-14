@@ -43,10 +43,13 @@
 | roamly-verification-consumer | 仅Topic:roamly-domain-event及Group:roamly-verification-consumer的Sub | 消费验收探针 |
 | roamly-platform-audit | 仅Topic:roamly-domain-event及Group:roamly-platform-audit的Sub | platform管理员审计消费者 |
 | roamly-platform-dead-letter | 仅Topic:roamly-dead-letter的Pub | platform审计失败死信生产器 |
+| roamly-dead-letter-replayer | 只读dead-letter及自身Group，只写domain-event | 受限人工重放工具 |
 
 不使用IP白名单绕过认证。NameServer仍只依赖Compose网络隔离，本子项不宣称其客户端鉴权或TLS已实现。五个逻辑Topic可映射，当前创建domain-event、dead-letter与既有verification测试Topic；Broker关闭自动建订阅组，因此验收bootstrap显式注册验证组和platform审计组。共享domain-event同时存在InfrastructureVerification和业务事件，消费者按消息Tag先过滤，再校验完整信封；非目标Tag确认并跳过，目标Tag信封不合法才进入重试。
 
 platform审计死信处理已实现：前三次重新消费仍返回重试；达到上限后使用独立只写账号将原body、event key、原Topic/Tag和脱敏失败类型写入`roamly-dead-letter`。只有死信`SEND_OK`才确认原消息，死信发送失败继续重试。真实ACL与毒消息落死信已在VM验收；人工重放、保留策略和告警仍待实现。
+
+人工重放工具开发中：按event key只读取固定死信Topic，拒绝重复key、未知原Topic/Tag、非`AdminAuditRecorded`或非identity生产者；校验通过后以原body和原eventId写回domain-event。工具无管理权限、无数据库凭据，不修改死信或Inbox记录；真实ACL、首次重放和重复重放去重待VM验收。
 
 真实密钥只保存在VM的`rocketmq-security`目录（0700）。主凭据JSON为0600；只读挂载文件为0444，宿主访问仍由0700父目录保护，容器只挂载自身所需文件。所有文件仅首次创建，内容漂移拒绝覆盖；真实密钥不进入镜像、命令行、Git、原.env或验收证据。脱敏结构见`deploy/rocketmq-security.example.json`。Broker合并配置只在0600临时文件，授权数据随store卷持久化；RocksDB JNI使用独立64MiB可执行临时目录，其余/tmp保持noexec。
 

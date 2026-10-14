@@ -21,6 +21,7 @@ import org.apache.rocketmq.client.exception.MQClientException;
 import org.apache.rocketmq.client.producer.DefaultMQProducer;
 import org.apache.rocketmq.common.TopicConfig;
 import org.apache.rocketmq.common.message.Message;
+import org.apache.rocketmq.common.message.MessageExt;
 import org.apache.rocketmq.common.message.MessageQueue;
 import org.apache.rocketmq.remoting.RPCHook;
 import org.apache.rocketmq.remoting.protocol.body.AclInfo;
@@ -44,6 +45,8 @@ public final class RocketMqProbe {
     private static final String AUDIT_WRITER = "roamly-identity-audit";
     private static final String PLATFORM_AUDIT_CONSUMER = "roamly-platform-audit";
     private static final String PLATFORM_DEAD_LETTER_WRITER = "roamly-platform-dead-letter";
+    private static final String DEAD_LETTER_REPLAYER = "roamly-dead-letter-replayer";
+    private static final String DEAD_LETTER_REPLAY_GROUP = "roamly-dead-letter-replay";
 
     private RocketMqProbe() { }
 
@@ -58,6 +61,9 @@ public final class RocketMqProbe {
                 case "bootstrap" -> bootstrap(credentials);
                 case "send" -> send(credentials, eventId);
                 case "consume" -> consume(credentials, eventId);
+                case "seed-dead-letter" -> seedDeadLetter(credentials, eventId,
+                        args.length > 2 ? args[2] : "1");
+                case "replay-dead-letter" -> replayDeadLetter(credentials, eventId);
                 default -> throw new IllegalArgumentException("Unknown probe mode");
             };
             log.info("ROAMLY_PROBE_RESULT {}", JSON.writeValueAsString(Map.of(
@@ -114,17 +120,24 @@ public final class RocketMqProbe {
             }
             ensureSubscriptionGroup(admin, GROUP);
             ensureSubscriptionGroup(admin, PLATFORM_AUDIT_CONSUMER);
+            ensureSubscriptionGroup(admin, DEAD_LETTER_REPLAY_GROUP);
             ensureUser(admin, WRITER, credentials.required("producerPassword").asText());
             ensureUser(admin, READER, credentials.required("consumerPassword").asText());
             ensureUser(admin, AUDIT_WRITER, credentials.required("auditProducerPassword").asText());
             ensureUser(admin, PLATFORM_AUDIT_CONSUMER, credentials.required("platformAuditPassword").asText());
             ensureUser(admin, PLATFORM_DEAD_LETTER_WRITER,
                     credentials.required("platformDeadLetterPassword").asText());
+            ensureUser(admin, DEAD_LETTER_REPLAYER,
+                    credentials.required("deadLetterReplayPassword").asText());
             ensureAcl(admin, WRITER, List.of("Topic:" + TOPIC), "Pub");
             ensureAcl(admin, READER, List.of("Topic:" + TOPIC, "Group:" + GROUP), "Sub");
             ensureAcl(admin, AUDIT_WRITER, List.of("Topic:" + TOPIC), "Pub");
             ensureAcl(admin, PLATFORM_AUDIT_CONSUMER, List.of("Topic:" + TOPIC, "Group:roamly-platform-audit"), "Sub");
             ensureAcl(admin, PLATFORM_DEAD_LETTER_WRITER, List.of("Topic:roamly-dead-letter"), "Pub");
+            ensureAcl(admin, DEAD_LETTER_REPLAYER, Map.of(
+                    "Topic:roamly-dead-letter", "Sub",
+                    "Group:" + DEAD_LETTER_REPLAY_GROUP, "Sub",
+                    "Topic:" + TOPIC, "Pub"));
             return List.of("authenticated management", "normal scoped users", "explicit subscription groups",
                     "explicit topic and group policies");
         } finally {
@@ -150,16 +163,22 @@ public final class RocketMqProbe {
     }
 
     private static void ensureAcl(DefaultMQAdminExt admin, String name, List<String> resources, String action) throws Exception {
+        java.util.LinkedHashMap<String, String> entries = new java.util.LinkedHashMap<>();
+        for (String resource : resources) entries.put(resource, action);
+        ensureAcl(admin, name, entries);
+    }
+
+    private static void ensureAcl(DefaultMQAdminExt admin, String name, Map<String, String> resources) throws Exception {
         AclInfo desired = new AclInfo();
         desired.setSubject("User:" + name);
         AclInfo.PolicyInfo desiredPolicy = new AclInfo.PolicyInfo();
         desiredPolicy.setPolicyType("Custom");
         List<AclInfo.PolicyEntryInfo> entries = new ArrayList<>();
-        for (String resource : resources) {
+        for (var resource : resources.entrySet()) {
             // AclInfo.of shares action/source lists across entries. Avoid Fastjson reference encoding on the wire.
             AclInfo.PolicyEntryInfo entry = new AclInfo.PolicyEntryInfo();
-            entry.setResource(resource);
-            entry.setActions(new ArrayList<>(List.of(action)));
+            entry.setResource(resource.getKey());
+            entry.setActions(new ArrayList<>(List.of(resource.getValue())));
             entry.setDecision("Allow");
             entries.add(entry);
         }
@@ -170,7 +189,8 @@ public final class RocketMqProbe {
             admin.createAcl(BROKER, desired);
         } else {
             // Compare semantic entries; the broker can normalize enum names and list order.
-            List<String> expected = resources.stream().map(r -> r + ":" + action.toLowerCase() + ":allow").sorted().toList();
+            List<String> expected = resources.entrySet().stream()
+                    .map(entry -> entry.getKey() + ":" + entry.getValue().toLowerCase() + ":allow").sorted().toList();
             List<String> actual = new ArrayList<>();
             for (var policy : existing.getPolicies()) {
                 for (var entry : policy.getEntries()) {
@@ -183,6 +203,78 @@ public final class RocketMqProbe {
             }
             if (!expected.equals(actual.stream().sorted().toList())) throw new IllegalStateException("ACL drift detected");
         }
+    }
+
+    private static List<String> seedDeadLetter(JsonNode credentials, String eventId, String objectId) throws Exception {
+        DomainEvent event = new DomainEvent(eventId, "AdminAuditRecorded", "AUDIT_COMMAND", eventId, 0,
+                Instant.now(), eventId, "roamly-identity", JSON.createObjectNode()
+                    .put("actorType", "ADMIN").put("actorId", objectId).put("action", "ADMIN_LOGIN")
+                    .put("objectType", "ADMIN_USER").put("objectId", objectId).put("result", "SUCCEEDED")
+                    .put("traceId", eventId));
+        DefaultMQProducer writer = producer(hook(credentials));
+        try {
+            Message message = new Message("roamly-dead-letter", "PlatformAuditFailed",
+                    JSON.writeValueAsBytes(event));
+            message.setKeys(eventId);
+            message.putUserProperty("ROAMLY_ORIGINAL_TOPIC", TOPIC);
+            message.putUserProperty("ROAMLY_ORIGINAL_TAGS", "AdminAuditRecorded");
+            message.putUserProperty("ROAMLY_CONSUMER", PLATFORM_AUDIT_CONSUMER);
+            message.putUserProperty("ROAMLY_FAILURE_TYPE", "VerificationFixture");
+            var result = writer.send(message);
+            if (result == null || result.getSendStatus() != org.apache.rocketmq.client.producer.SendStatus.SEND_OK)
+                throw new IllegalStateException("Dead-letter fixture was not accepted");
+        } finally {
+            writer.shutdown();
+        }
+        return List.of("valid dead-letter fixture accepted", "original eventId preserved");
+    }
+
+    private static List<String> replayDeadLetter(JsonNode credentials, String eventId) throws Exception {
+        DefaultMQPullConsumer reader = consumer(hook(credentials), DEAD_LETTER_REPLAY_GROUP);
+        MessageExt found = null;
+        try {
+            for (int queueId = 0; queueId < 2; queueId++) {
+                MessageQueue queue = new MessageQueue("roamly-dead-letter", "roamly-broker", queueId);
+                long offset = 0;
+                for (int page = 0; page < 100; page++) {
+                    var result = reader.pull(queue, "*", offset, 32, 5000);
+                    if (result.getPullStatus() == PullStatus.FOUND) {
+                        for (var candidate : result.getMsgFoundList()) {
+                            if (eventId.equals(candidate.getKeys())) {
+                                if (found != null) throw new IllegalStateException("Dead-letter key is not unique");
+                                found = candidate;
+                            }
+                        }
+                    }
+                    if (result.getPullStatus() == PullStatus.NO_NEW_MSG || result.getNextBeginOffset() <= offset) break;
+                    offset = result.getNextBeginOffset();
+                }
+            }
+        } finally {
+            reader.shutdown();
+        }
+        if (found == null) throw new IllegalStateException("Dead-letter event not found");
+        if (!TOPIC.equals(found.getProperty("ROAMLY_ORIGINAL_TOPIC"))
+                || !"AdminAuditRecorded".equals(found.getProperty("ROAMLY_ORIGINAL_TAGS")))
+            throw new IllegalStateException("Dead-letter routing metadata is not replayable");
+        DomainEvent event = JSON.readValue(found.getBody(), DomainEvent.class);
+        if (!eventId.equals(event.eventId()) || !"AdminAuditRecorded".equals(event.eventType())
+                || !"roamly-identity".equals(event.producerService()))
+            throw new IllegalStateException("Dead-letter event envelope is not replayable");
+        DefaultMQProducer writer = producer(hook(credentials));
+        try {
+            Message replay = new Message(TOPIC, "AdminAuditRecorded", found.getBody());
+            replay.setKeys(eventId);
+            replay.putUserProperty("ROAMLY_EVENT_ID", eventId);
+            replay.putUserProperty("ROAMLY_EVENT_TYPE", event.eventType());
+            replay.putUserProperty("ROAMLY_PRODUCER", event.producerService());
+            var result = writer.send(replay);
+            if (result == null || result.getSendStatus() != org.apache.rocketmq.client.producer.SendStatus.SEND_OK)
+                throw new IllegalStateException("Replayed event was not accepted");
+        } finally {
+            writer.shutdown();
+        }
+        return List.of("dead-letter envelope validated", "original eventId replayed", "broker accepted replay");
     }
 
     private static List<String> send(JsonNode credentials, String eventId) throws Exception {

@@ -9,7 +9,7 @@ reviewStatus: confirmed
 implementationStatus: 开发中
 singleMonolithBaseline: 61530c8
 
-2026-10-14当前子项：RocketMQ 5.3.1内网基础部署、ACL 2.0、逻辑Topic映射，以及 identity 管理员审计的 Outbox→Broker→platform Inbox→审计事实链路已实现。Broker故障恢复、相同eventId强制重复投递及三次重试后进入固定死信Topic均通过；重复消息保持一条Inbox和审计事实，毒消息不产生成功Inbox。人工重放、其他业务投影、延迟消息和Seata仍待实现。详见[事件持久化记录](docs/EVENT_STORAGE.md)和[部署边界](docs/ROCKETMQ_ALIGNMENT.md)。
+2026-10-14当前子项：RocketMQ 5.3.1内网基础部署、ACL 2.0、逻辑Topic映射，以及 identity 管理员审计的 Outbox→Broker→platform Inbox→审计事实链路已实现。Broker故障恢复、相同eventId强制重复投递及三次重试后进入固定死信Topic均通过；重复消息保持一条Inbox和审计事实，毒消息不产生成功Inbox。保留原eventId的受限人工重放工具处于开发中，真实ACL与重放去重待验收；其他业务投影、延迟消息和Seata仍待实现。详见[事件持久化记录](docs/EVENT_STORAGE.md)和[部署边界](docs/ROCKETMQ_ALIGNMENT.md)。
 
 ## 1. 维护规则
 

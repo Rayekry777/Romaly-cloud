@@ -58,6 +58,17 @@ def ensure_security(ssh):
             with sftp.open(dead_letter_path, 'wx') as stream:
                 sftp.chmod(dead_letter_path, 0o600)
                 stream.write(dead_letter_password + '\n')
+        replay_path = SECURITY + '/dead-letter-replayer.secret'
+        try:
+            with sftp.open(replay_path) as stream:
+                replay_password = stream.read().decode().strip()
+            if not re.fullmatch(r'[0-9a-f]{64}', replay_password):
+                raise RuntimeError('Invalid dead-letter replayer secret')
+        except FileNotFoundError:
+            replay_password = secrets.token_hex(32)
+            with sftp.open(replay_path, 'wx') as stream:
+                sftp.chmod(replay_path, 0o600)
+                stream.write(replay_password + '\n')
         contents = {
             'broker-auth.properties': 'initAuthenticationUser=' + json.dumps(dict(username='roamly-mq-admin', password=credentials['admin']))
                 + '\ninnerClientAuthenticationCredentials=' + json.dumps(dict(accessKey='roamly-mq-internal', secretKey=credentials['internal'])) + '\n',
@@ -65,7 +76,7 @@ def ensure_security(ssh):
             'bootstrap.json': json.dumps(dict(username='roamly-mq-admin', password=credentials['admin'],
                 producerPassword=credentials['producer'], consumerPassword=credentials['consumer'],
                 auditProducerPassword=audit_password, platformAuditPassword=platform_password,
-                platformDeadLetterPassword=dead_letter_password)) + '\n',
+                platformDeadLetterPassword=dead_letter_password, deadLetterReplayPassword=replay_password)) + '\n',
             'producer.json': json.dumps(dict(username='roamly-verification-producer', password=credentials['producer'])) + '\n',
             'consumer.json': json.dumps(dict(username='roamly-verification-consumer', password=credentials['consumer'])) + '\n',
             'identity-audit.json': json.dumps(dict(username='roamly-identity-audit', password=audit_password)) + '\n',
@@ -77,6 +88,7 @@ def ensure_security(ssh):
             'platform-dead-letter.json': json.dumps(dict(username='roamly-platform-dead-letter', password=dead_letter_password)) + '\n',
             'platform-dead-letter.env': 'RAY_ROCKETMQ_DEAD_LETTER_ACCESS_KEY=roamly-platform-dead-letter\n'
                 'RAY_ROCKETMQ_DEAD_LETTER_SECRET_KEY=' + dead_letter_password + '\n',
+            'dead-letter-replayer.json': json.dumps(dict(username='roamly-dead-letter-replayer', password=replay_password)) + '\n',
         }
         for name, value in contents.items():
             path = SECURITY + '/' + name
@@ -90,7 +102,7 @@ def ensure_security(ssh):
                         if any(current.get(key) != val for key, val in desired.items() if key in current):
                             raise RuntimeError('Existing RocketMQ bootstrap credentials differ; refusing overwrite')
                         missing = [key for key in ('auditProducerPassword', 'platformAuditPassword',
-                            'platformDeadLetterPassword') if current.get(key) is None]
+                            'platformDeadLetterPassword', 'deadLetterReplayPassword') if current.get(key) is None]
                         if missing:
                             for key in missing:
                                 current[key] = desired[key]
