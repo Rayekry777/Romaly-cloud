@@ -1,7 +1,7 @@
 {
-  "gitSha": "d9dfd7e3abb96e03ff979a27372872c5fe655cc1",
-  "imageId": "sha256:a2791ae07bd31693e4f6a34a2d9fdddf7e6b37f1288ffa0d8cb767065f26bf37",
-  "verifiedAt": "2026-10-14T13:36:50.134609+00:00",
+  "gitSha": "102eccbfc90d843aa31f8975e956cafb681cb0c5",
+  "imageId": "sha256:48e43b2310b906255f2a4f10ac432d4325214f60f397a9963e6103990314cebd",
+  "verifiedAt": "2026-10-14T14:56:46.026731+00:00",
   "transport": "SIGNED_HTTP_VM_NETWORK_MYSQL",
   "scope": "platform.media.application",
   "checks": [
@@ -12,11 +12,14 @@
     "binding",
     "bind replay",
     "ordered snapshot",
+    "private content ownership and storage error",
     "local rollback",
     "failed command receipt rollback",
     "gateway internal-path rejection"
   ],
   "allPassed": true,
   "temporaryCredentialsStored": false,
-  "merchantApplicationIntegrationImplemented": false
+  "applicationPrivateContentImplemented": true,
+  "merchantApplicationIntegrationImplemented": true,
+  "merchantAdminContentIntegrationImplemented": false
 }

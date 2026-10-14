@@ -1,8 +1,8 @@
 {
-  "gitSha": "d9dfd7e3abb96e03ff979a27372872c5fe655cc1",
-  "imageId": "sha256:a2791ae07bd31693e4f6a34a2d9fdddf7e6b37f1288ffa0d8cb767065f26bf37",
-  "release": "/home/ub001/roamly-cloud/releases/d9dfd7e3abb96e03ff979a27372872c5fe655cc1/platform",
-  "identityGitSha": "8ec8fc541a4c1ba9ad9d76577d919415f80cbb89",
+  "gitSha": "102eccbfc90d843aa31f8975e956cafb681cb0c5",
+  "imageId": "sha256:48e43b2310b906255f2a4f10ac432d4325214f60f397a9963e6103990314cebd",
+  "release": "/home/ub001/roamly-cloud/releases/102eccbfc90d843aa31f8975e956cafb681cb0c5/platform",
+  "identityGitSha": "21f56d928c3b94af901af9d3cefdfe4ca317489f",
   "gatewayGitSha": "7cf6a398add0dbd39c465acb5c1ba3473367a0ca",
   "publishedPorts": [],
   "parityCases": 23,
@@ -11,9 +11,6 @@
   "auditIngestionImplemented": true,
   "auditProducerConnected": true,
   "auditIngestionChecks": 16,
-  "merchantAuditIngestionImplemented": true,
-  "merchantAuditScope": "platform.audit.merchant",
-  "merchantAuditChecks": 6,
   "fullPlatformImplemented": false,
   "rocketmqAuditConsumerImplemented": true,
   "businessAuditInboxDedupVerified": true,
@@ -24,7 +21,7 @@
   "manualDeadLetterReplayImplemented": true,
   "manualDeadLetterReplayPreservesEventId": true,
   "manualDeadLetterReplayDedupVerified": true,
-  "verifiedAt": "2026-10-14T13:36:50.134609+00:00",
+  "verifiedAt": "2026-10-14T14:56:46.026731+00:00",
   "rocketmqAuditConsumerConfigured": true,
   "businessMediaTemporaryImplemented": true,
   "businessMediaParityCases": 25,
@@ -33,5 +30,9 @@
   "businessMediaBindingImplemented": false,
   "businessMediaCleanupSchedulerImplemented": false,
   "businessMediaApplicationCommandsImplemented": true,
-  "businessMediaApplicationBindingImplemented": true
+  "businessMediaApplicationBindingImplemented": true,
+  "merchantAuditIngestionImplemented": true,
+  "merchantAuditScope": "platform.audit.merchant",
+  "merchantAuditChecks": 6,
+  "businessMediaApplicationContentImplemented": true
 }

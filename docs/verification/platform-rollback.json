@@ -1,10 +1,10 @@
 {
-  "gitSha": "d9dfd7e3abb96e03ff979a27372872c5fe655cc1",
-  "previousGitSha": "fb39fc0ac9376608cb3e2563e02f64b725ac88dd",
-  "previousEvidenceCommit": "0a1db5d",
-  "verifiedAt": "2026-10-14T13:39:47.088706+00:00",
+  "gitSha": "102eccbfc90d843aa31f8975e956cafb681cb0c5",
+  "previousGitSha": "d9dfd7e3abb96e03ff979a27372872c5fe655cc1",
+  "previousEvidenceCommit": "2d56e6a",
+  "verifiedAt": "2026-10-14T15:00:12.771923+00:00",
   "oldImageAndActualOpenApiVerified": true,
-  "auditRowsPreservedAcrossBothVersions": 445,
+  "auditRowsPreservedAcrossBothVersions": 476,
   "idempotentReceiptPreserved": true,
   "postRecoveryQueryParityCases": 23,
   "healthyServices": [
@@ -22,5 +22,5 @@
   },
   "boundedRecentLogsChecked": true,
   "databaseDowngraded": false,
-  "limitation": "Previous image has no merchant audit scope; merchant must fail closed and retry after recovery."
+  "limitation": "Rollback target predates application-private content; merchant admin content fails closed until recovery."
 }

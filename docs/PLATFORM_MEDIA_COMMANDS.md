@@ -1,7 +1,7 @@
 # Platform申请媒体内部命令
 
 updatedAt: 2026-10-14
-status: 续租、绑定与快照已完成VM验收；私有内容读取开发中
+status: 已完成VM部署、真实内网签名与跨版本回滚验收
 
 ## 当前范围
 
@@ -45,6 +45,7 @@ platform仍是`business_media_asset`唯一写入者。merchant只传账号ID、�
 - merchant公开入驻草稿、提交和查询已完成本地与VM真实链路验收；崩溃窗口自动收敛仍待实现。
 - 成功响应前已完成platform绑定和merchant本地提交；两次提交之间的进程崩溃目前依靠相同请求重试向前恢复，自动扫描或Seata全局收敛尚未实现。
 - 驳回后重新编辑所需的解绑定或受控重绑定规则需随管理端审核流程一起迁移。
-- 私有内容读取已通过本地真实数据库和签名HTTP验证，尚未随新platform镜像部署VM；管理端公开内容接口在merchant部署前继续标记未实现。
+- 私有内容读取已随`102eccb`定向部署VM，签名GET、申请与媒体归属、对象存储失败关闭及Gateway双路径隔离通过。回滚到`d9dfd7e`时新路径不存在且安全失败，恢复当前镜像后实际OpenAPI和原23项查询再次通过；未删除卷或降级数据库。
+- 管理端公开内容接口在merchant部署前继续标记未实现；实际已绑定对象的成功字节链路由该公开接口的端到端验收覆盖。
 
 证据：`docs/verification/platform-media-commands.json`、`platform-deployment.json`和`docs/openapi/platform-deployed.json`。
