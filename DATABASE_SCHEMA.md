@@ -194,3 +194,7 @@ platform死信子项不新增数据库表或状态行；达到消费重试上限
 ### 2026-10-14 identity 管理员受控摘要（无结构变化）
 
 `GET /internal/v1/admins/{adminId}` 仅按主键读取 `roamly_identity.admin_user` 的 `id`、`display_name`、`role` 和 `status`。已停用账号仍可用于历史审核展示；该读取不授予登录或业务权限。merchant 只接收最小 HTTP DTO，不持 identity 数据库账号，不共享 Entity/Mapper，不执行跨库 Join。本子项没有新增 Flyway、表、列、索引、外键或 Redis 键，identity 结构仍为 V2。VM 回滚到旧镜像再恢复时，新建验收账号和既有 V2 数据保持可用，未执行数据库降级或删除数据卷。
+
+### merchant 敏感申请查看审计（无结构变化）
+
+platform 复用既有 `operation_audit_log` 和 `command_deduplication`，只新增 `roamly-merchant` 调用方的 `platform.audit.merchant` 授权与 `MERCHANT_APPLICATION_SENSITIVE_VIEWED` / `MERCHANT_APPLICATION` 白名单。没有新增表、列、索引、Flyway 或数据库权限；merchant 不写 platform 表，由 platform 在自有本地事务追加事实和幂等回执。identity 调用方继续只能写 `ADMIN_USER` 身份域动作。

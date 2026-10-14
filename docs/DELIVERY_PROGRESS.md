@@ -358,3 +358,7 @@ platform 26项、clients 6项测试通过；真实MySQL/HTTP/OpenAPI 12项集成
 
 
 本子阶段提交：`884f3ac feat(identity): 提供受控管理员摘要`、`8ec8fc5 test(identity): 加入管理员摘要远程探针`、`3cd6810 fix(identity): 对齐摘要探针统一错误契约`。验收证据提交只归档实际运行结果与状态，不重建服务镜像。
+
+## 2026-10-14 merchant 敏感申请查看审计前置能力（开发中）
+
+platform 已在原内部审计入口加入商户专用 scope，并按调用方、动作和对象类型联合授权；反向跨域写入被拒绝。商户内部客户端拆分为 identity、media、audit 三套签名属性，部署凭据分别生成并保持不可变。客户端 8 项测试与 platform 13 项真实 MySQL/HTTP 测试通过，无 Flyway 或表结构变化。尚未部署本次 platform 版本，也尚未由管理端详情接口触发真实审计，因此本子项和阶段 9 继续标记开发中。

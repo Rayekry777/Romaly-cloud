@@ -33,7 +33,7 @@ public class InternalAuditFilter extends OncePerRequestFilter {
             if(!entry.getKey().matches("[A-Za-z0-9_-]{1,48}") || !caller.matches("roamly-[a-z-]{1,32}"))
                 throw new IllegalArgumentException("Invalid audit service identity");
             var scopes=new HashSet<String>();value.path("scopes").forEach(s->scopes.add(s.asString()));
-            if(!Set.of("platform.audit.identity").containsAll(scopes)) throw new IllegalArgumentException("Unknown audit scope");
+            if(!Set.of("platform.audit.identity","platform.audit.merchant").containsAll(scopes)) throw new IllegalArgumentException("Unknown audit scope");
             map.put(entry.getKey(),new Trust(caller,ServiceRequestProof.publicKey(value.path("publicKey").asString()),Set.copyOf(scopes)));
         }
         keys=Map.copyOf(map);
@@ -54,7 +54,8 @@ public class InternalAuditFilter extends OncePerRequestFilter {
             request.getHeader(ServiceRequestProof.REQUEST_ID),request.getHeader("traceparent"),null,null,request.getHeader("Idempotency-Key"),body);
         String nonce=ServiceRequestProof.verify(token,trust.key(),signed,Clock.systemUTC());
         if(nonce==null) { reject(response,401,"INVALID_SERVICE_IDENTITY");return; }
-        if(!trust.scopes().contains("platform.audit.identity")) { reject(response,403,"SERVICE_SCOPE_DENIED");return; }
+        String requiredScope="roamly-merchant".equals(trust.caller()) ? "platform.audit.merchant" : "platform.audit.identity";
+        if(!trust.scopes().contains(requiredScope)) { reject(response,403,"SERVICE_SCOPE_DENIED");return; }
         if(!signed.idempotencyKey().matches("[A-Za-z0-9._:-]{8,128}")) { reject(response,400,"INVALID_IDEMPOTENCY_KEY");return; }
         try { if(!nonces.claim(trust.caller(),nonce)) { reject(response,401,"SERVICE_REQUEST_REPLAYED");return; } }
         catch(DataAccessException exception) { reject(response,503,"SERVICE_IDENTITY_UNAVAILABLE");return; }

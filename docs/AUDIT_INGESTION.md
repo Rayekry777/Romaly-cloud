@@ -46,3 +46,9 @@ VM通过16项签名接收/SQL检查及5项真实Nacos/OpenFeign检查，原23项
 跨版本演练：恢复已验收的`56a77af`并比对运行镜像及实际旧OpenAPI，再恢复`f01e1f0`。57条原审计事实所有字段完整保留，同一命令重新签名后返回原回执；恢复后23项公开查询对比通过。6个容器健康，仍只有Gateway 18080公开；最近受限日志无ERROR/敏感头标记，未降级数据库或删除数据卷。旧版本没有接收接口，后续生产端须在回滚期间保留待投递命令。
 
 证据：`docs/verification/audit-ingestion.json`、`audit-feign.json`、`platform-rollback.json`、`platform-runtime-tests.json`、`platform-audit.json`及`docs/openapi/platform-deployed.json`。生产端审计记录、提交/回滚转换、可靠投递与失败不影响业务、商户/其他领域scope、媒体和实时仍待开发；阶段10整体继续开发中。
+
+## 商户敏感申请查看范围
+
+为管理端入驻详情新增第二个最小范围 `platform.audit.merchant`。只有 `roamly-merchant` 可用该范围写入动作 `MERCHANT_APPLICATION_SENSITIVE_VIEWED`、对象 `MERCHANT_APPLICATION`；actor 仍必须是正 Long 管理员 ID，result 仍为 `SUCCEEDED|FAILED`。调用方与动作、对象类型是联合白名单，不能仅凭持有任一审计 scope 写入其他领域。
+
+merchant 的 identity、media、audit OpenFeign 各自读取独立签名凭据，配置缺省时才回退原全局属性。部署脚本创建新的不可变商户审计密钥并合并公钥信任，不修改既有密钥文件。当前已完成本地真实 MySQL/HTTP 验证，VM 接收端部署和商户详情生产调用将在管理端查询子项中一并验收。

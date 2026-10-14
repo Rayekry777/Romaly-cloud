@@ -49,9 +49,9 @@ def ensure_merchant_identity_env(client):
             trusted, separators=(',', ':'), sort_keys=True) + '\n'
         receiver = directory + '/identity-' + hashlib.sha256(content.encode()).hexdigest()[:16] + '.env'
         immutable(receiver, content)
-        caller = directory + '/caller.env'
+        caller = directory + '/merchant-identity.env'
         immutable(caller,
-            'INTERNAL_PRIVATE_KEY=' + credentials['privateKey'] + '\n'
-            'RAY_INTERNAL_CALLER=roamly-merchant\n'
-            'RAY_INTERNAL_KEY_ID=merchant-identity-v1\n')
+            'RAY_INTERNAL_IDENTITY_PRIVATE_KEY=' + credentials['privateKey'] + '\n'
+            'RAY_INTERNAL_IDENTITY_CALLER=roamly-merchant\n'
+            'RAY_INTERNAL_IDENTITY_KEY_ID=merchant-identity-v1\n')
     return receiver, caller

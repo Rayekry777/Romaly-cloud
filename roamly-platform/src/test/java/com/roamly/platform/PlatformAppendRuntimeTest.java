@@ -26,6 +26,8 @@ class PlatformAppendRuntimeTest {
     static final JsonMapper JSON=JsonMapper.builder().build();
     static final KeyPair KEYS=keys();
     static final String PRIVATE=Base64.getEncoder().encodeToString(KEYS.getPrivate().getEncoded());
+    static final KeyPair MERCHANT_KEYS=keys();
+    static final String MERCHANT_PRIVATE=Base64.getEncoder().encodeToString(MERCHANT_KEYS.getPrivate().getEncoded());
     static final String CALLER="roamly-audit-verification";
     static final String TRACE="00-1234567890abcdef1234567890abcdef-1234567890abcdef-01";
     @Value("${local.server.port}") int port;
@@ -36,19 +38,24 @@ class PlatformAppendRuntimeTest {
     static KeyPair keys() { try { return KeyPairGenerator.getInstance("Ed25519").generateKeyPair(); } catch(Exception e) { throw new IllegalStateException(e); } }
     @DynamicPropertySource static void properties(DynamicPropertyRegistry registry) {
         String publicKey=Base64.getEncoder().encodeToString(KEYS.getPublic().getEncoded());
+        String merchantPublicKey=Base64.getEncoder().encodeToString(MERCHANT_KEYS.getPublic().getEncoded());
         String config=JSON.writeValueAsString(Map.of("audit-v1",Map.of("caller",CALLER,"publicKey",publicKey,"scopes",List.of("platform.audit.identity")),
-            "denied-v1",Map.of("caller",CALLER,"publicKey",publicKey,"scopes",List.of())));
+            "denied-v1",Map.of("caller",CALLER,"publicKey",publicKey,"scopes",List.of()),
+            "merchant-audit-v1",Map.of("caller","roamly-merchant","publicKey",merchantPublicKey,"scopes",List.of("platform.audit.merchant"))));
         registry.add("ray.internal.private-key",()->PRIVATE);
         registry.add("ray.internal.audit-trusted-keys",()->config);
     }
     String body(String marker) { return JSON.writeValueAsString(Map.of("actorType","ADMIN","actorId","9007199254740993","action","ADMIN_USER_CREATE","objectType","ADMIN_USER","objectId",marker,"result","SUCCEEDED","traceId",marker)); }
     HttpRequest signed(String body,String key,String keyId,String audience,Clock clock) {
+        return signed(body,key,keyId,audience,clock,CALLER,PRIVATE);
+    }
+    HttpRequest signed(String body,String key,String keyId,String audience,Clock clock,String caller,String privateKey) {
         String requestId=UUID.randomUUID().toString();
-        var proof=new ServiceRequestProof.Request(audience,CALLER,"POST",InternalAuditFilter.PATH,null,requestId,TRACE,null,null,key,body.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        var proof=new ServiceRequestProof.Request(audience,caller,"POST",InternalAuditFilter.PATH,null,requestId,TRACE,null,null,key,body.getBytes(java.nio.charset.StandardCharsets.UTF_8));
         return HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+port+InternalAuditFilter.PATH))
-            .header("Content-Type","application/json").header("Idempotency-Key",key).header(ServiceRequestProof.CALLER,CALLER)
+            .header("Content-Type","application/json").header("Idempotency-Key",key).header(ServiceRequestProof.CALLER,caller)
             .header(ServiceRequestProof.REQUEST_ID,requestId).header("traceparent",TRACE)
-            .header(ServiceRequestProof.TOKEN,ServiceRequestProof.sign(PRIVATE,keyId,proof,clock))
+            .header(ServiceRequestProof.TOKEN,ServiceRequestProof.sign(privateKey,keyId,proof,clock))
             .POST(HttpRequest.BodyPublishers.ofString(body)).build();
     }
     HttpRequest signed(String body,String key) { return signed(body,key,"audit-v1","roamly-platform",Clock.systemUTC()); }
@@ -105,6 +112,23 @@ class PlatformAppendRuntimeTest {
         send(signed(JSON.writeValueAsString(failed),key),200);
         assertEquals(1,rows(marker));
         assertNull(jdbc.queryForObject("SELECT actor_id FROM operation_audit_log WHERE trace_id=?",Long.class,marker));
+    }
+    @Test void merchantScopeOnlyAcceptsSensitiveApplicationView() throws Exception {
+        String marker=UUID.randomUUID().toString(),key=UUID.randomUUID().toString();
+        String merchantBody=JSON.writeValueAsString(Map.of(
+            "actorType","ADMIN","actorId","7","action","MERCHANT_APPLICATION_SENSITIVE_VIEWED",
+            "objectType","MERCHANT_APPLICATION","objectId","9001","result","SUCCEEDED","traceId",marker));
+        var merchant=signed(merchantBody,key,"merchant-audit-v1","roamly-platform",Clock.systemUTC(),"roamly-merchant",MERCHANT_PRIVATE);
+        assertTrue(send(merchant,200).path("auditId").asString().matches("[1-9][0-9]*"));
+        assertEquals(1,rows(marker));
+
+        String identityAction=merchantBody.replace("MERCHANT_APPLICATION_SENSITIVE_VIEWED","ADMIN_USER_CREATE")
+            .replace("MERCHANT_APPLICATION","ADMIN_USER");
+        assertEquals("AUDIT_ACTION_DENIED",send(signed(identityAction,UUID.randomUUID().toString(),"merchant-audit-v1",
+            "roamly-platform",Clock.systemUTC(),"roamly-merchant",MERCHANT_PRIVATE),403).path("code").asString());
+        String merchantAction=body(UUID.randomUUID().toString()).replace("ADMIN_USER_CREATE","MERCHANT_APPLICATION_SENSITIVE_VIEWED")
+            .replace("ADMIN_USER","MERCHANT_APPLICATION");
+        assertEquals("AUDIT_ACTION_DENIED",send(signed(merchantAction,UUID.randomUUID().toString()),403).path("code").asString());
     }
     @Test void rollbackRemovesBothFactAndReceiptWhileNonceRemainsConsumed() throws Exception {
         String key=UUID.randomUUID().toString(),marker=UUID.randomUUID().toString(),body=body(marker);

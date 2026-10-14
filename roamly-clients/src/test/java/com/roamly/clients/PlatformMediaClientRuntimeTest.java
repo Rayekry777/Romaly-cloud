@@ -90,7 +90,10 @@ class PlatformMediaClientRuntimeTest {
         registry.add("spring.cloud.openfeign.client.config.platformMediaClient.readTimeout", () -> 300);
         registry.add("ray.internal.caller", () -> "roamly-merchant");
         registry.add("ray.internal.key-id", () -> "merchant-media-v1");
-        registry.add("ray.internal.private-key",
+        registry.add("ray.internal.private-key", () -> "invalid-global-key");
+        registry.add("ray.internal.media.caller", () -> "roamly-merchant");
+        registry.add("ray.internal.media.key-id", () -> "merchant-media-v1");
+        registry.add("ray.internal.media.private-key",
                 () -> Base64.getEncoder().encodeToString(KEYS.getPrivate().getEncoded()));
     }
 

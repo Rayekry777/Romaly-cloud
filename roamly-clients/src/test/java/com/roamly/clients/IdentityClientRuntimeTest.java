@@ -63,7 +63,10 @@ class IdentityClientRuntimeTest {
         registry.add("spring.cloud.openfeign.client.config.identityClient.connectTimeout",()->300);
         registry.add("spring.cloud.openfeign.client.config.identityClient.readTimeout",()->300);
         registry.add("ray.internal.caller",()->"roamly-verification");registry.add("ray.internal.key-id",()->"probe");
-        registry.add("ray.internal.private-key",()->Base64.getEncoder().encodeToString(PAIR.getPrivate().getEncoded()));
+        registry.add("ray.internal.private-key",()->"invalid-global-key");
+        registry.add("ray.internal.identity.caller",()->"roamly-verification");
+        registry.add("ray.internal.identity.key-id",()->"probe");
+        registry.add("ray.internal.identity.private-key",()->Base64.getEncoder().encodeToString(PAIR.getPrivate().getEncoded()));
     }
     @AfterAll static void stop() { SERVER.stop(0);EXECUTOR.shutdownNow(); }
     @Test void realRequestHasValidServiceSignatureAndStringIdentifier() {

@@ -40,9 +40,9 @@ def ensure_merchant_platform_media_env(client):
                 or key.get('scopes') != ['platform.media.application']):
             raise RuntimeError('Merchant media identity scope differs')
         receiver = directory + '/platform.env'
-        caller = directory + '/merchant.env'
+        caller = directory + '/merchant-media.env'
         immutable(receiver, 'MEDIA_TRUSTED_KEYS_JSON=' + json.dumps(
             trusted, separators=(',', ':'), sort_keys=True) + '\n')
-        immutable(caller, 'INTERNAL_PRIVATE_KEY=' + credentials['privateKey']
-                  + '\nRAY_INTERNAL_CALLER=roamly-merchant\nRAY_INTERNAL_KEY_ID=merchant-media-v1\n')
+        immutable(caller, 'RAY_INTERNAL_MEDIA_PRIVATE_KEY=' + credentials['privateKey']
+                  + '\nRAY_INTERNAL_MEDIA_CALLER=roamly-merchant\nRAY_INTERNAL_MEDIA_KEY_ID=merchant-media-v1\n')
     return receiver, caller, credentials_path

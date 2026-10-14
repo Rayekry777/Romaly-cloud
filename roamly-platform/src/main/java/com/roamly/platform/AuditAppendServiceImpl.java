@@ -13,8 +13,9 @@ import tools.jackson.databind.json.JsonMapper;
 /** 以自有库事务原子保存审计与回执，使用规范字段序列生成指纹。 */
 @Service
 public class AuditAppendServiceImpl implements AuditAppendService {
-    private static final Set<String> ACTIONS=Set.of("ADMIN_LOGIN","ADMIN_LOGOUT","ADMIN_PASSWORD_CHANGE",
+    private static final Set<String> IDENTITY_ACTIONS=Set.of("ADMIN_LOGIN","ADMIN_LOGOUT","ADMIN_PASSWORD_CHANGE",
         "ADMIN_USER_CREATE","ADMIN_USER_UPDATE","ADMIN_USER_ACTIVATE","ADMIN_USER_DISABLE","ADMIN_PASSWORD_RESET");
+    private static final String MERCHANT_SENSITIVE_VIEW="MERCHANT_APPLICATION_SENSITIVE_VIEWED";
     private final JdbcCommandDeduplication dedup;
     private final AuditAppendRepository repository;
     private final JsonMapper json=JsonMapper.builder().build();
@@ -22,9 +23,16 @@ public class AuditAppendServiceImpl implements AuditAppendService {
         this.dedup=new JdbcCommandDeduplication(jdbc,manager);this.repository=repository;
     }
 
-    /** 身份域范围不可写商户/交易审计；生产端停用或登出后仍可提交已完成的事实。 */
+    /** 调用方只能写本领域白名单动作和对象；生产端停用或登出后仍可提交已完成的事实。 */
     @Override public AuditReceipt append(String caller,String key,AuditAppendCommand command) {
-        if(!ACTIONS.contains(command.action())) throw BusinessException.forbidden("AUDIT_ACTION_DENIED","调用服务无权记录该领域动作");
+        boolean allowed=switch(caller) {
+            case "roamly-identity","roamly-audit-verification" ->
+                IDENTITY_ACTIONS.contains(command.action()) && "ADMIN_USER".equals(command.objectType());
+            case "roamly-merchant" -> MERCHANT_SENSITIVE_VIEW.equals(command.action())
+                && "MERCHANT_APPLICATION".equals(command.objectType());
+            default -> false;
+        };
+        if(!allowed) throw BusinessException.forbidden("AUDIT_ACTION_DENIED","调用服务无权记录该领域动作");
         try { if(command.actorId()!=null) Long.parseLong(command.actorId()); }
         catch(NumberFormatException exception) { throw BusinessException.badRequest("INVALID_AUDIT_ACTOR","操作者ID超出Long范围"); }
         try {

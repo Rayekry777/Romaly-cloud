@@ -16,7 +16,7 @@ from rocketmq_security import ensure_security, SECURITY
 
 ROOT=Path(__file__).resolve().parents[1]
 sha=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
-if subprocess.check_output(['git','status','--porcelain','--','roamly-identity','roamly-clients','roamly-api','roamly-infrastructure','pom.xml','deploy','scripts/deploy_identity_auth.py','scripts/gateway_forwarding_env.py','scripts/identity_security_scenarios.py','scripts/internal_service_env.py','scripts/internal_admin_env.py','scripts/platform_service_env.py','scripts/merchant_identity_env.py','scripts/service_identity_keys.py','scripts/identity_audit_env.py','scripts/audit_ingestion_env.py','scripts/rocketmq_security.py'],cwd=ROOT,text=True).strip():
+if subprocess.check_output(['git','status','--porcelain','--','roamly-identity','roamly-clients','roamly-api','roamly-infrastructure','pom.xml','deploy','scripts/deploy_identity_auth.py','scripts/gateway_forwarding_env.py','scripts/identity_security_scenarios.py','scripts/internal_service_env.py','scripts/internal_admin_env.py','scripts/platform_service_env.py','scripts/merchant_identity_env.py','scripts/merchant_platform_audit_env.py','scripts/service_identity_keys.py','scripts/identity_audit_env.py','scripts/audit_ingestion_env.py','scripts/rocketmq_security.py'],cwd=ROOT,text=True).strip():
     raise SystemExit('Commit the service and deployment sources before deployment')
 jar=ROOT/'roamly-identity/target/roamly-identity-1.0.0-SNAPSHOT.jar'
 subprocess.run(['javac','--release','21','-d',str(ROOT/'.runtime'),str(ROOT/'deploy/Healthcheck.java')],check=True)

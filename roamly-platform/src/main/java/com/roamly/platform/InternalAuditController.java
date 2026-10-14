@@ -23,8 +23,8 @@ public class InternalAuditController {
         @Parameter(name="X-Roamly-Request-Id",in=ParameterIn.HEADER,required=true,description="请求追踪标识"),
         @Parameter(name="traceparent",in=ParameterIn.HEADER,required=true,description="W3C追踪上下文，由签名绑定")
     })
-    @Operation(operationId="InternalAuditController_append",summary="幂等追加身份域审计事实",
-        description="需platform.audit.identity范围，首次和重复返回200及同一字符串auditId；仅本地短事务")
+    @Operation(operationId="InternalAuditController_append",summary="幂等追加受控审计事实",
+        description="按调用方要求platform.audit.identity或platform.audit.merchant范围；首次和重复返回200及同一字符串auditId；仅本地短事务")
     @SecurityRequirement(name="ServiceIdentity")
     @PostMapping(value="/internal/v1/audit-logs",consumes="application/json",produces="application/json")
     public AuditReceipt append(@RequestAttribute("roamly.service.caller") String caller,

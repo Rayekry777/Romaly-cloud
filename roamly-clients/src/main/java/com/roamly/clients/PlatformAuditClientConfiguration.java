@@ -15,8 +15,9 @@ public class PlatformAuditClientConfiguration {
     /** 不记录Bearer、服务签名或正文。 */
     @Bean public Logger.Level auditLoggerLevel() { return Logger.Level.NONE; }
     /** 对实际编码后的路径和上下文逐请求签名，不转发入口服务凭据。 */
-    @Bean public RequestInterceptor auditSigner(@Value("${ray.internal.caller}") String caller,
-            @Value("${ray.internal.key-id}") String keyId,@Value("${ray.internal.private-key}") String key) {
+    @Bean public RequestInterceptor auditSigner(@Value("${ray.internal.audit.caller:${ray.internal.caller}}") String caller,
+            @Value("${ray.internal.audit.key-id:${ray.internal.key-id}}") String keyId,
+            @Value("${ray.internal.audit.private-key:${ray.internal.private-key}}") String key) {
         return template->{
             URI uri=URI.create(template.url());
             if(!uri.getRawPath().equals("/internal/v1/audit-logs") || !template.method().equals("POST") || uri.getRawQuery()!=null)

@@ -521,8 +521,8 @@
     "/internal/v1/audit-logs" : {
       "post" : {
         "tags" : [ "内部审计" ],
-        "summary" : "幂等追加身份域审计事实",
-        "description" : "需platform.audit.identity范围，首次和重复返回200及同一字符串auditId；仅本地短事务",
+        "summary" : "幂等追加受控审计事实",
+        "description" : "按调用方要求platform.audit.identity或platform.audit.merchant范围；首次和重复返回200及同一字符串auditId；仅本地短事务",
         "operationId" : "InternalAuditController_append",
         "parameters" : [ {
           "name" : "Idempotency-Key",
@@ -1139,8 +1139,8 @@
           },
           "objectType" : {
             "type" : "string",
-            "enum" : [ "ADMIN_USER" ],
-            "pattern" : "ADMIN_USER"
+            "enum" : [ "ADMIN_USER", "MERCHANT_APPLICATION" ],
+            "pattern" : "ADMIN_USER|MERCHANT_APPLICATION"
           },
           "objectId" : {
             "type" : "string",

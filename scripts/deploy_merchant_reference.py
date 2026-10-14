@@ -17,6 +17,8 @@ from merchant_application_scenarios import exercise as exercise_application
 from merchant_auth_scenarios import exercise as exercise_auth
 from merchant_location_scenarios import exercise as exercise_location
 from merchant_platform_media_env import ensure_merchant_platform_media_env
+from merchant_platform_audit_env import ensure_merchant_platform_audit_env
+from merchant_identity_env import ensure_merchant_identity_env
 from merchant_service_env import ensure_merchant_service_env
 from remote import connect, execute, HOST, REMOTE_ROOT
 from vm_tunnel import container_ip, forward
@@ -29,6 +31,7 @@ SOURCES = [
     'scripts/deploy_merchant_reference.py', 'scripts/vm_tunnel.py',
     'scripts/merchant_auth_scenarios.py', 'scripts/merchant_account_scenarios.py',
     'scripts/merchant_application_scenarios.py', 'scripts/merchant_platform_media_env.py',
+    'scripts/merchant_platform_audit_env.py', 'scripts/merchant_identity_env.py',
     'scripts/merchant_location_scenarios.py', 'scripts/gateway_forwarding_env.py',
     'scripts/merchant_service_env.py', 'scripts/platform_service_env.py', 'scripts/internal_admin_env.py',
     'scripts/internal_service_env.py', 'scripts/service_identity_keys.py'

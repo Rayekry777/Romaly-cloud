@@ -24,9 +24,9 @@ public class PlatformMediaClientConfiguration {
     @Bean public Logger.Level platformMediaLoggerLevel() { return Logger.Level.NONE; }
 
     @Bean public RequestInterceptor platformMediaSigner(
-            @Value("${ray.internal.caller}") String caller,
-            @Value("${ray.internal.key-id}") String keyId,
-            @Value("${ray.internal.private-key}") String privateKey) {
+            @Value("${ray.internal.media.caller:${ray.internal.caller}}") String caller,
+            @Value("${ray.internal.media.key-id:${ray.internal.key-id}}") String keyId,
+            @Value("${ray.internal.media.private-key:${ray.internal.private-key}}") String privateKey) {
         return template -> {
             URI uri = URI.create(template.url());
             if (!"POST".equals(template.method()) || !PATHS.contains(uri.getRawPath()) || uri.getRawQuery() != null) {
