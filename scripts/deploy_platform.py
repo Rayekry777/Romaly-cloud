@@ -6,6 +6,7 @@ import re
 import subprocess
 import yaml
 from platform_service_env import ensure_platform_service_env
+from merchant_identity_env import ensure_merchant_identity_env
 from audit_ingestion_env import ensure_audit_receiver_env
 from verify_audit_ingestion import verify_ingestion
 from remote import connect, execute, REMOTE_ROOT
@@ -20,7 +21,7 @@ ROOT=Path(__file__).resolve().parents[1]
 sha=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
 sources=['roamly-platform','roamly-api','roamly-clients','roamly-infrastructure','pom.xml','deploy',
          'scripts/deploy_platform.py','scripts/platform_service_env.py','scripts/verify_platform_audit.py','scripts/platform_audit_scenarios.py','scripts/identity_audit_env.py','scripts/audit_ingestion_env.py','scripts/verify_audit_ingestion.py','scripts/rocketmq_security.py']
-sources += ['scripts/merchant_platform_audit_env.py']
+sources += ['scripts/merchant_platform_audit_env.py','scripts/merchant_identity_env.py']
 sources += ['scripts/seaweedfs_env.py','scripts/verify_business_media.py',
             'scripts/business_media_scenarios.py','docs/baseline/business-media-samples.json']
 sources += ['scripts/merchant_platform_media_env.py','scripts/verify_platform_media_commands.py']
@@ -28,7 +29,8 @@ if subprocess.check_output(['git','status','--porcelain','--',*sources],cwd=ROOT
     raise SystemExit('Commit service/deployment sources before deployment')
 with connect() as ssh:
     ensure_security(ssh)
-    receiver,caller=ensure_platform_service_env(ssh)
+    _,caller=ensure_platform_service_env(ssh)
+    identity_receiver,_=ensure_merchant_identity_env(ssh)
     audit_receiver,_=ensure_audit_receiver_env(ssh)
     media_receiver,_,media_credentials=ensure_merchant_platform_media_env(ssh)
     _,storage_env=ensure_seaweedfs_env(ssh)
@@ -39,7 +41,7 @@ with connect() as ssh:
         if not seaweedfs.get('putGetDeleteVerified') or seaweedfs.get('bucket') != 'roamly-business':
             raise RuntimeError('Deploy and verify private object storage before platform media')
         with sftp.open(identity['release']+'/compose.yaml') as stream: compose=yaml.safe_load(stream.read())
-        assert receiver in compose['services']['identity']['env_file'], 'Deploy current identity trust before platform'
+        assert identity_receiver in compose['services']['identity']['env_file'], 'Deploy current merged identity trust before platform'
         try:
             with sftp.open(REMOTE_ROOT+'/platform-verified.json') as stream: previous=json.loads(stream.read())
         except FileNotFoundError: previous=None
