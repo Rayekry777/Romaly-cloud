@@ -100,7 +100,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 3 | Boot 4 依赖与最小应用验证 | 开发中 |
 | 4 | 中间件 Compose、数据库与账号 | 开发中 |
 | 5 | 虚拟机预检、公钥与部署基线 | 已实现 |
-| 6 | 事务、身份、事件与去重组件 | 开发中（本地Outbox、RocketMQ传输、identity审计发布/platform Inbox去重、固定死信及受限重放、Seata 2.5.0协调器与双资源AT探针已实现；结果适配、超时恢复和业务编排未实现） |
+| 6 | 事务、身份、事件与去重组件 | 开发中（本地Outbox、RocketMQ传输、identity审计发布/platform Inbox去重、固定死信及受限重放、Seata 2.5.0协调器、双资源AT探针和严格结果策略已实现；真实状态查询适配、超时恢复和业务编排未实现） |
 | 7 | 精确路由网关与安全过滤 | 开发中 |
 | 8 | 消费者与管理员身份域 | 开发中（消费者、管理员认证/治理及identity审计生产子项已实现；完整资料与实时联动未实现） |
 | 9 | 商户、门店、地域与点评 | 未实现 |
@@ -409,3 +409,9 @@ VM真实验证一个健康Nacos注册实例、无主机端口、UID/GID 10001、
 真实状态时序显示：同步提交返回`Committed`，紧随其后的查询先见`AsyncCommitting`，最终为`Finished`；同步回滚返回`Rollbacked`，同XID查询仍可持续`Rollbacking`，协调器约60秒后才清理完成。因此进行中、`Finished`、`UnKnown`或查无记录均不得单独转换为Outbox提交证据。证据见`docs/verification/seata-transactions.json`。
 
 该子项证明两个AT资源的提交与SQL失败回滚，不代表服务间HTTP传播、业务状态机、超时/进程崩溃恢复或Outbox全局结果适配已完成。阶段6继续开发中。
+
+### Seata 全局结果严格策略（已实现）
+
+`SeataGlobalOutcomeResolver`只把带持久证据的`COMMITTED`映射为Outbox提交，只把`ROLLBACKED`和`TIMEOUT_ROLLBACKED`映射为取消；一个XID可一次解析同一全局事务产生的多条Outbox。进行中、失败、`FINISHED`、`UNKNOWN`、`NOT_FOUND`和查询失败均保持`UNKNOWN`，不调用Outbox更新。已解析XID不能被后来的冲突结果改写。
+
+5项单元测试覆盖全部状态集合、重复解析、多事件同XID、证据必填和255字符上限。当前尚无生产Seata查询器或事务完成钩子调用该策略，不能宣称Outbox全局结果适配已接通。

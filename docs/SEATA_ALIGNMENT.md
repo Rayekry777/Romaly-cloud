@@ -29,5 +29,11 @@
 - `Finished`不包含提交或回滚方向，`UnKnown`和查无记录也不是提交证据。Outbox适配器只能接受明确`Committed`或`Rollbacked/TimeoutRollbacked`，其他状态保持`UNKNOWN`并重试或转人工处理。
 - VM证据位于`docs/verification/seata-transactions.json`。探针不持业务库账号、不开放HTTP入口，测试事实保留在两个专用验证库。
 
+## 全局结果策略
+
+通用基础组件仅接受带持久证据的`COMMITTED`、`ROLLBACKED`和`TIMEOUT_ROLLBACKED`。前者释放同一XID下所有Outbox，后两者取消这些Outbox；重复或冲突结果不能覆盖既有解析。其他Seata状态一律保持`UNKNOWN`，包括`FINISHED`、`NOT_FOUND`和查询异常。
+
+该策略及5项状态覆盖测试已实现；把真实Seata状态查询、事务完成钩子和恢复任务接到策略仍未完成。业务服务在此之前不得创建带XID后又无证据释放的生产事件。
+
 单节点虚拟机验证只证明兼容性和恢复语义，不代表生产高可用、容量、网络分区或多协调器故障切换完成。
 
