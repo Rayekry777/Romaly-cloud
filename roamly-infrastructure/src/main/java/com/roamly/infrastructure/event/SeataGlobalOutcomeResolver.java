@@ -25,10 +25,44 @@ public final class SeataGlobalOutcomeResolver {
         ROLLBACK_FAILED,
         TIMEOUT_ROLLBACKED,
         TIMEOUT_ROLLBACK_FAILED,
+        COMMIT_RETRY_TIMEOUT,
+        ROLLBACK_RETRY_TIMEOUT,
+        DELETING,
+        STOP_COMMIT_OR_COMMIT_RETRY,
+        STOP_ROLLBACK_OR_ROLLBACK_RETRY,
         FINISHED,
         UNKNOWN,
         NOT_FOUND,
-        QUERY_FAILED
+        QUERY_FAILED;
+
+        /** Maps Seata's public enum names without linking the shared infrastructure module to Seata. */
+        public static ObservedStatus fromSeataName(String name) {
+            if (name == null || name.isBlank()) return UNKNOWN;
+            return switch (name) {
+                case "Begin" -> BEGIN;
+                case "Committing" -> COMMITTING;
+                case "CommitRetrying" -> COMMIT_RETRYING;
+                case "AsyncCommitting" -> ASYNC_COMMITTING;
+                case "Committed" -> COMMITTED;
+                case "CommitFailed" -> COMMIT_FAILED;
+                case "Rollbacking" -> ROLLBACKING;
+                case "RollbackRetrying" -> ROLLBACK_RETRYING;
+                case "TimeoutRollbacking" -> TIMEOUT_ROLLBACKING;
+                case "TimeoutRollbackRetrying" -> TIMEOUT_ROLLBACK_RETRYING;
+                case "Rollbacked" -> ROLLBACKED;
+                case "RollbackFailed" -> ROLLBACK_FAILED;
+                case "TimeoutRollbacked" -> TIMEOUT_ROLLBACKED;
+                case "TimeoutRollbackFailed" -> TIMEOUT_ROLLBACK_FAILED;
+                case "CommitRetryTimeout" -> COMMIT_RETRY_TIMEOUT;
+                case "RollbackRetryTimeout" -> ROLLBACK_RETRY_TIMEOUT;
+                case "Deleting" -> DELETING;
+                case "StopCommitOrCommitRetry" -> STOP_COMMIT_OR_COMMIT_RETRY;
+                case "StopRollbackOrRollbackRetry" -> STOP_ROLLBACK_OR_ROLLBACK_RETRY;
+                case "Finished" -> FINISHED;
+                case "UnKnown" -> UNKNOWN;
+                default -> UNKNOWN;
+            };
+        }
     }
 
     public enum Resolution { HELD, COMMITTED, ROLLED_BACK, ALREADY_RESOLVED }

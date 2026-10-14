@@ -1,5 +1,6 @@
 package com.roamly.verification;
 
+import com.roamly.infrastructure.event.SeataGlobalOutcomeResolver;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 import org.apache.seata.core.context.RootContext;
@@ -28,6 +29,7 @@ public class SeataProbeApplication {
 
     @Component
     static final class ProbeRunner implements CommandLineRunner {
+        private static final SeataStatusSourceAdapter STATUS_SOURCE = new SeataStatusSourceAdapter();
         private final String jdbcA;
         private final String jdbcB;
         private final String passwordA;
@@ -120,7 +122,7 @@ public class SeataProbeApplication {
         private static QueryOutcome awaitQueriedStatus(String xid, boolean commit) throws Exception {
             GlobalStatus first = null;
             for (int attempt = 0; attempt < 100; attempt++) {
-                GlobalStatus current = GlobalTransactionContext.reload(xid).getStatus();
+                GlobalStatus current = queriedStatus(xid);
                 if (first == null) first = current;
                 if (current == GlobalStatus.Finished
                         || commit && current == GlobalStatus.Committed
@@ -134,8 +136,17 @@ public class SeataProbeApplication {
                 require(progressing, "Unexpected queried " + (commit ? "commit" : "rollback") + " status: " + current);
                 Thread.sleep(100);
             }
-            GlobalStatus last = GlobalTransactionContext.reload(xid).getStatus();
+            GlobalStatus last = queriedStatus(xid);
             return new QueryOutcome(first, last, false);
+        }
+
+        private static GlobalStatus queriedStatus(String xid) throws Exception {
+            String rawStatus = STATUS_SOURCE.queryStatusName(xid);
+            SeataGlobalOutcomeResolver.ObservedStatus mapped =
+                    SeataGlobalOutcomeResolver.ObservedStatus.fromSeataName(rawStatus);
+            require(mapped != SeataGlobalOutcomeResolver.ObservedStatus.UNKNOWN || "UnKnown".equals(rawStatus),
+                    "Seata status mapper does not recognize: " + rawStatus);
+            return GlobalStatus.valueOf(rawStatus);
         }
 
         private static HikariDataSource raw(String url, String user, String password) {

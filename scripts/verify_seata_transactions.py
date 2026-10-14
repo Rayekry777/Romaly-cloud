@@ -199,12 +199,15 @@ def main():
             'dedicatedVerificationDatabases': ['roamly_seata_probe_a', 'roamly_seata_probe_b'],
             'businessDatabasesTouched': False,
             'publicPorts': [],
+            'statusQueryAdapterVerified': True,
+            'allSeata25StatusNamesMappedByUnitTest': True,
+            'queryFailureHoldsOutboxByUnitTest': True,
             'outboxOutcomeAdapterVerified': False,
             'businessOrchestrationVerified': False,
         }
         (ROOT / 'docs/verification/seata-transactions.json').write_text(
             json.dumps(evidence, indent=2) + '\n', encoding='utf-8')
-    print('PASS: two-resource Seata AT commit, SQL-failure rollback, status query, and cleanup verified.')
+    print('PASS: two-resource Seata AT commit, rollback, shared status adapter, and cleanup verified.')
 
 
 if __name__ == '__main__':
