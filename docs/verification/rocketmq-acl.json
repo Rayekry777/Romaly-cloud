@@ -1,19 +1,63 @@
 {
-  "probeGitSha": "f7862daaa7d350ebc3af65e1cd59ac9b0c110740",
-  "probeImageId": "sha256:3df4d7ca51743bb0b9350f7663d2c1c1779bf6fa25d93b51aa0a81be853a10f7",
+  "probeGitSha": "b8cead38f4b6ce1d0f4e6e98e519cd60c6ce88b6",
+  "probeImageId": "sha256:4d554c58c665916d939daeea44294f906fc8d11eb95e9b9647c734d1d49c8075",
   "brokerGitSha": "1057f3454df8b28021d43bdafaf4f2fb5fbc1484",
-  "verifiedAt": "2026-10-15T12:57:01.155988+00:00",
+  "verifiedAt": "2026-10-15T13:15:57.733079+00:00",
   "aclVersion": 2,
   "results": [
     {
-      "eventId": "13619845-36ef-4859-8894-b710faa9daff",
+      "eventId": "88a94df3-a7e3-41fd-b92a-2df4b25a95f4",
+      "mode": "bootstrap",
       "checks": [
         "authenticated management",
         "normal scoped users",
         "explicit subscription groups",
         "explicit topic and group policies"
+      ]
+    },
+    {
+      "mode": "send",
+      "eventId": "88a94df3-a7e3-41fd-b92a-2df4b25a95f4",
+      "checks": [
+        "real mapped transport SEND_OK",
+        "writer other topic denied",
+        "writer consume denied",
+        "writer management denied",
+        "anonymous denied",
+        "wrong signature denied"
+      ]
+    },
+    {
+      "checks": [
+        "authorized pull and exact envelope",
+        "reader other topic denied",
+        "reader other group denied",
+        "reader publish denied",
+        "reader management denied"
       ],
-      "mode": "bootstrap"
+      "mode": "consume",
+      "eventId": "88a94df3-a7e3-41fd-b92a-2df4b25a95f4"
+    },
+    {
+      "mode": "merchant-realtime",
+      "eventId": "a0a7904c-3bb8-4440-b22b-35bfd9b05785",
+      "checks": [
+        "merchant realtime publish accepted",
+        "other topic denied",
+        "consume denied",
+        "management denied"
+      ]
+    },
+    {
+      "checks": [
+        "authorized pull and exact envelope",
+        "reader other topic denied",
+        "reader other group denied",
+        "reader publish denied",
+        "reader management denied"
+      ],
+      "eventId": "88a94df3-a7e3-41fd-b92a-2df4b25a95f4",
+      "mode": "consume"
     },
     {
       "checks": [
@@ -24,42 +68,18 @@
         "anonymous denied",
         "wrong signature denied"
       ],
-      "eventId": "13619845-36ef-4859-8894-b710faa9daff",
+      "eventId": "9ba705ae-c2bf-4d5c-aabd-f8419b1faf48",
       "mode": "send"
     },
     {
-      "mode": "consume",
-      "eventId": "13619845-36ef-4859-8894-b710faa9daff",
+      "mode": "merchant-realtime",
+      "eventId": "3b2f494c-da03-458c-af59-f9290a788143",
       "checks": [
-        "authorized pull and exact envelope",
-        "reader other topic denied",
-        "reader other group denied",
-        "reader publish denied",
-        "reader management denied"
+        "merchant realtime publish accepted",
+        "other topic denied",
+        "consume denied",
+        "management denied"
       ]
-    },
-    {
-      "mode": "consume",
-      "eventId": "13619845-36ef-4859-8894-b710faa9daff",
-      "checks": [
-        "authorized pull and exact envelope",
-        "reader other topic denied",
-        "reader other group denied",
-        "reader publish denied",
-        "reader management denied"
-      ]
-    },
-    {
-      "checks": [
-        "real mapped transport SEND_OK",
-        "writer other topic denied",
-        "writer consume denied",
-        "writer management denied",
-        "anonymous denied",
-        "wrong signature denied"
-      ],
-      "eventId": "41428a46-4efb-430a-b644-6f6a124da9a7",
-      "mode": "send"
     }
   ],
   "scopedCredentialsOnly": true,
