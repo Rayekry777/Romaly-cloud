@@ -9,7 +9,7 @@ reviewStatus: confirmed
 implementationStatus: 开发中
 singleMonolithBaseline: 61530c8
 
-2026-10-15当前子项：RocketMQ 5.3.1内网基础部署、ACL 2.0、逻辑Topic映射，以及 identity 管理员审计的 Outbox→Broker→platform Inbox→审计事实链路已实现。Broker故障恢复、相同eventId重复投递、固定死信及受限人工重放均通过；重复发布或重复重放仍保持一条Inbox和审计事实。Seata 2.5.0协调器、双资源提交/SQL失败回滚/超时回滚、严格结果查询、真实Outbox证据和UNKNOWN有限恢复基础组件均已验收；trade已有仅供点评前置使用的最小可运行查询，订单/支付/核销编排与finance应用、调度和告警仍未接入。其他业务投影和延迟消息仍待实现。详见[事件持久化记录](docs/EVENT_STORAGE.md)、[Seata对齐记录](docs/SEATA_ALIGNMENT.md)和[部署边界](docs/ROCKETMQ_ALIGNMENT.md)。
+2026-10-15当前子项：RocketMQ 5.3.1内网基础部署、ACL 2.0、逻辑Topic映射，以及 identity 管理员审计的 Outbox→Broker→platform Inbox→审计事实链路已实现。Broker故障恢复、相同eventId重复投递、固定死信及受限人工重放均通过；重复发布或重复重放仍保持一条Inbox和审计事实。Seata 2.5.0协调器、双资源提交/SQL失败回滚/超时回滚、严格结果查询、真实Outbox证据和UNKNOWN有限恢复基础组件均已验收；trade已有仅供点评前置使用的最小可运行查询。platform点评媒体V3源码和部署验收工具已提交，VM新镜像和真实identity/S3/签名链路仍待执行；订单/支付/核销编排与finance应用、调度和告警仍未接入。其他业务投影和延迟消息仍待实现。详见[事件持久化记录](docs/EVENT_STORAGE.md)、[Seata对齐记录](docs/SEATA_ALIGNMENT.md)和[部署边界](docs/ROCKETMQ_ALIGNMENT.md)。
 
 ## 1. 维护规则
 

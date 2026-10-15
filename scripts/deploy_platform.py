@@ -6,7 +6,7 @@ import re
 import subprocess
 import yaml
 from platform_service_env import ensure_platform_service_env
-from merchant_identity_env import ensure_merchant_identity_env
+from platform_consumer_identity_env import ensure_platform_consumer_identity_env
 from audit_ingestion_env import ensure_audit_receiver_env
 from verify_audit_ingestion import verify_ingestion
 from remote import connect, execute, REMOTE_ROOT
@@ -15,26 +15,31 @@ from rocketmq_security import ensure_security, SECURITY
 from seaweedfs_env import ensure_seaweedfs_env
 from verify_business_media import verify_business_media
 from merchant_platform_media_env import ensure_merchant_platform_media_env
+from merchant_review_media_env import ensure_merchant_review_media_env
 from verify_platform_media_commands import verify_platform_media_commands
+from verify_platform_review_media import verify_review_media
 from verify_merchant_audit_ingestion import run as verify_merchant_audit_ingestion
 
 ROOT=Path(__file__).resolve().parents[1]
 sha=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
 sources=['roamly-platform','roamly-api','roamly-clients','roamly-infrastructure','pom.xml','deploy',
          'scripts/deploy_platform.py','scripts/platform_service_env.py','scripts/verify_platform_audit.py','scripts/platform_audit_scenarios.py','scripts/identity_audit_env.py','scripts/audit_ingestion_env.py','scripts/verify_audit_ingestion.py','scripts/rocketmq_security.py']
-sources += ['scripts/merchant_platform_audit_env.py','scripts/merchant_identity_env.py']
+sources += ['scripts/merchant_platform_audit_env.py','scripts/merchant_identity_env.py',
+            'scripts/platform_consumer_identity_env.py']
 sources += ['scripts/verify_merchant_audit_ingestion.py']
 sources += ['scripts/seaweedfs_env.py','scripts/verify_business_media.py',
             'scripts/business_media_scenarios.py','docs/baseline/business-media-samples.json']
-sources += ['scripts/merchant_platform_media_env.py','scripts/verify_platform_media_commands.py']
+sources += ['scripts/merchant_platform_media_env.py','scripts/merchant_review_media_env.py',
+            'scripts/verify_platform_media_commands.py','scripts/verify_platform_review_media.py']
 if subprocess.check_output(['git','status','--porcelain','--',*sources],cwd=ROOT,text=True).strip():
     raise SystemExit('Commit service/deployment sources before deployment')
 with connect() as ssh:
     ensure_security(ssh)
     _,caller=ensure_platform_service_env(ssh)
-    identity_receiver,_=ensure_merchant_identity_env(ssh)
+    identity_receiver,consumer_identity_caller,_=ensure_platform_consumer_identity_env(ssh)
     audit_receiver,_=ensure_audit_receiver_env(ssh)
-    media_receiver,_,media_credentials=ensure_merchant_platform_media_env(ssh)
+    _,_,media_credentials=ensure_merchant_platform_media_env(ssh)
+    media_receiver,_,review_media_credentials=ensure_merchant_review_media_env(ssh)
     _,storage_env=ensure_seaweedfs_env(ssh)
     with ssh.open_sftp() as sftp:
         with sftp.open(REMOTE_ROOT+'/identity-verified.json') as stream: identity=json.loads(stream.read())
@@ -60,7 +65,7 @@ with connect() as ssh:
     _,out,_=ssh.exec_command(f"docker image inspect roamly-platform:{sha} --format '{{{{.Id}}}}'")
     image=out.read().decode().strip(); assert re.fullmatch(r'sha256:[a-f0-9]{64}',image)
     compose['services']['platform']={
-        'image':image,'pull_policy':'never','env_file':[caller,audit_receiver,REMOTE_ROOT+'/nacos/client.env',
+        'image':image,'pull_policy':'never','env_file':[caller,consumer_identity_caller,audit_receiver,REMOTE_ROOT+'/nacos/client.env',
             SECURITY+'/platform-audit.env',SECURITY+'/platform-dead-letter.env',storage_env,media_receiver],
         'mem_limit':'512m','read_only':True,'tmpfs':['/tmp:rw,noexec,nosuid,size=64m'],
         'cap_drop':['ALL'],'security_opt':['no-new-privileges:true'],'restart':'unless-stopped',
@@ -78,6 +83,7 @@ with connect() as ssh:
         ingestion=verify_ingestion(ssh)
         media=verify_business_media(ssh)
         media_commands=verify_platform_media_commands(ssh,media_credentials)
+        review_media=verify_review_media(ssh,review_media_credentials,media_credentials)
         merchant_audit=verify_merchant_audit_ingestion(ssh)
     except Exception:
         if previous:
@@ -90,7 +96,7 @@ with connect() as ssh:
     evidence=dict(previous or {})
     evidence.update(gitSha=sha,imageId=image,release=release,identityGitSha=identity_revision[0],
         gatewayGitSha=gateway['gitSha'],publishedPorts=[],parityCases=len(cases),deployedOpenApiVerified=True,
-        verifiedAt=verified_at,databaseMigration='V2',auditIngestionImplemented=True,
+        verifiedAt=verified_at,databaseMigration='V3',auditIngestionImplemented=True,
         auditIngestionChecks=len(ingestion['checks']),fullPlatformImplemented=False,
         merchantAuditIngestionImplemented=True,merchantAuditScope=merchant_audit['merchantAuditScope'],
         merchantAuditChecks=len(merchant_audit['checks']),
@@ -117,6 +123,12 @@ with connect() as ssh:
         merchantAvatarPublicIntegrationImplemented=False,
         merchantApplicationIntegrationImplemented=True,
         merchantAdminContentIntegrationImplemented=False)
+    evidence.update(consumerMediaUploadImplemented=True,
+        reviewMediaRecoveryCommandsImplemented=True,
+        reviewMediaChecks=len(review_media['checks']),
+        reviewMediaPublicContentImplemented=False,
+        reviewMediaCleanupSchedulerImplemented=False,
+        merchantReviewIntegrationImplemented=False)
     seaweedfs.update(businessIntegrationImplemented=True,platformGitSha=sha,
         businessIntegrationVerifiedAt=verified_at)
     with ssh.open_sftp() as sftp:
@@ -131,6 +143,17 @@ with connect() as ssh:
         json.dumps(seaweedfs,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     (ROOT/'docs/verification/platform-media-commands.json').write_text(
         json.dumps(command_evidence,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+    review_evidence=dict(gitSha=sha,imageId=image,verifiedAt=verified_at,
+        transport='VM_GATEWAY_NACOS_FEIGN_S3_SIGNED_HTTP_MYSQL',
+        checks=review_media['checks'],allPassed=True,
+        ownerIdentifierIsString=review_media['ownerIdentifierIsString'],
+        mediaIdentifierIsString=review_media['mediaIdentifierIsString'],
+        temporaryCredentialsStored=review_media['temporaryCredentialsStored'],
+        publicUploadDeleteImplemented=True,recoveryCommandsImplemented=True,
+        publicContentImplemented=False,cleanupSchedulerImplemented=False,
+        merchantReviewIntegrationImplemented=False)
+    (ROOT/'docs/verification/platform-review-media.json').write_text(
+        json.dumps(review_evidence,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     merchant_audit_evidence=dict(merchant_audit,gitSha=sha,imageId=image,verifiedAt=verified_at)
     (ROOT/'docs/verification/merchant-audit-ingestion.json').write_text(
         json.dumps(merchant_audit_evidence,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
