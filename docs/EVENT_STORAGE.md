@@ -18,11 +18,11 @@
 
 ## 尚未接通
 
-Seata结果查询协调器已完成实现、单元测试、VM真实状态查询和真实MySQL Outbox联调；证据拆分为`seata-transactions.json`与`event-storage.json`，避免探针重跑覆盖独立数据库联调。业务事务完成钩子和周期恢复任务仍未接通，因此带XID的生产事件暂不得依赖该能力。死信人工重放已覆盖identity管理员审计这一种事件；其他事件的重放、各业务投影版本条件和完整链路追踪仍未实现。`RocketMqEventTransport`（5.3.1）与`OutboxDispatcher`已由identity管理员审计实际使用，platform审计Inbox已真实运行；platform实时刷新消费者已完成本地实现，待VM验收。其他业务发布器和消费者仍未接通。
+Seata结果查询协调器已完成实现、单元测试、VM真实状态查询和真实MySQL Outbox联调；证据拆分为`seata-transactions.json`与`event-storage.json`，避免探针重跑覆盖独立数据库联调。业务事务完成钩子和周期恢复任务仍未接通，因此带XID的生产事件暂不得依赖该能力。死信人工重放已覆盖identity管理员审计这一种事件；其他事件的重放、各业务投影版本条件和完整链路追踪仍未实现。`RocketMqEventTransport`（5.3.1）与`OutboxDispatcher`已由identity管理员审计实际使用，platform审计Inbox和实时刷新Inbox均已真实运行。其他业务发布器和消费者仍未接通。
 
-### 2026-10-15 platform实时刷新消费（本地已实现，待VM验收）
+### 2026-10-15 platform实时刷新消费（已实现）
 
-platform新增独立`roamly-platform-realtime`消费身份，从`roamly-realtime-event`读取统一`DomainEvent`。消费者校验事件类型与固定生产服务映射，复用既有`event_consumption`提交去重记录，再向本实例符合权限的管理员SSE发送刷新提示；相同eventId不会重复执行投递动作。失败最多重试3次，只有固定死信Topic确认后才ACK毒消息。该链路不写业务事实，不能代替资源回查。跨实例扇出和业务域Outbox生产尚未实现。
+platform新增独立`roamly-platform-realtime`消费身份，从`roamly-realtime-event`读取统一`DomainEvent`。消费者校验事件类型与固定生产服务映射，复用既有`event_consumption`提交去重记录，再向本实例符合权限的管理员SSE发送刷新提示；相同eventId不会重复执行投递动作。失败最多重试3次，只有固定死信Topic确认后才ACK毒消息。VM已验证真实消息送达、字段与大整数ID、Inbox提交和重复去重，证据见`platform-realtime.json`。该链路不写业务事实，不能代替资源回查。跨实例扇出和业务域Outbox生产尚未实现。
 
 业务服务必须只使用自身的DataSource。`append`的globalXid由可靠事务适配器提供，不能由外部请求直接指定。调用方身份必须先经过内部身份验证，不能从外部任意请求头直接填入命令去重键。
 

@@ -20,13 +20,13 @@
 - Redis故障返回`REALTIME_SERVICE_UNAVAILABLE`；identity故障返回`ADMIN_AUTH_SERVICE_UNAVAILABLE`。
 - SSE只提供刷新提示，不参与业务状态推进，不作为任何权限、资金或交易判断依据。
 
-## RocketMQ到本实例SSE投递（本地已实现，待VM验收）
+## RocketMQ到本实例SSE投递（已实现）
 
 - platform使用独立`roamly-platform-realtime`账号和消费组读取物理Topic `roamly-realtime-event`，账号不得发布消息或读取其他Topic/Group。
 - 消费者只接受六种单体刷新事件，并固定校验生产者：merchant只能产生`MERCHANT_REVIEWED`，trade只能产生支付与核销事件，finance只能产生退款与结算事件。
 - `event_consumption`以`roamly-platform-realtime + eventId`去重；解析、生产者或ID格式错误时有限重试，达到上限后保留原body和eventId进入`roamly-dead-letter`。
 - SSE继续输出单体的`eventId/type/resourceId/shopId/requiredPermission/occurredAt`结构；业务ID保持字符串。权限判断使用identity当前返回的固定权限码，响应中的`requiredPermission`保持单体公开值。
-- 本地9项新增测试覆盖权限过滤、断线移除、信封与生产者校验、Inbox交接、死信和响应字段；platform全量53项通过。真实Broker ACL、重复投递和Gateway SSE仍待VM验收，因此本段尚不标记已实现。
+- 本地9项新增测试覆盖权限过滤、断线移除、信封与生产者校验、Inbox交接、死信和响应字段；platform全量53项通过。VM镜像`63763a8`完成独立ACL账号、真实Topic、Gateway SSE、字段结构、大整数ID、Inbox提交、重复eventId去重、容器健康和端口隔离共9项检查。本段已实现，业务生产与跨实例分发仍不包含。
 
 ## 当前未包含
 
@@ -34,4 +34,4 @@
 
 ## 验收门槛
 
-本地需通过identity、clients和platform相关测试、依赖树、编译及实际OpenAPI检查。VM需验证真实Gateway签发和建连、Redis DB2隔离与TTL、票据只含管理员ID、重复/过期拒绝、签发后停用拒绝、内部路径隔离、容器健康和仅Gateway公开18080。本地identity真实依赖51项和platform真实依赖17项已通过。identity和platform镜像`1e83907`完成13项VM Gateway/Nacos/Feign/Redis/SSE检查，包含DB2隔离、原子消费、过期、停用账号复验、实际OpenAPI、internal隔离和仅18080公开。本切片标记“已实现”，未包含能力继续保持未实现。
+本地需通过identity、clients和platform相关测试、依赖树、编译及实际OpenAPI检查。VM需验证真实Gateway签发和建连、Redis DB2隔离与TTL、票据只含管理员ID、重复/过期拒绝、签发后停用拒绝、内部路径隔离、容器健康和仅Gateway公开18080。本地identity真实依赖51项和platform真实依赖17项已通过。identity和platform镜像`1e83907`完成13项票据与建连检查；platform镜像`63763a8`又完成9项RocketMQ到本实例SSE检查。证据分别为`admin-sse.json`和`platform-realtime.json`。未包含能力继续保持未实现。

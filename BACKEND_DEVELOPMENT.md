@@ -9,7 +9,7 @@ reviewStatus: confirmed
 implementationStatus: 开发中
 singleMonolithBaseline: 61530c8
 
-2026-10-15当前开发：platform管理端30秒一次性事件票据与SSE建连已通过本地和VM验收；`roamly-realtime-event`最小权限消费、Inbox去重和本实例SSE权限投递已完成本地代码与53项platform测试，待VM真实Broker/Gateway验收。各业务域生产、跨实例分发、连接主动失效和merchant WebSocket仍未实现。
+2026-10-15已完成子项：platform管理端30秒一次性事件票据与SSE建连，以及`roamly-realtime-event`最小权限消费、Inbox去重和本实例SSE权限投递均已通过本地与VM验收。各业务域生产、跨实例分发、连接主动失效和merchant WebSocket仍未实现。
 
 2026-10-15当前子项：RocketMQ 5.3.1内网基础部署、ACL 2.0、逻辑Topic映射，以及 identity 管理员审计的 Outbox→Broker→platform Inbox→审计事实链路已实现。Broker故障恢复、相同eventId重复投递、固定死信及受限人工重放均通过；重复发布或重复重放仍保持一条Inbox和审计事实。Seata 2.5.0协调器、双资源提交/SQL失败回滚/超时回滚、严格结果查询、真实Outbox证据和UNKNOWN有限恢复基础组件均已验收。阶段9 merchant已完成：点评四条公开接口、V4、24项业务对齐和非空媒体两类提交窗口恢复均在VM通过。订单/支付/核销编排与finance应用、调度和告警仍未接入；无人值守恢复归阶段20。详见[点评对齐记录](docs/MERCHANT_REVIEW_ALIGNMENT.md)、[事件持久化记录](docs/EVENT_STORAGE.md)、[Seata对齐记录](docs/SEATA_ALIGNMENT.md)和[部署边界](docs/ROCKETMQ_ALIGNMENT.md)。
 
@@ -113,7 +113,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 7 | 精确路由网关与安全过滤 | 开发中 |
 | 8 | 消费者与管理员身份域 | 开发中（消费者、管理员认证/治理及identity审计生产子项已实现；完整资料与实时联动未实现） |
 | 9 | 商户、门店、地域与点评 | 开发中（公开字典、真实定位、认证、账号安全、内部权威会话、公开入驻、批准/驳回、头像公开编排、员工域及门店治理已实现；点评公开接口、本地事务和V4迁移已完成本地实现，待VM业务、OpenAPI和故障恢复验收） |
-| 10 | 媒体、审计与实时连接 | 开发中（既有审计和媒体子项、管理端一次性事件票据与SSE建连已实现；RocketMQ实时消费与本实例投递已完成本地实现待VM验收；业务生产、跨实例分发、连接失效联动、WebSocket、后台恢复和清理调度未完成） |
+| 10 | 媒体、审计与实时连接 | 开发中（既有审计和媒体子项、管理端票据/SSE建连、RocketMQ实时消费与本实例权限投递已实现；业务生产、跨实例分发、连接失效联动、WebSocket、后台恢复和清理调度未完成） |
 | 11 | 内容与互动 | 未实现 |
 | 12 | 商品、审核、库存与销量 | 未实现 |
 | 13 | 店铺发现投影 | 未实现 |
