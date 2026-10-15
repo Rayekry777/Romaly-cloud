@@ -49,7 +49,7 @@ VM的5项故障恢复验证通过：platform停止时管理员登录仍成功，
 
 实际生产私钥/受信公钥与单一platform.audit.identity范围已核对；Gateway/identity/platform均通过真实Nacos发现，无固定平台地址覆盖或跨服务库凭据。待投递审计为0，6容器健康，仅Gateway18080公开，受限最近日志与私钥泄露检查通过。临时单体基线依赖已停止，数据卷和原单体仓库未修改。
 
-限制保持明确：VM当前identity管理员审计使用RocketMQ Outbox生产端，platform专用消费者Inbox已在后续子项实现；@Scheduled仍是阶段20前的过渡调度，HTTP仅保留兼容回退。XXL-JOB、死信处理和完整观测仍待后续阶段；afterCompletion本地保存前崩溃或保存失败仍保留原单体同类缺口，不承诺零丢失。管理员会话跨platform实例实时断连已由后续子项完成；商户/其他领域审计、头像/城市等跨域资料和业务刷新跨实例分发未完成，阶段8/10/20整体继续开发中。
+限制保持明确：VM当前identity管理员审计使用RocketMQ Outbox生产端，platform专用消费者Inbox已在后续子项实现；HTTP仅保留兼容回退。XXL-JOB投递与身份审计死信处理已实现，完整观测仍待后续阶段；afterCompletion本地保存前崩溃或保存失败仍保留原单体同类缺口，不承诺零丢失。管理员会话跨platform实例实时断连已由后续子项完成；其他业务域与完整资料未完成，阶段8/10/20整体继续开发中。
 
 证据：`docs/verification/identity-audit.json`、`identity-audit-operations.json`、`identity-audit-tests.json`、`identity-rollback.json`及既有接口回归文件。
 
@@ -67,10 +67,10 @@ identity 公开管理员认证接口保持不变。通过真实 Gateway 登录�
 
 RocketMQ模式下，identity发布器在`AdminAuditRecorded`为空时继续领取`AdminSessionInvalidated`，复用同一最小ACL账号和`roamly-domain-event`，不扩大Topic权限。审计HTTP兼容路径不领取会话事件。platform审计消费组按事件类型分流：审计仍落库，会话事件写Inbox后通过签名Redis通知关闭所有存活platform实例的SSE。
 
-首轮VM的14项检查覆盖真实注销、仅显示名更新、角色变化、停用、重复投递和Broker中断恢复。停用业务在消息服务不可用时仍提交；恢复后原eventId完成确认，Inbox只有一条记录并关闭原连接。后续双platform实例14项检查验证真实注销关闭两边连接、伪造Redis通知被拒绝且Inbox仍为一条。密码修改与密码重置由本地事务测试覆盖。XXL-JOB调度、完整观测和业务刷新跨实例分发仍待后续阶段。证据见`docs/verification/admin-session-invalidation.json`与`platform-session-fanout.json`。
+首轮VM的14项检查覆盖真实注销、仅显示名更新、角色变化、停用、重复投递和Broker中断恢复。停用业务在消息服务不可用时仍提交；恢复后原eventId完成确认，Inbox只有一条记录并关闭原连接。后续双platform实例14项检查验证真实注销关闭两边连接、伪造Redis通知被拒绝且Inbox仍为一条。密码修改与密码重置由本地事务测试覆盖。XXL-JOB调度已由后续子项实现；完整观测仍待后续阶段。证据见`docs/verification/admin-session-invalidation.json`与`platform-session-fanout.json`。
 
-## 2026-10-15 XXL-JOB投递任务（开发中）
+## 2026-10-15 XXL-JOB投递任务（已实现）
 
 identity已加入独立`roamly-identity`执行器和`identityAuditDelivery`任务。本地兼容调度与XXL-JOB调用同一`IdentityAuditDeliveryService`，每轮最多20条；发布器新增不含载荷的`EMPTY/CONFIRMED/RETAINED`结果供调度观测，不改变原布尔兼容入口、Outbox状态机、RocketMQ ACL或公开接口。启用XXL-JOB时旧本地轮询自动关闭，避免两个调度源重复领取。
 
-本地identity及上游共70项测试通过，23项需显式真实环境的集成测试按设计跳过；其中批量服务3项、发布器6项和双调度互斥3项全部通过。VM执行器注册、任务启用、Broker中断失败、恢复后同eventId确认及旧调度确实关闭仍待验证，因此本子项保持“开发中”。
+本地identity及上游共70项测试通过，23项需显式真实环境的集成测试按设计跳过；其中批量服务3项、发布器6项和双调度互斥3项全部通过。VM镜像`07931f0`完成13项检查：停用XXL任务时审计事件保持`PENDING/attempts=0`且无任务日志，证明旧调度未运行；启用后由`http://identity:9998`确认。Broker中断时任务返回失败并保留原eventId，恢复后同一事件从1次尝试增加到3次并确认，Broker按原Key可查询。任务继续启用，容器全部健康，受限日志无凭据且仍只公开Gateway 18080。本子项标记“已实现”，证据见`docs/verification/identity-xxl-job.json`。

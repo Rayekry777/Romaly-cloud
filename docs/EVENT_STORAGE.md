@@ -37,6 +37,8 @@ UNKNOWN批量恢复基础组件已实现：按事务年龄有限读取不同XID�
 
 identity生产发布已实现：RocketMqEventTransport已接入IdentityAuditPublisher条件分支，仍保留原eventId、逻辑Topic和租约确认语义。未启用配置时继续HTTP；启用后不同时领取双通道。VM已用真实管理员登录验证Broker查询、停止期间待重试和恢复后确认；platform消费与Inbox去重已在后续子项实现。
 
+identity生产唤醒已迁入XXL-JOB：`identityAuditDelivery`每5秒串行调用有限批量服务，最多领取20条审计或会话失效事件。启用执行器时原本地`@Scheduled`不创建；VM在任务停用状态生成事件后等待4秒，行仍为`PENDING/attempts=0`且无任务日志，随后启用任务才完成确认。Broker中断时任务失败且Outbox保留原eventId，恢复后同一行继续尝试并确认。该调度不改变Outbox状态机、ACL、Topic或业务事务边界。
+
 
 ### 2026-09-26 identity Outbox → RocketMQ 生产端验收
 

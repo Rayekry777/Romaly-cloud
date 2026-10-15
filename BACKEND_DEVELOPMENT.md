@@ -123,7 +123,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 17 | 退款、租约与恢复 | 未实现 |
 | 18 | 账本、结算与导出 | 未实现 |
 | 19 | 客服与服务等级 | 未实现 |
-| 20 | 任务与观测 | 开发中（XXL-JOB Admin与platform首个媒体清理任务已实现；identity审计Outbox任务已完成本地实现、待VM验收；merchant其他过渡任务、OpenTelemetry、Prometheus、Grafana、Loki、Tempo及告警未实现） |
+| 20 | 任务与观测 | 开发中（XXL-JOB Admin、platform媒体清理与identity审计Outbox任务已实现；merchant其他过渡任务、OpenTelemetry、Prometheus、Grafana、Loki、Tempo及告警未实现） |
 | 21 | 单体与微服务全量对齐验收 | 未实现 |
 | 22 | 部署、回滚、恢复与运维文档 | 未实现 |
 
@@ -326,7 +326,7 @@ VM通过16项签名接收/SQL检查及5项真实Nacos/OpenFeign检查，原23项
 
 ### identity管理员认证审计生产与恢复（已实现）
 迁移原ADMIN_LOGIN、ADMIN_LOGOUT、ADMIN_PASSWORD_CHANGE的审计调用位置与内容。业务事务结束后按最终结果生成不可变AuditAppendCommand，在identity自有REQUIRES_NEW事务保存event_outbox。回滚将SUCCEEDED改为FAILED/业务事务已回滚，已有失败原因保留，截断500字符；保存失败只记脱敏错误，不改变业务返回。
-HTTP Outbox适配器仍作为兼容回退，仅领取producer=roamly-identity、eventType=AdminAuditRecorded的已提交事件；VM当前由RocketMQ适配器领取同一事件并在Broker接受后确认，网络发送位于事务外，使用事件ID作为稳定消息Key。租约失效不可确认，Broker故障保留重试。platform专用消费者Inbox已在后续子项实现；XXL-JOB Admin基础运行已完成，但identity的@Scheduled轮询仍是阶段20前的过渡调度，死信能力已由后续子项实现。已持久化命令可恢复；进程在业务完成与afterCompletion保存之间退出，或本地保存失败仍有原单体同类缺口，不宣称零丢失。
+HTTP Outbox适配器仍作为兼容回退，仅领取producer=roamly-identity、eventType=AdminAuditRecorded的已提交事件；VM当前由RocketMQ适配器领取同一事件并在Broker接受后确认，网络发送位于事务外，使用事件ID作为稳定消息Key。租约失效不可确认，Broker故障保留重试。platform专用消费者Inbox和死信能力已在后续子项实现；identity已迁入XXL-JOB，每5秒有限投递20条，原@Scheduled在该模式下不创建。已持久化命令可恢复；进程在业务完成与afterCompletion保存之间退出，或本地保存失败仍有原单体同类缺口，不宣称零丢失。
 不写platform事实表、不变更Flyway，仍V2。新的identity生产私钥与平台receiver公钥配置采用新文件，既有.env不覆盖。
 
 本地验收：identity原39项及新增7项测试均已运行通过（新增第4项publisher用例单独复验），4项Feign与8项基础设施测试通过，零跳过。隔离单体16项认证/审计场景、14条审计事实基线采集通过；实际identity OpenAPI重新导出且无操作/响应结构变化。compile、dependency:tree、package及边界检查通过；VM验收已完成，见下节。
@@ -342,7 +342,7 @@ VM的5项故障恢复验证通过：platform停止时管理员登录仍成功，
 
 实际生产私钥/受信公钥与单一platform.audit.identity范围已核对；Gateway/identity/platform均通过真实Nacos发现，无固定平台地址覆盖或跨服务库凭据。待投递审计为0，6容器健康，仅Gateway18080公开，受限最近日志与私钥泄露检查通过。临时单体基线依赖已停止，数据卷和原单体仓库未修改。
 
-限制保持明确：VM当前identity管理员审计使用RocketMQ Outbox生产端，platform专用消费者Inbox及业务刷新跨实例分发已在后续子项实现；@Scheduled仍是阶段20前的过渡调度，HTTP仅保留兼容回退。XXL-JOB Admin基础运行已完成，identity投递任务、完整观测及其他业务域事件生产仍待迁移；afterCompletion本地保存前崩溃或保存失败仍保留原单体同类缺口，不承诺零丢失。商户/其他领域审计、头像/城市等跨域资料仍未完成，阶段8/10/20整体继续开发中。
+限制保持明确：VM当前identity管理员审计使用RocketMQ Outbox生产端，platform专用消费者Inbox及业务刷新跨实例分发已在后续子项实现；HTTP仅保留兼容回退。XXL-JOB Admin与identity投递任务已实现，完整观测及其他业务域事件生产仍待迁移；afterCompletion本地保存前崩溃或保存失败仍保留原单体同类缺口，不承诺零丢失。其他业务域与完整资料仍未完成，阶段8/10/20整体继续开发中。
 
 证据：`docs/verification/identity-audit.json`、`identity-audit-operations.json`、`identity-audit-tests.json`、`identity-rollback.json`及既有接口回归文件。
 
@@ -370,9 +370,9 @@ Broker使用5.3.1 ACL 2.0无白名单绕过，管理、内部、发送、消费�
 本子项无业务数据库、Flyway、公开OpenAPI变化；6项传输测试零失败零跳过，probe package、依赖树、Python语法、51表归属、服务边界通过。未接入通用Outbox发布器或业务消费者，未验证NameServer客户端鉴权、TLS、业务去重、延迟/死信、断电和跨版本回滚。
 
 
-### identity审计RocketMQ生产发布器（开发中）
+### identity审计RocketMQ生产发布器（已实现）
 
-IdentityAuditPublisher增加显式`ray.audit.transport=rocketmq`分支，复用同一Outbox租约和eventId，实际发送由ACL角色`roamly-identity-audit`完成；SEND_OK后确认，异常沿用重试，HTTP为默认兼容路径。新增RocketMqIdentityConfiguration只在该配置启用时创建生产者，业务请求不等待platform HTTP。5项发布器测试通过，真实管理员业务、Broker故障重试与platform事实对齐待VM验收。
+IdentityAuditPublisher增加显式`ray.audit.transport=rocketmq`分支，复用同一Outbox租约和eventId，实际发送由ACL角色`roamly-identity-audit`完成；SEND_OK后确认，异常沿用重试，HTTP为默认兼容路径。新增RocketMqIdentityConfiguration只在该配置启用时创建生产者，业务请求不等待platform HTTP。真实管理员业务、Broker故障重试与platform事实对齐已在后续VM验收，投递唤醒也已迁入XXL-JOB。
 
 
 ### 2026-09-26 identity 审计 RocketMQ 生产与故障恢复（已实现）

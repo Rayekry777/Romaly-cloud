@@ -1,7 +1,7 @@
 # XXL-JOB调度基础对齐
 
 updatedAt: 2026-10-15
-status: Admin基础设施、platform执行器与媒体清理任务已实现；identity Outbox任务开发中
+status: Admin基础设施、platform媒体清理和identity Outbox任务已实现
 
 ## 版本与运行边界
 
@@ -22,4 +22,4 @@ status: Admin基础设施、platform执行器与媒体清理任务已实现；id
 
 提交`32e6e2b`已在VM按固定摘要构建并运行Admin。官方系统库8张表、Java 21、非root、只读根文件系统、0600凭据、无主机端口和容器重建持久化均已验证，仍只有Gateway公开18080。platform镜像`02ac3d9`已注册内网执行器并运行V4；14项任务检查覆盖成功、存储中断失败、重试标记保留、恢复补偿、重复触发空批次、实际S3对象终态和调度持续启用。Admin基础设施及首个业务任务均标记“已实现”。其他服务任务、统一指标与告警尚未实现，阶段20整体仍为“开发中”。证据见`docs/verification/xxl-job-deployment.json`与`platform-media-cleanup.json`。
 
-identity第二个执行器已完成本地实现，固定内网地址`http://identity:9998`，使用独立0600执行器环境文件和同一Admin访问令牌。`identityAuditDelivery`按5秒CRON、首节点、串行、60秒超时和两次失败重试预置，单轮最多投递20条；启用后关闭原本地轮询。执行器注册、任务故障恢复与业务回归通过前保持“开发中”。
+identity第二个执行器固定内网地址`http://identity:9998`，使用独立0600执行器环境文件和同一Admin访问令牌。`identityAuditDelivery`按5秒CRON、首节点、串行、60秒超时和两次失败重试运行，单轮最多投递20条；启用后关闭原本地轮询。VM的13项检查已证明任务停用时旧轮询不领取、启用后正常确认、Broker中断失败与原事件保留、恢复后同eventId确认、日志凭据隔离和仅Gateway公开。本任务标记“已实现”，证据见`docs/verification/identity-xxl-job.json`。

@@ -8,16 +8,16 @@
 |---|---|---|
 | 仓库与边界 | 独立仓库、开发/数据契约、51表唯一归属、静态违规反例、真实9账号跨库拒绝 | 后续领域仍须持续执行边界校验 |
 | 行为基线 | 214真实OpenAPI操作、51表结构、19项原业务/鉴权样例及22项账号安全场景，重复支付一张券一条冻结账本 | 全权限、核销、退款、结算、并发和故障基线 |
-| 技术栈 | Boot4.0.8、Cloud2025.1.3、Alibaba2025.1.0.0依赖解析；Boot4文档/鉴权/校验、MyBatis、Redis、Flyway真实运行；Seata 2.5.0协调器与双资源AT提交/回滚通过；XXL-JOB 3.4.2 Admin、platform执行器与首个媒体任务已在Java21内网运行 | Seata业务接入仍待验收；identity/merchant其他调度任务和观测栈未迁移；Nacos真实注册/LB/重启已通过 |
-| 数据 | 独立MySQL/Redis；通用V1/V2，platform V3；51业务表与37技术表；原业务全部字段/索引比对通过 | discovery投影与各领域开发种子 |
+| 技术栈 | Boot4.0.8、Cloud2025.1.3、Alibaba2025.1.0.0依赖解析；Boot4文档/鉴权/校验、MyBatis、Redis、Flyway真实运行；Seata 2.5.0协调器与双资源AT提交/回滚通过；XXL-JOB 3.4.2 Admin、platform媒体清理与identity Outbox任务已在Java21内网运行 | Seata业务接入仍待验收；merchant其他调度任务和观测栈未迁移；Nacos真实注册/LB/重启已通过 |
+| 数据 | 独立MySQL/Redis；通用V1/V2，platform与merchant V4；51业务表与37技术表；原业务全部字段/索引比对通过 | discovery投影与各领域开发种子 |
 | 事件底座 | 5项真实MySQL测试；identity审计Outbox→Broker→platform Inbox与审计事实；Broker故障恢复和相同eventId强制重复投递去重；platform实时刷新消费与签名Redis双实例SSE投递已通过VM；merchant审核/治理生产及Broker故障恢复已通过VM；管理员会话失效Outbox→Broker→Inbox→签名Redis双实例SSE断连通过 | 其他业务域实时生产、版本防旧 |
 | 网关 | 214路由的真实HTTP转发测试、内部路径拒绝、清除伪造身份头、VM健康与失败状态 | CORS、限流、实时协议、文档聚合；注册发现和可信地址已通过 |
-| identity | 13项消费者认证/账号安全/摘要/签到、管理员认证会话4项、私有资料3项、注册Outbox、管理员查询2项、管理员治理5项及受控管理员摘要；RocketMQ审计生产、platform Inbox消费与重复投递去重；注销/改密/角色变化/停用/重置的跨platform实例SSE失效联动 | 完整资料、其他业务域事件 |
+| identity | 13项消费者认证/账号安全/摘要/签到、管理员认证会话4项、私有资料3项、注册Outbox、管理员查询2项、管理员治理5项及受控管理员摘要；RocketMQ审计生产、platform Inbox消费与重复投递去重、XXL-JOB投递；注销/改密/角色变化/停用/重置的跨platform实例SSE失效联动 | 完整资料、其他业务域事件 |
 | merchant | 阶段9全部范围已通过VM：公开字典、真实定位、认证、账号安全、头像、内部权威会话、公开入驻、审核、员工、门店治理及消费认证点评；审核/治理实时Outbox、RocketMQ发布、platform Inbox与本实例SSE链路已完成VM验收 | 其他业务实时生产、跨实例扇出、阶段20无人值守恢复 |
-| platform | 管理员审计查询/接收、商户申请与门店治理审计白名单、RocketMQ Inbox去重、有限死信与受限重放；媒体子项已通过VM；管理端票据/SSE建连13项、实时Topic到本实例SSE 9项、merchant真实业务事件链路14项、管理员会话本实例及双实例失效各14项、业务刷新双实例14项、merchant WebSocket 17项VM验收通过 | 其他业务实时生产、清理调度、其他通用媒体 |
+| platform | 管理员审计查询/接收、商户申请与门店治理审计白名单、RocketMQ Inbox去重、有限死信与受限重放；媒体子项及XXL-JOB清理已通过VM；管理端票据/SSE建连13项、实时Topic到本实例SSE 9项、merchant真实业务事件链路14项、管理员会话本实例及双实例失效各14项、业务刷新双实例14项、merchant WebSocket 17项VM验收通过 | 其他业务实时生产、其他通用媒体 |
 | 运维 | SSH公钥、SHA标签和内容镜像ID、非root、仅18080、容器健康、真实回滚再恢复且账号保留 | 全组件部署、备份恢复、观测告警与阶段22交付 |
 
-阶段1、5、9完成；2、3、4、6、7、8为开发中（identity消费者摘要与签到子项已实现，阶段整体仍开发中）；10至22尚未完成。基础数据迁移和共用技术子项提前实现是依赖准备，不表示对应业务服务已经可用。
+阶段1、5、9完成；2、3、4、6、7、8、10、20为开发中；11至19、21、22未实现。基础数据迁移和共用技术子项提前实现是依赖准备，不表示对应业务服务已经可用。
 
 Gateway构建兼容补充：项目不使用JSON转gRPC过滤器，已显式关闭Spring Cloud Gateway 5.0.3的对应可选自动配置。该过滤器会引用未引入的非shaded gRPC Netty类，而RocketMQ传递的是shaded实现；关闭后不改变现有HTTP路由和业务协议。
 
@@ -210,7 +210,7 @@ VM的5项故障恢复验证通过：platform停止时管理员登录仍成功，
 
 实际生产私钥/受信公钥与单一platform.audit.identity范围已核对；Gateway/identity/platform均通过真实Nacos发现，无固定平台地址覆盖或跨服务库凭据。待投递审计为0，6容器健康，仅Gateway18080公开，受限最近日志与私钥泄露检查通过。临时单体基线依赖已停止，数据卷和原单体仓库未修改。
 
-限制保持明确：VM当前identity管理员审计使用RocketMQ Outbox生产端，platform专用消费者Inbox、管理员会话跨实例断连及业务刷新跨实例分发已在后续子项实现；@Scheduled仍是阶段20前的过渡调度，HTTP仅保留兼容回退。XXL-JOB、完整观测及其他业务域事件生产仍待后续阶段；afterCompletion本地保存前崩溃或保存失败仍保留原单体同类缺口，不承诺零丢失。商户/其他领域审计、头像/城市等跨域资料未完成，阶段8/10/20整体继续开发中。
+限制保持明确：VM当前identity管理员审计使用RocketMQ Outbox生产端，platform专用消费者Inbox、管理员会话跨实例断连及业务刷新跨实例分发已在后续子项实现；HTTP仅保留兼容回退。identity的XXL-JOB投递已由后续子项实现，完整观测及其他业务域事件生产仍待后续阶段；afterCompletion本地保存前崩溃或保存失败仍保留原单体同类缺口，不承诺零丢失。其他业务域与完整资料未完成，阶段8/10/20整体继续开发中。
 
 证据：`docs/verification/identity-audit.json`、`identity-audit-operations.json`、`identity-audit-tests.json`、`identity-rollback.json`及既有接口回归文件。
 
@@ -246,7 +246,7 @@ identity 已开始迁移原单体管理员创建、编辑、启用、停用和�
 
 验证：Python语法、51表唯一归属、服务边界、diff检查和VM实测通过。无Java/OpenAPI/数据库结构变化，不把此前模拟测试算作本次真实消费验收。证据为`rocketmq-deployment.json`及`rocketmq-runtime.json`。验收提交采用`test(infra): 记录RocketMQ基础运行与重建恢复验收`，仅同步证据和文档，不重新构建镜像。
 
-该记录之后已完成Broker ACL、逻辑Topic映射、identity审计生产及platform幂等消费，并验证Broker失败恢复和相同eventId重复投递。五个业务Topic中的延迟/退款/实时/死信处理、Seata和XXL-JOB仍未完成；断电/强杀、多副本或跨版本MQ回滚也未验证。阶段4/6/20继续开发中，整体仍不能替代完整单体。
+该记录之后已完成Broker ACL、逻辑Topic映射、identity审计生产及platform幂等消费，并验证Broker失败恢复和相同eventId重复投递。实时与死信部分能力、Seata协调器、XXL-JOB Admin及两个首批任务已在后续子项实现；订单延迟、退款执行、其他服务任务、断电/强杀、多副本或跨版本MQ回滚仍未验证。阶段4/6/20继续开发中，整体仍不能替代完整单体。
 
 
 ### 2026-09-26 RocketMQ ACL 2.0与Topic映射（已实现）
@@ -504,8 +504,10 @@ XXL-JOB从预置3.2.0更新至官方当前3.4.2。Boot 4.0.8下实际解析Sprin
 
 首次远程尝试在镜像构建前置检查中发现第二阶段基础镜像参数声明位于首个`FROM`之后，Docker不会把该参数带入全局阶段；构建立即失败，未创建Admin容器或修改既有服务与数据卷。提交`32e6e2b`把参数移到首个`FROM`之前，后续构建、容器重建和持久化复验均已通过。
 
-## 2026-10-15 identity审计Outbox XXL-JOB任务（开发中）
+## 2026-10-15 identity审计Outbox XXL-JOB任务（已实现）
 
 identity新增`roamly-identity`执行器、`identityAuditDelivery`任务和有限批量投递服务；任务继续复用原审计与会话失效发布器、数据库租约、稳定eventId、RocketMQ确认和失败可用时间。发布器只增加供调度观测的空队列、已确认、保留待重试结果，不改变事件信封、Topic、ACL、业务事务或公开接口。启用XXL-JOB时原每秒`@Scheduled`不创建，避免双调度。
 
-本地定向12项及identity与上游完整70项测试通过，23项真实环境测试按设计跳过；部署脚本已准备独立0600执行器配置、内网9998端口和停用状态的5秒串行任务。依赖树已确认XXL-JOB 3.4.2、Spring Context 7.0.9、Netty HTTP 4.2.17.Final和Gson 2.13.2无混版；VM执行器注册、任务启用、Broker中断恢复和真实业务回归待完成后再标记“已实现”。
+本地定向12项及identity与上游完整70项测试通过，23项真实环境测试按设计跳过；依赖树确认XXL-JOB 3.4.2、Spring Context 7.0.9、Netty HTTP 4.2.17.Final和Gson 2.13.2无混版。identity镜像`07931f0`已定向部署并通过原注册、会话撤销与账号安全回归。
+
+13项VM检查覆盖内网执行器注册、5秒串行任务、任务停用时事件保持`PENDING/attempts=0`且无新任务日志、任务启用后确认、Broker中断返回失败、原eventId保留、恢复后同事件确认及Broker查询、任务持续启用、容器健康、受限日志和仅Gateway 18080公开。该子项标记“已实现”；其他服务任务与完整观测仍使阶段20保持“开发中”。证据见`docs/verification/identity-xxl-job.json`。

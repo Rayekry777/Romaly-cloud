@@ -1,8 +1,8 @@
 {
-  "gitSha": "8a4e8aebcbb20a6dc836c0a342c3ef4a4e2007d2",
-  "imageId": "sha256:52f127d561b5bbc83201677879cddf2c40a9a2c8ea75c7c2dd7f0089f65ab7d1",
-  "gatewayGitSha": "74cd64eccb7014aa4253d795fd371acfdca87da9",
-  "release": "/home/ub001/roamly-cloud/releases/8a4e8aebcbb20a6dc836c0a342c3ef4a4e2007d2/identity",
+  "gitSha": "07931f0ca008c41d19cc233f20aa585d96b3ff1b",
+  "imageId": "sha256:366a68d2f3588c9b214b531424bb670614f3e561f93ce0511d126edc31b3c025",
+  "gatewayGitSha": "7b880d4ff581b214de50cbe3205ddfb223ed0c8b",
+  "release": "/home/ub001/roamly-cloud/releases/07931f0ca008c41d19cc233f20aa585d96b3ff1b/identity",
   "externalUrl": "http://192.168.126.129:18080/api/v1/auth",
   "publishedService": "gateway",
   "verified": [
@@ -28,5 +28,13 @@
   "adminAuthorityByIdVerifiedAt": "2026-10-15T12:39:23.206648+00:00",
   "adminSessionInvalidationProducerConfigured": true,
   "adminSessionInvalidationVerified": true,
-  "adminSessionInvalidationVerifiedAt": "2026-10-15T13:48:38.589636+00:00"
+  "adminSessionInvalidationVerifiedAt": "2026-10-15T13:48:38.589636+00:00",
+  "xxlJobExecutorConfigured": true,
+  "xxlJobExecutorRegistered": true,
+  "identityAuditDeliveryJobImplemented": true,
+  "identityAuditDeliveryJobVerified": true,
+  "xxlJobGroupId": 4,
+  "xxlJobId": 6,
+  "legacyScheduledDeliveryDisabled": true,
+  "identityAuditDeliveryVerifiedAt": "2026-10-15T14:57:37.685377+00:00"
 }
