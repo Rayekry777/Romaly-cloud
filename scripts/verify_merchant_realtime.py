@@ -133,13 +133,23 @@ def main():
             raise RuntimeError('Merchant does not use the dedicated realtime producer account')
         cases.append('dedicated merchant realtime producer enabled')
 
-        with pymysql.connect(host='127.0.0.1', port=db_port, user='roamly_merchant',
+        with pymysql.connect(host='127.0.0.1', port=db_port, user='roamly_identity',
+                password=env['IDENTITY_DB_PASSWORD'], database='roamly_identity',
+                charset='utf8mb4', autocommit=True) as identity_db, \
+             pymysql.connect(host='127.0.0.1', port=db_port, user='roamly_merchant',
                 password=env['MERCHANT_DB_PASSWORD'], database='roamly_merchant',
                 charset='utf8mb4', autocommit=True) as merchant_db, \
              pymysql.connect(host='127.0.0.1', port=db_port, user='roamly_platform',
                 password=env['PLATFORM_DB_PASSWORD'], database='roamly_platform',
                 charset='utf8mb4', autocommit=True) as platform_db:
             suffix = secrets.token_hex(6)
+            reviewer_username = 'merchant-realtime-' + suffix
+            with identity_db.cursor() as cursor:
+                cursor.execute("""
+                    INSERT INTO admin_user(
+                      username,password_hash,display_name,role,status,force_password_change,version)
+                    VALUES(%s,%s,'商户实时验收','MERCHANT_REVIEWER','ACTIVE',0,0)
+                    """, (reviewer_username, PASSWORD_HASH))
             with merchant_db.cursor() as cursor:
                 cursor.execute("""
                     INSERT INTO merchant_account(phone,password_hash,nickname,role,status,version)
@@ -162,7 +172,7 @@ def main():
                 shop_id = cursor.lastrowid
 
             token = request('POST', '/v1/admin/auth/login',
-                {'username': 'reviewer.demo', 'password': 'Roamly123'})['data']['token']
+                {'username': reviewer_username, 'password': 'Roamly123'})['data']['token']
             ticket = request('POST', '/v1/admin/event-tickets', token=token)['data']['ticket']
             stream = urllib.request.urlopen(
                 urllib.request.Request(BASE + '/v1/admin/events?ticket=' + ticket, method='GET'), timeout=90)
