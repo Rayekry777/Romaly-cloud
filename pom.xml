@@ -25,7 +25,7 @@
     <springdoc.version>3.0.3</springdoc.version>
     <knife4j-ui.version>5.2.1</knife4j-ui.version>
     <redisson.version>3.52.0</redisson.version>
-    <xxl-job.version>3.2.0</xxl-job.version>
+    <xxl-job.version>3.4.2</xxl-job.version>
     <aws-sdk.version>2.55.14</aws-sdk.version>
   </properties>
   <dependencyManagement>

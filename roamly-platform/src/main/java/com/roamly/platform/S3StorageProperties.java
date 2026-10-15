@@ -10,6 +10,7 @@ import org.springframework.stereotype.Component;
 @ConditionalOnProperty(prefix = "ray.storage", name = "enabled", havingValue = "true")
 public class S3StorageProperties {
     private long temporaryRetentionHours = 24;
+    private int cleanupBatchSize = 100;
     private final S3 s3 = new S3();
 
     public long getTemporaryRetentionHours() {
@@ -18,6 +19,14 @@ public class S3StorageProperties {
 
     public void setTemporaryRetentionHours(long value) {
         temporaryRetentionHours = value;
+    }
+
+    public int getCleanupBatchSize() {
+        return cleanupBatchSize;
+    }
+
+    public void setCleanupBatchSize(int value) {
+        cleanupBatchSize = value;
     }
 
     public S3 getS3() {

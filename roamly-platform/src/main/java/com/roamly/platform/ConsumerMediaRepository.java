@@ -132,6 +132,32 @@ public class ConsumerMediaRepository {
         jdbc.update("UPDATE media_asset SET expire_time=NULL WHERE id=? AND status=2", mediaId);
     }
 
+    /** 按到期时间有限读取临时消费者媒体。 */
+    public List<ConsumerMediaAsset> findExpiredTemporary(LocalDateTime now, int limit) {
+        return jdbc.query("""
+                SELECT id,owner_user_id,storage_path,mime_type,file_size,width,height,status,bound_type,bound_id,expire_time
+                FROM media_asset WHERE status=0 AND expire_time<=?
+                ORDER BY expire_time,id LIMIT ?
+                """, (rs, row) -> map(rs), Timestamp.valueOf(now), limit);
+    }
+
+    /** 仅把仍过期且未绑定的消费者媒体推进到对象清理重试状态。 */
+    public boolean markExpiredTemporary(Long mediaId, LocalDateTime now) {
+        return jdbc.update("""
+                UPDATE media_asset SET status=2,expire_time=?
+                WHERE id=? AND status=0 AND bound_type IS NULL AND bound_id IS NULL AND expire_time<=?
+                """, Timestamp.valueOf(now), mediaId, Timestamp.valueOf(now)) == 1;
+    }
+
+    /** 有限读取尚未确认对象删除成功的消费者媒体。 */
+    public List<ConsumerMediaAsset> findPendingObjectCleanup(int limit) {
+        return jdbc.query("""
+                SELECT id,owner_user_id,storage_path,mime_type,file_size,width,height,status,bound_type,bound_id,expire_time
+                FROM media_asset WHERE status=2 AND expire_time IS NOT NULL
+                ORDER BY expire_time,id LIMIT ?
+                """, (rs, row) -> map(rs), limit);
+    }
+
     /** 锁定点评的恢复状态。 */
     public Optional<BindingState> lockBinding(Long reviewId) {
         return jdbc.query("""

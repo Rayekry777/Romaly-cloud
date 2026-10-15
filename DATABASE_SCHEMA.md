@@ -1,6 +1,6 @@
 # Roamly Cloud 数据库结构与服务归属
 
-结构基线为单体 ray-server/src/main/resources/schema-init.sql。本工程使用各服务独立 Flyway 迁移；9 个服务库已在隔离虚拟机执行并验证通用 V1、V2，platform 已增量验证 V3，merchant 已前向执行 V4。
+结构基线为单体 ray-server/src/main/resources/schema-init.sql。本工程使用各服务独立 Flyway 迁移；9 个服务库已在隔离虚拟机执行并验证通用 V1、V2，platform V4媒体清理索引正在本地验证，merchant 已前向执行 V4。
 
 updatedAt: 2026-10-15
 baselineBusinessTables: 51
@@ -25,7 +25,7 @@ rate: basis points
 |---|---|---|
 | roamly_identity | identity | user、user_profile、admin_user |
 | roamly_merchant | merchant | merchant_account、merchant_application、merchant_staff_invitation、city、district、shop、shop_type、shop_review、shop_review_media |
-| roamly_platform | platform | media_asset、business_media_asset、operation_audit_log；V3增加点评媒体恢复状态表 |
+| roamly_platform | platform | media_asset、business_media_asset、operation_audit_log；V3增加点评媒体恢复状态表，V4增加经营媒体全局清理索引 |
 | roamly_content | content | content_section、section_follow、post、post_media、post_like、post_comment、post_comment_like、follow |
 | roamly_product | product | voucher_product、voucher_package_item、voucher_product_detail、voucher_product_tag、voucher_product_cash_rule、voucher_product_discount_rule、voucher_product_multi_use_rule |
 | roamly_trade | trade | voucher_order、user_voucher、user_voucher_qr_code、voucher_redemption |
@@ -278,3 +278,5 @@ identity复用既有`event_outbox`保存`AdminSessionInvalidated`，platform复�
 业务刷新跨实例扇出子项已实现：新增的瞬时频道`roamly:platform:realtime-refresh`复用同一platform专用HMAC，不新增Redis持久键、MySQL结构、Flyway或数据库权限。共享`event_consumption`仍只保存`roamly-platform-realtime + eventId`一条事实；各实例的10分钟eventId去重只存在进程内存，不是业务数据。双实例VM已验证同一事件只保留一条Inbox事实，两个存活实例各投递一次，重复MQ消息不造成重复SSE提示。
 
 merchant WebSocket子项已实现：连接和shopId映射只存在platform实例内存，复用merchant权威会话查询与既有签名Redis刷新频道，不新增Redis持久键、MySQL结构、Flyway、业务表或数据库权限。双实例VM验证共享`event_consumption`仍只有一条，两个同店连接各收到一次，异店连接不接收。连接、断线、PING/PONG与刷新提示均不修改交易和履约事实。
+
+platform媒体XXL-JOB清理子项开发中：V4为`business_media_asset`新增`idx_business_media_status_expiry(status,expires_at,id)`，避免跨上传者有限扫描退化为全表排序；`media_asset`继续复用既有`idx_media_status_expire`。过期临时行以条件更新推进为已删除，`expires_at`或`expire_time`在对象删除成功前兼作重试标记；对象存储调用不进入数据库或Seata事务。当前只完成源码和本地测试，空库迁移、真实MySQL、SeaweedFS、XXL-JOB注册和故障恢复验收前不标记已实现。

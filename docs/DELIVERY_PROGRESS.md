@@ -8,7 +8,7 @@
 |---|---|---|
 | 仓库与边界 | 独立仓库、开发/数据契约、51表唯一归属、静态违规反例、真实9账号跨库拒绝 | 后续领域仍须持续执行边界校验 |
 | 行为基线 | 214真实OpenAPI操作、51表结构、19项原业务/鉴权样例及22项账号安全场景，重复支付一张券一条冻结账本 | 全权限、核销、退款、结算、并发和故障基线 |
-| 技术栈 | Boot4.0.8、Cloud2025.1.3、Alibaba2025.1.0.0依赖解析；Boot4文档/鉴权/校验、MyBatis、Redis、Flyway真实运行；Seata 2.5.0协调器与双资源AT提交/回滚通过 | Seata超时/崩溃恢复、结果适配与业务接入仍待验收；XXL-JOB等完整运行兼容仍待完成；Nacos真实注册/LB/重启已通过 |
+| 技术栈 | Boot4.0.8、Cloud2025.1.3、Alibaba2025.1.0.0依赖解析；Boot4文档/鉴权/校验、MyBatis、Redis、Flyway真实运行；Seata 2.5.0协调器与双资源AT提交/回滚通过；XXL-JOB更新至3.4.2并完成platform依赖解析 | Seata超时/崩溃恢复、结果适配与业务接入仍待验收；XXL-JOB调度中心、注册和真实任务仍待VM验收；Nacos真实注册/LB/重启已通过 |
 | 数据 | 独立MySQL/Redis；通用V1/V2，platform V3；51业务表与37技术表；原业务全部字段/索引比对通过 | discovery投影与各领域开发种子 |
 | 事件底座 | 5项真实MySQL测试；identity审计Outbox→Broker→platform Inbox与审计事实；Broker故障恢复和相同eventId强制重复投递去重；platform实时刷新消费与签名Redis双实例SSE投递已通过VM；merchant审核/治理生产及Broker故障恢复已通过VM；管理员会话失效Outbox→Broker→Inbox→签名Redis双实例SSE断连通过 | 其他业务域实时生产、版本防旧 |
 | 网关 | 214路由的真实HTTP转发测试、内部路径拒绝、清除伪造身份头、VM健康与失败状态 | CORS、限流、实时协议、文档聚合；注册发现和可信地址已通过 |
@@ -491,3 +491,9 @@ platform镜像`8756c55`定向部署并通过既有完整回归。验收脚本`ab
 platform迁移单体商户WebSocket握手、`CONNECTED`和`PING/PONG`协议，使用现有merchant签名Feign即时校验独立商户Token、`ACTIVE`状态与门店范围。刷新提示沿用已验签的跨实例Redis频道，本实例按shopId只投递对应商户连接；WebSocket不会推进订单、券或核销状态。Gateway新增非OpenAPI的精确升级路由，同时保留`/api`兼容入口。Spring WebSocket 7.0.9依赖树、Gateway 4项、platform 65项（17项跳过）、infrastructure 28项（7项跳过）、clients 15项及聚合打包通过；无OpenAPI、Flyway或业务表变化。
 
 `b0bd1f0`实现、`7b880d4`验收工具和部署证据、`f5360dd`代理关闭语义修正、`0585be9`独立Inbox游标修正后，platform与Gateway以`7b880d4`镜像定向部署并完成既有回归。最终17项VM检查覆盖两个兼容路径、协议帧、无Token和停用账号、双实例同店投递、异店隔离、精确事件结构、重复去重、Inbox单行、受限日志和端口隔离。临时副本已删除，正式容器健康且仅Gateway公开18080。本子项标记“已实现”。既有连接不会因账号后续停用主动关闭，与单体握手期校验保持一致；任何业务命令仍必须同步读取权威状态。证据见`docs/verification/merchant-websocket.json`。
+
+## 2026-10-15 platform媒体XXL-JOB清理（开发中）
+
+已按单体状态机实现经营媒体与消费者媒体两类有限批量清理：过期临时行先用条件更新推进为已删除，对象删除在事务外执行，成功后清空重试标记，失败继续保留并汇总失败数。任务入口固定为`platformMediaCleanup`，不新增Spring定时线程；绑定媒体、点评恢复状态和业务归属均不被改写。platform V4新增经营媒体全局清理索引，消费者媒体复用既有索引。3项清理定向测试、infrastructure 28项（7项跳过）、clients 15项、platform 68项（17项跳过）、依赖树和聚合打包通过，无OpenAPI变化；空库迁移仍待执行。
+
+XXL-JOB从预置3.2.0更新至官方当前3.4.2。Boot 4.0.8下实际解析Spring Context 7.0.9、Netty HTTP 4.2.17.Final、Gson 2.13.2和Groovy 5.0.8。调度中心内网部署、共享令牌、执行器注册、真实S3删除失败重试、重复触发及容器重建尚未完成，不能标记已实现。

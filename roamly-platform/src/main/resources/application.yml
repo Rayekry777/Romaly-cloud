@@ -61,12 +61,23 @@ ray:
   storage:
     enabled: ${S3_ENABLED:false}
     temporary-retention-hours: 24
+    cleanup-batch-size: 100
     s3:
       endpoint: ${S3_ENDPOINT}
       region: ${S3_REGION}
       bucket: ${S3_BUCKET}
       access-key: ${S3_ACCESS_KEY}
       secret-key: ${S3_SECRET_KEY}
+  job:
+    enabled: ${XXL_JOB_ENABLED:false}
+    admin-addresses: ${XXL_JOB_ADMIN_ADDRESSES:http://xxl-job-admin:8080/xxl-job-admin}
+    access-token: ${XXL_JOB_ACCESS_TOKEN:}
+    app-name: roamly-platform
+    address: ${XXL_JOB_EXECUTOR_ADDRESS:}
+    ip: ${XXL_JOB_EXECUTOR_IP:}
+    port: ${XXL_JOB_EXECUTOR_PORT:9999}
+    log-path: /tmp/xxl-job
+    log-retention-days: 30
   rocketmq:
     audit-consumer-enabled: ${RAY_ROCKETMQ_AUDIT_CONSUMER_ENABLED:false}
     realtime-consumer-enabled: ${RAY_ROCKETMQ_REALTIME_CONSUMER_ENABLED:false}

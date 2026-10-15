@@ -67,7 +67,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 能力 | 目标边界 | 状态 |
 |---|---|---|
 | identity | 消费者认证/账号安全、消费者摘要与签到13项；管理员认证4项、私有资料3项、管理员只读2项、写治理5项及受控管理员摘要已完成；完整资料域待迁移 | 开发中 |
-| platform | 审计查询、受限接收、管理员认证审计及商户申请/门店治理审计白名单已实现；经营媒体、商户头像与点评媒体恢复协议、管理SSE、merchant WebSocket及跨实例实时扇出已完成VM验收；其他领域媒体和清理调度待迁移 | 开发中 |
+| platform | 审计查询、受限接收、管理员认证审计及商户申请/门店治理审计白名单已实现；经营媒体、商户头像与点评媒体恢复协议、管理SSE、merchant WebSocket及跨实例实时扇出已完成VM验收；两类媒体清理执行器与XXL-JOB接入正在开发，其他领域媒体待迁移 | 开发中 |
 | content | 分区、动态、评论、互动 | 未实现 |
 | product | 商品、券型、审核、补贴、库存 | 未实现 |
 | trade | 点评所需最近核销券权威查询已实现；订单、用户券命令、核销和撤销未实现 | 开发中 |
@@ -629,3 +629,9 @@ identity与platform已按`8a4e8ae`定向部署。VM的14项检查覆盖真实注
 迁移单体`GET /v1/merchant/ws`握手与`CONNECTED`、`PING/PONG`协议。连接由platform承载，握手时携带原商户Bearer，经现有签名Feign同步读取merchant权威会话；仅`ACTIVE`且已有门店的账号可建立连接。会话只保存在本实例并按shopId隔离，已验签的跨实例刷新提示同时投递管理SSE和对应门店WebSocket，不改变订单、核销或其他业务状态。Gateway只增加`GET + Upgrade:websocket + 精确路径`路由，`/api/v1/merchant/ws`兼容路径下游改写为原`/v1/merchant/ws`。Spring WebSocket 7.0.9依赖树、Gateway 4项、platform 65项（17项环境测试按设计跳过）、infrastructure 28项（7项跳过）、clients 15项及聚合打包通过。
 
 实现提交`b0bd1f0`、验收工具`7b880d4`及两次探针修正`f5360dd`、`0585be9`完成后，platform与Gateway以`7b880d4`分别定向部署并通过既有回归。最终17项VM检查覆盖无Token连接关闭、`/api`与直接兼容路径、CONNECTED、PING/PONG、停用账号新握手拒绝、两个实例同店连接、异店隔离、精确大整数ID事件结构、共享Inbox单行和重复eventId双边去重；受限日志不含Token，临时副本已删除，两个正式容器健康且仍仅Gateway公开18080。本子项标记“已实现”，没有新增OpenAPI操作、Flyway或业务表。单体同样只在握手时校验账号，已建立连接不会因后续账号状态变化被主动关闭；业务命令仍必须重新执行权威权限检查。证据见`docs/verification/merchant-websocket.json`。
+
+### 2026-10-15 platform媒体XXL-JOB清理（开发中）
+
+对齐单体`business_media_asset`和`media_asset`两套清理语义：每轮各有限读取100条过期临时记录，以状态、归属空值和到期时间条件更新推进为已删除，再读取仍带清理标记的已删除记录；SeaweedFS S3删除始终发生在数据库短操作之外，成功后才清空重试标记，失败保留原标记并向调度中心返回失败统计。重复触发、并发触发和对象已不存在均应收敛到同一已删除状态，绑定记录不得被清理。
+
+执行入口使用`platformMediaCleanup` Bean任务，不新增`@Scheduled`线程。XXL-JOB从已解析但未运行的3.2.0更新至官方当前3.4.2；在Boot 4.0.8依赖管理下实际解析Spring Context 7.0.9、Netty HTTP 4.2.17.Final、Gson 2.13.2和Groovy 5.0.8。platform V4为经营媒体新增`status,expires_at,id`全局清理索引，消费者媒体复用既有同序索引。3项清理定向测试、infrastructure 28项（7项环境测试按设计跳过）、clients 15项、platform 68项（17项环境测试按设计跳过）、依赖树和聚合打包均通过。空库Flyway、调度中心内网部署、执行器注册、真实对象失败重试、重复触发和容器重建仍待VM验收，因此保持“开发中”。无公开接口或OpenAPI变化。

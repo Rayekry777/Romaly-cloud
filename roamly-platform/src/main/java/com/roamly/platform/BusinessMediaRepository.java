@@ -172,6 +172,36 @@ public class BusinessMediaRepository {
         jdbc.update("UPDATE business_media_asset SET expires_at=NULL WHERE id=? AND status='DELETED'", mediaId);
     }
 
+    /** 按到期时间有限读取临时经营媒体；调用方用条件更新确认仍可清理。 */
+    public List<BusinessMediaAsset> findExpiredTemporary(LocalDateTime now, int limit) {
+        return jdbc.query("""
+                SELECT id,uploader_merchant_account_id,purpose,status,bucket_name,object_key,original_filename,
+                       mime_type,byte_size,width,height,owner_type,owner_id,sort_order,expires_at
+                FROM business_media_asset
+                WHERE status='TEMPORARY' AND expires_at<=?
+                ORDER BY expires_at,id LIMIT ?
+                """, (rs, row) -> map(rs), Timestamp.valueOf(now), limit);
+    }
+
+    /** 仅把仍过期且未绑定的经营媒体推进到对象清理重试状态。 */
+    public boolean markExpiredTemporary(Long mediaId, LocalDateTime now) {
+        return jdbc.update("""
+                UPDATE business_media_asset SET status='DELETED',deleted_at=?
+                WHERE id=? AND status='TEMPORARY' AND owner_type IS NULL AND owner_id IS NULL AND expires_at<=?
+                """, Timestamp.valueOf(now), mediaId, Timestamp.valueOf(now)) == 1;
+    }
+
+    /** 有限读取尚未确认对象删除成功的经营媒体。 */
+    public List<BusinessMediaAsset> findPendingObjectCleanup(int limit) {
+        return jdbc.query("""
+                SELECT id,uploader_merchant_account_id,purpose,status,bucket_name,object_key,original_filename,
+                       mime_type,byte_size,width,height,owner_type,owner_id,sort_order,expires_at
+                FROM business_media_asset
+                WHERE status='DELETED' AND expires_at IS NOT NULL
+                ORDER BY expires_at,id LIMIT ?
+                """, (rs, row) -> map(rs), limit);
+    }
+
     private BusinessMediaAsset map(java.sql.ResultSet rs) throws java.sql.SQLException {
         Timestamp expiry = rs.getTimestamp("expires_at");
         Number owner = (Number) rs.getObject("owner_id");

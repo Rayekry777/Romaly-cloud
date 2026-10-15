@@ -12,6 +12,7 @@
     <dependency><groupId>com.roamly</groupId><artifactId>roamly-clients</artifactId><version>${project.version}</version></dependency>
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-jdbc</artifactId></dependency>
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-data-redis</artifactId></dependency>
+    <dependency><groupId>com.xuxueli</groupId><artifactId>xxl-job-core</artifactId></dependency>
     <dependency><groupId>software.amazon.awssdk</groupId><artifactId>s3</artifactId></dependency>
     <dependency><groupId>com.alibaba.cloud</groupId><artifactId>spring-cloud-starter-alibaba-nacos-discovery</artifactId></dependency>
     <dependency><groupId>com.roamly</groupId><artifactId>roamly-infrastructure</artifactId><version>${project.version}</version></dependency>

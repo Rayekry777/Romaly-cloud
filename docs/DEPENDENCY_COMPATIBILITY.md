@@ -13,7 +13,7 @@
 | MyBatis-Plus | 3.5.17，Boot 4 starter | identity真实注册事务写user与user_profile、条件查询及主键回填通过 |
 | RocketMQ / Seata | RocketMQ client 5.3.1 / Seata Client与Server 2.5.0 | RocketMQ真实生产消费、去重、死信及受限重放通过；Seata Java21独立DB、Nacos、重启及双资源AT提交/SQL失败回滚通过；超时恢复、结果适配和业务接入待验收 |
 | Flyway / MySQL driver | 11.14.1 / 9.7.0 | 9库真实V1迁移、重复校验、51表字段索引与隔离权限通过；Flyway提示最新验证MySQL为8.1，实测8.4通过 |
-| Redisson / XXL-JOB | 3.52.0 / 3.2.0 | 依赖解析通过；真实锁与调度待验证 |
+| Redisson / XXL-JOB | 3.52.0 / 3.4.2 | XXL-JOB采用官方当前主线版本；platform实际解析Spring Context 7.0.9、Netty HTTP 4.2.17.Final、Gson 2.13.2、Groovy 5.0.8并通过编译与清理定向测试；真实调度待VM验证 |
 | S3对象存储 | SeaweedFS 4.47 | 固定镜像摘要、私有桶、最小凭据、Put/Get/Delete与容器重建持久化通过；platform AWS SDK适配尚未实现 |
 
 ## 依据与取舍
@@ -22,6 +22,7 @@
 - [Alibaba 发布说明](https://github.com/alibaba/spring-cloud-alibaba/releases)：采用 2025.1.0.0 BOM，不手工混配其事务、注册和消息客户端版本。
 - [Springdoc 兼容说明](https://springdoc.org/)：Boot 4 使用 Springdoc 3。
 - [MyBatis-Plus 安装说明](https://baomidou.com/getting-started/install/)：使用独立 Boot 4 starter。
+- [XXL-JOB官方发布记录](https://github.com/xuxueli/xxl-job/releases)：采用当前3.4.2，执行器只开放Compose内网端口并使用共享访问令牌。
 - Knife4j 使用纯静态 UI 资源，不加载 Boot 3 自动配置；swagger-config 由验证应用显式提供。
 - 固定可复现版本不等于永远追随最新版本；升级必须重跑以下运行时验收。
 - 原计划MinIO社区版在2026-04-25归档，且归档后安全修复仅进入商业产品，不再作为“主流维护版本”引入；SeaweedFS保持标准S3边界，避免业务代码绑定其管理API。
