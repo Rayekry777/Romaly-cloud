@@ -24,7 +24,8 @@ class RealtimeRefreshFanoutTest {
         StringRedisTemplate redis = mock(StringRedisTemplate.class);
         when(redis.convertAndSend(anyString(), anyString())).thenReturn(2L);
         AdminSseSessionRegistry sessions = mock(AdminSseSessionRegistry.class);
-        RealtimeRefreshFanout fanout = new RealtimeRefreshFanout(redis, sessions, SECRET);
+        MerchantWebSocketSessionRegistry merchantSessions = mock(MerchantWebSocketSessionRegistry.class);
+        RealtimeRefreshFanout fanout = new RealtimeRefreshFanout(redis, sessions, merchantSessions, SECRET);
         RealtimeRefreshEvent refresh = RealtimeRefreshEvent.of("event-1", "MERCHANT_REVIEWED",
             "91", "7", LocalDateTime.of(2026, 10, 15, 12, 0));
 
@@ -37,6 +38,7 @@ class RealtimeRefreshFanoutTest {
         fanout.onMessage(message, null);
 
         verify(sessions, times(1)).broadcast(refresh);
+        verify(merchantSessions, times(1)).broadcast(refresh);
     }
 
     @Test
@@ -44,7 +46,7 @@ class RealtimeRefreshFanoutTest {
         StringRedisTemplate redis = mock(StringRedisTemplate.class);
         when(redis.convertAndSend(anyString(), anyString())).thenReturn(0L);
         RealtimeRefreshFanout fanout = new RealtimeRefreshFanout(redis,
-            mock(AdminSseSessionRegistry.class), SECRET);
+            mock(AdminSseSessionRegistry.class), mock(MerchantWebSocketSessionRegistry.class), SECRET);
 
         assertThrows(IllegalStateException.class, () -> fanout.publish(
             RealtimeRefreshEvent.of("event-2", "PAYMENT_UPDATED", "92", null,
@@ -55,7 +57,7 @@ class RealtimeRefreshFanoutTest {
     void forgedPayloadIsRejectedWithoutBroadcast() {
         AdminSseSessionRegistry sessions = mock(AdminSseSessionRegistry.class);
         RealtimeRefreshFanout fanout = new RealtimeRefreshFanout(
-            mock(StringRedisTemplate.class), sessions, SECRET);
+            mock(StringRedisTemplate.class), sessions, mock(MerchantWebSocketSessionRegistry.class), SECRET);
         String forged = "{\"eventId\":\"event-3\",\"type\":\"PAYMENT_UPDATED\","
             + "\"resourceId\":\"93\",\"shopId\":null,\"occurredAt\":\"2026-10-15T12:02:00\","
             + "\"signature\":\"forged\"}";

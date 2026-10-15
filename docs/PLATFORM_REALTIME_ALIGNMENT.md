@@ -40,6 +40,10 @@
 
 六类实时刷新事件已接入第二个签名Redis频道。RocketMQ与共享Inbox继续提供持久重试和全局一次消费事实；Redis只向当前存活实例扇出展示提示。每个实例按eventId保留10分钟去重窗口，重复MQ修复发布不会让同一连接重复刷新。权限码仍由事件类型固定映射，不信任Redis载荷提供权限。实现提交`8756c55`通过15项定向测试、infrastructure 28项（7项跳过）、clients 15项、platform 60项（17项跳过）和聚合打包；同SHA镜像部署后完成14项双实例VM检查，覆盖两个订阅者、伪造签名拒绝、两边精确字段、FINANCE角色权限拒绝、共享Inbox单行、重复MQ消息双边去重、日志与端口隔离。临时副本已删除，主实例健康且仅Gateway公开18080。Redis整体停机未直接注入。
 
+## merchant WebSocket（开发中）
+
+platform开始承载单体兼容的`GET /v1/merchant/ws`。握手不直接信任Gateway身份头，而是把原商户Bearer、请求ID和追踪上下文交给签名Feign，同步查询merchant当前账号状态和shopId；仅`ACTIVE`且有门店的账号注册本地连接。连接后保持`CONNECTED`与`PING/PONG`结构，格式错误的文本仍返回`MESSAGE_INVALID`。跨实例刷新Redis订阅者在本地去重后，同时向管理SSE和事件shopId对应的商户WebSocket投递同一刷新结构。Gateway仅对`GET`、精确路径和`Upgrade: websocket`组合建立路由，并将HTTP、HTTPS或服务发现目标转换为`ws`、`wss`或`lb:ws`。Spring WebSocket 7.0.9依赖树、Gateway 4项、platform 65项（17项跳过）、infrastructure 28项（7项跳过）、clients 15项及聚合打包通过；Gateway真实升级、账号失效和双实例门店隔离尚待VM验收。
+
 ## 验收门槛
 
 本地需通过identity、clients和platform相关测试、依赖树、编译及实际OpenAPI检查。VM需验证真实Gateway签发和建连、Redis DB2隔离与TTL、票据只含管理员ID、重复/过期拒绝、签发后停用拒绝、内部路径隔离、容器健康和仅Gateway公开18080。本地identity真实依赖51项和platform真实依赖17项已通过。identity和platform镜像`1e83907`完成13项票据与建连检查；platform镜像`63763a8`完成9项RocketMQ到本实例SSE检查；`03e1d03`完成14项签名Redis双实例会话失效检查；`8756c55`完成14项签名Redis双实例业务刷新检查。证据分别为`admin-sse.json`、`platform-realtime.json`、`platform-session-fanout.json`和`platform-realtime-fanout.json`。未包含能力继续保持未实现。

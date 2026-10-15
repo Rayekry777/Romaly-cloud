@@ -14,6 +14,10 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cloud.gateway.route.RouteLocator;
+import org.springframework.mock.http.server.reactive.MockServerHttpRequest;
+import org.springframework.mock.web.server.MockServerWebExchange;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import tools.jackson.databind.json.JsonMapper;
@@ -57,6 +61,7 @@ class GatewayRoutingTest {
     }
     @AfterAll static void stopUpstream() { UPSTREAMS.values().forEach(upstream->upstream.stop(0)); }
     @Value("${local.server.port}") int port;
+    @Autowired RouteLocator routes;
     final HttpClient client=HttpClient.newHttpClient();
     HttpResponse<String> request(String method,String path) throws Exception {
         return client.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+port+path))
@@ -105,5 +110,27 @@ class GatewayRoutingTest {
         assertEquals(404, request("GET", "/api" + path).statusCode());
         assertEquals(404, request("GET", path + "/extra").statusCode());
         assertEquals(404, request("POST", path).statusCode());
+    }
+
+    @Test void merchantWebSocketUsesOnlyReviewedUpgradePaths() {
+        var route=routes.getRoutes().filter(candidate -> candidate.getId().equals("merchant-websocket"))
+            .blockFirst();
+        assertNotNull(route);
+        assertEquals("ws", route.getUri().getScheme());
+        assertTrue(matches(route, "GET", "/v1/merchant/ws", true));
+        assertTrue(matches(route, "GET", "/api/v1/merchant/ws", true));
+        assertFalse(matches(route, "GET", "/v1/merchant/ws", false));
+        assertFalse(matches(route, "POST", "/v1/merchant/ws", true));
+        assertFalse(matches(route, "GET", "/v1/merchant/ws/extra", true));
+        assertEquals("lb:ws://roamly-platform", ExactRoutes.websocketUri("lb://roamly-platform"));
+        assertEquals("wss://platform.example", ExactRoutes.websocketUri("https://platform.example"));
+    }
+
+    boolean matches(org.springframework.cloud.gateway.route.Route route, String method,
+            String path, boolean upgrade) {
+        var builder=MockServerHttpRequest.method(org.springframework.http.HttpMethod.valueOf(method), path);
+        if (upgrade) builder.header("Upgrade", "websocket");
+        return Boolean.TRUE.equals(reactor.core.publisher.Mono.from(route.getPredicate().apply(
+            MockServerWebExchange.from(builder.build()))).block());
     }
 }

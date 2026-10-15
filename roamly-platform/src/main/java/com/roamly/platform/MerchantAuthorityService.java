@@ -5,6 +5,7 @@ import com.roamly.clients.MerchantClient;
 import feign.FeignException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.Collections;
+import java.util.List;
 import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -24,15 +25,18 @@ public class MerchantAuthorityService {
 
     /** 绑定入口Bearer、请求ID和追踪上下文，失败时禁止媒体操作。 */
     public MerchantAuthority current(HttpServletRequest request) {
-        var headers = Collections.list(request.getHeaders("Authorization"));
+        return current(Collections.list(request.getHeaders("Authorization")),
+            request.getHeader("X-Roamly-Request-Id"), request.getHeader("traceparent"));
+    }
+
+    /** WebSocket握手与HTTP入口共用同一权威商户会话校验。 */
+    MerchantAuthority current(List<String> headers, String requestId, String trace) {
         if (headers.size() != 1 || !headers.getFirst().startsWith("Bearer ") || headers.getFirst().length() <= 7) {
             throw new BusinessException(401, "UNAUTHORIZED", "登录已失效，请重新登录");
         }
-        String requestId = request.getHeader("X-Roamly-Request-Id");
         if (requestId == null || !requestId.matches("[A-Za-z0-9._:-]{1,128}")) {
             requestId = UUID.randomUUID().toString();
         }
-        String trace = request.getHeader("traceparent");
         if (trace == null || !trace.matches("00-(?!0{32}-)[a-f0-9]{32}-(?!0{16}-)[a-f0-9]{16}-0[01]")) {
             trace = "00-" + UUID.randomUUID().toString().replace("-", "") + "-1234567890123456-01";
         }
@@ -48,7 +52,7 @@ public class MerchantAuthorityService {
             if (exception.status() == 401 && code.equals("UNAUTHORIZED")) {
                 throw new BusinessException(401, code, "登录已失效，请重新登录");
             }
-            log.warn("[商户媒体授权] merchant调用失败，status={}", exception.status());
+            log.warn("[商户授权] merchant调用失败，status={}", exception.status());
             throw new BusinessException(503, "MERCHANT_AUTH_SERVICE_UNAVAILABLE", "商户认证服务暂不可用");
         }
     }

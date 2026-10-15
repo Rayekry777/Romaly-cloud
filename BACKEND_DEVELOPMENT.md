@@ -623,3 +623,7 @@ identity与platform已按`8a4e8ae`定向部署。VM的14项检查覆盖真实注
 `roamly-platform-realtime`继续以集群模式消费并只写一条共享Inbox事实；提交后把原单体刷新结构经独立签名Redis频道扇出到所有存活platform实例。每个实例在内存中按eventId保留10分钟去重窗口，重复MQ消息可再次修复提交后发布窗口，但同一存活连接不会收到重复刷新。实例重启会丢失内存去重，同时原SSE连接也已终止，因此不会对旧连接重复投递。零订阅者或发布失败继续走原MQ有限重试与死信规则。
 
 实现提交`8756c55`及验收脚本`ab3eacc`完成后，15项会话和刷新扇出定向测试、infrastructure 28项（7项环境测试按设计跳过）、clients 15项、platform 60项（17项环境测试按设计跳过）及聚合打包均通过。platform镜像`8756c55`定向部署并完成既有回归；清理修正`008031a`后的14项双实例VM检查覆盖两个订阅者、伪造签名拒绝、两边精确字段、FINANCE角色权限拒绝、共享Inbox单行、重复MQ消息双边去重、日志与端口隔离。临时副本已删除，主实例健康且仅Gateway公开18080。本子项标记“已实现”；Redis整体停机未直接注入，其他业务域生产、merchant WebSocket、后台恢复及调度仍未实现。共享HMAC不增加密钥文件或服务权限，公开事件结构、OpenAPI、Flyway和业务表无变化。证据见`docs/verification/platform-realtime-fanout.json`。
+
+### 2026-10-15 merchant WebSocket（开发中）
+
+迁移单体`GET /v1/merchant/ws`握手与`CONNECTED`、`PING/PONG`协议。连接由platform承载，握手时携带原商户Bearer，经现有签名Feign同步读取merchant权威会话；仅`ACTIVE`且已有门店的账号可建立连接。会话只保存在本实例并按shopId隔离，已验签的跨实例刷新提示同时投递管理SSE和对应门店WebSocket，不改变订单、核销或其他业务状态。Gateway只增加`GET + Upgrade:websocket + 精确路径`路由，`/api/v1/merchant/ws`兼容路径下游改写为原`/v1/merchant/ws`。Spring WebSocket 7.0.9依赖树、Gateway 4项、platform 65项（17项环境测试按设计跳过）、infrastructure 28项（7项跳过）、clients 15项及聚合打包通过。部署和真实双实例链路尚待完成，因此保持“开发中”；无OpenAPI、Flyway或业务表变化。

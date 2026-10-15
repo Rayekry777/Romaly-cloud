@@ -27,17 +27,20 @@ public final class RealtimeRefreshFanout implements MessageListener {
     private static final Logger log = LoggerFactory.getLogger(RealtimeRefreshFanout.class);
     private final StringRedisTemplate redis;
     private final AdminSseSessionRegistry sessions;
+    private final MerchantWebSocketSessionRegistry merchantSessions;
     private final byte[] secret;
     private final ConcurrentHashMap<String, Long> delivered = new ConcurrentHashMap<>();
     private final JsonMapper json = JsonMapper.builder().build();
 
     public RealtimeRefreshFanout(StringRedisTemplate redis, AdminSseSessionRegistry sessions,
+            MerchantWebSocketSessionRegistry merchantSessions,
             @Value("${ray.realtime.redis-fanout-secret}") String secret) {
         if (secret == null || secret.length() < 32) {
             throw new IllegalArgumentException("Realtime refresh fanout secret is too short");
         }
         this.redis = redis;
         this.sessions = sessions;
+        this.merchantSessions = merchantSessions;
         this.secret = secret.getBytes(StandardCharsets.UTF_8);
     }
 
@@ -68,6 +71,7 @@ public final class RealtimeRefreshFanout implements MessageListener {
             RealtimeRefreshEvent refresh = validate(payload);
             if (firstLocalDelivery(refresh.eventId())) {
                 sessions.broadcast(refresh);
+                merchantSessions.broadcast(refresh);
             }
         } catch (Exception exception) {
             log.warn("[平台实时事件] Redis刷新通知被拒绝，failureType={}",
