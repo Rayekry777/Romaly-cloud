@@ -14,6 +14,7 @@ import yaml
 
 from gateway_forwarding_env import ensure_gateway_forwarding_env
 from merchant_account_scenarios import exercise as exercise_account
+from merchant_avatar_scenarios import exercise as exercise_avatar
 from merchant_application_scenarios import exercise as exercise_application
 from merchant_application_admin_query_scenarios import exercise as exercise_admin_application
 from merchant_application_review_scenarios import exercise as exercise_review
@@ -33,6 +34,7 @@ SOURCES = [
     'deploy/Dockerfile.runtime', 'deploy/Healthcheck.java',
     'scripts/deploy_merchant_reference.py', 'scripts/vm_tunnel.py',
     'scripts/merchant_auth_scenarios.py', 'scripts/merchant_account_scenarios.py',
+    'scripts/merchant_avatar_scenarios.py', 'docs/baseline/merchant-avatar-samples.json',
     'scripts/merchant_application_scenarios.py', 'scripts/merchant_platform_media_env.py',
     'scripts/merchant_application_admin_query_scenarios.py',
     'docs/baseline/merchant-application-admin-query-samples.json',
@@ -215,6 +217,11 @@ with connect() as ssh:
         account_baseline = json.loads(
             (ROOT / 'docs/baseline/merchant-account-samples.json').read_text(encoding='utf-8'))
         assert account_cases == account_baseline['cases'], 'Merchant account security differs from isolated monolith baseline'
+        avatar_cases = exercise_avatar(f'http://{HOST}:18080/api')
+        avatar_baseline = json.loads(
+            (ROOT / 'docs/baseline/merchant-avatar-samples.json').read_text(encoding='utf-8'))
+        assert avatar_cases == avatar_baseline['cases'], (
+            'Merchant avatar lifecycle differs from isolated monolith baseline')
         location_cases = exercise_location(gateway_request)
         location_baseline = json.loads(
             (ROOT / 'docs/baseline/merchant-location-samples.json').read_text(encoding='utf-8'))
@@ -307,6 +314,7 @@ with connect() as ssh:
             '/v1/merchant/reference/shop-types': 'MerchantReferenceController_shopTypes',
             '/v1/merchant/account/profile': 'MerchantAccountController_profile',
             '/v1/merchant/account/nickname': 'MerchantAccountController_updateNickname',
+            '/v1/merchant/account/avatar': 'MerchantAccountController_updateAvatar',
             '/v1/merchant/account/phone-change/sms-codes': 'MerchantAccountController_sendPhoneChangeCode',
             '/v1/merchant/account/phone': 'MerchantAccountController_changePhone',
             '/v1/merchant/account/password-change/sms-codes': 'MerchantAccountController_sendPasswordChangeCode',
@@ -425,9 +433,10 @@ with connect() as ssh:
             method.upper() + ' ' + path for method, path in expected_application_operations],
         'deployedOpenApiVerified': True,
         'nacosDiscoveryVerifiedThroughGateway': True,
-        'localTests': 55,
+        'localTests': 67,
         'merchantAuthParityCases': len(auth_cases),
         'merchantAccountParityCases': len(account_cases),
+        'merchantAvatarParityCases': len(avatar_cases),
         'merchantLocationParityCases': len(location_cases),
         'merchantApplicationParityCases': len(application_cases),
         'merchantAdminApplicationQueryParityCases': len(admin_application_cases),
@@ -435,6 +444,8 @@ with connect() as ssh:
         'merchantAuthImplemented': True,
         'merchantAccountProfileAndSecurityImplemented': True,
         'merchantAvatarImplemented': False,
+        'merchantAvatarPublicParityVerified': True,
+        'merchantAvatarCrashRecoveryVerified': False,
         'merchantReferenceImplemented': True,
         'merchantLocationResolutionImplemented': True,
         'merchantInternalAuthorityImplemented': True,
@@ -453,7 +464,7 @@ with connect() as ssh:
         'readOnlyRootFilesystem': True,
         'boundedRecentLogsChecked': True,
         'fullMerchantDomainImplemented': False,
-        'notImplemented': ['merchant avatar binding', 'application crash-window automatic recovery',
+        'notImplemented': ['merchant avatar crash-window recovery', 'application crash-window automatic recovery',
                            'staff', 'shop governance', 'reviews']
     }
     with ssh.open_sftp() as sftp, sftp.open(REMOTE_ROOT + '/merchant-verified.json', 'w') as stream:
@@ -463,6 +474,8 @@ with connect() as ssh:
     (ROOT / 'docs/verification/merchant-auth.json').write_text(
         json.dumps(evidence, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     (ROOT / 'docs/verification/merchant-account.json').write_text(
+        json.dumps(evidence, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    (ROOT / 'docs/verification/merchant-avatar.json').write_text(
         json.dumps(evidence, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     (ROOT / 'docs/verification/merchant-location.json').write_text(
         json.dumps(evidence, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
@@ -514,4 +527,4 @@ with connect() as ssh:
         json.dumps(review_evidence, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     (ROOT / 'docs/openapi/merchant-deployed.json').write_text(
         json.dumps(api, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-    print('PASS: merchant reference, authentication, account, onboarding, admin query and review slices verified through Gateway/Nacos.')
+    print('PASS: merchant reference, authentication, account, avatar, onboarding, admin query and review slices verified through Gateway/Nacos.')

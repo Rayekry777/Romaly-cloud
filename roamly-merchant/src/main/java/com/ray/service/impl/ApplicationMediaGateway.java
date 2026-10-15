@@ -3,6 +3,8 @@ package com.ray.service.impl;
 import com.ray.exception.BusinessException;
 import com.roamly.api.platform.ApplicationMediaCommand;
 import com.roamly.api.platform.ApplicationMediaSnapshot;
+import com.roamly.api.platform.MerchantAvatarBindingCommand;
+import com.roamly.api.platform.MerchantAvatarBindingSnapshot;
 import com.roamly.clients.PlatformMediaClient;
 import feign.FeignException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -32,6 +34,7 @@ public class ApplicationMediaGateway {
         this.request = request;
     }
 
+    /** 校验并续租入驻申请引用的临时媒体。 */
     public ApplicationMediaSnapshot renew(String idempotencyKey, ApplicationMediaCommand command) {
         Context context = context();
         try {
@@ -41,6 +44,7 @@ public class ApplicationMediaGateway {
         }
     }
 
+    /** 将入驻申请媒体绑定到已提交申请。 */
     public ApplicationMediaSnapshot bind(String idempotencyKey, ApplicationMediaCommand command) {
         Context context = context();
         try {
@@ -50,6 +54,7 @@ public class ApplicationMediaGateway {
         }
     }
 
+    /** 查询入驻申请当前绑定媒体的最小快照。 */
     public ApplicationMediaSnapshot snapshot(ApplicationMediaCommand command) {
         Context context = context();
         try {
@@ -57,6 +62,34 @@ public class ApplicationMediaGateway {
         } catch (FeignException exception) {
             throw translate(exception);
         }
+    }
+
+    /** 准备绑定新头像但保留旧头像。 */
+    public MerchantAvatarBindingSnapshot prepareAvatar(
+            String idempotencyKey, MerchantAvatarBindingCommand command) {
+        Context context = context();
+        try {
+            return client.prepareMerchantAvatar(idempotencyKey, command, context.requestId(), context.traceparent());
+        } catch (FeignException exception) {
+            throw translate(exception);
+        }
+    }
+
+    /** merchant本地引用提交后释放旧头像。 */
+    public MerchantAvatarBindingSnapshot releaseAvatar(
+            String idempotencyKey, MerchantAvatarBindingCommand command) {
+        Context context = context();
+        try {
+            return client.releasePreviousMerchantAvatar(
+                    idempotencyKey, command, context.requestId(), context.traceparent());
+        } catch (FeignException exception) {
+            throw translate(exception);
+        }
+    }
+
+    /** 返回当前入口的受控追踪ID，用于本地头像Outbox。 */
+    public String traceId() {
+        return context().requestId();
     }
 
     /** 读取platform已确认属于申请的私有媒体字节和权威响应元数据。 */
@@ -112,6 +145,9 @@ public class ApplicationMediaGateway {
         }
         if (exception.status() == 409 && CONFLICT.contains(code)) {
             return BusinessException.conflict(code, reviewedMessage(code));
+        }
+        if (exception.status() == 409 && code.equals("MERCHANT_ACCOUNT_CONFLICT")) {
+            return BusinessException.conflict(code, "账号头像已发生变化");
         }
         if (exception.status() == 503 && code.equals("OBJECT_STORAGE_UNAVAILABLE")) {
             return new BusinessException(503, code, "对象存储暂不可用");

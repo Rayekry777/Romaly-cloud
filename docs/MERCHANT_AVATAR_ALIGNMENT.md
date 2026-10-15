@@ -1,7 +1,7 @@
 # 商户头像迁移对齐
 
 updatedAt: 2026-10-15
-status: platform前置能力已实现；merchant公开接口未实现
+status: platform前置能力已实现；merchant公开接口开发中
 
 ## 单体业务基线
 
@@ -28,11 +28,15 @@ platform独占写入`business_media_asset`，merchant独占写入`merchant_accou
 - 使用版本化`merchant-media-v2`身份新增头像范围；platform同时信任旧v1申请媒体身份，避免现有merchant镜像在切换期间中断。
 - `876ce7a`已在VM完成18项签名内网检查：准备阶段新旧头像均保持绑定，释放阶段仅删除旧头像，真实S3对象删除后返回404且数据库重试标记清空，Gateway两种内部路径均为404。
 - 已回滚到不含头像路径的`c51b3c8`并恢复当前镜像；回滚期间新路径安全缺失，恢复后18项检查再次通过，既有审计事实、命令回执和V2数据保持。
+- merchant已注册原公开`PUT /v1/merchant/account/avatar`，保持字符串`mediaId`、Bearer权限、完整资料响应和原operationId。
+- 账号级Redis令牌锁串行两段式命令；platform准备成功后，merchant在单个本地事务内条件更新`merchant_account.avatar_media_id/version`并追加`MerchantAvatarChanged` Outbox。
+- platform释放成功后，merchant使用既有`command_deduplication`记录本地成功回执。进程若在本地提交后、保存释放回执前中断，相同请求只重试幂等释放；已有回执的重复请求继续返回单体的`BUSINESS_MEDIA_EXPIRED`。
+- 隔离单体22项真实样例已固化，新增merchant单元与Controller测试后模块共67项；本地源码阶段不声明VM或崩溃窗口验收完成。
 
 ## 未完成
 
-- merchant公开Controller、账号锁、条件更新与完整资料响应。
-- merchant本地恢复记录及准备后/本地提交后两个进程中断窗口验证。
+- merchant新镜像部署、实际OpenAPI、Gateway端到端和数据库回执核对。
+- 准备后、本地提交后两个进程中断窗口的故障注入与相同请求恢复验证。
 - 单体与微服务的400/401/403/404/409、并发替换和实际图片读取全量对比。
 
-完成这些项目之前，公开头像接口保持未注册，阶段9头像能力不能标记已实现。
+完成这些项目之前，公开头像接口保持“开发中”，阶段9头像能力不能标记已实现。

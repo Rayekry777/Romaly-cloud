@@ -27,7 +27,7 @@ V1继续定义merchant独占业务表，V2提供可靠事件技术表，V3从单
 
 ## 未完成范围
 
-商户头像、员工邀请、门店状态治理、点评资格和点评写入仍未实现。入驻批准/驳回已完成18项单体、本地跨服务、VM Gateway与跨版本回滚恢复验收，审核子项标记已实现。公开入驻查询、草稿和提交已完成本地与VM真实链路验收；platform绑定与merchant本地提交之间的崩溃窗口自动收敛尚未实现。`/v1/merchant/reference/**`依赖商户登录域，不能通过公开接口绕过权限。
+商户头像公开编排已完成本地实现和22项单体基线，VM端到端、故障注入与回滚仍在开发；员工邀请、门店状态治理、点评资格和点评写入仍未实现。入驻批准/驳回已完成18项单体、本地跨服务、VM Gateway与跨版本回滚恢复验收，审核子项标记已实现。公开入驻查询、草稿和提交已完成本地与VM真实链路验收；platform绑定与merchant本地提交之间的崩溃窗口自动收敛尚未实现。`/v1/merchant/reference/**`依赖商户登录域，不能通过公开接口绕过权限。
 
 ## 商户内部权威会话（已实现）
 
@@ -59,7 +59,7 @@ Gateway客户端地址只有在HMAC证明、请求绑定、时间窗和Redis重�
 
 部署后的17项merchant公开操作已核对实际OpenAPI，其中本子项六项operationId、200/204/400/401/500响应集合与Bearer安全声明均符合单体基线。账号安全修改成功后旧会话真实返回401，旧手机号或旧密码不能重新登录。证据见`docs/verification/merchant-account.json`和`docs/openapi/merchant-deployed.json`。
 
-头像接口暂不注册。platform已经把绑定拆为“准备新头像”和“merchant提交后释放旧头像”两个幂等内部命令，避免远程提交失败时提前删除当前头像；merchant还需把账号引用更新与恢复记录放进同一本地事务，并验证中断重试后才能开放公开路径。merchant不会直接写platform库，也不会仅凭mediaId更新`avatar_media_id`。
+头像接口已在源码注册但仍标记“开发中”。platform把绑定拆为“准备新头像”和“merchant提交后释放旧头像”两个幂等内部命令；merchant使用账号级Redis令牌锁，把账号引用更新与`MerchantAvatarChanged` Outbox放进同一本地事务，并在释放成功后复用`command_deduplication`保存回执。merchant不会直接写platform库，也不会仅凭mediaId更新`avatar_media_id`；VM中断恢复和回滚完成前不标记已实现。
 
 ## 真实验收
 

@@ -7,8 +7,12 @@ import static org.mockito.Mockito.when;
 
 import com.roamly.api.platform.ApplicationMediaCommand;
 import com.roamly.api.platform.ApplicationMediaSnapshot;
+import com.roamly.api.platform.BusinessMediaSummary;
+import com.roamly.api.platform.MerchantAvatarBindingCommand;
+import com.roamly.api.platform.MerchantAvatarBindingSnapshot;
 import com.roamly.clients.PlatformMediaClient;
 import jakarta.servlet.http.HttpServletRequest;
+import java.time.LocalDateTime;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -30,5 +34,28 @@ class ApplicationMediaGatewayTest {
         assertEquals(expected, result);
         verify(client).bind("binding-key", command, "request-1",
                 "00-0123456789abcdef0123456789abcdef-0123456789abcdef-01");
+    }
+
+    @Test
+    void forwardsAvatarPrepareAndReleaseWithControlledContext() {
+        PlatformMediaClient client = mock(PlatformMediaClient.class);
+        HttpServletRequest request = mock(HttpServletRequest.class);
+        when(request.getHeader("X-Roamly-Request-Id")).thenReturn("request-2");
+        String traceparent = "00-0123456789abcdef0123456789abcdef-0123456789abcdef-01";
+        when(request.getHeader("traceparent")).thenReturn(traceparent);
+        var command = new MerchantAvatarBindingCommand("8", "10", "9");
+        var summary = new BusinessMediaSummary("10", "MERCHANT_AVATAR", "商户头像", "avatar.png",
+                "image/png", 128, 64, 64, "/content", LocalDateTime.now().plusMinutes(30));
+        var expected = new MerchantAvatarBindingSnapshot(summary, "9");
+        when(client.prepareMerchantAvatar("prepare-key", command, "request-2", traceparent))
+                .thenReturn(expected);
+        when(client.releasePreviousMerchantAvatar("release-key", command, "request-2", traceparent))
+                .thenReturn(expected);
+        ApplicationMediaGateway gateway = new ApplicationMediaGateway(client, request);
+
+        assertEquals(expected, gateway.prepareAvatar("prepare-key", command));
+        assertEquals(expected, gateway.releaseAvatar("release-key", command));
+        verify(client).prepareMerchantAvatar("prepare-key", command, "request-2", traceparent);
+        verify(client).releasePreviousMerchantAvatar("release-key", command, "request-2", traceparent);
     }
 }

@@ -1,5 +1,6 @@
 package com.ray.controller;
 
+import com.ray.dto.MerchantAvatarUpdateDTO;
 import com.ray.dto.MerchantNicknameUpdateDTO;
 import com.ray.dto.MerchantPasswordChangeDTO;
 import com.ray.dto.MerchantPhoneChangeDTO;
@@ -21,7 +22,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** 商户本人资料、手机号和密码安全接口。 */
+/** 商户本人资料、头像、手机号和密码安全接口。 */
 @RestController
 @RequestMapping("/v1/merchant/account")
 @SecurityRequirement(name = "BearerAuth")
@@ -43,6 +44,12 @@ public class MerchantAccountController {
     @Operation(summary = "修改商户本人昵称", operationId = "updateCurrentMerchantNickname")
     public Result<MerchantAccountProfileVO> updateNickname(@Valid @RequestBody MerchantNicknameUpdateDTO request) {
         return Result.ok(service.updateNickname(request));
+    }
+
+    @PutMapping("/avatar")
+    @Operation(summary = "修改商户本人头像", operationId = "MerchantAccountController_updateAvatar")
+    public Result<MerchantAccountProfileVO> updateAvatar(@Valid @RequestBody MerchantAvatarUpdateDTO request) {
+        return Result.ok(service.updateAvatar(request));
     }
 
     @PostMapping("/phone-change/sms-codes")

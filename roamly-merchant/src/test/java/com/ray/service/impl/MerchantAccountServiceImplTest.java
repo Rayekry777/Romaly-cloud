@@ -2,13 +2,11 @@ package com.ray.service.impl;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
 
 import com.ray.config.SmsProperties;
+import com.ray.dto.MerchantAvatarUpdateDTO;
 import com.ray.dto.MerchantNicknameUpdateDTO;
 import com.ray.dto.MerchantPasswordChangeDTO;
 import com.ray.dto.MerchantPhoneSmsCodeDTO;
@@ -20,7 +18,13 @@ import com.ray.mapper.MerchantAccountMapper;
 import com.ray.mapper.ShopMapper;
 import com.ray.service.MerchantAuthService;
 import com.ray.vo.MerchantAccountProfileVO;
+import com.roamly.api.platform.BusinessMediaSummary;
+import com.roamly.api.platform.MerchantAvatarBindingCommand;
+import com.roamly.api.platform.MerchantAvatarBindingSnapshot;
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
+import java.util.function.Supplier;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -33,6 +37,10 @@ class MerchantAccountServiceImplTest {
     private ValueOperations<String, String> values;
     private MerchantAccountServiceImpl service;
     private MerchantAccount account;
+    private ApplicationMediaGateway media;
+    private MerchantAvatarTransaction avatarTransaction;
+    private MerchantAvatarChangeStore avatarChanges;
+    private MerchantAccountCommandLock accountLock;
 
     @SuppressWarnings("unchecked")
     @BeforeEach
@@ -46,7 +54,14 @@ class MerchantAccountServiceImplTest {
         SmsProperties sms = new SmsProperties();
         sms.setMode(SmsProperties.Mode.MOCK);
         sms.setMockCode("123456");
-        service = new MerchantAccountServiceImpl(accountMapper, shopMapper, authService, redis, sms);
+        media = mock(ApplicationMediaGateway.class);
+        avatarTransaction = mock(MerchantAvatarTransaction.class);
+        avatarChanges = mock(MerchantAvatarChangeStore.class);
+        accountLock = mock(MerchantAccountCommandLock.class);
+        when(accountLock.execute(anyLong(), any())).thenAnswer(invocation ->
+                ((Supplier<?>) invocation.getArgument(1)).get());
+        service = new MerchantAccountServiceImpl(accountMapper, shopMapper, authService, redis, sms,
+                media, avatarTransaction, avatarChanges, accountLock);
         account = new MerchantAccount()
                 .setId(8L)
                 .setPhone("13900000001")
@@ -57,6 +72,7 @@ class MerchantAccountServiceImplTest {
                 .setVersion(0);
         when(authService.requireCurrentAccount()).thenReturn(account);
         when(accountMapper.selectByIdForUpdate(8L)).thenReturn(account);
+        when(accountMapper.selectById(8L)).thenReturn(account);
     }
 
     @Test
@@ -119,5 +135,82 @@ class MerchantAccountServiceImplTest {
         verify(values).set(
                 "roamly:merchant:security-code:PASSWORD_CHANGE:13900000001",
                 "123456", 2L, java.util.concurrent.TimeUnit.MINUTES);
+    }
+
+    @Test
+    void avatarUpdatePreparesCommitsAndReleasesInOrder() {
+        MerchantAvatarBindingSnapshot prepared = new MerchantAvatarBindingSnapshot(
+                mediaSummary("10"), null);
+        when(media.prepareAvatar(anyString(), any())).thenReturn(prepared);
+        when(media.traceId()).thenReturn("request-1");
+        MerchantAccount committed = new MerchantAccount()
+                .setId(8L)
+                .setPhone(account.getPhone())
+                .setNickname(account.getNickname())
+                .setRole(account.getRole())
+                .setStatus(account.getStatus())
+                .setAvatarMediaId(10L)
+                .setVersion(1);
+        when(avatarTransaction.commit(eq(8L), isNull(), eq(10L), anyString(), eq("request-1")))
+                .thenReturn(committed);
+
+        MerchantAccountProfileVO profile = service.updateAvatar(new MerchantAvatarUpdateDTO("10"));
+
+        assertEquals("/v1/merchant/business-media/images/10/content", profile.avatarContentPath());
+        var ordered = inOrder(media, avatarTransaction);
+        ordered.verify(media).prepareAvatar(anyString(),
+                eq(new MerchantAvatarBindingCommand("8", "10", null)));
+        ordered.verify(avatarTransaction).commit(eq(8L), isNull(), eq(10L), anyString(), eq("request-1"));
+        ordered.verify(media).releaseAvatar(anyString(),
+                eq(new MerchantAvatarBindingCommand("8", "10", null)));
+        verify(avatarChanges).confirmRelease(anyString());
+    }
+
+    @Test
+    void avatarRetryUsesCommittedOutboxAndOnlyRetriesRelease() {
+        account.setAvatarMediaId(10L).setVersion(1);
+        when(avatarChanges.find(anyString(), eq(8L), eq(10L))).thenReturn(Optional.of(
+                new MerchantAvatarChangeStore.AvatarChange(10L, 9L)));
+        when(avatarChanges.isReleaseConfirmed(anyString())).thenReturn(false);
+
+        MerchantAccountProfileVO profile = service.updateAvatar(new MerchantAvatarUpdateDTO("10"));
+
+        assertEquals("/v1/merchant/business-media/images/10/content", profile.avatarContentPath());
+        verify(media).releaseAvatar(anyString(),
+                eq(new MerchantAvatarBindingCommand("8", "10", "9")));
+        verify(avatarChanges).confirmRelease(anyString());
+        verify(media, never()).prepareAvatar(anyString(), any());
+        verifyNoInteractions(avatarTransaction);
+    }
+
+    @Test
+    void completedAvatarRequestKeepsMonolithExpiredConflictOnReplay() {
+        account.setAvatarMediaId(10L).setVersion(1);
+        when(avatarChanges.find(anyString(), eq(8L), eq(10L))).thenReturn(Optional.of(
+                new MerchantAvatarChangeStore.AvatarChange(10L, 9L)));
+        when(avatarChanges.isReleaseConfirmed(anyString())).thenReturn(true);
+
+        BusinessException error = assertThrows(BusinessException.class,
+                () -> service.updateAvatar(new MerchantAvatarUpdateDTO("10")));
+
+        assertEquals("BUSINESS_MEDIA_EXPIRED", error.code());
+        verifyNoInteractions(media, avatarTransaction);
+    }
+
+    @Test
+    void malformedPlatformPrepareResponseFailsClosedBeforeLocalCommit() {
+        when(media.prepareAvatar(anyString(), any())).thenReturn(null);
+
+        BusinessException error = assertThrows(BusinessException.class,
+                () -> service.updateAvatar(new MerchantAvatarUpdateDTO("10")));
+
+        assertEquals(503, error.status());
+        assertEquals("PLATFORM_MEDIA_SERVICE_UNAVAILABLE", error.code());
+        verifyNoInteractions(avatarTransaction);
+    }
+
+    private BusinessMediaSummary mediaSummary(String id) {
+        return new BusinessMediaSummary(id, "MERCHANT_AVATAR", "商户头像", "avatar.png", "image/png",
+                128, 64, 64, "/content", LocalDateTime.now().plusMinutes(30));
     }
 }

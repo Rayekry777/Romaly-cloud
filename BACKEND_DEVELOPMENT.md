@@ -479,6 +479,14 @@ merchant已接入`GET/PUT /v1/merchant/application`与`POST /v1/merchant/applica
 
 `876ce7a`已定向部署VM。18项内网检查覆盖申请媒体原能力、头像准备/释放重放、准备阶段保留旧头像、真实S3对象删除、清理标记清除和Gateway双路径隔离。回滚到`c51b3c8`时两条新路径从实际OpenAPI消失，审计事实和命令回执保持；恢复后18项检查再次通过，11个容器健康且仍只有Gateway公开18080。本platform前置子项标记已实现；merchant公开`PUT /v1/merchant/account/avatar`及本地恢复记录尚未接入。详细见`docs/MERCHANT_AVATAR_ALIGNMENT.md`。
 
+### 2026-10-15 merchant公开头像替换（开发中）
+
+merchant源码已接入`PUT /v1/merchant/account/avatar`。请求继续只接受十进制字符串`mediaId`，使用merchant Bearer，成功返回完整账号资料；隔离单体22项真实场景确认不存在、用途错误、跨账号、首次绑定、重复已绑定媒体409、二次替换、旧对象隐藏和新对象字节规则。
+
+微服务按账号级Redis令牌锁串行：先调用platform准备命令，再在merchant本地事务中条件更新账号头像和版本并追加确定性`MerchantAvatarChanged` Outbox，提交后调用platform幂等释放旧头像。释放成功后复用本地`command_deduplication`保存回执；本地已提交但回执缺失的相同请求只继续释放，已有回执的重复请求保持单体`BUSINESS_MEDIA_EXPIRED`。没有新增Flyway、跨库SQL、共享Entity或远程事务。
+
+merchant 67项本地测试、Controller校验和Python语法检查通过。当前只完成源码与基线，实际OpenAPI、VM Gateway全链路、两处中断窗口、并发和跨版本回滚仍待验证，因此接口与阶段9保持“开发中”。
+
 ### 2026-10-14 管理端入驻申请只读查询（已实现）
 
 下一子项只迁移`GET /v1/admin/merchant-applications`和`GET /v1/admin/merchant-applications/{applicationId}`。隔离单体已完成10项基线，覆盖管理员域隔离、`MERCHANT_APPLICATION_REVIEW`权限、分页和时间范围校验、状态/城市/父类目/精确手机号筛选、列表手机号脱敏、敏感详情字段、查看审计、404与非法ID。历史一级类目在查询中保持原值，只在后续审核建店时映射到“其他”二级类目。
