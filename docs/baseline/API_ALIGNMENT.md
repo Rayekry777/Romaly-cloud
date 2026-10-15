@@ -28,8 +28,8 @@
 | POST | `/v1/admin/customer-service/tickets/{ticketId}/attachments` | support | `CustomerServiceAttachmentController_adminUpload` | 未实现 |
 | DELETE | `/v1/admin/customer-service/tickets/{ticketId}/attachments/{attachmentId}` | support | `CustomerServiceAttachmentController_adminDelete` | 未实现 |
 | GET | `/v1/admin/customer-service/tickets/{ticketId}/attachments/{attachmentId}/content` | support | `CustomerServiceAttachmentController_adminContent` | 未实现 |
-| POST | `/v1/admin/event-tickets` | platform | `RealtimeEventController_ticket` | 开发中（本地实现，待VM验收） |
-| GET | `/v1/admin/events` | platform | `RealtimeEventController_events` | 开发中（本地实现，待VM验收） |
+| POST | `/v1/admin/event-tickets` | platform | `RealtimeEventController_ticket` | 已实现（VM对齐） |
+| GET | `/v1/admin/events` | platform | `RealtimeEventController_events` | 已实现（VM对齐） |
 | GET | `/v1/admin/finance/summary` | finance | `FinanceController_adminSummary` | 未实现 |
 | GET | `/v1/admin/ledger-entries` | finance | `FinanceController_ledger` | 未实现 |
 | GET | `/v1/admin/merchant-applications` | merchant | `AdminMerchantApplicationController_list` | 已实现（本地与VM 10项基线、回滚恢复通过） |

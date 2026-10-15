@@ -54,8 +54,8 @@ IDEA：identity必须显式注入INTERNAL_TRUSTED_KEYS_JSON；测试脚本自动
 
 最终验收：identity运行`21f56d9`，双范围探针版本`63bd4d7`。`identity.admin.verify`与`identity.admin.summary`完成7项真实Nacos/OpenFeign检查，并在回滚恢复后重复通过；公开认证与管理员治理回归保持。证据见`docs/verification/identity-admin-summary.json`、`identity-deployment.json`、`identity-rollback.json`及`identity-audit-operations.json`。该能力已由merchant管理端入驻列表与详情使用；审批和驳回仍未实现。
 
-## 管理员按ID权威复验（开发中）
+## 管理员按ID权威复验（已实现）
 
 - `GET /internal/v1/admins/{adminId}/authority`只接受持有`identity.admin.verify`的服务身份，显式拒绝外部Bearer。它用于一次性SSE票据消费后重新读取账号事实，不能从票据中的旧权限快照恢复授权。
 - 返回仍为字符串`id`、当前`role`与固定`permissions`；账号不存在或已停用返回401。角色变更立即反映，强制改密状态不阻断已签发票据的复验，这与单体`currentAdminById`保持一致；强制改密账号在票据签发入口已被拒绝。
-- 本地真实数据库集成测试已覆盖角色变更、停用、错误scope、Bearer拒绝和OpenAPI。VM真实签名/Nacos/OpenFeign验收完成前保持“开发中”。
+- 本地真实数据库集成测试已覆盖角色变更、停用、错误scope、Bearer拒绝和OpenAPI。identity与platform镜像`1e83907`已通过真实签名、Nacos/OpenFeign、角色和停用状态复验；证据见`docs/verification/admin-sse.json`。

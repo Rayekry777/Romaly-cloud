@@ -1,0 +1,33 @@
+{
+  "gitSha": "1e839070b0ab74bfd52bb3da4daf07732706e31a",
+  "platformImageId": "sha256:d9eb2a8f3fc868f169bebc05a064b7d9e8cede5931f42a10be6b6ad00d107cc2",
+  "identityGitSha": "1e839070b0ab74bfd52bb3da4daf07732706e31a",
+  "identityImageId": "sha256:63a6442faefea98d94d5043836acb0e306b95541c35cb5c0eab6a45938d2f0b7",
+  "verifiedAt": "2026-10-15T12:39:23.206648+00:00",
+  "transport": "VM_GATEWAY_NACOS_FEIGN_REDIS_SSE",
+  "cases": [
+    "anonymous ticket issuance rejected",
+    "forced-password administrator rejected",
+    "ticket shape and expiry aligned",
+    "Redis DB2 isolated",
+    "ticket stores only administrator identifier",
+    "connected SSE frame received",
+    "ticket atomically consumed once",
+    "malformed ticket rejected",
+    "disabled administrator rechecked after consume",
+    "expired ticket rejected",
+    "internal authority path blocked by Gateway",
+    "deployed OpenAPI and security aligned",
+    "only Gateway 18080 published"
+  ],
+  "allPassed": true,
+  "ticketTtlSeconds": 30,
+  "redisDatabase": 2,
+  "ticketValueContainsOnlyAdminId": true,
+  "sensitiveDataStored": false,
+  "businessEventBroadcastImplemented": false,
+  "rocketMqRealtimeConsumerImplemented": false,
+  "crossInstanceDeliveryImplemented": false,
+  "connectedSessionInvalidationImplemented": false,
+  "merchantWebSocketImplemented": false
+}

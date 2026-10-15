@@ -1,4 +1,4 @@
-# platform 管理端实时连接对齐（开发中）
+# platform 管理端实时连接对齐（已实现）
 
 ## 本次边界
 
@@ -26,4 +26,4 @@
 
 ## 验收门槛
 
-本地需通过identity、clients和platform相关测试、依赖树、编译及实际OpenAPI检查。VM需验证真实Gateway签发和建连、Redis DB2隔离与TTL、票据只含管理员ID、重复/过期拒绝、签发后停用拒绝、内部路径隔离、容器健康和仅Gateway公开18080。本地identity真实依赖51项和platform真实依赖17项已通过，包含实际Redis DB2、原子消费、停用账号复验和OpenAPI；VM完成前状态保持“开发中”。
+本地需通过identity、clients和platform相关测试、依赖树、编译及实际OpenAPI检查。VM需验证真实Gateway签发和建连、Redis DB2隔离与TTL、票据只含管理员ID、重复/过期拒绝、签发后停用拒绝、内部路径隔离、容器健康和仅Gateway公开18080。本地identity真实依赖51项和platform真实依赖17项已通过。identity和platform镜像`1e83907`完成13项VM Gateway/Nacos/Feign/Redis/SSE检查，包含DB2隔离、原子消费、过期、停用账号复验、实际OpenAPI、internal隔离和仅18080公开。本切片标记“已实现”，未包含能力继续保持未实现。
