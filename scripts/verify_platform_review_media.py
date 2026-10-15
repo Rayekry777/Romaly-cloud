@@ -271,8 +271,8 @@ def verify_review_media(ssh, review_credentials_path, unscoped_credentials_path)
             if rows[media_ids[1]][3] is not None:
                 raise AssertionError('Deleted review object retry marker was not cleared')
             cursor.execute('SELECT version,success FROM flyway_schema_history ORDER BY installed_rank DESC LIMIT 1')
-            if cursor.fetchone() != ('3', 1):
-                raise AssertionError('Platform Flyway V3 not applied successfully')
+            if cursor.fetchone() != ('4', 1):
+                raise AssertionError('Platform Flyway V4 not applied successfully')
             cursor.execute('''SELECT COUNT(*) FROM command_deduplication
                               WHERE caller_service='roamly-merchant'
                                 AND command_type LIKE 'MEDIA_REVIEW_%'
@@ -283,7 +283,7 @@ def verify_review_media(ssh, review_credentials_path, unscoped_credentials_path)
         for media_id in media_ids[2:4]:
             _assert_object(ssh, storage, paths[media_id], True)
         checks.extend(['ordered prepare snapshot', 'commit', 'replacement prepare',
-                       'old object cleanup', 'database recovery state', 'Flyway V3',
+                       'old object cleanup', 'database recovery state', 'Flyway V4',
                        'command receipts', 'storage internals hidden'])
 
     for path in (PREPARE, COMMIT, ROLLBACK, SNAPSHOT):
