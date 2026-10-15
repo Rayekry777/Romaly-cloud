@@ -4,6 +4,8 @@ import com.roamly.api.merchant.MerchantAuthority;
 import com.roamly.api.platform.ApplicationMediaCommand;
 import com.roamly.api.platform.ApplicationMediaSnapshot;
 import com.roamly.api.platform.BusinessMediaSummary;
+import com.roamly.api.platform.MerchantAvatarBindingCommand;
+import com.roamly.api.platform.MerchantAvatarBindingSnapshot;
 import com.roamly.infrastructure.event.JdbcCommandDeduplication;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -98,6 +100,48 @@ public class BusinessMediaService {
         Map<Long, BusinessMediaAsset> assets = loadReferences(context.references(), false);
         validate(context, assets, LocalDateTime.now(clock));
         return snapshot(context, assets);
+    }
+
+    /** 准备商户头像替换：只绑定新头像，旧头像必须等merchant账号引用提交后再释放。 */
+    public MerchantAvatarBindingSnapshot prepareMerchantAvatar(
+            String caller, String idempotencyKey, MerchantAvatarBindingCommand command) {
+        return executeAvatar(caller, "MEDIA_MERCHANT_AVATAR_PREPARE", idempotencyKey, command, () -> {
+            AvatarContext context = avatarContext(command);
+            LocalDateTime now = LocalDateTime.now(clock);
+            BusinessMediaAsset asset = repository.findAll(List.of(context.mediaId()), true)
+                    .get(context.mediaId());
+            validateTemporaryAvatar(context.accountId(), asset, now);
+            repository.bindMerchantAvatarTemporary(context.accountId(), context.mediaId(), now);
+            BusinessMediaAsset bound = repository.find(context.mediaId())
+                    .orElseThrow(() -> new IllegalStateException("头像绑定结果缺失"));
+            return avatarSnapshot(context, bound);
+        });
+    }
+
+    /** merchant账号引用提交后释放旧头像；对象删除失败保留数据库重试标记。 */
+    public MerchantAvatarBindingSnapshot releasePreviousMerchantAvatar(
+            String caller, String idempotencyKey, MerchantAvatarBindingCommand command) {
+        MerchantAvatarBindingSnapshot result = executeAvatar(
+                caller, "MEDIA_MERCHANT_AVATAR_RELEASE", idempotencyKey, command, () -> {
+                    AvatarContext context = avatarContext(command);
+                    List<Long> ids = context.previousMediaId() == null
+                            ? List.of(context.mediaId())
+                            : List.of(context.mediaId(), context.previousMediaId());
+                    Map<Long, BusinessMediaAsset> assets = repository.findAll(ids, true);
+                    BusinessMediaAsset current = assets.get(context.mediaId());
+                    validateBoundAvatar(context.accountId(), current);
+                    if (context.previousMediaId() != null
+                            && !context.previousMediaId().equals(context.mediaId())) {
+                        BusinessMediaAsset previous = assets.get(context.previousMediaId());
+                        if (isOwnedBoundAvatar(context.accountId(), previous)) {
+                            repository.releaseMerchantAvatar(
+                                    context.accountId(), context.previousMediaId(), LocalDateTime.now(clock));
+                        }
+                    }
+                    return avatarSnapshot(context, current);
+                });
+        retryReleasedAvatarObject(result.previousMediaId());
+        return result;
     }
 
     /** 只读取归属于指定申请且已绑定的营业执照或经营图片。 */
@@ -254,6 +298,79 @@ public class BusinessMediaService {
         }
     }
 
+    private MerchantAvatarBindingSnapshot executeAvatar(String caller, String type, String key,
+            MerchantAvatarBindingCommand command,
+            java.util.function.Supplier<MerchantAvatarBindingSnapshot> action) {
+        try {
+            String canonical = json.writeValueAsString(command);
+            String fingerprint = HexFormat.of().formatHex(
+                    MessageDigest.getInstance("SHA-256").digest(canonical.getBytes(StandardCharsets.UTF_8)));
+            var result = commands.execute(caller, type, key, fingerprint, () -> json.valueToTree(action.get()));
+            return json.treeToValue(result, MerchantAvatarBindingSnapshot.class);
+        } catch (JdbcCommandDeduplication.FingerprintConflict exception) {
+            throw BusinessException.conflict("BUSINESS_MEDIA_IDEMPOTENCY_CONFLICT", "幂等键已用于不同媒体命令");
+        } catch (NoSuchAlgorithmException exception) {
+            throw new IllegalStateException(exception);
+        }
+    }
+
+    private AvatarContext avatarContext(MerchantAvatarBindingCommand command) {
+        return new AvatarContext(
+                parseId(command.merchantAccountId(), "merchantAccountId"),
+                parseId(command.mediaId(), "mediaId"),
+                command.previousMediaId() == null ? null : parseId(command.previousMediaId(), "previousMediaId"));
+    }
+
+    private void validateTemporaryAvatar(Long accountId, BusinessMediaAsset asset, LocalDateTime now) {
+        if (asset == null) {
+            throw BusinessException.notFound("BUSINESS_MEDIA_NOT_FOUND", "经营媒体不存在");
+        }
+        if (!accountId.equals(asset.uploaderMerchantAccountId())) {
+            throw BusinessException.forbidden("BUSINESS_MEDIA_NOT_OWNED", "经营媒体不属于当前商户");
+        }
+        if (asset.purpose() != BusinessMediaPurpose.MERCHANT_AVATAR) {
+            throw BusinessException.badRequest("BUSINESS_MEDIA_INVALID_TYPE", "经营媒体用途与表单位置不匹配");
+        }
+        if (asset.status() != BusinessMediaStatus.TEMPORARY
+                || asset.expiresAt() == null || !asset.expiresAt().isAfter(now)) {
+            throw BusinessException.conflict("BUSINESS_MEDIA_EXPIRED", "临时商户头像已过期或不可用");
+        }
+    }
+
+    private void validateBoundAvatar(Long accountId, BusinessMediaAsset asset) {
+        if (!isOwnedBoundAvatar(accountId, asset)) {
+            throw BusinessException.conflict("MERCHANT_ACCOUNT_CONFLICT", "账号头像已发生变化");
+        }
+    }
+
+    private boolean isOwnedBoundAvatar(Long accountId, BusinessMediaAsset asset) {
+        return asset != null && asset.status() == BusinessMediaStatus.BOUND
+                && asset.purpose() == BusinessMediaPurpose.MERCHANT_AVATAR
+                && "MERCHANT_ACCOUNT".equals(asset.ownerType())
+                && accountId.equals(asset.ownerId());
+    }
+
+    private MerchantAvatarBindingSnapshot avatarSnapshot(AvatarContext context, BusinessMediaAsset asset) {
+        var summary = new BusinessMediaSummary(asset.id().toString(), asset.purpose().name(), asset.purpose().label(),
+                asset.originalFilename(), asset.mimeType(), asset.byteSize(), asset.width(), asset.height(),
+                "/v1/merchant/business-media/images/" + asset.id() + "/content", asset.expiresAt());
+        return new MerchantAvatarBindingSnapshot(summary,
+                context.previousMediaId() == null ? null : context.previousMediaId().toString());
+    }
+
+    private void retryReleasedAvatarObject(String previousMediaId) {
+        if (previousMediaId == null) return;
+        Long mediaId = parseId(previousMediaId, "previousMediaId");
+        BusinessMediaAsset asset = repository.find(mediaId).orElse(null);
+        if (asset == null || asset.status() != BusinessMediaStatus.DELETED || asset.expiresAt() == null) return;
+        try {
+            storage.delete(asset.objectKey());
+            repository.confirmObjectDeleted(mediaId);
+        } catch (ObjectStorageException exception) {
+            log.warn("[商户头像] 旧头像对象删除失败，将保留数据库重试标记，mediaId={}", mediaId);
+        }
+    }
+
     private ApplicationContext context(ApplicationMediaCommand command) {
         Long accountId = parseId(command.merchantAccountId(), "merchantAccountId");
         Long applicationId = parseId(command.applicationId(), "applicationId");
@@ -357,6 +474,7 @@ public class BusinessMediaService {
     }
 
     private record MediaReference(Long id, BusinessMediaPurpose purpose, int sortOrder) {}
+    private record AvatarContext(Long accountId, Long mediaId, Long previousMediaId) {}
     private record ApplicationContext(Long accountId, Long applicationId, List<MediaReference> references) {
         private List<Long> ids() { return references.stream().map(MediaReference::id).toList(); }
     }

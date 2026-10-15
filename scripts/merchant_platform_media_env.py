@@ -1,4 +1,4 @@
-"""Provision one merchant caller key and a public-key-only platform media receiver file."""
+"""Provision versioned merchant media identities without overwriting deployed credentials."""
 import json
 
 from remote import REMOTE_ROOT
@@ -25,24 +25,41 @@ def ensure_merchant_platform_media_env(client):
             if sftp.stat(path).st_mode & 0o077:
                 raise RuntimeError('Merchant media identity files must use mode 600')
 
-        credentials_path = directory + '/credentials.json'
+        legacy_credentials_path = directory + '/credentials.json'
+        try:
+            with sftp.open(legacy_credentials_path) as stream:
+                legacy_credentials = json.loads(stream.read())
+        except FileNotFoundError:
+            private, trust = generate('roamly-merchant', 'merchant-media-v1',
+                                      ['platform.media.application'])
+            legacy_credentials = dict(privateKey=private, trustedKeys=json.loads(trust))
+            immutable(legacy_credentials_path, json.dumps(legacy_credentials, separators=(',', ':')))
+        legacy_trusted = legacy_credentials.get('trustedKeys', {})
+        key = legacy_trusted.get('merchant-media-v1', {})
+        if (key.get('caller') != 'roamly-merchant'
+                or key.get('scopes') != ['platform.media.application']):
+            raise RuntimeError('Merchant media identity scope differs')
+
+        credentials_path = directory + '/credentials-v2.json'
         try:
             with sftp.open(credentials_path) as stream:
                 credentials = json.loads(stream.read())
         except FileNotFoundError:
-            private, trust = generate('roamly-merchant', 'merchant-media-v1',
-                                      ['platform.media.application'])
+            private, trust = generate('roamly-merchant', 'merchant-media-v2',
+                                      ['platform.media.application', 'platform.media.merchant-avatar'])
             credentials = dict(privateKey=private, trustedKeys=json.loads(trust))
             immutable(credentials_path, json.dumps(credentials, separators=(',', ':')))
         trusted = credentials.get('trustedKeys', {})
-        key = trusted.get('merchant-media-v1', {})
+        key = trusted.get('merchant-media-v2', {})
         if (key.get('caller') != 'roamly-merchant'
-                or key.get('scopes') != ['platform.media.application']):
-            raise RuntimeError('Merchant media identity scope differs')
-        receiver = directory + '/platform.env'
-        caller = directory + '/merchant-media.env'
+                or key.get('scopes') != ['platform.media.application', 'platform.media.merchant-avatar']):
+            raise RuntimeError('Merchant media v2 identity scope differs')
+        merged = dict(legacy_trusted)
+        merged.update(trusted)
+        receiver = directory + '/platform-v2.env'
+        caller = directory + '/merchant-media-v2.env'
         immutable(receiver, 'MEDIA_TRUSTED_KEYS_JSON=' + json.dumps(
-            trusted, separators=(',', ':'), sort_keys=True) + '\n')
+            merged, separators=(',', ':'), sort_keys=True) + '\n')
         immutable(caller, 'RAY_INTERNAL_MEDIA_PRIVATE_KEY=' + credentials['privateKey']
-                  + '\nRAY_INTERNAL_MEDIA_CALLER=roamly-merchant\nRAY_INTERNAL_MEDIA_KEY_ID=merchant-media-v1\n')
+                  + '\nRAY_INTERNAL_MEDIA_CALLER=roamly-merchant\nRAY_INTERNAL_MEDIA_KEY_ID=merchant-media-v2\n')
     return receiver, caller, credentials_path

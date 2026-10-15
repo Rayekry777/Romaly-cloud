@@ -2,6 +2,8 @@ package com.roamly.platform;
 
 import com.roamly.api.platform.ApplicationMediaCommand;
 import com.roamly.api.platform.ApplicationMediaSnapshot;
+import com.roamly.api.platform.MerchantAvatarBindingCommand;
+import com.roamly.api.platform.MerchantAvatarBindingSnapshot;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -23,9 +25,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
-/** 仅供merchant编排调用的申请媒体权威命令与查询。 */
+/** 仅供merchant编排调用的经营媒体权威命令与查询。 */
 @RestController
-@Tag(name = "内部申请媒体")
+@Tag(name = "内部经营媒体")
 @SecurityRequirement(name = "ServiceIdentity")
 @ConditionalOnProperty(prefix = "ray.storage", name = "enabled", havingValue = "true")
 public class InternalMediaController {
@@ -60,6 +62,28 @@ public class InternalMediaController {
             summary = "查询入驻申请媒体权威快照")
     public ApplicationMediaSnapshot snapshot(@Valid @RequestBody ApplicationMediaCommand command) {
         return service.applicationSnapshot(command);
+    }
+
+    /** 绑定新头像但保留旧头像，等待merchant本地账号引用提交。 */
+    @PostMapping(value = InternalMediaFilter.AVATAR_BIND_PATH, consumes = "application/json", produces = "application/json")
+    @Operation(operationId = "InternalMediaController_prepareMerchantAvatarBinding",
+            summary = "幂等准备商户头像绑定")
+    public MerchantAvatarBindingSnapshot prepareMerchantAvatar(
+            @RequestAttribute("roamly.service.caller") String caller,
+            @RequestHeader("Idempotency-Key") String idempotencyKey,
+            @Valid @RequestBody MerchantAvatarBindingCommand command) {
+        return service.prepareMerchantAvatar(caller, idempotencyKey, command);
+    }
+
+    /** merchant本地账号引用提交后，释放旧头像并触发对象清理。 */
+    @PostMapping(value = InternalMediaFilter.AVATAR_RELEASE_PATH, consumes = "application/json", produces = "application/json")
+    @Operation(operationId = "InternalMediaController_releasePreviousMerchantAvatar",
+            summary = "幂等释放商户旧头像")
+    public MerchantAvatarBindingSnapshot releasePreviousMerchantAvatar(
+            @RequestAttribute("roamly.service.caller") String caller,
+            @RequestHeader("Idempotency-Key") String idempotencyKey,
+            @Valid @RequestBody MerchantAvatarBindingCommand command) {
+        return service.releasePreviousMerchantAvatar(caller, idempotencyKey, command);
     }
 
     /** 返回申请归属校验后的私有媒体字节和权威响应元数据。 */

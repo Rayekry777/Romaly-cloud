@@ -1,7 +1,7 @@
 # Platform经营媒体对齐
 
-updatedAt: 2026-10-14
-status: 临时上传、私有读取、临时删除和申请媒体内部命令已完成VM真实链路验收
+updatedAt: 2026-10-15
+status: 临时媒体和申请命令已完成VM验收；头像两段式内部命令已完成本地实现
 
 ## 当前范围
 
@@ -34,7 +34,7 @@ status: 临时上传、私有读取、临时删除和申请媒体内部命令已
 - 只允许JPEG、PNG和WebP，扩展名、声明MIME、文件签名和解码结果必须一致。
 - `LICENSE`和`GALLERY`只允许`VISITOR`且账号状态为`NOT_APPLIED`或`REJECTED`。
 - `VOUCHER_COVER`和`VOUCHER_DETAIL`只允许已激活、有门店且角色为`TENANT`或`MANAGER`的账号。
-- `MERCHANT_AVATAR`允许当前有效merchant账号上传；绑定仍由后续内部命令完成。
+- `MERCHANT_AVATAR`允许当前有效merchant账号上传；platform已提供准备绑定和提交后释放旧头像的内部命令，merchant公开编排尚未接入。
 - 对象键由platform生成，客户端文件名只保存清理后的末段，不参与路径。
 
 ## 验证
@@ -50,7 +50,7 @@ status: 临时上传、私有读取、临时删除和申请媒体内部命令已
 ## 尚未实现
 
 - 入驻草稿媒体续租、提交绑定、快照内部命令及merchant公开入驻已完成VM验收；崩溃窗口自动收敛和驳回后重新编辑规则仍未实现。
-- 商户头像绑定、旧头像提交后清理和merchant资料联动。
+- 商户头像公开编排、merchant本地恢复记录和VM端到端对齐；platform内部准备/释放命令本地测试已通过。
 - 商品封面/详情绑定、商品权限读取与公开商品媒体读取。
 - 过期临时对象和删除失败对象的XXL-JOB清理、指标与告警。
 

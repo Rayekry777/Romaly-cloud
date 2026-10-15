@@ -38,12 +38,16 @@ public class InternalMediaFilter extends OncePerRequestFilter {
     static final String RENEW_PATH = "/internal/v1/business-media/application-draft-renewals";
     static final String BIND_PATH = "/internal/v1/business-media/application-bindings";
     static final String SNAPSHOT_PATH = "/internal/v1/business-media/application-snapshots";
+    static final String AVATAR_BIND_PATH = "/internal/v1/business-media/merchant-avatar-bindings";
+    static final String AVATAR_RELEASE_PATH = "/internal/v1/business-media/merchant-avatar-releases";
     static final String CONTENT_PATH =
             "/internal/v1/business-media/applications/{applicationId}/media/{mediaId}/content";
     private static final Pattern CONTENT_REQUEST = Pattern.compile(
             "/internal/v1/business-media/applications/[1-9][0-9]*/media/[1-9][0-9]*/content");
-    private static final Set<String> PATHS = Set.of(RENEW_PATH, BIND_PATH, SNAPSHOT_PATH);
-    private static final Set<String> COMMAND_PATHS = Set.of(RENEW_PATH, BIND_PATH);
+    private static final Set<String> PATHS = Set.of(
+            RENEW_PATH, BIND_PATH, SNAPSHOT_PATH, AVATAR_BIND_PATH, AVATAR_RELEASE_PATH);
+    private static final Set<String> COMMAND_PATHS = Set.of(
+            RENEW_PATH, BIND_PATH, AVATAR_BIND_PATH, AVATAR_RELEASE_PATH);
     private record Trust(String caller, PublicKey key, Set<String> scopes) {}
 
     private final Map<String, Trust> keys;
@@ -62,7 +66,7 @@ public class InternalMediaFilter extends OncePerRequestFilter {
             value.path("scopes").forEach(scope -> scopes.add(scope.asString()));
             if (!entry.getKey().matches("[A-Za-z0-9_-]{1,48}")
                     || !caller.matches("roamly-[a-z-]{1,32}")
-                    || !Set.of("platform.media.application").containsAll(scopes)) {
+                    || !Set.of("platform.media.application", "platform.media.merchant-avatar").containsAll(scopes)) {
                 throw new IllegalArgumentException("Invalid media service trust");
             }
             values.put(entry.getKey(), new Trust(caller,
@@ -110,7 +114,9 @@ public class InternalMediaFilter extends OncePerRequestFilter {
                 null, null, idempotencyKey, body);
         String nonce = ServiceRequestProof.verify(token, trust.key(), signed, Clock.systemUTC());
         if (nonce == null) { reject(response, 401, "INVALID_SERVICE_IDENTITY"); return; }
-        if (!trust.scopes().contains("platform.media.application")) {
+        String requiredScope = Set.of(AVATAR_BIND_PATH, AVATAR_RELEASE_PATH).contains(path)
+                ? "platform.media.merchant-avatar" : "platform.media.application";
+        if (!trust.scopes().contains(requiredScope)) {
             reject(response, 403, "SERVICE_SCOPE_DENIED"); return;
         }
         if (command && !idempotencyKey.matches("[A-Za-z0-9._:-]{8,128}")) {

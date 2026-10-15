@@ -107,10 +107,11 @@ with connect() as ssh:
         baselineCommit=media['baselineCommit'],allMatched=True,sensitiveDataStored=False,
         bindingImplemented=False,cleanupSchedulerImplemented=False)
     command_evidence=dict(gitSha=sha,imageId=image,verifiedAt=verified_at,
-        transport='SIGNED_HTTP_VM_NETWORK_MYSQL',scope=media_commands['scope'],
+        transport='SIGNED_HTTP_VM_NETWORK_MYSQL',scopes=media_commands['scopes'],
         checks=media_commands['checks'],allPassed=True,
         temporaryCredentialsStored=media_commands['temporaryCredentialsStored'],
-        applicationPrivateContentImplemented=True,
+        applicationPrivateContentImplemented=True, merchantAvatarLifecyclePrepared=True,
+        merchantAvatarPublicIntegrationImplemented=False,
         merchantApplicationIntegrationImplemented=True,
         merchantAdminContentIntegrationImplemented=False)
     seaweedfs.update(businessIntegrationImplemented=True,platformGitSha=sha,

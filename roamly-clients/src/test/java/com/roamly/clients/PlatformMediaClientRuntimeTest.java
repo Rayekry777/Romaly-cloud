@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.roamly.api.platform.ApplicationMediaCommand;
+import com.roamly.api.platform.MerchantAvatarBindingCommand;
 import com.roamly.infrastructure.security.ServiceRequestProof;
 import com.sun.net.httpserver.HttpServer;
 import feign.FeignException;
@@ -84,8 +85,10 @@ class PlatformMediaClientRuntimeTest {
                         exchange.getResponseBody().write(response);
                         return;
                     }
-                    byte[] response = "{\"media\":[{\"id\":\"9007199254740993\",\"purpose\":\"LICENSE\",\"purposeLabel\":\"营业执照\",\"originalFilename\":\"license.png\",\"mimeType\":\"image/png\",\"byteSize\":2,\"width\":320,\"height\":320,\"contentUrl\":\"/v1/merchant/business-media/images/9007199254740993/content\"}]}"
-                            .getBytes(StandardCharsets.UTF_8);
+                    String responseJson = path.contains("merchant-avatar")
+                            ? "{\"avatar\":{\"id\":\"9007199254740993\",\"purpose\":\"MERCHANT_AVATAR\",\"purposeLabel\":\"商户头像\",\"originalFilename\":\"avatar.png\",\"mimeType\":\"image/png\",\"byteSize\":2,\"width\":320,\"height\":320,\"contentUrl\":\"/v1/merchant/business-media/images/9007199254740993/content\"},\"previousMediaId\":\"8\"}"
+                            : "{\"media\":[{\"id\":\"9007199254740993\",\"purpose\":\"LICENSE\",\"purposeLabel\":\"营业执照\",\"originalFilename\":\"license.png\",\"mimeType\":\"image/png\",\"byteSize\":2,\"width\":320,\"height\":320,\"contentUrl\":\"/v1/merchant/business-media/images/9007199254740993/content\"}]}";
+                    byte[] response = responseJson.getBytes(StandardCharsets.UTF_8);
                     exchange.getResponseHeaders().set("Content-Type", "application/json");
                     exchange.sendResponseHeaders(status, response.length);
                     exchange.getResponseBody().write(response);
@@ -124,6 +127,11 @@ class PlatformMediaClientRuntimeTest {
         var content = client.applicationContent("20", "9", "request-content", TRACE);
         assertEquals("image/png", content.getHeaders().getContentType().toString());
         assertEquals(3, content.getBody().length);
+        var avatar = new MerchantAvatarBindingCommand("8", "9", "8");
+        assertEquals("MERCHANT_AVATAR", client.prepareMerchantAvatar(
+                "avatar-prepare", avatar, "request-avatar-prepare", TRACE).avatar().purpose());
+        assertEquals("8", client.releasePreviousMerchantAvatar(
+                "avatar-release", avatar, "request-avatar-release", TRACE).previousMediaId());
     }
 
     @Test void unavailableCommandIsNotRetriedOrConvertedToSuccess() {

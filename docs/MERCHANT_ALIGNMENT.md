@@ -37,7 +37,7 @@ V1继续定义merchant独占业务表，V2提供可靠事件技术表，V3从单
 
 本地merchant 31项与clients 4项测试通过。提交`1b8be14`的merchant镜像已部署，实际OpenAPI包含18项公开操作和1项内部操作；内部操作声明ServiceIdentity与BearerAuth同时满足，Schema严格为五个最小字段。提交`5a5c6ed`的一次性探针通过真实Nacos/OpenFeign完成注册、权威查询、注销即时失效和Gateway双路径隔离，未发布探针端口。证据见`docs/verification/merchant-internal-feign.json`和`docs/openapi/merchant-deployed.json`。
 
-该能力是platform媒体所有权校验的前置条件。platform临时媒体、申请媒体内部命令和merchant公开入驻已完成VM验收；头像更新仍未实现。
+该能力是platform媒体所有权校验的前置条件。platform临时媒体、申请媒体内部命令和merchant公开入驻已完成VM验收；头像准备绑定/旧头像释放已完成platform本地实现，merchant公开更新仍未实现。
 
 ## 商户认证子项（已实现）
 
@@ -59,7 +59,7 @@ Gateway客户端地址只有在HMAC证明、请求绑定、时间窗和Redis重�
 
 部署后的17项merchant公开操作已核对实际OpenAPI，其中本子项六项operationId、200/204/400/401/500响应集合与Bearer安全声明均符合单体基线。账号安全修改成功后旧会话真实返回401，旧手机号或旧密码不能重新登录。证据见`docs/verification/merchant-account.json`和`docs/openapi/merchant-deployed.json`。
 
-头像接口暂不注册。其业务规则要求platform验证临时媒体所有权、用途和对象状态，绑定新媒体并在提交后清理旧对象；platform当前没有该内部命令。merchant不会直接写platform库，也不会仅凭mediaId更新`avatar_media_id`。
+头像接口暂不注册。platform已经把绑定拆为“准备新头像”和“merchant提交后释放旧头像”两个幂等内部命令，避免远程提交失败时提前删除当前头像；merchant还需把账号引用更新与恢复记录放进同一本地事务，并验证中断重试后才能开放公开路径。merchant不会直接写platform库，也不会仅凭mediaId更新`avatar_media_id`。
 
 ## 真实验收
 

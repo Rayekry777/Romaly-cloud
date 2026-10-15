@@ -14,12 +14,14 @@ import java.util.regex.Pattern;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 
-/** 只允许申请媒体命令、快照和私有内容路径，对实际编码请求逐次签名。 */
+/** 只允许经营媒体命令、快照和私有内容路径，对实际编码请求逐次签名。 */
 public class PlatformMediaClientConfiguration {
     private static final Set<String> PATHS = Set.of(
             "/internal/v1/business-media/application-draft-renewals",
             "/internal/v1/business-media/application-bindings",
-            "/internal/v1/business-media/application-snapshots");
+            "/internal/v1/business-media/application-snapshots",
+            "/internal/v1/business-media/merchant-avatar-bindings",
+            "/internal/v1/business-media/merchant-avatar-releases");
     private static final Pattern CONTENT_PATH = Pattern.compile(
             "/internal/v1/business-media/applications/[1-9][0-9]*/media/[1-9][0-9]*/content");
 

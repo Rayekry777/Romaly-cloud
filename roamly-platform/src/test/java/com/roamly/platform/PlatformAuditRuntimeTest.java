@@ -82,7 +82,7 @@ class PlatformAuditRuntimeTest {
         registry.add("ray.internal.media-trusted-keys",()->JSON.writeValueAsString(Map.of(
                 "merchant-media-v1", Map.of("caller", "roamly-merchant",
                         "publicKey", Base64.getEncoder().encodeToString(KEYS.getPublic().getEncoded()),
-                        "scopes", List.of("platform.media.application")))));
+                        "scopes", List.of("platform.media.application", "platform.media.merchant-avatar")))));
     }
     @AfterAll static void close() { IDENTITY.stop(0); EXECUTOR.shutdownNow(); }
     @Test void sessionValidationAndAuditPermissionRetainTheirOrdering() throws Exception {
@@ -133,6 +133,7 @@ class PlatformAuditRuntimeTest {
         var doc=call("/v3/api-docs",null,200);
         assertEquals(Set.of("/v1/admin/audit-logs","/internal/v1/audit-logs",
                 InternalMediaFilter.RENEW_PATH, InternalMediaFilter.BIND_PATH, InternalMediaFilter.SNAPSHOT_PATH,
+                InternalMediaFilter.AVATAR_BIND_PATH, InternalMediaFilter.AVATAR_RELEASE_PATH,
                 InternalMediaFilter.CONTENT_PATH,
                 "/v1/merchant/business-media/images",
                 "/v1/merchant/business-media/images/{mediaId}",
@@ -157,7 +158,8 @@ class PlatformAuditRuntimeTest {
         assertEquals(Set.of("200","400","401","403","404","409","500","503"),content.path("responses").propertyNames());
         assertEquals("string",doc.at("/components/schemas/BusinessMediaVO/properties/id/type").asString());
         for (String path : List.of(InternalMediaFilter.RENEW_PATH, InternalMediaFilter.BIND_PATH,
-                InternalMediaFilter.SNAPSHOT_PATH)) {
+                InternalMediaFilter.SNAPSHOT_PATH, InternalMediaFilter.AVATAR_BIND_PATH,
+                InternalMediaFilter.AVATAR_RELEASE_PATH)) {
             var operation = doc.path("paths").path(path).path("post");
             assertEquals(JSON.readTree("[{\"ServiceIdentity\":[]}]") ,operation.path("security"));
             assertEquals(Set.of("200","400","401","403","404","409","413","415","500","503"),
@@ -235,6 +237,65 @@ class PlatformAuditRuntimeTest {
         assertEquals(0L, jdbc.queryForObject(
                 "SELECT COUNT(*) FROM command_deduplication WHERE caller_service='roamly-merchant' AND command_type='MEDIA_APPLICATION_BIND' AND idempotency_key=?",
                 Long.class, rollbackKey));
+    }
+
+    @Test void internalMerchantAvatarCommandsSeparatePreparationFromRelease() throws Exception {
+        long accountId = 880000000000000101L;
+        long previousId = insertMedia(accountId, "MERCHANT_AVATAR", 2);
+        jdbc.update("""
+                UPDATE business_media_asset
+                SET status='BOUND',owner_type='MERCHANT_ACCOUNT',owner_id=?,sort_order=0,bound_at=NOW(6),expires_at=NULL
+                WHERE id=?
+                """, accountId, previousId);
+        long mediaId = insertMedia(accountId, "MERCHANT_AVATAR", 2);
+        String body = JSON.writeValueAsString(Map.of(
+                "merchantAccountId", Long.toString(accountId),
+                "mediaId", Long.toString(mediaId),
+                "previousMediaId", Long.toString(previousId)));
+
+        String prepareKey = "avatar-prepare-" + UUID.randomUUID();
+        var prepared = media(InternalMediaFilter.AVATAR_BIND_PATH, prepareKey, body, 200);
+        assertEquals(Long.toString(mediaId), prepared.path("avatar").path("id").asString());
+        assertEquals(Long.toString(previousId), prepared.path("previousMediaId").asString());
+        assertEquals(prepared, media(InternalMediaFilter.AVATAR_BIND_PATH, prepareKey, body, 200));
+        var beforeRelease = jdbc.queryForList(
+                "SELECT id,status,owner_type,owner_id,expires_at FROM business_media_asset WHERE id IN (?,?) ORDER BY id",
+                previousId, mediaId);
+        assertTrue(beforeRelease.stream().allMatch(row -> "BOUND".equals(row.get("status"))
+                && "MERCHANT_ACCOUNT".equals(row.get("owner_type"))
+                && accountId == ((Number) row.get("owner_id")).longValue()
+                && row.get("expires_at") == null));
+
+        String releaseKey = "avatar-release-" + UUID.randomUUID();
+        var released = media(InternalMediaFilter.AVATAR_RELEASE_PATH, releaseKey, body, 200);
+        assertEquals(released, media(InternalMediaFilter.AVATAR_RELEASE_PATH, releaseKey, body, 200));
+        assertEquals("BOUND", jdbc.queryForObject(
+                "SELECT status FROM business_media_asset WHERE id=?", String.class, mediaId));
+        var old = jdbc.queryForMap(
+                "SELECT status,owner_type,owner_id,expires_at FROM business_media_asset WHERE id=?", previousId);
+        assertEquals("DELETED", old.get("status"));
+        assertEquals("MERCHANT_ACCOUNT", old.get("owner_type"));
+        assertEquals(accountId, ((Number) old.get("owner_id")).longValue());
+        assertNotNull(old.get("expires_at"), "Unavailable object storage must leave the cleanup retry marker");
+        assertEquals(2L, jdbc.queryForObject("""
+                SELECT COUNT(*) FROM command_deduplication
+                WHERE caller_service='roamly-merchant'
+                  AND command_type IN ('MEDIA_MERCHANT_AVATAR_PREPARE','MEDIA_MERCHANT_AVATAR_RELEASE')
+                  AND idempotency_key IN (?,?)
+                """, Long.class, prepareKey, releaseKey));
+
+        long expiredId = insertMedia(accountId + 1, "MERCHANT_AVATAR", -1);
+        String expiredBody = JSON.writeValueAsString(Map.of(
+                "merchantAccountId", Long.toString(accountId + 1), "mediaId", Long.toString(expiredId)));
+        String expiredKey = "avatar-expired-" + UUID.randomUUID();
+        code(media(InternalMediaFilter.AVATAR_BIND_PATH, expiredKey, expiredBody, 409), "BUSINESS_MEDIA_EXPIRED");
+        assertEquals("TEMPORARY", jdbc.queryForObject(
+                "SELECT status FROM business_media_asset WHERE id=?", String.class, expiredId));
+        assertEquals(0L, jdbc.queryForObject("""
+                SELECT COUNT(*) FROM command_deduplication
+                WHERE caller_service='roamly-merchant'
+                  AND command_type='MEDIA_MERCHANT_AVATAR_PREPARE' AND idempotency_key=?
+                """, Long.class, expiredKey));
     }
 
     private long insertMedia(long accountId, String purpose, int hours) {

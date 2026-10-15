@@ -81,9 +81,11 @@ Seata 事务协调器使用独立基础设施库 `roamly_seata`，仅包含官�
 
 2026-10-14 merchant内部权威会话已实现：`GET /internal/v1/merchants/session`只读merchant自有`merchant_account`及可选`shop`，不增加DDL、跨库SQL或共享Entity。服务身份防重放使用Redis数据库1的`roamly:merchant:service-nonce:`前缀，存活65秒；返回仅含账号ID、角色、状态、可选门店ID和固定权限，不返回手机号、密码摘要、Token或昵称。VM已通过真实Nacos/OpenFeign、注销即时失效及Gateway隔离验收。
 
-2026-10-14 SeaweedFS 4.47对象存储基础部署与platform临时经营媒体接入已实现：S3对象内容保存于独立命名卷，真实Put/Get/Delete、容器重建持久化及公开接口的上传/读取/删除通过。platform只写既有`roamly_platform.business_media_asset`，对象内容只写私有`roamly-business`桶；没有新增DDL、跨库SQL、共享Mapper或共享Entity。删除成功后的记录为`DELETED`且`expires_at`清空，对象经签名读取为404。通用`media_asset`和头像/商品绑定命令仍未迁移。
+2026-10-14 SeaweedFS 4.47对象存储基础部署与platform临时经营媒体接入已实现：S3对象内容保存于独立命名卷，真实Put/Get/Delete、容器重建持久化及公开接口的上传/读取/删除通过。platform只写既有`roamly_platform.business_media_asset`，对象内容只写私有`roamly-business`桶；没有新增DDL、跨库SQL、共享Mapper或共享Entity。删除成功后的记录为`DELETED`且`expires_at`清空，对象经签名读取为404。通用`media_asset`和商品绑定命令仍未迁移。
 
 2026-10-14 platform申请媒体内部命令已完成VM验收且未新增DDL：续租只更新`business_media_asset.expires_at`；绑定以条件更新写入`BOUND`、`MERCHANT_APPLICATION`、申请ID、排序和绑定时间。命令结果使用既有`command_deduplication`，与媒体修改共享platform本地事务。真实失败命令确认媒体仍为`TEMPORARY`且不存在成功回执；merchant仍不得写platform表。公开入驻已在后续子项完成VM验收，崩溃窗口自动收敛尚未完成。
+
+2026-10-15 platform商户头像生命周期子项开发中且不新增DDL：准备命令把有效`MERCHANT_AVATAR`从`TEMPORARY`条件推进为`BOUND/MERCHANT_ACCOUNT`，不会提前删除旧头像；只有merchant本地账号引用提交后，释放命令才把仍归属该账号的旧头像推进为`DELETED`。两个命令继续复用`command_deduplication`并与元数据修改共享platform本地事务；对象删除在提交后执行，失败保留`expires_at`重试标记。公开头像编排尚未接入，Flyway仍为V2。
 
 2026-10-14 merchant公开入驻已完成本地和VM真实链路验收且未新增DDL：申请继续只写`roamly_merchant.merchant_application`，账号状态只写`merchant_account`，两者共享merchant本地事务；媒体ID仍是跨服务引用，权威状态和摘要由platform内部命令返回。草稿更新使用`merchant_application.version`条件更新，提交使用既有`submission_idempotency_key`，没有跨库SQL、共享Mapper或共享Entity。platform绑定与merchant本地提交之间的崩溃窗口自动收敛尚未实现。
 

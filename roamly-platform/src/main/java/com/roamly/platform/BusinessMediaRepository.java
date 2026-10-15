@@ -112,6 +112,31 @@ public class BusinessMediaRepository {
         }
     }
 
+    /** 将当前账号拥有的有效临时头像绑定到商户账号。 */
+    public void bindMerchantAvatarTemporary(Long accountId, Long mediaId, LocalDateTime now) {
+        int affected = jdbc.update("""
+                UPDATE business_media_asset
+                SET status='BOUND',owner_type='MERCHANT_ACCOUNT',owner_id=?,sort_order=0,bound_at=?,expires_at=NULL
+                WHERE id=? AND uploader_merchant_account_id=? AND purpose='MERCHANT_AVATAR'
+                  AND status='TEMPORARY' AND owner_type IS NULL AND owner_id IS NULL AND expires_at>?
+                """, accountId, Timestamp.valueOf(now), mediaId, accountId, Timestamp.valueOf(now));
+        if (affected != 1) {
+            throw BusinessException.conflict("MERCHANT_ACCOUNT_CONFLICT", "账号头像已发生变化");
+        }
+    }
+
+    /** 在merchant已提交账号引用后，把仍属于该账号的旧头像推进为待清理状态。 */
+    public void releaseMerchantAvatar(Long accountId, Long mediaId, LocalDateTime now) {
+        int affected = jdbc.update("""
+                UPDATE business_media_asset SET status='DELETED',deleted_at=?,expires_at=?
+                WHERE id=? AND purpose='MERCHANT_AVATAR' AND status='BOUND'
+                  AND owner_type='MERCHANT_ACCOUNT' AND owner_id=?
+                """, Timestamp.valueOf(now), Timestamp.valueOf(now), mediaId, accountId);
+        if (affected != 1) {
+            throw BusinessException.conflict("MERCHANT_ACCOUNT_CONFLICT", "账号头像已发生变化");
+        }
+    }
+
     /** 锁定媒体并把当前账号拥有的临时状态幂等推进到已删除。 */
     public DeleteDecision deleteTemporary(Long accountId, Long mediaId, LocalDateTime now) {
         return transactions.execute(status -> {

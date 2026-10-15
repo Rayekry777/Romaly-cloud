@@ -136,9 +136,269 @@
         } ]
       }
     },
+    "/internal/v1/business-media/merchant-avatar-releases" : {
+      "post" : {
+        "tags" : [ "内部经营媒体" ],
+        "summary" : "幂等释放商户旧头像",
+        "operationId" : "InternalMediaController_releasePreviousMerchantAvatar",
+        "parameters" : [ {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MerchantAvatarBindingCommand"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MerchantAvatarBindingSnapshot"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "媒体命令参数或幂等键无效",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "服务签名无效或重放",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "缺少媒体服务范围或媒体不属于商户",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "经营媒体不存在",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "经营媒体已绑定、过期或幂等冲突",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "413" : {
+            "description" : "请求体过大",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "415" : {
+            "description" : "需要JSON正文",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "服务器内部错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503" : {
+            "description" : "服务防重放存储不可用",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "ServiceIdentity" : [ ]
+        } ]
+      }
+    },
+    "/internal/v1/business-media/merchant-avatar-bindings" : {
+      "post" : {
+        "tags" : [ "内部经营媒体" ],
+        "summary" : "幂等准备商户头像绑定",
+        "operationId" : "InternalMediaController_prepareMerchantAvatarBinding",
+        "parameters" : [ {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MerchantAvatarBindingCommand"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MerchantAvatarBindingSnapshot"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "媒体命令参数或幂等键无效",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "服务签名无效或重放",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "缺少媒体服务范围或媒体不属于商户",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "经营媒体不存在",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "经营媒体已绑定、过期或幂等冲突",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "413" : {
+            "description" : "请求体过大",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "415" : {
+            "description" : "需要JSON正文",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "服务器内部错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503" : {
+            "description" : "服务防重放存储不可用",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "ServiceIdentity" : [ ]
+        } ]
+      }
+    },
     "/internal/v1/business-media/application-snapshots" : {
       "post" : {
-        "tags" : [ "内部申请媒体" ],
+        "tags" : [ "内部经营媒体" ],
         "summary" : "查询入驻申请媒体权威快照",
         "operationId" : "InternalMediaController_applicationSnapshot",
         "requestBody" : {
@@ -260,7 +520,7 @@
     },
     "/internal/v1/business-media/application-draft-renewals" : {
       "post" : {
-        "tags" : [ "内部申请媒体" ],
+        "tags" : [ "内部经营媒体" ],
         "summary" : "幂等校验并续租入驻草稿媒体",
         "operationId" : "InternalMediaController_validateAndRenewApplication",
         "parameters" : [ {
@@ -390,7 +650,7 @@
     },
     "/internal/v1/business-media/application-bindings" : {
       "post" : {
-        "tags" : [ "内部申请媒体" ],
+        "tags" : [ "内部经营媒体" ],
         "summary" : "幂等绑定入驻申请媒体",
         "operationId" : "InternalMediaController_bindApplication",
         "parameters" : [ {
@@ -855,7 +1115,7 @@
     },
     "/internal/v1/business-media/applications/{applicationId}/media/{mediaId}/content" : {
       "get" : {
-        "tags" : [ "内部申请媒体" ],
+        "tags" : [ "内部经营媒体" ],
         "summary" : "读取入驻申请已绑定私有媒体",
         "operationId" : "InternalMediaController_applicationContent",
         "parameters" : [ {
@@ -1165,42 +1425,26 @@
           }
         }
       },
-      "ApplicationMediaCommand" : {
+      "MerchantAvatarBindingCommand" : {
         "type" : "object",
+        "description" : "商户头像绑定命令",
         "properties" : {
           "merchantAccountId" : {
             "type" : "string",
+            "minLength" : 1,
             "pattern" : "[1-9]\\d*"
           },
-          "applicationId" : {
+          "mediaId" : {
+            "type" : "string",
+            "minLength" : 1,
+            "pattern" : "[1-9]\\d*"
+          },
+          "previousMediaId" : {
             "type" : "string",
             "pattern" : "[1-9]\\d*"
-          },
-          "licenseMediaId" : {
-            "type" : "string",
-            "pattern" : "[1-9]\\d*"
-          },
-          "galleryMediaIds" : {
-            "type" : "array",
-            "items" : {
-              "type" : "string",
-              "pattern" : "[1-9]\\d*"
-            },
-            "maxItems" : 9,
-            "minItems" : 0
           }
-        }
-      },
-      "ApplicationMediaSnapshot" : {
-        "type" : "object",
-        "properties" : {
-          "media" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/BusinessMediaSummary"
-            }
-          }
-        }
+        },
+        "required" : [ "mediaId", "merchantAccountId" ]
       },
       "BusinessMediaSummary" : {
         "type" : "object",
@@ -1238,6 +1482,56 @@
           "expiresAt" : {
             "type" : "string",
             "format" : "date-time"
+          }
+        }
+      },
+      "MerchantAvatarBindingSnapshot" : {
+        "type" : "object",
+        "description" : "商户头像绑定快照",
+        "properties" : {
+          "avatar" : {
+            "$ref" : "#/components/schemas/BusinessMediaSummary"
+          },
+          "previousMediaId" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "avatar" ]
+      },
+      "ApplicationMediaCommand" : {
+        "type" : "object",
+        "properties" : {
+          "merchantAccountId" : {
+            "type" : "string",
+            "pattern" : "[1-9]\\d*"
+          },
+          "applicationId" : {
+            "type" : "string",
+            "pattern" : "[1-9]\\d*"
+          },
+          "licenseMediaId" : {
+            "type" : "string",
+            "pattern" : "[1-9]\\d*"
+          },
+          "galleryMediaIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "pattern" : "[1-9]\\d*"
+            },
+            "maxItems" : 9,
+            "minItems" : 0
+          }
+        }
+      },
+      "ApplicationMediaSnapshot" : {
+        "type" : "object",
+        "properties" : {
+          "media" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BusinessMediaSummary"
+            }
           }
         }
       },
