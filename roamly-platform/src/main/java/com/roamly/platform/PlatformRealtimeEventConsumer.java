@@ -33,14 +33,14 @@ public final class PlatformRealtimeEventConsumer implements MessageListenerConcu
         "SETTLEMENT_UPDATED", "roamly-finance");
     private static final Logger log = LoggerFactory.getLogger(PlatformRealtimeEventConsumer.class);
     private final JdbcInbox inbox;
-    private final AdminSseSessionRegistry sessions;
+    private final RealtimeRefreshFanout fanout;
     private final PlatformRealtimeDeadLetterPublisher deadLetters;
     private final JsonMapper json = JsonMapper.builder().build();
 
-    public PlatformRealtimeEventConsumer(JdbcInbox inbox, AdminSseSessionRegistry sessions,
+    public PlatformRealtimeEventConsumer(JdbcInbox inbox, RealtimeRefreshFanout fanout,
             PlatformRealtimeDeadLetterPublisher deadLetters) {
         this.inbox = inbox;
-        this.sessions = sessions;
+        this.fanout = fanout;
         this.deadLetters = deadLetters;
     }
 
@@ -78,6 +78,8 @@ public final class PlatformRealtimeEventConsumer implements MessageListenerConcu
             : Long.toString(Long.parseLong(shopIdValue.asString()));
         RealtimeRefreshEvent refresh = RealtimeRefreshEvent.of(event.eventId(), event.eventType(),
             event.aggregateId(), shopId, LocalDateTime.ofInstant(event.occurredAt(), BUSINESS_ZONE));
-        inbox.consume(CONSUMER, event, () -> sessions.broadcast(refresh));
+        inbox.consume(CONSUMER, event, () -> { });
+        // Re-publish committed duplicates to cover the Inbox-commit-before-fanout crash window.
+        fanout.publish(refresh);
     }
 }

@@ -36,6 +36,10 @@
 
 已加入Redis Pub/Sub瞬时扇出。identity失效事实仍经Outbox、RocketMQ和platform Inbox可靠处理；消费实例随后发布最小Redis通知，所有存活platform实例使用独立HMAC验签后各自关闭本地连接。发布失败或零订阅者会触发MQ重试，重复通知的断连操作幂等。Redis不保存Token、权限快照或业务状态；密钥由部署脚本一次性生成并以0600文件挂载。相关聚合编译、9项定向测试及platform相关57项测试通过；两个真实platform实例完成14项VM检查，伪造消息不关闭连接，真实注销关闭两边连接且Inbox仍为一条。临时副本已删除，主实例健康。Redis整体停机未直接注入，业务刷新跨实例分发仍未实现。
 
+## 业务刷新跨实例分发（开发中）
+
+本地已把六类实时刷新事件接入第二个签名Redis频道。RocketMQ与共享Inbox继续提供持久重试和全局一次消费事实；Redis只向当前存活实例扇出展示提示。每个实例按eventId保留10分钟去重窗口，重复MQ修复发布不会让同一连接重复刷新。权限码仍由事件类型固定映射，不信任Redis载荷提供权限。15项定向测试通过；双实例字段、权限、重复事件与伪造消息VM验收尚未完成。
+
 ## 验收门槛
 
 本地需通过identity、clients和platform相关测试、依赖树、编译及实际OpenAPI检查。VM需验证真实Gateway签发和建连、Redis DB2隔离与TTL、票据只含管理员ID、重复/过期拒绝、签发后停用拒绝、内部路径隔离、容器健康和仅Gateway公开18080。本地identity真实依赖51项和platform真实依赖17项已通过。identity和platform镜像`1e83907`完成13项票据与建连检查；platform镜像`63763a8`完成9项RocketMQ到本实例SSE检查；`03e1d03`完成14项签名Redis双实例会话失效检查。证据分别为`admin-sse.json`、`platform-realtime.json`和`platform-session-fanout.json`。未包含能力继续保持未实现。

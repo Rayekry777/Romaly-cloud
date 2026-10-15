@@ -26,12 +26,9 @@ class PlatformRealtimeEventConsumerTest {
     @Test
     void validEventIsDeduplicatedAndBroadcastWithMonolithShape() throws Exception {
         JdbcInbox inbox = mock(JdbcInbox.class);
-        AdminSseSessionRegistry sessions = mock(AdminSseSessionRegistry.class);
-        doAnswer(invocation -> {
-            invocation.getArgument(2, Runnable.class).run();
-            return true;
-        }).when(inbox).consume(eq("roamly-platform-realtime"), any(), any());
-        PlatformRealtimeEventConsumer consumer = new PlatformRealtimeEventConsumer(inbox, sessions,
+        when(inbox.consume(eq("roamly-platform-realtime"), any(), any())).thenReturn(true);
+        RealtimeRefreshFanout fanout = mock(RealtimeRefreshFanout.class);
+        PlatformRealtimeEventConsumer consumer = new PlatformRealtimeEventConsumer(inbox, fanout,
             mock(PlatformRealtimeDeadLetterPublisher.class));
         DomainEvent event = event("event-1", "REFUND_UPDATED", "roamly-finance", "99", "7");
 
@@ -39,7 +36,7 @@ class PlatformRealtimeEventConsumerTest {
             consumer.consumeMessage(List.of(message(event)), null));
 
         ArgumentCaptor<RealtimeRefreshEvent> refresh = ArgumentCaptor.forClass(RealtimeRefreshEvent.class);
-        verify(sessions).broadcast(refresh.capture());
+        verify(fanout).publish(refresh.capture());
         assertEquals("event-1", refresh.getValue().eventId());
         assertEquals("REFUND_UPDATED", refresh.getValue().type());
         assertEquals("99", refresh.getValue().resourceId());
@@ -51,7 +48,7 @@ class PlatformRealtimeEventConsumerTest {
     void mismatchedProducerIsRetriedWithoutInboxEffect() throws Exception {
         JdbcInbox inbox = mock(JdbcInbox.class);
         PlatformRealtimeEventConsumer consumer = new PlatformRealtimeEventConsumer(inbox,
-            mock(AdminSseSessionRegistry.class), mock(PlatformRealtimeDeadLetterPublisher.class));
+            mock(RealtimeRefreshFanout.class), mock(PlatformRealtimeDeadLetterPublisher.class));
 
         assertEquals(ConsumeConcurrentlyStatus.RECONSUME_LATER, consumer.consumeMessage(
             List.of(message(event("event-2", "REFUND_UPDATED", "roamly-trade", "99", null))), null));
@@ -62,7 +59,7 @@ class PlatformRealtimeEventConsumerTest {
     void exhaustedInvalidEventIsDeadLettered() throws Exception {
         PlatformRealtimeDeadLetterPublisher deadLetters = mock(PlatformRealtimeDeadLetterPublisher.class);
         PlatformRealtimeEventConsumer consumer = new PlatformRealtimeEventConsumer(mock(JdbcInbox.class),
-            mock(AdminSseSessionRegistry.class), deadLetters);
+            mock(RealtimeRefreshFanout.class), deadLetters);
         MessageExt message = message(event("event-3", "REFUND_UPDATED", "roamly-trade", "99", null));
         message.setReconsumeTimes(PlatformRealtimeEventConsumer.MAX_RECONSUME_TIMES);
 

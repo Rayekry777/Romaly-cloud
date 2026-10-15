@@ -617,3 +617,9 @@ identity与platform已按`8a4e8ae`定向部署。VM的14项检查覆盖真实注
 保持RocketMQ审计消费组的集群消费与可靠重试，不切换为失败后不由Broker重投的广播消费。platform在Inbox已提交后向内部Redis频道发布仅含eventId、adminId、固定原因和HMAC的失效通知；每个运行实例验签后只关闭自己的SSE连接。独立HMAC密钥由部署脚本一次性生成并以0600文件挂载，不复用其他服务凭据。零订阅者或Redis发布失败会让原RocketMQ消息重试；Inbox重复消息仍重新发布，以覆盖Inbox提交后、Redis发布前崩溃的窗口。Redis通知不是业务事实，不替代RocketMQ、Outbox或Inbox。
 
 源码、聚合编译、9项定向测试和platform相关全量57项测试已通过；infrastructure 28项中7项环境测试按设计跳过，clients 15项全通过。platform `03e1d03`已定向部署并通过既有完整回归；验收提交`1d86fde`启动同镜像临时副本完成14项VM检查。两个实例同时建立同一管理员SSE，伪造签名通知被两边拒绝，真实注销只保留一条Inbox记录并关闭两边连接；密钥文件保持0600，受限日志无Token或密钥，临时副本已删除，主实例健康且仅Gateway公开18080。本子项标记“已实现”。Redis整体停机未直接注入，因为identity同样依赖该Redis，零订阅者失败由单元测试覆盖；业务刷新事件的跨实例扇出仍未接入。证据见`docs/verification/platform-session-fanout.json`。
+
+### 2026-10-15 业务刷新跨实例Redis扇出（开发中）
+
+`roamly-platform-realtime`继续以集群模式消费并只写一条共享Inbox事实；提交后把原单体刷新结构经独立签名Redis频道扇出到所有存活platform实例。每个实例在内存中按eventId保留10分钟去重窗口，重复MQ消息可再次修复提交后发布窗口，但同一存活连接不会收到重复刷新。实例重启会丢失内存去重，同时原SSE连接也已终止，因此不会对旧连接重复投递。零订阅者或发布失败继续走原MQ有限重试与死信规则。
+
+15项会话和刷新扇出定向测试已通过；共享HMAC不增加密钥文件或服务权限，公开事件结构、OpenAPI、Flyway和业务表无变化。完整platform回归、部署与两个实例同时接收刷新事件尚待验收，因此本子项保持“开发中”。
