@@ -55,9 +55,9 @@ def ensure_merchant_review_media_env(client):
         receiver = directory + '/platform-' + hashlib.sha256(
             receiver_content.encode()).hexdigest()[:16] + '.env'
         immutable(receiver, receiver_content)
-        caller = directory + '/merchant-review-media.env'
+        caller = directory + '/merchant-review-media-v2.env'
         immutable(caller,
-            'RAY_INTERNAL_MEDIA_PRIVATE_KEY=' + credentials['privateKey'] + '\n'
-            'RAY_INTERNAL_MEDIA_CALLER=roamly-merchant\n'
-            'RAY_INTERNAL_MEDIA_KEY_ID=merchant-review-media-v1\n')
+            'RAY_INTERNAL_REVIEW_MEDIA_PRIVATE_KEY=' + credentials['privateKey'] + '\n'
+            'RAY_INTERNAL_REVIEW_MEDIA_CALLER=roamly-merchant\n'
+            'RAY_INTERNAL_REVIEW_MEDIA_KEY_ID=merchant-review-media-v1\n')
     return receiver, caller, credentials_path

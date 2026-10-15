@@ -7,7 +7,10 @@ PASSWORD = 'Roamly123'
 PASSWORD_HASH = '$2a$10$G6hLqHvzx2zpA.jIIqth4eDd.A3zafy5cFx8SflOvSl4vRKcaktxO'
 
 
-def exercise(request, database):
+def exercise(request, database, identity_database=None, trade_database=None, content_cleared=False):
+    """Run one contract suite against a monolith database or isolated service databases."""
+    identity_database = identity_database or database
+    trade_database = trade_database or database
     cases = []
 
     def record(name, method, path, expected=200, token=None, body=None):
@@ -39,12 +42,14 @@ def exercise(request, database):
                    80,0,0,0,'09:00-21:00','SUSPENDED',%s,%s,CURRENT_TIMESTAMP,'基线停用',0)
             """, ('停用点评门店' + suffix, source_application_id + 1, hours))
         suspended_shop_id = cursor.lastrowid
-        user_ids = []
+    user_ids = []
+    with identity_database.cursor() as cursor:
         for index, phone in enumerate(phones):
             cursor.execute("""INSERT INTO user(phone,password_hash,nick_name,icon)
                               VALUES(%s,%s,%s,'')""",
                            (phone, PASSWORD_HASH, f'点评用户{index}{suffix}'[:16]))
             user_ids.append(cursor.lastrowid)
+    with trade_database.cursor() as cursor:
         for index, user_id in enumerate(user_ids[1:]):
             cursor.execute("""
                 INSERT INTO user_voucher(user_id,order_id,sequence_no,product_id,shop_id,voucher_code,
@@ -142,11 +147,27 @@ def exercise(request, database):
     assert recreate['code'] == 'REVIEW_ALREADY_EXISTS'
     with database.cursor() as cursor:
         cursor.execute('SELECT status,content FROM shop_review WHERE id=%s', (first_data['id'],))
-        # 单体updateById的非空策略忽略content=NULL，逻辑删除后正文仍残留；迁移需显式修复。
-        assert cursor.fetchone() == (2, '修改后')
+        # 单体保留正文；微服务按既定删除语义显式清空。
+        expected_content = None if content_cleared else '修改后'
+        assert cursor.fetchone() == (2, expected_content)
         cursor.execute('SELECT comments,score FROM shop WHERE id=%s', (shop_id,))
         assert cursor.fetchone() == (1, 20)
+        if content_cleared:
+            cursor.execute("""
+                SELECT COUNT(*) FROM event_outbox
+                WHERE event_type='ShopReviewChanged'
+                  AND JSON_UNQUOTE(JSON_EXTRACT(payload,'$.shopId'))=%s
+                """, (str(shop_id),))
+            assert cursor.fetchone()[0] == 4
+            cursor.execute("""
+                SELECT COUNT(*) FROM command_deduplication c
+                JOIN event_outbox e ON e.event_id=c.idempotency_key
+                WHERE c.caller_service='roamly-merchant' AND c.command_type='ReviewMediaCommit'
+                  AND e.event_type='ShopReviewChanged'
+                  AND JSON_UNQUOTE(JSON_EXTRACT(e.payload,'$.shopId'))=%s
+                """, (str(shop_id),))
+            assert cursor.fetchone()[0] == 4
     cases.append({'name': 'delete-database-facts', 'status': 200, 'logicalDelete': True,
-                  'contentCleared': False, 'monolithNullUpdateDefect': True,
+                  'contentCleared': content_cleared, 'monolithNullUpdateDefect': not content_cleared,
                   'comments': 1, 'scoreTenths': 20})
     return cases

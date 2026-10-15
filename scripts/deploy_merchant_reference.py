@@ -21,11 +21,14 @@ from merchant_application_review_scenarios import exercise as exercise_review
 from merchant_auth_scenarios import exercise as exercise_auth
 from merchant_location_scenarios import exercise as exercise_location
 from merchant_shop_governance_scenarios import exercise as exercise_shop_governance
+from merchant_review_scenarios import exercise as exercise_consumer_review
 from merchant_staff_scenarios import exercise as exercise_staff
 from merchant_platform_media_env import ensure_merchant_platform_media_env
+from merchant_review_media_env import ensure_merchant_review_media_env
 from merchant_platform_audit_env import ensure_merchant_platform_audit_env
-from merchant_identity_env import ensure_merchant_identity_env
+from merchant_identity_env import ensure_merchant_identity_env, ensure_merchant_review_consumer_identity_env
 from merchant_service_env import ensure_merchant_service_env
+from merchant_trade_env import ensure_merchant_trade_env
 from remote import connect, execute, HOST, REMOTE_ROOT
 from vm_tunnel import container_ip, forward
 
@@ -47,9 +50,14 @@ SOURCES = [
     'scripts/merchant_staff_scenarios.py', 'docs/baseline/merchant-staff-samples.json',
     'scripts/merchant_shop_governance_scenarios.py',
     'docs/baseline/merchant-shop-governance-samples.json',
+    'scripts/merchant_review_scenarios.py', 'docs/baseline/merchant-review-samples.json',
+    'scripts/merchant_review_media_env.py', 'scripts/merchant_trade_env.py',
     'scripts/merchant_service_env.py', 'scripts/platform_service_env.py', 'scripts/internal_admin_env.py',
     'scripts/internal_service_env.py', 'scripts/service_identity_keys.py'
 ]
+PRESERVED_LOCAL_CHANGES = {
+    'roamly-merchant/src/test/java/com/ray/controller/AdminShopGovernanceControllerTest.java'
+}
 
 
 def gateway_request(method, path, body=None, token=None, expected=200, headers=None):
@@ -134,8 +142,11 @@ def ensure_merchant_invitation_env(ssh):
 
 
 sha = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
-dirty = subprocess.check_output(['git', 'status', '--porcelain', '--', *SOURCES], cwd=ROOT, text=True).strip()
-if dirty:
+dirty_lines = subprocess.check_output(
+    ['git', 'status', '--porcelain', '--', *SOURCES], cwd=ROOT, text=True).splitlines()
+blocking_dirty = [line for line in dirty_lines
+                  if line[3:].replace('\\', '/') not in PRESERVED_LOCAL_CHANGES]
+if blocking_dirty:
     raise SystemExit('Commit merchant service and deployment sources before deployment')
 if not JAR.is_file():
     raise SystemExit('Package roamly-merchant before deployment')
@@ -147,6 +158,10 @@ with connect() as ssh:
     merchant_internal_env, _ = ensure_merchant_service_env(ssh)
     _, merchant_media_caller_env, _ = ensure_merchant_platform_media_env(ssh)
     identity_receiver, merchant_identity_caller_env = ensure_merchant_identity_env(ssh)
+    review_identity_receiver, merchant_review_identity_env, _ = \
+        ensure_merchant_review_consumer_identity_env(ssh)
+    platform_review_receiver, merchant_review_media_env, _ = ensure_merchant_review_media_env(ssh)
+    trade_receiver, merchant_trade_env, _ = ensure_merchant_trade_env(ssh)
     merchant_audit_caller_env, _, _ = ensure_merchant_platform_audit_env(ssh)
     merchant_invitation_env = ensure_merchant_invitation_env(ssh)
     with ssh.open_sftp() as sftp:
@@ -162,6 +177,16 @@ with connect() as ssh:
             identity_compose = yaml.safe_load(stream.read())
         if identity_receiver not in identity_compose['services']['identity']['env_file']:
             raise RuntimeError('Deploy current merchant identity trust before merchant admin queries')
+        if review_identity_receiver not in identity_compose['services']['identity']['env_file']:
+            raise RuntimeError('Deploy consumer review identity trust before merchant reviews')
+        if platform_review_receiver not in compose['services']['platform']['env_file']:
+            raise RuntimeError('Deploy review media trust before merchant reviews')
+        with sftp.open(REMOTE_ROOT + '/trade-verified.json') as stream:
+            trade = json.loads(stream.read())
+        with sftp.open(trade['release'] + '/compose.yaml') as stream:
+            trade_compose = yaml.safe_load(stream.read())
+        if trade_receiver not in trade_compose['services']['trade']['env_file']:
+            raise RuntimeError('Deploy trade eligibility trust before merchant reviews')
         try:
             with sftp.open(REMOTE_ROOT + '/merchant-verified.json') as stream:
                 previous = json.loads(stream.read())
@@ -193,7 +218,8 @@ with connect() as ssh:
         'pull_policy': 'never',
         'env_file': [forwarding_env, REMOTE_ROOT + '/nacos/client.env', merchant_internal_env,
                      merchant_media_caller_env, merchant_identity_caller_env,
-                      merchant_audit_caller_env, merchant_invitation_env],
+                     merchant_review_identity_env, merchant_review_media_env, merchant_trade_env,
+                     merchant_audit_caller_env, merchant_invitation_env],
         'mem_limit': '384m',
         'read_only': True,
         'tmpfs': ['/tmp:rw,noexec,nosuid,size=64m'],
@@ -273,7 +299,10 @@ with connect() as ssh:
                     charset='utf8mb4', autocommit=True) as platform_database, \
                 pymysql.connect(host='127.0.0.1', port=port, user='roamly_identity',
                     password=env['IDENTITY_DB_PASSWORD'], database='roamly_identity',
-                    charset='utf8mb4', autocommit=True) as identity_database:
+                    charset='utf8mb4', autocommit=True) as identity_database, \
+                pymysql.connect(host='127.0.0.1', port=port, user='roamly_trade',
+                    password=env['TRADE_DB_PASSWORD'], database='roamly_trade',
+                    charset='utf8mb4', autocommit=True) as trade_database:
             staff_cases = exercise_staff(gateway_request, merchant_database, activation_fixed=True)
             staff_baseline = json.loads(
                 (ROOT / 'docs/baseline/merchant-staff-samples.json').read_text(encoding='utf-8'))
@@ -328,6 +357,9 @@ with connect() as ssh:
                 gateway_request, merchant_database,
                 finance_username=prefix + '-finance', reviewer_username=prefix + '-reviewer',
                 audit_database=platform_database)
+            consumer_review_cases = exercise_consumer_review(
+                gateway_request, merchant_database, identity_database, trade_database,
+                content_cleared=True)
         admin_baseline = json.loads(
             (ROOT / 'docs/baseline/merchant-application-admin-query-samples.json').read_text(encoding='utf-8'))
         assert admin_application_cases == admin_baseline['cases'], (
@@ -340,6 +372,20 @@ with connect() as ssh:
             (ROOT / 'docs/baseline/merchant-shop-governance-samples.json').read_text(encoding='utf-8'))
         assert shop_governance_cases == shop_governance_baseline['cases'], (
             'Admin shop governance differs from isolated monolith baseline')
+        consumer_review_baseline = json.loads(
+            (ROOT / 'docs/baseline/merchant-review-samples.json').read_text(encoding='utf-8'))
+        unchanged_review_cases = [case for case in consumer_review_cases
+                                  if case['name'] != 'delete-database-facts']
+        unchanged_review_baseline = [case for case in consumer_review_baseline['cases']
+                                     if case['name'] != 'delete-database-facts']
+        assert unchanged_review_cases == unchanged_review_baseline, (
+            'Consumer review behavior differs outside the documented content cleanup fix')
+        delete_facts = next(case for case in consumer_review_cases
+                            if case['name'] == 'delete-database-facts')
+        assert delete_facts == {'name': 'delete-database-facts', 'status': 200,
+                                'logicalDelete': True, 'contentCleared': True,
+                                'monolithNullUpdateDefect': False,
+                                'comments': 1, 'scoreTenths': 20}
 
         with forward(ssh, container_ip(ssh, 'roamly-cloud-merchant-1'), 8080) as port:
             base_url = f'http://127.0.0.1:{port}'
@@ -394,6 +440,12 @@ with connect() as ssh:
             ('post', '/v1/admin/shops/{shopId}/activation'): 'AdminShopGovernanceController_activate',
             ('post', '/v1/admin/shops/{shopId}/suspension'): 'AdminShopGovernanceController_suspend'
         }
+        expected_review_operations = {
+            ('get', '/v1/shops/{shopId}/reviews'): 'ShopReviewController_list',
+            ('post', '/v1/shops/{shopId}/reviews'): 'ShopReviewController_create',
+            ('put', '/v1/shops/{shopId}/reviews/me'): 'ShopReviewController_update',
+            ('delete', '/v1/shops/{shopId}/reviews/me'): 'ShopReviewController_delete'
+        }
         public_paths = {
             '/v1/cities', '/v1/shop-types', '/v1/shop-types/tree',
             '/v1/location/context',
@@ -441,6 +493,12 @@ with connect() as ssh:
                 key = next(item for item in operation.get('parameters', [])
                            if item['name'] == 'Idempotency-Key')
                 assert key['required'] and key['schema']['pattern'] == '[A-Za-z0-9._:-]{8,128}'
+        for (method, path), operation_id in expected_review_operations.items():
+            operation = api['paths'][path][method]
+            assert operation['operationId'] == operation_id
+            assert set(baseline_by_method_path[(method, path)]['responses']) <= set(operation['responses'])
+            expected_security = [] if method == 'get' else [{'BearerAuth': []}]
+            assert operation.get('security', []) == expected_security
         submit_parameters = api['paths']['/v1/merchant/application/submission']['post']['parameters']
         assert any(item['name'] == 'Idempotency-Key' and item['required'] for item in submit_parameters)
         for path in ('/v1/admin/merchant-applications/{applicationId}/approval',
@@ -467,8 +525,11 @@ with connect() as ssh:
                 counts = cursor.fetchone()
                 cursor.execute("SHOW INDEX FROM city WHERE Key_name='uk_city_code'")
                 city_unique = cursor.fetchone() is not None
-        assert migrations == [('1', True), ('2', True), ('3', True)]
+                cursor.execute("SHOW COLUMNS FROM shop_review LIKE 'content'")
+                review_content = cursor.fetchone()
+        assert migrations == [('1', True), ('2', True), ('3', True), ('4', True)]
         assert counts == (2, 6, 16) and city_unique
+        assert review_content is not None and review_content[2] == 'YES'
 
         deadline = time.monotonic() + 30
         while True:
@@ -506,15 +567,16 @@ with connect() as ssh:
         'externalBaseUrl': f'http://{HOST}:18080/api',
         'publishedService': 'gateway',
         'publishedPorts': [18080],
-        'databaseMigration': 'V3',
+        'databaseMigration': 'V4',
         'referenceCounts': {'city': 2, 'district': 6, 'shopType': 16},
         'gatewayOperations': list(expected_operations) + [
             method.upper() + ' ' + path for method, path in expected_application_operations] + [
             method.upper() + ' ' + path for method, path in expected_staff_operations] + [
-            method.upper() + ' ' + path for method, path in expected_shop_governance_operations],
+            method.upper() + ' ' + path for method, path in expected_shop_governance_operations] + [
+            method.upper() + ' ' + path for method, path in expected_review_operations],
         'deployedOpenApiVerified': True,
         'nacosDiscoveryVerifiedThroughGateway': True,
-        'localTests': 92,
+        'localTests': 102,
         'merchantAuthParityCases': len(auth_cases),
         'merchantAccountParityCases': len(account_cases),
         'merchantAvatarParityCases': len(avatar_cases),
@@ -524,6 +586,7 @@ with connect() as ssh:
         'merchantAdminApplicationReviewParityCases': len(review_cases),
         'merchantStaffParityCases': len(staff_cases),
         'merchantShopGovernanceParityCases': len(shop_governance_cases),
+        'merchantConsumerReviewParityCases': len(consumer_review_cases),
         'merchantAuthImplemented': True,
         'merchantAccountProfileAndSecurityImplemented': True,
         'merchantAvatarImplemented': True,
@@ -551,6 +614,10 @@ with connect() as ssh:
         'merchantAdminApplicationMediaContentImplemented': True,
         'merchantApplicationApprovalImplemented': True,
         'merchantApplicationRejectionImplemented': True,
+        'merchantConsumerReviewImplemented': True,
+        'merchantConsumerReviewContentCleanupFixVerified': True,
+        'merchantReviewContentNullableVerified': True,
+        'merchantReviewMediaAutomaticRecoveryImplemented': False,
         'merchantApplicationAutomaticCrashRecoveryImplemented': False,
         'merchantInternalScope': 'merchant.session.verify',
         'merchantInternalAuthorityFields': ['id', 'role', 'status', 'shopId', 'permissions'],
@@ -560,7 +627,8 @@ with connect() as ssh:
         'readOnlyRootFilesystem': True,
         'boundedRecentLogsChecked': True,
         'fullMerchantDomainImplemented': False,
-        'notImplemented': ['application crash-window automatic recovery', 'shop governance realtime refresh', 'reviews']
+        'notImplemented': ['application crash-window automatic recovery', 'shop governance realtime refresh',
+                           'review media background automatic recovery']
     }
     with ssh.open_sftp() as sftp, sftp.open(REMOTE_ROOT + '/merchant-verified.json', 'w') as stream:
         stream.write(json.dumps(evidence, ensure_ascii=False, indent=2))
@@ -587,7 +655,7 @@ with connect() as ssh:
         'activationPersistenceFixVerified': True,
         'openApiOperations': [
             method.upper() + ' ' + path for method, path in expected_staff_operations],
-        'databaseMigration': 'V3',
+        'databaseMigration': 'V4',
         'publishedPorts': [18080],
         'readOnlyRootFilesystem': True,
         'boundedRecentLogsChecked': True,
@@ -605,7 +673,7 @@ with connect() as ssh:
         'allMatched': True,
         'openApiOperations': [
             method.upper() + ' ' + path for method, path in expected_shop_governance_operations],
-        'databaseMigration': 'V3',
+        'databaseMigration': 'V4',
         'platformAuditIntegrated': True,
         'sessionInvalidationVerified': True,
         'selectiveAccountRestorationVerified': True,
@@ -617,6 +685,29 @@ with connect() as ssh:
     }
     (ROOT / 'docs/verification/merchant-shop-governance.json').write_text(
         json.dumps(shop_governance_evidence, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    consumer_review_evidence = {
+        'gitSha': sha,
+        'imageId': image_id,
+        'verifiedAt': evidence['verifiedAt'],
+        'transport': 'VM_GATEWAY_NACOS_OPENFEIGN',
+        'baselineSourceCommit': consumer_review_baseline['sourceCommit'],
+        'cases': consumer_review_cases,
+        'matchedBusinessCases': len(consumer_review_cases) - 1,
+        'contentCleanupFixVerified': True,
+        'openApiOperations': [
+            method.upper() + ' ' + path for method, path in expected_review_operations],
+        'databaseMigration': 'V4',
+        'identityAuthoritativeSessionAndSummary': True,
+        'tradeAuthoritativeEligibility': True,
+        'platformRecoverableMediaProtocol': True,
+        'backgroundAutomaticRecoveryImplemented': False,
+        'publishedPorts': [18080],
+        'readOnlyRootFilesystem': True,
+        'boundedRecentLogsChecked': True,
+        'secretsStored': False
+    }
+    (ROOT / 'docs/verification/merchant-review.json').write_text(
+        json.dumps(consumer_review_evidence, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     admin_evidence = {
         'gitSha': sha,
         'imageId': image_id,
@@ -652,7 +743,7 @@ with connect() as ssh:
             'POST /v1/admin/merchant-applications/{applicationId}/approval',
             'POST /v1/admin/merchant-applications/{applicationId}/rejection'
         ],
-        'databaseMigration': 'V3',
+        'databaseMigration': 'V4',
         'platformAuditIntegrated': True,
         'publishedPorts': [18080],
         'readOnlyRootFilesystem': True,
@@ -663,4 +754,4 @@ with connect() as ssh:
         json.dumps(review_evidence, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     (ROOT / 'docs/openapi/merchant-deployed.json').write_text(
         json.dumps(api, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-    print('PASS: merchant reference, authentication, account, avatar, staff, onboarding, admin query, review and shop governance verified through Gateway/Nacos.')
+    print('PASS: merchant domains including consumer reviews verified through Gateway/Nacos.')

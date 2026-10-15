@@ -5,11 +5,20 @@ import com.ray.entity.Shop;
 import java.util.List;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.Update;
 
 /** Merchant-owned shop access used by authentication and operating gates. */
 public interface ShopMapper extends BaseMapper<Shop> {
     @Select("SELECT * FROM shop WHERE id=#{shopId} FOR UPDATE")
     Shop selectByIdForUpdate(@Param("shopId") Long shopId);
+
+    /** 根据正常点评事实重算十分制评分和点评数。 */
+    @Update("""
+        UPDATE shop SET comments=(SELECT COUNT(*) FROM shop_review WHERE shop_id=#{shopId} AND status=0),
+          score=COALESCE((SELECT ROUND(AVG(score)*10) FROM shop_review WHERE shop_id=#{shopId} AND status=0),0)
+        WHERE id=#{shopId}
+        """)
+    int recalculateReviewSummary(@Param("shopId") Long shopId);
 
     /** 以管理端门店筛选规则统计merchant自有门店。 */
     @Select("""

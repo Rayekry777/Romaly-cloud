@@ -33,10 +33,18 @@
 
 当前已完成单体基线及trade、identity、platform三个跨服务前置。platform沿用`POST/DELETE /v1/media/images`和单体字段，文件仍限制10MB及JPEG/PNG/WebP，但不引入经营媒体的320像素下限。内部固定使用`binding-preparations → binding-commits / binding-rollbacks`：准备会锁定新增媒体但保留旧绑定，提交后才把被替换媒体标记删除，回滚则把本次新增媒体恢复为临时状态；`media_review_binding_state`保存操作ID及前后集合，首次并发准备以点评ID串行化，所有命令继续使用`command_deduplication`。
 
-VM已完成25项真实Gateway、identity、SeaweedFS、签名、幂等和MySQL检查：匿名、错误类型、越权删除、重放、错误签名、无权限调用方、外部Bearer和XID均被拒绝；回滚恢复临时媒体，两次提交正确替换集合并删除旧对象。旧镜像回退和当前镜像恢复期间，全部媒体行与V3恢复状态保持，数据库未降级。platform前置标记“已实现”；merchant四个公开点评接口仍未实现，因此本专题和阶段9继续保持“开发中”。
+VM已完成25项真实Gateway、identity、SeaweedFS、签名、幂等和MySQL检查：匿名、错误类型、越权删除、重放、错误签名、无权限调用方、外部Bearer和XID均被拒绝；回滚恢复临时媒体，两次提交正确替换集合并删除旧对象。旧镜像回退和当前镜像恢复期间，全部媒体行与V3恢复状态保持，数据库未降级。platform前置标记“已实现”。
 
 ## merchant专用客户端边界
 
 merchant源码现已使用三条互相隔离的内部客户端。`consumerIdentityClient`只允许消费者会话和正整数ID摘要路径：会话签名必须绑定唯一Bearer，摘要请求禁止携带Bearer；`tradeEligibilityClient`只允许最近核销资格GET；`reviewMediaClient`只允许四个点评媒体POST，并要求准备、提交、回滚携带幂等键，状态查询不得携带幂等键。三者都要求请求ID与追踪上下文、关闭Feign重试，并拒绝查询串、正文或事务头等不属于各自契约的内容。
 
-入驻和头像继续使用`platformMediaClient`及原经营媒体密钥，点评命令已从该客户端白名单删除。消费者、trade与点评媒体网关只接收最小DTO并将下游不可用转换为明确503，不回退到本地投影或过期结果。当前客户端14项真实HTTP测试通过，merchant及上游模块编译通过；公开Controller、数据库事务、恢复Outbox、VM凭据和部署尚未完成。
+入驻和头像继续使用`platformMediaClient`及原经营媒体密钥，点评命令已从该客户端白名单删除。消费者、trade与点评媒体网关只接收最小DTO并将下游不可用转换为明确503，不回退到本地投影或过期结果。当前客户端14项真实HTTP测试通过。
+
+## merchant本地实现
+
+四条公开接口、DTO、实体、Mapper和编排服务已实现。创建在trade确认最近核销券后预分配全局Long点评ID；platform先准备完整目标媒体集合，merchant再在本地短事务写点评、媒体ID关系、门店聚合与`ShopReviewChanged` Outbox，最后确认platform媒体。更新和删除沿用相同顺序，数据库失败会立即回滚准备状态并尝试恢复旧媒体集合。公开列表按原排序后分页，只从identity读取作者摘要，可选消费者会话只用于`editable`。
+
+merchant V4将`shop_review.content`改为可空，使删除命令能显式写NULL；唯一键、状态码、历史核销券快照、索引和表归属不变。删除SQL同时删除媒体关系并重算聚合，已删除点评重放仍返回204且不重复追加事件。
+
+本地验证已通过：Python部署与场景脚本语法检查、Java编译、14项clients测试、28项infrastructure测试（7项需显式数据库环境而跳过）及102项merchant测试。四条接口的真实Gateway/OpenAPI、V1到V4迁移、24项业务场景、媒体跨服务结果和回滚恢复尚待VM验证；相同创建、更新或删除请求可利用原Outbox事件继续完成platform确认，后台无人恢复任务未实现，因此本专题与阶段9继续保持“开发中”。

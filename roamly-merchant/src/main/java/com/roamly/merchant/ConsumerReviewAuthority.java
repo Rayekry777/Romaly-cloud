@@ -15,24 +15,28 @@ import tools.jackson.databind.json.JsonMapper;
 @Service
 public class ConsumerReviewAuthority {
     private final ConsumerIdentityClient identity;
+    private final HttpServletRequest request;
     private final JsonMapper json = JsonMapper.builder().build();
 
-    public ConsumerReviewAuthority(ConsumerIdentityClient identity) { this.identity = identity; }
+    public ConsumerReviewAuthority(ConsumerIdentityClient identity, HttpServletRequest request) {
+        this.identity = identity;
+        this.request = request;
+    }
 
     /** 写请求必须存在唯一Bearer并实时通过identity校验。 */
-    public ConsumerSummary require(HttpServletRequest request) {
+    public ConsumerSummary require() {
         String bearer = bearer(request, true);
         return session(request, bearer);
     }
 
     /** 公开列表无Bearer时保持匿名；携带Bearer时必须有效，供editable计算。 */
-    public ConsumerSummary optional(HttpServletRequest request) {
+    public ConsumerSummary optional() {
         String bearer = bearer(request, false);
         return bearer == null ? null : session(request, bearer);
     }
 
     /** 作者展示只读取identity最小摘要，不返回或缓存安全字段。 */
-    public ConsumerSummary summary(String userId, HttpServletRequest request) {
+    public ConsumerSummary summary(String userId) {
         var context = AdminAuthorityService.context(request);
         try {
             return identity.summary(userId, context.requestId(), context.traceparent());

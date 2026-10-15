@@ -86,14 +86,14 @@ def ensure_merchant_review_consumer_identity_env(client):
     receiver, _ = ensure_merchant_identity_env(client)
     directory = REMOTE_ROOT + '/merchant-identity'
     credentials_path = directory + '/review-consumer-credentials.json'
-    caller = directory + '/merchant-review-consumer.env'
+    caller = directory + '/merchant-review-consumer-v2.env'
     with client.open_sftp() as sftp:
         with sftp.open(credentials_path) as stream:
             credentials = json.loads(stream.read())
         content = (
-            'RAY_INTERNAL_IDENTITY_PRIVATE_KEY=' + credentials['privateKey'] + '\n'
-            'RAY_INTERNAL_IDENTITY_CALLER=roamly-merchant\n'
-            'RAY_INTERNAL_IDENTITY_KEY_ID=merchant-identity-review-consumer-v1\n')
+            'RAY_INTERNAL_CONSUMER_IDENTITY_PRIVATE_KEY=' + credentials['privateKey'] + '\n'
+            'RAY_INTERNAL_CONSUMER_IDENTITY_CALLER=roamly-merchant\n'
+            'RAY_INTERNAL_CONSUMER_IDENTITY_KEY_ID=merchant-identity-review-consumer-v1\n')
         try:
             with sftp.open(caller) as stream:
                 if stream.read().decode() != content:
