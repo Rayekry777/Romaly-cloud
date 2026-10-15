@@ -117,6 +117,26 @@ def read_output(ssh, command):
     return value
 
 
+def effective_json_env(sftp, env_files, variable):
+    """Resolve Compose env_file override order without exposing the stored value."""
+    value = None
+    prefix = variable + '='
+    for path in env_files:
+        with sftp.open(path) as stream:
+            for line in stream.read().decode().splitlines():
+                if line.startswith(prefix):
+                    value = line[len(prefix):]
+    if value is None:
+        raise RuntimeError(f'{variable} is absent from service env files')
+    return json.loads(value)
+
+
+def require_service_identity(trusted, key_id, caller, scopes):
+    configured = trusted.get(key_id, {})
+    if configured.get('caller') != caller or configured.get('scopes') != scopes:
+        raise RuntimeError(f'Required service identity {key_id} is not active')
+
+
 def ensure_merchant_invitation_env(ssh):
     """Create one persistent HMAC secret without replacing an existing deployment value."""
     directory = REMOTE_ROOT + '/merchant-staff'
@@ -157,11 +177,11 @@ with connect() as ssh:
     forwarding_env = ensure_gateway_forwarding_env(ssh)
     merchant_internal_env, _ = ensure_merchant_service_env(ssh)
     _, merchant_media_caller_env, _ = ensure_merchant_platform_media_env(ssh)
-    identity_receiver, merchant_identity_caller_env = ensure_merchant_identity_env(ssh)
-    review_identity_receiver, merchant_review_identity_env, _ = \
+    _, merchant_identity_caller_env = ensure_merchant_identity_env(ssh)
+    _, merchant_review_identity_env, _ = \
         ensure_merchant_review_consumer_identity_env(ssh)
-    platform_review_receiver, merchant_review_media_env, _ = ensure_merchant_review_media_env(ssh)
-    trade_receiver, merchant_trade_env, _ = ensure_merchant_trade_env(ssh)
+    _, merchant_review_media_env, _ = ensure_merchant_review_media_env(ssh)
+    _, merchant_trade_env, _ = ensure_merchant_trade_env(ssh)
     merchant_audit_caller_env, _, _ = ensure_merchant_platform_audit_env(ssh)
     merchant_invitation_env = ensure_merchant_invitation_env(ssh)
     with ssh.open_sftp() as sftp:
@@ -175,18 +195,24 @@ with connect() as ssh:
             identity = json.loads(stream.read())
         with sftp.open(identity['release'] + '/compose.yaml') as stream:
             identity_compose = yaml.safe_load(stream.read())
-        if identity_receiver not in identity_compose['services']['identity']['env_file']:
-            raise RuntimeError('Deploy current merchant identity trust before merchant admin queries')
-        if review_identity_receiver not in identity_compose['services']['identity']['env_file']:
-            raise RuntimeError('Deploy consumer review identity trust before merchant reviews')
-        if platform_review_receiver not in compose['services']['platform']['env_file']:
-            raise RuntimeError('Deploy review media trust before merchant reviews')
+        identity_trust = effective_json_env(
+            sftp, identity_compose['services']['identity']['env_file'], 'INTERNAL_TRUSTED_KEYS_JSON')
+        require_service_identity(identity_trust, 'merchant-identity-review-v1', 'roamly-merchant',
+                                 ['identity.admin.verify', 'identity.admin.summary'])
+        require_service_identity(identity_trust, 'merchant-identity-review-consumer-v1', 'roamly-merchant',
+                                 ['identity.consumer.verify', 'identity.consumer.summary'])
+        platform_trust = effective_json_env(
+            sftp, compose['services']['platform']['env_file'], 'MEDIA_TRUSTED_KEYS_JSON')
+        require_service_identity(platform_trust, 'merchant-review-media-v1', 'roamly-merchant',
+                                 ['platform.media.review'])
         with sftp.open(REMOTE_ROOT + '/trade-verified.json') as stream:
             trade = json.loads(stream.read())
         with sftp.open(trade['release'] + '/compose.yaml') as stream:
             trade_compose = yaml.safe_load(stream.read())
-        if trade_receiver not in trade_compose['services']['trade']['env_file']:
-            raise RuntimeError('Deploy trade eligibility trust before merchant reviews')
+        trade_trust = effective_json_env(
+            sftp, trade_compose['services']['trade']['env_file'], 'INTERNAL_TRUSTED_KEYS_JSON')
+        require_service_identity(trade_trust, 'merchant-trade-review-v1', 'roamly-merchant',
+                                 ['trade.consumption-eligibility.read'])
         try:
             with sftp.open(REMOTE_ROOT + '/merchant-verified.json') as stream:
                 previous = json.loads(stream.read())

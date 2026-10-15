@@ -48,3 +48,5 @@ merchant源码现已使用三条互相隔离的内部客户端。`consumerIdenti
 merchant V4将`shop_review.content`改为可空，使删除命令能显式写NULL；唯一键、状态码、历史核销券快照、索引和表归属不变。删除SQL同时删除媒体关系并重算聚合，已删除点评重放仍返回204且不重复追加事件。
 
 本地验证已通过：Python部署与场景脚本语法检查、Java编译、14项clients测试、28项infrastructure测试（7项需显式数据库环境而跳过）及102项merchant测试。四条接口的真实Gateway/OpenAPI、V1到V4迁移、24项业务场景、媒体跨服务结果和回滚恢复尚待VM验证；相同创建、更新或删除请求可利用原Outbox事件继续完成platform确认，后台无人恢复任务未实现，因此本专题与阶段9继续保持“开发中”。
+
+首次VM部署预检在修改容器前发现identity当前Compose使用后续合并的信任文件，而非merchant生成的中间文件路径。部署检查已改为按Compose `env_file`覆盖顺序解析最终公钥集合，并精确核对调用方、keyId和scope；同样核对platform与trade的有效信任内容。该次预检没有替换容器或执行V4。
