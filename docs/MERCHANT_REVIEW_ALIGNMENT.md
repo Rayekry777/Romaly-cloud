@@ -1,0 +1,34 @@
+# 消费认证点评迁移对齐
+
+状态：开发中
+
+## 公开接口
+
+- `GET /v1/shops/{shopId}/reviews`
+- `POST /v1/shops/{shopId}/reviews`
+- `PUT /v1/shops/{shopId}/reviews/me`
+- `DELETE /v1/shops/{shopId}/reviews/me`
+
+## 固定业务规则
+
+- 列表公开访问，只展示`NORMAL`点评，支持`LATEST`与`HIGHEST_SCORE`，排序后分页；停用或不存在门店统一返回`SHOP_NOT_FOUND`。
+- 写操作只接受identity消费者会话。创建前必须由trade权威确认当前用户在本店存在`USED`券，并保存最近核销券ID快照；merchant不能读取trade数据库或用投影判断资格。
+- 同一用户与门店终身只有一条点评行；已删除点评不能重新创建。评分为1至5，正文去除首尾空白后1至2000字，媒体最多9个且不能重复。
+- 创建、更新和删除必须重算merchant自有`shop.comments`与十分制`shop.score`。更新完整替换正文、评分和媒体顺序；删除为逻辑删除并移除媒体关系。
+- 作者与当前用户身份只来自identity最小摘要和权威会话；媒体状态、归属与受控读取只来自platform。下游失败时写命令失败关闭，不能把过期投影当作资格或媒体事实。
+- platform文件操作不进入merchant数据库事务。媒体准备、提交和清理使用稳定内部命令与可恢复状态，避免数据库回滚后文件已删除或进程崩溃后永久半完成。
+
+## 单体真实基线
+
+隔离单体MySQL/Redis已完成24项场景，覆盖非法ID、停用门店、分页与排序校验、公开空列表、消费者认证、真实核销资格、评分/正文/重复媒体校验、最近核销券快照、唯一点评、公开与本人可编辑标记、两种排序、更新、评分聚合、幂等删除及删除后禁止重建。
+
+单体存在一个已确认的持久化缺陷：删除时调用`setContent(null)`，但`updateById`的非空策略忽略该赋值，导致`DELETED`行仍保留正文。微服务将使用显式SQL把正文清空；逻辑删除、唯一点评和聚合结果不变。该修复与员工启用的显式NULL修复采用同一原则，不放宽业务状态机。
+
+## 实现前置
+
+- identity：复用已实现的消费者会话校验和最小摘要，但需给merchant独立服务身份增加`identity.consumer.verify`与`identity.consumer.summary`，不复用管理员Bearer。
+- trade：新增只读权威接口，按消费者与门店返回最近已核销券ID；不得开放订单、券Entity或数据库账号。
+- platform：新增点评临时媒体准备、绑定、替换清理及受控摘要能力，继续由platform唯一写`media_asset`。
+- merchant：只写`shop_review`、`shop_review_media`与`shop`聚合，使用本地短事务、唯一约束和行锁；不启用跨库Join或远程文件事务。
+
+当前只完成单体基线和依赖边界设计。identity范围、trade资格、platform媒体命令、merchant源码、实际OpenAPI及VM验收均未实现，因此保持“开发中”。

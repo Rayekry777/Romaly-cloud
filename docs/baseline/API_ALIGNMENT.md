@@ -164,10 +164,10 @@
 | GET | `/v1/shops/discovery` | discovery | `ShopDiscoveryController_discover` | 未实现 |
 | GET | `/v1/shops/{shopId}` | merchant | `ShopController_get` | 未实现 |
 | GET | `/v1/shops/{shopId}/posts` | content | `ShopPostController_list` | 未实现 |
-| GET | `/v1/shops/{shopId}/reviews` | merchant | `ShopReviewController_list` | 未实现 |
-| POST | `/v1/shops/{shopId}/reviews` | merchant | `ShopReviewController_create` | 未实现 |
-| DELETE | `/v1/shops/{shopId}/reviews/me` | merchant | `ShopReviewController_delete` | 未实现 |
-| PUT | `/v1/shops/{shopId}/reviews/me` | merchant | `ShopReviewController_update` | 未实现 |
+| GET | `/v1/shops/{shopId}/reviews` | merchant | `ShopReviewController_list` | 开发中（24项隔离单体真实基线） |
+| POST | `/v1/shops/{shopId}/reviews` | merchant | `ShopReviewController_create` | 开发中（24项隔离单体真实基线） |
+| DELETE | `/v1/shops/{shopId}/reviews/me` | merchant | `ShopReviewController_delete` | 开发中（24项隔离单体真实基线） |
+| PUT | `/v1/shops/{shopId}/reviews/me` | merchant | `ShopReviewController_update` | 开发中（24项隔离单体真实基线） |
 | GET | `/v1/shops/{shopId}/voucher-products` | product | `VoucherProductController_listByShop` | 未实现 |
 | GET | `/v1/users/me` | identity | `UserController_me` | 已实现 |
 | PUT | `/v1/users/me/avatar` | identity | `UserController_updateAvatar` | 未实现 |

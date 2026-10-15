@@ -26,7 +26,7 @@ def capture(security_only=False, profile_only=False, admin_security_only=False, 
             merchant_location_only=False, business_media_only=False, merchant_application_only=False,
             merchant_application_admin_query_only=False, merchant_application_review_only=False,
             merchant_avatar_only=False, merchant_staff_only=False,
-            merchant_shop_governance_only=False):
+            merchant_shop_governance_only=False, merchant_review_only=False):
     sha = subprocess.check_output(['git', '-C', str(SOURCE), 'rev-parse', 'HEAD'], text=True).strip()
     assert sha.startswith('61530c8'), 'Baseline source changed'
     assert not subprocess.check_output(['git','-C',str(SOURCE),'status','--porcelain'],text=True).strip()
@@ -108,8 +108,11 @@ def capture(security_only=False, profile_only=False, admin_security_only=False, 
                 or admin_audit_only or merchant_auth_only or merchant_account_only or merchant_location_only
                 or business_media_only or merchant_application_only or merchant_application_admin_query_only
                 or merchant_application_review_only or merchant_avatar_only or merchant_staff_only
-                or merchant_shop_governance_only):
-            if merchant_shop_governance_only:
+                or merchant_shop_governance_only or merchant_review_only):
+            if merchant_review_only:
+                from merchant_review_scenarios import exercise
+                evidence_name = 'merchant-review-samples.json'
+            elif merchant_shop_governance_only:
                 from merchant_shop_governance_scenarios import exercise
                 evidence_name = 'merchant-shop-governance-samples.json'
             elif merchant_staff_only:
@@ -163,7 +166,7 @@ def capture(security_only=False, profile_only=False, admin_security_only=False, 
                 cases = exercise(request, db, request_content=request_content) if merchant_application_admin_query_only else (
                     exercise(request, db) if (admin_security_only or admin_query_only or audit_only
                     or admin_audit_only or merchant_application_review_only or merchant_staff_only
-                    or merchant_shop_governance_only) else exercise(request))
+                    or merchant_shop_governance_only or merchant_review_only) else exercise(request))
             result = {'sourceCommit':sha,'kind':'REAL_MONOLITH_ISOLATED_MYSQL_REDIS',
                       'scheduledJobsEnabled':False,'cases':cases}
             (BASELINE/evidence_name).write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
@@ -250,9 +253,11 @@ if __name__ == '__main__':
     mode.add_argument('--merchant-avatar-only',action='store_true')
     mode.add_argument('--merchant-staff-only',action='store_true')
     mode.add_argument('--merchant-shop-governance-only',action='store_true')
+    mode.add_argument('--merchant-review-only',action='store_true')
     args = parser.parse_args()
     capture(args.security_only, args.profile_only, args.admin_security_only, args.admin_query_only,
             args.audit_only, args.admin_audit_only, args.merchant_auth_only, args.merchant_account_only,
             args.merchant_location_only, args.business_media_only, args.merchant_application_only,
             args.merchant_application_admin_query_only, args.merchant_application_review_only,
-            args.merchant_avatar_only, args.merchant_staff_only, args.merchant_shop_governance_only)
+            args.merchant_avatar_only, args.merchant_staff_only, args.merchant_shop_governance_only,
+            args.merchant_review_only)

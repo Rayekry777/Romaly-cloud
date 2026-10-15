@@ -229,6 +229,10 @@ platform 复用既有 `operation_audit_log` 和 `command_deduplication`，只为
 
 四条管理端路径只读写`roamly_merchant.shop`、`merchant_account`、`merchant_application`、`shop_type`与`city`。停用/恢复在merchant本地事务内锁定门店与目标账号，复用V1既有`shop.status/suspended_at/suspension_reason/status_changed_by_admin_id/status_command_type/status_idempotency_key/status_request_fingerprint/version`及账号停用来源字段；恢复显式清空门店暂停字段和`SHOP_SUSPENSION`账号的停用字段。platform审计只通过内部HTTP写其自有`operation_audit_log`和`command_deduplication`，identity只提供权限和管理员摘要。没有新增Flyway、表、列、索引、外键、数据库账号、跨库SQL或共享事务连接；`e00d3e1`部署、回滚`ae07246`再恢复及恢复后27项复验均通过；账号、申请、门店和审核终态计数保持，未执行数据库降级、清表或卷删除。
 
+### merchant消费认证点评基线（无结构变化）
+
+隔离单体24项基线只使用既有`shop_review`、`shop_review_media`、`shop`、`user`与`user_voucher`结构，不新增表、列、索引、外键、数据库账号或Flyway。目标微服务仍由merchant唯一写前3张表；identity拥有`user`，trade拥有`user_voucher`，只能通过最小内部接口提供作者摘要、消费者会话和最近核销券ID。单体逻辑删除因非空更新策略未清空`shop_review.content`，目标实现将显式写NULL，不修改唯一约束或状态码。跨服务前置和merchant实现尚未开始，当前结构仍为V3。
+
 ### merchant员工域基线（无结构变化）
 
 员工域继续复用V1的`merchant_staff_invitation`以及`merchant_account`员工字段。邀请表保存HMAC摘要、目标手机号/角色、状态、60秒失效时间、签发指纹和接受幂等键；账号表保存门店、角色、状态及停用来源。隔离单体33项基线没有新增或修改表、列、索引、外键、数据库账号、Redis数据库或Flyway。单体启用路径因实体更新忽略`null`而触发`chk_merchant_disabled_fields`；微服务将显式写入`disabled_source/disabled_reason/disabled_at=NULL`，不放宽现有约束。
