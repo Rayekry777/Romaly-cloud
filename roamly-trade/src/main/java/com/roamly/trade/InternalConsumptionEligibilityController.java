@@ -3,6 +3,10 @@ package com.roamly.trade;
 import com.roamly.api.trade.ConsumptionEligibility;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Positive;
@@ -15,6 +19,12 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/internal/v1/consumption-eligibility")
 @SecurityRequirement(name="ServiceIdentity")
 @Tag(name="内部消费认证")
+@ApiResponses({
+    @ApiResponse(responseCode="200",description="返回权威核销资格",useReturnTypeSchema=true),
+    @ApiResponse(responseCode="400",description="消费者或门店ID格式无效",content=@Content(schema=@Schema(implementation=TradeErrorResult.class))),
+    @ApiResponse(responseCode="401",description="服务身份无效或请求重放",content=@Content(schema=@Schema(implementation=TradeErrorResult.class))),
+    @ApiResponse(responseCode="403",description="调用方、能力范围或请求上下文不允许",content=@Content(schema=@Schema(implementation=TradeErrorResult.class))),
+    @ApiResponse(responseCode="503",description="服务身份防重放存储不可用",content=@Content(schema=@Schema(implementation=TradeErrorResult.class)))})
 public class InternalConsumptionEligibilityController {
     private final ConsumptionEligibilityService service;
     public InternalConsumptionEligibilityController(ConsumptionEligibilityService service) { this.service=service; }

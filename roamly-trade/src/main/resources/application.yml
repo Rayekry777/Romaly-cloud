@@ -1,5 +1,6 @@
 server:
   port: ${SERVER_PORT:8080}
+  forward-headers-strategy: none
 ray:
   internal:
     trusted-keys: ${INTERNAL_TRUSTED_KEYS_JSON}
@@ -16,6 +17,9 @@ spring:
     url: jdbc:mysql://${DB_HOST}:${DB_PORT:3306}/roamly_trade?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai&characterEncoding=UTF-8
     username: roamly_trade
     password: ${TRADE_DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 8
+      minimum-idle: 1
   flyway:
     clean-disabled: true
     validate-on-migrate: true

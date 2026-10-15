@@ -39,7 +39,10 @@ public class InternalServiceFilter extends OncePerRequestFilter {
         String token=request.getHeader(ServiceRequestProof.TOKEN);
         for(String name:List.of(ServiceRequestProof.TOKEN,ServiceRequestProof.CALLER,ServiceRequestProof.REQUEST_ID,"traceparent"))
             if(Collections.list(request.getHeaders(name)).size()!=1) { reject(response,401,"INVALID_SERVICE_IDENTITY");return; }
-        if(!request.getMethod().equals("GET")||request.getInputStream().read()!=-1||request.getHeader("Authorization")!=null) {
+        response.setHeader(ServiceRequestProof.REQUEST_ID,request.getHeader(ServiceRequestProof.REQUEST_ID));
+        response.setHeader("traceparent",request.getHeader("traceparent"));
+        if(!request.getMethod().equals("GET")||request.getInputStream().read()!=-1
+                ||hasAny(request,"Authorization","TX_XID","Idempotency-Key")) {
             reject(response,403,"SERVICE_SCOPE_DENIED");return;
         }
         String[] fields=token.split("\\.",-1);Trust trust=fields.length==5?keys.get(fields[1]):null;
@@ -55,6 +58,9 @@ public class InternalServiceFilter extends OncePerRequestFilter {
             reject(response,401,"SERVICE_REQUEST_REPLAYED");return; }
         } catch(org.springframework.dao.DataAccessException exception) { reject(response,503,"SERVICE_IDENTITY_UNAVAILABLE");return; }
         chain.doFilter(request,response);
+    }
+    private boolean hasAny(HttpServletRequest request,String... names) {
+        return Arrays.stream(names).anyMatch(name->request.getHeaders(name).hasMoreElements());
     }
     private void reject(HttpServletResponse response,int status,String code)throws IOException {
         response.setStatus(status);response.setContentType("application/json");response.setCharacterEncoding("UTF-8");
