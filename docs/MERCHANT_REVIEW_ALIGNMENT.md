@@ -31,4 +31,4 @@
 - platform：新增点评临时媒体准备、绑定、替换清理及受控摘要能力，继续由platform唯一写`media_asset`。
 - merchant：只写`shop_review`、`shop_review_media`与`shop`聚合，使用本地短事务、唯一约束和行锁；不启用跨库Join或远程文件事务。
 
-当前只完成单体基线和依赖边界设计。identity范围、platform媒体命令与merchant源码均未实现；trade资格查询已完成源码和单元测试但实际OpenAPI、真实数据库及VM验收未完成，因此保持“开发中”。
+当前已完成单体基线、依赖边界设计和trade资格查询源码。trade部署脚本使用独立不可变Ed25519身份、私有容器、真实V1/V2库、Redis nonce与Nacos注册，并将验证实际OpenAPI、Knife4j、Gateway双路径隔离及首次部署容器移除/恢复；脚本尚未在VM执行。identity范围、platform媒体命令与merchant源码均未实现，因此保持“开发中”。
