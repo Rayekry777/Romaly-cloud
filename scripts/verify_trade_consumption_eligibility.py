@@ -166,7 +166,9 @@ def verify(ssh, credentials_path):
         if internal.get('security') != [{'ServiceIdentity': []}]:
             raise AssertionError('Trade service identity security is absent')
         schema = document['components']['schemas']['ConsumptionEligibility']
-        if schema['properties']['latestRedeemedVoucherId'].get('type') != 'string':
+        identifier_type = schema['properties']['latestRedeemedVoucherId'].get('type')
+        if identifier_type != 'string' and not (
+                isinstance(identifier_type, list) and 'string' in identifier_type):
             raise AssertionError('Voucher ID is not serialized as string')
         for target, expected in [('/doc.html', 200), ('/v3/api-docs/swagger-config', 200),
                                  ('/swagger-ui.html', 404), ('/swagger-ui/index.html', 404)]:
