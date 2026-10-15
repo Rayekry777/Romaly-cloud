@@ -1,6 +1,6 @@
 # 单体接口到微服务的逐操作映射
 
-> 214 项实际 Controller 与完整单体运行时 OpenAPI 已比对。operationId 使用实际文档值；原注解值保留在 JSON 的 annotationOperationId。19 项真实业务样例通过，全量业务对齐尚未完成。
+> 214 项实际 Controller 与完整单体运行时 OpenAPI 已比对。operationId 使用实际文档值；原注解值保留在 JSON 的 annotationOperationId。员工域另有33项隔离单体真实样例，包含一项已记录的启用持久化缺陷；全量业务对齐尚未完成。
 
 | Method | Path | Owner | operationId | 状态 |
 |---|---|---|---|---|
@@ -132,12 +132,12 @@
 | GET | `/v1/merchant/reference/shop-types` | merchant | `MerchantReferenceController_shopTypes` | 未实现 |
 | GET | `/v1/merchant/settlements` | finance | `SettlementController_listMerchant` | 未实现 |
 | GET | `/v1/merchant/settlements/{id}` | finance | `SettlementController_getMerchant` | 未实现 |
-| GET | `/v1/merchant/staff` | merchant | `MerchantStaffController_list` | 未实现 |
-| POST | `/v1/merchant/staff-invitations` | merchant | `MerchantStaffController_invite` | 未实现 |
-| POST | `/v1/merchant/staff-invitations/acceptance` | merchant | `MerchantStaffController_accept` | 未实现 |
-| POST | `/v1/merchant/staff-invitations/{id}/revocation` | merchant | `MerchantStaffController_revoke` | 未实现 |
-| POST | `/v1/merchant/staff/{id}/activation` | merchant | `MerchantStaffController_activate` | 未实现 |
-| POST | `/v1/merchant/staff/{id}/disablement` | merchant | `MerchantStaffController_disable` | 未实现 |
+| GET | `/v1/merchant/staff` | merchant | `MerchantStaffController_list` | 开发中（33项单体基线） |
+| POST | `/v1/merchant/staff-invitations` | merchant | `MerchantStaffController_invite` | 开发中（33项单体基线） |
+| POST | `/v1/merchant/staff-invitations/acceptance` | merchant | `MerchantStaffController_accept` | 开发中（33项单体基线） |
+| POST | `/v1/merchant/staff-invitations/{id}/revocation` | merchant | `MerchantStaffController_revoke` | 开发中（33项单体基线） |
+| POST | `/v1/merchant/staff/{id}/activation` | merchant | `MerchantStaffController_activate` | 开发中（单体500缺陷已记录） |
+| POST | `/v1/merchant/staff/{id}/disablement` | merchant | `MerchantStaffController_disable` | 开发中（33项单体基线） |
 | GET | `/v1/merchant/voucher-products` | product | `MerchantVoucherProductController_list` | 未实现 |
 | POST | `/v1/merchant/voucher-products` | product | `MerchantVoucherProductController_create` | 未实现 |
 | DELETE | `/v1/merchant/voucher-products/{productId}` | product | `MerchantVoucherProductController_delete` | 未实现 |

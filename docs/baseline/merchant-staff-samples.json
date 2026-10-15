@@ -1,0 +1,198 @@
+{
+  "sourceCommit": "61530c8a4d9f3557f0c91f51f0f092d8ddeb4e36",
+  "kind": "REAL_MONOLITH_ISOLATED_MYSQL_REDIS",
+  "scheduledJobsEnabled": false,
+  "cases": [
+    {
+      "name": "list-requires-merchant",
+      "status": 401,
+      "code": "UNAUTHORIZED"
+    },
+    {
+      "name": "list-requires-active-tenant",
+      "status": 403,
+      "code": "MERCHANT_ACTIVATION_REQUIRED"
+    },
+    {
+      "name": "list-invalid-page",
+      "status": 400,
+      "code": "VALIDATION_FAILED"
+    },
+    {
+      "name": "list-empty-shop-staff",
+      "status": 200,
+      "code": "OK",
+      "contract": {
+        "tenantExcluded": true,
+        "idsAreStrings": true,
+        "page": 1,
+        "size": 20
+      }
+    },
+    {
+      "name": "invite-requires-idempotency-key",
+      "status": 400,
+      "code": "INVALID_PARAMETER"
+    },
+    {
+      "name": "invite-validates-role",
+      "status": 400,
+      "code": "VALIDATION_FAILED"
+    },
+    {
+      "name": "invite-requires-registered-target",
+      "status": 404,
+      "code": "MERCHANT_INVITEE_NOT_REGISTERED"
+    },
+    {
+      "name": "invite-rejects-application-owner",
+      "status": 409,
+      "code": "MERCHANT_INVITEE_HAS_APPLICATION"
+    },
+    {
+      "name": "invite-rejects-bound-account",
+      "status": 409,
+      "code": "MERCHANT_STAFF_ALREADY_BOUND"
+    },
+    {
+      "name": "invite-issued",
+      "status": 200,
+      "code": "OK",
+      "contract": {
+        "idIsString": true,
+        "credentialIsSixDigits": true,
+        "status": "PENDING",
+        "ttlAtMostSeconds": 60
+      }
+    },
+    {
+      "name": "invite-idempotent-replay",
+      "status": 200,
+      "code": "OK"
+    },
+    {
+      "name": "invite-idempotency-fingerprint-conflict",
+      "status": 409,
+      "code": "MERCHANT_INVITATION_IDEMPOTENCY_CONFLICT"
+    },
+    {
+      "name": "invite-rejects-second-active-invitation",
+      "status": 409,
+      "code": "MERCHANT_INVITATION_ALREADY_ACTIVE"
+    },
+    {
+      "name": "accept-requires-login",
+      "status": 401,
+      "code": "UNAUTHORIZED"
+    },
+    {
+      "name": "accept-validates-six-digits",
+      "status": 400,
+      "code": "VALIDATION_FAILED"
+    },
+    {
+      "name": "accept-wrong-credential-1",
+      "status": 400,
+      "code": "INVITATION_INVALID_OR_EXPIRED"
+    },
+    {
+      "name": "accept-wrong-credential-2",
+      "status": 400,
+      "code": "INVITATION_INVALID_OR_EXPIRED"
+    },
+    {
+      "name": "accept-wrong-credential-3",
+      "status": 400,
+      "code": "INVITATION_INVALID_OR_EXPIRED"
+    },
+    {
+      "name": "accept-wrong-credential-4",
+      "status": 400,
+      "code": "INVITATION_INVALID_OR_EXPIRED"
+    },
+    {
+      "name": "accept-fifth-failure-rate-limited",
+      "status": 429,
+      "code": "INVITATION_ATTEMPTS_LIMITED"
+    },
+    {
+      "name": "accept-remains-rate-limited",
+      "status": 429,
+      "code": "INVITATION_ATTEMPTS_LIMITED"
+    },
+    {
+      "name": "accept-binds-staff",
+      "status": 200,
+      "code": "OK",
+      "contract": {
+        "role": "MANAGER",
+        "status": "ACTIVE",
+        "idIsString": true
+      }
+    },
+    {
+      "name": "accept-idempotent-replay",
+      "status": 200,
+      "code": "OK"
+    },
+    {
+      "name": "revoke-fixture-issued",
+      "status": 200,
+      "code": "OK"
+    },
+    {
+      "name": "revoke-hides-cross-shop-invitation",
+      "status": 404,
+      "code": "INVITATION_NOT_FOUND"
+    },
+    {
+      "name": "revoke-pending-invitation",
+      "status": 200,
+      "code": "OK"
+    },
+    {
+      "name": "revoke-rejects-replay-after-state-change",
+      "status": 409,
+      "code": "INVITATION_STATUS_CONFLICT"
+    },
+    {
+      "name": "accept-rejects-revoked-invitation",
+      "status": 400,
+      "code": "INVITATION_INVALID_OR_EXPIRED"
+    },
+    {
+      "name": "disable-hides-cross-shop-staff",
+      "status": 404,
+      "code": "MERCHANT_STAFF_NOT_FOUND"
+    },
+    {
+      "name": "disable-staff",
+      "status": 200,
+      "code": "OK"
+    },
+    {
+      "name": "disable-invalidates-staff-session",
+      "status": 401,
+      "code": "UNAUTHORIZED"
+    },
+    {
+      "name": "activate-existing-monolith-null-update-defect",
+      "status": 500,
+      "code": "INTERNAL_ERROR",
+      "knownDefect": {
+        "intendedBusinessResult": "ACTIVE",
+        "cause": "null disabled fields omitted by persistence update and database check rejected the row"
+      }
+    },
+    {
+      "name": "list-includes-new-staff",
+      "status": 200,
+      "code": "OK",
+      "contract": {
+        "newStaffVisible": true,
+        "role": "MANAGER",
+        "status": "ACTIVE"
+      }
+    }
+  ]
+}
