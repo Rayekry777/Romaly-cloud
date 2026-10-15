@@ -5,6 +5,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Supplier;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -15,11 +16,20 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 @Component
 public class AdminSseSessionRegistry {
     private final Map<String, Subscription> subscriptions = new ConcurrentHashMap<>();
+    private final Supplier<SseEmitter> emitterFactory;
+
+    public AdminSseSessionRegistry() {
+        this(() -> new SseEmitter(0L));
+    }
+
+    AdminSseSessionRegistry(Supplier<SseEmitter> emitterFactory) {
+        this.emitterFactory = emitterFactory;
+    }
 
     /** 注册无服务端超时的事件流，并在各种终止回调中移除本地会话。 */
     public SseEmitter register(String adminId, java.util.Collection<String> permissions) {
         String sessionId = UUID.randomUUID().toString();
-        SseEmitter emitter = new SseEmitter(0L);
+        SseEmitter emitter = emitterFactory.get();
         Subscription subscription = new Subscription(adminId, emitter, Set.copyOf(permissions));
         subscriptions.put(sessionId, subscription);
         Runnable remove = () -> subscriptions.remove(sessionId);
@@ -37,6 +47,24 @@ public class AdminSseSessionRegistry {
         subscriptions.forEach((sessionId, subscription) -> {
             if (adminId.equals(subscription.adminId()) && subscriptions.remove(sessionId, subscription)) {
                 subscription.emitter().complete();
+            }
+        });
+    }
+
+    /** 向具有对应权限的本实例连接广播资源刷新提示。 */
+    public void broadcast(RealtimeRefreshEvent event) {
+        subscriptions.entrySet().removeIf(entry -> {
+            Subscription subscription = entry.getValue();
+            if (!subscription.permissions().contains(event.permissionCode())) return false;
+            try {
+                subscription.emitter().send(SseEmitter.event()
+                    .id(event.eventId())
+                    .name(event.type())
+                    .data(event));
+                return false;
+            } catch (IOException | IllegalStateException exception) {
+                log.debug("[管理端实时事件] 移除已断开的SSE连接，会话={}", entry.getKey());
+                return true;
             }
         });
     }

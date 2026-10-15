@@ -3,15 +3,11 @@ package com.roamly.platform;
 import org.apache.rocketmq.acl.common.AclClientRPCHook;
 import org.apache.rocketmq.acl.common.SessionCredentials;
 import org.apache.rocketmq.client.consumer.DefaultMQPushConsumer;
-import org.apache.rocketmq.client.producer.DefaultMQProducer;
 import org.apache.rocketmq.common.consumer.ConsumeFromWhere;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.transaction.PlatformTransactionManager;
-import com.roamly.infrastructure.event.JdbcInbox;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -20,34 +16,11 @@ import org.slf4j.LoggerFactory;
 @ConditionalOnProperty(name = "ray.rocketmq.audit-consumer-enabled", havingValue = "true")
 public class RocketMqPlatformAuditConfiguration {
     private static final Logger log = LoggerFactory.getLogger(RocketMqPlatformAuditConfiguration.class);
-    /** Provides the platform-owned Inbox transaction boundary used by the consumer. */
-    @Bean
-    JdbcInbox platformAuditInbox(JdbcTemplate jdbc, PlatformTransactionManager transactionManager) {
-        return new JdbcInbox(jdbc, transactionManager);
-    }
-
-    /** Creates the separately authorized producer used only after consumer retries are exhausted. */
-    @Bean(destroyMethod = "shutdown")
-    DefaultMQProducer platformAuditDeadLetterProducer(
-            @Value("${ray.rocketmq.namesrv-addr}") String namesrv,
-            @Value("${ray.rocketmq.dead-letter-access-key}") String accessKey,
-            @Value("${ray.rocketmq.dead-letter-secret-key}") String secretKey) throws Exception {
-        DefaultMQProducer producer = new DefaultMQProducer("roamly-platform-dead-letter",
-            new AclClientRPCHook(new SessionCredentials(accessKey, secretKey)));
-        producer.setNamesrvAddr(namesrv);
-        producer.setInstanceName("roamly-platform-dead-letter");
-        producer.setVipChannelEnabled(false);
-        producer.setRetryTimesWhenSendFailed(0);
-        producer.setSendMsgTimeout(5000);
-        producer.start();
-        return producer;
-    }
-
     /** Wraps the dedicated producer so the listener can acknowledge only after SEND_OK. */
     @Bean
     PlatformAuditDeadLetterPublisher platformAuditDeadLetterPublisher(
-            DefaultMQProducer platformAuditDeadLetterProducer) {
-        return new PlatformAuditDeadLetterPublisher(platformAuditDeadLetterProducer);
+            org.apache.rocketmq.client.producer.DefaultMQProducer platformDeadLetterProducer) {
+        return new PlatformAuditDeadLetterPublisher(platformDeadLetterProducer);
     }
 
     /** Creates a latest-offset consumer so previously HTTP-delivered facts are not replayed as new facts. */

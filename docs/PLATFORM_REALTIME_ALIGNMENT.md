@@ -1,6 +1,6 @@
-# platform 管理端实时连接对齐（已实现）
+# platform 管理端实时能力对齐（开发中）
 
-## 本次边界
+## 票据与建连边界（已实现）
 
 本切片迁移单体的两条公开接口：`POST /v1/admin/event-tickets`和`GET /v1/admin/events`。公开路径、响应结构、字符串ID、30秒有效期、一次性消费、SSE `connected`事件、错误码和鉴权顺序保持一致。Gateway仍是唯一外部入口，`/internal/**`不对外转发。
 
@@ -20,9 +20,17 @@
 - Redis故障返回`REALTIME_SERVICE_UNAVAILABLE`；identity故障返回`ADMIN_AUTH_SERVICE_UNAVAILABLE`。
 - SSE只提供刷新提示，不参与业务状态推进，不作为任何权限、资金或交易判断依据。
 
+## RocketMQ到本实例SSE投递（本地已实现，待VM验收）
+
+- platform使用独立`roamly-platform-realtime`账号和消费组读取物理Topic `roamly-realtime-event`，账号不得发布消息或读取其他Topic/Group。
+- 消费者只接受六种单体刷新事件，并固定校验生产者：merchant只能产生`MERCHANT_REVIEWED`，trade只能产生支付与核销事件，finance只能产生退款与结算事件。
+- `event_consumption`以`roamly-platform-realtime + eventId`去重；解析、生产者或ID格式错误时有限重试，达到上限后保留原body和eventId进入`roamly-dead-letter`。
+- SSE继续输出单体的`eventId/type/resourceId/shopId/requiredPermission/occurredAt`结构；业务ID保持字符串。权限判断使用identity当前返回的固定权限码，响应中的`requiredPermission`保持单体公开值。
+- 本地9项新增测试覆盖权限过滤、断线移除、信封与生产者校验、Inbox交接、死信和响应字段；platform全量53项通过。真实Broker ACL、重复投递和Gateway SSE仍待VM验收，因此本段尚不标记已实现。
+
 ## 当前未包含
 
-业务事件广播、`roamly-realtime-event`消费者、Redis Pub/Sub或其他跨实例分发、已连接会话在注销/停用时主动断开、merchant WebSocket及二维码接口均不在本切片。它们必须分别完成代码、故障恢复和VM验收后才能标记实现。
+各业务域Outbox生产刷新事件、Redis Pub/Sub或其他跨实例分发、已连接会话在注销/停用时主动断开、merchant WebSocket及二维码接口均不在本切片。它们必须分别完成代码、故障恢复和VM验收后才能标记实现。
 
 ## 验收门槛
 

@@ -44,6 +44,7 @@ public final class RocketMqProbe {
     private static final String READER = "roamly-verification-consumer";
     private static final String AUDIT_WRITER = "roamly-identity-audit";
     private static final String PLATFORM_AUDIT_CONSUMER = "roamly-platform-audit";
+    private static final String PLATFORM_REALTIME_CONSUMER = "roamly-platform-realtime";
     private static final String PLATFORM_DEAD_LETTER_WRITER = "roamly-platform-dead-letter";
     private static final String DEAD_LETTER_REPLAYER = "roamly-dead-letter-replayer";
     private static final String DEAD_LETTER_REPLAY_GROUP = "roamly-dead-letter-replay";
@@ -115,16 +116,19 @@ public final class RocketMqProbe {
         configure(admin);
         admin.start();
         try {
-            for (String topic : List.of(TOPIC, "roamly-verification", "roamly-dead-letter")) {
+            for (String topic : List.of(TOPIC, "roamly-verification", "roamly-realtime-event", "roamly-dead-letter")) {
                 admin.createAndUpdateTopicConfig(BROKER, new TopicConfig(topic, 2, 2, 6));
             }
             ensureSubscriptionGroup(admin, GROUP);
             ensureSubscriptionGroup(admin, PLATFORM_AUDIT_CONSUMER);
+            ensureSubscriptionGroup(admin, PLATFORM_REALTIME_CONSUMER);
             ensureSubscriptionGroup(admin, DEAD_LETTER_REPLAY_GROUP);
             ensureUser(admin, WRITER, credentials.required("producerPassword").asText());
             ensureUser(admin, READER, credentials.required("consumerPassword").asText());
             ensureUser(admin, AUDIT_WRITER, credentials.required("auditProducerPassword").asText());
             ensureUser(admin, PLATFORM_AUDIT_CONSUMER, credentials.required("platformAuditPassword").asText());
+            ensureUser(admin, PLATFORM_REALTIME_CONSUMER,
+                    credentials.required("platformRealtimePassword").asText());
             ensureUser(admin, PLATFORM_DEAD_LETTER_WRITER,
                     credentials.required("platformDeadLetterPassword").asText());
             ensureUser(admin, DEAD_LETTER_REPLAYER,
@@ -133,6 +137,8 @@ public final class RocketMqProbe {
             ensureAcl(admin, READER, List.of("Topic:" + TOPIC, "Group:" + GROUP), "Sub");
             ensureAcl(admin, AUDIT_WRITER, List.of("Topic:" + TOPIC), "Pub");
             ensureAcl(admin, PLATFORM_AUDIT_CONSUMER, List.of("Topic:" + TOPIC, "Group:roamly-platform-audit"), "Sub");
+            ensureAcl(admin, PLATFORM_REALTIME_CONSUMER,
+                    List.of("Topic:roamly-realtime-event", "Group:" + PLATFORM_REALTIME_CONSUMER), "Sub");
             ensureAcl(admin, PLATFORM_DEAD_LETTER_WRITER, List.of("Topic:roamly-dead-letter"), "Pub");
             ensureAcl(admin, DEAD_LETTER_REPLAYER, Map.of(
                     "Topic:roamly-dead-letter", "Sub",

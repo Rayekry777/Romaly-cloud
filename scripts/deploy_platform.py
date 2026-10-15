@@ -66,7 +66,8 @@ with connect() as ssh:
     image=out.read().decode().strip(); assert re.fullmatch(r'sha256:[a-f0-9]{64}',image)
     compose['services']['platform']={
         'image':image,'pull_policy':'never','env_file':[caller,consumer_identity_caller,audit_receiver,REMOTE_ROOT+'/nacos/client.env',
-            SECURITY+'/platform-audit.env',SECURITY+'/platform-dead-letter.env',storage_env,media_receiver],
+            SECURITY+'/platform-audit.env',SECURITY+'/platform-dead-letter.env',
+            SECURITY+'/platform-realtime.env',storage_env,media_receiver],
         'mem_limit':'512m','read_only':True,'tmpfs':['/tmp:rw,noexec,nosuid,size=64m'],
         'cap_drop':['ALL'],'security_opt':['no-new-privileges:true'],'restart':'unless-stopped',
         'environment':{'JAVA_TOOL_OPTIONS':'-XX:MaxRAMPercentage=65 -XX:+ExitOnOutOfMemoryError -Duser.home=/tmp -Duser.timezone=Asia/Shanghai -Dfile.encoding=UTF-8',
@@ -103,7 +104,9 @@ with connect() as ssh:
         merchantAuditChecks=len(merchant_audit['checks']),
         merchantAuditAllowedActionObjects=merchant_audit['allowedActionObjects'],
         rocketmqAuditConsumerConfigured=True,deadLetterPublishingConfigured=True,
-        deadLetterTopic='roamly-dead-letter')
+        deadLetterTopic='roamly-dead-letter',rocketmqRealtimeConsumerConfigured=True,
+        rocketmqRealtimeConsumerImplemented=False,localAdminSseBroadcastImplemented=False,
+        businessRealtimeProducersImplemented=False,crossInstanceRealtimeDeliveryImplemented=False)
     evidence.pop('merchantAuditAllowedActions',None)
     evidence.update(businessMediaTemporaryImplemented=True, businessMediaParityCases=len(media['cases']),
         businessMediaBaselineCommit=media['baselineCommit'], objectStorage='SEAWEEDFS_S3',

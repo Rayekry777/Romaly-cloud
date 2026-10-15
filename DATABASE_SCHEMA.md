@@ -260,3 +260,7 @@ VM已验证真实上传、公开读取、删除后404和未知路径404；platfo
 ### platform管理端事件票据与SSE（无MySQL结构变化，已实现）
 
 本子项不新增或修改业务表、技术表、Flyway、索引、外键和数据库账号。30秒一次性票据只写platform独占的Redis数据库2，键前缀为`roamly:platform:event-ticket:`，值仅保存管理员字符串ID；消费使用原子`GETDEL`。权限与账号状态不保存在票据中，连接时由identity权威接口重读。Redis票据不是业务事实，不用于资金、库存、订单或权限的离线判断。
+
+### platform实时刷新消费（无结构变化，本地已实现待VM验收）
+
+消费者只写既有`roamly_platform.event_consumption`，消费者名固定为`roamly-platform-realtime`，相同eventId由既有联合主键去重；SSE投递不写业务事实。无新增Flyway、表、列、索引、外键或数据库权限。刷新消息只提示客户端回查权威接口，不保存或覆盖订单、退款、结算、门店等事实。
