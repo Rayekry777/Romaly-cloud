@@ -57,6 +57,24 @@ with connect() as ssh:
     if execute(ssh, command + ' up -d --no-deps --wait --wait-timeout 180 trade'):
         raise RuntimeError('Cannot restore the first trade application deployment')
     result = verify(ssh, credentials)
+    _, inspect_out, inspect_err = ssh.exec_command(
+        "docker inspect roamly-cloud-trade-1 --format '{{json .HostConfig}}|{{index .Config.Labels \"org.opencontainers.image.revision\"}}'")
+    inspected = inspect_out.read().decode().strip()
+    if inspect_out.channel.recv_exit_status():
+        raise RuntimeError(inspect_err.read().decode().strip() or 'Cannot inspect restored trade container')
+    host_config_raw, restored_revision = inspected.rsplit('|', 1)
+    host_config = json.loads(host_config_raw)
+    if (restored_revision != trade['gitSha'] or not host_config['ReadonlyRootfs']
+            or host_config['PortBindings']):
+        raise RuntimeError('Restored trade image or container isolation changed')
+    _, ports_out, ports_err = ssh.exec_command("docker ps --format '{{.Names}}|{{.Ports}}'")
+    ports = ports_out.read().decode().splitlines()
+    if ports_out.channel.recv_exit_status():
+        raise RuntimeError(ports_err.read().decode().strip() or 'Cannot inspect published ports')
+    published = [line for line in ports if '0.0.0.0:' in line or '[::]:' in line]
+    if (len(published) != 1 or not published[0].startswith('roamly-cloud-gateway-1|')
+            or '18080' not in published[0]):
+        raise RuntimeError('Published port isolation changed during trade rollback')
     with forward(ssh, container_ip(ssh, 'roamly-cloud-mysql-1'), 3306) as port, pymysql.connect(
             host='127.0.0.1', port=port, user='roamly_trade', password=core['TRADE_DB_PASSWORD'],
             database='roamly_trade', charset='utf8mb4', autocommit=True) as database:
@@ -70,6 +88,7 @@ evidence = {
     'serviceAbsentFromNacosDuringRollback': True, 'restoredHealthy': True,
     'postRestoreChecks': len(result['checks']), 'databaseDowngradePerformed': False,
     'dataVolumesRemoved': False, 'businessRowsPreserved': True,
+    'restoredGitShaVerified': True, 'readOnlyRootFilesystem': True,
     'publishedPorts': [18080]
 }
 (ROOT / 'docs/verification/trade-rollback.json').write_text(
