@@ -237,6 +237,8 @@ platform 复用既有 `operation_audit_log` 和 `command_deduplication`，只为
 
 platform V3新增`media_review_binding_state`技术表，主键`review_id`保证同一点评只有一个当前恢复状态，`operation_id`全局唯一，`previous_media_ids/target_media_ids`为JSON快照，状态仅允许`PREPARED/COMMITTED/ROLLED_BACK`。该表不保存merchant点评事实、不建立跨库外键，也不改变51张业务表归属。准备命令与`media_asset`条件绑定、恢复状态和`command_deduplication`在同一platform本地事务提交；回滚恢复本次新增媒体，提交只删除旧集合减目标集合。真实MySQL已由Flyway从V2前向迁移到V3，VM完成公开上传删除、S3对象、准备/回滚/两次提交和旧对象清理验收。旧V2应用镜像在V3数据库上可健康回退，回退和恢复期间全部媒体行及恢复状态逐行保持；数据库未降级。
 
+merchant点评专用OpenFeign边界不改变数据库结构。消费者会话与摘要只读identity，消费资格只读trade，媒体命令只写platform自有表；merchant仍将唯一写既有`shop_review`、`shop_review_media`和`shop`聚合。当前子项没有新增Flyway、表、列、索引、外键、数据库账号或跨库连接。
+
 ### merchant员工域基线（无结构变化）
 
 员工域继续复用V1的`merchant_staff_invitation`以及`merchant_account`员工字段。邀请表保存HMAC摘要、目标手机号/角色、状态、60秒失效时间、签发指纹和接受幂等键；账号表保存门店、角色、状态及停用来源。隔离单体33项基线没有新增或修改表、列、索引、外键、数据库账号、Redis数据库或Flyway。单体启用路径因实体更新忽略`null`而触发`chk_merchant_disabled_fields`；微服务将显式写入`disabled_source/disabled_reason/disabled_at=NULL`，不放宽现有约束。

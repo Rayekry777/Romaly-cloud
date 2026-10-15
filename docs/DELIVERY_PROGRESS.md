@@ -433,3 +433,5 @@ merchant 67项测试通过，未新增Flyway或依赖。`76b88e7`已部署，22�
 跨服务依赖已明确为identity消费者会话/摘要、trade最近核销券权威查询和platform点评媒体命令。trade最小资格查询的`baf3f3a`镜像已完成18项真实检查及首次部署恢复。identity的`94a1628`镜像合并merchant点评专用公钥后通过既有注册和22项账号安全回归；消费者专用探针使用真实Nacos/OpenFeign完成8项检查，管理员范围被拒绝，注销后会话即时失效，最小摘要仅含`id/nickName/icon`。trade与identity两个点评前置标记“已实现”。
 
 platform镜像`555d1ad`已执行V3迁移和25项真实Gateway、identity、SeaweedFS、签名、幂等与MySQL检查：公开上传删除保持单体响应，内部准备/回滚/提交和替换清理收敛，旧对象实际删除，Gateway拒绝internal路径。原有审计、经营媒体和商户审计回归同步通过。回滚旧镜像`1ab903d`后全部媒体行与点评恢复状态逐行保持，恢复当前镜像后点评路径和实际OpenAPI恢复；数据库未降级、数据卷未删除。platform点评媒体前置标记“已实现”，merchant点评公开接口仍为“开发中”。
+
+merchant本地已补齐点评专用客户端边界：消费者会话/摘要、trade消费资格和platform点评媒体使用三套配置与签名范围，原经营媒体客户端移除点评命令。新增真实HTTP检查验证会话Bearer与摘要隔离、字符串ID、最小DTO、媒体命令幂等规则、正文签名和503不重试；clients共14项通过，merchant及上游模块编译通过。此节点没有公开接口、DDL或VM运行变化，未执行远程部署；下一子项实现merchant点评实体、Mapper、本地事务及四条公开路径。

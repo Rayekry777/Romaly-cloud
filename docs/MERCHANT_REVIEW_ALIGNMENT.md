@@ -34,3 +34,9 @@
 当前已完成单体基线及trade、identity、platform三个跨服务前置。platform沿用`POST/DELETE /v1/media/images`和单体字段，文件仍限制10MB及JPEG/PNG/WebP，但不引入经营媒体的320像素下限。内部固定使用`binding-preparations → binding-commits / binding-rollbacks`：准备会锁定新增媒体但保留旧绑定，提交后才把被替换媒体标记删除，回滚则把本次新增媒体恢复为临时状态；`media_review_binding_state`保存操作ID及前后集合，首次并发准备以点评ID串行化，所有命令继续使用`command_deduplication`。
 
 VM已完成25项真实Gateway、identity、SeaweedFS、签名、幂等和MySQL检查：匿名、错误类型、越权删除、重放、错误签名、无权限调用方、外部Bearer和XID均被拒绝；回滚恢复临时媒体，两次提交正确替换集合并删除旧对象。旧镜像回退和当前镜像恢复期间，全部媒体行与V3恢复状态保持，数据库未降级。platform前置标记“已实现”；merchant四个公开点评接口仍未实现，因此本专题和阶段9继续保持“开发中”。
+
+## merchant专用客户端边界
+
+merchant源码现已使用三条互相隔离的内部客户端。`consumerIdentityClient`只允许消费者会话和正整数ID摘要路径：会话签名必须绑定唯一Bearer，摘要请求禁止携带Bearer；`tradeEligibilityClient`只允许最近核销资格GET；`reviewMediaClient`只允许四个点评媒体POST，并要求准备、提交、回滚携带幂等键，状态查询不得携带幂等键。三者都要求请求ID与追踪上下文、关闭Feign重试，并拒绝查询串、正文或事务头等不属于各自契约的内容。
+
+入驻和头像继续使用`platformMediaClient`及原经营媒体密钥，点评命令已从该客户端白名单删除。消费者、trade与点评媒体网关只接收最小DTO并将下游不可用转换为明确503，不回退到本地投影或过期结果。当前客户端14项真实HTTP测试通过，merchant及上游模块编译通过；公开Controller、数据库事务、恢复Outbox、VM凭据和部署尚未完成。

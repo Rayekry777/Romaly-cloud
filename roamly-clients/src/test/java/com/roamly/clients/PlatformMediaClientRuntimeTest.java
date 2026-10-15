@@ -6,8 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.roamly.api.platform.ApplicationMediaCommand;
 import com.roamly.api.platform.MerchantAvatarBindingCommand;
-import com.roamly.api.platform.ReviewMediaBindingCommand;
-import com.roamly.api.platform.ReviewMediaOperationCommand;
 import com.roamly.infrastructure.security.ServiceRequestProof;
 import com.sun.net.httpserver.HttpServer;
 import feign.FeignException;
@@ -88,9 +86,7 @@ class PlatformMediaClientRuntimeTest {
                         exchange.getResponseBody().write(response);
                         return;
                     }
-                    String responseJson = path.contains("review-media")
-                            ? "{\"reviewId\":\"20\",\"operationId\":\"review-operation\",\"state\":\"PREPARED\",\"media\":[{\"id\":\"9007199254740993\",\"url\":\"/media/user/review/8/2030/12/a.png\",\"mimeType\":\"image/png\",\"size\":2,\"width\":1,\"height\":1}]}"
-                            : path.contains("merchant-avatar")
+                    String responseJson = path.contains("merchant-avatar")
                             ? "{\"avatar\":{\"id\":\"9007199254740993\",\"purpose\":\"MERCHANT_AVATAR\",\"purposeLabel\":\"商户头像\",\"originalFilename\":\"avatar.png\",\"mimeType\":\"image/png\",\"byteSize\":2,\"width\":320,\"height\":320,\"contentUrl\":\"/v1/merchant/business-media/images/9007199254740993/content\"},\"previousMediaId\":\"8\"}"
                             : "{\"media\":[{\"id\":\"9007199254740993\",\"purpose\":\"LICENSE\",\"purposeLabel\":\"营业执照\",\"originalFilename\":\"license.png\",\"mimeType\":\"image/png\",\"byteSize\":2,\"width\":320,\"height\":320,\"contentUrl\":\"/v1/merchant/business-media/images/9007199254740993/content\"}]}";
                     byte[] response = responseJson.getBytes(StandardCharsets.UTF_8);
@@ -137,16 +133,6 @@ class PlatformMediaClientRuntimeTest {
                 "avatar-prepare", avatar, "request-avatar-prepare", TRACE).avatar().purpose());
         assertEquals("8", client.releasePreviousMerchantAvatar(
                 "avatar-release", avatar, "request-avatar-release", TRACE).previousMediaId());
-        var review = new ReviewMediaBindingCommand("20", "8", List.of("9"), "review-operation");
-        assertEquals("9007199254740993", client.prepareReviewMedia(
-                "review-prepare", review, "request-review-prepare", TRACE).media().getFirst().id());
-        var operation = new ReviewMediaOperationCommand("20", "review-operation");
-        assertEquals("PREPARED", client.commitReviewMedia(
-                "review-commit", operation, "request-review-commit", TRACE).state());
-        assertEquals("PREPARED", client.rollbackReviewMedia(
-                "review-rollback", operation, "request-review-rollback", TRACE).state());
-        assertEquals("PREPARED", client.reviewMediaSnapshot(
-                operation, "request-review-snapshot", TRACE).state());
     }
 
     @Test void unavailableCommandIsNotRetriedOrConvertedToSuccess() {

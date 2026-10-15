@@ -12,7 +12,7 @@ import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 
-/** 只允许消费者会话校验，并使用与管理员查询分离的签名密钥。 */
+/** 只允许消费者会话校验和最小摘要读取，并使用与管理员查询分离的签名密钥。 */
 public class ConsumerIdentityClientConfiguration {
     @Bean public Retryer consumerIdentityRetryer() { return Retryer.NEVER_RETRY; }
     @Bean public Logger.Level consumerIdentityLoggerLevel() { return Logger.Level.NONE; }
@@ -26,14 +26,18 @@ public class ConsumerIdentityClientConfiguration {
 
     private void sign(RequestTemplate template, String caller, String keyId, String privateKey) {
         URI uri = URI.create(template.url());
-        if (!"GET".equals(template.method()) || !"/internal/v1/consumers/session".equals(uri.getRawPath())
-                || uri.getRawQuery() != null) {
+        boolean session = "/internal/v1/consumers/session".equals(uri.getRawPath());
+        boolean summary = uri.getRawPath().matches("/internal/v1/consumers/[1-9][0-9]*");
+        String authorization = header(template, "Authorization");
+        if (!"GET".equals(template.method()) || (!session && !summary)
+                || uri.getRawQuery() != null || template.body() != null
+                || (session && authorization == null) || (summary && authorization != null)
+                || header(template, "TX_XID") != null || header(template, "Idempotency-Key") != null) {
             throw new IllegalArgumentException("Consumer identity client path not allowed");
         }
         String requestId = header(template, ServiceRequestProof.REQUEST_ID);
         String trace = header(template, "traceparent");
-        String authorization = header(template, "Authorization");
-        if (requestId == null || trace == null || authorization == null) {
+        if (requestId == null || trace == null) {
             throw new IllegalArgumentException("Consumer identity request context invalid");
         }
         var request = new ServiceRequestProof.Request("roamly-identity", caller, template.method(),

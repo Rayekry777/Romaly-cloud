@@ -9,7 +9,8 @@ import org.springframework.cloud.openfeign.EnableFeignClients;
 /** Owns merchant accounts, shops, geography and reviews. */
 @SpringBootApplication(scanBasePackages = {"com.roamly.merchant", "com.ray"})
 @MapperScan("com.ray.mapper")
-@EnableFeignClients(clients = {PlatformMediaClient.class,IdentityClient.class,PlatformAuditClient.class})
+@EnableFeignClients(clients = {PlatformMediaClient.class,ReviewMediaClient.class,IdentityClient.class,
+        ConsumerIdentityClient.class,TradeEligibilityClient.class,PlatformAuditClient.class})
 public class MerchantApplication {
     public static void main(String[] args) {
         SpringApplication.run(MerchantApplication.class, args);

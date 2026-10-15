@@ -11,6 +11,18 @@ ray:
       caller: ${RAY_INTERNAL_IDENTITY_CALLER:${RAY_INTERNAL_CALLER}}
       key-id: ${RAY_INTERNAL_IDENTITY_KEY_ID:${RAY_INTERNAL_KEY_ID}}
       private-key: ${RAY_INTERNAL_IDENTITY_PRIVATE_KEY:${INTERNAL_PRIVATE_KEY}}
+    consumer-identity:
+      caller: ${RAY_INTERNAL_CONSUMER_IDENTITY_CALLER:${RAY_INTERNAL_CALLER}}
+      key-id: ${RAY_INTERNAL_CONSUMER_IDENTITY_KEY_ID}
+      private-key: ${RAY_INTERNAL_CONSUMER_IDENTITY_PRIVATE_KEY}
+    trade:
+      caller: ${RAY_INTERNAL_TRADE_CALLER:${RAY_INTERNAL_CALLER}}
+      key-id: ${RAY_INTERNAL_TRADE_KEY_ID}
+      private-key: ${RAY_INTERNAL_TRADE_PRIVATE_KEY}
+    review-media:
+      caller: ${RAY_INTERNAL_REVIEW_MEDIA_CALLER:${RAY_INTERNAL_CALLER}}
+      key-id: ${RAY_INTERNAL_REVIEW_MEDIA_KEY_ID}
+      private-key: ${RAY_INTERNAL_REVIEW_MEDIA_PRIVATE_KEY}
     media:
       caller: ${RAY_INTERNAL_MEDIA_CALLER:${RAY_INTERNAL_CALLER}}
       key-id: ${RAY_INTERNAL_MEDIA_KEY_ID:${RAY_INTERNAL_KEY_ID}}
@@ -48,6 +60,18 @@ spring:
             readTimeout: 3000
             loggerLevel: none
           platformMediaClient:
+            connectTimeout: 2000
+            readTimeout: 3000
+            loggerLevel: none
+          consumerIdentityClient:
+            connectTimeout: 2000
+            readTimeout: 3000
+            loggerLevel: none
+          tradeEligibilityClient:
+            connectTimeout: 2000
+            readTimeout: 3000
+            loggerLevel: none
+          reviewMediaClient:
             connectTimeout: 2000
             readTimeout: 3000
             loggerLevel: none
