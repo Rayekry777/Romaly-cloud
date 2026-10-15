@@ -116,6 +116,8 @@ with connect() as ssh:
     evidence.setdefault('localAdminSseBroadcastImplemented',False)
     evidence.setdefault('businessRealtimeProducersImplemented',False)
     evidence.setdefault('crossInstanceRealtimeDeliveryImplemented',False)
+    evidence.update(merchantWebSocketImplemented=True)
+    evidence.setdefault('merchantWebSocketVerified',False)
     evidence.pop('merchantAuditAllowedActions',None)
     evidence.update(businessMediaTemporaryImplemented=True, businessMediaParityCases=len(media['cases']),
         businessMediaBaselineCommit=media['baselineCommit'], objectStorage='SEAWEEDFS_S3',

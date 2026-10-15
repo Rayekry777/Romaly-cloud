@@ -102,10 +102,13 @@ networks:
         else:
             execute(client,f'cd {release} && docker compose stop gateway')
         raise
-    evidence={'gitSha':sha,'imageId':image_id,'baseImage':base,'release':release,'gatewayPort':18080,
-              'checks':{'readiness':200,'internalPath':404,'migratedMerchantRoute':200,
-                        'missingProductUpstream':503,'unknownRoute':404},
-              'businessServicesMigrated':False,'rollbackDrillCompleted':False}
+    evidence=dict(previous or {})
+    evidence.update(gitSha=sha,imageId=image_id,baseImage=base,release=release,gatewayPort=18080,
+        checks={'readiness':200,'internalPath':404,'migratedMerchantRoute':200,
+                'missingProductUpstream':503,'unknownRoute':404},
+        businessServicesMigrated=False,merchantWebSocketRouteImplemented=True)
+    evidence.setdefault('rollbackDrillCompleted',False)
+    evidence.setdefault('merchantWebSocketRouteVerified',False)
     with client.open_sftp() as sftp:
         with sftp.open(REMOTE_ROOT+'/gateway-verified.json','w') as f: f.write(json.dumps(evidence,indent=2))
     (ROOT/'docs/verification/gateway-deployment.json').write_text(json.dumps(evidence,indent=2)+'\n',encoding='utf-8')
