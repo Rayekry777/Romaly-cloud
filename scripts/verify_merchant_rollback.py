@@ -90,6 +90,7 @@ with connect() as ssh:
         if args.new_path:
             if args.new_path in previous_paths:
                 raise RuntimeError('Previous merchant OpenAPI unexpectedly contains the new route')
+            request(args.new_path, 404)
         else:
             if private_media not in previous_paths:
                 raise RuntimeError('Previous merchant OpenAPI lost the already verified private media route')
@@ -105,6 +106,7 @@ with connect() as ssh:
     if args.new_path:
         if args.new_path not in restored_paths:
             raise RuntimeError('Restored merchant OpenAPI is missing the new route')
+        request(args.new_path, 401)
     elif not {private_media, approval, rejection} <= restored_paths:
         raise RuntimeError('Restored merchant OpenAPI is missing an expected route')
     with forward(ssh, container_ip(ssh, 'roamly-cloud-mysql-1'), 3306) as port, pymysql.connect(

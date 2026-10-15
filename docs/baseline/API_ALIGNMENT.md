@@ -51,10 +51,10 @@
 | GET | `/v1/admin/settlements` | finance | `SettlementController_listAdmin` | 未实现 |
 | GET | `/v1/admin/settlements/{id}` | finance | `SettlementController_getAdmin` | 未实现 |
 | POST | `/v1/admin/settlements/{id}/retry` | finance | `SettlementController_retry` | 未实现 |
-| GET | `/v1/admin/shops` | merchant | `AdminShopGovernanceController_list` | 开发中（27项单体与本地微服务真实依赖一致，VM待验收） |
-| GET | `/v1/admin/shops/{shopId}` | merchant | `AdminShopGovernanceController_get` | 开发中（27项单体与本地微服务真实依赖一致，VM待验收） |
-| POST | `/v1/admin/shops/{shopId}/activation` | merchant | `AdminShopGovernanceController_activate` | 开发中（27项单体与本地微服务真实依赖一致，VM待验收） |
-| POST | `/v1/admin/shops/{shopId}/suspension` | merchant | `AdminShopGovernanceController_suspend` | 开发中（27项单体与本地微服务真实依赖一致，VM待验收） |
+| GET | `/v1/admin/shops` | merchant | `AdminShopGovernanceController_list` | 已实现（27项单体、本地与VM Gateway一致，回滚恢复通过） |
+| GET | `/v1/admin/shops/{shopId}` | merchant | `AdminShopGovernanceController_get` | 已实现（27项单体、本地与VM Gateway一致，回滚恢复通过） |
+| POST | `/v1/admin/shops/{shopId}/activation` | merchant | `AdminShopGovernanceController_activate` | 已实现（27项单体、本地与VM Gateway一致，回滚恢复通过） |
+| POST | `/v1/admin/shops/{shopId}/suspension` | merchant | `AdminShopGovernanceController_suspend` | 已实现（27项单体、本地与VM Gateway一致，回滚恢复通过） |
 | GET | `/v1/admin/users` | identity | `AdminUserController_list` | 已实现 |
 | POST | `/v1/admin/users` | identity | `AdminUserController_create` | 已实现 |
 | GET | `/v1/admin/users/{adminUserId}` | identity | `AdminUserController_get` | 已实现 |

@@ -1,12 +1,12 @@
 {
-  "rolledBackFrom": "ae07246818e5e365eaac606d265ee309d98452da",
-  "rolledBackTo": "76b88e7a0c051e3033a05a84f4c830546de61ea3",
-  "restoredTo": "ae07246818e5e365eaac606d265ee309d98452da",
+  "rolledBackFrom": "e00d3e1dbef0a1474fa7d7afbb5d655ff9bdb0aa",
+  "rolledBackTo": "ae07246818e5e365eaac606d265ee309d98452da",
+  "restoredTo": "e00d3e1dbef0a1474fa7d7afbb5d655ff9bdb0aa",
   "previousReviewRoutesAbsent": null,
   "previousPrivateMediaRoutePreserved": null,
   "restoredReviewRoutesPresent": null,
   "restoredPrivateMediaRoutePresent": null,
-  "verifiedNewPath": "/v1/merchant/staff",
+  "verifiedNewPath": "/v1/admin/shops",
   "previousNewPathAbsent": true,
   "restoredNewPathPresent": true,
   "restoredRouteProtected": true,
@@ -16,5 +16,7 @@
     18080
   ],
   "databaseDowngradePerformed": false,
-  "dataVolumesRemoved": false
+  "dataVolumesRemoved": false,
+  "postRestoreFullMerchantSuiteVerified": true,
+  "postRestoreShopGovernanceParityCases": 27
 }

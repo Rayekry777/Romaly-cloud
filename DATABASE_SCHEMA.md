@@ -227,7 +227,7 @@ platform 复用既有 `operation_audit_log` 和 `command_deduplication`，只为
 
 ### merchant管理端门店治理（无结构变化）
 
-四条管理端路径只读写`roamly_merchant.shop`、`merchant_account`、`merchant_application`、`shop_type`与`city`。停用/恢复在merchant本地事务内锁定门店与目标账号，复用V1既有`shop.status/suspended_at/suspension_reason/status_changed_by_admin_id/status_command_type/status_idempotency_key/status_request_fingerprint/version`及账号停用来源字段；恢复显式清空门店暂停字段和`SHOP_SUSPENSION`账号的停用字段。platform审计只通过内部HTTP写其自有`operation_audit_log`和`command_deduplication`，identity只提供权限和管理员摘要。没有新增Flyway、表、列、索引、外键、数据库账号、跨库SQL或共享事务连接；本地真实VM依赖的27项对齐已通过，正式部署与回滚待完成。
+四条管理端路径只读写`roamly_merchant.shop`、`merchant_account`、`merchant_application`、`shop_type`与`city`。停用/恢复在merchant本地事务内锁定门店与目标账号，复用V1既有`shop.status/suspended_at/suspension_reason/status_changed_by_admin_id/status_command_type/status_idempotency_key/status_request_fingerprint/version`及账号停用来源字段；恢复显式清空门店暂停字段和`SHOP_SUSPENSION`账号的停用字段。platform审计只通过内部HTTP写其自有`operation_audit_log`和`command_deduplication`，identity只提供权限和管理员摘要。没有新增Flyway、表、列、索引、外键、数据库账号、跨库SQL或共享事务连接；`e00d3e1`部署、回滚`ae07246`再恢复及恢复后27项复验均通过；账号、申请、门店和审核终态计数保持，未执行数据库降级、清表或卷删除。
 
 ### merchant员工域基线（无结构变化）
 
