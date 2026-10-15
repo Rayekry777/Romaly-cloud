@@ -44,6 +44,9 @@ def main():
                 password=env['PLATFORM_DB_PASSWORD'],database='roamly_platform',charset='utf8mb4',autocommit=True) as db:
             with db.cursor() as cur:
                 cur.execute('SELECT * FROM operation_audit_log ORDER BY id');before=cur.fetchall()
+                cur.execute('SELECT * FROM media_asset ORDER BY id');media_before=cur.fetchall()
+                cur.execute('SELECT * FROM media_review_binding_state ORDER BY review_id');review_before=cur.fetchall()
+                assert review_before, 'Expected committed platform V3 review recovery evidence'
             try:
                 command=f"cd {previous['release']} && docker compose --env-file {REMOTE_ROOT}/core/.env up -d --no-deps --wait --wait-timeout 180 platform"
                 assert execute(ssh,command)==0
@@ -52,16 +55,25 @@ def main():
                 with forward(ssh,container_ip(ssh,'roamly-cloud-platform-1'),8080) as port:
                     with urllib.request.urlopen(f'http://127.0.0.1:{port}/v3/api-docs',timeout=15) as response: old_api=json.load(response)
                     assert old_api==previous_api
+                    assert '/internal/v1/review-media/binding-snapshots' not in old_api['paths']
                 with db.cursor() as cur:
                     cur.execute('SELECT * FROM operation_audit_log ORDER BY id');assert cur.fetchall()==before
+                    cur.execute('SELECT * FROM media_asset ORDER BY id');assert cur.fetchall()==media_before
+                    cur.execute('SELECT * FROM media_review_binding_state ORDER BY review_id');assert cur.fetchall()==review_before
             finally:
                 command=f"cd {current['release']} && docker compose --env-file {REMOTE_ROOT}/core/.env up -d --no-deps --wait --wait-timeout 180 platform"
                 assert execute(ssh,command)==0, 'Current platform recovery failed'
             assert platform_revision(ssh)==revision
             with forward(ssh,container_ip(ssh,'roamly-cloud-platform-1'),8080) as port:
                 assert request(f'http://127.0.0.1:{port}',body,signed(credentials,body,key),200)==receipt
+                with urllib.request.urlopen(f'http://127.0.0.1:{port}/v3/api-docs',timeout=15) as response:
+                    recovered_api=json.load(response)
+                assert '/v1/media/images' in recovered_api['paths']
+                assert '/internal/v1/review-media/binding-snapshots' in recovered_api['paths']
             with db.cursor() as cur:
                 cur.execute('SELECT * FROM operation_audit_log ORDER BY id');assert cur.fetchall()==before
+                cur.execute('SELECT * FROM media_asset ORDER BY id');assert cur.fetchall()==media_before
+                cur.execute('SELECT * FROM media_review_binding_state ORDER BY review_id');assert cur.fetchall()==review_before
         cases,_,_=verify(ssh)
         services=['mysql','redis','nacos','gateway','identity','platform']
         containers=json.loads(capture(ssh,'docker inspect '+' '.join('roamly-cloud-'+s+'-1' for s in services)))
@@ -76,8 +88,11 @@ def main():
     result=dict(gitSha=revision[0],previousGitSha=previous['gitSha'],previousEvidenceCommit=args.previous_evidence_commit,
         verifiedAt=datetime.now(timezone.utc).isoformat(),oldImageAndActualOpenApiVerified=True,
         auditRowsPreservedAcrossBothVersions=len(before),idempotentReceiptPreserved=True,postRecoveryQueryParityCases=len(cases),
+        mediaAssetRowsPreservedAcrossBothVersions=len(media_before),
+        reviewRecoveryRowsPreservedAcrossBothVersions=len(review_before),
+        oldReviewRoutesAbsent=True,currentReviewRoutesRecovered=True,databaseMigration='V3',
         healthyServices=services,publishedPorts={'gateway':[18080]},boundedRecentLogsChecked=True,databaseDowngraded=False,
-        limitation='Rollback target predates merchant avatar internal routes; public merchant avatar integration remains unimplemented.')
+        limitation='Rollback target predates review-media routes; rollback preserves V3 data but cannot serve those routes until current image is restored.')
     (ROOT/'docs/verification/platform-rollback.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     print('PASS: verified old platform restored and current recovered; facts and command receipt preserved.')
 
