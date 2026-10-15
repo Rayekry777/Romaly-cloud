@@ -22,7 +22,7 @@ Seata结果查询协调器已完成实现、单元测试、VM真实状态查询�
 
 ### 2026-10-15 platform实时刷新消费（已实现）
 
-platform新增独立`roamly-platform-realtime`消费身份，从`roamly-realtime-event`读取统一`DomainEvent`。消费者校验事件类型与固定生产服务映射，复用既有`event_consumption`提交去重记录，再向本实例符合权限的管理员SSE发送刷新提示；相同eventId不会重复执行投递动作。失败最多重试3次，只有固定死信Topic确认后才ACK毒消息。VM已验证真实消息送达、字段与大整数ID、Inbox提交和重复去重，证据见`platform-realtime.json`和`merchant-realtime.json`。该链路不写业务事实，不能代替资源回查。merchant审核/治理Outbox生产已接通；跨实例扇出和其他业务域Outbox生产尚未实现。
+platform新增独立`roamly-platform-realtime`消费身份，从`roamly-realtime-event`读取统一`DomainEvent`。消费者校验事件类型与固定生产服务映射，复用既有`event_consumption`提交去重记录，再通过签名Redis频道向所有存活platform实例分发，由各实例向符合权限的管理员SSE发送刷新提示。失败最多重试3次，只有固定死信Topic确认后才ACK毒消息。VM已验证真实消息送达、字段与大整数ID、Inbox提交、跨实例分发和重复去重，证据见`platform-realtime.json`、`merchant-realtime.json`和`platform-realtime-fanout.json`。该链路不写业务事实，不能代替资源回查。merchant审核/治理Outbox生产已接通；其他业务域Outbox生产尚未实现。
 
 业务服务必须只使用自身的DataSource。`append`的globalXid由可靠事务适配器提供，不能由外部请求直接指定。调用方身份必须先经过内部身份验证，不能从外部任意请求头直接填入命令去重键。
 
@@ -60,7 +60,7 @@ platform专用消费组已显式注册，使用最小ACL读取`roamly-domain-eve
 
 `roamly-merchant`在申请审核和门店治理的本地事务中追加`MERCHANT_REVIEWED`。事件统一写逻辑Topic `roamly.realtime-event`，传输层映射为`roamly-realtime-event`；专用账号`roamly-merchant-realtime`只有该Topic的Pub权限。投递调度在事务外领取`producer_service=roamly-merchant`且`event_type=MERCHANT_REVIEWED`的已提交行，Broker `SEND_OK`后才确认，失败保留同一eventId并延迟5秒。
 
-申请事件使用`MerchantApplication`聚合及申请ID；批准携带字符串shopId，驳回携带null。门店治理使用`Shop`聚合，resourceId与shopId均为字符串门店ID。事件只用于提示管理端回查权威接口，不覆盖申请、门店或账号状态。VM的14项检查已覆盖真实审核和治理命令、业务幂等重放、Broker中断时业务提交与Outbox保留、恢复后的同事件确认、platform Inbox单次消费和管理SSE送达；独立账号的跨Topic、消费与管理权限均被拒绝。当前一秒轮询是阶段20前的过渡实现，后续切换XXL-JOB。跨实例SSE扇出、其他业务生产者和基于聚合版本的实时提示防旧仍未实现。
+申请事件使用`MerchantApplication`聚合及申请ID；批准携带字符串shopId，驳回携带null。门店治理使用`Shop`聚合，resourceId与shopId均为字符串门店ID。事件只用于提示管理端回查权威接口，不覆盖申请、门店或账号状态。VM的14项检查已覆盖真实审核和治理命令、业务幂等重放、Broker中断时业务提交与Outbox保留、恢复后的同事件确认、platform Inbox单次消费和管理SSE送达；独立账号的跨Topic、消费与管理权限均被拒绝。当前一秒轮询是阶段20前的过渡实现，后续切换XXL-JOB。跨实例SSE扇出已由后续子项实现；其他业务生产者和基于聚合版本的实时提示防旧仍未实现。
 
 ## 2026-10-15 identity管理员会话失效事件（已实现于本实例）
 
@@ -70,8 +70,8 @@ platform审计消费组校验Tag、生产服务、聚合ID与载荷后，先提�
 
 ## 2026-10-15 管理员会话跨实例Redis扇出（已实现）
 
-RocketMQ继续使用原集群消费和Inbox语义。消费实例在Inbox提交后向Redis内部频道发布最小失效通知，所有platform实例使用独立HMAC验签后各自执行幂等断连；零订阅者或发布失败抛出异常，让原MQ消息重试。重复MQ消息不新增Inbox记录，但仍重发Redis通知，覆盖提交后崩溃窗口。HMAC密钥由部署脚本一次性生成、0600保存且不复用其他服务凭据。该频道不保存业务事实、不接受外部输入，也不用于审计落库。双实例VM的14项检查验证两个订阅者、伪造签名拒绝、真实注销双连接关闭、单Inbox记录、日志与端口隔离；Redis整体停机未直接注入，零订阅者失败由单元测试覆盖。业务刷新事件仍只投递到当前MQ消费实例。
+RocketMQ继续使用原集群消费和Inbox语义。消费实例在Inbox提交后向Redis内部频道发布最小失效通知，所有platform实例使用独立HMAC验签后各自执行幂等断连；零订阅者或发布失败抛出异常，让原MQ消息重试。重复MQ消息不新增Inbox记录，但仍重发Redis通知，覆盖提交后崩溃窗口。HMAC密钥由部署脚本一次性生成、0600保存且不复用其他服务凭据。该频道不保存业务事实、不接受外部输入，也不用于审计落库。双实例VM的14项检查验证两个订阅者、伪造签名拒绝、真实注销双连接关闭、单Inbox记录、日志与端口隔离；Redis整体停机未直接注入，零订阅者失败由单元测试覆盖。业务刷新跨实例分发由下述独立频道实现。
 
-## 2026-10-15 业务刷新跨实例Redis扇出（开发中）
+## 2026-10-15 业务刷新跨实例Redis扇出（已实现）
 
-实时消费者先以原`roamly-platform-realtime`名称提交共享Inbox，再通过`roamly:platform:realtime-refresh`发布带HMAC的原刷新字段。所有platform实例验签、重建权限映射并在本实例按eventId保留10分钟去重，随后向匹配权限的SSE连接投递。重复MQ消息不新增Inbox，但会再次发布以覆盖提交后崩溃窗口；同一存活实例的重复通知由本地窗口吸收。代码和15项定向测试已通过，完整回归与双实例VM尚未验收。
+实时消费者先以原`roamly-platform-realtime`名称提交共享Inbox，再通过`roamly:platform:realtime-refresh`发布带HMAC的原刷新字段。所有platform实例验签、重建权限映射并在本实例按eventId保留10分钟去重，随后向匹配权限的SSE连接投递。重复MQ消息不新增Inbox，但会再次发布以覆盖提交后崩溃窗口；同一存活实例的重复通知由本地窗口吸收。代码和15项定向测试、完整模块回归、聚合打包及双实例VM的14项检查均通过。真实检查覆盖伪造签名、两个合格连接精确字段、无权限角色隔离、共享Inbox单行、重复MQ消息双边不重复、日志与端口隔离；临时副本已移除。Redis整体停机未直接注入，零订阅者与发布失败由单元测试覆盖。

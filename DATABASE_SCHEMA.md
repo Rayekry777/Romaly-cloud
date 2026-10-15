@@ -275,4 +275,4 @@ identity复用既有`event_outbox`保存`AdminSessionInvalidated`，platform复�
 
 跨实例会话扇出已实现：仅新增Redis瞬时频道`roamly:platform:admin-session-invalidation`，不新增持久键、MySQL结构或Flyway。Redis频道不受数据库编号隔离，因此载荷除eventId、管理员字符串ID和固定原因外还带独立HMAC；其他内部服务即使持有共享Redis密码也不能伪造有效通知。权威事实仍是identity Outbox与platform Inbox。双实例VM验证真实注销后两个连接关闭而Inbox仍只有一条，伪造消息不改变连接。
 
-业务刷新跨实例扇出子项开发中：新增的瞬时频道`roamly:platform:realtime-refresh`复用同一platform专用HMAC，不新增Redis持久键、MySQL结构、Flyway或数据库权限。共享`event_consumption`仍只保存`roamly-platform-realtime + eventId`一条事实；各实例的10分钟eventId去重只存在进程内存，不是业务数据。双实例VM验收前不标记已实现。
+业务刷新跨实例扇出子项已实现：新增的瞬时频道`roamly:platform:realtime-refresh`复用同一platform专用HMAC，不新增Redis持久键、MySQL结构、Flyway或数据库权限。共享`event_consumption`仍只保存`roamly-platform-realtime + eventId`一条事实；各实例的10分钟eventId去重只存在进程内存，不是业务数据。双实例VM已验证同一事件只保留一条Inbox事实，两个存活实例各投递一次，重复MQ消息不造成重复SSE提示。

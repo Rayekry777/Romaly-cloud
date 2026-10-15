@@ -26,20 +26,20 @@
 - 消费者只接受六种单体刷新事件，并固定校验生产者：merchant只能产生`MERCHANT_REVIEWED`，trade只能产生支付与核销事件，finance只能产生退款与结算事件。
 - `event_consumption`以`roamly-platform-realtime + eventId`去重；解析、生产者或ID格式错误时有限重试，达到上限后保留原body和eventId进入`roamly-dead-letter`。
 - SSE继续输出单体的`eventId/type/resourceId/shopId/requiredPermission/occurredAt`结构；业务ID保持字符串。权限判断使用identity当前返回的固定权限码，响应中的`requiredPermission`保持单体公开值。
-- 本地9项新增测试覆盖权限过滤、断线移除、信封与生产者校验、Inbox交接、死信和响应字段；platform全量53项通过。VM镜像`63763a8`完成独立ACL账号、真实Topic、Gateway SSE、字段结构、大整数ID、Inbox提交、重复eventId去重、容器健康和端口隔离共9项检查。本段已实现，业务生产与跨实例分发仍不包含。
+- 本地9项新增测试覆盖权限过滤、断线移除、信封与生产者校验、Inbox交接、死信和响应字段；platform全量53项通过。VM镜像`63763a8`完成独立ACL账号、真实Topic、Gateway SSE、字段结构、大整数ID、Inbox提交、重复eventId去重、容器健康和端口隔离共9项检查。本段已实现；业务生产与跨实例分发分别由后续子项补齐。
 
 ## 当前未包含
 
-其他业务域Outbox生产刷新事件、业务刷新提示的跨实例分发、merchant WebSocket及二维码接口均不在本切片。它们必须分别完成代码、故障恢复和VM验收后才能标记实现。
+其他业务域Outbox生产刷新事件、merchant WebSocket及二维码接口均不在本切片。业务刷新提示的跨实例分发已由后续签名Redis子项实现；其余能力必须分别完成代码、故障恢复和VM验收后才能标记实现。
 
 ## 管理员会话跨实例失效（已实现）
 
-已加入Redis Pub/Sub瞬时扇出。identity失效事实仍经Outbox、RocketMQ和platform Inbox可靠处理；消费实例随后发布最小Redis通知，所有存活platform实例使用独立HMAC验签后各自关闭本地连接。发布失败或零订阅者会触发MQ重试，重复通知的断连操作幂等。Redis不保存Token、权限快照或业务状态；密钥由部署脚本一次性生成并以0600文件挂载。相关聚合编译、9项定向测试及platform相关57项测试通过；两个真实platform实例完成14项VM检查，伪造消息不关闭连接，真实注销关闭两边连接且Inbox仍为一条。临时副本已删除，主实例健康。Redis整体停机未直接注入，业务刷新跨实例分发仍未实现。
+已加入Redis Pub/Sub瞬时扇出。identity失效事实仍经Outbox、RocketMQ和platform Inbox可靠处理；消费实例随后发布最小Redis通知，所有存活platform实例使用独立HMAC验签后各自关闭本地连接。发布失败或零订阅者会触发MQ重试，重复通知的断连操作幂等。Redis不保存Token、权限快照或业务状态；密钥由部署脚本一次性生成并以0600文件挂载。相关聚合编译、9项定向测试及platform相关57项测试通过；两个真实platform实例完成14项VM检查，伪造消息不关闭连接，真实注销关闭两边连接且Inbox仍为一条。临时副本已删除，主实例健康。Redis整体停机未直接注入；业务刷新跨实例分发已由下述子项实现。
 
-## 业务刷新跨实例分发（开发中）
+## 业务刷新跨实例分发（已实现）
 
-本地已把六类实时刷新事件接入第二个签名Redis频道。RocketMQ与共享Inbox继续提供持久重试和全局一次消费事实；Redis只向当前存活实例扇出展示提示。每个实例按eventId保留10分钟去重窗口，重复MQ修复发布不会让同一连接重复刷新。权限码仍由事件类型固定映射，不信任Redis载荷提供权限。15项定向测试通过；双实例字段、权限、重复事件与伪造消息VM验收尚未完成。
+六类实时刷新事件已接入第二个签名Redis频道。RocketMQ与共享Inbox继续提供持久重试和全局一次消费事实；Redis只向当前存活实例扇出展示提示。每个实例按eventId保留10分钟去重窗口，重复MQ修复发布不会让同一连接重复刷新。权限码仍由事件类型固定映射，不信任Redis载荷提供权限。实现提交`8756c55`通过15项定向测试、infrastructure 28项（7项跳过）、clients 15项、platform 60项（17项跳过）和聚合打包；同SHA镜像部署后完成14项双实例VM检查，覆盖两个订阅者、伪造签名拒绝、两边精确字段、FINANCE角色权限拒绝、共享Inbox单行、重复MQ消息双边去重、日志与端口隔离。临时副本已删除，主实例健康且仅Gateway公开18080。Redis整体停机未直接注入。
 
 ## 验收门槛
 
-本地需通过identity、clients和platform相关测试、依赖树、编译及实际OpenAPI检查。VM需验证真实Gateway签发和建连、Redis DB2隔离与TTL、票据只含管理员ID、重复/过期拒绝、签发后停用拒绝、内部路径隔离、容器健康和仅Gateway公开18080。本地identity真实依赖51项和platform真实依赖17项已通过。identity和platform镜像`1e83907`完成13项票据与建连检查；platform镜像`63763a8`完成9项RocketMQ到本实例SSE检查；`03e1d03`完成14项签名Redis双实例会话失效检查。证据分别为`admin-sse.json`、`platform-realtime.json`和`platform-session-fanout.json`。未包含能力继续保持未实现。
+本地需通过identity、clients和platform相关测试、依赖树、编译及实际OpenAPI检查。VM需验证真实Gateway签发和建连、Redis DB2隔离与TTL、票据只含管理员ID、重复/过期拒绝、签发后停用拒绝、内部路径隔离、容器健康和仅Gateway公开18080。本地identity真实依赖51项和platform真实依赖17项已通过。identity和platform镜像`1e83907`完成13项票据与建连检查；platform镜像`63763a8`完成9项RocketMQ到本实例SSE检查；`03e1d03`完成14项签名Redis双实例会话失效检查；`8756c55`完成14项签名Redis双实例业务刷新检查。证据分别为`admin-sse.json`、`platform-realtime.json`、`platform-session-fanout.json`和`platform-realtime-fanout.json`。未包含能力继续保持未实现。
