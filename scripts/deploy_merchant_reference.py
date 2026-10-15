@@ -602,7 +602,7 @@ with connect() as ssh:
             method.upper() + ' ' + path for method, path in expected_review_operations],
         'deployedOpenApiVerified': True,
         'nacosDiscoveryVerifiedThroughGateway': True,
-        'localTests': 102,
+        'localTests': 103,
         'merchantAuthParityCases': len(auth_cases),
         'merchantAccountParityCases': len(account_cases),
         'merchantAvatarParityCases': len(avatar_cases),

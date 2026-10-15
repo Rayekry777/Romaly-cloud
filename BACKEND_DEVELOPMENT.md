@@ -519,7 +519,7 @@ platform点评媒体前置已实现：公开上传/删除保持`/v1/media/images
 
 本地3项图片规则、33项platform常规测试和真实MySQL 16项运行测试通过；VM镜像`555d1ad`完成25项真实identity、Gateway、SeaweedFS、签名、幂等和数据库检查，原审计与经营媒体回归同时通过。旧镜像`1ab903d`在V3数据库上回退启动后，全部`media_asset`和点评恢复行逐行保持；旧版不暴露点评路由，恢复当前镜像后路由、实际OpenAPI、审计回执和23项查询对齐恢复。未降级数据库或删除卷。该platform前置标记“已实现”；公开媒体读取、后台清理调度及merchant点评接口仍未实现。证据见`docs/verification/platform-review-media.json`、`platform-deployment.json`和`platform-rollback.json`。
 
-merchant现已在本地实现四条原公开点评路径。写入口实时调用identity消费者会话、trade最近核销券和platform媒体协议；merchant本地事务维护唯一点评、历史核销券快照、有序媒体ID关系、门店聚合和`ShopReviewChanged` Outbox。V4将`shop_review.content`改为可空，删除以条件SQL显式清除正文，保留终身唯一键和状态机。相同请求可从未确认Outbox读取原eventId和operationId，查询platform权威状态后补齐确认。本地14项clients、28项infrastructure（7项集成跳过）与102项merchant测试通过，Python部署脚本语法和差异检查通过。真实V1→V4、Gateway/OpenAPI、24项业务场景及提交后媒体故障恢复尚未验证，阶段9保持“开发中”；无人后台恢复仍属于后续任务。
+merchant现已在本地实现四条原公开点评路径。写入口实时调用identity消费者会话、trade最近核销券和platform媒体协议；merchant本地事务维护唯一点评、历史核销券快照、有序媒体ID关系、门店聚合和`ShopReviewChanged` Outbox。V4将`shop_review.content`改为可空，删除以条件SQL显式清除正文，保留终身唯一键和状态机。相同请求可从未确认Outbox读取原eventId和operationId，查询platform权威状态后补齐确认。本地14项clients、28项infrastructure（7项集成跳过）与103项merchant测试通过，Python部署脚本语法和差异检查通过。V4已前向执行且旧镜像兼容；修复镜像的Gateway/OpenAPI、24项业务场景及提交后媒体故障恢复尚未验证，阶段9保持“开发中”；无人后台恢复仍属于后续任务。
 
 ### 2026-10-14 管理端入驻申请只读查询（已实现）
 

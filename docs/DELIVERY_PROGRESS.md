@@ -438,6 +438,8 @@ merchant本地已补齐点评专用客户端边界：消费者会话/摘要、tr
 
 merchant本地现已实现四条公开点评路径、最小DTO/VO、事实与媒体关系Mapper、编排服务和本地短事务。创建保存trade返回的最近核销券ID快照；创建、更新和删除把点评、媒体ID关系、门店聚合和`ShopReviewChanged` Outbox原子提交，远程媒体准备与确认保持在本地事务外。V4只将`shop_review.content`改为可空，使逻辑删除能显式清除正文，并保持终身唯一点评约束。
 
-本地回归为clients 14项、infrastructure 28项（7项需显式数据库环境而跳过）和merchant 102项全部通过；部署及场景脚本通过Python语法检查。真实VM尚未执行V1到V4升级、OpenAPI和24项单体对齐场景，因此当前只记录“本地已实现”。platform确认发生在merchant提交之后，相同请求可从未确认Outbox恢复原命令并补齐回执，但后台无人扫描未实现；阶段9继续为“开发中”。
+本地回归为clients 14项、infrastructure 28项（7项需显式数据库环境而跳过）和merchant 103项全部通过；部署及场景脚本通过Python语法检查。真实VM已前向执行V4，但修复镜像的完整启动、OpenAPI和24项单体对齐场景尚未通过，因此当前只记录“本地已实现”。platform确认发生在merchant提交之后，相同请求可从未确认Outbox恢复原命令并补齐回执，但后台无人扫描未实现；阶段9继续为“开发中”。
 
 提交`7754bc2`后的首次部署在容器变更前由信任预检停止：identity当前发布使用包含merchant与platform调用方的后续合并信任文件，路径与merchant中间文件不同。部署脚本已改为解析Compose最终生效的信任JSON并逐项校验keyId、调用方和scope，避免以文件路径相等误判；该次尝试未运行V4或替换远程服务。
+
+修正预检后，`45f40fc`镜像执行V4成功，但启动时确认MyBatis-Plus的默认`IdentifierGenerator`没有作为Spring Bean暴露，点评Service构造器无法装配。部署脚本在公开流量验证前自动恢复`e00d3e1`，旧镜像在V4数据库上健康；没有执行点评业务场景或删除数据。源码已增加可覆盖的默认ID生成器条件Bean，待下一镜像复验。
