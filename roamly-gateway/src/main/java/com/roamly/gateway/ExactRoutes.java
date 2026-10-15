@@ -49,6 +49,10 @@ public class ExactRoutes {
                 .filters(f -> f.rewritePath("^/api(?<segment>/.*)", "${segment}"))
                 .uri(uri));
         }
+        String platform = environment.getProperty("ray.gateway.services.platform", "lb://roamly-platform");
+        routes.route("public-consumer-media-content", route -> route.method(HttpMethod.GET)
+                .and().path(false, "/media/user/{purpose}/{ownerUserId}/{year}/{month}/{filename}")
+                .uri(platform));
         return routes.build();
     }
 }

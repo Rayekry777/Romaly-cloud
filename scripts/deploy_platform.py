@@ -126,7 +126,7 @@ with connect() as ssh:
     evidence.update(consumerMediaUploadImplemented=True,
         reviewMediaRecoveryCommandsImplemented=True,
         reviewMediaChecks=len(review_media['checks']),
-        reviewMediaPublicContentImplemented=False,
+        reviewMediaPublicContentImplemented=True,
         reviewMediaCleanupSchedulerImplemented=False,
         merchantReviewIntegrationImplemented=False)
     seaweedfs.update(businessIntegrationImplemented=True,platformGitSha=sha,
@@ -150,7 +150,7 @@ with connect() as ssh:
         mediaIdentifierIsString=review_media['mediaIdentifierIsString'],
         temporaryCredentialsStored=review_media['temporaryCredentialsStored'],
         publicUploadDeleteImplemented=True,recoveryCommandsImplemented=True,
-        publicContentImplemented=False,cleanupSchedulerImplemented=False,
+        publicContentImplemented=True,cleanupSchedulerImplemented=False,
         merchantReviewIntegrationImplemented=False)
     (ROOT/'docs/verification/platform-review-media.json').write_text(
         json.dumps(review_evidence,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')

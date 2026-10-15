@@ -93,4 +93,17 @@ class GatewayRoutingTest {
         assertEquals(404,request("PATCH","/api/v1/cities").statusCode());
         assertEquals(200,request("GET","/v1/cities").statusCode());
     }
+
+    @Test void publicConsumerMediaUsesOnlyTheReviewedStaticShape() throws Exception {
+        String path = "/media/user/review/8/2026/10/123e4567-e89b-12d3-a456-426614174000.png";
+        var response = request("GET", path);
+        assertEquals(200, response.statusCode());
+        var payload = JSON.readTree(response.body());
+        assertEquals("platform", payload.path("owner").asString());
+        assertEquals(path, payload.path("path").asString());
+        assertTrue(payload.path("validAddressProof").asBoolean());
+        assertEquals(404, request("GET", "/api" + path).statusCode());
+        assertEquals(404, request("GET", path + "/extra").statusCode());
+        assertEquals(404, request("POST", path).statusCode());
+    }
 }

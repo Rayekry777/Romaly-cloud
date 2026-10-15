@@ -95,6 +95,19 @@ public class ConsumerMediaService {
         deleteObjectQuietly(objectKey(decision.asset().storagePath()), mediaId);
     }
 
+    /** 读取单体原先由静态资源处理器公开的消费者媒体路径。 */
+    public PublicMediaContent readPublic(String storagePath) {
+        ConsumerMediaAsset asset = repository.findByStoragePath(storagePath)
+                .filter(value -> value.status() != 2)
+                .orElseThrow(() -> BusinessException.notFound("MEDIA_NOT_FOUND", "媒体资源不存在"));
+        try {
+            ObjectStoragePort.StoredObject stored = storage.get(objectKey(asset.storagePath()));
+            return new PublicMediaContent(stored.content(), asset.mimeType());
+        } catch (ObjectStorageException exception) {
+            throw unavailable(exception);
+        }
+    }
+
     /** 锁定完整目标集合并保存恢复快照；不删除当前点评的旧媒体。 */
     public ReviewMediaBindingSnapshot prepare(String caller, String idempotencyKey,
             ReviewMediaBindingCommand command) {
@@ -316,6 +329,18 @@ public class ConsumerMediaService {
     private BusinessException unavailable(RuntimeException exception) {
         log.warn("[消费者媒体] 对象存储暂不可用，type={}", exception.getClass().getSimpleName());
         return new BusinessException(503, "OBJECT_STORAGE_UNAVAILABLE", "对象存储暂不可用");
+    }
+
+    /** 公开媒体字节及权威MIME类型。 */
+    public record PublicMediaContent(byte[] content, String mimeType) {
+        public PublicMediaContent {
+            content = content.clone();
+        }
+
+        @Override
+        public byte[] content() {
+            return content.clone();
+        }
     }
 
     private String sha256(String value) {

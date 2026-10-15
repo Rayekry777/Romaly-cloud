@@ -160,6 +160,13 @@ def verify_review_media(ssh, review_credentials_path, unscoped_credentials_path)
             raise AssertionError('Consumer media response shape changed')
         object_key = deleted['path'][len('/media/'):]
         _assert_object(ssh, storage, object_key, True)
+        content, headers = _request('GET', internal + deleted['path'], 200)
+        if content != _png(2, 1) or headers.get('content-type') != 'image/png':
+            raise AssertionError('Public consumer media bytes or MIME type changed')
+        if ('public' not in headers.get('cache-control', '')
+                or 'max-age=604800' not in headers.get('cache-control', '')
+                or headers.get('x-content-type-options') != 'nosniff'):
+            raise AssertionError('Public consumer media cache or sniffing headers changed')
         denied, _ = _request('DELETE', gateway + '/v1/media/images/' + deleted['id'], 403,
                              headers={'Authorization': 'Bearer ' + other_token})
         if denied.get('code') != 'MEDIA_NOT_OWNED':
@@ -169,7 +176,12 @@ def verify_review_media(ssh, review_credentials_path, unscoped_credentials_path)
         _request('DELETE', gateway + '/v1/media/images/' + deleted['id'], 204,
                  headers={'Authorization': 'Bearer ' + owner_token})
         _assert_object(ssh, storage, object_key, False)
-        checks.extend(['real S3 upload', 'response compatibility', 'owner isolation', 'idempotent delete'])
+        _request('GET', internal + deleted['path'], 404)
+        unknown_path = f'/media/user/review/{owner_id}/2099/12/{uuid.uuid4()}.png'
+        _request('GET', internal + unknown_path, 404)
+        checks.extend(['real S3 upload', 'response compatibility', 'public consumer media content',
+                       'public cache compatibility', 'owner isolation', 'idempotent delete',
+                       'deleted media hidden', 'unknown media hidden'])
 
         values = [_upload(gateway, owner_token)['data'] for _ in range(4)]
         media_ids = [value['id'] for value in values]

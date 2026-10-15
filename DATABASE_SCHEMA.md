@@ -250,3 +250,7 @@ merchant V4只把`shop_review.content`从`NOT NULL`调整为可空，以支持�
 ### merchant门店治理基线（无结构变化）
 
 门店治理复用V1的`shop`和`merchant_account`字段及现有检查约束。`shop`保存经营状态、停用时间/原因、管理员、命令类型、幂等键、64位请求指纹和版本；`merchant_account.disabled_source`区分`SHOP_SUSPENSION`、`ACCOUNT_GOVERNANCE`与`STAFF_MANAGEMENT`。本子项不新增表、列、索引、数据库账号或Flyway；只有merchant可写两表，platform审计仍通过内部命令写入platform自有数据库。
+
+### platform消费者媒体公开读取（无结构变化）
+
+公开内容读取只按完整路径查询`roamly_platform.media_asset`，复用既有唯一约束`uk_media_storage_path`。状态0（临时）与1（已绑定）允许读取，状态2（已删除）及不存在路径返回404；对象内容继续只存在私有SeaweedFS S3。该能力不写业务表、技术表、Outbox或Redis，不新增Flyway、表、列、索引、外键、数据库账号、跨库SQL或共享Entity。Gateway只转发固定GET路径，不持有platform数据库或S3凭据。

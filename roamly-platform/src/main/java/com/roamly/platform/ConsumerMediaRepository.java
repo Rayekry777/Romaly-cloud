@@ -73,6 +73,14 @@ public class ConsumerMediaRepository {
                 """, (rs, row) -> map(rs), mediaId).stream().findFirst();
     }
 
+    /** 以返回给客户端的唯一相对路径查询消费者媒体。 */
+    public Optional<ConsumerMediaAsset> findByStoragePath(String storagePath) {
+        return jdbc.query("""
+                SELECT id,owner_user_id,storage_path,mime_type,file_size,width,height,status,bound_type,bound_id,expire_time
+                FROM media_asset WHERE storage_path=?
+                """, (rs, row) -> map(rs), storagePath).stream().findFirst();
+    }
+
     /** 把仍有效的临时媒体锁定到点评。 */
     public void bindTemporary(Long mediaId, Long ownerUserId, Long reviewId, LocalDateTime now) {
         int affected = jdbc.update("""

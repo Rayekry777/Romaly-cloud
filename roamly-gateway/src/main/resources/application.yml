@@ -16,6 +16,9 @@ spring:
         webflux:
           httpclient:
             connect-timeout: 3000
+          filter:
+            json-to-grpc:
+              enabled: false
           discovery:
             locator:
               enabled: false

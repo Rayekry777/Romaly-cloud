@@ -1,0 +1,44 @@
+# Platform消费者公开媒体对齐
+
+updatedAt: 2026-10-15
+status: 源码与本地验证完成，等待VM Gateway验收
+
+## 对齐范围
+
+单体在上传消费者点评图片后返回`/media/user/review/{userId}/{year}/{month}/{uuid}.png`，并通过静态资源处理器匿名提供内容。微服务保留该原始根路径、公开读取语义和七天公开缓存，不把它改成`/api/v1/**`接口，也不改变上传接口返回的相对路径。
+
+Gateway只按GET和固定六段路径转发：
+
+```text
+GET /media/user/{purpose}/{ownerUserId}/{year}/{month}/{filename}
+```
+
+`/api/media/**`、额外路径段和其他HTTP方法均不匹配此路由；`/internal/**`隔离规则不变。这是单体静态资源兼容路径，因此不加入OpenAPI。
+
+## 权威数据与读取规则
+
+- platform按完整`storage_path`查询自有`media_asset`，该列已有唯一约束`uk_media_storage_path`。
+- `TEMPORARY`和`BOUND`媒体可读取，保持上传完成后即可预览及点评绑定后继续展示的单体结果。
+- `DELETED`或未知路径统一返回404；即使对象存储清理尚未完成也不能继续读取。
+- 对象字节只从platform私有SeaweedFS S3读取，Gateway和调用方不获得桶、对象键或凭据。
+- 响应MIME使用platform元数据中上传校验后的权威值；返回准确长度、`Cache-Control: public, max-age=604800`和`X-Content-Type-Options: nosniff`。
+- 对象存储失败返回503，不返回空内容、占位图片或过期投影。
+
+## 事务与接口边界
+
+公开读取是只读操作，不写业务表、Outbox或命令回执，不加入Seata事务。上传和删除仍使用既有`POST/DELETE /v1/media/images`；删除先提交`DELETED`状态，再清理对象，因此公开读取以数据库状态失败关闭。
+
+## 当前验证
+
+- Gateway路由测试3项通过，包含固定路径转发、`/api`变体、额外路径段和非GET拒绝。
+- platform消费者媒体内容测试3项通过，覆盖正常字节、删除/未知404及对象存储503。
+- platform及上游模块测试37项通过，其中16项显式运行时集成测试按环境条件跳过；其余零失败。
+- VM将继续验证真实上传字节、响应头、删除后404、未知路径404、只有Gateway公开18080及现有媒体回归。
+
+## 尚未实现
+
+- 过期临时媒体和对象删除失败的XXL-JOB自动清理。
+- 商品与其他消费者媒体类型的绑定及公开展示。
+- CDN、条件请求和多副本对象存储；这些不属于当前单体行为对齐的前置条件。
+
+证据将在VM验收后写入`docs/verification/platform-public-consumer-media.json`，并同步`platform-deployment.json`与`gateway-deployment.json`。

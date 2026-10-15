@@ -78,6 +78,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 - 外部三登录域保持 Sa-Token 语义；服务间使用独立服务身份；每个业务服务继续执行资源归属、角色、门店范围和状态校验。
 - trade 编排下单、支付、核销；finance 编排退款与结算。Seata 仅覆盖短数据库事务，外部渠道和消息发送位于事务外。
 - Redis 用于会话、锁、限流和短缓存；Caffeine 仅用于低频字典。权威业务判断不依赖最终一致投影。
+- Gateway未使用JSON转gRPC过滤器；Spring Cloud Gateway 5.0.3会在该过滤器启用时装配未引入的非shaded gRPC Netty类，因此显式关闭此可选过滤器，避免RocketMQ传递的shaded gRPC实现造成错误兼容判断。
 - Outbox 在本地事务内保存；已接通的 identity 审计事件在本域确认后通过 RocketMQ 发布。其他领域仍须遵守 Seata 全局提交后发布；投影、实时刷新、延迟关单和退款执行允许至少一次投递与去重。
 
 ## 5. 数据库演进
@@ -575,3 +576,9 @@ merchant 已建立点评所需的三条独立 OpenFeign 通道：消费者会话
 数据库提交后注销申请账号全部merchant会话，并使用稳定派生键同步追加platform批准/驳回审计；精确重放会重复执行这些提交后动作以修复短暂故障，但不会重复建店或改变申请。platform或identity失败明确返回503，使用原外部幂等键可继续恢复。同键异版本/原因、不同键处理终态和相反决定的错误顺序保持单体。
 
 隔离单体、本地真实跨服务与VM Gateway各执行18项场景并逐项相等，覆盖驳回后重新登录、恢复草稿、账号回到NOT_APPLIED及清空审核字段；merchant 55项、clients 8项与infrastructure 28项测试通过。`6c3cd21`按Git SHA定向部署，实际OpenAPI、数据库原子事实、两条platform审计、只读根文件系统、健康和仅Gateway 18080公开均通过。跨版本回滚到不含审核接口的`d35763d`再恢复后，业务计数和既有私有媒体路由保持，完整28/28/5/23/17/18项套件再次通过。本审核子项标记“已实现”，阶段9整体仍为“开发中”。
+
+### 2026-10-15 platform消费者媒体公开读取（开发中）
+
+单体上传点评图片后直接返回并公开读取`/media/user/review/{userId}/{year}/{month}/{uuid}.png`。微服务已补齐同一路径：Gateway只转发GET固定六段路径，platform按自有`media_asset.storage_path`权威查询并从私有SeaweedFS S3读取；临时和已绑定媒体可读，已删除及未知媒体返回404，对象存储不可用返回503。响应保持七天公开缓存，并增加`nosniff`。
+
+该静态资源兼容路径不增加OpenAPI操作，不接受`/api`前缀、额外路径段或非GET方法。Gateway 3项、platform与上游37项测试通过；VM真实上传字节、响应头、删除后隐藏、端口隔离和既有回归待完成，完成前不标记“已实现”。边界见`docs/PLATFORM_PUBLIC_CONSUMER_MEDIA_ALIGNMENT.md`。
