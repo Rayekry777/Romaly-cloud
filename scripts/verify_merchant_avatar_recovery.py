@@ -236,18 +236,25 @@ with connect() as ssh:
                  if '0.0.0.0:' in line or '[::]:' in line]
     if len(published) != 1 or not published[0].startswith('roamly-cloud-gateway-1|') or '18080' not in published[0]:
         raise AssertionError('Published port isolation changed')
+    verified_at = datetime.now(timezone.utc).isoformat()
     deployed['merchantAvatarImplemented'] = True
     deployed['merchantAvatarCrashRecoveryVerified'] = True
     deployed['merchantAvatarConcurrentReplacementVerified'] = True
+    deployed['merchantAvatarPlatformOutageVerified'] = True
+    deployed['merchantAvatarRecoveryVerifiedAt'] = verified_at
+    deployed['merchantAvatarRecoveryEvidence'] = 'docs/verification/merchant-avatar-recovery.json'
     deployed['notImplemented'] = [item for item in deployed.get('notImplemented', [])
                                   if item != 'merchant avatar crash-window recovery']
     with ssh.open_sftp() as sftp, sftp.open(REMOTE_ROOT + '/merchant-verified.json', 'w') as stream:
         stream.write(json.dumps(deployed, ensure_ascii=False, indent=2))
 
+(ROOT / 'docs/verification/merchant-reference.json').write_text(
+    json.dumps(deployed, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+
 request('POST', '/v1/merchant/auth/logout', 204, token=token)
 evidence = {
     'gitSha': deployed['gitSha'],
-    'verifiedAt': datetime.now(timezone.utc).isoformat(),
+    'verifiedAt': verified_at,
     'transport': 'VM_GATEWAY_NACOS_OPENFEIGN',
     'checks': [
         'prepare committed before merchant reference and same-request recovery',

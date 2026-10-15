@@ -1,6 +1,6 @@
 {
-  "gitSha": "76b88e7a0c051e3033a05a84f4c830546de61ea3",
-  "verifiedAt": "2026-10-15T06:12:34.033034+00:00",
+  "gitSha": "ae07246818e5e365eaac606d265ee309d98452da",
+  "verifiedAt": "2026-10-15T06:49:00.394571+00:00",
   "transport": "VM_GATEWAY_NACOS_OPENFEIGN",
   "checks": [
     "prepare committed before merchant reference and same-request recovery",
