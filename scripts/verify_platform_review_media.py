@@ -153,11 +153,12 @@ def verify_review_media(ssh, review_credentials_path, unscoped_credentials_path)
 
         deleted = _upload(gateway, owner_token)['data']
         if (not isinstance(deleted['id'], str) or not deleted['id'].isdigit()
-                or not deleted['storagePath'].startswith(f'/media/user/review/{owner_id}/')
-                or deleted['mimeType'] != 'image/png' or deleted['width'] != 2 or deleted['height'] != 1
+                or not deleted['path'].startswith(f'/media/user/review/{owner_id}/')
+                or deleted['mimeType'] != 'image/png' or deleted['size'] != len(_png(2, 1))
+                or deleted['width'] != 2 or deleted['height'] != 1
                 or not deleted['expiresAt']):
             raise AssertionError('Consumer media response shape changed')
-        object_key = deleted['storagePath'][len('/media/'):]
+        object_key = deleted['path'][len('/media/'):]
         _assert_object(ssh, storage, object_key, True)
         denied, _ = _request('DELETE', gateway + '/v1/media/images/' + deleted['id'], 403,
                              headers={'Authorization': 'Bearer ' + other_token})
@@ -172,7 +173,7 @@ def verify_review_media(ssh, review_credentials_path, unscoped_credentials_path)
 
         values = [_upload(gateway, owner_token)['data'] for _ in range(4)]
         media_ids = [value['id'] for value in values]
-        paths = {value['id']: value['storagePath'][len('/media/'):] for value in values}
+        paths = {value['id']: value['path'][len('/media/'):] for value in values}
         review_id = str(660000000000000000 + secrets.randbelow(10**8))
         rollback_review_id = str(int(review_id) + 100000000)
         rollback_op = 'review-rollback-' + uuid.uuid4().hex
