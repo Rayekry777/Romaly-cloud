@@ -259,7 +259,7 @@ def verify_review_media(ssh, review_credentials_path, unscoped_credentials_path)
             cursor.execute('''SELECT COUNT(*) FROM command_deduplication
                               WHERE caller_service='roamly-merchant'
                                 AND command_type LIKE 'MEDIA_REVIEW_%'
-                                AND response_payload IS NOT NULL''')
+                                AND response_json IS NOT NULL''')
             if cursor.fetchone()[0] < 6:
                 raise AssertionError('Review media command receipts missing')
         _assert_object(ssh, storage, paths[media_ids[1]], False)
