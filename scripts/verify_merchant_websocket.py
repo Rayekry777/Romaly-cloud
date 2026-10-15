@@ -179,9 +179,20 @@ def rejected_handshake(host, port, path, token=None):
         lines.append('Authorization: Bearer ' + token)
     connection.socket.sendall(('\r\n'.join(lines) + '\r\n\r\n').encode())
     response = connection._read_headers()
-    connection.socket.close()
     status = int(response.split('\r\n', 1)[0].split()[1])
-    if status == 101 or status < 400:
+    if status == 101:
+        try:
+            message = connection.receive_json(3)
+        except EOFError:
+            connection.socket.close()
+            return status
+        except (socket.timeout, TimeoutError) as exception:
+            connection.socket.close()
+            raise AssertionError('Unauthorized WebSocket remained open') from exception
+        connection.socket.close()
+        raise AssertionError('Unauthorized WebSocket received a message: ' + str(message)[:80])
+    connection.socket.close()
+    if status < 400:
         raise AssertionError(f'Unauthorized WebSocket unexpectedly returned {status}')
     return status
 
