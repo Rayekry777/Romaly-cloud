@@ -217,4 +217,4 @@ platform 复用既有 `operation_audit_log` 和 `command_deduplication`，只为
 
 ### merchant管理端批准与驳回（无结构变化）
 
-审核命令复用V1既有字段与约束：`merchant_application.review_decision/review_idempotency_key/review_request_fingerprint/reviewer_admin_id/reviewed_at/approved_shop_id/rejection_reason/version`保存唯一决定，`shop.uk_shop_source_application`阻止重复建店，`merchant_account.role/status/shop_id/version`条件更新账号。批准只在merchant本地事务写这三张自有表；驳回只写申请和账号。platform审计通过内部HTTP写platform自有`operation_audit_log`与`command_deduplication`，identity只提供权威摘要；没有跨库SQL、共享事务连接、新表、列、索引、数据库账号或Flyway迁移。当前本地真实MySQL对齐已通过，VM部署与回滚证据尚待补充。
+审核命令复用V1既有字段与约束：`merchant_application.review_decision/review_idempotency_key/review_request_fingerprint/reviewer_admin_id/reviewed_at/approved_shop_id/rejection_reason/version`保存唯一决定，`shop.uk_shop_source_application`阻止重复建店，`merchant_account.role/status/shop_id/version`条件更新账号。批准只在merchant本地事务写这三张自有表；驳回只写申请和账号。platform审计通过内部HTTP写platform自有`operation_audit_log`与`command_deduplication`，identity只提供权威摘要；没有跨库SQL、共享事务连接、新表、列、索引、数据库账号或Flyway迁移。本地与VM真实MySQL对齐均已通过；`6c3cd21`回滚到`d35763d`再恢复期间，账号、申请、门店及审核终态计数保持，未执行数据库降级或删除数据卷。

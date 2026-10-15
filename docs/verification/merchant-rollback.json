@@ -1,12 +1,13 @@
 {
-  "rolledBackFrom": "d35763d1da669cc8ffc96c1e15fc9588b13b505f",
-  "rolledBackTo": "b131b2b5e0307e734dee821ecc7fa5dc135146df",
-  "restoredTo": "d35763d1da669cc8ffc96c1e15fc9588b13b505f",
-  "previousRouteAbsent": true,
-  "previousOpenApiRouteAbsent": true,
-  "restoredOpenApiRoutePresent": true,
+  "rolledBackFrom": "6c3cd21c7e0e3af938fe7eaff64eec20c778e009",
+  "rolledBackTo": "d35763d1da669cc8ffc96c1e15fc9588b13b505f",
+  "restoredTo": "6c3cd21c7e0e3af938fe7eaff64eec20c778e009",
+  "previousReviewRoutesAbsent": true,
+  "previousPrivateMediaRoutePreserved": true,
+  "restoredReviewRoutesPresent": true,
+  "restoredPrivateMediaRoutePresent": true,
   "restoredRouteProtected": true,
-  "merchantRowCountsPreserved": true,
+  "merchantBusinessRowCountsPreserved": true,
   "previousAndRestoredHealthVerified": true,
   "publishedPorts": [
     18080

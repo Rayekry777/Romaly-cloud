@@ -1,7 +1,7 @@
 # Merchant公开入驻对齐
 
-updatedAt: 2026-10-14
-status: 公开入驻、管理端列表/详情和私有媒体读取已完成VM验收；批准/驳回已完成隔离单体与本地真实跨服务对齐，VM验收中
+updatedAt: 2026-10-15
+status: 公开入驻、管理端列表/详情、私有媒体读取及批准/驳回均已完成VM与回滚恢复验收
 
 ## 公开接口
 
@@ -15,7 +15,7 @@ status: 公开入驻、管理端列表/详情和私有媒体读取已完成VM验
 - `GET /v1/admin/merchant-applications/{applicationId}`
 - `GET /v1/admin/merchant-applications/{applicationId}/media/{mediaId}/content`
 
-管理端审核命令已完成本地真实链路，远程部署验收前保持开发中：
+管理端审核命令已实现并完成VM验收：
 
 - `POST /v1/admin/merchant-applications/{applicationId}/approval`
 - `POST /v1/admin/merchant-applications/{applicationId}/rejection`
@@ -51,11 +51,11 @@ merchant独占写入`merchant_application`和`merchant_account`，只读取自�
 - 当前merchant 47项、clients 8项测试通过，本地真实SeaweedFS成功读取的字节长度与platform元数据一致；实际OpenAPI包含第三条管理端只读路径、原operationId、Bearer和`image/*`。
 - `d35763d`已部署VM；17项管理端场景经Gateway全部通过。回滚`b131b2b`确认旧OpenAPI无私有媒体路径后恢复，merchant行数、迁移、健康和端口隔离保持，恢复后23项公开入驻与17项管理端场景再次通过。
 - 管理端批准/驳回已固化17项隔离单体基线，并在本地merchant连接VM MySQL、Redis、identity、platform和SeaweedFS时逐项相等；覆盖权限、请求校验、版本冲突、建店与账号原子更新、根类目映射、会话失效、精确重放、同键冲突、相反决定及两条platform审计事实。
-- merchant当前55项测试零失败，实际本地OpenAPI已增加两条POST、原operationId、Bearer、必填幂等头与请求Schema；无新依赖或Flyway。VM部署、Gateway复验与跨版本回滚尚待执行，因此两条命令仍标记开发中。
+- merchant当前55项测试零失败，实际本地和VM OpenAPI均包含两条POST、原operationId、Bearer、必填幂等头与请求Schema；无新依赖或Flyway。18项审核场景覆盖驳回后重登恢复草稿与审核字段清理。`6c3cd21`部署后经Gateway全部通过；回滚`d35763d`确认旧版无审核路由且既有私有媒体路由保留，恢复后完整套件再次通过。
 
 ## 尚未完成
 
 - platform绑定提交后、merchant事务提交前若进程崩溃，公开请求重试可凭相同绑定与提交幂等语义向前恢复，但尚无自动扫描、补偿命令或Seata全局结果收敛。
-- 批准/驳回的VM部署、回滚恢复尚未完成；驳回后公开草稿重编辑需随当前命令远程复验。
+- 批准/驳回子项已完成；公开入驻的platform绑定成功后、merchant本地提交前崩溃仍仅支持相同命令向前重试，尚无自动扫描或全局结果收敛。
 
-证据：`docs/baseline/merchant-application-samples.json`、`docs/baseline/merchant-application-admin-query-samples.json`、`docs/baseline/merchant-application-review-samples.json`、`docs/verification/merchant-application-local.json`、`docs/verification/merchant-admin-application-query-local.json`、`docs/verification/merchant-application-review-local.json`、`docs/verification/merchant-application.json`、`docs/verification/merchant-admin-application-query.json`、`docs/verification/merchant-rollback.json`、`docs/openapi/merchant.json`和`docs/openapi/merchant-deployed.json`。
+证据：`docs/baseline/merchant-application-samples.json`、`docs/baseline/merchant-application-admin-query-samples.json`、`docs/baseline/merchant-application-review-samples.json`、`docs/verification/merchant-application-local.json`、`docs/verification/merchant-admin-application-query-local.json`、`docs/verification/merchant-application-review-local.json`、`docs/verification/merchant-application.json`、`docs/verification/merchant-admin-application-query.json`、`docs/verification/merchant-application-review.json`、`docs/verification/merchant-rollback.json`、`docs/openapi/merchant.json`和`docs/openapi/merchant-deployed.json`。

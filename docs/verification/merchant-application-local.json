@@ -4,7 +4,7 @@
   "allPassed": true,
   "publicOperations": 8,
   "adminQueryBaselineCases": 17,
-  "adminReviewBaselineCases": 17,
+  "adminReviewBaselineCases": 18,
   "platformMediaCommandIntegrated": true,
   "automaticCrashWindowRecoveryImplemented": false,
   "secretsStored": false
