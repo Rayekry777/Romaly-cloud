@@ -668,9 +668,23 @@ with connect() as ssh:
         'boundedRecentLogsChecked': True,
         'stage9Implemented': True,
         'fullMerchantDomainImplemented': True,
+        'merchantRealtimeProducerConfigured': bool(
+            previous and previous.get('merchantRealtimeProducerConfigured')),
+        'merchantRealtimeProducerImplemented': bool(
+            previous and previous.get('merchantRealtimeProducerImplemented')),
+        'applicationReviewRealtimeRefreshImplemented': bool(
+            previous and previous.get('applicationReviewRealtimeRefreshImplemented')),
+        'shopGovernanceRealtimeRefreshImplemented': bool(
+            previous and previous.get('shopGovernanceRealtimeRefreshImplemented')),
+        'realtimeBrokerRecoveryVerified': bool(
+            previous and previous.get('realtimeBrokerRecoveryVerified')),
+        'merchantRealtimeVerifiedAt': previous.get('merchantRealtimeVerifiedAt') if previous else None,
         'notImplemented': ['phase 20 application crash-window automatic recovery',
-                           'phase 10 shop governance realtime refresh',
-                           'phase 20 review media background automatic recovery']
+                           'phase 20 review media background automatic recovery'] +
+                          ([] if previous and previous.get('merchantRealtimeProducerImplemented') else
+                           ['phase 10 merchant review and governance realtime refresh']) +
+                          (['phase 10 other business realtime producers and cross-instance fanout']
+                           if previous and previous.get('merchantRealtimeProducerImplemented') else [])
     }
     with ssh.open_sftp() as sftp, sftp.open(REMOTE_ROOT + '/merchant-verified.json', 'w') as stream:
         stream.write(json.dumps(evidence, ensure_ascii=False, indent=2))
@@ -723,7 +737,8 @@ with connect() as ssh:
         'readOnlyRootFilesystem': True,
         'boundedRecentLogsChecked': True,
         'secretsStored': False,
-        'realtimeRefreshImplemented': False
+        'realtimeRefreshImplemented': bool(
+            previous and previous.get('shopGovernanceRealtimeRefreshImplemented'))
     }
     (ROOT / 'docs/verification/merchant-shop-governance.json').write_text(
         json.dumps(shop_governance_evidence, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
