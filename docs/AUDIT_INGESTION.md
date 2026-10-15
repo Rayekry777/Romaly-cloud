@@ -47,8 +47,10 @@ VM通过16项签名接收/SQL检查及5项真实Nacos/OpenFeign检查，原23项
 
 证据：`docs/verification/audit-ingestion.json`、`audit-feign.json`、`platform-rollback.json`、`platform-runtime-tests.json`、`platform-audit.json`及`docs/openapi/platform-deployed.json`。生产端审计记录、提交/回滚转换、可靠投递与失败不影响业务、商户/其他领域scope、媒体和实时仍待开发；阶段10整体继续开发中。
 
-## 商户敏感申请查看范围
+## 商户审计范围
 
 为管理端入驻详情新增第二个最小范围 `platform.audit.merchant`。只有 `roamly-merchant` 可用该范围写入动作 `MERCHANT_APPLICATION_SENSITIVE_VIEWED`、对象 `MERCHANT_APPLICATION`；actor 仍必须是正 Long 管理员 ID，result 仍为 `SUCCEEDED|FAILED`。调用方与动作、对象类型是联合白名单，不能仅凭持有任一审计 scope 写入其他领域。
 
 merchant 的 identity、media、audit OpenFeign 各自读取独立签名凭据，配置缺省时才回退原全局属性。部署脚本创建新的不可变商户审计密钥并合并公钥信任，不修改既有密钥文件。platform `d9dfd7e` 已部署；6项 VM 检查验证允许动作、稳定回执、双向跨域拒绝、Gateway 隔离及 platform 自有库单事实/单回执，跨版本回滚恢复后复验通过。商户详情生产调用将在管理端查询子项中验收。
+
+门店治理前置能力开发中：复用同一 `roamly-merchant` 身份和 `platform.audit.merchant` 范围，精确增加 `SHOP_SUSPENDED / SHOP` 与 `SHOP_ACTIVATED / SHOP` 两个组合。共享命令只扩展 `objectType=SHOP` 的校验和OpenAPI枚举，最终授权仍由调用方、动作、对象类型联合白名单决定；申请动作搭配`SHOP`、门店动作搭配`MERCHANT_APPLICATION`以及任意其他动作都返回403。本地真实MySQL/HTTP 14项测试已通过；VM部署与回滚复验完成前不标记已实现。

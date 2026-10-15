@@ -1556,8 +1556,8 @@
           },
           "objectType" : {
             "type" : "string",
-            "enum" : [ "ADMIN_USER", "MERCHANT_APPLICATION" ],
-            "pattern" : "ADMIN_USER|MERCHANT_APPLICATION"
+            "enum" : [ "ADMIN_USER", "MERCHANT_APPLICATION", "SHOP" ],
+            "pattern" : "ADMIN_USER|MERCHANT_APPLICATION|SHOP"
           },
           "objectId" : {
             "type" : "string",

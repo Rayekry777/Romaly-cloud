@@ -505,6 +505,8 @@ VM故障注入验证准备已提交但merchant未提交、本地引用与Outbox�
 
 隔离单体真实MySQL/Redis已完成27项场景，覆盖权限、参数、筛选与脱敏、详情、版本冲突、幂等重放、租户/店长会话失效、事务原子性、选择性恢复和审计事实。证据不保存Token、手机号、密码或幂等键。微服务实现、实际OpenAPI、VM部署与回滚均尚未完成，因此保持“开发中”。详细边界见`docs/MERCHANT_SHOP_GOVERNANCE_ALIGNMENT.md`。
 
+platform审计前置已完成本地实现：`platform.audit.merchant`精确加入`SHOP_SUSPENDED / SHOP`和`SHOP_ACTIVATED / SHOP`，共享内部DTO及实际OpenAPI增加`SHOP`对象类型。服务层仍按调用方、动作和对象类型联合授权，申请/门店对象交叉组合、identity反向调用及任意未登记动作均失败关闭。真实VM MySQL上的14项HTTP测试零失败零跳过；platform VM部署、回滚恢复和生产身份SQL验收尚未完成，因此该前置能力仍为“开发中”。
+
 ### 2026-10-14 管理端入驻申请只读查询（已实现）
 
 下一子项只迁移`GET /v1/admin/merchant-applications`和`GET /v1/admin/merchant-applications/{applicationId}`。隔离单体已完成10项基线，覆盖管理员域隔离、`MERCHANT_APPLICATION_REVIEW`权限、分页和时间范围校验、状态/城市/父类目/精确手机号筛选、列表手机号脱敏、敏感详情字段、查看审计、404与非法ID。历史一级类目在查询中保持原值，只在后续审核建店时映射到“其他”二级类目。

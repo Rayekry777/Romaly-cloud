@@ -59,16 +59,21 @@ def run(ssh):
             merchant = json.loads(stream.read())
         with sftp.open(REMOTE_ROOT + '/audit-ingestion/credentials.json') as stream:
             verification = json.loads(stream.read())
-    actions = ('MERCHANT_APPLICATION_SENSITIVE_VIEWED', 'MERCHANT_APPLICATION_APPROVED',
-               'MERCHANT_APPLICATION_REJECTED')
+    allowed = (
+        ('MERCHANT_APPLICATION_SENSITIVE_VIEWED', 'MERCHANT_APPLICATION'),
+        ('MERCHANT_APPLICATION_APPROVED', 'MERCHANT_APPLICATION'),
+        ('MERCHANT_APPLICATION_REJECTED', 'MERCHANT_APPLICATION'),
+        ('SHOP_SUSPENDED', 'SHOP'),
+        ('SHOP_ACTIVATED', 'SHOP'),
+    )
     facts = []
     checks = []
     with forward(ssh, container_ip(ssh, 'roamly-cloud-platform-1'), 8080) as port:
         base = f'http://127.0.0.1:{port}'
-        for action in actions:
+        for action, object_type in allowed:
             marker, key = str(uuid.uuid4()), str(uuid.uuid4())
             payload = dict(actorType='ADMIN', actorId='7', action=action,
-                           objectType='MERCHANT_APPLICATION', objectId='9001', result='SUCCEEDED',
+                           objectType=object_type, objectId='9001', result='SUCCEEDED',
                            reason=None, traceId=marker)
             body = json.dumps(payload, ensure_ascii=False).encode()
             headers = signed(merchant['privateKey'], 'merchant-audit-v1', 'roamly-merchant', body, key)
@@ -77,11 +82,11 @@ def run(ssh):
             retry = request(base, body,
                 signed(merchant['privateKey'], 'merchant-audit-v1', 'roamly-merchant', body, key), 200)
             assert retry == first
-            facts.append((marker, key, action))
-        checks.append('merchant scope appends view approval and rejection facts')
+            facts.append((marker, key, action, object_type))
+        checks.append('merchant scope appends three application and two shop governance facts')
         checks.append('all allowed actions preserve semantic retry receipts')
-        marker, key, _ = facts[0]
-        payload = dict(actorType='ADMIN', actorId='7', action=actions[0],
+        marker, key, _, _ = facts[0]
+        payload = dict(actorType='ADMIN', actorId='7', action=allowed[0][0],
                        objectType='MERCHANT_APPLICATION', objectId='9001', result='SUCCEEDED',
                        reason=None, traceId=marker)
         body = json.dumps(payload, ensure_ascii=False).encode()
@@ -99,7 +104,18 @@ def run(ssh):
                    body, str(uuid.uuid4())), 403)
         assert denied['code'] == 'AUDIT_ACTION_DENIED'
         checks.append('identity verification caller cannot append merchant action')
-        unrelated = json.dumps(dict(payload, action='SHOP_SUSPENDED')).encode()
+        wrong_shop_object = json.dumps(dict(payload, action='SHOP_SUSPENDED')).encode()
+        denied = request(base, wrong_shop_object,
+            signed(merchant['privateKey'], 'merchant-audit-v1', 'roamly-merchant',
+                   wrong_shop_object, str(uuid.uuid4())), 403)
+        assert denied['code'] == 'AUDIT_ACTION_DENIED'
+        wrong_application_object = json.dumps(dict(payload, objectType='SHOP')).encode()
+        denied = request(base, wrong_application_object,
+            signed(merchant['privateKey'], 'merchant-audit-v1', 'roamly-merchant',
+                   wrong_application_object, str(uuid.uuid4())), 403)
+        assert denied['code'] == 'AUDIT_ACTION_DENIED'
+        checks.append('cross-object merchant action pairs are rejected')
+        unrelated = json.dumps(dict(payload, action='SHOP_DELETED', objectType='SHOP')).encode()
         denied = request(base, unrelated,
             signed(merchant['privateKey'], 'merchant-audit-v1', 'roamly-merchant',
                    unrelated, str(uuid.uuid4())), 403)
@@ -112,17 +128,17 @@ def run(ssh):
             host='127.0.0.1', port=port, user='roamly_platform',
             password=values['PLATFORM_DB_PASSWORD'], database='roamly_platform', autocommit=True) as database:
         with database.cursor() as cursor:
-            for marker, key, action in facts:
+            for marker, key, action, object_type in facts:
                 cursor.execute('SELECT action,object_type,object_id,result FROM operation_audit_log WHERE trace_id=%s',
                                (marker,))
-                assert cursor.fetchall() == ((action, 'MERCHANT_APPLICATION', '9001', 'SUCCEEDED'),)
+                assert cursor.fetchall() == ((action, object_type, '9001', 'SUCCEEDED'),)
                 cursor.execute("SELECT COUNT(*) FROM command_deduplication WHERE caller_service='roamly-merchant' AND command_type='AUDIT_APPEND' AND idempotency_key=%s", (key,))
                 assert cursor.fetchone()[0] == 1
     checks.append('platform database contains one fact and receipt per allowed action')
     return {'checks': checks, 'allPassed': True, 'databaseMigration': 'V2',
             'merchantAuditScope': 'platform.audit.merchant',
-            'allowedActions': list(actions),
-            'allowedObjectType': 'MERCHANT_APPLICATION'}
+            'allowedActionObjects': [dict(action=action, objectType=object_type)
+                                     for action, object_type in allowed]}
 
 
 if __name__ == '__main__':

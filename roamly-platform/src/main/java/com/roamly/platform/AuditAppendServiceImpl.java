@@ -19,6 +19,7 @@ public class AuditAppendServiceImpl implements AuditAppendService {
         "MERCHANT_APPLICATION_SENSITIVE_VIEWED",
         "MERCHANT_APPLICATION_APPROVED",
         "MERCHANT_APPLICATION_REJECTED");
+    private static final Set<String> MERCHANT_SHOP_ACTIONS=Set.of("SHOP_SUSPENDED","SHOP_ACTIVATED");
     private final JdbcCommandDeduplication dedup;
     private final AuditAppendRepository repository;
     private final JsonMapper json=JsonMapper.builder().build();
@@ -31,8 +32,7 @@ public class AuditAppendServiceImpl implements AuditAppendService {
         boolean allowed=switch(caller) {
             case "roamly-identity","roamly-audit-verification" ->
                 IDENTITY_ACTIONS.contains(command.action()) && "ADMIN_USER".equals(command.objectType());
-            case "roamly-merchant" -> MERCHANT_APPLICATION_ACTIONS.contains(command.action())
-                && "MERCHANT_APPLICATION".equals(command.objectType());
+            case "roamly-merchant" -> merchantActionAllowed(command);
             default -> false;
         };
         if(!allowed) throw BusinessException.forbidden("AUDIT_ACTION_DENIED","调用服务无权记录该领域动作");
@@ -45,5 +45,11 @@ public class AuditAppendServiceImpl implements AuditAppendService {
         } catch(JdbcCommandDeduplication.FingerprintConflict exception) {
             throw BusinessException.conflict("AUDIT_IDEMPOTENCY_CONFLICT","幂等键已用于不同审计事实");
         } catch(NoSuchAlgorithmException exception) { throw new IllegalStateException(exception); }
+    }
+
+    private static boolean merchantActionAllowed(AuditAppendCommand command) {
+        return (MERCHANT_APPLICATION_ACTIONS.contains(command.action())
+            && "MERCHANT_APPLICATION".equals(command.objectType()))
+            || (MERCHANT_SHOP_ACTIONS.contains(command.action()) && "SHOP".equals(command.objectType()));
     }
 }

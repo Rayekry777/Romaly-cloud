@@ -94,7 +94,7 @@ with connect() as ssh:
         auditIngestionChecks=len(ingestion['checks']),fullPlatformImplemented=False,
         merchantAuditIngestionImplemented=True,merchantAuditScope=merchant_audit['merchantAuditScope'],
         merchantAuditChecks=len(merchant_audit['checks']),
-        merchantAuditAllowedActions=merchant_audit['allowedActions'],
+        merchantAuditAllowedActionObjects=merchant_audit['allowedActionObjects'],
         rocketmqAuditConsumerConfigured=True,deadLetterPublishingConfigured=True,
         deadLetterTopic='roamly-dead-letter')
     evidence.update(businessMediaTemporaryImplemented=True, businessMediaParityCases=len(media['cases']),

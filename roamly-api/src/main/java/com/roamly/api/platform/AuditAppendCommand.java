@@ -9,8 +9,8 @@ public record AuditAppendCommand(
     @NotNull @Pattern(regexp="ADMIN") @Schema(requiredMode=Schema.RequiredMode.REQUIRED,allowableValues={"ADMIN"}) String actorType,
     @Pattern(regexp="[1-9][0-9]{0,18}") @Schema(type="string",pattern="[1-9][0-9]{0,18}",description="正Long字符串；失败登录可为空") String actorId,
     @NotBlank @Size(max=64) @Schema(requiredMode=Schema.RequiredMode.REQUIRED,maxLength=64) String action,
-    @NotNull @Pattern(regexp="ADMIN_USER|MERCHANT_APPLICATION")
-    @Schema(requiredMode=Schema.RequiredMode.REQUIRED,allowableValues={"ADMIN_USER","MERCHANT_APPLICATION"}) String objectType,
+    @NotNull @Pattern(regexp="ADMIN_USER|MERCHANT_APPLICATION|SHOP")
+    @Schema(requiredMode=Schema.RequiredMode.REQUIRED,allowableValues={"ADMIN_USER","MERCHANT_APPLICATION","SHOP"}) String objectType,
     @Size(max=64) @Schema(maxLength=64) String objectId,
     @NotNull @Pattern(regexp="SUCCEEDED|FAILED") @Schema(requiredMode=Schema.RequiredMode.REQUIRED,allowableValues={"SUCCEEDED","FAILED"}) String result,
     @Size(max=500) @Schema(maxLength=500,description="安全说明，不包含密码、Token或原始敏感输入") String reason,

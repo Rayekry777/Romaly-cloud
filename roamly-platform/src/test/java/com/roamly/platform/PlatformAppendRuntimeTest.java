@@ -113,13 +113,16 @@ class PlatformAppendRuntimeTest {
         assertEquals(1,rows(marker));
         assertNull(jdbc.queryForObject("SELECT actor_id FROM operation_audit_log WHERE trace_id=?",Long.class,marker));
     }
-    @Test void merchantScopeOnlyAcceptsReviewedApplicationActions() throws Exception {
-        for(String action:List.of("MERCHANT_APPLICATION_SENSITIVE_VIEWED","MERCHANT_APPLICATION_APPROVED",
-                "MERCHANT_APPLICATION_REJECTED")) {
+    @Test void merchantScopeOnlyAcceptsExplicitApplicationAndShopActionObjects() throws Exception {
+        var allowed=Map.of(
+            "MERCHANT_APPLICATION",List.of("MERCHANT_APPLICATION_SENSITIVE_VIEWED","MERCHANT_APPLICATION_APPROVED",
+                "MERCHANT_APPLICATION_REJECTED"),
+            "SHOP",List.of("SHOP_SUSPENDED","SHOP_ACTIVATED"));
+        for(var entry:allowed.entrySet()) for(String action:entry.getValue()) {
             String marker=UUID.randomUUID().toString(),key=UUID.randomUUID().toString();
             String merchantBody=JSON.writeValueAsString(Map.of(
                 "actorType","ADMIN","actorId","7","action",action,
-                "objectType","MERCHANT_APPLICATION","objectId","9001","result","SUCCEEDED","traceId",marker));
+                "objectType",entry.getKey(),"objectId","9001","result","SUCCEEDED","traceId",marker));
             var merchant=signed(merchantBody,key,"merchant-audit-v1","roamly-platform",Clock.systemUTC(),"roamly-merchant",MERCHANT_PRIVATE);
             assertTrue(send(merchant,200).path("auditId").asString().matches("[1-9][0-9]*"));
             assertEquals(1,rows(marker));
@@ -129,14 +132,23 @@ class PlatformAppendRuntimeTest {
         String merchantBody=JSON.writeValueAsString(Map.of(
             "actorType","ADMIN","actorId","7","action","MERCHANT_APPLICATION_APPROVED",
             "objectType","MERCHANT_APPLICATION","objectId","9001","result","SUCCEEDED","traceId",marker));
-        String identityAction=merchantBody.replace("MERCHANT_APPLICATION_SENSITIVE_VIEWED","ADMIN_USER_CREATE")
+        String identityAction=merchantBody.replace("MERCHANT_APPLICATION_APPROVED","ADMIN_USER_CREATE")
             .replace("MERCHANT_APPLICATION","ADMIN_USER");
         assertEquals("AUDIT_ACTION_DENIED",send(signed(identityAction,UUID.randomUUID().toString(),"merchant-audit-v1",
             "roamly-platform",Clock.systemUTC(),"roamly-merchant",MERCHANT_PRIVATE),403).path("code").asString());
         String merchantAction=body(UUID.randomUUID().toString()).replace("ADMIN_USER_CREATE","MERCHANT_APPLICATION_SENSITIVE_VIEWED")
             .replace("ADMIN_USER","MERCHANT_APPLICATION");
         assertEquals("AUDIT_ACTION_DENIED",send(signed(merchantAction,UUID.randomUUID().toString()),403).path("code").asString());
-        String unrelated=merchantBody.replace("MERCHANT_APPLICATION_APPROVED","SHOP_SUSPENDED");
+        String shopAction=body(UUID.randomUUID().toString()).replace("ADMIN_USER_CREATE","SHOP_SUSPENDED")
+            .replace("ADMIN_USER","SHOP");
+        assertEquals("AUDIT_ACTION_DENIED",send(signed(shopAction,UUID.randomUUID().toString()),403).path("code").asString());
+        String applicationActionOnShop=merchantBody.replace("MERCHANT_APPLICATION","SHOP");
+        assertEquals("AUDIT_ACTION_DENIED",send(signed(applicationActionOnShop,UUID.randomUUID().toString(),"merchant-audit-v1",
+            "roamly-platform",Clock.systemUTC(),"roamly-merchant",MERCHANT_PRIVATE),403).path("code").asString());
+        String shopActionOnApplication=merchantBody.replace("MERCHANT_APPLICATION_APPROVED","SHOP_SUSPENDED");
+        assertEquals("AUDIT_ACTION_DENIED",send(signed(shopActionOnApplication,UUID.randomUUID().toString(),"merchant-audit-v1",
+            "roamly-platform",Clock.systemUTC(),"roamly-merchant",MERCHANT_PRIVATE),403).path("code").asString());
+        String unrelated=merchantBody.replace("MERCHANT_APPLICATION_APPROVED","SHOP_DELETED");
         assertEquals("AUDIT_ACTION_DENIED",send(signed(unrelated,UUID.randomUUID().toString(),"merchant-audit-v1",
             "roamly-platform",Clock.systemUTC(),"roamly-merchant",MERCHANT_PRIVATE),403).path("code").asString());
     }
