@@ -20,6 +20,7 @@ from verify_platform_media_commands import verify_platform_media_commands
 from verify_platform_review_media import verify_review_media
 from verify_merchant_audit_ingestion import run as verify_merchant_audit_ingestion
 from platform_session_fanout_env import ensure_platform_session_fanout_env
+from xxl_job_env import ensure_xxl_job_env
 
 ROOT=Path(__file__).resolve().parents[1]
 sha=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
@@ -29,6 +30,7 @@ sources += ['scripts/merchant_platform_audit_env.py','scripts/merchant_identity_
             'scripts/platform_consumer_identity_env.py']
 sources += ['scripts/verify_merchant_audit_ingestion.py']
 sources += ['scripts/platform_session_fanout_env.py']
+sources += ['scripts/xxl_job_env.py']
 sources += ['scripts/seaweedfs_env.py','scripts/verify_business_media.py',
             'scripts/business_media_scenarios.py','docs/baseline/business-media-samples.json']
 sources += ['scripts/merchant_platform_media_env.py','scripts/merchant_review_media_env.py',
@@ -44,12 +46,16 @@ with connect() as ssh:
     media_receiver,_,review_media_credentials=ensure_merchant_review_media_env(ssh)
     _,storage_env=ensure_seaweedfs_env(ssh)
     fanout_env=ensure_platform_session_fanout_env(ssh)
+    _,xxl_executor_env,_=ensure_xxl_job_env(ssh)
     with ssh.open_sftp() as sftp:
         with sftp.open(REMOTE_ROOT+'/identity-verified.json') as stream: identity=json.loads(stream.read())
         with sftp.open(REMOTE_ROOT+'/gateway-verified.json') as stream: gateway=json.loads(stream.read())
         with sftp.open(REMOTE_ROOT+'/seaweedfs-verified.json') as stream: seaweedfs=json.loads(stream.read())
+        with sftp.open(REMOTE_ROOT+'/xxl-job-verified.json') as stream: xxl_job=json.loads(stream.read())
         if not seaweedfs.get('putGetDeleteVerified') or seaweedfs.get('bucket') != 'roamly-business':
             raise RuntimeError('Deploy and verify private object storage before platform media')
+        if not xxl_job.get('healthy') or xxl_job.get('version') != '3.4.2':
+            raise RuntimeError('Deploy and verify XXL-JOB 3.4.2 before platform executor')
         with sftp.open(identity['release']+'/compose.yaml') as stream: compose=yaml.safe_load(stream.read())
         assert identity_receiver in compose['services']['identity']['env_file'], 'Deploy current merged identity trust before platform'
         try:
@@ -70,7 +76,7 @@ with connect() as ssh:
     compose['services']['platform']={
         'image':image,'pull_policy':'never','env_file':[caller,consumer_identity_caller,audit_receiver,REMOTE_ROOT+'/nacos/client.env',
             SECURITY+'/platform-audit.env',SECURITY+'/platform-dead-letter.env',
-            SECURITY+'/platform-realtime.env',storage_env,media_receiver,fanout_env],
+            SECURITY+'/platform-realtime.env',storage_env,media_receiver,fanout_env,xxl_executor_env],
         'mem_limit':'512m','read_only':True,'tmpfs':['/tmp:rw,noexec,nosuid,size=64m'],
         'cap_drop':['ALL'],'security_opt':['no-new-privileges:true'],'restart':'unless-stopped',
         'environment':{'JAVA_TOOL_OPTIONS':'-XX:MaxRAMPercentage=65 -XX:+ExitOnOutOfMemoryError -Duser.home=/tmp -Duser.timezone=Asia/Shanghai -Dfile.encoding=UTF-8',
@@ -102,7 +108,7 @@ with connect() as ssh:
     evidence=dict(previous or {})
     evidence.update(gitSha=sha,imageId=image,release=release,identityGitSha=identity_revision[0],
         gatewayGitSha=gateway['gitSha'],publishedPorts=[],parityCases=len(cases),deployedOpenApiVerified=True,
-        verifiedAt=verified_at,databaseMigration='V3',auditIngestionImplemented=True,
+        verifiedAt=verified_at,databaseMigration='V4',auditIngestionImplemented=True,
         auditIngestionChecks=len(ingestion['checks']),fullPlatformImplemented=False,
         merchantAuditIngestionImplemented=True,merchantAuditScope=merchant_audit['merchantAuditScope'],
         merchantAuditChecks=len(merchant_audit['checks']),
@@ -125,7 +131,9 @@ with connect() as ssh:
         businessMediaApplicationContentImplemented=True,
         merchantAvatarInternalLifecycleImplemented=True,
         merchantAvatarPublicIntegrationImplemented=False,
-        businessMediaBindingImplemented=False, businessMediaCleanupSchedulerImplemented=False)
+        businessMediaBindingImplemented=False, businessMediaCleanupSchedulerImplemented=False,
+        xxlJobExecutorConfigured=True, xxlJobExecutorRegistered=False,
+        platformMediaCleanupJobImplemented=True, platformMediaCleanupJobVerified=False)
     media_evidence=dict(gitSha=sha,imageId=image,verifiedAt=verified_at,transport='VM_GATEWAY_NACOS_FEIGN_S3',
         cases=media['cases'],databaseChecks=media['databaseChecks'],objectChecks=media['objectChecks'],
         baselineCommit=media['baselineCommit'],allMatched=True,sensitiveDataStored=False,
