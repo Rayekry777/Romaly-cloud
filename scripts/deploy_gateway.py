@@ -91,7 +91,8 @@ networks:
         check('/actuator/health/readiness',200)
         check('/internal/v1/users',404)
         check('/api/internal/v1/users',404)
-        check('/api/v1/cities',503)
+        check('/api/v1/cities',200)
+        check('/api/v1/merchant/voucher-products',503)
         check('/api/v1/cities/not-a-route',404)
     except Exception:
         if previous:
@@ -102,7 +103,8 @@ networks:
             execute(client,f'cd {release} && docker compose stop gateway')
         raise
     evidence={'gitSha':sha,'imageId':image_id,'baseImage':base,'release':release,'gatewayPort':18080,
-              'checks':{'readiness':200,'internalPath':404,'missingBusinessUpstream':503,'unknownRoute':404},
+              'checks':{'readiness':200,'internalPath':404,'migratedMerchantRoute':200,
+                        'missingProductUpstream':503,'unknownRoute':404},
               'businessServicesMigrated':False,'rollbackDrillCompleted':False}
     with client.open_sftp() as sftp:
         with sftp.open(REMOTE_ROOT+'/gateway-verified.json','w') as f: f.write(json.dumps(evidence,indent=2))
