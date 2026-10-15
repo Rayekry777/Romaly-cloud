@@ -27,8 +27,8 @@
 ## 实现前置
 
 - identity：复用已实现的消费者会话校验和最小摘要，但需给merchant独立服务身份增加`identity.consumer.verify`与`identity.consumer.summary`，不复用管理员Bearer。
-- trade：只读权威接口源码已完成，按消费者与门店返回最近已核销券ID；调用只接受merchant的单一scope和Ed25519签名，并拒绝外部Authorization、Seata事务头、幂等命令头及转发头信任。实际OpenAPI、真实数据库与VM部署尚待验收，不开放订单、券Entity或数据库账号。
+- trade：只读权威接口已实现并在VM验收，按消费者与门店返回最近已核销券ID；调用只接受merchant的单一scope和Ed25519签名，并拒绝匿名、重放、错误签名/调用方/密钥、外部Authorization、Seata事务头、幂等命令头及未知内部资源。不开放订单、券Entity或数据库账号。
 - platform：新增点评临时媒体准备、绑定、替换清理及受控摘要能力，继续由platform唯一写`media_asset`。
 - merchant：只写`shop_review`、`shop_review_media`与`shop`聚合，使用本地短事务、唯一约束和行锁；不启用跨库Join或远程文件事务。
 
-当前已完成单体基线、依赖边界设计和trade资格查询源码。trade部署脚本使用独立不可变Ed25519身份、私有容器、真实V1/V2库、Redis nonce与Nacos注册，并将验证实际OpenAPI、Knife4j、Gateway双路径隔离及首次部署容器移除/恢复；脚本尚未在VM执行。identity范围、platform媒体命令与merchant源码均未实现，因此保持“开发中”。
+当前已完成单体基线、依赖边界设计和trade资格查询前置。`baf3f3a`镜像使用独立不可变Ed25519身份、私有容器、真实V1/V2库、Redis nonce与Nacos注册，18项实际检查覆盖资格真假、最近券、签名边界、OpenAPI、Knife4j和Gateway双路径隔离；首次部署容器移除/恢复再次通过18项检查，并核对Git SHA、只读根文件系统和仅Gateway 18080公开。identity范围、platform媒体命令与merchant源码均未实现，因此点评整体保持“开发中”。证据见`docs/verification/trade-consumption-eligibility.json`与`docs/verification/trade-rollback.json`。

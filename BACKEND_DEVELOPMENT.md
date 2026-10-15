@@ -9,7 +9,7 @@ reviewStatus: confirmed
 implementationStatus: 开发中
 singleMonolithBaseline: 61530c8
 
-2026-10-14当前子项：RocketMQ 5.3.1内网基础部署、ACL 2.0、逻辑Topic映射，以及 identity 管理员审计的 Outbox→Broker→platform Inbox→审计事实链路已实现。Broker故障恢复、相同eventId重复投递、固定死信及受限人工重放均通过；重复发布或重复重放仍保持一条Inbox和审计事实。Seata 2.5.0协调器、双资源提交/SQL失败回滚/超时回滚、严格结果查询、真实Outbox证据和UNKNOWN有限恢复基础组件均已验收；trade/finance尚无可运行应用，因此业务编排、调度和告警未接入。其他业务投影和延迟消息仍待实现。详见[事件持久化记录](docs/EVENT_STORAGE.md)、[Seata对齐记录](docs/SEATA_ALIGNMENT.md)和[部署边界](docs/ROCKETMQ_ALIGNMENT.md)。
+2026-10-15当前子项：RocketMQ 5.3.1内网基础部署、ACL 2.0、逻辑Topic映射，以及 identity 管理员审计的 Outbox→Broker→platform Inbox→审计事实链路已实现。Broker故障恢复、相同eventId重复投递、固定死信及受限人工重放均通过；重复发布或重复重放仍保持一条Inbox和审计事实。Seata 2.5.0协调器、双资源提交/SQL失败回滚/超时回滚、严格结果查询、真实Outbox证据和UNKNOWN有限恢复基础组件均已验收；trade已有仅供点评前置使用的最小可运行查询，订单/支付/核销编排与finance应用、调度和告警仍未接入。其他业务投影和延迟消息仍待实现。详见[事件持久化记录](docs/EVENT_STORAGE.md)、[Seata对齐记录](docs/SEATA_ALIGNMENT.md)和[部署边界](docs/ROCKETMQ_ALIGNMENT.md)。
 
 ## 1. 维护规则
 
@@ -48,6 +48,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 受限审计接收 | POST internal/v1/audit-logs | 16项VM签名/SQL、真实Feign及跨版本恢复；管理员认证生产端已接入 |
 | 管理员审计查询 | GET admin/audit-logs | 23项单体/VM对比，独立platform库和签名Feign权威授权；管理员认证审计已写入 |
 | 商户内部权威会话 | GET internal/v1/merchants/session | 独立服务范围、最小DTO、注销即时失效及真实VM Nacos/OpenFeign验收 |
+| 点评消费资格权威查询 | GET internal/v1/consumption-eligibility/users/{userId}/shops/{shopId} | trade独立库、单一merchant scope、18项真实签名/SQL/OpenAPI/Nacos检查及首次部署恢复通过 |
 
 ### 开发中
 
@@ -65,7 +66,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | platform | 审计查询、受限接收、管理员认证审计及商户申请/门店治理审计白名单已实现；商户头像准备绑定/旧头像释放已完成VM验收；其他领域、媒体、实时待迁移 | 开发中 |
 | content | 分区、动态、评论、互动 | 未实现 |
 | product | 商品、券型、审核、补贴、库存 | 未实现 |
-| trade | 订单、用户券、核销 | 未实现 |
+| trade | 点评所需最近核销券权威查询已实现；订单、用户券命令、核销和撤销未实现 | 开发中 |
 | finance | 支付、退款、账本、结算 | 未实现 |
 | support | 客服工单与附件 | 未实现 |
 | discovery | 店铺发现和展示投影 | 未实现 |
@@ -106,7 +107,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 6 | 事务、身份、事件与去重组件 | 开发中（本地Outbox、RocketMQ传输、identity审计发布/platform Inbox去重、固定死信及受限重放、Seata 2.5.0协调器、双资源AT提交/失败/超时探针和严格结果协调已实现；进程强杀恢复、调度接入和业务编排未实现） |
 | 7 | 精确路由网关与安全过滤 | 开发中 |
 | 8 | 消费者与管理员身份域 | 开发中（消费者、管理员认证/治理及identity审计生产子项已实现；完整资料与实时联动未实现） |
-| 9 | 商户、门店、地域与点评 | 开发中（公开字典、真实定位、认证、账号安全、内部权威会话、公开入驻、批准/驳回、头像公开编排、员工域及门店治理已实现；点评24项单体基线已固化、跨服务前置未完成） |
+| 9 | 商户、门店、地域与点评 | 开发中（公开字典、真实定位、认证、账号安全、内部权威会话、公开入驻、批准/驳回、头像公开编排、员工域及门店治理已实现；点评24项单体基线和trade消费资格前置已完成，identity范围、platform媒体和merchant公开接口未完成） |
 | 10 | 媒体、审计与实时连接 | 开发中（管理员认证审计消息消费、临时经营媒体、申请媒体内部续租/绑定/快照/私有读取及商户头像两段式内部命令已实现；后台无人重试的头像恢复、清理调度与实时连接未完成） |
 | 11 | 内容与互动 | 未实现 |
 | 12 | 商品、审核、库存与销量 | 未实现 |
@@ -511,7 +512,7 @@ platform审计前置已实现：`platform.audit.merchant`精确加入`SHOP_SUSPE
 
 已固化四条原公开路径的24项隔离单体真实场景：公开列表、门店状态、分页排序、消费者认证、真实核销资格、最近核销券快照、每店唯一点评、正文和媒体校验、作者与可编辑标记、完整更新、逻辑删除及门店评分/点评数重算。证据不保存Token、手机号、密码或媒体对象内容。
 
-单体删除存在明确的非空更新缺陷：状态已变为`DELETED`但正文未被清空。微服务将按删除业务语义使用显式NULL修复，同时保留删除后不能重建和聚合重算规则。trade最近核销券最小查询已完成独立服务源码、单一scope签名门禁和2项单元测试；只读门禁拒绝外部Authorization、Seata事务头和幂等命令头，并关闭框架转发头信任。按Git SHA构建、内网部署、真实签名/MySQL/Redis/Nacos/OpenAPI校验及首次部署容器移除/恢复脚本已准备，尚未执行远程验收。merchant到identity消费者范围和platform点评媒体命令尚未实现，因此保持“开发中”。详细见`docs/MERCHANT_REVIEW_ALIGNMENT.md`。
+单体删除存在明确的非空更新缺陷：状态已变为`DELETED`但正文未被清空。微服务将按删除业务语义使用显式NULL修复，同时保留删除后不能重建和聚合重算规则。trade最近核销券最小查询已完成独立服务源码、单一scope签名门禁和2项单元测试；只读门禁拒绝外部Authorization、Seata事务头和幂等命令头，并关闭框架转发头信任。`baf3f3a`镜像已在VM私网部署，18项真实签名/MySQL/Redis/Nacos/OpenAPI检查通过；首次部署容器移除时Nacos注册消失，随后从原Compose恢复，V1/V2与业务行保持且未移除卷。merchant到identity消费者范围和platform点评媒体命令尚未实现，因此保持“开发中”。详细见`docs/MERCHANT_REVIEW_ALIGNMENT.md`。
 
 ### 2026-10-14 管理端入驻申请只读查询（已实现）
 

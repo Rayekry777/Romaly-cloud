@@ -1,0 +1,50 @@
+{
+  "gitSha": "baf3f3a683b3af61b7293deb763f757820c04a7e",
+  "imageId": "sha256:9821394377916638c87d34d7871e190d088e9543167e58de338122eaa6bc4c59",
+  "release": "/home/ub001/roamly-cloud/releases/baf3f3a683b3af61b7293deb763f757820c04a7e/trade",
+  "verifiedAt": "2026-10-15T10:06:00.244769+00:00",
+  "transport": "SIGNED_HTTP_VM_NETWORK_MYSQL_REDIS_NACOS",
+  "scope": "trade.consumption-eligibility.read",
+  "checks": [
+    "unknown pair is ineligible",
+    "unused voucher is ineligible",
+    "latest redeemed voucher selected",
+    "request and trace IDs preserved",
+    "anonymous denied",
+    "replay denied",
+    "invalid signature denied",
+    "wrong caller denied",
+    "unknown key denied",
+    "Authorization denied",
+    "Seata XID denied",
+    "idempotency command header denied",
+    "unknown internal resource denied",
+    "actual OpenAPI",
+    "Knife4j only",
+    "Gateway internal paths denied",
+    "Flyway V1/V2 successful",
+    "Nacos single healthy registration"
+  ],
+  "allPassed": true,
+  "databaseMigration": "V2",
+  "flywayVersions": [
+    "1",
+    "2"
+  ],
+  "fixtureRows": 3,
+  "deployedOpenApiVerified": true,
+  "readOnlyRootFilesystem": true,
+  "publishedPorts": [
+    18080
+  ],
+  "temporaryCredentialsStored": false,
+  "consumptionEligibilityImplemented": true,
+  "fullTradeDomainImplemented": false,
+  "notImplemented": [
+    "orders",
+    "payments",
+    "voucher issuance",
+    "redemption",
+    "reversal"
+  ]
+}

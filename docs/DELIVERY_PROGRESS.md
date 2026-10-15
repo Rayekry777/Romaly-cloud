@@ -430,4 +430,4 @@ merchant 67项测试通过，未新增Flyway或依赖。`76b88e7`已部署，22�
 
 隔离单体MySQL/Redis已完成24项真实场景，覆盖四条公开路径、公开排序分页、门店状态、消费者认证、核销资格、最近券快照、唯一点评、输入校验、作者与可编辑标记、更新、逻辑删除和门店聚合。发现单体逻辑删除未实际清空正文，目标微服务将按既定删除语义显式修复NULL写入。
 
-跨服务依赖已明确为identity消费者会话/摘要、trade最近核销券权威查询和platform点评媒体命令。trade最小资格查询已完成源码、单一scope签名门禁、只读上下文约束、2项测试和依赖树检查；按Git SHA构建、私网Compose、真实签名/数据库/OpenAPI/Nacos校验和首次部署回退脚本已加入但尚未在VM执行。identity与platform前置、merchant源码仍未实现；阶段9继续保持开发中。
+跨服务依赖已明确为identity消费者会话/摘要、trade最近核销券权威查询和platform点评媒体命令。trade最小资格查询已完成源码、单一scope签名门禁、只读上下文约束、2项测试和依赖树检查。`baf3f3a`按Git SHA部署VM私网，18项真实签名、数据库、Redis防重放、实际OpenAPI/Knife4j、Nacos和Gateway隔离检查通过；首次部署容器移除时注册消失，恢复后再次通过18项检查，Git SHA、只读根文件系统、业务行与仅Gateway 18080公开保持，未降级数据库或移除卷。trade点评资格前置标记“已实现”；identity与platform前置、merchant源码仍未实现，阶段9继续保持“开发中”。
