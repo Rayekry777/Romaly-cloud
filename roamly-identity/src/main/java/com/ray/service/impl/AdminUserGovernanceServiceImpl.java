@@ -17,6 +17,7 @@ import com.ray.service.AdminUserGovernanceService;
 import com.ray.utils.converter.IdUtils;
 import com.ray.vo.AdminUserVO;
 import com.roamly.identity.IdentityAdminAuditService;
+import com.roamly.identity.IdentityAdminSessionEventStore;
 import java.util.Locale;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
@@ -29,12 +30,14 @@ public class AdminUserGovernanceServiceImpl implements AdminUserGovernanceServic
     private final AdminUserMapper mapper;
     private final AdminAuthService auth;
     private final IdentityAdminAuditService audit;
+    private final IdentityAdminSessionEventStore sessionEvents;
 
     public AdminUserGovernanceServiceImpl(AdminUserMapper mapper, AdminAuthService auth,
-            IdentityAdminAuditService audit) {
+            IdentityAdminAuditService audit, IdentityAdminSessionEventStore sessionEvents) {
         this.mapper = mapper;
         this.auth = auth;
         this.audit = audit;
+        this.sessionEvents = sessionEvents;
     }
 
     /** 创建启用且必须首次改密的管理员，用户名按单体规则归一化。 */
@@ -82,7 +85,10 @@ public class AdminUserGovernanceServiceImpl implements AdminUserGovernanceServic
                 .eq(AdminUser::getVersion, request.version()).set(AdminUser::getDisplayName, request.displayName().trim())
                 .set(AdminUser::getRole, request.role().name()).set(AdminUser::getVersion, request.version() + 1));
         requireUpdated(affected);
-        if (!target.getRole().equals(request.role().name())) auth.invalidateAllSessions(targetId);
+        if (!target.getRole().equals(request.role().name())) {
+            sessionEvents.append(targetId, request.version() + 1, "ROLE_CHANGED");
+            auth.invalidateAllSessions(targetId);
+        }
         return view(require(targetId));
     }
 
@@ -116,6 +122,7 @@ public class AdminUserGovernanceServiceImpl implements AdminUserGovernanceServic
                 .eq(AdminUser::getVersion, request.version()).eq(AdminUser::getStatus, AdminStatus.ACTIVE.name())
                 .set(AdminUser::getStatus, AdminStatus.DISABLED.name()).set(AdminUser::getVersion, request.version() + 1));
         requireUpdated(affected);
+        sessionEvents.append(targetId, request.version() + 1, "ACCOUNT_DISABLED");
         auth.invalidateAllSessions(targetId);
     }
 
@@ -133,6 +140,7 @@ public class AdminUserGovernanceServiceImpl implements AdminUserGovernanceServic
                 .set(AdminUser::getPasswordHash, BCrypt.hashpw(request.newPassword(), BCrypt.gensalt(10)))
                 .set(AdminUser::getForcePasswordChange, true).set(AdminUser::getVersion, request.version() + 1));
         requireUpdated(affected);
+        sessionEvents.append(targetId, request.version() + 1, "PASSWORD_RESET");
         auth.invalidateAllSessions(targetId);
     }
 

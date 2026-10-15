@@ -601,3 +601,9 @@ merchant 已建立点评所需的三条独立 OpenFeign 通道：消费者会话
 商户申请批准/驳回和门店停用/恢复已在各自merchant本地事务中追加`MERCHANT_REVIEWED` Outbox；业务行与事件同成同败，精确幂等重放不新增事件。申请通知沿用申请ID为resourceId，批准携带字符串shopId、驳回携带null；门店治理沿用门店ID同时作为resourceId和shopId。投递器只领取`roamly-merchant + MERCHANT_REVIEWED`，使用独立ACL账号发布逻辑`roamly.realtime-event`，Broker失败保留原eventId和重试时间，不改变公开命令结果。
 
 源码、21项定向测试、编译和最小权限配置已完成。merchant运行镜像对应`6888637`，验收脚本对应`89dec61`；VM以真实审核驳回、门店停用和恢复命令完成14项端到端检查。Broker与NameServer中断期间门店恢复仍提交成功，Outbox保留同一eventId并增加尝试次数；消息服务恢复后原事件被确认，platform Inbox仅一条且管理SSE收到恢复消息。专用账号仅能向`roamly-realtime-event`发布，跨Topic、消费和管理操作均被拒绝；所有容器恢复健康且仍只有Gateway 18080公开。本子项标记“已实现”，没有新增Flyway、OpenAPI或业务表变化。跨实例SSE、其他业务生产者、连接主动失效、merchant WebSocket及XXL-JOB仍未实现，阶段10整体继续开发中。证据见`docs/verification/merchant-realtime.json`。
+
+### 2026-10-15 管理员已连接SSE失效联动（开发中）
+
+identity在管理员注销、本人改密、角色变化、停用和密码重置成功时追加`AdminSessionInvalidated`。有数据库业务事务的动作与`admin_user`修改共用本地事务，并在注销目标Token前完成事件追加；注销使用identity独立短事务，事件保存失败只记录脱敏故障类型，保持原注销成功语义。事件仅包含管理员字符串ID与固定原因，不包含Token、密码或权限快照，并复用现有identity Outbox、`roamly-domain-event`发布权限和platform Inbox。
+
+platform审计消费者识别该identity事件，Inbox提交后关闭本实例该管理员的全部SSE；重复消息仍执行幂等断连，以覆盖Inbox提交后进程退出的窗口。源码和定向测试已完成，公开接口、OpenAPI、Flyway和业务表均无变化。VM真实注销、改密、角色变化、停用、重复投递及Broker故障恢复尚未验收，因此本子项保持“开发中”；多platform实例广播仍未实现。

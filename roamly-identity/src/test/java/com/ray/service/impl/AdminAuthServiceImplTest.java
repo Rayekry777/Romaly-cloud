@@ -5,8 +5,11 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 import cn.dev33.satoken.stp.StpLogic;
+import com.baomidou.mybatisplus.core.MybatisConfiguration;
+import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.ray.controller.AdminAuthController;
 import com.ray.dto.AdminLoginDTO;
+import com.ray.dto.AdminPasswordChangeDTO;
 import com.ray.entity.AdminUser;
 import com.ray.exception.BusinessException;
 import com.ray.handler.GlobalExceptionHandler;
@@ -14,6 +17,7 @@ import com.ray.mapper.AdminUserMapper;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.apache.ibatis.builder.MapperBuilderAssistant;
 import org.springframework.data.redis.RedisConnectionFailureException;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
@@ -29,13 +33,18 @@ class AdminAuthServiceImplTest {
     @SuppressWarnings("unchecked")
     private final ValueOperations<String, String> values = mock(ValueOperations.class);
     private final StpLogic sessions = mock(StpLogic.class);
+    private final com.roamly.identity.IdentityAdminSessionEventStore sessionEvents =
+        mock(com.roamly.identity.IdentityAdminSessionEventStore.class);
     private final RedisConnectionFailureException outage = new RedisConnectionFailureException("injected outage");
     private final AdminLoginDTO request = new AdminLoginDTO("admin", "Roamly123");
     private AdminAuthServiceImpl service;
 
     @BeforeEach void setUp() {
+        TableInfoHelper.initTableInfo(
+            new MapperBuilderAssistant(new MybatisConfiguration(), "admin-auth-test"), AdminUser.class);
         when(redis.opsForValue()).thenReturn(values);
-        service = new AdminAuthServiceImpl(mapper, redis, sessions, mock(com.roamly.identity.IdentityAdminAuditService.class));
+        service = new AdminAuthServiceImpl(mapper, redis, sessions,
+            mock(com.roamly.identity.IdentityAdminAuditService.class), sessionEvents);
     }
 
     @Test void failureCounterReadOutageReturns503WithoutIssuingSession() {
@@ -117,6 +126,40 @@ class AdminAuthServiceImplTest {
                 () -> service.currentAdminById(null));
         assertEquals(401, missingId.status());
         verifyNoInteractions(sessions);
+    }
+
+    @Test void logoutPublishesLocalSseInvalidationWithoutExposingToken() {
+        when(sessions.isLogin()).thenReturn(true);
+        when(sessions.getLoginIdAsLong()).thenReturn(7L);
+
+        service.logout();
+
+        verify(sessions).logout();
+        verify(sessionEvents).append(7L, 0, "LOGOUT");
+    }
+
+    @Test void logoutKeepsOriginalSuccessWhenEventStorageIsUnavailable() {
+        when(sessions.isLogin()).thenReturn(true);
+        when(sessions.getLoginIdAsLong()).thenReturn(7L);
+        doThrow(new IllegalStateException("outbox unavailable"))
+            .when(sessionEvents).append(7L, 0, "LOGOUT");
+
+        assertDoesNotThrow(service::logout);
+
+        verify(sessions).logout();
+    }
+
+    @Test void passwordChangePublishesCommittedSessionInvalidation() {
+        when(sessions.getLoginIdAsLong()).thenReturn(7L);
+        when(mapper.selectById(7L)).thenReturn(new AdminUser().setId(7L).setVersion(0)
+            .setStatus("ACTIVE").setPasswordHash(cn.hutool.crypto.digest.BCrypt.hashpw("Password8")));
+        when(mapper.update(any(), any())).thenReturn(1);
+
+        service.changePassword(new AdminPasswordChangeDTO("Password8", "NewPassword9"));
+
+        var ordered = inOrder(sessionEvents, sessions);
+        ordered.verify(sessionEvents).append(7L, 1, "PASSWORD_CHANGED");
+        ordered.verify(sessions).logout(7L);
     }
 
     private void assertUnavailable() {

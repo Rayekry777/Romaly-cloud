@@ -14,7 +14,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.apache.rocketmq.client.producer.DefaultMQProducer;
 import tools.jackson.databind.json.JsonMapper;
 
-/** 已提交审计Outbox的临时HTTP适配器；网络调用不持有数据库事务或租约行锁。 */
+/** 发布已提交的identity审计与会话失效Outbox；网络调用不持有数据库事务或租约行锁。 */
 @Slf4j
 @Service
 public class IdentityAuditPublisher {
@@ -34,9 +34,12 @@ public class IdentityAuditPublisher {
     IdentityAuditPublisher(JdbcOutbox outbox, PlatformAuditClient client, RocketMqEventTransport rocketMq) {
         this.outbox=outbox;this.client=client;this.rocketMq=rocketMq;this.transport="rocketmq";
     }
-    /** 领取一个本服务审计事件；只有平台合法回执和当前有效租约才能确认完成。 */
+    /** 领取一个本服务事件；只有HTTP合法回执或Broker SEND_OK及当前租约才能确认。 */
     public boolean publishNext() {
         var delivery=outbox.claim(Duration.ofSeconds(30),"roamly-identity",IdentityAuditWriter.EVENT_TYPE);
+        if(delivery==null && "rocketmq".equalsIgnoreCase(transport)) {
+            delivery=outbox.claim(Duration.ofSeconds(30),"roamly-identity",IdentityAdminSessionEventStore.EVENT_TYPE);
+        }
         if(delivery==null) return false;
         try {
             if ("rocketmq".equalsIgnoreCase(transport)) {

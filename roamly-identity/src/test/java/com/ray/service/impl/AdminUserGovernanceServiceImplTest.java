@@ -4,13 +4,17 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.ray.dto.AdminUserCreateDTO;
+import com.ray.dto.AdminUserUpdateDTO;
 import com.ray.dto.AdminUserVersionDTO;
+import com.baomidou.mybatisplus.core.MybatisConfiguration;
+import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.ray.entity.AdminUser;
 import com.ray.enums.AdminRole;
 import com.ray.enums.AdminStatus;
@@ -19,24 +23,31 @@ import com.ray.mapper.AdminUserMapper;
 import com.ray.service.AdminAuthService;
 import com.ray.vo.AdminUserVO;
 import com.roamly.identity.IdentityAdminAuditService;
+import com.roamly.identity.IdentityAdminSessionEventStore;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.apache.ibatis.builder.MapperBuilderAssistant;
 import org.springframework.dao.DuplicateKeyException;
 
 class AdminUserGovernanceServiceImplTest {
     private AdminUserMapper mapper;
     private AdminAuthService auth;
     private IdentityAdminAuditService audit;
+    private IdentityAdminSessionEventStore sessionEvents;
     private AdminUserGovernanceServiceImpl service;
 
     @BeforeEach
     void setUp() {
+        TableInfoHelper.initTableInfo(
+            new MapperBuilderAssistant(new MybatisConfiguration(), "admin-governance-test"),
+            AdminUser.class);
         mapper = mock(AdminUserMapper.class);
         auth = mock(AdminAuthService.class);
         audit = mock(IdentityAdminAuditService.class);
-        service = new AdminUserGovernanceServiceImpl(mapper, auth, audit);
+        sessionEvents = mock(IdentityAdminSessionEventStore.class);
+        service = new AdminUserGovernanceServiceImpl(mapper, auth, audit, sessionEvents);
         when(auth.currentAdminId()).thenReturn(1L);
     }
 
@@ -93,6 +104,44 @@ class AdminUserGovernanceServiceImplTest {
                 () -> service.disable("1", new AdminUserVersionDTO(0)));
         assertEquals("LAST_PLATFORM_ADMIN_REQUIRED", exception.code());
         verify(mapper, never()).update(any(), any());
+    }
+
+    @Test
+    void roleChangePublishesSessionInvalidation() {
+        AdminUser before = admin(7L, AdminRole.MERCHANT_REVIEWER, AdminStatus.ACTIVE);
+        AdminUser after = admin(7L, AdminRole.FINANCE, AdminStatus.ACTIVE).setVersion(1);
+        when(mapper.selectById(7L)).thenReturn(before, after);
+        when(mapper.update(any(), any())).thenReturn(1);
+
+        service.update("7", new AdminUserUpdateDTO("财务", AdminRole.FINANCE, 0));
+
+        verify(auth).invalidateAllSessions(7L);
+        verify(sessionEvents).append(7L, 1, "ROLE_CHANGED");
+    }
+
+    @Test
+    void displayNameOnlyUpdateKeepsExistingSession() {
+        AdminUser before = admin(7L, AdminRole.MERCHANT_REVIEWER, AdminStatus.ACTIVE);
+        AdminUser after = admin(7L, AdminRole.MERCHANT_REVIEWER, AdminStatus.ACTIVE).setVersion(1);
+        when(mapper.selectById(7L)).thenReturn(before, after);
+        when(mapper.update(any(), any())).thenReturn(1);
+
+        service.update("7", new AdminUserUpdateDTO("新显示名", AdminRole.MERCHANT_REVIEWER, 0));
+
+        verify(auth, never()).invalidateAllSessions(7L);
+        verify(sessionEvents, never()).append(any(), anyLong(), any());
+    }
+
+    @Test
+    void disablePublishesSessionInvalidationAfterSuccessfulStateChange() {
+        when(auth.currentAdminId()).thenReturn(2L);
+        when(mapper.selectById(7L)).thenReturn(admin(7L, AdminRole.MERCHANT_REVIEWER, AdminStatus.ACTIVE));
+        when(mapper.update(any(), any())).thenReturn(1);
+
+        service.disable("7", new AdminUserVersionDTO(0));
+
+        verify(auth).invalidateAllSessions(7L);
+        verify(sessionEvents).append(7L, 1, "ACCOUNT_DISABLED");
     }
 
     private AdminUser admin(Long id, AdminRole role, AdminStatus status) {

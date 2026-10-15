@@ -88,6 +88,8 @@ b9e0c3c已部署。`verification/identity-admin-security.json`记录21项与隔�
 
 管理员写治理已实现：POST创建、PUT编辑、POST启用、POST停用和POST密码重置均只写identity.admin_user，使用当前管理员权威权限、版本条件更新、最后平台超级管理员保护和目标会话失效；每个动作沿用单体的ADMIN_USER_*审计动作，经本域Outbox投递platform。真实Gateway验收覆盖首次改密、版本冲突、停用/启用和审计到达；完整身份域仍为开发中。
 
+管理员已连接SSE失效联动进入开发：注销、本人改密、角色变化、停用和密码重置会写入最小`AdminSessionInvalidated` Outbox事实，platform Inbox提交后关闭本实例连接。显示名修改和账号启用不产生断连事件，保持单体语义。当前仅完成本地实现与定向测试，VM验收及跨platform实例广播尚未完成。
+
 原管理员请求门禁迁移至服务端：每个请求读取账号状态与强制改密标记，只有PLATFORM_ADMIN拥有ADMIN_USER_MANAGE，权限判断早于目标ID解析。36项本地测试全执行通过；35项隔离单体基线涵盖正常/非法分页、交叉筛选、显示名搜索、SQL注入字面量、三角色403、强制改密403和角色/停用即时生效。管理员写治理随后已完成VM对齐，新增五项操作已纳入27项identity公开OpenAPI和审计证据。实时断开仍未实现。
 
 ## 管理员只读治理最终验收（已实现）

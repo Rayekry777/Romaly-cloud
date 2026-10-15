@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 import com.roamly.api.event.DomainEvent;
 import com.roamly.api.platform.*;
+import com.roamly.api.identity.AdminSessionInvalidatedEvent;
 import com.roamly.clients.PlatformAuditClient;
 import com.roamly.infrastructure.event.JdbcOutbox;
 import com.roamly.infrastructure.event.RocketMqEventTransport;
@@ -61,5 +62,26 @@ class IdentityAuditPublisherTest {
         assertTrue(rocketPublisher.publishNext());
         verify(producer).send(any(org.apache.rocketmq.common.message.Message.class));
         verify(outbox).confirm(d);verify(client,never()).append(anyString(),any(),anyString(),anyString());
+    }
+
+    @Test void rocketMqModePublishesSessionInvalidationWhenAuditQueueIsEmpty() throws Exception {
+        var producer=mock(org.apache.rocketmq.client.producer.DefaultMQProducer.class);
+        var accepted=mock(org.apache.rocketmq.client.producer.SendResult.class);
+        when(accepted.getSendStatus()).thenReturn(org.apache.rocketmq.client.producer.SendStatus.SEND_OK);
+        when(producer.send(any(org.apache.rocketmq.common.message.Message.class))).thenReturn(accepted);
+        String id=UUID.randomUUID().toString();
+        var payload=new AdminSessionInvalidatedEvent("7","ACCOUNT_DISABLED");
+        var d=new JdbcOutbox.Delivery(new DomainEvent(id,"AdminSessionInvalidated","AdminSession","7",1,
+            Instant.now(),id,"roamly-identity",JsonMapper.builder().build().valueToTree(payload)),
+            "roamly.domain-event",UUID.randomUUID().toString());
+        when(outbox.claim(any(),eq("roamly-identity"),eq("AdminAuditRecorded"))).thenReturn(null);
+        when(outbox.claim(any(),eq("roamly-identity"),eq("AdminSessionInvalidated"))).thenReturn(d);
+        var rocketPublisher=new IdentityAuditPublisher(outbox,client,new RocketMqEventTransport(producer));
+
+        assertTrue(rocketPublisher.publishNext());
+
+        verify(producer).send(any(org.apache.rocketmq.common.message.Message.class));
+        verify(outbox).confirm(d);
+        verifyNoInteractions(client);
     }
 }

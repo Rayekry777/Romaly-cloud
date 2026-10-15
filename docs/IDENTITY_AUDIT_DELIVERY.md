@@ -62,3 +62,7 @@ VM的5项故障恢复验证通过：platform停止时管理员登录仍成功，
 identity 公开管理员认证接口保持不变。通过真实 Gateway 登录产生的 `AdminAuditRecorded` Outbox 事件已被 Broker 接收，`queryMsgByKey` 返回消息定位信息；停止 NameServer/Broker 后再次登录，事件保持未确认且 attempts 增长；恢复两个容器后同一 eventId 重试并变为 `CONFIRMED`，再次查询成功。
 
 本轮证据为 `docs/verification/identity-rocketmq.json` 和更新后的 `docs/verification/identity-deployment.json`。该次验收只确认identity生产端；后续platform消费、Inbox去重及审计落库证据见`docs/verification/platform-rocketmq.json`。RocketMQ延迟/死信、Seata结果适配、NameServer客户端鉴权、TLS、断电/强杀和跨版本回滚仍未验证。
+
+## 2026-10-15 会话失效事件复用发布器（开发中）
+
+RocketMQ模式下，identity发布器在`AdminAuditRecorded`为空时继续领取`AdminSessionInvalidated`，复用同一最小ACL账号和`roamly-domain-event`，不扩大Topic权限。审计HTTP兼容路径不领取会话事件。platform审计消费组按事件类型分流：审计仍落库，会话事件只写Inbox并关闭本实例SSE。VM真实链路尚未验收，不改变既有审计已实现结论。

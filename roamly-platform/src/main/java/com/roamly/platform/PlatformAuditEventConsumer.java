@@ -1,6 +1,7 @@
 package com.roamly.platform;
 
 import com.roamly.api.event.DomainEvent;
+import com.roamly.api.identity.AdminSessionInvalidatedEvent;
 import com.roamly.api.platform.AuditAppendCommand;
 import com.roamly.infrastructure.event.JdbcInbox;
 import java.util.List;
@@ -22,17 +23,20 @@ public final class PlatformAuditEventConsumer implements MessageListenerConcurre
     private static final String CONSUMER = "roamly-platform-audit";
     private static final String PRODUCER = "roamly-identity";
     private static final String EVENT_TYPE = "AdminAuditRecorded";
+    private static final String SESSION_EVENT_TYPE = "AdminSessionInvalidated";
     static final int MAX_RECONSUME_TIMES = 3;
     private final JdbcInbox inbox;
     private final AuditAppendService append;
     private final PlatformAuditDeadLetterPublisher deadLetters;
+    private final AdminSseSessionRegistry sessions;
     private final JsonMapper json = JsonMapper.builder().build();
 
     public PlatformAuditEventConsumer(JdbcInbox inbox, AuditAppendService append,
-            PlatformAuditDeadLetterPublisher deadLetters) {
+            PlatformAuditDeadLetterPublisher deadLetters, AdminSseSessionRegistry sessions) {
         this.inbox = inbox;
         this.append = append;
         this.deadLetters = deadLetters;
+        this.sessions = sessions;
     }
 
     /** Acknowledges only after the local Inbox and audit fact transaction has committed. */
@@ -63,12 +67,27 @@ public final class PlatformAuditEventConsumer implements MessageListenerConcurre
 
     private void consume(MessageExt message) throws Exception {
         // The domain Topic is shared. Messages tagged for other consumers are successful no-ops here.
-        if (!EVENT_TYPE.equals(message.getTags())) return;
+        if (!EVENT_TYPE.equals(message.getTags()) && !SESSION_EVENT_TYPE.equals(message.getTags())) return;
         DomainEvent event = json.readValue(message.getBody(), DomainEvent.class);
-        if (!EVENT_TYPE.equals(event.eventType()) || !PRODUCER.equals(event.producerService()))
-            throw new IllegalArgumentException("Invalid identity audit event envelope");
+        if (!message.getTags().equals(event.eventType()) || !PRODUCER.equals(event.producerService()))
+            throw new IllegalArgumentException("Invalid identity event envelope");
+        if (SESSION_EVENT_TYPE.equals(event.eventType())) {
+            AdminSessionInvalidatedEvent invalidated = json.treeToValue(event.payload(), AdminSessionInvalidatedEvent.class);
+            if (!validAdminId(invalidated.adminId()) || !event.aggregateId().equals(invalidated.adminId())
+                    || !java.util.Set.of("LOGOUT", "PASSWORD_CHANGED", "ROLE_CHANGED", "ACCOUNT_DISABLED", "PASSWORD_RESET")
+                        .contains(invalidated.reason())) {
+                throw new IllegalArgumentException("Invalid admin session event payload");
+            }
+            inbox.consume(CONSUMER, event, () -> { });
+            sessions.disconnectAdmin(invalidated.adminId());
+            return;
+        }
         AuditAppendCommand command = json.treeToValue(event.payload(), AuditAppendCommand.class);
         inbox.consume(CONSUMER, event,
             () -> append.append("roamly-identity-audit", event.eventId(), command));
+    }
+
+    private boolean validAdminId(String value) {
+        return value != null && value.matches("[1-9][0-9]{0,18}");
     }
 }

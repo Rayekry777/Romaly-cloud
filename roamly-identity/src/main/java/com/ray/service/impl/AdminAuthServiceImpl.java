@@ -1,6 +1,7 @@
 package com.ray.service.impl;
 
 import com.roamly.identity.IdentityAdminAuditService;
+import com.roamly.identity.IdentityAdminSessionEventStore;
 import cn.dev33.satoken.stp.SaTokenInfo;
 import cn.dev33.satoken.stp.StpLogic;
 import cn.hutool.crypto.digest.BCrypt;
@@ -25,20 +26,25 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import lombok.extern.slf4j.Slf4j;
 
 /** 基于独立 Sa-Token、BCrypt 和 Redis 失败窗口的管理员认证实现。 */
 @Service
+@Slf4j
 public class AdminAuthServiceImpl implements AdminAuthService {
     private static final String FAILURE_PREFIX = "roamly:admin:login-failure:";
     private static final String DUMMY_HASH = "$2a$10$G6hLqHvzx2zpA.jIIqth4eDd.A3zafy5cFx8SflOvSl4vRKcaktxO";
     private final IdentityAdminAuditService audit;
+    private final IdentityAdminSessionEventStore sessionEvents;
     private final AdminUserMapper mapper;
     private final StringRedisTemplate redis;
     private final StpLogic adminStpLogic;
 
     public AdminAuthServiceImpl(AdminUserMapper mapper, StringRedisTemplate redis,
-        @Qualifier("adminStpLogic") StpLogic adminStpLogic, IdentityAdminAuditService audit) {
+        @Qualifier("adminStpLogic") StpLogic adminStpLogic, IdentityAdminAuditService audit,
+        IdentityAdminSessionEventStore sessionEvents) {
         this.audit=audit;
+        this.sessionEvents=sessionEvents;
         this.mapper = mapper; this.redis = redis; this.adminStpLogic = adminStpLogic;
     }
 
@@ -81,6 +87,14 @@ public class AdminAuthServiceImpl implements AdminAuthService {
     public void logout() {
         Long id=adminStpLogic.isLogin()?adminStpLogic.getLoginIdAsLong():null;
         adminStpLogic.logout();
+        if (id != null) {
+            try {
+                sessionEvents.append(id, 0, "LOGOUT");
+            } catch (RuntimeException exception) {
+                log.warn("[管理员会话] 注销事实保存失败，adminId={}，failureType={}",
+                    id, exception.getClass().getSimpleName());
+            }
+        }
         audit.record(id,"ADMIN_LOGOUT","ADMIN_USER",id==null?null:id.toString(),"SUCCEEDED",null);
     }
 
@@ -94,6 +108,7 @@ public class AdminAuthServiceImpl implements AdminAuthService {
         if (BCrypt.checkpw(request.newPassword(), admin.getPasswordHash())) throw BusinessException.badRequest("PASSWORD_UNCHANGED", "新密码不能与当前密码相同");
         int updated = mapper.update(null, Wrappers.<AdminUser>lambdaUpdate().eq(AdminUser::getId, admin.getId()).eq(AdminUser::getVersion, admin.getVersion()).set(AdminUser::getPasswordHash, BCrypt.hashpw(request.newPassword(), BCrypt.gensalt(10))).set(AdminUser::getForcePasswordChange, false).set(AdminUser::getVersion, admin.getVersion() + 1));
         if (updated != 1) throw BusinessException.conflict("ADMIN_USER_STATUS_CONFLICT", "管理员账号已被其他操作修改");
+        sessionEvents.append(admin.getId(), admin.getVersion() + 1, "PASSWORD_CHANGED");
         adminStpLogic.logout(admin.getId());
     }
 

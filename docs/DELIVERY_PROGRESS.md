@@ -467,3 +467,7 @@ platform复验已完整通过。首次Gateway更新在新镜像健康后被旧�
 申请审核和门店治理现将`MERCHANT_REVIEWED`与业务修改写入同一merchant事务；稳定事件ID绑定聚合及原业务幂等键，精确重放不重复追加。独立RocketMQ生产账号仅可发布`roamly-realtime-event`，投递器只领取本服务该事件类型，网络发送不持有业务事务。21项定向测试、模块编译和Python配置检查通过。
 
 merchant镜像`6888637`已定向部署，验收脚本`89dec61`执行14项VM检查：真实驳回、门店停用与恢复均产生正确SSE；业务重放不新增事件；Broker与NameServer停止期间门店恢复仍提交且Outbox保留原eventId，恢复后完成确认，platform Inbox仅一条并送达SSE。专用ACL正反权限、容器健康和仅Gateway 18080公开均通过。该子项标记“已实现”；其他业务事件生产、跨实例扇出、连接主动失效、merchant WebSocket和XXL-JOB仍未实现。证据见`docs/verification/merchant-realtime.json`。
+
+## 2026-10-15 管理员已连接SSE失效联动（开发中）
+
+identity新增`AdminSessionInvalidated`本地Outbox事实，覆盖单体已有的注销、本人改密、角色变化、停用和密码重置断连时机；platform复用审计消费组与Inbox关闭本实例连接，重复消息继续补做断连。事件不包含Token、密码或权限快照，未新增公开接口、Flyway和业务表。当前完成源码、编译和定向测试，待VM真实业务、重复投递与Broker恢复验收后再标记已实现；跨实例断连仍未实现。
