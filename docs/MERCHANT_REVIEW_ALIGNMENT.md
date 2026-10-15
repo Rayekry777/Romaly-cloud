@@ -26,9 +26,9 @@
 
 ## 实现前置
 
-- identity：复用已实现的消费者会话校验和最小摘要；merchant独立Ed25519密钥只包含`identity.consumer.verify`与`identity.consumer.summary`，不复用管理员Bearer或现有管理员审核密钥。不可变密钥合并和真实Nacos/OpenFeign验收器已加入，尚未部署。
+- identity：复用已实现的消费者会话校验和最小摘要；merchant独立Ed25519密钥只包含`identity.consumer.verify`与`identity.consumer.summary`，不复用管理员Bearer或现有管理员审核密钥。`94a1628`已部署，8项真实Nacos/OpenFeign检查覆盖真实注册、会话、最小摘要、管理员范围拒绝、注销即时失效、缺失用户404及Gateway双路径隔离。
 - trade：只读权威接口已实现并在VM验收，按消费者与门店返回最近已核销券ID；调用只接受merchant的单一scope和Ed25519签名，并拒绝匿名、重放、错误签名/调用方/密钥、外部Authorization、Seata事务头、幂等命令头及未知内部资源。不开放订单、券Entity或数据库账号。
 - platform：新增点评临时媒体准备、绑定、替换清理及受控摘要能力，继续由platform唯一写`media_asset`。
 - merchant：只写`shop_review`、`shop_review_media`与`shop`聚合，使用本地短事务、唯一约束和行锁；不启用跨库Join或远程文件事务。
 
-当前已完成单体基线、依赖边界设计和trade资格查询前置。`baf3f3a`镜像使用独立不可变Ed25519身份、私有容器、真实V1/V2库、Redis nonce与Nacos注册，18项实际检查和首次部署容器移除/恢复均通过。identity消费者专用范围的配置和验收器已完成本地准备，远程结果尚未生成；platform媒体命令与merchant源码均未实现，因此点评整体保持“开发中”。trade证据见`docs/verification/trade-consumption-eligibility.json`与`docs/verification/trade-rollback.json`。
+当前已完成单体基线、依赖边界设计、trade资格查询和identity消费者范围两个前置。trade的18项实际检查和首次部署恢复均通过；identity使用独立密钥完成8项Nacos/OpenFeign检查，实际OpenAPI最小字段为`id/nickName/icon`，不向merchant返回手机号、密码或会话。platform媒体命令与merchant源码均未实现，因此点评整体保持“开发中”。证据见`docs/verification/trade-consumption-eligibility.json`、`docs/verification/trade-rollback.json`与`docs/verification/identity-review-consumer.json`。

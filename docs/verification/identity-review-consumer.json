@@ -1,0 +1,33 @@
+{
+  "probeGitSha": "94a1628e98fd3855cf0cb34c3db4650eade47c32",
+  "probeImageId": "sha256:eca22eaf883392dc080aac37a89e5cdb2c38198569e06db5be1371f557926c2b",
+  "identityGitSha": "94a1628e98fd3855cf0cb34c3db4650eade47c32",
+  "identityImageId": "sha256:57427a256b782eaf4b2e6390c972fdd50439d03866ad0704c22e7f8a528119fe",
+  "verifiedAt": "2026-10-15T10:13:29.116416+00:00",
+  "transport": "BOOT4_OPENFEIGN_NACOS_VM_NETWORK",
+  "caller": "roamly-merchant",
+  "scopes": [
+    "identity.consumer.verify",
+    "identity.consumer.summary"
+  ],
+  "checks": [
+    "real consumer registration",
+    "consumer session with bearer",
+    "minimal consumer summary",
+    "administrator scope denied",
+    "gateway internal path denied",
+    "api-prefixed internal path denied",
+    "logout invalidates session immediately",
+    "missing consumer returns 404"
+  ],
+  "deployedOpenApiVerified": true,
+  "minimalFields": [
+    "id",
+    "nickName",
+    "icon"
+  ],
+  "administratorScopesDenied": true,
+  "publishedProbePorts": [],
+  "temporaryCredentialsStored": false,
+  "fullMerchantReviewsImplemented": false
+}

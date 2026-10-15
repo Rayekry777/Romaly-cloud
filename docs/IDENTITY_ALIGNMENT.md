@@ -107,3 +107,9 @@ b9e0c3c已部署。`verification/identity-admin-security.json`记录21项与隔�
 回滚至上一已验证版本`4ab4e25`再恢复`54c7438`通过，回滚前账号仍可用；恢复后的内部调用和管理员公开接口复验通过。5个既有测试容器健康，只有Gateway公开18080；identity受限日志和两类探针无ERROR，临时会话文件已清理，旧.env和数据卷未覆盖/删除。Nacos客户端改用现有/tmp临时目录，持久化日志与完整观测仍属阶段20待实现。
 
 本子项可供后续platform调用，不代表platform已迁移。下一范围为platform审计接收与原审计查询，再接管理员写治理；实时联动、商户身份、其他业务服务以及Seata/RocketMQ/XXL-JOB保持未完成。证据见`docs/verification/internal-admin-feign.json`、`internal-feign.json`、`internal-admin-operations.json`与`identity-rollback.json`。
+
+## 2026-10-15 点评消费者服务范围（已实现）
+
+在既有消费者会话与最小摘要接口上为merchant新增独立Ed25519密钥，范围严格为`identity.consumer.verify`和`identity.consumer.summary`。该密钥不包含管理员校验或管理员摘要权限，也不复用入驻审核的管理员范围私钥。接收端只保存公钥，调用端私钥仅存在虚拟机0600受限文件；没有新增HTTP路径、Flyway、数据库账号或跨库查询。
+
+`94a1628` identity镜像部署后，既有注册与22项账号安全基线通过。一次性只读探针经真实Nacos/OpenFeign完成8项检查：注册消费者、Bearer会话校验、`id/nickName/icon`最小摘要、管理员范围拒绝、Gateway两种internal路径拒绝、注销即时失效和缺失用户404。探针未发布端口，证据不保存Token或私钥；这只完成点评的identity前置，不代表merchant点评公开接口已经实现。证据见`docs/verification/identity-review-consumer.json`。
