@@ -95,10 +95,21 @@
       "code": "MERCHANT_APPLICATION_REVIEW_IDEMPOTENCY_CONFLICT"
     },
     {
+      "name": "rejection-reopens-draft",
+      "status": 200,
+      "code": "OK",
+      "result": {
+        "status": "DRAFT",
+        "accountStatus": "NOT_APPLIED",
+        "reviewFieldsCleared": true
+      }
+    },
+    {
       "name": "review-database-facts",
       "status": 200,
       "approvalAtomic": true,
       "rejectionAtomic": true,
+      "rejectionDraftRecovery": true,
       "uniqueSourceShop": true,
       "auditFacts": 2
     }

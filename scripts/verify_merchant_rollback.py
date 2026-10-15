@@ -39,11 +39,10 @@ def revision(ssh):
     return value
 
 
-def has_private_media_route(ssh):
-    path = '/v1/admin/merchant-applications/{applicationId}/media/{mediaId}/content'
+def openapi_paths(ssh):
     with forward(ssh, container_ip(ssh, 'roamly-cloud-merchant-1'), 8080) as port:
         with urllib.request.urlopen(f'http://127.0.0.1:{port}/v3/api-docs', timeout=20) as response:
-            return path in json.load(response)['paths']
+            return set(json.load(response)['paths'])
 
 
 def deploy(ssh, release):
@@ -73,7 +72,9 @@ with connect() as ssh:
             charset='utf8mb4', autocommit=True) as database:
         with database.cursor() as cursor:
             cursor.execute('SELECT (SELECT COUNT(*) FROM merchant_account),'
-                           '(SELECT COUNT(*) FROM merchant_application)')
+                           '(SELECT COUNT(*) FROM merchant_application),'
+                           '(SELECT COUNT(*) FROM shop),'
+                           "(SELECT COUNT(*) FROM merchant_application WHERE status IN ('APPROVED','REJECTED'))")
             before = cursor.fetchone()
 
     try:
@@ -81,23 +82,32 @@ with connect() as ssh:
         if revision(ssh) != args.previous_sha:
             raise RuntimeError('Merchant did not roll back to requested revision')
         request('/v1/cities', 200)
-        if has_private_media_route(ssh):
-            raise RuntimeError('Previous merchant OpenAPI unexpectedly contains private media route')
+        previous_paths = openapi_paths(ssh)
+        private_media = '/v1/admin/merchant-applications/{applicationId}/media/{mediaId}/content'
+        approval = '/v1/admin/merchant-applications/{applicationId}/approval'
+        rejection = '/v1/admin/merchant-applications/{applicationId}/rejection'
+        if private_media not in previous_paths:
+            raise RuntimeError('Previous merchant OpenAPI lost the already verified private media route')
+        if approval in previous_paths or rejection in previous_paths:
+            raise RuntimeError('Previous merchant OpenAPI unexpectedly contains review routes')
     finally:
         deploy(ssh, latest['release'])
 
     if revision(ssh) != latest['gitSha']:
         raise RuntimeError('Merchant did not restore latest revision')
     request('/v1/cities', 200)
-    if not has_private_media_route(ssh):
-        raise RuntimeError('Restored merchant OpenAPI is missing private media route')
+    restored_paths = openapi_paths(ssh)
+    if not {private_media, approval, rejection} <= restored_paths:
+        raise RuntimeError('Restored merchant OpenAPI is missing an expected route')
     with forward(ssh, container_ip(ssh, 'roamly-cloud-mysql-1'), 3306) as port, pymysql.connect(
             host='127.0.0.1', port=port, user='roamly_merchant',
             password=core['MERCHANT_DB_PASSWORD'], database='roamly_merchant',
             charset='utf8mb4', autocommit=True) as database:
         with database.cursor() as cursor:
             cursor.execute('SELECT (SELECT COUNT(*) FROM merchant_account),'
-                           '(SELECT COUNT(*) FROM merchant_application)')
+                           '(SELECT COUNT(*) FROM merchant_application),'
+                           '(SELECT COUNT(*) FROM shop),'
+                           "(SELECT COUNT(*) FROM merchant_application WHERE status IN ('APPROVED','REJECTED'))")
             after = cursor.fetchone()
     if before != after:
         raise RuntimeError('Merchant row counts changed during rollback')
@@ -111,11 +121,12 @@ evidence = {
     'rolledBackFrom': latest['gitSha'],
     'rolledBackTo': args.previous_sha,
     'restoredTo': latest['gitSha'],
-    'previousRouteAbsent': True,
-    'previousOpenApiRouteAbsent': True,
-    'restoredOpenApiRoutePresent': True,
+    'previousReviewRoutesAbsent': True,
+    'previousPrivateMediaRoutePreserved': True,
+    'restoredReviewRoutesPresent': True,
+    'restoredPrivateMediaRoutePresent': True,
     'restoredRouteProtected': True,
-    'merchantRowCountsPreserved': True,
+    'merchantBusinessRowCountsPreserved': True,
     'previousAndRestoredHealthVerified': True,
     'publishedPorts': [18080],
     'databaseDowngradePerformed': False,

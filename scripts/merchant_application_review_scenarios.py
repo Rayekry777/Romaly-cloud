@@ -20,15 +20,16 @@ def exercise(request, database, audit_database=None, reviewer_username='reviewer
 
     with database.cursor() as cursor:
         cursor.execute("""
-            SELECT id,merchant_account_id,contact_phone,version FROM merchant_application
-            WHERE status='PENDING' AND license_media_id IS NOT NULL
+            SELECT a.id,a.merchant_account_id,a.contact_phone,a.version,m.version
+            FROM merchant_application a JOIN merchant_account m ON m.id=a.merchant_account_id
+            WHERE a.status='PENDING' AND a.license_media_id IS NOT NULL
               AND shop_name IS NOT NULL AND business_hours_json IS NOT NULL
-            ORDER BY id DESC LIMIT 1
+            ORDER BY a.id DESC LIMIT 1
             """)
         approval = cursor.fetchone()
         if approval is None:
             raise RuntimeError('No complete pending application fixture for approval')
-        approval_id, approval_account_id, approval_phone, approval_version = approval
+        approval_id, approval_account_id, approval_phone, approval_version, approval_account_version = approval
         cursor.execute("UPDATE merchant_application SET shop_type_id=1 WHERE id=%s", (approval_id,))
         suffix = f'{secrets.randbelow(100_000_000):08d}'
         rejection_phone = '137' + suffix
@@ -128,6 +129,15 @@ def exercise(request, database, audit_database=None, reviewer_username='reviewer
         {'version': 1, 'reason': '原因改变'}, {'Idempotency-Key': 'review-rejection-0001'})
     assert changed['code'] == 'MERCHANT_APPLICATION_REVIEW_IDEMPOTENCY_CONFLICT'
 
+    rejection_merchant = request('POST', '/v1/merchant/auth/password-sessions', {
+        'phone': rejection_phone, 'password': admin_password})['data']['accessToken']
+    reopened = record('rejection-reopens-draft', 'PUT', '/v1/merchant/application', token=rejection_merchant,
+                      body={'version': 2, 'shopName': '  重新编辑门店  '})
+    assert reopened['data']['status'] == 'DRAFT' and reopened['data']['version'] == 3
+    assert reopened['data']['shopName'] == '重新编辑门店' and reopened['data'].get('rejectionReason') is None
+    cases[-1]['result'] = {'status': 'DRAFT', 'accountStatus': 'NOT_APPLIED',
+                           'reviewFieldsCleared': True}
+
     with database.cursor() as cursor:
         cursor.execute("""
             SELECT a.status,a.version,a.review_decision,a.reviewer_admin_id,
@@ -138,7 +148,8 @@ def exercise(request, database, audit_database=None, reviewer_username='reviewer
         row = cursor.fetchone()
         assert row[0:3] == ('APPROVED', approval_version + 1, 'APPROVAL')
         assert row[4:7] == ('ACTIVE', 106, approval_id)
-        assert row[8:11] == ('TENANT', 'ACTIVE', row[7]) and row[11] == 2
+        assert row[8:11] == ('TENANT', 'ACTIVE', row[7])
+        assert row[11] == approval_account_version + 1
         cursor.execute("SELECT COUNT(*) FROM shop WHERE source_application_id=%s", (approval_id,))
         assert cursor.fetchone()[0] == 1
         cursor.execute("""
@@ -146,7 +157,7 @@ def exercise(request, database, audit_database=None, reviewer_username='reviewer
             FROM merchant_application a JOIN merchant_account m ON m.id=a.merchant_account_id WHERE a.id=%s
             """, (rejection_id,))
         row = cursor.fetchone()
-        assert row == ('REJECTED', 2, 'REJECTION', '资料不清晰', 'VISITOR', 'REJECTED', None, 2)
+        assert row == ('DRAFT', 3, None, None, 'VISITOR', 'NOT_APPLIED', None, 3)
     with audit_database.cursor() as cursor:
         cursor.execute("""
             SELECT action,COUNT(*) FROM operation_audit_log
@@ -157,6 +168,6 @@ def exercise(request, database, audit_database=None, reviewer_username='reviewer
         assert cursor.fetchall() == (('MERCHANT_APPLICATION_APPROVED', 1),
                                      ('MERCHANT_APPLICATION_REJECTED', 1))
     cases.append({'name': 'review-database-facts', 'status': 200,
-                  'approvalAtomic': True, 'rejectionAtomic': True,
+                  'approvalAtomic': True, 'rejectionAtomic': True, 'rejectionDraftRecovery': True,
                   'uniqueSourceShop': True, 'auditFacts': 2})
     return cases
