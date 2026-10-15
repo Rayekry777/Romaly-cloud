@@ -28,7 +28,7 @@
 
 - identity：复用已实现的消费者会话校验和最小摘要；merchant独立Ed25519密钥只包含`identity.consumer.verify`与`identity.consumer.summary`，不复用管理员Bearer或现有管理员审核密钥。`94a1628`已部署，8项真实Nacos/OpenFeign检查覆盖真实注册、会话、最小摘要、管理员范围拒绝、注销即时失效、缺失用户404及Gateway双路径隔离。
 - trade：只读权威接口已实现并在VM验收，按消费者与门店返回最近已核销券ID；调用只接受merchant的单一scope和Ed25519签名，并拒绝匿名、重放、错误签名/调用方/密钥、外部Authorization、Seata事务头、幂等命令头及未知内部资源。不开放订单、券Entity或数据库账号。
-- platform：新增点评临时媒体准备、绑定、替换清理及受控摘要能力，继续由platform唯一写`media_asset`。
+- platform：点评临时媒体上传/删除和三段式准备、提交、回滚源码已完成，继续由platform唯一写`media_asset`；正在补VM真实identity、S3和签名命令验收。
 - merchant：只写`shop_review`、`shop_review_media`与`shop`聚合，使用本地短事务、唯一约束和行锁；不启用跨库Join或远程文件事务。
 
-当前已完成单体基线、依赖边界设计、trade资格查询和identity消费者范围两个前置。trade的18项实际检查和首次部署恢复均通过；identity使用独立密钥完成8项Nacos/OpenFeign检查，实际OpenAPI最小字段为`id/nickName/icon`，不向merchant返回手机号、密码或会话。platform媒体命令与merchant源码均未实现，因此点评整体保持“开发中”。证据见`docs/verification/trade-consumption-eligibility.json`、`docs/verification/trade-rollback.json`与`docs/verification/identity-review-consumer.json`。
+当前已完成单体基线、trade资格查询和identity消费者范围两个前置。platform本地实现沿用`POST/DELETE /v1/media/images`和单体字段，文件仍限制10MB及JPEG/PNG/WebP，但不引入经营媒体的320像素下限。内部固定使用`binding-preparations → binding-commits / binding-rollbacks`：准备会锁定新增媒体但保留旧绑定，提交后才把被替换媒体标记删除，回滚则把本次新增媒体恢复为临时状态；`media_review_binding_state`保存操作ID及前后集合，首次并发准备以点评ID串行化，所有命令继续使用`command_deduplication`。真实MySQL已完成V3迁移，准备、回滚、提交和OpenAPI测试通过；VM当前platform镜像尚未更新，消费者真实上传、S3对象、服务签名和回滚部署仍待验收，因此platform前置和点评整体保持“开发中”。

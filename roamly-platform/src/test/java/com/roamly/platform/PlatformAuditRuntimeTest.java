@@ -33,6 +33,7 @@ class PlatformAuditRuntimeTest {
     static final HttpServer IDENTITY = identity();
     @Value("${local.server.port}") int port;
     @Autowired JdbcTemplate jdbc;
+    @Autowired ConsumerMediaService consumerMedia;
     final HttpClient http = HttpClient.newHttpClient();
     static KeyPair keys() { try { return KeyPairGenerator.getInstance("Ed25519").generateKeyPair(); }
         catch (Exception e) { throw new IllegalStateException(e); } }
@@ -82,7 +83,8 @@ class PlatformAuditRuntimeTest {
         registry.add("ray.internal.media-trusted-keys",()->JSON.writeValueAsString(Map.of(
                 "merchant-media-v1", Map.of("caller", "roamly-merchant",
                         "publicKey", Base64.getEncoder().encodeToString(KEYS.getPublic().getEncoded()),
-                        "scopes", List.of("platform.media.application", "platform.media.merchant-avatar")))));
+                        "scopes", List.of("platform.media.application", "platform.media.merchant-avatar",
+                                "platform.media.review")))));
     }
     @AfterAll static void close() { IDENTITY.stop(0); EXECUTOR.shutdownNow(); }
     @Test void sessionValidationAndAuditPermissionRetainTheirOrdering() throws Exception {
@@ -126,15 +128,96 @@ class PlatformAuditRuntimeTest {
         assertEquals(jdbc.queryForObject("SELECT COUNT(*) FROM operation_audit_log",Long.class),data.path("total").asLong());
         var empty=call("/v1/admin/audit-logs?page=2147483647&size=100","root",200).path("data");
         assertEquals(0,empty.path("items").size());assertEquals(2147483647,empty.path("page").asInt());
-        assertEquals("2",jdbc.queryForObject("SELECT version FROM flyway_schema_history WHERE success=1 ORDER BY installed_rank DESC LIMIT 1",String.class));
+        assertEquals("3",jdbc.queryForObject("SELECT version FROM flyway_schema_history WHERE success=1 ORDER BY installed_rank DESC LIMIT 1",String.class));
         assertThrows(org.springframework.dao.DataAccessException.class,()->jdbc.queryForObject("SELECT COUNT(*) FROM roamly_identity.admin_user",Long.class));
+    }
+
+    @Test void reviewMediaPrepareRollbackAndCommitAreRecoverable() {
+        long owner = 8_100_000_000_000_000_000L + Math.abs(UUID.randomUUID().getLeastSignificantBits() % 100_000);
+        long review = 8_200_000_000_000_000_000L + Math.abs(UUID.randomUUID().getLeastSignificantBits() % 100_000);
+        long first = insertReviewMedia(owner, "first");
+        long second = insertReviewMedia(owner, "second");
+        String operation1 = "review-rollback-" + UUID.randomUUID();
+        var prepared = consumerMedia.prepare("roamly-merchant", "prepare-" + UUID.randomUUID(),
+                new com.roamly.api.platform.ReviewMediaBindingCommand(Long.toString(review), Long.toString(owner),
+                        List.of(Long.toString(first)), operation1));
+        assertEquals("PREPARED", prepared.state());
+        assertEquals(1, jdbc.queryForObject("SELECT status FROM media_asset WHERE id=?", Integer.class, first));
+
+        var rolledBack = consumerMedia.rollback("roamly-merchant", "rollback-" + UUID.randomUUID(),
+                new com.roamly.api.platform.ReviewMediaOperationCommand(Long.toString(review), operation1));
+        assertEquals("ROLLED_BACK", rolledBack.state());
+        assertEquals(0, jdbc.queryForObject("SELECT status FROM media_asset WHERE id=?", Integer.class, first));
+
+        String operation2 = "review-commit-" + UUID.randomUUID();
+        var target = List.of(Long.toString(first), Long.toString(second));
+        consumerMedia.prepare("roamly-merchant", "prepare-" + UUID.randomUUID(),
+                new com.roamly.api.platform.ReviewMediaBindingCommand(Long.toString(review), Long.toString(owner),
+                        target, operation2));
+        var committed = consumerMedia.commit("roamly-merchant", "commit-" + UUID.randomUUID(),
+                new com.roamly.api.platform.ReviewMediaOperationCommand(Long.toString(review), operation2));
+        assertEquals("COMMITTED", committed.state());
+        assertEquals(target, committed.media().stream().map(com.roamly.api.platform.ReviewMediaSummary::id).toList());
+        assertEquals(2L, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM media_asset WHERE id IN (?,?) AND status=1 AND bound_type=2 AND bound_id=?",
+                Long.class, first, second, review));
+        assertEquals("COMMITTED", jdbc.queryForObject(
+                "SELECT state FROM media_review_binding_state WHERE review_id=?", String.class, review));
+    }
+
+    @Test void firstConcurrentReviewMediaPrepareHasSingleWinner() throws Exception {
+        long owner = 8_300_000_000_000_000_000L + Math.abs(UUID.randomUUID().getLeastSignificantBits() % 100_000);
+        long review = 8_400_000_000_000_000_000L + Math.abs(UUID.randomUUID().getLeastSignificantBits() % 100_000);
+        long first = insertReviewMedia(owner, "race-first");
+        long second = insertReviewMedia(owner, "race-second");
+        var start = new CountDownLatch(1);
+        var futures = List.of(
+                CompletableFuture.supplyAsync(() -> prepareAfter(start, owner, review, first, "race-a-"), EXECUTOR),
+                CompletableFuture.supplyAsync(() -> prepareAfter(start, owner, review, second, "race-b-"), EXECUTOR));
+        start.countDown();
+        List<Object> results = new ArrayList<>();
+        for (var future : futures) {
+            try { results.add(future.get(10, TimeUnit.SECONDS)); }
+            catch (ExecutionException exception) { results.add(exception.getCause()); }
+        }
+        assertEquals(1, results.stream().filter(
+                com.roamly.api.platform.ReviewMediaBindingSnapshot.class::isInstance).count());
+        assertEquals(1, results.stream().filter(value -> value instanceof BusinessException failure
+                && failure.code().equals("MEDIA_BINDING_IN_PROGRESS")).count());
+        assertEquals(1L, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM media_review_binding_state WHERE review_id=? AND state='PREPARED'",
+                Long.class, review));
+    }
+
+    private Object prepareAfter(CountDownLatch start, long owner, long review, long media, String prefix) {
+        try {
+            start.await();
+            return consumerMedia.prepare("roamly-merchant", "prepare-" + UUID.randomUUID(),
+                    new com.roamly.api.platform.ReviewMediaBindingCommand(Long.toString(review),
+                            Long.toString(owner), List.of(Long.toString(media)), prefix + UUID.randomUUID()));
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(exception);
+        }
+    }
+
+    private long insertReviewMedia(long owner, String suffix) {
+        String path = "/media/user/review/" + owner + "/2030/12/" + UUID.randomUUID() + "-" + suffix + ".png";
+        jdbc.update("""
+                INSERT INTO media_asset(owner_user_id,storage_path,mime_type,file_size,width,height,status,expire_time)
+                VALUES (?,?,'image/png',8,1,1,0,'2037-12-31 23:59:59')
+                """, owner, path);
+        return jdbc.queryForObject("SELECT id FROM media_asset WHERE storage_path=?", Long.class, path);
     }
     @Test void actualOpenApiAndOnlyKnife4jAreAvailable() throws Exception {
         var doc=call("/v3/api-docs",null,200);
         assertEquals(Set.of("/v1/admin/audit-logs","/internal/v1/audit-logs",
                 InternalMediaFilter.RENEW_PATH, InternalMediaFilter.BIND_PATH, InternalMediaFilter.SNAPSHOT_PATH,
                 InternalMediaFilter.AVATAR_BIND_PATH, InternalMediaFilter.AVATAR_RELEASE_PATH,
+                InternalMediaFilter.REVIEW_PREPARE_PATH, InternalMediaFilter.REVIEW_COMMIT_PATH,
+                InternalMediaFilter.REVIEW_ROLLBACK_PATH, InternalMediaFilter.REVIEW_SNAPSHOT_PATH,
                 InternalMediaFilter.CONTENT_PATH,
+                "/v1/media/images", "/v1/media/images/{mediaId}",
                 "/v1/merchant/business-media/images",
                 "/v1/merchant/business-media/images/{mediaId}",
                 "/v1/merchant/business-media/images/{mediaId}/content"),doc.path("paths").propertyNames());
@@ -157,9 +240,19 @@ class PlatformAuditRuntimeTest {
         var content=doc.at("/paths/~1v1~1merchant~1business-media~1images~1{mediaId}~1content/get");
         assertEquals(Set.of("200","400","401","403","404","409","500","503"),content.path("responses").propertyNames());
         assertEquals("string",doc.at("/components/schemas/BusinessMediaVO/properties/id/type").asString());
+        var consumerUpload=doc.at("/paths/~1v1~1media~1images/post");
+        assertEquals("MediaAssetController_uploadImage",consumerUpload.path("operationId").asString());
+        assertEquals(JSON.readTree("[{\"BearerAuth\":[]}]"),consumerUpload.path("security"));
+        assertEquals(Set.of("201","400","401","413","500","503"),consumerUpload.path("responses").propertyNames());
+        var consumerDelete=doc.at("/paths/~1v1~1media~1images~1{mediaId}/delete");
+        assertEquals(Set.of("204","400","401","403","404","409","500","503"),
+                consumerDelete.path("responses").propertyNames());
+        assertEquals("string",doc.at("/components/schemas/MediaAssetVO/properties/id/type").asString());
         for (String path : List.of(InternalMediaFilter.RENEW_PATH, InternalMediaFilter.BIND_PATH,
                 InternalMediaFilter.SNAPSHOT_PATH, InternalMediaFilter.AVATAR_BIND_PATH,
-                InternalMediaFilter.AVATAR_RELEASE_PATH)) {
+                InternalMediaFilter.AVATAR_RELEASE_PATH, InternalMediaFilter.REVIEW_PREPARE_PATH,
+                InternalMediaFilter.REVIEW_COMMIT_PATH, InternalMediaFilter.REVIEW_ROLLBACK_PATH,
+                InternalMediaFilter.REVIEW_SNAPSHOT_PATH)) {
             var operation = doc.path("paths").path(path).path("post");
             assertEquals(JSON.readTree("[{\"ServiceIdentity\":[]}]") ,operation.path("security"));
             assertEquals(Set.of("200","400","401","403","404","409","413","415","500","503"),

@@ -21,7 +21,11 @@ public class PlatformMediaClientConfiguration {
             "/internal/v1/business-media/application-bindings",
             "/internal/v1/business-media/application-snapshots",
             "/internal/v1/business-media/merchant-avatar-bindings",
-            "/internal/v1/business-media/merchant-avatar-releases");
+            "/internal/v1/business-media/merchant-avatar-releases",
+            "/internal/v1/review-media/binding-preparations",
+            "/internal/v1/review-media/binding-commits",
+            "/internal/v1/review-media/binding-rollbacks",
+            "/internal/v1/review-media/binding-snapshots");
     private static final Pattern CONTENT_PATH = Pattern.compile(
             "/internal/v1/business-media/applications/[1-9][0-9]*/media/[1-9][0-9]*/content");
 
@@ -43,7 +47,8 @@ public class PlatformMediaClientConfiguration {
             String traceparent = header(template, "traceparent");
             String idempotencyKey = header(template, "Idempotency-Key");
             boolean command = "POST".equals(template.method())
-                    && !uri.getRawPath().endsWith("application-snapshots");
+                    && !uri.getRawPath().endsWith("application-snapshots")
+                    && !uri.getRawPath().endsWith("binding-snapshots");
             if (requestId == null || traceparent == null || (command && idempotencyKey == null)
                     || (!command && idempotencyKey != null)) {
                 throw new IllegalArgumentException("Platform media request context invalid");

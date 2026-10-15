@@ -20,6 +20,10 @@ spring:
             connectTimeout: 2000
             readTimeout: 3000
             loggerLevel: none
+          consumerIdentityClient:
+            connectTimeout: 2000
+            readTimeout: 3000
+            loggerLevel: none
           merchantClient:
             connectTimeout: 2000
             readTimeout: 3000
@@ -66,6 +70,10 @@ ray:
     caller: roamly-platform
     key-id: platform-v1
     private-key: ${INTERNAL_PRIVATE_KEY}
+    consumer-identity:
+      caller: ${RAY_INTERNAL_CONSUMER_IDENTITY_CALLER:${ray.internal.caller}}
+      key-id: ${RAY_INTERNAL_CONSUMER_IDENTITY_KEY_ID:${ray.internal.key-id}}
+      private-key: ${RAY_INTERNAL_CONSUMER_IDENTITY_PRIVATE_KEY:${ray.internal.private-key}}
 springdoc:
   swagger-ui:
     enabled: false

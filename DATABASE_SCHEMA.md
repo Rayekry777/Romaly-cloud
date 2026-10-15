@@ -25,7 +25,7 @@ rate: basis points
 |---|---|---|
 | roamly_identity | identity | user、user_profile、admin_user |
 | roamly_merchant | merchant | merchant_account、merchant_application、merchant_staff_invitation、city、district、shop、shop_type、shop_review、shop_review_media |
-| roamly_platform | platform | media_asset、business_media_asset、operation_audit_log |
+| roamly_platform | platform | media_asset、business_media_asset、operation_audit_log；V3增加点评媒体恢复状态表 |
 | roamly_content | content | content_section、section_follow、post、post_media、post_like、post_comment、post_comment_like、follow |
 | roamly_product | product | voucher_product、voucher_package_item、voucher_product_detail、voucher_product_tag、voucher_product_cash_rule、voucher_product_discount_rule、voucher_product_multi_use_rule |
 | roamly_trade | trade | voucher_order、user_voucher、user_voucher_qr_code、voucher_redemption |
@@ -55,6 +55,8 @@ rate: basis points
 | event_consumption | 消息消费去重 | event_id 与 consumer_name 唯一 |
 | command_deduplication | 内部命令幂等 | caller_service、命令类型、幂等键唯一 |
 
+platform自V3起另有`media_review_binding_state`，仅保存点评媒体跨服务操作的恢复状态；它不是点评事实表，不由merchant写入。
+
 ## 演进状态
 
 | 阶段 | 数据演进 | 状态 |
@@ -62,7 +64,7 @@ rate: basis points
 | 1 | 完成单体 51 表归属；未创建任何服务数据库 | 已实现 |
 | 4 | 独立 MySQL/Redis、9 库9账号、51表 V1 与索引 | 已实现 |
 | 6 | Seata undo与事件技术表V2迁移；全局事务与Broker适配另验收 | 已实现 |
-| 8-19 | 服务数据演进及独立开发种子 | 开发中（merchant V3地域与分类固定字典已在VM实现） |
+| 8-19 | 服务数据演进及独立开发种子 | 开发中（merchant V3地域与分类固定字典已在VM实现；platform V3点评媒体恢复表已完成真实迁移，运行部署待验收） |
 | 21 | 结构、索引、逻辑关系和资金不变量全量对齐 | 未实现 |
 
 Seata 事务协调器使用独立基础设施库 `roamly_seata`，仅包含官方 2.5.0 的 `global_table`、`branch_table`、`lock_table`、`distributed_lock` 和 `vgroup_table`。该库不属于51张业务表，不授予任一业务服务账号访问权限；各服务仍只在自己的数据库保存 `undo_log`。协调器部署与双分支事务验收完成前，不把任何业务编排标记为已实现。
@@ -102,7 +104,7 @@ Seata 事务协调器使用独立基础设施库 `roamly_seata`，仅包含官�
 - 微服务库运行于 `roamly-cloud-mysql-1`，与隔离单体 `roamly-baseline-mysql-1` 不共用容器、账号或卷。
 - [边界验收记录](docs/verification/database-boundaries.json)：空库迁移、再次执行不重复迁移、校验和、逐库表集合、全部字段/索引比对以及9个账号跨库读取拒绝均通过。
 - Flyway 11.14.1 对 MySQL 8.4 给出“最新验证版本8.1”的提示；本次实际迁移及校验成功。原SQL整数显示宽度已弃用，保留结构基线，不修改已执行迁移。
-- V2新增每库4张技术表，共36张；discovery投影仍待后续迁移。表存在不代表已具备Seata全局事务或Broker投递能力。
+- V2新增每库4张通用技术表，共36张；platform V3另增1张点评媒体恢复状态表。discovery投影仍待后续迁移；表存在不代表全部业务编排已完成。
 
 ## V2 技术字段与约束
 
@@ -231,7 +233,9 @@ platform 复用既有 `operation_audit_log` 和 `command_deduplication`，只为
 
 ### merchant消费认证点评基线（无结构变化）
 
-隔离单体24项基线只使用既有`shop_review`、`shop_review_media`、`shop`、`user`与`user_voucher`结构，不新增表、列、索引、外键、数据库账号或Flyway。目标微服务仍由merchant唯一写前3张表；identity拥有`user`，trade拥有`user_voucher`，只能通过最小内部接口提供作者摘要、消费者会话和最近核销券ID。单体逻辑删除因非空更新策略未清空`shop_review.content`，目标实现将显式写NULL，不修改唯一约束或状态码。trade只读Mapper按`user_id + shop_id + status=USED`及`use_time,id`倒序读取，VM真实V1/V2库已验证未知组合、仅未使用券和多张已核销券三种结果；验证只写唯一测试券事实，不创建跨库引用或新账号。identity消费者权限扩展只新增服务公钥配置，复用V1`user`和既有会话Redis；`94a1628`部署及8项真实调用通过，没有新增DDL、数据库账号或跨库访问。首次trade回退未降级数据库或移除卷；其他跨服务前置和merchant实现尚未开始，当前结构仍为V2技术表加V1业务表。
+隔离单体24项基线只使用既有`shop_review`、`shop_review_media`、`shop`、`user`与`user_voucher`结构。目标微服务仍由merchant唯一写前3张表；identity拥有`user`，trade拥有`user_voucher`，只能通过最小内部接口提供作者摘要、消费者会话和最近核销券ID。单体逻辑删除因非空更新策略未清空`shop_review.content`，目标实现将显式写NULL，不修改唯一约束或状态码。trade只读Mapper按`user_id + shop_id + status=USED`及`use_time,id`倒序读取，VM真实V1/V2库已验证未知组合、仅未使用券和多张已核销券三种结果。identity消费者权限扩展只新增服务公钥配置，复用V1`user`和既有会话Redis；`94a1628`部署及8项真实调用通过。
+
+platform V3新增`media_review_binding_state`技术表，主键`review_id`保证同一点评只有一个当前恢复状态，`operation_id`全局唯一，`previous_media_ids/target_media_ids`为JSON快照，状态仅允许`PREPARED/COMMITTED/ROLLED_BACK`。该表不保存merchant点评事实、不建立跨库外键，也不改变51张业务表归属。准备命令与`media_asset`条件绑定、恢复状态和`command_deduplication`在同一platform本地事务提交；回滚恢复本次新增媒体，提交只删除旧集合减目标集合。真实MySQL已由Flyway从V2前向迁移到V3并通过并发首次准备测试；当前VM运行镜像更新及对象存储端到端验收尚未完成。
 
 ### merchant员工域基线（无结构变化）
 

@@ -4,6 +4,9 @@ import com.roamly.api.platform.ApplicationMediaCommand;
 import com.roamly.api.platform.ApplicationMediaSnapshot;
 import com.roamly.api.platform.MerchantAvatarBindingCommand;
 import com.roamly.api.platform.MerchantAvatarBindingSnapshot;
+import com.roamly.api.platform.ReviewMediaBindingCommand;
+import com.roamly.api.platform.ReviewMediaBindingSnapshot;
+import com.roamly.api.platform.ReviewMediaOperationCommand;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -32,9 +35,49 @@ import org.springframework.web.bind.annotation.RestController;
 @ConditionalOnProperty(prefix = "ray.storage", name = "enabled", havingValue = "true")
 public class InternalMediaController {
     private final BusinessMediaService service;
+    private final ConsumerMediaService consumerMedia;
 
-    public InternalMediaController(BusinessMediaService service) {
+    public InternalMediaController(BusinessMediaService service, ConsumerMediaService consumerMedia) {
         this.service = service;
+        this.consumerMedia = consumerMedia;
+    }
+
+    /** 准备点评目标媒体并保留旧绑定，等待merchant本地事务结果。 */
+    @PostMapping(value = InternalMediaFilter.REVIEW_PREPARE_PATH, consumes = "application/json", produces = "application/json")
+    @Operation(operationId = "InternalMediaController_prepareReviewMedia", summary = "幂等准备点评媒体")
+    public ReviewMediaBindingSnapshot prepareReviewMedia(
+            @RequestAttribute("roamly.service.caller") String caller,
+            @RequestHeader("Idempotency-Key") String idempotencyKey,
+            @Valid @RequestBody ReviewMediaBindingCommand command) {
+        return consumerMedia.prepare(caller, idempotencyKey, command);
+    }
+
+    /** merchant点评事务提交后确认绑定并清理旧媒体。 */
+    @PostMapping(value = InternalMediaFilter.REVIEW_COMMIT_PATH, consumes = "application/json", produces = "application/json")
+    @Operation(operationId = "InternalMediaController_commitReviewMedia", summary = "幂等提交点评媒体")
+    public ReviewMediaBindingSnapshot commitReviewMedia(
+            @RequestAttribute("roamly.service.caller") String caller,
+            @RequestHeader("Idempotency-Key") String idempotencyKey,
+            @Valid @RequestBody ReviewMediaOperationCommand command) {
+        return consumerMedia.commit(caller, idempotencyKey, command);
+    }
+
+    /** merchant点评事务失败后释放本次新增媒体。 */
+    @PostMapping(value = InternalMediaFilter.REVIEW_ROLLBACK_PATH, consumes = "application/json", produces = "application/json")
+    @Operation(operationId = "InternalMediaController_rollbackReviewMedia", summary = "幂等回滚点评媒体")
+    public ReviewMediaBindingSnapshot rollbackReviewMedia(
+            @RequestAttribute("roamly.service.caller") String caller,
+            @RequestHeader("Idempotency-Key") String idempotencyKey,
+            @Valid @RequestBody ReviewMediaOperationCommand command) {
+        return consumerMedia.rollback(caller, idempotencyKey, command);
+    }
+
+    /** 返回指定点评媒体操作的权威恢复状态。 */
+    @PostMapping(value = InternalMediaFilter.REVIEW_SNAPSHOT_PATH, consumes = "application/json", produces = "application/json")
+    @Operation(operationId = "InternalMediaController_reviewMediaSnapshot", summary = "查询点评媒体操作状态")
+    public ReviewMediaBindingSnapshot reviewMediaSnapshot(
+            @Valid @RequestBody ReviewMediaOperationCommand command) {
+        return consumerMedia.snapshot(command);
     }
 
     @PostMapping(value = InternalMediaFilter.RENEW_PATH, consumes = "application/json", produces = "application/json")

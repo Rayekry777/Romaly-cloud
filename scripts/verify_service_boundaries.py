@@ -7,6 +7,7 @@ import xml.etree.ElementTree as ET
 ROOT=Path(__file__).resolve().parents[1]
 TECHNICAL={'undo_log','event_outbox','event_consumption','command_deduplication','flyway_schema_history'}
 PROJECTIONS={'shop_discovery_projection','product_discovery_projection','discovery_projection_checkpoint'}
+SERVICE_TECHNICAL={'platform': {'media_review_binding_state'}}
 
 
 def violations(root):
@@ -15,7 +16,8 @@ def violations(root):
     errors=[]
     namespaces={'m':'http://maven.apache.org/POM/4.0.0'}
     for owner,tables in ownership.items():
-        allowed=set(tables)|TECHNICAL|(PROJECTIONS if owner=='discovery' else set())
+        allowed=(set(tables)|TECHNICAL|SERVICE_TECHNICAL.get(owner,set())
+                 |(PROJECTIONS if owner=='discovery' else set()))
         directory=root/f'roamly-{owner}'
         pom=ET.parse(directory/'pom.xml')
         for dependency in pom.findall('.//m:dependencies/m:dependency',namespaces):
