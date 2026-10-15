@@ -34,32 +34,45 @@ public class IdentityAuditPublisher {
     IdentityAuditPublisher(JdbcOutbox outbox, PlatformAuditClient client, RocketMqEventTransport rocketMq) {
         this.outbox=outbox;this.client=client;this.rocketMq=rocketMq;this.transport="rocketmq";
     }
-    /** 领取一个本服务事件；只有HTTP合法回执或Broker SEND_OK及当前租约才能确认。 */
-    public boolean publishNext() {
+    /** 领取一个本服务事件，并返回调度器可观测的投递结果。 */
+    public PublishResult publishNextResult() {
         var delivery=outbox.claim(Duration.ofSeconds(30),"roamly-identity",IdentityAuditWriter.EVENT_TYPE);
         if(delivery==null && "rocketmq".equalsIgnoreCase(transport)) {
             delivery=outbox.claim(Duration.ofSeconds(30),"roamly-identity",IdentityAdminSessionEventStore.EVENT_TYPE);
         }
-        if(delivery==null) return false;
+        if(delivery==null) return PublishResult.EMPTY;
         try {
             if ("rocketmq".equalsIgnoreCase(transport)) {
                 if (rocketMq == null) throw new IllegalStateException("RocketMQ audit transport is unavailable");
                 rocketMq.send(delivery);
-                if(!outbox.confirm(delivery)) log.warn("[管理审计] RocketMQ回执租约已失效，eventId={}",delivery.event().eventId());
-                return true;
+                if(!outbox.confirm(delivery)) {
+                    log.warn("[管理审计] RocketMQ回执租约已失效，eventId={}",delivery.event().eventId());
+                    return PublishResult.RETAINED;
+                }
+                return PublishResult.CONFIRMED;
             }
             var command=json.treeToValue(delivery.event().payload(),AuditAppendCommand.class);
             String trace="00-"+UUID.randomUUID().toString().replace("-","")+"-1234567890abcdef-01";
             var receipt=client.append(delivery.event().eventId(),command,delivery.event().traceId(),trace);
             if(receipt==null || receipt.auditId()==null || !receipt.auditId().matches("[1-9][0-9]{0,18}"))
                 throw new IllegalStateException("Invalid audit receipt");
-            if(!outbox.confirm(delivery)) log.warn("[管理审计] 回执租约已失效，eventId={}",delivery.event().eventId());
+            if(!outbox.confirm(delivery)) {
+                log.warn("[管理审计] 回执租约已失效，eventId={}",delivery.event().eventId());
+                return PublishResult.RETAINED;
+            }
+            return PublishResult.CONFIRMED;
         } catch(RuntimeException exception) {
             int status=exception instanceof FeignException feign ? feign.status():-1;
             boolean rejected=status>=400 && status<500 && status!=429 && status!=404;
             outbox.retry(delivery,Duration.ofSeconds(rejected?3600:5));
             log.warn("[管理审计] 投递保留待重试，eventId={}，status={}，requiresReview={}",delivery.event().eventId(),status,rejected);
+            return PublishResult.RETAINED;
         }
-        return true;
     }
+
+    /** 兼容既有调度与测试：有事件被领取即返回true。 */
+    public boolean publishNext() { return publishNextResult() != PublishResult.EMPTY; }
+
+    /** 单条Outbox投递结果，不暴露事件载荷或凭据。 */
+    public enum PublishResult { EMPTY, CONFIRMED, RETAINED }
 }

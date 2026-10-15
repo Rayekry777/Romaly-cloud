@@ -13,10 +13,11 @@ from platform_consumer_identity_env import ensure_platform_consumer_identity_env
 from identity_audit_env import ensure_identity_audit_env
 from audit_ingestion_env import ensure_audit_receiver_env
 from rocketmq_security import ensure_security, SECURITY
+from identity_xxl_job import ensure_identity_xxl_job
 
 ROOT=Path(__file__).resolve().parents[1]
 sha=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
-if subprocess.check_output(['git','status','--porcelain','--','roamly-identity','roamly-clients','roamly-api','roamly-infrastructure','pom.xml','deploy','scripts/deploy_identity_auth.py','scripts/gateway_forwarding_env.py','scripts/identity_security_scenarios.py','scripts/internal_service_env.py','scripts/internal_admin_env.py','scripts/platform_service_env.py','scripts/merchant_identity_env.py','scripts/platform_consumer_identity_env.py','scripts/merchant_platform_audit_env.py','scripts/service_identity_keys.py','scripts/identity_audit_env.py','scripts/audit_ingestion_env.py','scripts/rocketmq_security.py'],cwd=ROOT,text=True).strip():
+if subprocess.check_output(['git','status','--porcelain','--','roamly-identity','roamly-clients','roamly-api','roamly-infrastructure','pom.xml','deploy','scripts/deploy_identity_auth.py','scripts/identity_xxl_job.py','scripts/xxl_job_env.py','scripts/gateway_forwarding_env.py','scripts/identity_security_scenarios.py','scripts/internal_service_env.py','scripts/internal_admin_env.py','scripts/platform_service_env.py','scripts/merchant_identity_env.py','scripts/platform_consumer_identity_env.py','scripts/merchant_platform_audit_env.py','scripts/service_identity_keys.py','scripts/identity_audit_env.py','scripts/audit_ingestion_env.py','scripts/rocketmq_security.py'],cwd=ROOT,text=True).strip():
     raise SystemExit('Commit the service and deployment sources before deployment')
 jar=ROOT/'roamly-identity/target/roamly-identity-1.0.0-SNAPSHOT.jar'
 subprocess.run(['javac','--release','21','-d',str(ROOT/'.runtime'),str(ROOT/'deploy/Healthcheck.java')],check=True)
@@ -36,6 +37,7 @@ with connect() as client:
     audit_caller,_=ensure_identity_audit_env(client)
     mq_security=ensure_security(client)
     audit_receiver,_=ensure_audit_receiver_env(client)
+    xxl_executor_env,xxl_group_id,xxl_job_id=ensure_identity_xxl_job(client)
     with client.open_sftp() as sftp:
         with sftp.open(REMOTE_ROOT+'/platform-verified.json') as stream: platform=json.loads(stream.read())
         with sftp.open(platform['release']+'/compose.yaml') as stream: platform_compose=yaml.safe_load(stream.read())
@@ -64,8 +66,10 @@ with connect() as client:
     if not re.fullmatch(r'sha256:[a-f0-9]{64}',image_id): raise RuntimeError('Invalid built image ID')
     compose['services']['gateway']['environment'].pop('RAY_GATEWAY_SERVICES_IDENTITY',None)
     compose['services']['identity']={
-        'env_file':[forwarding_env,REMOTE_ROOT+'/nacos/client.env',internal_env,audit_caller,SECURITY+'/identity-audit.env'],
+        'env_file':[forwarding_env,REMOTE_ROOT+'/nacos/client.env',internal_env,audit_caller,
+            SECURITY+'/identity-audit.env',xxl_executor_env],
         'image':image_id,'pull_policy':'never','mem_limit':'512m','read_only':True,
+        'expose':['9998'],
         'tmpfs':['/tmp:rw,noexec,nosuid,size=64m'],'cap_drop':['ALL'],
         'security_opt':['no-new-privileges:true'],'restart':'unless-stopped',
         'environment':{'JAVA_TOOL_OPTIONS':'-XX:MaxRAMPercentage=65 -XX:+ExitOnOutOfMemoryError -Duser.timezone=Asia/Shanghai -Dfile.encoding=UTF-8 -Duser.home=/tmp',
@@ -109,7 +113,10 @@ with connect() as client:
         'accountSecurityParityCases':len(security_cases),
         'adminAuditProducerEnabled':True,'adminAuditTransport':'ROCKETMQ_OUTBOX','fullIdentityDomainImplemented':False,
         'outboxStorageImplemented':True,'brokerPublishingImplemented':True,
-        'adminSessionInvalidationProducerConfigured':True})
+        'adminSessionInvalidationProducerConfigured':True,
+        'xxlJobExecutorConfigured':True,'xxlJobExecutorRegistered':False,
+        'identityAuditDeliveryJobImplemented':True,'identityAuditDeliveryJobVerified':False,
+        'xxlJobGroupId':xxl_group_id,'xxlJobId':xxl_job_id})
     evidence.setdefault('adminSessionInvalidationVerified',False)
     with client.open_sftp() as sftp:
         with sftp.open(REMOTE_ROOT+'/identity-verified.json','w') as f: f.write(json.dumps(evidence,indent=2))

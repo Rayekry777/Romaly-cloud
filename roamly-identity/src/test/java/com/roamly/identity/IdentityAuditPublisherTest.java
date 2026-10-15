@@ -35,13 +35,15 @@ class IdentityAuditPublisherTest {
     @Test void malformedReceiptNeverConfirmsDelivery() {
         var d=delivery();when(outbox.claim(any(),eq("roamly-identity"),eq("AdminAuditRecorded"))).thenReturn(d);
         when(client.append(anyString(),any(),anyString(),anyString())).thenReturn(new AuditReceipt(null));
-        assertTrue(publisher.publishNext());verify(outbox).retry(d,Duration.ofSeconds(5));verify(outbox,never()).confirm(any());
+        assertEquals(IdentityAuditPublisher.PublishResult.RETAINED,publisher.publishNextResult());
+        verify(outbox).retry(d,Duration.ofSeconds(5));verify(outbox,never()).confirm(any());
     }
     @Test void expiredLeaseIsNotReportedAsConfirmedOrRewritten() {
         var d=delivery();when(outbox.claim(any(),eq("roamly-identity"),eq("AdminAuditRecorded"))).thenReturn(d);
         when(client.append(anyString(),any(),anyString(),anyString())).thenReturn(new AuditReceipt("99"));
         when(outbox.confirm(d)).thenReturn(false);
-        assertTrue(publisher.publishNext());verify(outbox).confirm(d);verify(outbox,never()).retry(any(),any());
+        assertEquals(IdentityAuditPublisher.PublishResult.RETAINED,publisher.publishNextResult());
+        verify(outbox).confirm(d);verify(outbox,never()).retry(any(),any());
     }
     @Test void missingEndpointDuringRollbackRetriesButConflictingPayloadNeedsReview() {
         var d=delivery();when(outbox.claim(any(),eq("roamly-identity"),eq("AdminAuditRecorded"))).thenReturn(d);
@@ -58,8 +60,9 @@ class IdentityAuditPublisherTest {
         when(accepted.getSendStatus()).thenReturn(org.apache.rocketmq.client.producer.SendStatus.SEND_OK);
         when(producer.send(any(org.apache.rocketmq.common.message.Message.class))).thenReturn(accepted);
         var d=delivery();when(outbox.claim(any(),eq("roamly-identity"),eq("AdminAuditRecorded"))).thenReturn(d);
+        when(outbox.confirm(d)).thenReturn(true);
         var rocketPublisher=new IdentityAuditPublisher(outbox,client,new RocketMqEventTransport(producer));
-        assertTrue(rocketPublisher.publishNext());
+        assertEquals(IdentityAuditPublisher.PublishResult.CONFIRMED,rocketPublisher.publishNextResult());
         verify(producer).send(any(org.apache.rocketmq.common.message.Message.class));
         verify(outbox).confirm(d);verify(client,never()).append(anyString(),any(),anyString(),anyString());
     }
@@ -76,9 +79,10 @@ class IdentityAuditPublisherTest {
             "roamly.domain-event",UUID.randomUUID().toString());
         when(outbox.claim(any(),eq("roamly-identity"),eq("AdminAuditRecorded"))).thenReturn(null);
         when(outbox.claim(any(),eq("roamly-identity"),eq("AdminSessionInvalidated"))).thenReturn(d);
+        when(outbox.confirm(d)).thenReturn(true);
         var rocketPublisher=new IdentityAuditPublisher(outbox,client,new RocketMqEventTransport(producer));
 
-        assertTrue(rocketPublisher.publishNext());
+        assertEquals(IdentityAuditPublisher.PublishResult.CONFIRMED,rocketPublisher.publishNextResult());
 
         verify(producer).send(any(org.apache.rocketmq.common.message.Message.class));
         verify(outbox).confirm(d);

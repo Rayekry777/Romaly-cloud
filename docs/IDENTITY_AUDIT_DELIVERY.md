@@ -12,7 +12,7 @@ IdentityAuditWriter通过REQUIRES_NEW在identity.event_outbox保存AdminAuditRec
 
 RocketMQ适配器已实现且支持条件启用。VM 当前显式设置`RAY_AUDIT_TRANSPORT=rocketmq`，IdentityAuditPublisher领取同一事件并通过ACL账号`roamly-identity-audit`发送合法物理Topic；Broker接受后才确认。HTTP适配器仅领取本producer+eventType的COMMITTED/PENDING或过期SENT，短事务领取30秒租约，释放事务后经Nacos/OpenFeign调用platform，再用当前租约条件确认。成功回执才CONFIRMED，超时/5xx/404/429延后5秒重试；其他4xx保留1小时并记录需人工检查（不是已接入死信队列）。再次投递保留事件ID和payload、重新签名，平台去重返回原auditId。不存在双通道同时发布；后续Broker接入必须先完成按eventType的传输交接，禁止通用publisher同时领取这些事件。
 
-每轮最多20条，临时@Scheduled每秒唤醒。ray.audit.delivery-enabled只控制投递调度，不关闭审计保存；测试在进程环境禁用调度以隔离故障注入。该临时调度须在阶段20迁到XXL-JOB/消息唤醒，不能作为最终消息栈已完成的证据。
+每轮最多20条。未启用XXL-JOB时保留临时@Scheduled每秒唤醒；启用`ray.job.enabled`后该兼容调度不创建，由`identityAuditDelivery` Bean任务每5秒串行唤醒同一个有限批量服务。ray.audit.delivery-enabled只控制兼容调度，不关闭审计保存。调度器能区分空队列、Broker确认和保留待重试结果，存在保留事件时向XXL-JOB报告失败，同时继续沿用原eventId、数据库租约及5秒可用时间。
 
 ## 故障边界与数据归属
 
@@ -68,3 +68,9 @@ identity 公开管理员认证接口保持不变。通过真实 Gateway 登录�
 RocketMQ模式下，identity发布器在`AdminAuditRecorded`为空时继续领取`AdminSessionInvalidated`，复用同一最小ACL账号和`roamly-domain-event`，不扩大Topic权限。审计HTTP兼容路径不领取会话事件。platform审计消费组按事件类型分流：审计仍落库，会话事件写Inbox后通过签名Redis通知关闭所有存活platform实例的SSE。
 
 首轮VM的14项检查覆盖真实注销、仅显示名更新、角色变化、停用、重复投递和Broker中断恢复。停用业务在消息服务不可用时仍提交；恢复后原eventId完成确认，Inbox只有一条记录并关闭原连接。后续双platform实例14项检查验证真实注销关闭两边连接、伪造Redis通知被拒绝且Inbox仍为一条。密码修改与密码重置由本地事务测试覆盖。XXL-JOB调度、完整观测和业务刷新跨实例分发仍待后续阶段。证据见`docs/verification/admin-session-invalidation.json`与`platform-session-fanout.json`。
+
+## 2026-10-15 XXL-JOB投递任务（开发中）
+
+identity已加入独立`roamly-identity`执行器和`identityAuditDelivery`任务。本地兼容调度与XXL-JOB调用同一`IdentityAuditDeliveryService`，每轮最多20条；发布器新增不含载荷的`EMPTY/CONFIRMED/RETAINED`结果供调度观测，不改变原布尔兼容入口、Outbox状态机、RocketMQ ACL或公开接口。启用XXL-JOB时旧本地轮询自动关闭，避免两个调度源重复领取。
+
+本地identity及上游共70项测试通过，23项需显式真实环境的集成测试按设计跳过；其中批量服务3项、发布器6项和双调度互斥3项全部通过。VM执行器注册、任务启用、Broker中断失败、恢复后同eventId确认及旧调度确实关闭仍待验证，因此本子项保持“开发中”。

@@ -123,7 +123,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 17 | 退款、租约与恢复 | 未实现 |
 | 18 | 账本、结算与导出 | 未实现 |
 | 19 | 客服与服务等级 | 未实现 |
-| 20 | 任务与观测 | 开发中（XXL-JOB Admin与platform首个媒体清理任务已实现；identity/merchant其他过渡任务、OpenTelemetry、Prometheus、Grafana、Loki、Tempo及告警未实现） |
+| 20 | 任务与观测 | 开发中（XXL-JOB Admin与platform首个媒体清理任务已实现；identity审计Outbox任务已完成本地实现、待VM验收；merchant其他过渡任务、OpenTelemetry、Prometheus、Grafana、Loki、Tempo及告警未实现） |
 | 21 | 单体与微服务全量对齐验收 | 未实现 |
 | 22 | 部署、回滚、恢复与运维文档 | 未实现 |
 
