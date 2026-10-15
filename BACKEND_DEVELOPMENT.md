@@ -582,3 +582,5 @@ merchant 已建立点评所需的三条独立 OpenFeign 通道：消费者会话
 单体上传点评图片后直接返回并公开读取`/media/user/review/{userId}/{year}/{month}/{uuid}.png`。微服务已补齐同一路径：Gateway只转发GET固定六段路径，platform按自有`media_asset.storage_path`权威查询并从私有SeaweedFS S3读取；临时和已绑定媒体可读，已删除及未知媒体返回404，对象存储不可用返回503。响应保持七天公开缓存，并增加`nosniff`。
 
 该静态资源兼容路径不增加OpenAPI操作，不接受`/api`前缀、额外路径段或非GET方法。Gateway 3项、platform与上游37项测试通过；VM真实上传字节、响应头、删除后隐藏、端口隔离和既有回归待完成，完成前不标记“已实现”。边界见`docs/PLATFORM_PUBLIC_CONSUMER_MEDIA_ALIGNMENT.md`。
+
+首次platform定向部署的新镜像已健康，但既有签名篡改探针只替换Base64URL末字符；当末字符只改变未使用填充位时，解码后的签名字节不变，探针误判为服务接受篡改并自动回滚。探针现改为解码签名、翻转实际字节后重新编码，确保每次都形成无效签名；该失败未修改业务结构或删除数据。

@@ -209,7 +209,12 @@ def verify_review_media(ssh, review_credentials_path, unscoped_credentials_path)
         bad_headers = _signed_headers(review_key, 'merchant-review-media-v1', 'roamly-merchant',
                                       'POST', PREPARE, raw, 'bad-' + uuid.uuid4().hex)
         token = bad_headers['X-Roamly-Service-Token']
-        bad_headers['X-Roamly-Service-Token'] = token[:-1] + ('A' if token[-1] != 'A' else 'B')
+        token_prefix, encoded_signature = token.rsplit('.', 1)
+        signature = bytearray(base64.urlsafe_b64decode(
+            encoded_signature + '=' * (-len(encoded_signature) % 4)))
+        signature[0] ^= 1
+        bad_headers['X-Roamly-Service-Token'] = (token_prefix + '.'
+            + base64.urlsafe_b64encode(signature).decode().rstrip('='))
         _request('POST', internal + PREPARE, 401, raw, bad_headers)
         _internal(internal, unscoped_key, PREPARE, rollback_command, 403,
                   'scope-' + uuid.uuid4().hex, key_id='merchant-media-v2')
