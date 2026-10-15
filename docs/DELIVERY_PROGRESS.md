@@ -497,3 +497,5 @@ platform迁移单体商户WebSocket握手、`CONNECTED`和`PING/PONG`协议，�
 已按单体状态机实现经营媒体与消费者媒体两类有限批量清理：过期临时行先用条件更新推进为已删除，对象删除在事务外执行，成功后清空重试标记，失败继续保留并汇总失败数。任务入口固定为`platformMediaCleanup`，不新增Spring定时线程；绑定媒体、点评恢复状态和业务归属均不被改写。platform V4新增经营媒体全局清理索引，消费者媒体复用既有索引。3项清理定向测试、infrastructure 28项（7项跳过）、clients 15项、platform 68项（17项跳过）、依赖树和聚合打包通过，无OpenAPI变化；空库迁移仍待执行。
 
 XXL-JOB从预置3.2.0更新至官方当前3.4.2。Boot 4.0.8下实际解析Spring Context 7.0.9、Netty HTTP 4.2.17.Final、Gson 2.13.2和Groovy 5.0.8。调度中心内网部署、共享令牌、执行器注册、真实S3删除失败重试、重复触发及容器重建尚未完成，不能标记已实现。
+
+后续已加入3.4.2官方Admin镜像摘要和数据库脚本SHA-256校验、自定义Java 21运行镜像、独立系统库/账号、0600 Admin与执行器环境文件，以及非root只读容器、重建持久化和仅Gateway公开端口检查。部署脚本只有在源码提交后才接受SHA镜像构建；真实VM结果仍待执行。详细边界见`docs/XXL_JOB_ALIGNMENT.md`。

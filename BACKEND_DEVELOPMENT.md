@@ -28,7 +28,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 
 - 基线单体：Java 21、Spring Boot 3.5.15、MyBatis-Plus、Sa-Token、Redis、Redisson、MySQL、S3、WebSocket、SSE、Spring Scheduling。
 - 目标运行时：Java 21、Spring Boot 4.0.8、Spring Cloud 2025.1.3、Spring Cloud Alibaba 2025.1.0.0。
-- 目标中间件：Nacos、RocketMQ、Seata AT、XXL-JOB、MySQL 8.4、Redis 7.4、SeaweedFS S3、OpenTelemetry、Prometheus、Grafana、Loki、Tempo。原MinIO社区版因归档和后续安全修复中止改用持续维护的SeaweedFS 4.47；S3内网认证、对象读写删除与重建持久化，以及platform临时经营媒体接入均已验收。RocketMQ 5.3.1传输适配器已加入，Broker内网基础运行与持久化恢复已验收，ACL 2.0和Topic白名单映射已验收，业务集成仍开发中。
+- 目标中间件：Nacos、RocketMQ、Seata AT、XXL-JOB、MySQL 8.4、Redis 7.4、SeaweedFS S3、OpenTelemetry、Prometheus、Grafana、Loki、Tempo。原MinIO社区版因归档和后续安全修复中止改用持续维护的SeaweedFS 4.47；S3内网认证、对象读写删除与重建持久化，以及platform临时经营媒体接入均已验收。RocketMQ 5.3.1传输适配器已加入，Broker内网基础运行与持久化恢复已验收，ACL 2.0和Topic白名单映射已验收。XXL-JOB 3.4.2内网部署与独立系统库代码已完成，真实运行仍待VM验收。
 - 单体 51 张业务表和全部 REST 行为为唯一业务基线。
 - 已建立17个聚合模块（10服务、3公共库、4个有限验证探针）、214项运行时OpenAPI基线、9库通用V1/V2及platform V3、事件持久化组件；网关与identity的消费者能力、管理员认证4项、私有资料3项、管理员查询2项和写治理5项已分项部署验收，Nacos3.1.1注册发现已实测。platform审计查询1项、临时经营媒体3项及消费者媒体上传/删除2项已部署验收（当前identity/platform公开操作累计33项），其余业务迁移未完成。
 
@@ -634,4 +634,4 @@ identity与platform已按`8a4e8ae`定向部署。VM的14项检查覆盖真实注
 
 对齐单体`business_media_asset`和`media_asset`两套清理语义：每轮各有限读取100条过期临时记录，以状态、归属空值和到期时间条件更新推进为已删除，再读取仍带清理标记的已删除记录；SeaweedFS S3删除始终发生在数据库短操作之外，成功后才清空重试标记，失败保留原标记并向调度中心返回失败统计。重复触发、并发触发和对象已不存在均应收敛到同一已删除状态，绑定记录不得被清理。
 
-执行入口使用`platformMediaCleanup` Bean任务，不新增`@Scheduled`线程。XXL-JOB从已解析但未运行的3.2.0更新至官方当前3.4.2；在Boot 4.0.8依赖管理下实际解析Spring Context 7.0.9、Netty HTTP 4.2.17.Final、Gson 2.13.2和Groovy 5.0.8。platform V4为经营媒体新增`status,expires_at,id`全局清理索引，消费者媒体复用既有同序索引。3项清理定向测试、infrastructure 28项（7项环境测试按设计跳过）、clients 15项、platform 68项（17项环境测试按设计跳过）、依赖树和聚合打包均通过。空库Flyway、调度中心内网部署、执行器注册、真实对象失败重试、重复触发和容器重建仍待VM验收，因此保持“开发中”。无公开接口或OpenAPI变化。
+执行入口使用`platformMediaCleanup` Bean任务，不新增`@Scheduled`线程。XXL-JOB从已解析但未运行的3.2.0更新至官方当前3.4.2；在Boot 4.0.8依赖管理下实际解析Spring Context 7.0.9、Netty HTTP 4.2.17.Final、Gson 2.13.2和Groovy 5.0.8。platform V4为经营媒体新增`status,expires_at,id`全局清理索引，消费者媒体复用既有同序索引。3项清理定向测试、infrastructure 28项（7项环境测试按设计跳过）、clients 15项、platform 68项（17项环境测试按设计跳过）、依赖树和聚合打包均通过。3.4.2官方Admin镜像摘要、系统库脚本校验、Java 21重打包、非root只读容器和0600分权环境文件的部署实现已加入；空库Flyway、调度中心内网部署、执行器注册、真实对象失败重试、重复触发和容器重建仍待VM验收，因此保持“开发中”。无公开接口或OpenAPI变化。部署边界见`docs/XXL_JOB_ALIGNMENT.md`。

@@ -1,0 +1,33 @@
+name: roamly-cloud
+services:
+  xxl-job-admin:
+    image: ${XXL_JOB_DEPLOY_IMAGE:?required immutable image ID}
+    pull_policy: never
+    env_file:
+      - ${XXL_JOB_ADMIN_ENV:?required mode-600 admin environment}
+    environment:
+      JAVA_OPTS: -Xms256m -Xmx512m -Duser.timezone=Asia/Shanghai -Dfile.encoding=UTF-8
+      SERVER_SERVLET_CONTEXT_PATH: /xxl-job-admin
+      MANAGEMENT_SERVER_BASE_PATH: /actuator
+      SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE: "1"
+      SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: "5"
+      XXL_JOB_I18N: zh_CN
+      XXL_JOB_LOGRETENTIONDAYS: "30"
+    mem_limit: 768m
+    user: "10001:10001"
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=128m,uid=10001,gid=10001,mode=0700
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD, java, -Xmx32m, -cp, /app, XxlJobHealthcheck]
+      interval: 5s
+      timeout: 3s
+      retries: 60
+      start_period: 30s
+networks:
+  default:
+    external: true
+    name: roamly-cloud_default
