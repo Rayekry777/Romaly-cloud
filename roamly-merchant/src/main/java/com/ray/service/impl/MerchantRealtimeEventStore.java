@@ -23,6 +23,7 @@ public class MerchantRealtimeEventStore {
     private final JdbcOutbox outbox;
     private final JsonMapper json = JsonMapper.builder().build();
 
+    @org.springframework.beans.factory.annotation.Autowired
     public MerchantRealtimeEventStore(JdbcTemplate jdbc, PlatformTransactionManager transactions) {
         this.outbox = new JdbcOutbox(jdbc, transactions);
     }

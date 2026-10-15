@@ -19,6 +19,7 @@ public class MerchantRealtimePublisher {
     private final JdbcOutbox outbox;
     private final RocketMqEventTransport transport;
 
+    @org.springframework.beans.factory.annotation.Autowired
     public MerchantRealtimePublisher(JdbcTemplate jdbc, PlatformTransactionManager transactions,
             DefaultMQProducer merchantRealtimeProducer) {
         this.outbox = new JdbcOutbox(jdbc, transactions);
