@@ -24,6 +24,7 @@ public class IdentityAdminSessionEventStore {
     private final TransactionTemplate transaction;
     private final JsonMapper json = JsonMapper.builder().build();
 
+    @org.springframework.beans.factory.annotation.Autowired
     public IdentityAdminSessionEventStore(JdbcTemplate jdbc, PlatformTransactionManager transactions) {
         this(new JdbcOutbox(jdbc, transactions), new TransactionTemplate(transactions));
     }
