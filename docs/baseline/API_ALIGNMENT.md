@@ -51,10 +51,10 @@
 | GET | `/v1/admin/settlements` | finance | `SettlementController_listAdmin` | 未实现 |
 | GET | `/v1/admin/settlements/{id}` | finance | `SettlementController_getAdmin` | 未实现 |
 | POST | `/v1/admin/settlements/{id}/retry` | finance | `SettlementController_retry` | 未实现 |
-| GET | `/v1/admin/shops` | merchant | `AdminShopGovernanceController_list` | 未实现 |
-| GET | `/v1/admin/shops/{shopId}` | merchant | `AdminShopGovernanceController_get` | 未实现 |
-| POST | `/v1/admin/shops/{shopId}/activation` | merchant | `AdminShopGovernanceController_activate` | 未实现 |
-| POST | `/v1/admin/shops/{shopId}/suspension` | merchant | `AdminShopGovernanceController_suspend` | 未实现 |
+| GET | `/v1/admin/shops` | merchant | `AdminShopGovernanceController_list` | 开发中（27项单体基线） |
+| GET | `/v1/admin/shops/{shopId}` | merchant | `AdminShopGovernanceController_get` | 开发中（27项单体基线） |
+| POST | `/v1/admin/shops/{shopId}/activation` | merchant | `AdminShopGovernanceController_activate` | 开发中（27项单体基线） |
+| POST | `/v1/admin/shops/{shopId}/suspension` | merchant | `AdminShopGovernanceController_suspend` | 开发中（27项单体基线） |
 | GET | `/v1/admin/users` | identity | `AdminUserController_list` | 已实现 |
 | POST | `/v1/admin/users` | identity | `AdminUserController_create` | 已实现 |
 | GET | `/v1/admin/users/{adminUserId}` | identity | `AdminUserController_get` | 已实现 |

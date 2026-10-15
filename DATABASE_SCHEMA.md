@@ -228,3 +228,7 @@ platform 复用既有 `operation_audit_log` 和 `command_deduplication`，只为
 员工域继续复用V1的`merchant_staff_invitation`以及`merchant_account`员工字段。邀请表保存HMAC摘要、目标手机号/角色、状态、60秒失效时间、签发指纹和接受幂等键；账号表保存门店、角色、状态及停用来源。隔离单体33项基线没有新增或修改表、列、索引、外键、数据库账号、Redis数据库或Flyway。单体启用路径因实体更新忽略`null`而触发`chk_merchant_disabled_fields`；微服务将显式写入`disabled_source/disabled_reason/disabled_at=NULL`，不放宽现有约束。
 
 本地和VM微服务均已在真实数据库验证V1邀请表的摘要长度与十六进制格式，员工启用通过显式`NULL`更新满足`chk_merchant_disabled_fields`。邀请、接受、撤销和启停没有跨库SQL；Flyway仍为V3，数据库账号及51表归属不变。`ae07246`回滚到`76b88e7`再恢复期间，业务行数保持且未执行数据库降级、清表或卷删除。
+
+### merchant门店治理基线（无结构变化）
+
+门店治理复用V1的`shop`和`merchant_account`字段及现有检查约束。`shop`保存经营状态、停用时间/原因、管理员、命令类型、幂等键、64位请求指纹和版本；`merchant_account.disabled_source`区分`SHOP_SUSPENSION`、`ACCOUNT_GOVERNANCE`与`STAFF_MANAGEMENT`。本子项不新增表、列、索引、数据库账号或Flyway；只有merchant可写两表，platform审计仍通过内部命令写入platform自有数据库。
