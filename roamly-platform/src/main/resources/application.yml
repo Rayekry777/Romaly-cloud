@@ -55,6 +55,9 @@ spring:
   jackson:
     default-property-inclusion: non_null
 ray:
+  realtime:
+    redis-fanout-enabled: ${RAY_REALTIME_REDIS_FANOUT_ENABLED:false}
+    redis-fanout-secret: ${RAY_REALTIME_REDIS_FANOUT_SECRET:}
   storage:
     enabled: ${S3_ENABLED:false}
     temporary-retention-hours: 24

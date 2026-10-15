@@ -28,15 +28,15 @@ public final class PlatformAuditEventConsumer implements MessageListenerConcurre
     private final JdbcInbox inbox;
     private final AuditAppendService append;
     private final PlatformAuditDeadLetterPublisher deadLetters;
-    private final AdminSseSessionRegistry sessions;
+    private final AdminSessionInvalidationFanout sessionFanout;
     private final JsonMapper json = JsonMapper.builder().build();
 
     public PlatformAuditEventConsumer(JdbcInbox inbox, AuditAppendService append,
-            PlatformAuditDeadLetterPublisher deadLetters, AdminSseSessionRegistry sessions) {
+            PlatformAuditDeadLetterPublisher deadLetters, AdminSessionInvalidationFanout sessionFanout) {
         this.inbox = inbox;
         this.append = append;
         this.deadLetters = deadLetters;
-        this.sessions = sessions;
+        this.sessionFanout = sessionFanout;
     }
 
     /** Acknowledges only after the local Inbox and audit fact transaction has committed. */
@@ -79,7 +79,8 @@ public final class PlatformAuditEventConsumer implements MessageListenerConcurre
                 throw new IllegalArgumentException("Invalid admin session event payload");
             }
             inbox.consume(CONSUMER, event, () -> { });
-            sessions.disconnectAdmin(invalidated.adminId());
+            // Re-publish even for an Inbox duplicate to close the commit-before-fanout crash window.
+            sessionFanout.publish(event.eventId(), invalidated.adminId(), invalidated.reason());
             return;
         }
         AuditAppendCommand command = json.treeToValue(event.payload(), AuditAppendCommand.class);

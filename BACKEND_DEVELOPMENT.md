@@ -611,3 +611,9 @@ platform审计消费者识别该identity事件，Inbox提交后关闭本实例�
 identity与platform已按`8a4e8ae`定向部署。VM的14项检查覆盖真实注销、仅修改显示名不断连、角色变化、账号停用、重复投递以及Broker与NameServer中断恢复：消息服务不可用时停用业务仍提交，原事件保持未确认并增加尝试次数；恢复后同一eventId确认，platform Inbox仍只有一条且原SSE连接关闭。四个参与容器恢复健康，仍仅Gateway公开18080。首次部署曾因新增存储组件存在两个构造器而健康失败，脚本自动恢复上一已验证镜像；`fb78f33`显式标注Spring构造器后复验通过，未修改数据卷。
 
 本实例会话失效子项标记“已实现”。密码修改和密码重置由单元/事务测试覆盖，VM直接覆盖注销、角色变化和停用；HTTP审计兼容模式不发布会话事件。消费组负载均衡不能让每个platform副本都收到同一失效事件，因此多实例广播仍未实现，阶段10整体继续开发中。证据见`docs/verification/admin-session-invalidation.json`、`identity-deployment.json`、`platform-deployment.json`、`platform-realtime.json`和`admin-sse.json`。
+
+### 2026-10-15 管理员会话跨实例Redis扇出（开发中）
+
+保持RocketMQ审计消费组的集群消费与可靠重试，不切换为失败后不由Broker重投的广播消费。platform在Inbox已提交后向内部Redis频道发布仅含eventId、adminId、固定原因和HMAC的失效通知；每个运行实例验签后只关闭自己的SSE连接。独立HMAC密钥由部署脚本一次性生成并以0600文件挂载，不复用其他服务凭据。零订阅者或Redis发布失败会让原RocketMQ消息重试；Inbox重复消息仍重新发布，以覆盖Inbox提交后、Redis发布前崩溃的窗口。Redis通知不是业务事实，不替代RocketMQ、Outbox或Inbox。
+
+源码、聚合编译、9项定向测试和platform相关全量57项测试已通过；infrastructure 28项中7项环境测试按设计跳过，clients 15项全通过。部署配置已显式启用Redis扇出，但尚未用两个真实platform实例完成VM验收，因此本子项仍为“开发中”。业务刷新事件的跨实例扇出仍未接入。

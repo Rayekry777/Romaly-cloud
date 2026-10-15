@@ -22,7 +22,7 @@ class PlatformAuditEventConsumerTest {
         JdbcInbox inbox = mock(JdbcInbox.class);
         when(inbox.consume(anyString(), any(), any())).thenReturn(true);
         PlatformAuditEventConsumer consumer = new PlatformAuditEventConsumer(inbox, mock(AuditAppendService.class),
-            mock(PlatformAuditDeadLetterPublisher.class), mock(AdminSseSessionRegistry.class));
+            mock(PlatformAuditDeadLetterPublisher.class), mock(AdminSessionInvalidationFanout.class));
         DomainEvent event = new DomainEvent("event-1234", "AdminAuditRecorded", "AUDIT_COMMAND", "audit-1234", 0,
             Instant.now(), "trace-1234", "roamly-identity",
             json.createObjectNode().put("actorType", "ADMIN").put("actorId", "1")
@@ -40,7 +40,7 @@ class PlatformAuditEventConsumerTest {
     @Test
     void invalidProducerIsRetried() throws Exception {
         PlatformAuditEventConsumer consumer = new PlatformAuditEventConsumer(mock(JdbcInbox.class), mock(AuditAppendService.class),
-            mock(PlatformAuditDeadLetterPublisher.class), mock(AdminSseSessionRegistry.class));
+            mock(PlatformAuditDeadLetterPublisher.class), mock(AdminSessionInvalidationFanout.class));
         DomainEvent event = new DomainEvent("event-5678", "AdminAuditRecorded", "AUDIT_COMMAND", "audit-5678", 0,
             Instant.now(), "trace-5678", "other-service", json.createObjectNode());
         MessageExt message = new MessageExt();
@@ -56,7 +56,7 @@ class PlatformAuditEventConsumerTest {
         JdbcInbox inbox = mock(JdbcInbox.class);
         AuditAppendService append = mock(AuditAppendService.class);
         PlatformAuditEventConsumer consumer = new PlatformAuditEventConsumer(inbox, append,
-            mock(PlatformAuditDeadLetterPublisher.class), mock(AdminSseSessionRegistry.class));
+            mock(PlatformAuditDeadLetterPublisher.class), mock(AdminSessionInvalidationFanout.class));
         MessageExt message = new MessageExt();
         message.setTags("InfrastructureVerification");
         message.setBody("not-an-audit-envelope".getBytes(StandardCharsets.UTF_8));
@@ -70,7 +70,7 @@ class PlatformAuditEventConsumerTest {
     void exhaustedTargetEventIsDeadLetteredAndAcknowledged() throws Exception {
         PlatformAuditDeadLetterPublisher deadLetters = mock(PlatformAuditDeadLetterPublisher.class);
         PlatformAuditEventConsumer consumer = new PlatformAuditEventConsumer(mock(JdbcInbox.class),
-            mock(AuditAppendService.class), deadLetters, mock(AdminSseSessionRegistry.class));
+            mock(AuditAppendService.class), deadLetters, mock(AdminSessionInvalidationFanout.class));
         MessageExt message = new MessageExt();
         message.setTags("AdminAuditRecorded");
         message.setKeys("event-dead-letter");
@@ -87,7 +87,7 @@ class PlatformAuditEventConsumerTest {
         PlatformAuditDeadLetterPublisher deadLetters = mock(PlatformAuditDeadLetterPublisher.class);
         doThrow(new IllegalStateException("broker unavailable")).when(deadLetters).publish(any(), any());
         PlatformAuditEventConsumer consumer = new PlatformAuditEventConsumer(mock(JdbcInbox.class),
-            mock(AuditAppendService.class), deadLetters, mock(AdminSseSessionRegistry.class));
+            mock(AuditAppendService.class), deadLetters, mock(AdminSessionInvalidationFanout.class));
         MessageExt message = new MessageExt();
         message.setTags("AdminAuditRecorded");
         message.setReconsumeTimes(PlatformAuditEventConsumer.MAX_RECONSUME_TIMES);
@@ -101,9 +101,9 @@ class PlatformAuditEventConsumerTest {
     void committedSessionInvalidationDisconnectsEvenWhenInboxReportsDuplicate() throws Exception {
         JdbcInbox inbox = mock(JdbcInbox.class);
         when(inbox.consume(anyString(), any(), any())).thenReturn(false);
-        AdminSseSessionRegistry sessions = mock(AdminSseSessionRegistry.class);
+        AdminSessionInvalidationFanout fanout = mock(AdminSessionInvalidationFanout.class);
         PlatformAuditEventConsumer consumer = new PlatformAuditEventConsumer(inbox,
-            mock(AuditAppendService.class), mock(PlatformAuditDeadLetterPublisher.class), sessions);
+            mock(AuditAppendService.class), mock(PlatformAuditDeadLetterPublisher.class), fanout);
         DomainEvent event = new DomainEvent("event-session", "AdminSessionInvalidated", "AdminSession", "7", 1,
             Instant.now(), "trace-session", "roamly-identity",
             json.createObjectNode().put("adminId", "7").put("reason", "ACCOUNT_DISABLED"));
@@ -114,6 +114,6 @@ class PlatformAuditEventConsumerTest {
         assertEquals(ConsumeConcurrentlyStatus.CONSUME_SUCCESS,
             consumer.consumeMessage(List.of(message), null));
         verify(inbox).consume(eq("roamly-platform-audit"), any(DomainEvent.class), any(Runnable.class));
-        verify(sessions).disconnectAdmin("7");
+        verify(fanout).publish("event-session", "7", "ACCOUNT_DISABLED");
     }
 }

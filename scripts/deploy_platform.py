@@ -19,6 +19,7 @@ from merchant_review_media_env import ensure_merchant_review_media_env
 from verify_platform_media_commands import verify_platform_media_commands
 from verify_platform_review_media import verify_review_media
 from verify_merchant_audit_ingestion import run as verify_merchant_audit_ingestion
+from platform_session_fanout_env import ensure_platform_session_fanout_env
 
 ROOT=Path(__file__).resolve().parents[1]
 sha=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
@@ -27,6 +28,7 @@ sources=['roamly-platform','roamly-api','roamly-clients','roamly-infrastructure'
 sources += ['scripts/merchant_platform_audit_env.py','scripts/merchant_identity_env.py',
             'scripts/platform_consumer_identity_env.py']
 sources += ['scripts/verify_merchant_audit_ingestion.py']
+sources += ['scripts/platform_session_fanout_env.py']
 sources += ['scripts/seaweedfs_env.py','scripts/verify_business_media.py',
             'scripts/business_media_scenarios.py','docs/baseline/business-media-samples.json']
 sources += ['scripts/merchant_platform_media_env.py','scripts/merchant_review_media_env.py',
@@ -41,6 +43,7 @@ with connect() as ssh:
     _,_,media_credentials=ensure_merchant_platform_media_env(ssh)
     media_receiver,_,review_media_credentials=ensure_merchant_review_media_env(ssh)
     _,storage_env=ensure_seaweedfs_env(ssh)
+    fanout_env=ensure_platform_session_fanout_env(ssh)
     with ssh.open_sftp() as sftp:
         with sftp.open(REMOTE_ROOT+'/identity-verified.json') as stream: identity=json.loads(stream.read())
         with sftp.open(REMOTE_ROOT+'/gateway-verified.json') as stream: gateway=json.loads(stream.read())
@@ -67,13 +70,14 @@ with connect() as ssh:
     compose['services']['platform']={
         'image':image,'pull_policy':'never','env_file':[caller,consumer_identity_caller,audit_receiver,REMOTE_ROOT+'/nacos/client.env',
             SECURITY+'/platform-audit.env',SECURITY+'/platform-dead-letter.env',
-            SECURITY+'/platform-realtime.env',storage_env,media_receiver],
+            SECURITY+'/platform-realtime.env',storage_env,media_receiver,fanout_env],
         'mem_limit':'512m','read_only':True,'tmpfs':['/tmp:rw,noexec,nosuid,size=64m'],
         'cap_drop':['ALL'],'security_opt':['no-new-privileges:true'],'restart':'unless-stopped',
         'environment':{'JAVA_TOOL_OPTIONS':'-XX:MaxRAMPercentage=65 -XX:+ExitOnOutOfMemoryError -Duser.home=/tmp -Duser.timezone=Asia/Shanghai -Dfile.encoding=UTF-8',
             'SPRING_PROFILES_ACTIVE':'dev,discovery','DB_HOST':'mysql',
             'PLATFORM_DB_PASSWORD':'${PLATFORM_DB_PASSWORD:?}','REDIS_HOST':'redis',
-            'REDIS_PASSWORD':'${REDIS_PASSWORD:?}','S3_ENABLED':'true'},
+            'REDIS_PASSWORD':'${REDIS_PASSWORD:?}','S3_ENABLED':'true',
+            'RAY_REALTIME_REDIS_FANOUT_ENABLED':'true'},
         'healthcheck':{'test':['CMD','java','-Xmx32m','-cp','/app','Healthcheck'],'interval':'5s','timeout':'3s','retries':30,'start_period':'20s'}}
     with ssh.open_sftp() as sftp, sftp.open(release+'/compose.yaml','w') as stream:
         stream.write(yaml.safe_dump(compose,sort_keys=False))
@@ -105,7 +109,8 @@ with connect() as ssh:
         merchantAuditAllowedActionObjects=merchant_audit['allowedActionObjects'],
         rocketmqAuditConsumerConfigured=True,deadLetterPublishingConfigured=True,
         deadLetterTopic='roamly-dead-letter',rocketmqRealtimeConsumerConfigured=True,
-        adminSessionInvalidationConsumerConfigured=True)
+        adminSessionInvalidationConsumerConfigured=True,
+        adminSessionInvalidationRedisFanoutConfigured=True)
     evidence.setdefault('adminSessionInvalidationVerified',False)
     evidence.setdefault('rocketmqRealtimeConsumerImplemented',False)
     evidence.setdefault('localAdminSseBroadcastImplemented',False)

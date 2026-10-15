@@ -67,3 +67,7 @@ platform专用消费组已显式注册，使用最小ACL读取`roamly-domain-eve
 `AdminSessionInvalidated`使用逻辑Topic `roamly.domain-event`和生产服务`roamly-identity`，载荷仅含字符串adminId及`LOGOUT`、`PASSWORD_CHANGED`、`ROLE_CHANGED`、`ACCOUNT_DISABLED`或`PASSWORD_RESET`固定原因。事务型治理先在同一identity事务追加事件再注销目标Token；普通注销已先完成Token注销，独立事件短事务失败不反转原注销结果。原identity RocketMQ发布器在审计队列为空时领取该事件，继续使用相同Broker确认、租约与重试语义；HTTP审计兼容路径不领取该事件。
 
 platform审计消费组校验Tag、生产服务、聚合ID与载荷后，先提交既有Inbox，再断开本实例管理员SSE。无论Inbox首次消费或报告重复，均再次执行幂等断连，防止Inbox提交后进程退出导致副作用遗漏。VM的14项检查已覆盖真实注销、仅显示名更新、角色变化、停用、相同eventId重复投递及Broker中断恢复；业务提交、原事件重试、Inbox单条记录和恢复后断连均通过。密码修改和重置由本地事务测试覆盖。消费组负载均衡不能覆盖其他platform实例，本子项不宣称跨实例断连；HTTP审计兼容路径也不领取该事件。
+
+## 2026-10-15 管理员会话跨实例Redis扇出（开发中）
+
+RocketMQ继续使用原集群消费和Inbox语义。消费实例在Inbox提交后向Redis内部频道发布最小失效通知，所有platform实例使用独立HMAC验签后各自执行幂等断连；零订阅者或发布失败抛出异常，让原MQ消息重试。重复MQ消息不新增Inbox记录，但仍重发Redis通知，覆盖提交后崩溃窗口。HMAC密钥由部署脚本一次性生成、0600保存且不复用其他服务凭据。该频道不保存业务事实、不接受外部输入，也不用于审计落库。代码与单元测试已完成，双实例VM和Redis故障恢复尚未验收；业务刷新事件仍只投递到当前MQ消费实例。

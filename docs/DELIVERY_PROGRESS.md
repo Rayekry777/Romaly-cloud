@@ -475,3 +475,7 @@ identity新增`AdminSessionInvalidated`本地Outbox事实，覆盖单体已有�
 本地最终定向测试35项通过，此前完整回归为infrastructure 28项、clients 15项、identity 62项和platform 54项。`6d7a15e`实现生产与消费，`0fa189f`保留部署验收状态，首次identity部署因双构造器装配失败并自动回滚；`fb78f33`修复构造器选择后恢复健康。`8a4e8ae`加入真实验收脚本并将identity、platform按同一SHA定向部署。
 
 VM的14项检查覆盖真实注销、仅显示名更新、角色变化、停用、强制重复投递，以及Broker与NameServer中断和恢复。中断期间停用事实和原Outbox事件仍提交；恢复后同一eventId确认，platform Inbox保持一条且原SSE连接关闭。密码修改和密码重置由本地事务测试覆盖。容器恢复健康且仍只有Gateway公开18080。本实例断连标记“已实现”；跨platform实例广播仍未实现，阶段10整体保持开发中。证据见`docs/verification/admin-session-invalidation.json`。
+
+## 2026-10-15 管理员会话跨实例Redis扇出（开发中）
+
+保持RocketMQ集群消费与Inbox去重，在提交后使用带独立HMAC的Redis瞬时频道向所有存活实例扇出最小失效通知。密钥一次性生成、0600保存且不复用其他服务凭据；零订阅者或Redis发布失败触发原MQ消息重试，重复消息会再次扇出但不会新增Inbox。聚合编译、9项定向测试、platform相关57项测试已通过；双实例VM、Redis故障和恢复尚未验收，因此未标记已实现，业务刷新事件仍只到当前MQ消费实例。
