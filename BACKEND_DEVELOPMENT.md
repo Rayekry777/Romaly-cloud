@@ -28,7 +28,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 
 - 基线单体：Java 21、Spring Boot 3.5.15、MyBatis-Plus、Sa-Token、Redis、Redisson、MySQL、S3、WebSocket、SSE、Spring Scheduling。
 - 目标运行时：Java 21、Spring Boot 4.0.8、Spring Cloud 2025.1.3、Spring Cloud Alibaba 2025.1.0.0。
-- 目标中间件：Nacos、RocketMQ、Seata AT、XXL-JOB、MySQL 8.4、Redis 7.4、SeaweedFS S3、OpenTelemetry、Prometheus、Grafana、Loki、Tempo。原MinIO社区版因归档和后续安全修复中止改用持续维护的SeaweedFS 4.47；S3内网认证、对象读写删除与重建持久化，以及platform临时经营媒体接入均已验收。RocketMQ 5.3.1传输适配器已加入，Broker内网基础运行与持久化恢复已验收，ACL 2.0和Topic白名单映射已验收。XXL-JOB 3.4.2内网部署与独立系统库代码已完成，真实运行仍待VM验收。
+- 目标中间件：Nacos、RocketMQ、Seata AT、XXL-JOB、MySQL 8.4、Redis 7.4、SeaweedFS S3、OpenTelemetry、Prometheus、Grafana、Loki、Tempo。原MinIO社区版因归档和后续安全修复中止改用持续维护的SeaweedFS 4.47；S3内网认证、对象读写删除与重建持久化，以及platform临时经营媒体接入均已验收。RocketMQ 5.3.1传输适配器已加入，Broker内网基础运行与持久化恢复已验收，ACL 2.0和Topic白名单映射已验收。XXL-JOB 3.4.2 Admin已在Java 21内网完成独立系统库与重建验收，执行器和业务任务继续开发。
 - 单体 51 张业务表和全部 REST 行为为唯一业务基线。
 - 已建立17个聚合模块（10服务、3公共库、4个有限验证探针）、214项运行时OpenAPI基线、9库通用V1/V2及platform V3、事件持久化组件；网关与identity的消费者能力、管理员认证4项、私有资料3项、管理员查询2项和写治理5项已分项部署验收，Nacos3.1.1注册发现已实测。platform审计查询1项、临时经营媒体3项及消费者媒体上传/删除2项已部署验收（当前identity/platform公开操作累计33项），其余业务迁移未完成。
 
@@ -107,7 +107,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 1 | Git 仓库、开发契约、数据库归属文档 | 已实现 |
 | 2 | 单体 OpenAPI、接口与样例基线 | 开发中 |
 | 3 | Boot 4 依赖与最小应用验证 | 开发中 |
-| 4 | 中间件 Compose、数据库与账号 | 开发中（MySQL、Redis、Nacos、RocketMQ、Seata与SeaweedFS S3基础运行已实现；XXL-JOB及观测组件未实现） |
+| 4 | 中间件 Compose、数据库与账号 | 开发中（MySQL、Redis、Nacos、RocketMQ、Seata、SeaweedFS S3与XXL-JOB Admin基础运行已实现；观测组件未实现） |
 | 5 | 虚拟机预检、公钥与部署基线 | 已实现 |
 | 6 | 事务、身份、事件与去重组件 | 开发中（本地Outbox、RocketMQ传输、identity审计发布/platform Inbox去重、固定死信及受限重放、Seata 2.5.0协调器、双资源AT提交/失败/超时探针和严格结果协调已实现；进程强杀恢复、调度接入和业务编排未实现） |
 | 7 | 精确路由网关与安全过滤 | 开发中 |
@@ -326,7 +326,7 @@ VM通过16项签名接收/SQL检查及5项真实Nacos/OpenFeign检查，原23项
 
 ### identity管理员认证审计生产与恢复（已实现）
 迁移原ADMIN_LOGIN、ADMIN_LOGOUT、ADMIN_PASSWORD_CHANGE的审计调用位置与内容。业务事务结束后按最终结果生成不可变AuditAppendCommand，在identity自有REQUIRES_NEW事务保存event_outbox。回滚将SUCCEEDED改为FAILED/业务事务已回滚，已有失败原因保留，截断500字符；保存失败只记脱敏错误，不改变业务返回。
-HTTP Outbox适配器仍作为兼容回退，仅领取producer=roamly-identity、eventType=AdminAuditRecorded的已提交事件；VM当前由RocketMQ适配器领取同一事件并在Broker接受后确认，网络发送位于事务外，使用事件ID作为稳定消息Key。租约失效不可确认，Broker故障保留重试。platform专用消费者Inbox已在后续子项实现；@Scheduled仍是阶段20前的过渡调度，XXL-JOB和死信未实现。已持久化命令可恢复；进程在业务完成与afterCompletion保存之间退出，或本地保存失败仍有原单体同类缺口，不宣称零丢失。
+HTTP Outbox适配器仍作为兼容回退，仅领取producer=roamly-identity、eventType=AdminAuditRecorded的已提交事件；VM当前由RocketMQ适配器领取同一事件并在Broker接受后确认，网络发送位于事务外，使用事件ID作为稳定消息Key。租约失效不可确认，Broker故障保留重试。platform专用消费者Inbox已在后续子项实现；XXL-JOB Admin基础运行已完成，但identity的@Scheduled轮询仍是阶段20前的过渡调度，死信能力已由后续子项实现。已持久化命令可恢复；进程在业务完成与afterCompletion保存之间退出，或本地保存失败仍有原单体同类缺口，不宣称零丢失。
 不写platform事实表、不变更Flyway，仍V2。新的identity生产私钥与平台receiver公钥配置采用新文件，既有.env不覆盖。
 
 本地验收：identity原39项及新增7项测试均已运行通过（新增第4项publisher用例单独复验），4项Feign与8项基础设施测试通过，零跳过。隔离单体16项认证/审计场景、14条审计事实基线采集通过；实际identity OpenAPI重新导出且无操作/响应结构变化。compile、dependency:tree、package及边界检查通过；VM验收已完成，见下节。
@@ -342,7 +342,7 @@ VM的5项故障恢复验证通过：platform停止时管理员登录仍成功，
 
 实际生产私钥/受信公钥与单一platform.audit.identity范围已核对；Gateway/identity/platform均通过真实Nacos发现，无固定平台地址覆盖或跨服务库凭据。待投递审计为0，6容器健康，仅Gateway18080公开，受限最近日志与私钥泄露检查通过。临时单体基线依赖已停止，数据卷和原单体仓库未修改。
 
-限制保持明确：VM当前identity管理员审计使用RocketMQ Outbox生产端，platform专用消费者Inbox及业务刷新跨实例分发已在后续子项实现；@Scheduled仍是阶段20前的过渡调度，HTTP仅保留兼容回退。XXL-JOB、完整观测及其他业务域事件生产仍待后续阶段；afterCompletion本地保存前崩溃或保存失败仍保留原单体同类缺口，不承诺零丢失。商户/其他领域审计、头像/城市等跨域资料仍未完成，阶段8/10/20整体继续开发中。
+限制保持明确：VM当前identity管理员审计使用RocketMQ Outbox生产端，platform专用消费者Inbox及业务刷新跨实例分发已在后续子项实现；@Scheduled仍是阶段20前的过渡调度，HTTP仅保留兼容回退。XXL-JOB Admin基础运行已完成，identity投递任务、完整观测及其他业务域事件生产仍待迁移；afterCompletion本地保存前崩溃或保存失败仍保留原单体同类缺口，不承诺零丢失。商户/其他领域审计、头像/城市等跨域资料仍未完成，阶段8/10/20整体继续开发中。
 
 证据：`docs/verification/identity-audit.json`、`identity-audit-operations.json`、`identity-audit-tests.json`、`identity-rollback.json`及既有接口回归文件。
 

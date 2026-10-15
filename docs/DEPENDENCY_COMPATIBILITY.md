@@ -13,7 +13,7 @@
 | MyBatis-Plus | 3.5.17，Boot 4 starter | identity真实注册事务写user与user_profile、条件查询及主键回填通过 |
 | RocketMQ / Seata | RocketMQ client 5.3.1 / Seata Client与Server 2.5.0 | RocketMQ真实生产消费、去重、死信及受限重放通过；Seata Java21独立DB、Nacos、重启及双资源AT提交/SQL失败回滚通过；超时恢复、结果适配和业务接入待验收 |
 | Flyway / MySQL driver | 11.14.1 / 9.7.0 | 9库真实V1迁移、重复校验、51表字段索引与隔离权限通过；Flyway提示最新验证MySQL为8.1，实测8.4通过 |
-| Redisson / XXL-JOB | 3.52.0 / 3.4.2 | XXL-JOB采用官方当前主线版本；platform实际解析Spring Context 7.0.9、Netty HTTP 4.2.17.Final、Gson 2.13.2、Groovy 5.0.8并通过编译与清理定向测试；真实调度待VM验证 |
+| Redisson / XXL-JOB | 3.52.0 / 3.4.2 | XXL-JOB采用官方当前主线版本；Admin已在Java21、独立MySQL、非root只读内网容器中运行并完成重建，platform实际解析Spring Context 7.0.9、Netty HTTP 4.2.17.Final、Gson 2.13.2、Groovy 5.0.8；执行器与真实任务待VM验证 |
 | S3对象存储 | SeaweedFS 4.47 | 固定镜像摘要、私有桶、最小凭据、Put/Get/Delete与容器重建持久化通过；platform AWS SDK适配尚未实现 |
 
 ## 依据与取舍

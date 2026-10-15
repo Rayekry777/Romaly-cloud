@@ -8,7 +8,7 @@
 |---|---|---|
 | 仓库与边界 | 独立仓库、开发/数据契约、51表唯一归属、静态违规反例、真实9账号跨库拒绝 | 后续领域仍须持续执行边界校验 |
 | 行为基线 | 214真实OpenAPI操作、51表结构、19项原业务/鉴权样例及22项账号安全场景，重复支付一张券一条冻结账本 | 全权限、核销、退款、结算、并发和故障基线 |
-| 技术栈 | Boot4.0.8、Cloud2025.1.3、Alibaba2025.1.0.0依赖解析；Boot4文档/鉴权/校验、MyBatis、Redis、Flyway真实运行；Seata 2.5.0协调器与双资源AT提交/回滚通过；XXL-JOB更新至3.4.2并完成platform依赖解析 | Seata超时/崩溃恢复、结果适配与业务接入仍待验收；XXL-JOB调度中心、注册和真实任务仍待VM验收；Nacos真实注册/LB/重启已通过 |
+| 技术栈 | Boot4.0.8、Cloud2025.1.3、Alibaba2025.1.0.0依赖解析；Boot4文档/鉴权/校验、MyBatis、Redis、Flyway真实运行；Seata 2.5.0协调器与双资源AT提交/回滚通过；XXL-JOB 3.4.2 Admin已在Java21内网运行 | Seata超时/崩溃恢复、结果适配与业务接入仍待验收；XXL-JOB执行器注册和真实任务仍待VM验收；Nacos真实注册/LB/重启已通过 |
 | 数据 | 独立MySQL/Redis；通用V1/V2，platform V3；51业务表与37技术表；原业务全部字段/索引比对通过 | discovery投影与各领域开发种子 |
 | 事件底座 | 5项真实MySQL测试；identity审计Outbox→Broker→platform Inbox与审计事实；Broker故障恢复和相同eventId强制重复投递去重；platform实时刷新消费与签名Redis双实例SSE投递已通过VM；merchant审核/治理生产及Broker故障恢复已通过VM；管理员会话失效Outbox→Broker→Inbox→签名Redis双实例SSE断连通过 | 其他业务域实时生产、版本防旧 |
 | 网关 | 214路由的真实HTTP转发测试、内部路径拒绝、清除伪造身份头、VM健康与失败状态 | CORS、限流、实时协议、文档聚合；注册发现和可信地址已通过 |
@@ -47,7 +47,7 @@ Gateway构建兼容补充：项目不使用JSON转gRPC过滤器，已显式关�
 ## 明确保留的限制
 
 - 原单体仓库和既有业务数据未修改；基线采集使用新的隔离容器。
-- 目前运行MySQL、Redis、Nacos、Gateway、identity、merchant、platform、RocketMQ NameServer/Broker、Seata Server与SeaweedFS，共11个健康容器。隔离单体基线依赖已停止并保留数据。Nacos发现恢复、RocketMQ基础发送/查询/重建恢复和ACL 2.0最小权限已通过；Seata协调器与双资源AT已通过；SeaweedFS S3基础运行已实现，XXL-JOB尚未部署。
+- 目前运行MySQL、Redis、Nacos、Gateway、identity、merchant、platform、RocketMQ NameServer/Broker、Seata Server、SeaweedFS与XXL-JOB Admin，共12个健康容器。隔离单体基线依赖已停止并保留数据。Nacos发现恢复、RocketMQ基础发送/查询/重建恢复和ACL 2.0最小权限已通过；Seata协调器与双资源AT、SeaweedFS S3和XXL-JOB Admin基础运行均已实现。
 
 ### 2026-10-14 SeaweedFS S3基础设施（已实现）
 
@@ -498,6 +498,6 @@ platform迁移单体商户WebSocket握手、`CONNECTED`和`PING/PONG`协议，�
 
 XXL-JOB从预置3.2.0更新至官方当前3.4.2。Boot 4.0.8下实际解析Spring Context 7.0.9、Netty HTTP 4.2.17.Final、Gson 2.13.2和Groovy 5.0.8。调度中心内网部署、共享令牌、执行器注册、真实S3删除失败重试、重复触发及容器重建尚未完成，不能标记已实现。
 
-后续已加入3.4.2官方Admin镜像摘要和数据库脚本SHA-256校验、自定义Java 21运行镜像、独立系统库/账号、0600 Admin与执行器环境文件，以及非root只读容器、重建持久化和仅Gateway公开端口检查。部署脚本只有在源码提交后才接受SHA镜像构建；真实VM结果仍待执行。详细边界见`docs/XXL_JOB_ALIGNMENT.md`。
+提交`32e6e2b`已按固定摘要在VM构建并部署3.4.2 Admin。独立`roamly_xxl_job`系统库8张表、Java 21、非root、只读根文件系统、0600凭据、无主机端口和容器重建后持久化均通过；仍仅Gateway公开18080。Admin基础设施标记“已实现”，platform执行器注册和媒体清理真实任务仍保持“开发中”。证据见`docs/verification/xxl-job-deployment.json`，详细边界见`docs/XXL_JOB_ALIGNMENT.md`。
 
 首次远程尝试在镜像构建前置检查中发现第二阶段基础镜像参数声明位于首个`FROM`之后，Docker不会把该参数带入全局阶段；构建立即失败，尚未创建Admin容器或修改既有服务与数据卷。参数已移到首个`FROM`之前，待新提交后复验。

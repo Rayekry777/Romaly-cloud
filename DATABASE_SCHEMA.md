@@ -165,7 +165,7 @@ f01e1f0接收端VM验收：16项SQL/HTTP门禁通过；新增事实与AUDIT_APPE
 
 ### identity管理员认证审计生产与恢复（已实现）
 迁移原ADMIN_LOGIN、ADMIN_LOGOUT、ADMIN_PASSWORD_CHANGE的审计调用位置与内容。业务事务结束后按最终结果生成不可变AuditAppendCommand，在identity自有REQUIRES_NEW事务保存event_outbox。回滚将SUCCEEDED改为FAILED/业务事务已回滚，已有失败原因保留，截断500字符；保存失败只记脱敏错误，不改变业务返回。
-HTTP Outbox适配器仅作兼容回退；VM当前RocketMQ适配器领取producer=roamly-identity、eventType=AdminAuditRecorded的已提交事件，网络发送位于事务外，使用事件ID作为稳定消息Key，Broker接受后才确认，租约失效或Broker故障保留重试。platform已使用自身event_consumption与operation_audit_log同事务消费该事件。@Scheduled轮询仍是阶段20前的过渡调度，XXL-JOB未实现。已持久化命令可恢复；进程在业务完成与afterCompletion保存之间退出，或本地保存失败仍有原单体同类缺口，不宣称零丢失。
+HTTP Outbox适配器仅作兼容回退；VM当前RocketMQ适配器领取producer=roamly-identity、eventType=AdminAuditRecorded的已提交事件，网络发送位于事务外，使用事件ID作为稳定消息Key，Broker接受后才确认，租约失效或Broker故障保留重试。platform已使用自身event_consumption与operation_audit_log同事务消费该事件。XXL-JOB Admin基础运行已实现，但identity的@Scheduled轮询仍是阶段20前的过渡调度，尚未迁入调度中心。已持久化命令可恢复；进程在业务完成与afterCompletion保存之间退出，或本地保存失败仍有原单体同类缺口，不宣称零丢失。
 不写platform事实表、不变更Flyway，仍V2。新的identity生产私钥与平台receiver公钥配置采用新文件，既有.env不覆盖。
 
 0e95a8f生产验收：真实认证业务产生14条对齐审计；中断/重启恢复和当次测试事件的回执丢失重放通过，平台保持一条事实/原回执。只写各域自有表，V2结构、51表及账号边界不变。原审计本地保存失败不影响业务的边界仍保留。
@@ -281,4 +281,4 @@ merchant WebSocket子项已实现：连接和shopId映射只存在platform实例
 
 platform媒体XXL-JOB清理子项开发中：V4为`business_media_asset`新增`idx_business_media_status_expiry(status,expires_at,id)`，避免跨上传者有限扫描退化为全表排序；`media_asset`继续复用既有`idx_media_status_expire`。过期临时行以条件更新推进为已删除，`expires_at`或`expire_time`在对象删除成功前兼作重试标记；对象存储调用不进入数据库或Seata事务。当前只完成源码和本地测试，空库迁移、真实MySQL、SeaweedFS、XXL-JOB注册和故障恢复验收前不标记已实现。
 
-XXL-JOB使用独立系统库`roamly_xxl_job`和独立账号，官方3.4.2脚本定义8张`xxl_job_*`系统表；这些表不计入51张业务表和各服务技术表，不建立跨库外键，也不向platform账号授权。部署代码预置`roamly-platform`执行器组和停用的媒体清理任务，真实VM初始化与重建持久化尚待验收。
+XXL-JOB使用独立系统库`roamly_xxl_job`和独立账号，官方3.4.2脚本定义8张`xxl_job_*`系统表；这些表不计入51张业务表和各服务技术表，不建立跨库外键，也不向platform账号授权。VM已验证系统库初始化、Admin读取和容器重建持久化，预置`roamly-platform`执行器组和停用的媒体清理任务；platform执行器注册和业务任务验收仍待后续子项。

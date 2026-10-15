@@ -1,0 +1,33 @@
+{
+  "gitSha": "32e6e2b6895d0792ebb23fd483a8b1ce0a305d89",
+  "version": "3.4.2",
+  "baseImage": "xuxueli/xxl-job-admin@sha256:fa6ad9343f41be414446685f00c28456444577c8209948760c8089b493c39e35",
+  "javaRuntimeImage": "mcr.microsoft.com/openjdk/jdk@sha256:803c332e11faff2e697b5edd901488628c8ee6347f737d956ddfa1f7e17e7157",
+  "javaVersion": 21,
+  "imageId": "sha256:85509a83329a47543b0dc035f6b5edd58d8dc8937b4c1126abeb081260a5ddb8",
+  "release": "/home/ub001/roamly-cloud/releases/32e6e2b6895d0792ebb23fd483a8b1ce0a305d89/xxl-job",
+  "verifiedAt": "2026-10-15T14:38:28.937642+00:00",
+  "healthy": true,
+  "publishedPorts": [],
+  "runtimeUser": "10001:10001",
+  "readOnlyRootFilesystem": true,
+  "systemDatabase": "roamly_xxl_job",
+  "systemTables": [
+    "xxl_job_group",
+    "xxl_job_info",
+    "xxl_job_lock",
+    "xxl_job_log",
+    "xxl_job_log_report",
+    "xxl_job_logglue",
+    "xxl_job_registry",
+    "xxl_job_user"
+  ],
+  "officialSchemaSha256": "6fb3b764bd63a66e63f23c4cb6254a5cb277fa0db23bec14586935699fb60483",
+  "secretsExcludedFromEvidence": true,
+  "platformGroupId": 3,
+  "platformMediaCleanupJobId": 5,
+  "platformExecutorRegistered": false,
+  "platformMediaCleanupVerified": false,
+  "executorEnv": "/home/ub001/roamly-cloud/xxl-job/executor.env",
+  "recreatePersistenceVerified": true
+}
