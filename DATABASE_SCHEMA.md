@@ -254,3 +254,5 @@ merchant V4只把`shop_review.content`从`NOT NULL`调整为可空，以支持�
 ### platform消费者媒体公开读取（无结构变化）
 
 公开内容读取只按完整路径查询`roamly_platform.media_asset`，复用既有唯一约束`uk_media_storage_path`。状态0（临时）与1（已绑定）允许读取，状态2（已删除）及不存在路径返回404；对象内容继续只存在私有SeaweedFS S3。该能力不写业务表、技术表、Outbox或Redis，不新增Flyway、表、列、索引、外键、数据库账号、跨库SQL或共享Entity。Gateway只转发固定GET路径，不持有platform数据库或S3凭据。
+
+VM已验证真实上传、公开读取、删除后404和未知路径404；platform仍运行Flyway V3，既有媒体、审计和命令回执回归通过。部署与回滚未执行数据库降级、清表或数据卷删除。

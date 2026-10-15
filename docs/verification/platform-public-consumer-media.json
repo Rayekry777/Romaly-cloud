@@ -1,0 +1,19 @@
+{
+  "platformGitSha": "3c415282131ceb234a6a13d6e50182e3300d83c2",
+  "gatewayGitSha": "74cd64eccb7014aa4253d795fd371acfdca87da9",
+  "verifiedAt": "2026-10-15T12:13:02.528802+00:00",
+  "transport": "VM_GATEWAY_NACOS_PLATFORM_SEAWEEDFS_S3",
+  "checks": [
+    "uploaded path keeps the monolith /media/user/review shape",
+    "anonymous root-path GET returns the exact uploaded bytes",
+    "MIME type and content length match the stored asset",
+    "public seven-day cache and nosniff headers are present",
+    "/api-prefixed, extra-segment and POST variants are rejected",
+    "deleted and unknown media return 404",
+    "only Gateway publishes host port 18080"
+  ],
+  "temporaryMediaReadable": true,
+  "deletedMediaHidden": true,
+  "openApiOperationAdded": false,
+  "secretsStored": false
+}

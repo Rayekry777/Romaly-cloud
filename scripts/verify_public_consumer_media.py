@@ -62,7 +62,8 @@ with connect() as ssh:
         raise AssertionError('Published port isolation changed')
 
     verified_at = datetime.now(timezone.utc).isoformat()
-    platform.update(reviewMediaPublicContentImplemented=True,
+    platform.update(gatewayGitSha=gateway['gitSha'],
+                    reviewMediaPublicContentImplemented=True,
                     reviewMediaPublicContentGatewayVerified=True,
                     reviewMediaPublicContentVerifiedAt=verified_at)
     gateway.update(publicConsumerMediaRouteVerified=True,

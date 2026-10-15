@@ -577,11 +577,11 @@ merchant 已建立点评所需的三条独立 OpenFeign 通道：消费者会话
 
 隔离单体、本地真实跨服务与VM Gateway各执行18项场景并逐项相等，覆盖驳回后重新登录、恢复草稿、账号回到NOT_APPLIED及清空审核字段；merchant 55项、clients 8项与infrastructure 28项测试通过。`6c3cd21`按Git SHA定向部署，实际OpenAPI、数据库原子事实、两条platform审计、只读根文件系统、健康和仅Gateway 18080公开均通过。跨版本回滚到不含审核接口的`d35763d`再恢复后，业务计数和既有私有媒体路由保持，完整28/28/5/23/17/18项套件再次通过。本审核子项标记“已实现”，阶段9整体仍为“开发中”。
 
-### 2026-10-15 platform消费者媒体公开读取（开发中）
+### 2026-10-15 platform消费者媒体公开读取（已实现）
 
 单体上传点评图片后直接返回并公开读取`/media/user/review/{userId}/{year}/{month}/{uuid}.png`。微服务已补齐同一路径：Gateway只转发GET固定六段路径，platform按自有`media_asset.storage_path`权威查询并从私有SeaweedFS S3读取；临时和已绑定媒体可读，已删除及未知媒体返回404，对象存储不可用返回503。响应保持七天公开缓存，并增加`nosniff`。
 
-该静态资源兼容路径不增加OpenAPI操作，不接受`/api`前缀、额外路径段或非GET方法。Gateway 3项、platform与上游37项测试通过；VM真实上传字节、响应头、删除后隐藏、端口隔离和既有回归待完成，完成前不标记“已实现”。边界见`docs/PLATFORM_PUBLIC_CONSUMER_MEDIA_ALIGNMENT.md`。
+该静态资源兼容路径不增加OpenAPI操作，不接受`/api`前缀、额外路径段或非GET方法。Gateway 3项、platform与上游37项测试通过。platform镜像`3c41528`完成既有审计、媒体、签名和存储回归；Gateway镜像`74cd64e`通过真实`18080`验证原字节、MIME、长度、七天公开缓存、`nosniff`、删除/未知404、路由拒绝和端口隔离。本子项标记“已实现”，阶段10仍因其他媒体、自动清理、审计全范围和实时连接保持开发中。边界见`docs/PLATFORM_PUBLIC_CONSUMER_MEDIA_ALIGNMENT.md`。
 
 首次platform定向部署的新镜像已健康，但既有签名篡改探针只替换Base64URL末字符；当末字符只改变未使用填充位时，解码后的签名字节不变，探针误判为服务接受篡改并自动回滚。探针现改为解码签名、翻转实际字节后重新编码，确保每次都形成无效签名；该失败未修改业务结构或删除数据。
 

@@ -1,7 +1,7 @@
 # Platform消费者公开媒体对齐
 
 updatedAt: 2026-10-15
-status: 源码与本地验证完成，等待VM Gateway验收
+status: 已完成VM Gateway验收
 
 ## 对齐范围
 
@@ -28,12 +28,15 @@ GET /media/user/{purpose}/{ownerUserId}/{year}/{month}/{filename}
 
 公开读取是只读操作，不写业务表、Outbox或命令回执，不加入Seata事务。上传和删除仍使用既有`POST/DELETE /v1/media/images`；删除先提交`DELETED`状态，再清理对象，因此公开读取以数据库状态失败关闭。
 
-## 当前验证
+## 验证结果
 
 - Gateway路由测试3项通过，包含固定路径转发、`/api`变体、额外路径段和非GET拒绝。
 - platform消费者媒体内容测试3项通过，覆盖正常字节、删除/未知404及对象存储503。
 - platform及上游模块测试37项通过，其中16项显式运行时集成测试按环境条件跳过；其余零失败。
-- VM将继续验证真实上传字节、响应头、删除后404、未知路径404、只有Gateway公开18080及现有媒体回归。
+- platform镜像`3c41528`完成现有审计、经营媒体、点评媒体、签名、MySQL和SeaweedFS全套回归；真实内容直连验证通过。
+- Gateway镜像`74cd64e`完成健康、内部路径404、已迁移merchant路由200、未迁移product上游503和未知路径404检查。
+- 真实`18080`端到端上传后，根路径匿名GET返回相同字节、MIME、长度、七天公开缓存和`nosniff`；`/api`变体、额外路径段和POST被拒绝，删除后与未知路径均为404。
+- VM只有Gateway公开18080；platform无主机端口，数据库与对象存储卷未删除。
 
 ## 尚未实现
 
@@ -41,4 +44,4 @@ GET /media/user/{purpose}/{ownerUserId}/{year}/{month}/{filename}
 - 商品与其他消费者媒体类型的绑定及公开展示。
 - CDN、条件请求和多副本对象存储；这些不属于当前单体行为对齐的前置条件。
 
-证据将在VM验收后写入`docs/verification/platform-public-consumer-media.json`，并同步`platform-deployment.json`与`gateway-deployment.json`。
+证据：`docs/verification/platform-public-consumer-media.json`、`platform-review-media.json`、`platform-deployment.json`与`gateway-deployment.json`。
