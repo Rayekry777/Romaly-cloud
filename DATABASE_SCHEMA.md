@@ -277,4 +277,4 @@ identity复用既有`event_outbox`保存`AdminSessionInvalidated`，platform复�
 
 业务刷新跨实例扇出子项已实现：新增的瞬时频道`roamly:platform:realtime-refresh`复用同一platform专用HMAC，不新增Redis持久键、MySQL结构、Flyway或数据库权限。共享`event_consumption`仍只保存`roamly-platform-realtime + eventId`一条事实；各实例的10分钟eventId去重只存在进程内存，不是业务数据。双实例VM已验证同一事件只保留一条Inbox事实，两个存活实例各投递一次，重复MQ消息不造成重复SSE提示。
 
-merchant WebSocket子项开发中：连接和shopId映射只存在platform实例内存，复用merchant权威会话查询与既有签名Redis刷新频道，不新增Redis持久键、MySQL结构、Flyway、业务表或数据库权限。连接、断线、PING/PONG与刷新提示均不得修改交易和履约事实。
+merchant WebSocket子项已实现：连接和shopId映射只存在platform实例内存，复用merchant权威会话查询与既有签名Redis刷新频道，不新增Redis持久键、MySQL结构、Flyway、业务表或数据库权限。双实例VM验证共享`event_consumption`仍只有一条，两个同店连接各收到一次，异店连接不接收。连接、断线、PING/PONG与刷新提示均不修改交易和履约事实。

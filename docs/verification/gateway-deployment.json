@@ -1,8 +1,8 @@
 {
-  "gitSha": "74cd64eccb7014aa4253d795fd371acfdca87da9",
-  "imageId": "sha256:f83de3305afee355ca206c5c0f30713472f8056fa4938bf32506fdaefbd91ae7",
+  "gitSha": "7b880d4ff581b214de50cbe3205ddfb223ed0c8b",
+  "imageId": "sha256:a501a6675f495aac75ef28c079b298c158f4c90fcafd240c887cc6e01415167a",
   "baseImage": "mcr.microsoft.com/openjdk/jdk@sha256:803c332e11faff2e697b5edd901488628c8ee6347f737d956ddfa1f7e17e7157",
-  "release": "/home/ub001/roamly-cloud/releases/74cd64eccb7014aa4253d795fd371acfdca87da9/gateway",
+  "release": "/home/ub001/roamly-cloud/releases/7b880d4ff581b214de50cbe3205ddfb223ed0c8b/gateway",
   "gatewayPort": 18080,
   "checks": {
     "readiness": 200,
@@ -14,5 +14,8 @@
   "businessServicesMigrated": false,
   "rollbackDrillCompleted": false,
   "publicConsumerMediaRouteVerified": true,
-  "publicConsumerMediaRouteVerifiedAt": "2026-10-15T12:13:02.528802+00:00"
+  "publicConsumerMediaRouteVerifiedAt": "2026-10-15T12:13:02.528802+00:00",
+  "merchantWebSocketRouteImplemented": true,
+  "merchantWebSocketRouteVerified": true,
+  "merchantWebSocketRouteVerifiedAt": "2026-10-15T14:23:06.320658+00:00"
 }

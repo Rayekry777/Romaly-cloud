@@ -30,7 +30,7 @@
   "businessProducersImplemented": false,
   "crossInstanceDeliveryImplemented": true,
   "connectedSessionInvalidationImplemented": false,
-  "merchantWebSocketImplemented": false,
+  "merchantWebSocketImplemented": true,
   "merchantBusinessProducerImplemented": true,
   "merchantBusinessProducerVerifiedAt": "2026-10-15T13:26:38.342365+00:00",
   "localConnectedSessionInvalidationImplemented": true,
@@ -38,5 +38,7 @@
   "adminSessionInvalidationCrossInstanceImplemented": true,
   "adminSessionInvalidationCrossInstanceVerifiedAt": "2026-10-15T13:59:51.766926+00:00",
   "crossInstanceDeliveryVerifiedAt": "2026-10-15T14:08:40.340295+00:00",
-  "crossInstanceDeliveryTransport": "SIGNED_REDIS_PUBSUB"
+  "crossInstanceDeliveryTransport": "SIGNED_REDIS_PUBSUB",
+  "merchantWebSocketVerifiedAt": "2026-10-15T14:23:06.320658+00:00",
+  "merchantWebSocketTransport": "SIGNED_FEIGN_SIGNED_REDIS_PUBSUB"
 }

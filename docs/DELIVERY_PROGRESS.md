@@ -14,7 +14,7 @@
 | 网关 | 214路由的真实HTTP转发测试、内部路径拒绝、清除伪造身份头、VM健康与失败状态 | CORS、限流、实时协议、文档聚合；注册发现和可信地址已通过 |
 | identity | 13项消费者认证/账号安全/摘要/签到、管理员认证会话4项、私有资料3项、注册Outbox、管理员查询2项、管理员治理5项及受控管理员摘要；RocketMQ审计生产、platform Inbox消费与重复投递去重；注销/改密/角色变化/停用/重置的跨platform实例SSE失效联动 | 完整资料、其他业务域事件 |
 | merchant | 阶段9全部范围已通过VM：公开字典、真实定位、认证、账号安全、头像、内部权威会话、公开入驻、审核、员工、门店治理及消费认证点评；审核/治理实时Outbox、RocketMQ发布、platform Inbox与本实例SSE链路已完成VM验收 | 其他业务实时生产、跨实例扇出、阶段20无人值守恢复 |
-| platform | 管理员审计查询/接收、商户申请与门店治理审计白名单、RocketMQ Inbox去重、有限死信与受限重放；媒体子项已通过VM；管理端票据/SSE建连13项、实时Topic到本实例SSE 9项、merchant真实业务事件链路14项、管理员会话本实例及双实例失效各14项、业务刷新双实例14项VM验收通过 | 其他业务实时生产、WebSocket、清理调度、其他通用媒体 |
+| platform | 管理员审计查询/接收、商户申请与门店治理审计白名单、RocketMQ Inbox去重、有限死信与受限重放；媒体子项已通过VM；管理端票据/SSE建连13项、实时Topic到本实例SSE 9项、merchant真实业务事件链路14项、管理员会话本实例及双实例失效各14项、业务刷新双实例14项、merchant WebSocket 17项VM验收通过 | 其他业务实时生产、清理调度、其他通用媒体 |
 | 运维 | SSH公钥、SHA标签和内容镜像ID、非root、仅18080、容器健康、真实回滚再恢复且账号保留 | 全组件部署、备份恢复、观测告警与阶段22交付 |
 
 阶段1、5、9完成；2、3、4、6、7、8为开发中（identity消费者摘要与签到子项已实现，阶段整体仍开发中）；10至22尚未完成。基础数据迁移和共用技术子项提前实现是依赖准备，不表示对应业务服务已经可用。
@@ -460,13 +460,13 @@ platform复验已完整通过。首次Gateway更新在新镜像健康后被旧�
 
 已实现原公开票据和SSE路径、identity按管理员ID权威复验、Redis数据库2的30秒票据与原子消费、无服务端超时的SSE注册及25秒心跳。票据不保存Bearer或权限快照；强制改密账号不能签发票据，停用账号即使已持有票据也不能连接。没有新增数据库结构。
 
-本地identity真实依赖51项、platform真实依赖17项及相关模块回归通过。identity和platform镜像`1e83907`已定向部署；13项VM检查覆盖真实Gateway、Redis DB2与TTL、票据仅含管理员ID、单次消费、过期、停用后连接拒绝、OpenAPI、internal隔离和仅18080公开。本项标记“已实现”；RocketMQ消费、主动失效、管理员跨实例会话和业务刷新跨实例分发由后续子项完成，merchant WebSocket仍未实现。证据见`docs/verification/admin-sse.json`。
+本地identity真实依赖51项、platform真实依赖17项及相关模块回归通过。identity和platform镜像`1e83907`已定向部署；13项VM检查覆盖真实Gateway、Redis DB2与TTL、票据仅含管理员ID、单次消费、过期、停用后连接拒绝、OpenAPI、internal隔离和仅18080公开。本项标记“已实现”；RocketMQ消费、主动失效、管理员跨实例会话、业务刷新跨实例分发和merchant WebSocket由后续子项完成。证据见`docs/verification/admin-sse.json`。
 
 ## 2026-10-15 merchant审核与治理实时生产（已实现）
 
 申请审核和门店治理现将`MERCHANT_REVIEWED`与业务修改写入同一merchant事务；稳定事件ID绑定聚合及原业务幂等键，精确重放不重复追加。独立RocketMQ生产账号仅可发布`roamly-realtime-event`，投递器只领取本服务该事件类型，网络发送不持有业务事务。21项定向测试、模块编译和Python配置检查通过。
 
-merchant镜像`6888637`已定向部署，验收脚本`89dec61`执行14项VM检查：真实驳回、门店停用与恢复均产生正确SSE；业务重放不新增事件；Broker与NameServer停止期间门店恢复仍提交且Outbox保留原eventId，恢复后完成确认，platform Inbox仅一条并送达SSE。专用ACL正反权限、容器健康和仅Gateway 18080公开均通过。该子项标记“已实现”；跨实例扇出和连接主动失效已由后续子项补齐，其他业务事件生产、merchant WebSocket和XXL-JOB仍未实现。证据见`docs/verification/merchant-realtime.json`。
+merchant镜像`6888637`已定向部署，验收脚本`89dec61`执行14项VM检查：真实驳回、门店停用与恢复均产生正确SSE；业务重放不新增事件；Broker与NameServer停止期间门店恢复仍提交且Outbox保留原eventId，恢复后完成确认，platform Inbox仅一条并送达SSE。专用ACL正反权限、容器健康和仅Gateway 18080公开均通过。该子项标记“已实现”；跨实例扇出、连接主动失效和merchant WebSocket已由后续子项补齐，其他业务事件生产和XXL-JOB仍未实现。证据见`docs/verification/merchant-realtime.json`。
 
 ## 2026-10-15 管理员已连接SSE失效联动（已实现于本实例）
 
@@ -484,8 +484,10 @@ VM的14项检查覆盖真实注销、仅显示名更新、角色变化、停用�
 
 实现`8756c55`保持RocketMQ集群消费与共享Inbox单条事实，提交后将六类原刷新结构发布到第二个HMAC频道；所有platform实例验签后按eventId保留10分钟本地去重，再按权限投递本实例SSE。重复MQ消息可补偿提交后未发布窗口，又不会向同一存活连接重复提示。15项定向测试、infrastructure 28项（7项跳过）、clients 15项、platform 60项（17项跳过）及聚合打包通过，未改变公开OpenAPI、Flyway或业务表。
 
-platform镜像`8756c55`定向部署并通过既有完整回归。验收脚本`ab3eacc`经清理修正`008031a`后完成14项双实例VM检查：两个订阅者均存活，伪造签名被拒，两边收到相同大整数字符串ID与精确事件结构，FINANCE角色未收到无权事件，共享Inbox仅一行，重复MQ消息未在任一实例重复推送；受限日志不含Token或HMAC，临时副本已删除，主实例健康且仅Gateway公开18080。本子项标记“已实现”。Redis整体停机未直接注入；其他业务域生产、merchant WebSocket、后台恢复与XXL-JOB仍未实现。证据见`docs/verification/platform-realtime-fanout.json`。
+platform镜像`8756c55`定向部署并通过既有完整回归。验收脚本`ab3eacc`经清理修正`008031a`后完成14项双实例VM检查：两个订阅者均存活，伪造签名被拒，两边收到相同大整数字符串ID与精确事件结构，FINANCE角色未收到无权事件，共享Inbox仅一行，重复MQ消息未在任一实例重复推送；受限日志不含Token或HMAC，临时副本已删除，主实例健康且仅Gateway公开18080。本子项标记“已实现”。Redis整体停机未直接注入；merchant WebSocket已由后续子项补齐，其他业务域生产、后台恢复与XXL-JOB仍未实现。证据见`docs/verification/platform-realtime-fanout.json`。
 
-## 2026-10-15 merchant WebSocket（开发中）
+## 2026-10-15 merchant WebSocket（已实现）
 
-platform开始迁移单体商户WebSocket握手、`CONNECTED`和`PING/PONG`协议，使用现有merchant签名Feign即时校验独立商户Token、`ACTIVE`状态与门店范围。刷新提示沿用已验签的跨实例Redis频道，本实例按shopId只投递对应商户连接；WebSocket不会推进订单、券或核销状态。Gateway新增非OpenAPI的精确升级路由，同时保留`/api`兼容入口。Spring WebSocket 7.0.9依赖树、Gateway 4项、platform 65项（17项跳过）、infrastructure 28项（7项跳过）、clients 15项及聚合打包通过。Git SHA镜像部署、真实Gateway升级、无效会话、门店隔离和双实例投递尚待验收；无OpenAPI、Flyway或业务表变化。
+platform迁移单体商户WebSocket握手、`CONNECTED`和`PING/PONG`协议，使用现有merchant签名Feign即时校验独立商户Token、`ACTIVE`状态与门店范围。刷新提示沿用已验签的跨实例Redis频道，本实例按shopId只投递对应商户连接；WebSocket不会推进订单、券或核销状态。Gateway新增非OpenAPI的精确升级路由，同时保留`/api`兼容入口。Spring WebSocket 7.0.9依赖树、Gateway 4项、platform 65项（17项跳过）、infrastructure 28项（7项跳过）、clients 15项及聚合打包通过；无OpenAPI、Flyway或业务表变化。
+
+`b0bd1f0`实现、`7b880d4`验收工具和部署证据、`f5360dd`代理关闭语义修正、`0585be9`独立Inbox游标修正后，platform与Gateway以`7b880d4`镜像定向部署并完成既有回归。最终17项VM检查覆盖两个兼容路径、协议帧、无Token和停用账号、双实例同店投递、异店隔离、精确事件结构、重复去重、Inbox单行、受限日志和端口隔离。临时副本已删除，正式容器健康且仅Gateway公开18080。本子项标记“已实现”。既有连接不会因账号后续停用主动关闭，与单体握手期校验保持一致；任何业务命令仍必须同步读取权威状态。证据见`docs/verification/merchant-websocket.json`。

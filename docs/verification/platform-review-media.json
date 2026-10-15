@@ -1,7 +1,7 @@
 {
-  "gitSha": "8756c558a374bd9299e92fb72daffef2253f69c8",
-  "imageId": "sha256:dee1da243fd90eebdb38bbc7867f53f869436304873f9eb5b46f2cd2a0e14993",
-  "verifiedAt": "2026-10-15T14:04:49.996636+00:00",
+  "gitSha": "7b880d4ff581b214de50cbe3205ddfb223ed0c8b",
+  "imageId": "sha256:6be76ad9afbdb220f0b544c772f1220cbced6499ec4b3d485398489c06f5c7a8",
+  "verifiedAt": "2026-10-15T14:19:37.245339+00:00",
   "transport": "VM_GATEWAY_NACOS_FEIGN_S3_SIGNED_HTTP_MYSQL",
   "checks": [
     "anonymous upload denied",

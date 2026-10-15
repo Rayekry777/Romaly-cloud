@@ -30,7 +30,7 @@
 
 ## 当前未包含
 
-其他业务域Outbox生产刷新事件、merchant WebSocket及二维码接口均不在本切片。业务刷新提示的跨实例分发已由后续签名Redis子项实现；其余能力必须分别完成代码、故障恢复和VM验收后才能标记实现。
+其他业务域Outbox生产刷新事件及二维码接口均不在本切片。业务刷新提示的跨实例分发和merchant WebSocket已由后续子项实现；其余能力必须分别完成代码、故障恢复和VM验收后才能标记实现。
 
 ## 管理员会话跨实例失效（已实现）
 
@@ -40,9 +40,11 @@
 
 六类实时刷新事件已接入第二个签名Redis频道。RocketMQ与共享Inbox继续提供持久重试和全局一次消费事实；Redis只向当前存活实例扇出展示提示。每个实例按eventId保留10分钟去重窗口，重复MQ修复发布不会让同一连接重复刷新。权限码仍由事件类型固定映射，不信任Redis载荷提供权限。实现提交`8756c55`通过15项定向测试、infrastructure 28项（7项跳过）、clients 15项、platform 60项（17项跳过）和聚合打包；同SHA镜像部署后完成14项双实例VM检查，覆盖两个订阅者、伪造签名拒绝、两边精确字段、FINANCE角色权限拒绝、共享Inbox单行、重复MQ消息双边去重、日志与端口隔离。临时副本已删除，主实例健康且仅Gateway公开18080。Redis整体停机未直接注入。
 
-## merchant WebSocket（开发中）
+## merchant WebSocket（已实现）
 
-platform开始承载单体兼容的`GET /v1/merchant/ws`。握手不直接信任Gateway身份头，而是把原商户Bearer、请求ID和追踪上下文交给签名Feign，同步查询merchant当前账号状态和shopId；仅`ACTIVE`且有门店的账号注册本地连接。连接后保持`CONNECTED`与`PING/PONG`结构，格式错误的文本仍返回`MESSAGE_INVALID`。跨实例刷新Redis订阅者在本地去重后，同时向管理SSE和事件shopId对应的商户WebSocket投递同一刷新结构。Gateway仅对`GET`、精确路径和`Upgrade: websocket`组合建立路由，并将HTTP、HTTPS或服务发现目标转换为`ws`、`wss`或`lb:ws`。Spring WebSocket 7.0.9依赖树、Gateway 4项、platform 65项（17项跳过）、infrastructure 28项（7项跳过）、clients 15项及聚合打包通过；Gateway真实升级、账号失效和双实例门店隔离尚待VM验收。
+platform承载单体兼容的`GET /v1/merchant/ws`。握手不直接信任Gateway身份头，而是把原商户Bearer、请求ID和追踪上下文交给签名Feign，同步查询merchant当前账号状态和shopId；仅`ACTIVE`且有门店的账号注册本地连接。连接后保持`CONNECTED`与`PING/PONG`结构，格式错误的文本仍返回`MESSAGE_INVALID`。跨实例刷新Redis订阅者在本地去重后，同时向管理SSE和事件shopId对应的商户WebSocket投递同一刷新结构。Gateway仅对`GET`、精确路径和`Upgrade: websocket`组合建立路由，并将HTTP、HTTPS或服务发现目标转换为`ws`、`wss`或`lb:ws`。Spring WebSocket 7.0.9依赖树、Gateway 4项、platform 65项（17项跳过）、infrastructure 28项（7项跳过）、clients 15项及聚合打包通过。
+
+platform与Gateway镜像`7b880d4`完成既有回归和17项真实VM检查。两个兼容路径、CONNECTED、PING/PONG、无Token连接关闭和停用账号新握手拒绝均通过；同店账号连接两个实例后均收到精确刷新，异店连接没有收到，重复MQ消息不会重复推送且共享Inbox保持一条。受限日志无商户Token，临时副本已清理，正式服务健康且仅Gateway公开18080。已建立连接不会在账号后来停用时主动关闭，这与单体握手期校验一致；连接收到的仍只是回查提示，所有业务命令继续同步校验权威状态。证据见`merchant-websocket.json`。
 
 ## 验收门槛
 
