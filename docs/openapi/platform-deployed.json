@@ -69,7 +69,7 @@
             }
           },
           "503": {
-            "description": "对象存储暂不可用",
+            "description": "身份或对象存储暂不可用",
             "content": {
               "application/json": {
                 "schema": {
@@ -119,7 +119,7 @@
             }
           },
           "409": {
-            "description": "经营媒体已绑定、过期或幂等冲突",
+            "description": "媒体已绑定、过期或幂等冲突",
             "content": {
               "application/json": {
                 "schema": {
@@ -142,6 +142,646 @@
         "security": [
           {
             "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/media/images": {
+      "post": {
+        "tags": [
+          "媒体资产"
+        ],
+        "summary": "上传临时图片",
+        "operationId": "MediaAssetController_uploadImage",
+        "parameters": [
+          {
+            "name": "purpose",
+            "in": "query",
+            "description": "USER_AVATAR、POST或SHOP_REVIEW",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "JPEG、PNG或WebP图片，最大10MB"
+                  }
+                },
+                "required": [
+                  "file"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "上传成功",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "登录无效或已过期",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "文件过大",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "身份或对象存储暂不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/internal/v1/review-media/binding-snapshots": {
+      "post": {
+        "tags": [
+          "内部经营媒体"
+        ],
+        "summary": "查询点评媒体操作状态",
+        "operationId": "InternalMediaController_reviewMediaSnapshot",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewMediaOperationCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewMediaBindingSnapshot"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "媒体命令参数或幂等键无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "服务签名无效或重放",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "缺少媒体服务范围或媒体不属于商户",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "经营媒体不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "媒体已绑定、过期或幂等冲突",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "请求体过大",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "需要JSON正文",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "服务防重放存储不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ServiceIdentity": []
+          }
+        ]
+      }
+    },
+    "/internal/v1/review-media/binding-rollbacks": {
+      "post": {
+        "tags": [
+          "内部经营媒体"
+        ],
+        "summary": "幂等回滚点评媒体",
+        "operationId": "InternalMediaController_rollbackReviewMedia",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewMediaOperationCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewMediaBindingSnapshot"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "媒体命令参数或幂等键无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "服务签名无效或重放",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "缺少媒体服务范围或媒体不属于商户",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "经营媒体不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "媒体已绑定、过期或幂等冲突",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "请求体过大",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "需要JSON正文",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "服务防重放存储不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ServiceIdentity": []
+          }
+        ]
+      }
+    },
+    "/internal/v1/review-media/binding-preparations": {
+      "post": {
+        "tags": [
+          "内部经营媒体"
+        ],
+        "summary": "幂等准备点评媒体",
+        "operationId": "InternalMediaController_prepareReviewMedia",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewMediaBindingCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewMediaBindingSnapshot"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "媒体命令参数或幂等键无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "服务签名无效或重放",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "缺少媒体服务范围或媒体不属于商户",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "经营媒体不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "媒体已绑定、过期或幂等冲突",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "请求体过大",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "需要JSON正文",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "服务防重放存储不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ServiceIdentity": []
+          }
+        ]
+      }
+    },
+    "/internal/v1/review-media/binding-commits": {
+      "post": {
+        "tags": [
+          "内部经营媒体"
+        ],
+        "summary": "幂等提交点评媒体",
+        "operationId": "InternalMediaController_commitReviewMedia",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewMediaOperationCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewMediaBindingSnapshot"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "媒体命令参数或幂等键无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "服务签名无效或重放",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "缺少媒体服务范围或媒体不属于商户",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "经营媒体不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "媒体已绑定、过期或幂等冲突",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "请求体过大",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "需要JSON正文",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "服务防重放存储不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ServiceIdentity": []
           }
         ]
       }
@@ -225,7 +865,7 @@
             }
           },
           "409": {
-            "description": "经营媒体已绑定、过期或幂等冲突",
+            "description": "媒体已绑定、过期或幂等冲突",
             "content": {
               "application/json": {
                 "schema": {
@@ -361,7 +1001,7 @@
             }
           },
           "409": {
-            "description": "经营媒体已绑定、过期或幂等冲突",
+            "description": "媒体已绑定、过期或幂等冲突",
             "content": {
               "application/json": {
                 "schema": {
@@ -487,7 +1127,7 @@
             }
           },
           "409": {
-            "description": "经营媒体已绑定、过期或幂等冲突",
+            "description": "媒体已绑定、过期或幂等冲突",
             "content": {
               "application/json": {
                 "schema": {
@@ -623,7 +1263,7 @@
             }
           },
           "409": {
-            "description": "经营媒体已绑定、过期或幂等冲突",
+            "description": "媒体已绑定、过期或幂等冲突",
             "content": {
               "application/json": {
                 "schema": {
@@ -759,7 +1399,7 @@
             }
           },
           "409": {
-            "description": "经营媒体已绑定、过期或幂等冲突",
+            "description": "媒体已绑定、过期或幂等冲突",
             "content": {
               "application/json": {
                 "schema": {
@@ -1035,7 +1675,7 @@
             }
           },
           "409": {
-            "description": "经营媒体已绑定、过期或幂等冲突",
+            "description": "媒体已绑定、过期或幂等冲突",
             "content": {
               "application/json": {
                 "schema": {
@@ -1055,7 +1695,7 @@
             }
           },
           "503": {
-            "description": "对象存储暂不可用",
+            "description": "身份或对象存储暂不可用",
             "content": {
               "application/json": {
                 "schema": {
@@ -1256,7 +1896,7 @@
             }
           },
           "409": {
-            "description": "经营媒体已绑定、过期或幂等冲突",
+            "description": "媒体已绑定、过期或幂等冲突",
             "content": {
               "application/json": {
                 "schema": {
@@ -1365,7 +2005,7 @@
             }
           },
           "409": {
-            "description": "经营媒体已绑定、过期或幂等冲突",
+            "description": "媒体已绑定、过期或幂等冲突",
             "content": {
               "application/json": {
                 "schema": {
@@ -1376,6 +2016,105 @@
           },
           "500": {
             "description": "服务器内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/media/images/{mediaId}": {
+      "delete": {
+        "tags": [
+          "媒体资产"
+        ],
+        "summary": "删除临时图片",
+        "operationId": "MediaAssetController_deleteTemporaryImage",
+        "parameters": [
+          {
+            "name": "mediaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "删除成功"
+          },
+          "400": {
+            "description": "请求参数错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "登录无效或已过期",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "缺少权限或必须先改密",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "媒体资产不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "媒体资产已绑定",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "身份或对象存储暂不可用",
             "content": {
               "application/json": {
                 "schema": {
@@ -1503,6 +2242,119 @@
             "description": "响应数据，可为空"
           }
         }
+      },
+      "ReviewMediaOperationCommand": {
+        "type": "object",
+        "description": "点评媒体提交或回滚命令",
+        "properties": {
+          "reviewId": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "operationId": {
+            "type": "string",
+            "description": "准备阶段返回的操作ID",
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9._:-]{8,128}$"
+          }
+        },
+        "required": [
+          "operationId",
+          "reviewId"
+        ]
+      },
+      "ReviewMediaBindingSnapshot": {
+        "type": "object",
+        "description": "点评媒体绑定状态",
+        "properties": {
+          "reviewId": {
+            "type": "string"
+          },
+          "operationId": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "PREPARED",
+              "COMMITTED",
+              "ROLLED_BACK"
+            ]
+          },
+          "media": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewMediaSummary"
+            }
+          }
+        }
+      },
+      "ReviewMediaSummary": {
+        "type": "object",
+        "description": "点评媒体摘要",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "description": "兼容单体的相对资源地址"
+          },
+          "mimeType": {
+            "type": "string"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "width": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "height": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "ReviewMediaBindingCommand": {
+        "type": "object",
+        "description": "点评媒体准备命令",
+        "properties": {
+          "reviewId": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "ownerUserId": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "mediaIds": {
+            "type": "array",
+            "description": "完整目标媒体ID，顺序由merchant关系表保存",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^[1-9][0-9]*$"
+            },
+            "maxItems": 9,
+            "minItems": 0
+          },
+          "operationId": {
+            "type": "string",
+            "description": "跨准备、提交和回滚保持不变的操作ID",
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9._:-]{8,128}$"
+          }
+        },
+        "required": [
+          "operationId",
+          "ownerUserId",
+          "reviewId"
+        ]
       },
       "MerchantAvatarBindingCommand": {
         "type": "object",
@@ -1727,6 +2579,49 @@
           "createTime": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "MediaAssetVO": {
+        "description": "临时媒体资产",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "媒体资产ID",
+            "example": "10001"
+          },
+          "path": {
+            "type": "string",
+            "description": "相对资源路径",
+            "example": "/media/user/review/1/2030/12/example.jpg"
+          },
+          "mimeType": {
+            "type": "string",
+            "description": "实际识别的MIME类型",
+            "example": "image/jpeg"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int64",
+            "description": "文件字节数",
+            "example": 204800
+          },
+          "width": {
+            "type": "integer",
+            "format": "int32",
+            "description": "图片像素宽度",
+            "example": 1080
+          },
+          "height": {
+            "type": "integer",
+            "format": "int32",
+            "description": "图片像素高度",
+            "example": 1440
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "临时资产过期时间"
           }
         }
       }

@@ -9,7 +9,7 @@ reviewStatus: confirmed
 implementationStatus: 开发中
 singleMonolithBaseline: 61530c8
 
-2026-10-15当前子项：RocketMQ 5.3.1内网基础部署、ACL 2.0、逻辑Topic映射，以及 identity 管理员审计的 Outbox→Broker→platform Inbox→审计事实链路已实现。Broker故障恢复、相同eventId重复投递、固定死信及受限人工重放均通过；重复发布或重复重放仍保持一条Inbox和审计事实。Seata 2.5.0协调器、双资源提交/SQL失败回滚/超时回滚、严格结果查询、真实Outbox证据和UNKNOWN有限恢复基础组件均已验收；trade已有仅供点评前置使用的最小可运行查询。platform点评媒体V3源码和部署验收工具已提交，VM新镜像和真实identity/S3/签名链路仍待执行；订单/支付/核销编排与finance应用、调度和告警仍未接入。其他业务投影和延迟消息仍待实现。详见[事件持久化记录](docs/EVENT_STORAGE.md)、[Seata对齐记录](docs/SEATA_ALIGNMENT.md)和[部署边界](docs/ROCKETMQ_ALIGNMENT.md)。
+2026-10-15当前子项：RocketMQ 5.3.1内网基础部署、ACL 2.0、逻辑Topic映射，以及 identity 管理员审计的 Outbox→Broker→platform Inbox→审计事实链路已实现。Broker故障恢复、相同eventId重复投递、固定死信及受限人工重放均通过；重复发布或重复重放仍保持一条Inbox和审计事实。Seata 2.5.0协调器、双资源提交/SQL失败回滚/超时回滚、严格结果查询、真实Outbox证据和UNKNOWN有限恢复基础组件均已验收；trade消费资格、identity消费者范围和platform点评媒体三个点评前置均已通过VM。merchant点评公开接口仍在开发；订单/支付/核销编排与finance应用、调度和告警仍未接入。其他业务投影和延迟消息仍待实现。详见[事件持久化记录](docs/EVENT_STORAGE.md)、[Seata对齐记录](docs/SEATA_ALIGNMENT.md)和[部署边界](docs/ROCKETMQ_ALIGNMENT.md)。
 
 ## 1. 维护规则
 
@@ -28,7 +28,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 - 目标运行时：Java 21、Spring Boot 4.0.8、Spring Cloud 2025.1.3、Spring Cloud Alibaba 2025.1.0.0。
 - 目标中间件：Nacos、RocketMQ、Seata AT、XXL-JOB、MySQL 8.4、Redis 7.4、SeaweedFS S3、OpenTelemetry、Prometheus、Grafana、Loki、Tempo。原MinIO社区版因归档和后续安全修复中止改用持续维护的SeaweedFS 4.47；S3内网认证、对象读写删除与重建持久化，以及platform临时经营媒体接入均已验收。RocketMQ 5.3.1传输适配器已加入，Broker内网基础运行与持久化恢复已验收，ACL 2.0和Topic白名单映射已验收，业务集成仍开发中。
 - 单体 51 张业务表和全部 REST 行为为唯一业务基线。
-- 已建立17个聚合模块（10服务、3公共库、4个有限验证探针）、214项运行时OpenAPI基线、9库V1/V2、事件持久化组件；网关与identity的消费者能力、管理员认证4项、私有资料3项、管理员查询2项和写治理5项已分项部署验收，Nacos3.1.1注册发现已实测。platform审计查询1项和临时经营媒体3项已部署验收（当前identity/platform公开操作累计31项），其余业务迁移未完成。
+- 已建立17个聚合模块（10服务、3公共库、4个有限验证探针）、214项运行时OpenAPI基线、9库通用V1/V2及platform V3、事件持久化组件；网关与identity的消费者能力、管理员认证4项、私有资料3项、管理员查询2项和写治理5项已分项部署验收，Nacos3.1.1注册发现已实测。platform审计查询1项、临时经营媒体3项及消费者媒体上传/删除2项已部署验收（当前identity/platform公开操作累计33项），其余业务迁移未完成。
 
 ## 3. 接口状态
 
@@ -49,6 +49,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 管理员审计查询 | GET admin/audit-logs | 23项单体/VM对比，独立platform库和签名Feign权威授权；管理员认证审计已写入 |
 | 商户内部权威会话 | GET internal/v1/merchants/session | 独立服务范围、最小DTO、注销即时失效及真实VM Nacos/OpenFeign验收 |
 | 点评消费资格权威查询 | GET internal/v1/consumption-eligibility/users/{userId}/shops/{shopId} | trade独立库、单一merchant scope、18项真实签名/SQL/OpenAPI/Nacos检查及首次部署恢复通过 |
+| 消费者点评媒体 | POST/DELETE v1/media/images及4项internal点评媒体命令 | 25项VM真实identity/S3/签名/MySQL检查、V3恢复表、旧镜像回退与当前镜像恢复通过；merchant点评尚未接入 |
 
 ### 开发中
 
@@ -63,7 +64,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 |---|---|---|
 | identity | 消费者认证/账号安全、消费者摘要与签到13项；管理员认证4项、私有资料3项、管理员只读2项、写治理5项及受控管理员摘要已完成；完整资料域待迁移 | 开发中 |
 | merchant | 城市与分类、真实定位、商户认证、账号安全与头像、内部权威会话、公开入驻、批准/驳回、员工域与门店治理已实现并通过VM真实链路验收；点评24项单体基线已固化、跨服务前置未实现 | 开发中 |
-| platform | 审计查询、受限接收、管理员认证审计及商户申请/门店治理审计白名单已实现；商户头像准备绑定/旧头像释放已完成VM验收；其他领域、媒体、实时待迁移 | 开发中 |
+| platform | 审计查询、受限接收、管理员认证审计及商户申请/门店治理审计白名单已实现；经营媒体、商户头像与点评媒体恢复协议已完成VM验收；其他领域媒体、清理调度和实时待迁移 | 开发中 |
 | content | 分区、动态、评论、互动 | 未实现 |
 | product | 商品、券型、审核、补贴、库存 | 未实现 |
 | trade | 点评所需最近核销券权威查询已实现；订单、用户券命令、核销和撤销未实现 | 开发中 |
@@ -107,7 +108,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 6 | 事务、身份、事件与去重组件 | 开发中（本地Outbox、RocketMQ传输、identity审计发布/platform Inbox去重、固定死信及受限重放、Seata 2.5.0协调器、双资源AT提交/失败/超时探针和严格结果协调已实现；进程强杀恢复、调度接入和业务编排未实现） |
 | 7 | 精确路由网关与安全过滤 | 开发中 |
 | 8 | 消费者与管理员身份域 | 开发中（消费者、管理员认证/治理及identity审计生产子项已实现；完整资料与实时联动未实现） |
-| 9 | 商户、门店、地域与点评 | 开发中（公开字典、真实定位、认证、账号安全、内部权威会话、公开入驻、批准/驳回、头像公开编排、员工域及门店治理已实现；点评24项单体基线、trade消费资格和identity消费者范围前置已完成，platform媒体和merchant公开接口未完成） |
+| 9 | 商户、门店、地域与点评 | 开发中（公开字典、真实定位、认证、账号安全、内部权威会话、公开入驻、批准/驳回、头像公开编排、员工域及门店治理已实现；点评24项单体基线及trade、identity、platform三个跨服务前置已完成，merchant公开接口未完成） |
 | 10 | 媒体、审计与实时连接 | 开发中（管理员认证审计消息消费、临时经营媒体、申请媒体内部续租/绑定/快照/私有读取及商户头像两段式内部命令已实现；后台无人重试的头像恢复、清理调度与实时连接未完成） |
 | 11 | 内容与互动 | 未实现 |
 | 12 | 商品、审核、库存与销量 | 未实现 |
@@ -514,7 +515,9 @@ platform审计前置已实现：`platform.audit.merchant`精确加入`SHOP_SUSPE
 
 单体删除存在明确的非空更新缺陷：状态已变为`DELETED`但正文未被清空。微服务将按删除业务语义使用显式NULL修复，同时保留删除后不能重建和聚合重算规则。trade最近核销券最小查询的`baf3f3a`镜像已在VM私网部署，18项真实检查及首次部署恢复通过。identity已部署`94a1628`合并信任配置，merchant点评专用密钥仅含消费者会话/摘要范围；8项真实Nacos/OpenFeign检查覆盖真实消费者、最小摘要、管理员范围拒绝、注销即时失效、404和Gateway隔离。
 
-platform点评媒体源码进入“开发中”：公开上传/删除保持`/v1/media/images`、字符串ID、单体返回字段、10MB与JPEG/PNG/WebP规则；消费者会话由独立Feign客户端和独立服务身份向identity权威校验。内部新增准备、提交、回滚和状态查询四个固定路径，新增媒体在准备时绑定到预分配点评ID，旧媒体只在merchant本地提交后删除，本地失败可把新增媒体恢复为临时状态。V3`media_review_binding_state`与既有命令去重共同保存恢复证据，首次并发准备只有一个操作获胜。3项图片规则测试、33项platform常规测试和真实MySQL 16项运行测试通过，实际OpenAPI已更新；VM新镜像、真实消费者上传、S3和签名命令尚未验收，因此该前置仍不标记“已实现”。详细见`docs/MERCHANT_REVIEW_ALIGNMENT.md`。
+platform点评媒体前置已实现：公开上传/删除保持`/v1/media/images`、字符串ID、单体返回字段、10MB与JPEG/PNG/WebP规则；消费者会话由独立Feign客户端和仅含`identity.consumer.verify`的服务身份向identity权威校验。内部准备、提交、回滚和状态查询只接受merchant的`platform.media.review`范围，新增媒体在准备时绑定到预分配点评ID，旧媒体只在merchant本地提交后删除，本地失败可把新增媒体恢复为临时状态。V3`media_review_binding_state`与既有命令去重共同保存恢复证据，首次并发准备只有一个操作获胜。
+
+本地3项图片规则、33项platform常规测试和真实MySQL 16项运行测试通过；VM镜像`555d1ad`完成25项真实identity、Gateway、SeaweedFS、签名、幂等和数据库检查，原审计与经营媒体回归同时通过。旧镜像`1ab903d`在V3数据库上回退启动后，全部`media_asset`和点评恢复行逐行保持；旧版不暴露点评路由，恢复当前镜像后路由、实际OpenAPI、审计回执和23项查询对齐恢复。未降级数据库或删除卷。该platform前置标记“已实现”；公开媒体读取、后台清理调度及merchant点评接口仍未实现。证据见`docs/verification/platform-review-media.json`、`platform-deployment.json`和`platform-rollback.json`。
 
 ### 2026-10-14 管理端入驻申请只读查询（已实现）
 

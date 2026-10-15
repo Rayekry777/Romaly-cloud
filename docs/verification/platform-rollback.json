@@ -1,12 +1,17 @@
 {
-  "gitSha": "876ce7a83d1be21a10fd550dfe7220f1a03146b8",
-  "previousGitSha": "c51b3c8c2fbe337464061bf292938128e67d7cc4",
-  "previousEvidenceCommit": "c7c7b69",
-  "verifiedAt": "2026-10-15T05:03:34.516573+00:00",
+  "gitSha": "555d1ad5127a59aaff7c2499d1af42ebb3bcaae5",
+  "previousGitSha": "1ab903dd49237e49c9302b7bde0970023d1061f6",
+  "previousEvidenceCommit": "8b6b64e",
+  "verifiedAt": "2026-10-15T10:53:32.644434+00:00",
   "oldImageAndActualOpenApiVerified": true,
-  "auditRowsPreservedAcrossBothVersions": 570,
+  "auditRowsPreservedAcrossBothVersions": 716,
   "idempotentReceiptPreserved": true,
   "postRecoveryQueryParityCases": 23,
+  "mediaAssetRowsPreservedAcrossBothVersions": 23,
+  "reviewRecoveryRowsPreservedAcrossBothVersions": 10,
+  "oldReviewRoutesAbsent": true,
+  "currentReviewRoutesRecovered": true,
+  "databaseMigration": "V3",
   "healthyServices": [
     "mysql",
     "redis",
@@ -22,5 +27,5 @@
   },
   "boundedRecentLogsChecked": true,
   "databaseDowngraded": false,
-  "limitation": "Rollback target predates merchant avatar internal routes; public merchant avatar integration remains unimplemented."
+  "limitation": "Rollback target predates review-media routes; rollback preserves V3 data but cannot serve those routes until current image is restored."
 }

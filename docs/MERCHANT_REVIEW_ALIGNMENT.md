@@ -28,7 +28,9 @@
 
 - identity：复用已实现的消费者会话校验和最小摘要；merchant独立Ed25519密钥只包含`identity.consumer.verify`与`identity.consumer.summary`，不复用管理员Bearer或现有管理员审核密钥。`94a1628`已部署，8项真实Nacos/OpenFeign检查覆盖真实注册、会话、最小摘要、管理员范围拒绝、注销即时失效、缺失用户404及Gateway双路径隔离。
 - trade：只读权威接口已实现并在VM验收，按消费者与门店返回最近已核销券ID；调用只接受merchant的单一scope和Ed25519签名，并拒绝匿名、重放、错误签名/调用方/密钥、外部Authorization、Seata事务头、幂等命令头及未知内部资源。不开放订单、券Entity或数据库账号。
-- platform：点评临时媒体上传/删除和三段式准备、提交、回滚源码已完成，继续由platform唯一写`media_asset`；已加入独立消费者会话校验身份、点评命令身份及真实identity/S3/签名命令验收脚本，VM执行结果尚未产生。
+- platform：点评临时媒体上传/删除和三段式准备、提交、回滚已完成VM验收，继续由platform唯一写`media_asset`；消费者会话校验和点评命令分别使用独立最小权限身份。
 - merchant：只写`shop_review`、`shop_review_media`与`shop`聚合，使用本地短事务、唯一约束和行锁；不启用跨库Join或远程文件事务。
 
-当前已完成单体基线、trade资格查询和identity消费者范围两个前置。platform本地实现沿用`POST/DELETE /v1/media/images`和单体字段，文件仍限制10MB及JPEG/PNG/WebP，但不引入经营媒体的320像素下限。内部固定使用`binding-preparations → binding-commits / binding-rollbacks`：准备会锁定新增媒体但保留旧绑定，提交后才把被替换媒体标记删除，回滚则把本次新增媒体恢复为临时状态；`media_review_binding_state`保存操作ID及前后集合，首次并发准备以点评ID串行化，所有命令继续使用`command_deduplication`。真实MySQL已完成V3迁移，准备、回滚、提交和OpenAPI测试通过；部署脚本会以不可覆盖的版本化密钥先更新identity信任，再定向更新platform，并验证外部上传、对象生命周期、内部最小权限、幂等和恢复状态。VM当前platform镜像尚未更新，这组验收尚未执行，因此platform前置和点评整体保持“开发中”。
+当前已完成单体基线及trade、identity、platform三个跨服务前置。platform沿用`POST/DELETE /v1/media/images`和单体字段，文件仍限制10MB及JPEG/PNG/WebP，但不引入经营媒体的320像素下限。内部固定使用`binding-preparations → binding-commits / binding-rollbacks`：准备会锁定新增媒体但保留旧绑定，提交后才把被替换媒体标记删除，回滚则把本次新增媒体恢复为临时状态；`media_review_binding_state`保存操作ID及前后集合，首次并发准备以点评ID串行化，所有命令继续使用`command_deduplication`。
+
+VM已完成25项真实Gateway、identity、SeaweedFS、签名、幂等和MySQL检查：匿名、错误类型、越权删除、重放、错误签名、无权限调用方、外部Bearer和XID均被拒绝；回滚恢复临时媒体，两次提交正确替换集合并删除旧对象。旧镜像回退和当前镜像恢复期间，全部媒体行与V3恢复状态保持，数据库未降级。platform前置标记“已实现”；merchant四个公开点评接口仍未实现，因此本专题和阶段9继续保持“开发中”。

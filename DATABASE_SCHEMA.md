@@ -1,8 +1,8 @@
 # Roamly Cloud 数据库结构与服务归属
 
-结构基线为单体 ray-server/src/main/resources/schema-init.sql。本工程使用各服务独立 Flyway 迁移；9 个服务库已在隔离虚拟机执行并验证 V1、V2。
+结构基线为单体 ray-server/src/main/resources/schema-init.sql。本工程使用各服务独立 Flyway 迁移；9 个服务库已在隔离虚拟机执行并验证通用 V1、V2，platform 已增量验证 V3。
 
-updatedAt: 2026-10-14
+updatedAt: 2026-10-15
 baselineBusinessTables: 51
 migrationStrategy: independent-database-per-service
 physicalForeignKeys: false
@@ -64,7 +64,7 @@ platform自V3起另有`media_review_binding_state`，仅保存点评媒体跨服
 | 1 | 完成单体 51 表归属；未创建任何服务数据库 | 已实现 |
 | 4 | 独立 MySQL/Redis、9 库9账号、51表 V1 与索引 | 已实现 |
 | 6 | Seata undo与事件技术表V2迁移；全局事务与Broker适配另验收 | 已实现 |
-| 8-19 | 服务数据演进及独立开发种子 | 开发中（merchant V3地域与分类固定字典已在VM实现；platform V3点评媒体恢复表已完成真实迁移，运行部署待验收） |
+| 8-19 | 服务数据演进及独立开发种子 | 开发中（merchant V3地域与分类固定字典、platform V3点评媒体恢复表均已在VM实现；其他领域演进未完成） |
 | 21 | 结构、索引、逻辑关系和资金不变量全量对齐 | 未实现 |
 
 Seata 事务协调器使用独立基础设施库 `roamly_seata`，仅包含官方 2.5.0 的 `global_table`、`branch_table`、`lock_table`、`distributed_lock` 和 `vgroup_table`。该库不属于51张业务表，不授予任一业务服务账号访问权限；各服务仍只在自己的数据库保存 `undo_log`。协调器部署与双分支事务验收完成前，不把任何业务编排标记为已实现。
@@ -235,7 +235,7 @@ platform 复用既有 `operation_audit_log` 和 `command_deduplication`，只为
 
 隔离单体24项基线只使用既有`shop_review`、`shop_review_media`、`shop`、`user`与`user_voucher`结构。目标微服务仍由merchant唯一写前3张表；identity拥有`user`，trade拥有`user_voucher`，只能通过最小内部接口提供作者摘要、消费者会话和最近核销券ID。单体逻辑删除因非空更新策略未清空`shop_review.content`，目标实现将显式写NULL，不修改唯一约束或状态码。trade只读Mapper按`user_id + shop_id + status=USED`及`use_time,id`倒序读取，VM真实V1/V2库已验证未知组合、仅未使用券和多张已核销券三种结果。identity消费者权限扩展只新增服务公钥配置，复用V1`user`和既有会话Redis；`94a1628`部署及8项真实调用通过。
 
-platform V3新增`media_review_binding_state`技术表，主键`review_id`保证同一点评只有一个当前恢复状态，`operation_id`全局唯一，`previous_media_ids/target_media_ids`为JSON快照，状态仅允许`PREPARED/COMMITTED/ROLLED_BACK`。该表不保存merchant点评事实、不建立跨库外键，也不改变51张业务表归属。准备命令与`media_asset`条件绑定、恢复状态和`command_deduplication`在同一platform本地事务提交；回滚恢复本次新增媒体，提交只删除旧集合减目标集合。真实MySQL已由Flyway从V2前向迁移到V3并通过并发首次准备测试；当前VM运行镜像更新及对象存储端到端验收尚未完成。
+platform V3新增`media_review_binding_state`技术表，主键`review_id`保证同一点评只有一个当前恢复状态，`operation_id`全局唯一，`previous_media_ids/target_media_ids`为JSON快照，状态仅允许`PREPARED/COMMITTED/ROLLED_BACK`。该表不保存merchant点评事实、不建立跨库外键，也不改变51张业务表归属。准备命令与`media_asset`条件绑定、恢复状态和`command_deduplication`在同一platform本地事务提交；回滚恢复本次新增媒体，提交只删除旧集合减目标集合。真实MySQL已由Flyway从V2前向迁移到V3，VM完成公开上传删除、S3对象、准备/回滚/两次提交和旧对象清理验收。旧V2应用镜像在V3数据库上可健康回退，回退和恢复期间全部媒体行及恢复状态逐行保持；数据库未降级。
 
 ### merchant员工域基线（无结构变化）
 
