@@ -1,8 +1,8 @@
 {
-  "gitSha": "0e95a8f7d4573208c359663b1cb81dcda1edb9fb",
-  "imageId": "sha256:a8f96eb6e6562ef9ab06507feba793071c42d55137df41c304886a214b661890",
-  "identityGitSha": "0e95a8f7d4573208c359663b1cb81dcda1edb9fb",
-  "verifiedAt": "2026-09-20T11:19:26.604053+00:00",
+  "gitSha": "1ab903dd49237e49c9302b7bde0970023d1061f6",
+  "imageId": "sha256:97736f50f86800e60a574dc0bab06e86834eadcb3c510b4cfa93b1d779048284",
+  "identityGitSha": "21f56d928c3b94af901af9d3cefdfe4ca317489f",
+  "verifiedAt": "2026-10-15T07:13:24.871572+00:00",
   "transport": "GATEWAY_NACOS_PLATFORM_FEIGN_IDENTITY",
   "cases": [
     {
@@ -311,9 +311,8 @@
   "deployedOpenApiVerified": true,
   "serviceOwnDatabaseAccounts": true,
   "notImplemented": [
-    "administrator governance audit producers",
-    "merchant audit producers",
-    "media",
+    "other business-domain audit producers",
+    "full media lifecycle and cleanup scheduler",
     "realtime"
   ]
 }

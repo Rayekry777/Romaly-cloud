@@ -53,4 +53,4 @@ VM通过16项签名接收/SQL检查及5项真实Nacos/OpenFeign检查，原23项
 
 merchant 的 identity、media、audit OpenFeign 各自读取独立签名凭据，配置缺省时才回退原全局属性。部署脚本创建新的不可变商户审计密钥并合并公钥信任，不修改既有密钥文件。platform `d9dfd7e` 已部署；6项 VM 检查验证允许动作、稳定回执、双向跨域拒绝、Gateway 隔离及 platform 自有库单事实/单回执，跨版本回滚恢复后复验通过。商户详情生产调用将在管理端查询子项中验收。
 
-门店治理前置能力开发中：复用同一 `roamly-merchant` 身份和 `platform.audit.merchant` 范围，精确增加 `SHOP_SUSPENDED / SHOP` 与 `SHOP_ACTIVATED / SHOP` 两个组合。共享命令只扩展 `objectType=SHOP` 的校验和OpenAPI枚举，最终授权仍由调用方、动作、对象类型联合白名单决定；申请动作搭配`SHOP`、门店动作搭配`MERCHANT_APPLICATION`以及任意其他动作都返回403。本地真实MySQL/HTTP 14项测试已通过；VM部署与回滚复验完成前不标记已实现。
+门店治理前置能力已实现：复用同一 `roamly-merchant` 身份和 `platform.audit.merchant` 范围，精确增加 `SHOP_SUSPENDED / SHOP` 与 `SHOP_ACTIVATED / SHOP` 两个组合。共享命令只扩展 `objectType=SHOP` 的校验和OpenAPI枚举，最终授权仍由调用方、动作、对象类型联合白名单决定；申请动作搭配`SHOP`、门店动作搭配`MERCHANT_APPLICATION`以及任意其他动作都返回403。本地真实MySQL/HTTP 14项测试通过；`1ab903d`部署后8项生产身份/SQL检查通过。回滚`876ce7a`时旧Validation和OpenAPI均拒绝`SHOP`且未写事实，恢复当前镜像后同键重放只产生一条事实和回执，健康、V2和仅Gateway 18080公开保持。

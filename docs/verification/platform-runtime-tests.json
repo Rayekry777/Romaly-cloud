@@ -1,5 +1,5 @@
 {
-  "serviceGitSha": "f01e1f0123abc5c273dd056ece9fb46029a2aef3",
+  "serviceGitSha": "1ab903dd49237e49c9302b7bde0970023d1061f6",
   "java": 21,
   "jvmLocale": "en_US",
   "httpDefaultLocale": "zh_CN",
@@ -8,14 +8,14 @@
   "suites": [
     {
       "name": "com.roamly.platform.PlatformAppendRuntimeTest",
-      "tests": "6",
+      "tests": "7",
       "failures": "0",
       "errors": "0",
       "skipped": "0"
     },
     {
       "name": "com.roamly.platform.PlatformAuditRuntimeTest",
-      "tests": "4",
+      "tests": "6",
       "failures": "0",
       "errors": "0",
       "skipped": "0"
@@ -27,5 +27,8 @@
       "errors": "0",
       "skipped": "0"
     }
-  ]
+  ],
+  "verifiedAt": "2026-10-15T07:12:46.465597+00:00",
+  "merchantActionObjectPairsVerified": 5,
+  "shopObjectValidationVerified": true
 }

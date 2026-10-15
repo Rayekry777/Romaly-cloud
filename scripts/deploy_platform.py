@@ -97,6 +97,7 @@ with connect() as ssh:
         merchantAuditAllowedActionObjects=merchant_audit['allowedActionObjects'],
         rocketmqAuditConsumerConfigured=True,deadLetterPublishingConfigured=True,
         deadLetterTopic='roamly-dead-letter')
+    evidence.pop('merchantAuditAllowedActions',None)
     evidence.update(businessMediaTemporaryImplemented=True, businessMediaParityCases=len(media['cases']),
         businessMediaBaselineCommit=media['baselineCommit'], objectStorage='SEAWEEDFS_S3',
         businessMediaApplicationCommandsImplemented=True,businessMediaApplicationBindingImplemented=True,
@@ -130,6 +131,9 @@ with connect() as ssh:
         json.dumps(seaweedfs,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     (ROOT/'docs/verification/platform-media-commands.json').write_text(
         json.dumps(command_evidence,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+    merchant_audit_evidence=dict(merchant_audit,gitSha=sha,imageId=image,verifiedAt=verified_at)
+    (ROOT/'docs/verification/merchant-audit-ingestion.json').write_text(
+        json.dumps(merchant_audit_evidence,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     (ROOT/'docs/openapi/platform-deployed.json').write_text(
         json.dumps(api,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     print('PASS: platform deployed privately; actual Gateway/Nacos/Feign audit parity passed.')

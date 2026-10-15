@@ -72,7 +72,7 @@ if __name__=='__main__':
     evidence=dict(gitSha=revision[0],imageId=revision[1],identityGitSha=identity[0],
         verifiedAt=datetime.now(timezone.utc).isoformat(),transport='GATEWAY_NACOS_PLATFORM_FEIGN_IDENTITY',
         cases=cases,allMatched=True,deployedOpenApiVerified=True,serviceOwnDatabaseAccounts=True,
-        notImplemented=['administrator governance audit producers','merchant audit producers','media','realtime'])
+        notImplemented=['other business-domain audit producers','full media lifecycle and cleanup scheduler','realtime'])
     (ROOT/'docs/verification/platform-audit.json').write_text(json.dumps(evidence,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     (ROOT/'docs/openapi/platform-deployed.json').write_text(json.dumps(api,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     print(f'PASS: {len(cases)} audit cases match monolith via Gateway/Nacos/Feign; actual OpenAPI matches.')

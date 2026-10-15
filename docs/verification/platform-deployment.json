@@ -1,7 +1,7 @@
 {
-  "gitSha": "876ce7a83d1be21a10fd550dfe7220f1a03146b8",
-  "imageId": "sha256:17cf6a11c9335ac8e184fdaa7a7e97690caa216a9f62057c1aa34c1501c1e27d",
-  "release": "/home/ub001/roamly-cloud/releases/876ce7a83d1be21a10fd550dfe7220f1a03146b8/platform",
+  "gitSha": "1ab903dd49237e49c9302b7bde0970023d1061f6",
+  "imageId": "sha256:97736f50f86800e60a574dc0bab06e86834eadcb3c510b4cfa93b1d779048284",
+  "release": "/home/ub001/roamly-cloud/releases/1ab903dd49237e49c9302b7bde0970023d1061f6/platform",
   "identityGitSha": "21f56d928c3b94af901af9d3cefdfe4ca317489f",
   "gatewayGitSha": "7cf6a398add0dbd39c465acb5c1ba3473367a0ca",
   "publishedPorts": [],
@@ -21,7 +21,7 @@
   "manualDeadLetterReplayImplemented": true,
   "manualDeadLetterReplayPreservesEventId": true,
   "manualDeadLetterReplayDedupVerified": true,
-  "verifiedAt": "2026-10-15T05:02:28.649551+00:00",
+  "verifiedAt": "2026-10-15T07:08:23.449743+00:00",
   "rocketmqAuditConsumerConfigured": true,
   "businessMediaTemporaryImplemented": true,
   "businessMediaParityCases": 25,
@@ -33,13 +33,30 @@
   "businessMediaApplicationBindingImplemented": true,
   "merchantAuditIngestionImplemented": true,
   "merchantAuditScope": "platform.audit.merchant",
-  "merchantAuditChecks": 7,
+  "merchantAuditChecks": 8,
   "businessMediaApplicationContentImplemented": true,
+  "merchantAuditAllowedActionObjects": [
+    {
+      "action": "MERCHANT_APPLICATION_SENSITIVE_VIEWED",
+      "objectType": "MERCHANT_APPLICATION"
+    },
+    {
+      "action": "MERCHANT_APPLICATION_APPROVED",
+      "objectType": "MERCHANT_APPLICATION"
+    },
+    {
+      "action": "MERCHANT_APPLICATION_REJECTED",
+      "objectType": "MERCHANT_APPLICATION"
+    },
+    {
+      "action": "SHOP_SUSPENDED",
+      "objectType": "SHOP"
+    },
+    {
+      "action": "SHOP_ACTIVATED",
+      "objectType": "SHOP"
+    }
+  ],
   "merchantAvatarInternalLifecycleImplemented": true,
-  "merchantAvatarPublicIntegrationImplemented": false,
-  "merchantAuditAllowedActions": [
-    "MERCHANT_APPLICATION_SENSITIVE_VIEWED",
-    "MERCHANT_APPLICATION_APPROVED",
-    "MERCHANT_APPLICATION_REJECTED"
-  ]
+  "merchantAvatarPublicIntegrationImplemented": false
 }

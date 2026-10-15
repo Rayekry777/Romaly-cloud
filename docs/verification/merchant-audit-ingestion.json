@@ -1,9 +1,10 @@
 {
   "checks": [
-    "merchant scope appends view approval and rejection facts",
+    "merchant scope appends three application and two shop governance facts",
     "all allowed actions preserve semantic retry receipts",
     "merchant caller cannot append identity action",
     "identity verification caller cannot append merchant action",
+    "cross-object merchant action pairs are rejected",
     "merchant caller cannot append unrelated governance action",
     "gateway rejects both internal paths",
     "platform database contains one fact and receipt per allowed action"
@@ -11,13 +12,29 @@
   "allPassed": true,
   "databaseMigration": "V2",
   "merchantAuditScope": "platform.audit.merchant",
-  "allowedActions": [
-    "MERCHANT_APPLICATION_SENSITIVE_VIEWED",
-    "MERCHANT_APPLICATION_APPROVED",
-    "MERCHANT_APPLICATION_REJECTED"
+  "allowedActionObjects": [
+    {
+      "action": "MERCHANT_APPLICATION_SENSITIVE_VIEWED",
+      "objectType": "MERCHANT_APPLICATION"
+    },
+    {
+      "action": "MERCHANT_APPLICATION_APPROVED",
+      "objectType": "MERCHANT_APPLICATION"
+    },
+    {
+      "action": "MERCHANT_APPLICATION_REJECTED",
+      "objectType": "MERCHANT_APPLICATION"
+    },
+    {
+      "action": "SHOP_SUSPENDED",
+      "objectType": "SHOP"
+    },
+    {
+      "action": "SHOP_ACTIVATED",
+      "objectType": "SHOP"
+    }
   ],
-  "allowedObjectType": "MERCHANT_APPLICATION",
-  "gitSha": "c51b3c8c2fbe337464061bf292938128e67d7cc4",
-  "imageId": "sha256:b9be949046ef0c51380bbbea4dcd9af0560781b0beb18cee4d5bc68dc8d282a5",
-  "verifiedAt": "2026-10-14T15:38:07.271135+00:00"
+  "gitSha": "1ab903dd49237e49c9302b7bde0970023d1061f6",
+  "imageId": "sha256:97736f50f86800e60a574dc0bab06e86834eadcb3c510b4cfa93b1d779048284",
+  "verifiedAt": "2026-10-15T07:08:45.143535+00:00"
 }
