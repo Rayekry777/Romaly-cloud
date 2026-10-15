@@ -15,7 +15,7 @@ import uuid
 from cryptography.hazmat.primitives import serialization
 import pymysql
 
-from remote import HOST
+from remote import HOST, REMOTE_ROOT
 from vm_tunnel import container_ip, forward
 
 
