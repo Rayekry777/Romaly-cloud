@@ -345,15 +345,15 @@ def main():
                     if primary.receive_json() != expected or replica.receive_json() != expected:
                         raise AssertionError('Cross-instance merchant refresh payload changed')
                     other.assert_none(3)
-                    with platform_db.cursor() as cursor:
-                        def inbox_count():
+                    def inbox_count():
+                        with platform_db.cursor() as cursor:
                             cursor.execute("""
                                 SELECT COUNT(*) FROM event_consumption
                                 WHERE consumer_name='roamly-platform-realtime' AND event_id=%s
                                 """, (event_id,))
                             return cursor.fetchone()[0]
-                        if not wait_until(lambda: inbox_count() == 1):
-                            raise AssertionError('Realtime Inbox row was not committed')
+                    if not wait_until(lambda: inbox_count() == 1):
+                        raise AssertionError('Realtime Inbox row was not committed')
                     cases.extend(['primary received exact merchant refresh',
                         'replica received exact merchant refresh', 'other shop received no refresh',
                         'shared realtime Inbox contains one row'])
