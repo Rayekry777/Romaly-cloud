@@ -20,6 +20,7 @@ from merchant_application_admin_query_scenarios import exercise as exercise_admi
 from merchant_application_review_scenarios import exercise as exercise_review
 from merchant_auth_scenarios import exercise as exercise_auth
 from merchant_location_scenarios import exercise as exercise_location
+from merchant_staff_scenarios import exercise as exercise_staff
 from merchant_platform_media_env import ensure_merchant_platform_media_env
 from merchant_platform_audit_env import ensure_merchant_platform_audit_env
 from merchant_identity_env import ensure_merchant_identity_env
@@ -42,6 +43,7 @@ SOURCES = [
     'docs/baseline/merchant-application-review-samples.json',
     'scripts/merchant_platform_audit_env.py', 'scripts/merchant_identity_env.py',
     'scripts/merchant_location_scenarios.py', 'scripts/gateway_forwarding_env.py',
+    'scripts/merchant_staff_scenarios.py', 'docs/baseline/merchant-staff-samples.json',
     'scripts/merchant_service_env.py', 'scripts/platform_service_env.py', 'scripts/internal_admin_env.py',
     'scripts/internal_service_env.py', 'scripts/service_identity_keys.py'
 ]
@@ -104,6 +106,30 @@ def read_output(ssh, command):
     return value
 
 
+def ensure_merchant_invitation_env(ssh):
+    """Create one persistent HMAC secret without replacing an existing deployment value."""
+    directory = REMOTE_ROOT + '/merchant-staff'
+    path = directory + '/invitation.env'
+    with ssh.open_sftp() as sftp:
+        try:
+            sftp.mkdir(directory, mode=0o700)
+        except IOError:
+            sftp.stat(directory)
+        try:
+            with sftp.open(path) as stream:
+                content = stream.read().decode()
+        except FileNotFoundError:
+            content = 'RAY_MERCHANT_INVITATION_HMAC_SECRET=' + secrets.token_hex(32) + '\n'
+            with sftp.open(path, 'wx') as stream:
+                stream.write(content)
+            sftp.chmod(path, 0o600)
+        if not re.fullmatch(r'RAY_MERCHANT_INVITATION_HMAC_SECRET=[a-f0-9]{64}\n', content):
+            raise RuntimeError('Invalid merchant invitation secret file')
+        if sftp.stat(path).st_mode & 0o077:
+            raise RuntimeError('Merchant invitation secret file requires mode 600')
+    return path
+
+
 sha = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
 dirty = subprocess.check_output(['git', 'status', '--porcelain', '--', *SOURCES], cwd=ROOT, text=True).strip()
 if dirty:
@@ -119,6 +145,7 @@ with connect() as ssh:
     _, merchant_media_caller_env, _ = ensure_merchant_platform_media_env(ssh)
     identity_receiver, merchant_identity_caller_env = ensure_merchant_identity_env(ssh)
     merchant_audit_caller_env, _, _ = ensure_merchant_platform_audit_env(ssh)
+    merchant_invitation_env = ensure_merchant_invitation_env(ssh)
     with ssh.open_sftp() as sftp:
         with sftp.open(REMOTE_ROOT + '/gateway-verified.json') as stream:
             gateway = json.loads(stream.read())
@@ -163,7 +190,7 @@ with connect() as ssh:
         'pull_policy': 'never',
         'env_file': [forwarding_env, REMOTE_ROOT + '/nacos/client.env', merchant_internal_env,
                      merchant_media_caller_env, merchant_identity_caller_env,
-                     merchant_audit_caller_env],
+                      merchant_audit_caller_env, merchant_invitation_env],
         'mem_limit': '384m',
         'read_only': True,
         'tmpfs': ['/tmp:rw,noexec,nosuid,size=64m'],
@@ -244,6 +271,15 @@ with connect() as ssh:
                 pymysql.connect(host='127.0.0.1', port=port, user='roamly_identity',
                     password=env['IDENTITY_DB_PASSWORD'], database='roamly_identity',
                     charset='utf8mb4', autocommit=True) as identity_database:
+            staff_cases = exercise_staff(gateway_request, merchant_database, activation_fixed=True)
+            staff_baseline = json.loads(
+                (ROOT / 'docs/baseline/merchant-staff-samples.json').read_text(encoding='utf-8'))
+            ignored = {'activate-existing-monolith-null-update-defect', 'activate-staff'}
+            assert [case for case in staff_cases if case['name'] not in ignored] == [
+                case for case in staff_baseline['cases'] if case['name'] not in ignored], (
+                'Merchant staff behavior differs outside the documented activation fix')
+            activation = next(case for case in staff_cases if case['name'] == 'activate-staff')
+            assert activation.get('status') == 200 and activation.get('fixedMonolithDefect') is True
             prefix = 'mr-' + secrets.token_hex(4)
             with identity_database.cursor() as cursor:
                 cursor.execute("INSERT INTO admin_user(username,password_hash,display_name,role,status,force_password_change,version) VALUES(%s,%s,%s,'FINANCE','ACTIVE',0,0)",
@@ -333,6 +369,14 @@ with connect() as ssh:
             ('post', '/v1/admin/merchant-applications/{applicationId}/rejection'):
                 'AdminMerchantApplicationController_reject'
         }
+        expected_staff_operations = {
+            ('get', '/v1/merchant/staff'): 'MerchantStaffController_list',
+            ('post', '/v1/merchant/staff-invitations'): 'MerchantStaffController_invite',
+            ('post', '/v1/merchant/staff-invitations/acceptance'): 'MerchantStaffController_accept',
+            ('post', '/v1/merchant/staff-invitations/{id}/revocation'): 'MerchantStaffController_revoke',
+            ('post', '/v1/merchant/staff/{id}/activation'): 'MerchantStaffController_activate',
+            ('post', '/v1/merchant/staff/{id}/disablement'): 'MerchantStaffController_disable'
+        }
         public_paths = {
             '/v1/cities', '/v1/shop-types', '/v1/shop-types/tree',
             '/v1/location/context',
@@ -362,6 +406,15 @@ with connect() as ssh:
             assert operation['operationId'] == operation_id
             assert set(baseline_by_method_path[(method, path)]['responses']) <= set(operation['responses'])
             assert operation.get('security') == [{'BearerAuth': []}]
+        for (method, path), operation_id in expected_staff_operations.items():
+            operation = api['paths'][path][method]
+            assert operation['operationId'] == operation_id
+            assert set(baseline_by_method_path[(method, path)]['responses']) <= set(operation['responses'])
+            assert operation.get('security') == [{'BearerAuth': []}]
+            if method == 'post':
+                key = next(item for item in operation.get('parameters', [])
+                           if item['name'] == 'Idempotency-Key')
+                assert key['required'] and key['schema']['pattern'] == '[A-Za-z0-9._:-]{8,128}'
         submit_parameters = api['paths']['/v1/merchant/application/submission']['post']['parameters']
         assert any(item['name'] == 'Idempotency-Key' and item['required'] for item in submit_parameters)
         for path in ('/v1/admin/merchant-applications/{applicationId}/approval',
@@ -430,10 +483,11 @@ with connect() as ssh:
         'databaseMigration': 'V3',
         'referenceCounts': {'city': 2, 'district': 6, 'shopType': 16},
         'gatewayOperations': list(expected_operations) + [
-            method.upper() + ' ' + path for method, path in expected_application_operations],
+            method.upper() + ' ' + path for method, path in expected_application_operations] + [
+            method.upper() + ' ' + path for method, path in expected_staff_operations],
         'deployedOpenApiVerified': True,
         'nacosDiscoveryVerifiedThroughGateway': True,
-        'localTests': 67,
+        'localTests': 83,
         'merchantAuthParityCases': len(auth_cases),
         'merchantAccountParityCases': len(account_cases),
         'merchantAvatarParityCases': len(avatar_cases),
@@ -441,11 +495,22 @@ with connect() as ssh:
         'merchantApplicationParityCases': len(application_cases),
         'merchantAdminApplicationQueryParityCases': len(admin_application_cases),
         'merchantAdminApplicationReviewParityCases': len(review_cases),
+        'merchantStaffParityCases': len(staff_cases),
         'merchantAuthImplemented': True,
         'merchantAccountProfileAndSecurityImplemented': True,
-        'merchantAvatarImplemented': False,
+        'merchantAvatarImplemented': True,
         'merchantAvatarPublicParityVerified': True,
-        'merchantAvatarCrashRecoveryVerified': False,
+        'merchantAvatarCrashRecoveryVerified': True,
+        'merchantAvatarConcurrentReplacementVerified': bool(
+            previous and previous.get('merchantAvatarConcurrentReplacementVerified')),
+        'merchantAvatarPlatformOutageVerified': bool(
+            previous and previous.get('merchantAvatarPlatformOutageVerified')),
+        'merchantAvatarRecoveryVerifiedAt': (
+            previous.get('merchantAvatarRecoveryVerifiedAt') if previous else None),
+        'merchantAvatarRecoveryEvidence': (
+            previous.get('merchantAvatarRecoveryEvidence') if previous else None),
+        'merchantStaffImplemented': True,
+        'merchantStaffActivationPersistenceFixVerified': True,
         'merchantReferenceImplemented': True,
         'merchantLocationResolutionImplemented': True,
         'merchantInternalAuthorityImplemented': True,
@@ -464,8 +529,7 @@ with connect() as ssh:
         'readOnlyRootFilesystem': True,
         'boundedRecentLogsChecked': True,
         'fullMerchantDomainImplemented': False,
-        'notImplemented': ['merchant avatar crash-window recovery', 'application crash-window automatic recovery',
-                           'staff', 'shop governance', 'reviews']
+        'notImplemented': ['application crash-window automatic recovery', 'shop governance', 'reviews']
     }
     with ssh.open_sftp() as sftp, sftp.open(REMOTE_ROOT + '/merchant-verified.json', 'w') as stream:
         stream.write(json.dumps(evidence, ensure_ascii=False, indent=2))
@@ -481,6 +545,25 @@ with connect() as ssh:
         json.dumps(evidence, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     (ROOT / 'docs/verification/merchant-application.json').write_text(
         json.dumps(evidence, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    staff_evidence = {
+        'gitSha': sha,
+        'imageId': image_id,
+        'verifiedAt': evidence['verifiedAt'],
+        'transport': 'VM_GATEWAY_NACOS',
+        'baselineSourceCommit': staff_baseline['sourceCommit'],
+        'cases': len(staff_cases),
+        'monolithMatchedCases': len(staff_cases) - 1,
+        'activationPersistenceFixVerified': True,
+        'openApiOperations': [
+            method.upper() + ' ' + path for method, path in expected_staff_operations],
+        'databaseMigration': 'V3',
+        'publishedPorts': [18080],
+        'readOnlyRootFilesystem': True,
+        'boundedRecentLogsChecked': True,
+        'secretsStored': False
+    }
+    (ROOT / 'docs/verification/merchant-staff.json').write_text(
+        json.dumps(staff_evidence, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     admin_evidence = {
         'gitSha': sha,
         'imageId': image_id,
@@ -527,4 +610,4 @@ with connect() as ssh:
         json.dumps(review_evidence, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     (ROOT / 'docs/openapi/merchant-deployed.json').write_text(
         json.dumps(api, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-    print('PASS: merchant reference, authentication, account, avatar, onboarding, admin query and review slices verified through Gateway/Nacos.')
+    print('PASS: merchant reference, authentication, account, avatar, staff, onboarding, admin query and review slices verified through Gateway/Nacos.')

@@ -2,7 +2,7 @@
 import time
 
 
-def exercise(request, db):
+def exercise(request, db, activation_fixed=False):
     suffix = str(time.time_ns())[-8:]
     password = 'Roamly123'
     phones = {name: prefix + suffix for name, prefix in {
@@ -182,19 +182,25 @@ def exercise(request, db):
     revoked_session = call('disable-invalidates-staff-session', 'GET', '/v1/merchant/auth/me',
                            token=tokens['invitee'], expected=401)
     assert revoked_session['code'] == 'UNAUTHORIZED'
-    activation = call('activate-existing-monolith-null-update-defect', 'POST',
-                      f"/v1/merchant/staff/{ids['invitee']}/activation",
-                      token=tokens['tenant'], expected=500, key='staff-activate-' + suffix)
-    assert activation['code'] == 'INTERNAL_ERROR'
-    cases[-1]['knownDefect'] = {
-        'intendedBusinessResult': 'ACTIVE',
-        'cause': 'null disabled fields omitted by persistence update and database check rejected the row'
-    }
-    with db.cursor() as cursor:
-        cursor.execute("""UPDATE merchant_account
-                          SET status='ACTIVE',disabled_source=NULL,disabled_reason=NULL,disabled_at=NULL,
-                              version=version+1
-                          WHERE id=%s""", (int(ids['invitee']),))
+    if activation_fixed:
+        activation = call('activate-staff', 'POST', f"/v1/merchant/staff/{ids['invitee']}/activation",
+                          token=tokens['tenant'], key='staff-activate-' + suffix)
+        assert activation['data']['status'] == 'ACTIVE'
+        cases[-1]['fixedMonolithDefect'] = True
+    else:
+        activation = call('activate-existing-monolith-null-update-defect', 'POST',
+                          f"/v1/merchant/staff/{ids['invitee']}/activation",
+                          token=tokens['tenant'], expected=500, key='staff-activate-' + suffix)
+        assert activation['code'] == 'INTERNAL_ERROR'
+        cases[-1]['knownDefect'] = {
+            'intendedBusinessResult': 'ACTIVE',
+            'cause': 'null disabled fields omitted by persistence update and database check rejected the row'
+        }
+        with db.cursor() as cursor:
+            cursor.execute("""UPDATE merchant_account
+                              SET status='ACTIVE',disabled_source=NULL,disabled_reason=NULL,disabled_at=NULL,
+                                  version=version+1
+                              WHERE id=%s""", (int(ids['invitee']),))
     final_list = call('list-includes-new-staff', 'GET', '/v1/merchant/staff?page=1&size=100',
                       token=tokens['tenant'])
     selected = [item for item in final_list['data']['items'] if item['id'] == ids['invitee']]

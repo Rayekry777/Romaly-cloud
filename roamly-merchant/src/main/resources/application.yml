@@ -23,6 +23,8 @@ ray:
     sms:
       mode: ${SMS_MODE:MOCK}
       mock-code: ${SMS_MOCK_CODE:123456}
+  merchant-invitation:
+    hmac-secret: ${RAY_MERCHANT_INVITATION_HMAC_SECRET}
   gateway:
     forwarding-key: ${GATEWAY_FORWARDING_KEY:0000000000000000000000000000000000000000000000000000000000000000}
 spring:
