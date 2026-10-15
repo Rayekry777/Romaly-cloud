@@ -101,6 +101,8 @@ with connect() as ssh:
         businessMediaBaselineCommit=media['baselineCommit'], objectStorage='SEAWEEDFS_S3',
         businessMediaApplicationCommandsImplemented=True,businessMediaApplicationBindingImplemented=True,
         businessMediaApplicationContentImplemented=True,
+        merchantAvatarInternalLifecycleImplemented=True,
+        merchantAvatarPublicIntegrationImplemented=False,
         businessMediaBindingImplemented=False, businessMediaCleanupSchedulerImplemented=False)
     media_evidence=dict(gitSha=sha,imageId=image,verifiedAt=verified_at,transport='VM_GATEWAY_NACOS_FEIGN_S3',
         cases=media['cases'],databaseChecks=media['databaseChecks'],objectChecks=media['objectChecks'],

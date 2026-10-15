@@ -14,7 +14,7 @@
 | 网关 | 214路由的真实HTTP转发测试、内部路径拒绝、清除伪造身份头、VM健康与失败状态 | CORS、限流、实时协议、文档聚合；注册发现和可信地址已通过 |
 | identity | 13项消费者认证/账号安全/摘要/签到、管理员认证会话4项、私有资料3项、注册Outbox、管理员查询2项、管理员治理5项及受控管理员摘要；RocketMQ审计生产、platform Inbox消费与重复投递去重；VM对齐证据 | 完整资料、实时联动、其他业务域事件 |
 | merchant | 公开字典、真实定位、认证、账号安全、内部权威会话已通过VM；公开入驻查询/草稿/提交及审核已完成真实跨服务对齐 | 头像公开编排、崩溃窗口自动收敛、员工、门店治理与点评 |
-| platform | 管理员审计查询/接收、RocketMQ Inbox去重、有限死信与受限重放；临时经营媒体三个公开接口、申请媒体内部命令已通过VM；头像准备/释放内部命令已完成本地实现 | 头像VM验收与merchant联动、清理调度、通用媒体、实时连接 |
+| platform | 管理员审计查询/接收、RocketMQ Inbox去重、有限死信与受限重放；临时经营媒体、申请媒体和头像准备/释放内部命令已通过VM | 头像merchant公开联动、清理调度、通用媒体、实时连接 |
 | 运维 | SSH公钥、SHA标签和内容镜像ID、非root、仅18080、容器健康、真实回滚再恢复且账号保留 | 全组件部署、备份恢复、观测告警与阶段22交付 |
 
 阶段1、5完成；2、3、4、6、7、8为开发中（identity消费者摘要与签到子项已实现，阶段整体仍开发中）；9至22尚未完成。基础数据迁移和共用技术子项提前实现是依赖准备，不表示对应业务服务已经可用。
@@ -305,7 +305,7 @@ VM一次性SHA镜像探针复用相同适配器，双资源提交、第二资源
 
 已迁入本人资料、昵称、换手机号和修改密码六项接口，保持单体的数据库行锁、旧值条件更新、版本递增、两分钟验证码、60秒限流、BCrypt校验及事务提交后注销全部merchant会话。提交`900b570`已部署，隔离单体与VM经Gateway执行的28项真实场景逐项相等；微服务26项测试零失败零跳过，实际OpenAPI六项契约与Bearer声明通过。
 
-头像更新没有在账号资料子项提前实现：它依赖platform权威校验与绑定`business_media_asset`。platform两段式内部命令已在后续子项完成本地实现；merchant公开编排和恢复记录仍未实现。merchant不跨库写媒体表，也不以只校验ID格式的占位逻辑冒充业务对齐。
+头像更新没有在账号资料子项提前实现：它依赖platform权威校验与绑定`business_media_asset`。platform两段式内部命令已在后续子项完成VM验收；merchant公开编排和恢复记录仍未实现。merchant不跨库写媒体表，也不以只校验ID格式的占位逻辑冒充业务对齐。
 
 VM当前10个微服务与中间件容器健康，仍只有Gateway公开18080；merchant使用独立MySQL账号和Redis数据库1，没有新增Flyway迁移。证据为`docs/baseline/merchant-account-samples.json`、`docs/verification/merchant-account.json`与`docs/openapi/merchant-deployed.json`。阶段9仍需继续迁移头像依赖、入驻、员工、门店治理、区县和点评。
 
@@ -331,7 +331,7 @@ VM当前10个微服务与中间件容器健康，仍只有Gateway公开18080；m
 
 隔离单体25项媒体场景已固化，覆盖图片规则、权限、跨账号隔离、读取响应头、删除幂等和会话撤销。媒体单元测试7项以及platform真实MySQL/HTTP/OpenAPI测试11项通过，OpenAPI三个operationId、Bearer声明与各接口响应集合已固定。提交`882b7b5`在VM执行同一组25项Gateway场景逐项相等，真实对象写入/读取和删除后404、platform元数据状态、merchant注销即时失效全部通过。
 
-本轮没有新增Flyway；仅写`roamly_platform.business_media_asset`。VM 11个容器健康且只有Gateway公开18080，platform只读根文件系统、无主机端口且最近日志无ERROR/FATAL。证据见`docs/verification/business-media.json`、`platform-deployment.json`、`seaweedfs-deployment.json`和实际OpenAPI。申请媒体续租/绑定/快照与merchant公开入驻已在后续子项完成VM验收；头像两段式内部命令已完成后续本地实现。崩溃窗口自动收敛、头像公开编排、商品绑定、清理任务和公开商品媒体读取仍未完成，阶段10整体继续开发中。
+本轮没有新增Flyway；仅写`roamly_platform.business_media_asset`。VM 11个容器健康且只有Gateway公开18080，platform只读根文件系统、无主机端口且最近日志无ERROR/FATAL。证据见`docs/verification/business-media.json`、`platform-deployment.json`、`seaweedfs-deployment.json`和实际OpenAPI。申请媒体续租/绑定/快照、merchant公开入驻及头像两段式内部命令均已在后续子项完成VM验收。崩溃窗口自动收敛、头像公开编排、商品绑定、清理任务和公开商品媒体读取仍未完成，阶段10整体继续开发中。
 
 ### 2026-10-14 platform申请媒体内部命令（已实现）
 
@@ -395,8 +395,10 @@ platform 将商户申请审计白名单扩展为敏感查看、批准和驳回�
 
 18项隔离单体、本地真实跨服务与VM Gateway结果相等，覆盖权限、校验、版本、幂等、相反决定、会话失效、根类目映射、数据库原子事实、两条审计及驳回后恢复草稿。merchant 55项测试及打包通过，实际VM OpenAPI包含两条POST。`6c3cd21`定向部署后回滚`d35763d`再恢复，旧版无审核路由但保留私有媒体路由，门店/申请/账号/审核终态计数、健康和仅Gateway 18080公开保持；恢复后完整套件再次通过。本审核子项已实现，阶段9继续标记开发中。
 
-## 2026-10-15 platform商户头像两段式命令（开发中）
+## 2026-10-15 platform商户头像两段式命令（已实现）
 
 platform新增准备绑定新头像和提交后释放旧头像两个内部命令，并为头像路径增加独立`platform.media.merchant-avatar`范围。新头像绑定、旧头像状态转换和各自命令回执都只在platform本地事务内完成；merchant提交前旧头像保持`BOUND`，对象删除在释放事务提交后执行，失败保留数据库重试标记。
 
-本地真实MySQL/HTTP/OpenAPI验证中platform 14项、clients 3项通过，覆盖新旧头像状态、相同命令重放、过期失败回滚、实际DTO和签名路径。服务身份使用版本化v2密钥，platform过渡期同时保留v1申请媒体公钥，不覆盖已有凭据文件。VM验收、回滚及merchant公开接口仍待完成，因此本子项和阶段9/10继续标记开发中。
+本地真实MySQL/HTTP/OpenAPI验证中platform 14项、clients 3项通过，覆盖新旧头像状态、相同命令重放、过期失败回滚、实际DTO和签名路径。服务身份使用版本化v2密钥，platform过渡期同时保留v1申请媒体公钥，不覆盖已有凭据文件。
+
+`876ce7a`已定向部署VM，18项内网检查包含真实旧头像对象写入与释放后404、清理标记清空和Gateway隔离。随后回滚到`c51b3c8`并恢复当前镜像，实际OpenAPI、审计事实、命令回执、V2结构、健康和仅Gateway公开18080保持；恢复后18项检查再次通过。本platform前置能力标记已实现，merchant公开头像编排仍未完成，因此阶段9/10整体继续开发中。

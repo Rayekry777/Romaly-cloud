@@ -1,7 +1,7 @@
 {
-  "gitSha": "d9dfd7e3abb96e03ff979a27372872c5fe655cc1",
-  "identityGitSha": "8ec8fc541a4c1ba9ad9d76577d919415f80cbb89",
-  "verifiedAt": "2026-10-14T13:41:59.560337+00:00",
+  "gitSha": "876ce7a83d1be21a10fd550dfe7220f1a03146b8",
+  "identityGitSha": "21f56d928c3b94af901af9d3cefdfe4ca317489f",
+  "verifiedAt": "2026-10-15T05:05:35.236637+00:00",
   "healthyServices": [
     "mysql",
     "redis",
@@ -32,9 +32,9 @@
   "fixedUpstreamOverride": false,
   "platformHasIdentityDatabaseOrRedisSecret": false,
   "platformCredentialFileMode": "0600",
-  "restartPreservedAuditRows": 449,
+  "restartPreservedAuditRows": 573,
   "postRestartParityCases": 23,
   "boundedRecentLogsChecked": true,
-  "crossVersionRollbackVerified": false,
-  "limitation": "First verified platform version; stop/start recovery verified, cross-version rollback awaits another verified version."
+  "crossVersionRollbackVerified": true,
+  "limitation": "Cross-version recovery is verified; public merchant avatar integration remains unimplemented."
 }

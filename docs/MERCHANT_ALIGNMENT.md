@@ -37,7 +37,7 @@ V1继续定义merchant独占业务表，V2提供可靠事件技术表，V3从单
 
 本地merchant 31项与clients 4项测试通过。提交`1b8be14`的merchant镜像已部署，实际OpenAPI包含18项公开操作和1项内部操作；内部操作声明ServiceIdentity与BearerAuth同时满足，Schema严格为五个最小字段。提交`5a5c6ed`的一次性探针通过真实Nacos/OpenFeign完成注册、权威查询、注销即时失效和Gateway双路径隔离，未发布探针端口。证据见`docs/verification/merchant-internal-feign.json`和`docs/openapi/merchant-deployed.json`。
 
-该能力是platform媒体所有权校验的前置条件。platform临时媒体、申请媒体内部命令和merchant公开入驻已完成VM验收；头像准备绑定/旧头像释放已完成platform本地实现，merchant公开更新仍未实现。
+该能力是platform媒体所有权校验的前置条件。platform临时媒体、申请媒体内部命令、merchant公开入驻及头像准备绑定/旧头像释放均已完成VM验收；merchant公开头像更新仍未实现。
 
 ## 商户认证子项（已实现）
 

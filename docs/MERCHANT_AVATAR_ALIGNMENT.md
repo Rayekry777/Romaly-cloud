@@ -1,7 +1,7 @@
 # 商户头像迁移对齐
 
 updatedAt: 2026-10-15
-status: platform前置能力开发中；merchant公开接口未实现
+status: platform前置能力已实现；merchant公开接口未实现
 
 ## 单体业务基线
 
@@ -19,17 +19,18 @@ platform独占写入`business_media_asset`，merchant独占写入`merchant_accou
 
 准备和释放使用不同命令类型及幂等键，相同键不同载荷返回`BUSINESS_MEDIA_IDEMPOTENCY_CONFLICT`。platform只接受`roamly-merchant`服务身份和`platform.media.merchant-avatar`范围，不接受用户Bearer或`TX_XID`。Gateway必须继续拒绝内部路径。
 
-## 当前实现
+## 当前实现与验收
 
 - 已实现`POST /internal/v1/business-media/merchant-avatar-bindings`。
 - 已实现`POST /internal/v1/business-media/merchant-avatar-releases`。
 - 已实现最小字符串ID DTO、OpenFeign签名、路径白名单、命令回执和路由级范围检查。
 - 本地真实MySQL证明准备阶段不会删除旧头像，释放阶段只删除旧头像，重复命令返回首次结果，失败命令不留成功回执。
 - 使用版本化`merchant-media-v2`身份新增头像范围；platform同时信任旧v1申请媒体身份，避免现有merchant镜像在切换期间中断。
+- `876ce7a`已在VM完成18项签名内网检查：准备阶段新旧头像均保持绑定，释放阶段仅删除旧头像，真实S3对象删除后返回404且数据库重试标记清空，Gateway两种内部路径均为404。
+- 已回滚到不含头像路径的`c51b3c8`并恢复当前镜像；回滚期间新路径安全缺失，恢复后18项检查再次通过，既有审计事实、命令回执和V2数据保持。
 
 ## 未完成
 
-- platform新命令的VM真实内网、对象删除和Gateway隔离验收。
 - merchant公开Controller、账号锁、条件更新与完整资料响应。
 - merchant本地恢复记录及准备后/本地提交后两个进程中断窗口验证。
 - 单体与微服务的400/401/403/404/409、并发替换和实际图片读取全量对比。

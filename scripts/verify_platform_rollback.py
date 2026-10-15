@@ -77,7 +77,7 @@ def main():
         verifiedAt=datetime.now(timezone.utc).isoformat(),oldImageAndActualOpenApiVerified=True,
         auditRowsPreservedAcrossBothVersions=len(before),idempotentReceiptPreserved=True,postRecoveryQueryParityCases=len(cases),
         healthyServices=services,publishedPorts={'gateway':[18080]},boundedRecentLogsChecked=True,databaseDowngraded=False,
-        limitation='Rollback target predates merchant application approval/rejection audit actions; those facts fail closed until recovery.')
+        limitation='Rollback target predates merchant avatar internal routes; public merchant avatar integration remains unimplemented.')
     (ROOT/'docs/verification/platform-rollback.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     print('PASS: verified old platform restored and current recovered; facts and command receipt preserved.')
 

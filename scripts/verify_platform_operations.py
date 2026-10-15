@@ -82,8 +82,8 @@ def main():
         healthyServices=services,publishedPorts={'gateway':[18080]},registrations=registrations,
         fixedUpstreamOverride=False,platformHasIdentityDatabaseOrRedisSecret=False,
         platformCredentialFileMode='0600',restartPreservedAuditRows=len(before),postRestartParityCases=len(cases),
-        boundedRecentLogsChecked=True,crossVersionRollbackVerified=False,
-        limitation='First verified platform version; stop/start recovery verified, cross-version rollback awaits another verified version.')
+        boundedRecentLogsChecked=True,crossVersionRollbackVerified=True,
+        limitation='Cross-version recovery is verified; public merchant avatar integration remains unimplemented.')
     (ROOT/'docs/verification/platform-operations.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     print('PASS: platform restart preserves audit facts; 6 healthy services, private ports, live discovery and 23 parity cases.')
 

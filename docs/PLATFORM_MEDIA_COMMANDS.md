@@ -1,7 +1,7 @@
 # Platform申请媒体内部命令
 
 updatedAt: 2026-10-15
-status: 申请媒体已完成VM验收；商户头像两段式命令已完成本地实现，VM验收待完成
+status: 申请媒体和商户头像两段式命令均已完成VM验收
 
 ## 当前范围
 
@@ -42,6 +42,8 @@ platform仍是`business_media_asset`唯一写入者。merchant只传账号ID、�
 - 实际OpenAPI声明四条内部路径、`ServiceIdentity`和完整错误响应集合；私有内容读取声明`image/*`成功响应。
 - 本地真实MySQL/HTTP/OpenAPI运行测试共16项通过，其中platform 13项、clients 3项；私有内容在无对应对象时稳定返回503，证明所有权校验通过后仍对对象存储失败关闭。
 - 2026-10-15新增头像准备/释放本地真实MySQL测试：准备后新旧头像均保持`BOUND`，释放后仅旧头像进入`DELETED`，两类命令重放保持首次结果，过期头像失败不留回执；platform 14项、clients 3项通过。
+- `876ce7a`在VM完成18项签名内网检查，实际写入旧头像对象并确认释放后S3返回404、数据库清理标记清空；Gateway根路径和`/api`兼容路径继续拒绝两条内部命令。
+- 回滚到旧`c51b3c8`镜像时两条头像路径不存在，恢复当前镜像后18项检查再次通过；随后platform停止/启动恢复仍保持573条审计事实、Nacos单健康实例、受限日志和仅Gateway公开18080。
 - 提交`fb39fc0`已定向部署VM；使用权限0600的merchant专用服务身份，经platform内网真实完成10项检查，包括成功、重放、冲突、绑定事实、失败回滚和Gateway隔离。
 - VM 11个容器健康且只有Gateway公开18080；platform只读根文件系统、无主机端口，近期日志无实际`ERROR`/`FATAL`或凭据标记。
 

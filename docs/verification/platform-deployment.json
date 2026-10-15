@@ -1,7 +1,7 @@
 {
-  "gitSha": "c51b3c8c2fbe337464061bf292938128e67d7cc4",
-  "imageId": "sha256:b9be949046ef0c51380bbbea4dcd9af0560781b0beb18cee4d5bc68dc8d282a5",
-  "release": "/home/ub001/roamly-cloud/releases/c51b3c8c2fbe337464061bf292938128e67d7cc4/platform",
+  "gitSha": "876ce7a83d1be21a10fd550dfe7220f1a03146b8",
+  "imageId": "sha256:17cf6a11c9335ac8e184fdaa7a7e97690caa216a9f62057c1aa34c1501c1e27d",
+  "release": "/home/ub001/roamly-cloud/releases/876ce7a83d1be21a10fd550dfe7220f1a03146b8/platform",
   "identityGitSha": "21f56d928c3b94af901af9d3cefdfe4ca317489f",
   "gatewayGitSha": "7cf6a398add0dbd39c465acb5c1ba3473367a0ca",
   "publishedPorts": [],
@@ -21,7 +21,7 @@
   "manualDeadLetterReplayImplemented": true,
   "manualDeadLetterReplayPreservesEventId": true,
   "manualDeadLetterReplayDedupVerified": true,
-  "verifiedAt": "2026-10-14T15:33:15.609865+00:00",
+  "verifiedAt": "2026-10-15T05:02:28.649551+00:00",
   "rocketmqAuditConsumerConfigured": true,
   "businessMediaTemporaryImplemented": true,
   "businessMediaParityCases": 25,
@@ -35,6 +35,8 @@
   "merchantAuditScope": "platform.audit.merchant",
   "merchantAuditChecks": 7,
   "businessMediaApplicationContentImplemented": true,
+  "merchantAvatarInternalLifecycleImplemented": true,
+  "merchantAvatarPublicIntegrationImplemented": false,
   "merchantAuditAllowedActions": [
     "MERCHANT_APPLICATION_SENSITIVE_VIEWED",
     "MERCHANT_APPLICATION_APPROVED",
