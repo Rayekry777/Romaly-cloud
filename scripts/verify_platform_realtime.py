@@ -21,7 +21,8 @@ BASE = f'http://{HOST}:18080/api'
 def deployed(ssh, service):
     with ssh.open_sftp() as sftp, sftp.open(f'{REMOTE_ROOT}/{service}-verified.json') as source:
         evidence = json.loads(source.read())
-    image = capture(ssh, f"docker inspect roamly-cloud-{service}-1 --format '{{{{.Image}}}}'").strip()
+    container = 'rocketmq-broker' if service == 'rocketmq' else service
+    image = capture(ssh, f"docker inspect roamly-cloud-{container}-1 --format '{{{{.Image}}}}'").strip()
     if image != evidence['imageId']:
         raise RuntimeError(f'{service} image differs from deployment evidence')
     return evidence
