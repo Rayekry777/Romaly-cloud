@@ -58,6 +58,24 @@ public class ApplicationReviewAuditGateway {
         }
     }
 
+    /** 以门店治理业务幂等键追加稳定的停用或恢复事实，支持本地提交后的安全重试。 */
+    public void recordShopGovernance(String adminId,String shopId,String action,
+            String governanceIdempotencyKey,String reason) {
+        if(!Set.of("SHOP_SUSPENDED","SHOP_ACTIVATED").contains(action))
+            throw new IllegalArgumentException("Unsupported shop governance audit action");
+        var context=AdminAuthorityService.context(request);
+        String stable=sha256(action+"\n"+shopId+"\n"+governanceIdempotencyKey);
+        String key="merchant-shop-governance-"+stable;
+        String safeReason=reason!=null&&reason.length()>500?reason.substring(0,500):reason;
+        var command=new AuditAppendCommand("ADMIN",adminId,action,"SHOP",shopId,"SUCCEEDED",safeReason,stable);
+        try {
+            client.append(key,command,context.requestId(),context.traceparent());
+        } catch(FeignException exception) {
+            log.warn("[门店治理审计] platform调用失败，status={}",exception.status());
+            throw new BusinessException(503,"PLATFORM_AUDIT_SERVICE_UNAVAILABLE","审计服务暂不可用");
+        }
+    }
+
     private String sha256(String value) {
         try { return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8))); }
         catch(NoSuchAlgorithmException exception) { throw new IllegalStateException(exception); }

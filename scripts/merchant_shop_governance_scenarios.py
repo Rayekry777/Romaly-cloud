@@ -9,7 +9,9 @@ PASSWORD_HASH = '$2a$10$G6hLqHvzx2zpA.jIIqth4eDd.A3zafy5cFx8SflOvSl4vRKcaktxO'
 
 
 def exercise(request, database, reviewer_username='reviewer.demo',
-             finance_username='finance.demo', admin_password=PASSWORD):
+             finance_username='finance.demo', admin_password=PASSWORD,
+             audit_database=None):
+    audit_database = audit_database or database
     cases = []
 
     def record(name, method, path, expected=200, token=None, body=None, headers=None):
@@ -203,6 +205,7 @@ def exercise(request, database, reviewer_username='reviewer.demo',
             """, (shop_id,))
         assert cursor.fetchall() == (('ACTIVE', None, 3), ('DISABLED', 'ACCOUNT_GOVERNANCE', 1),
                                      ('DISABLED', 'STAFF_MANAGEMENT', 1))
+    with audit_database.cursor() as cursor:
         cursor.execute("""
             SELECT action,COUNT(*) FROM operation_audit_log
             WHERE object_type='SHOP' AND object_id=%s

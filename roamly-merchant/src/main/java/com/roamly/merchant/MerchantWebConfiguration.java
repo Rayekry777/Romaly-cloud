@@ -64,6 +64,13 @@ public class MerchantWebConfiguration implements WebMvcConfigurer {
                 return true;
             }
         }).addPathPatterns("/v1/admin/merchant-applications", "/v1/admin/merchant-applications/**");
+        registry.addInterceptor(new HandlerInterceptor() {
+            @Override public boolean preHandle(jakarta.servlet.http.HttpServletRequest request,
+                    jakarta.servlet.http.HttpServletResponse response,Object handler) {
+                adminAuthorityService.getObject().authorize(request,"SHOP_GOVERN");
+                return true;
+            }
+        }).addPathPatterns("/v1/admin/shops", "/v1/admin/shops/**");
         registry.addInterceptor(notFoundInterceptor()).addPathPatterns("/swagger-ui/**", "/swagger-ui.html");
         if (environment.matchesProfiles("prod")) {
             registry.addInterceptor(notFoundInterceptor())
@@ -143,6 +150,16 @@ public class MerchantWebConfiguration implements WebMvcConfigurer {
                                     .schema(new Schema<>().$ref("#/components/schemas/ErrorResult")))));
                     operation.getResponses().putIfAbsent("503", new ApiResponse()
                             .description("管理员认证、媒体、摘要或审计服务不可用")
+                            .content(new Content().addMediaType("application/json", new MediaType()
+                                    .schema(new Schema<>().$ref("#/components/schemas/ErrorResult")))));
+                }
+                if (path.startsWith("/v1/admin/shops")) {
+                    operation.getResponses().putIfAbsent("403", new ApiResponse()
+                            .description("当前管理员无门店治理权限")
+                            .content(new Content().addMediaType("application/json", new MediaType()
+                                    .schema(new Schema<>().$ref("#/components/schemas/ErrorResult")))));
+                    operation.getResponses().putIfAbsent("503", new ApiResponse()
+                            .description("管理员认证、摘要、审计或会话服务不可用")
                             .content(new Content().addMediaType("application/json", new MediaType()
                                     .schema(new Schema<>().$ref("#/components/schemas/ErrorResult")))));
                 }

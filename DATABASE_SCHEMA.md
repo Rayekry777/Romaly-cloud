@@ -225,6 +225,10 @@ platform 复用既有 `operation_audit_log` 和 `command_deduplication`，只为
 
 审核命令复用V1既有字段与约束：`merchant_application.review_decision/review_idempotency_key/review_request_fingerprint/reviewer_admin_id/reviewed_at/approved_shop_id/rejection_reason/version`保存唯一决定，`shop.uk_shop_source_application`阻止重复建店，`merchant_account.role/status/shop_id/version`条件更新账号。批准只在merchant本地事务写这三张自有表；驳回只写申请和账号。platform审计通过内部HTTP写platform自有`operation_audit_log`与`command_deduplication`，identity只提供权威摘要；没有跨库SQL、共享事务连接、新表、列、索引、数据库账号或Flyway迁移。本地与VM真实MySQL对齐均已通过；`6c3cd21`回滚到`d35763d`再恢复期间，账号、申请、门店及审核终态计数保持，未执行数据库降级或删除数据卷。
 
+### merchant管理端门店治理（无结构变化）
+
+四条管理端路径只读写`roamly_merchant.shop`、`merchant_account`、`merchant_application`、`shop_type`与`city`。停用/恢复在merchant本地事务内锁定门店与目标账号，复用V1既有`shop.status/suspended_at/suspension_reason/status_changed_by_admin_id/status_command_type/status_idempotency_key/status_request_fingerprint/version`及账号停用来源字段；恢复显式清空门店暂停字段和`SHOP_SUSPENSION`账号的停用字段。platform审计只通过内部HTTP写其自有`operation_audit_log`和`command_deduplication`，identity只提供权限和管理员摘要。没有新增Flyway、表、列、索引、外键、数据库账号、跨库SQL或共享事务连接；本地真实VM依赖的27项对齐已通过，正式部署与回滚待完成。
+
 ### merchant员工域基线（无结构变化）
 
 员工域继续复用V1的`merchant_staff_invitation`以及`merchant_account`员工字段。邀请表保存HMAC摘要、目标手机号/角色、状态、60秒失效时间、签发指纹和接受幂等键；账号表保存门店、角色、状态及停用来源。隔离单体33项基线没有新增或修改表、列、索引、外键、数据库账号、Redis数据库或Flyway。单体启用路径因实体更新忽略`null`而触发`chk_merchant_disabled_fields`；微服务将显式写入`disabled_source/disabled_reason/disabled_at=NULL`，不放宽现有约束。
