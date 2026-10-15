@@ -643,6 +643,16 @@ with connect() as ssh:
         'merchantConsumerReviewImplemented': True,
         'merchantConsumerReviewContentCleanupFixVerified': True,
         'merchantReviewContentNullableVerified': True,
+        'merchantReviewMediaPublicFlowVerified': bool(
+            previous and previous.get('merchantReviewMediaPublicFlowVerified')),
+        'merchantReviewMediaSameRequestRecoveryVerified': bool(
+            previous and previous.get('merchantReviewMediaSameRequestRecoveryVerified')),
+        'merchantReviewMediaPlatformOutageVerified': bool(
+            previous and previous.get('merchantReviewMediaPlatformOutageVerified')),
+        'merchantReviewMediaRecoveryVerifiedAt': (
+            previous.get('merchantReviewMediaRecoveryVerifiedAt') if previous else None),
+        'merchantReviewMediaRecoveryEvidence': (
+            previous.get('merchantReviewMediaRecoveryEvidence') if previous else None),
         'merchantReviewMediaAutomaticRecoveryImplemented': False,
         'merchantApplicationAutomaticCrashRecoveryImplemented': False,
         'merchantInternalScope': 'merchant.session.verify',
@@ -652,9 +662,11 @@ with connect() as ssh:
         'platformGitSha': platform['gitSha'],
         'readOnlyRootFilesystem': True,
         'boundedRecentLogsChecked': True,
-        'fullMerchantDomainImplemented': False,
-        'notImplemented': ['application crash-window automatic recovery', 'shop governance realtime refresh',
-                           'review media background automatic recovery']
+        'stage9Implemented': True,
+        'fullMerchantDomainImplemented': True,
+        'notImplemented': ['phase 20 application crash-window automatic recovery',
+                           'phase 10 shop governance realtime refresh',
+                           'phase 20 review media background automatic recovery']
     }
     with ssh.open_sftp() as sftp, sftp.open(REMOTE_ROOT + '/merchant-verified.json', 'w') as stream:
         stream.write(json.dumps(evidence, ensure_ascii=False, indent=2))

@@ -1,6 +1,6 @@
 # 消费认证点评迁移对齐
 
-状态：开发中
+状态：已实现
 
 ## 公开接口
 
@@ -47,8 +47,12 @@ merchant源码现已使用三条互相隔离的内部客户端。`consumerIdenti
 
 merchant V4将`shop_review.content`改为可空，使删除命令能显式写NULL；唯一键、状态码、历史核销券快照、索引和表归属不变。删除SQL同时删除媒体关系并重算聚合，已删除点评重放仍返回204且不重复追加事件。
 
-本地验证已通过：Python部署与场景脚本语法检查、Java编译、14项clients测试、28项infrastructure测试（7项需显式数据库环境而跳过）及103项merchant测试。四条接口的真实Gateway/OpenAPI、完整V1到V4启动、24项业务场景、媒体跨服务结果和回滚恢复尚待VM验证；相同创建、更新或删除请求可利用原Outbox事件继续完成platform确认，后台无人恢复任务未实现，因此本专题与阶段9继续保持“开发中”。
+本地验证已通过：Python部署与场景脚本语法检查、Java编译、14项clients测试、28项infrastructure测试（7项需显式数据库环境而跳过）及103项merchant测试。修复镜像`c93e98a`已在VM完成真实Gateway/OpenAPI、完整V1到V4启动和24项业务场景；23项与单体结果一致，删除正文按既定语义显式清理。
+
+非空媒体恢复探针另经公开Gateway验证：正常创建保持媒体顺序；platform准备后、merchant提交前的窗口由相同更新请求继续提交；merchant点评、媒体关系和Outbox提交后、platform确认前的窗口沿用原eventId和operationId补齐确认回执；platform停机时更新返回503且merchant事实不变，恢复后相同目标成功。被替换媒体最终为`DELETED`，当前媒体为`BOUND`，删除点评后正文和最终媒体均完成清理。
+
+本专题及阶段9标记“已实现”。无人值守后台扫描仍归阶段20，不作为阶段9公开业务结果的完成条件；详细证据为`docs/verification/merchant-review.json`和`docs/verification/merchant-review-recovery.json`。
 
 首次VM部署预检在修改容器前发现identity当前Compose使用后续合并的信任文件，而非merchant生成的中间文件路径。部署检查已改为按Compose `env_file`覆盖顺序解析最终公钥集合，并精确核对调用方、keyId和scope；同样核对platform与trade的有效信任内容。该次预检没有替换容器或执行V4。
 
-修正预检后的首次镜像启动暴露运行时装配缺口：MyBatis-Plus默认ID生成器可由框架内部使用，但不是可注入的Spring Bean。V4已在真实MySQL成功执行且`shop_review.content`确认为可空，应用在业务接口开放前因缺少Bean而失败，脚本随后恢复`e00d3e1`且旧镜像在V4上健康。merchant现增加条件Bean复用MyBatis-Plus默认雪花生成器；修复镜像尚待重新部署。
+修正预检后的首次镜像启动暴露运行时装配缺口：MyBatis-Plus默认ID生成器可由框架内部使用，但不是可注入的Spring Bean。V4已在真实MySQL成功执行且`shop_review.content`确认为可空，应用在业务接口开放前因缺少Bean而失败，脚本随后恢复`e00d3e1`且旧镜像在V4上健康。merchant增加条件Bean复用MyBatis-Plus默认雪花生成器后，`c93e98a`重新部署并完成上述全量验收。

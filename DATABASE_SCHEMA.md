@@ -64,7 +64,7 @@ platform自V3起另有`media_review_binding_state`，仅保存点评媒体跨服
 | 1 | 完成单体 51 表归属；未创建任何服务数据库 | 已实现 |
 | 4 | 独立 MySQL/Redis、9 库9账号、51表 V1 与索引 | 已实现 |
 | 6 | Seata undo与事件技术表V2迁移；全局事务与Broker适配另验收 | 已实现 |
-| 8-19 | 服务数据演进及独立开发种子 | 开发中（merchant V3地域与分类固定字典、platform V3点评媒体恢复表、merchant V4点评正文清理均已在VM前向执行；点评业务与其他领域演进未完成） |
+| 8-19 | 服务数据演进及独立开发种子 | 开发中（阶段9 merchant的V3/V4及点评业务已在VM验收；其他领域演进未完成） |
 | 21 | 结构、索引、逻辑关系和资金不变量全量对齐 | 未实现 |
 
 Seata 事务协调器使用独立基础设施库 `roamly_seata`，仅包含官方 2.5.0 的 `global_table`、`branch_table`、`lock_table`、`distributed_lock` 和 `vgroup_table`。该库不属于51张业务表，不授予任一业务服务账号访问权限；各服务仍只在自己的数据库保存 `undo_log`。协调器部署与双分支事务验收完成前，不把任何业务编排标记为已实现。
@@ -239,7 +239,7 @@ platform V3新增`media_review_binding_state`技术表，主键`review_id`保证
 
 merchant点评专用OpenFeign边界不改变数据库归属。消费者会话与摘要只读identity，消费资格只读trade，媒体命令只写platform自有表；merchant仍将唯一写既有`shop_review`、`shop_review_media`和`shop`聚合。
 
-merchant V4只把`shop_review.content`从`NOT NULL`调整为可空，以支持逻辑删除后显式清除正文。迁移不新增表、索引、外键或数据库账号，不修改`uk_review_shop_user`、状态码和历史核销券字段，也不允许删除后重新点评。点评事实、媒体ID关系、门店点评数与十分制评分、`ShopReviewChanged` Outbox在同一个merchant本地事务提交；identity、trade和platform仍只通过最小内部接口参与。首次点评镜像启动时V3到V4已在VM真实MySQL成功执行，列可空性核对为`YES`；应用随后因ID生成器Bean缺失失败并回退旧镜像，旧镜像在V4结构上健康。空库V1到V4与点评业务写入仍待修复镜像复验。
+merchant V4只把`shop_review.content`从`NOT NULL`调整为可空，以支持逻辑删除后显式清除正文。迁移不新增表、索引、外键或数据库账号，不修改`uk_review_shop_user`、状态码和历史核销券字段，也不允许删除后重新点评。点评事实、媒体ID关系、门店点评数与十分制评分、`ShopReviewChanged` Outbox在同一个merchant本地事务提交；identity、trade和platform仍只通过最小内部接口参与。V1到V4已由修复镜像`c93e98a`在VM完整启动，列可空性为`YES`；24项业务场景及非空媒体创建、更新、恢复和删除均写入真实独立库并通过。首次缺少ID生成器Bean的镜像已自动回退，旧镜像在V4结构上保持健康，未执行数据库降级或卷删除。
 
 ### merchant员工域基线（无结构变化）
 

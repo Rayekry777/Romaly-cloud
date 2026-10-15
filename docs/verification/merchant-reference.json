@@ -111,10 +111,16 @@
   "platformGitSha": "555d1ad5127a59aaff7c2499d1af42ebb3bcaae5",
   "readOnlyRootFilesystem": true,
   "boundedRecentLogsChecked": true,
-  "fullMerchantDomainImplemented": false,
+  "fullMerchantDomainImplemented": true,
   "notImplemented": [
-    "application crash-window automatic recovery",
-    "shop governance realtime refresh",
-    "review media background automatic recovery"
-  ]
+    "phase 20 application crash-window automatic recovery",
+    "phase 10 shop governance realtime refresh",
+    "phase 20 review media background automatic recovery"
+  ],
+  "merchantReviewMediaPublicFlowVerified": true,
+  "merchantReviewMediaSameRequestRecoveryVerified": true,
+  "merchantReviewMediaPlatformOutageVerified": true,
+  "merchantReviewMediaRecoveryVerifiedAt": "2026-10-15T11:53:10.279247+00:00",
+  "merchantReviewMediaRecoveryEvidence": "docs/verification/merchant-review-recovery.json",
+  "stage9Implemented": true
 }

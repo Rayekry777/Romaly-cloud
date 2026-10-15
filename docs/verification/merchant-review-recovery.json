@@ -1,0 +1,21 @@
+{
+  "gitSha": "c93e98ab9308adb40d38271032c29c7a2315f0e2",
+  "verifiedAt": "2026-10-15T11:53:10.279247+00:00",
+  "transport": "VM_GATEWAY_NACOS_OPENFEIGN",
+  "checks": [
+    "public create preserves one nonempty ordered media set",
+    "platform prepare before merchant commit converges through the same public update",
+    "merchant fact and Outbox commit before platform confirmation converges through the same public update",
+    "the original eventId receives one local ReviewMediaCommit receipt",
+    "platform outage fails closed with 503 and does not change merchant facts",
+    "the same target succeeds after platform health recovery",
+    "replaced media converge to DELETED and final media remains BOUND",
+    "public list resolves committed media and owner editable state",
+    "public delete retires final media and clears review content",
+    "only Gateway publishes host port 18080"
+  ],
+  "nonemptyMediaPublicFlowVerified": true,
+  "sameRequestForwardRecoveryVerified": true,
+  "backgroundRecoveryImplemented": false,
+  "secretsStored": false
+}

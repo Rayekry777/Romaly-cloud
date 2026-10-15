@@ -9,7 +9,7 @@ reviewStatus: confirmed
 implementationStatus: 开发中
 singleMonolithBaseline: 61530c8
 
-2026-10-15当前子项：RocketMQ 5.3.1内网基础部署、ACL 2.0、逻辑Topic映射，以及 identity 管理员审计的 Outbox→Broker→platform Inbox→审计事实链路已实现。Broker故障恢复、相同eventId重复投递、固定死信及受限人工重放均通过；重复发布或重复重放仍保持一条Inbox和审计事实。Seata 2.5.0协调器、双资源提交/SQL失败回滚/超时回滚、严格结果查询、真实Outbox证据和UNKNOWN有限恢复基础组件均已验收；trade消费资格、identity消费者范围和platform点评媒体三个点评前置均已通过VM。merchant点评四条公开接口、本地事务和V4迁移已完成本地实现，VM业务对齐尚未执行；订单/支付/核销编排与finance应用、调度和告警仍未接入。其他业务投影和延迟消息仍待实现。详见[事件持久化记录](docs/EVENT_STORAGE.md)、[Seata对齐记录](docs/SEATA_ALIGNMENT.md)和[部署边界](docs/ROCKETMQ_ALIGNMENT.md)。
+2026-10-15当前子项：RocketMQ 5.3.1内网基础部署、ACL 2.0、逻辑Topic映射，以及 identity 管理员审计的 Outbox→Broker→platform Inbox→审计事实链路已实现。Broker故障恢复、相同eventId重复投递、固定死信及受限人工重放均通过；重复发布或重复重放仍保持一条Inbox和审计事实。Seata 2.5.0协调器、双资源提交/SQL失败回滚/超时回滚、严格结果查询、真实Outbox证据和UNKNOWN有限恢复基础组件均已验收。阶段9 merchant已完成：点评四条公开接口、V4、24项业务对齐和非空媒体两类提交窗口恢复均在VM通过。订单/支付/核销编排与finance应用、调度和告警仍未接入；无人值守恢复归阶段20。详见[点评对齐记录](docs/MERCHANT_REVIEW_ALIGNMENT.md)、[事件持久化记录](docs/EVENT_STORAGE.md)、[Seata对齐记录](docs/SEATA_ALIGNMENT.md)和[部署边界](docs/ROCKETMQ_ALIGNMENT.md)。
 
 ## 1. 维护规则
 
@@ -49,7 +49,8 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 管理员审计查询 | GET admin/audit-logs | 23项单体/VM对比，独立platform库和签名Feign权威授权；管理员认证审计已写入 |
 | 商户内部权威会话 | GET internal/v1/merchants/session | 独立服务范围、最小DTO、注销即时失效及真实VM Nacos/OpenFeign验收 |
 | 点评消费资格权威查询 | GET internal/v1/consumption-eligibility/users/{userId}/shops/{shopId} | trade独立库、单一merchant scope、18项真实签名/SQL/OpenAPI/Nacos检查及首次部署恢复通过 |
-| 消费者点评媒体 | POST/DELETE v1/media/images及4项internal点评媒体命令 | 25项VM真实identity/S3/签名/MySQL检查、V3恢复表、旧镜像回退与当前镜像恢复通过；merchant点评已完成本地接入，待VM端到端验收 |
+| 消费者点评媒体 | POST/DELETE v1/media/images及4项internal点评媒体命令 | 25项platform检查及merchant真实公开链路通过；非空媒体创建、两类提交窗口恢复、依赖停机失败关闭与恢复后续办均已验收 |
+| merchant阶段9业务域 | 城市区县、分类、商户认证/账号/头像、入驻审核、员工、门店治理、消费认证点评 | 全部公开路径经真实Gateway/Nacos验收；点评24项对齐、V4和媒体恢复探针通过，跨阶段实时与无人恢复任务单列后续阶段 |
 
 ### 开发中
 
@@ -63,7 +64,6 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 能力 | 目标边界 | 状态 |
 |---|---|---|
 | identity | 消费者认证/账号安全、消费者摘要与签到13项；管理员认证4项、私有资料3项、管理员只读2项、写治理5项及受控管理员摘要已完成；完整资料域待迁移 | 开发中 |
-| merchant | 城市与分类、真实定位、商户认证、账号安全与头像、内部权威会话、公开入驻、批准/驳回、员工域与门店治理已实现并通过VM真实链路验收；点评24项单体基线、三条专用调用边界、公开接口、本地事务和V4迁移已完成本地实现，待VM验收 | 开发中 |
 | platform | 审计查询、受限接收、管理员认证审计及商户申请/门店治理审计白名单已实现；经营媒体、商户头像与点评媒体恢复协议已完成VM验收；其他领域媒体、清理调度和实时待迁移 | 开发中 |
 | content | 分区、动态、评论、互动 | 未实现 |
 | product | 商品、券型、审核、补贴、库存 | 未实现 |
@@ -509,7 +509,7 @@ VM故障注入验证准备已提交但merchant未提交、本地引用与Outbox�
 
 platform审计前置已实现：`platform.audit.merchant`精确加入`SHOP_SUSPENDED / SHOP`和`SHOP_ACTIVATED / SHOP`，共享内部DTO及实际OpenAPI增加`SHOP`对象类型。服务层仍按调用方、动作和对象类型联合授权，申请/门店对象交叉组合、identity反向调用及任意未登记动作均失败关闭。真实VM MySQL上的14项HTTP测试零失败零跳过；`1ab903d`部署后8项生产身份/SQL检查通过。回滚`876ce7a`时旧版明确拒绝`SHOP`且零写入，恢复当前镜像后单事实/单回执、健康、V2及仅Gateway 18080公开保持。本前置能力标记“已实现”，门店四条公开能力仍在开发中。
 
-### 2026-10-15 消费认证点评（开发中）
+### 2026-10-15 消费认证点评（已实现）
 
 已固化四条原公开路径的24项隔离单体真实场景：公开列表、门店状态、分页排序、消费者认证、真实核销资格、最近核销券快照、每店唯一点评、正文和媒体校验、作者与可编辑标记、完整更新、逻辑删除及门店评分/点评数重算。证据不保存Token、手机号、密码或媒体对象内容。
 
@@ -519,7 +519,11 @@ platform点评媒体前置已实现：公开上传/删除保持`/v1/media/images
 
 本地3项图片规则、33项platform常规测试和真实MySQL 16项运行测试通过；VM镜像`555d1ad`完成25项真实identity、Gateway、SeaweedFS、签名、幂等和数据库检查，原审计与经营媒体回归同时通过。旧镜像`1ab903d`在V3数据库上回退启动后，全部`media_asset`和点评恢复行逐行保持；旧版不暴露点评路由，恢复当前镜像后路由、实际OpenAPI、审计回执和23项查询对齐恢复。未降级数据库或删除卷。该platform前置标记“已实现”；公开媒体读取、后台清理调度及merchant点评接口仍未实现。证据见`docs/verification/platform-review-media.json`、`platform-deployment.json`和`platform-rollback.json`。
 
-merchant现已在本地实现四条原公开点评路径。写入口实时调用identity消费者会话、trade最近核销券和platform媒体协议；merchant本地事务维护唯一点评、历史核销券快照、有序媒体ID关系、门店聚合和`ShopReviewChanged` Outbox。V4将`shop_review.content`改为可空，删除以条件SQL显式清除正文，保留终身唯一键和状态机。相同请求可从未确认Outbox读取原eventId和operationId，查询platform权威状态后补齐确认。本地14项clients、28项infrastructure（7项集成跳过）与103项merchant测试通过，Python部署脚本语法和差异检查通过。V4已前向执行且旧镜像兼容；修复镜像的Gateway/OpenAPI、24项业务场景及提交后媒体故障恢复尚未验证，阶段9保持“开发中”；无人后台恢复仍属于后续任务。
+merchant已实现四条原公开点评路径。写入口实时调用identity消费者会话、trade最近核销券和platform媒体协议；merchant本地事务维护唯一点评、历史核销券快照、有序媒体ID关系、门店聚合和`ShopReviewChanged` Outbox。V4将`shop_review.content`改为可空，删除以条件SQL显式清除正文，保留终身唯一键和状态机。相同请求可从未确认Outbox读取原eventId和operationId，查询platform权威状态后补齐确认。本地14项clients、28项infrastructure（7项集成跳过）与103项merchant测试通过。
+
+修复镜像`c93e98a`已定向部署，实际Gateway/OpenAPI、完整V1到V4迁移和24项业务场景通过。独立恢复探针另用真实非空图片验证公开创建、platform已准备而merchant未提交、merchant与Outbox已提交而platform未确认、platform停机503失败关闭、恢复后相同目标继续完成、旧媒体删除和最终点评删除；原eventId只产生一条本地确认回执。只有Gateway公开18080，merchant保持只读根文件系统，platform在故障注入后恢复健康。
+
+消费认证点评子项及阶段9标记“已实现”。后台无人扫描仍未实现，归阶段20任务调度与运行恢复；门店治理实时刷新归阶段10，不改变阶段9公开业务结果的验收结论。证据见`docs/verification/merchant-review.json`与`docs/verification/merchant-review-recovery.json`。
 
 ### 2026-10-14 管理端入驻申请只读查询（已实现）
 

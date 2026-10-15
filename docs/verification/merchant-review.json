@@ -172,5 +172,10 @@
   ],
   "readOnlyRootFilesystem": true,
   "boundedRecentLogsChecked": true,
-  "secretsStored": false
+  "secretsStored": false,
+  "mediaPublicFlowVerified": true,
+  "sameRequestRecoveryVerified": true,
+  "platformOutageVerified": true,
+  "recoveryVerifiedAt": "2026-10-15T11:53:10.279247+00:00",
+  "recoveryEvidence": "docs/verification/merchant-review-recovery.json"
 }
