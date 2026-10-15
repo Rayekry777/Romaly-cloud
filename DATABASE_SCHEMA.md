@@ -85,9 +85,9 @@ Seata 事务协调器使用独立基础设施库 `roamly_seata`，仅包含官�
 
 2026-10-14 platform申请媒体内部命令已完成VM验收且未新增DDL：续租只更新`business_media_asset.expires_at`；绑定以条件更新写入`BOUND`、`MERCHANT_APPLICATION`、申请ID、排序和绑定时间。命令结果使用既有`command_deduplication`，与媒体修改共享platform本地事务。真实失败命令确认媒体仍为`TEMPORARY`且不存在成功回执；merchant仍不得写platform表。公开入驻已在后续子项完成VM验收，崩溃窗口自动收敛尚未完成。
 
-2026-10-15 platform商户头像生命周期子项已完成VM验收且不新增DDL：准备命令把有效`MERCHANT_AVATAR`从`TEMPORARY`条件推进为`BOUND/MERCHANT_ACCOUNT`，不会提前删除旧头像；只有merchant本地账号引用提交后，释放命令才把仍归属该账号的旧头像推进为`DELETED`。两个命令继续复用`command_deduplication`并与元数据修改共享platform本地事务；真实S3对象在提交后删除并清空`expires_at`重试标记。跨版本回滚及恢复后复验保持V2数据和回执；公开头像编排尚未接入，Flyway仍为V2。
+2026-10-15 platform商户头像生命周期子项已完成VM验收且不新增DDL：准备命令把有效`MERCHANT_AVATAR`从`TEMPORARY`条件推进为`BOUND/MERCHANT_ACCOUNT`，不会提前删除旧头像；只有merchant本地账号引用提交后，释放命令才把仍归属该账号的旧头像推进为`DELETED`。两个命令继续复用`command_deduplication`并与元数据修改共享platform本地事务；真实S3对象在提交后删除并清空`expires_at`重试标记。跨版本回滚及恢复后复验保持V2数据和回执；该能力已由后续merchant公开头像编排使用，platform Flyway仍为V2。
 
-2026-10-15 merchant公开头像编排开发中且不新增DDL：账号引用仍只写`roamly_merchant.merchant_account.avatar_media_id/version`；`MerchantAvatarChanged`恢复事实写既有`event_outbox`，platform释放成功回执写既有`command_deduplication`。两者均使用确定性事件ID关联，但不建立跨库外键、不修改platform表、不把远程调用放入本地事务。当前只完成源码和单体测试，VM故障恢复验收前Flyway仍为V3且能力不标记已实现。
+2026-10-15 merchant公开头像编排已完成VM验收且不新增DDL：账号引用仍只写`roamly_merchant.merchant_account.avatar_media_id/version`；`MerchantAvatarChanged`恢复事实写既有`event_outbox`，platform释放成功回执写既有`command_deduplication`。两者使用确定性事件ID关联，但不建立跨库外键、不修改platform表、不把远程调用放入本地事务。准备后中断、本地提交后中断、两个并发替换和跨版本回滚恢复均已核对实际merchant/platform行；Flyway保持V3，51表归属不变。
 
 2026-10-14 merchant公开入驻已完成本地和VM真实链路验收且未新增DDL：申请继续只写`roamly_merchant.merchant_application`，账号状态只写`merchant_account`，两者共享merchant本地事务；媒体ID仍是跨服务引用，权威状态和摘要由platform内部命令返回。草稿更新使用`merchant_application.version`条件更新，提交使用既有`submission_idempotency_key`，没有跨库SQL、共享Mapper或共享Entity。platform绑定与merchant本地提交之间的崩溃窗口自动收敛尚未实现。
 

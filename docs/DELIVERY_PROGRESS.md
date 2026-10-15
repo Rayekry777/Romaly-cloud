@@ -305,7 +305,7 @@ VM一次性SHA镜像探针复用相同适配器，双资源提交、第二资源
 
 已迁入本人资料、昵称、换手机号和修改密码六项接口，保持单体的数据库行锁、旧值条件更新、版本递增、两分钟验证码、60秒限流、BCrypt校验及事务提交后注销全部merchant会话。提交`900b570`已部署，隔离单体与VM经Gateway执行的28项真实场景逐项相等；微服务26项测试零失败零跳过，实际OpenAPI六项契约与Bearer声明通过。
 
-头像更新没有在账号资料子项提前实现：它依赖platform权威校验与绑定`business_media_asset`。platform两段式内部命令已在后续子项完成VM验收；merchant公开编排和恢复记录仍未实现。merchant不跨库写媒体表，也不以只校验ID格式的占位逻辑冒充业务对齐。
+头像更新没有在账号资料子项提前实现：它依赖platform权威校验与绑定`business_media_asset`。platform两段式内部命令和merchant公开编排已在后续子项完成VM验收。merchant不跨库写媒体表，也不以只校验ID格式的占位逻辑冒充业务对齐。
 
 VM当前10个微服务与中间件容器健康，仍只有Gateway公开18080；merchant使用独立MySQL账号和Redis数据库1，没有新增Flyway迁移。证据为`docs/baseline/merchant-account-samples.json`、`docs/verification/merchant-account.json`与`docs/openapi/merchant-deployed.json`。阶段9仍需继续迁移头像依赖、入驻、员工、门店治理、区县和点评。
 
@@ -401,10 +401,12 @@ platform新增准备绑定新头像和提交后释放旧头像两个内部命令
 
 本地真实MySQL/HTTP/OpenAPI验证中platform 14项、clients 3项通过，覆盖新旧头像状态、相同命令重放、过期失败回滚、实际DTO和签名路径。服务身份使用版本化v2密钥，platform过渡期同时保留v1申请媒体公钥，不覆盖已有凭据文件。
 
-`876ce7a`已定向部署VM，18项内网检查包含真实旧头像对象写入与释放后404、清理标记清空和Gateway隔离。随后回滚到`c51b3c8`并恢复当前镜像，实际OpenAPI、审计事实、命令回执、V2结构、健康和仅Gateway公开18080保持；恢复后18项检查再次通过。本platform前置能力标记已实现，merchant公开头像编排仍未完成，因此阶段9/10整体继续开发中。
+`876ce7a`已定向部署VM，18项内网检查包含真实旧头像对象写入与释放后404、清理标记清空和Gateway隔离。随后回滚到`c51b3c8`并恢复当前镜像，实际OpenAPI、审计事实、命令回执、V2结构、健康和仅Gateway公开18080保持；恢复后18项检查再次通过。本platform前置能力标记已实现，并已由后续merchant公开头像编排使用；阶段9/10因各自剩余范围继续开发中。
 
-## 2026-10-15 merchant公开头像编排（开发中）
+## 2026-10-15 merchant公开头像编排（已实现）
 
 隔离单体已固化22项真实头像样例。merchant新增原公开PUT、账号级Redis令牌锁、platform准备/释放编排、账号引用与`MerchantAvatarChanged` Outbox同事务提交，以及释放成功后的本地回执。重复已完成请求继续返回单体409；只有本地已提交但回执缺失时才重试释放。
 
-源码阶段merchant 67项测试通过，未新增Flyway或依赖。VM端到端、故障注入、实际OpenAPI和回滚尚未完成，因此本子项保持“开发中”，不得把platform前置验收计作公开接口完成。
+merchant 67项测试通过，未新增Flyway或依赖。`76b88e7`已部署，22项公开头像场景与单体相等；实际OpenAPI包含原operationId、Bearer、字符串ID Schema及200/400/401/403/404/409/500/503响应。
+
+准备后中断、本地提交后中断和两个并发替换的VM故障注入均收敛，Outbox、释放回执及platform媒体终态已核对；platform停机返回503且恢复后相同请求成功。回滚`6c3cd21`再恢复`76b88e7`后业务行数、V3、健康和端口隔离保持，恢复后故障探针再次通过。本头像子项标记“已实现”；后台无人重试恢复和merchant通用事件发布仍列入后续任务。

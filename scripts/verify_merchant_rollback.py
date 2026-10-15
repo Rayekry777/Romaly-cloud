@@ -14,6 +14,7 @@ from vm_tunnel import container_ip, forward
 ROOT = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--previous-sha', required=True)
+parser.add_argument('--new-path', help='Path expected absent in the previous release and present after restore')
 args = parser.parse_args()
 if not re.fullmatch(r'[a-f0-9]{40}', args.previous_sha):
     raise SystemExit('Expected a full previously verified Git SHA')
@@ -86,10 +87,14 @@ with connect() as ssh:
         private_media = '/v1/admin/merchant-applications/{applicationId}/media/{mediaId}/content'
         approval = '/v1/admin/merchant-applications/{applicationId}/approval'
         rejection = '/v1/admin/merchant-applications/{applicationId}/rejection'
-        if private_media not in previous_paths:
-            raise RuntimeError('Previous merchant OpenAPI lost the already verified private media route')
-        if approval in previous_paths or rejection in previous_paths:
-            raise RuntimeError('Previous merchant OpenAPI unexpectedly contains review routes')
+        if args.new_path:
+            if args.new_path in previous_paths:
+                raise RuntimeError('Previous merchant OpenAPI unexpectedly contains the new route')
+        else:
+            if private_media not in previous_paths:
+                raise RuntimeError('Previous merchant OpenAPI lost the already verified private media route')
+            if approval in previous_paths or rejection in previous_paths:
+                raise RuntimeError('Previous merchant OpenAPI unexpectedly contains review routes')
     finally:
         deploy(ssh, latest['release'])
 
@@ -97,7 +102,10 @@ with connect() as ssh:
         raise RuntimeError('Merchant did not restore latest revision')
     request('/v1/cities', 200)
     restored_paths = openapi_paths(ssh)
-    if not {private_media, approval, rejection} <= restored_paths:
+    if args.new_path:
+        if args.new_path not in restored_paths:
+            raise RuntimeError('Restored merchant OpenAPI is missing the new route')
+    elif not {private_media, approval, rejection} <= restored_paths:
         raise RuntimeError('Restored merchant OpenAPI is missing an expected route')
     with forward(ssh, container_ip(ssh, 'roamly-cloud-mysql-1'), 3306) as port, pymysql.connect(
             host='127.0.0.1', port=port, user='roamly_merchant',
@@ -121,10 +129,13 @@ evidence = {
     'rolledBackFrom': latest['gitSha'],
     'rolledBackTo': args.previous_sha,
     'restoredTo': latest['gitSha'],
-    'previousReviewRoutesAbsent': True,
-    'previousPrivateMediaRoutePreserved': True,
-    'restoredReviewRoutesPresent': True,
-    'restoredPrivateMediaRoutePresent': True,
+    'previousReviewRoutesAbsent': None if args.new_path else True,
+    'previousPrivateMediaRoutePreserved': None if args.new_path else True,
+    'restoredReviewRoutesPresent': None if args.new_path else True,
+    'restoredPrivateMediaRoutePresent': None if args.new_path else True,
+    'verifiedNewPath': args.new_path,
+    'previousNewPathAbsent': bool(args.new_path),
+    'restoredNewPathPresent': bool(args.new_path),
     'restoredRouteProtected': True,
     'merchantBusinessRowCountsPreserved': True,
     'previousAndRestoredHealthVerified': True,

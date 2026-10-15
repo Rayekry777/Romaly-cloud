@@ -1,7 +1,7 @@
 # Merchant 服务对齐
 
 updatedAt: 2026-10-15
-status: 公开参考字典、真实定位、认证、账号资料安全、内部权威会话、公开入驻及批准/驳回已通过VM验收；阶段9开发中
+status: 公开参考字典、真实定位、认证、账号资料安全与头像、内部权威会话、公开入驻及批准/驳回已通过VM验收；阶段9开发中
 
 ## 当前范围
 
@@ -27,7 +27,7 @@ V1继续定义merchant独占业务表，V2提供可靠事件技术表，V3从单
 
 ## 未完成范围
 
-商户头像公开编排已完成本地实现和22项单体基线，VM端到端、故障注入与回滚仍在开发；员工邀请、门店状态治理、点评资格和点评写入仍未实现。入驻批准/驳回已完成18项单体、本地跨服务、VM Gateway与跨版本回滚恢复验收，审核子项标记已实现。公开入驻查询、草稿和提交已完成本地与VM真实链路验收；platform绑定与merchant本地提交之间的崩溃窗口自动收敛尚未实现。`/v1/merchant/reference/**`依赖商户登录域，不能通过公开接口绕过权限。
+商户头像公开编排已完成22项单体基线、VM端到端、两处故障注入、并发与跨版本回滚；员工邀请、门店状态治理、点评资格和点评写入仍未实现。入驻批准/驳回已完成18项单体、本地跨服务、VM Gateway与跨版本回滚恢复验收，审核子项标记已实现。公开入驻查询、草稿和提交已完成本地与VM真实链路验收；platform绑定与merchant本地提交之间的后台自动收敛尚未实现。`/v1/merchant/reference/**`依赖商户登录域，不能通过公开接口绕过权限。
 
 ## 商户内部权威会话（已实现）
 
@@ -37,7 +37,7 @@ V1继续定义merchant独占业务表，V2提供可靠事件技术表，V3从单
 
 本地merchant 31项与clients 4项测试通过。提交`1b8be14`的merchant镜像已部署，实际OpenAPI包含18项公开操作和1项内部操作；内部操作声明ServiceIdentity与BearerAuth同时满足，Schema严格为五个最小字段。提交`5a5c6ed`的一次性探针通过真实Nacos/OpenFeign完成注册、权威查询、注销即时失效和Gateway双路径隔离，未发布探针端口。证据见`docs/verification/merchant-internal-feign.json`和`docs/openapi/merchant-deployed.json`。
 
-该能力是platform媒体所有权校验的前置条件。platform临时媒体、申请媒体内部命令、merchant公开入驻及头像准备绑定/旧头像释放均已完成VM验收；merchant公开头像更新仍未实现。
+该能力是platform媒体所有权校验的前置条件。platform临时媒体、申请媒体内部命令、merchant公开入驻、头像准备/释放及merchant公开头像更新均已完成VM验收。
 
 ## 商户认证子项（已实现）
 
@@ -59,7 +59,7 @@ Gateway客户端地址只有在HMAC证明、请求绑定、时间窗和Redis重�
 
 部署后的17项merchant公开操作已核对实际OpenAPI，其中本子项六项operationId、200/204/400/401/500响应集合与Bearer安全声明均符合单体基线。账号安全修改成功后旧会话真实返回401，旧手机号或旧密码不能重新登录。证据见`docs/verification/merchant-account.json`和`docs/openapi/merchant-deployed.json`。
 
-头像接口已在源码注册但仍标记“开发中”。platform把绑定拆为“准备新头像”和“merchant提交后释放旧头像”两个幂等内部命令；merchant使用账号级Redis令牌锁，把账号引用更新与`MerchantAvatarChanged` Outbox放进同一本地事务，并在释放成功后复用`command_deduplication`保存回执。merchant不会直接写platform库，也不会仅凭mediaId更新`avatar_media_id`；VM中断恢复和回滚完成前不标记已实现。
+头像接口已实现。platform把绑定拆为“准备新头像”和“merchant提交后释放旧头像”两个幂等内部命令；merchant使用账号级Redis令牌锁，把账号引用更新与`MerchantAvatarChanged` Outbox放进同一本地事务，并在释放成功后复用`command_deduplication`保存回执。VM已验证准备后中断、本地提交后中断、并发替换及跨版本回滚；merchant不会直接写platform库，也不会仅凭mediaId更新`avatar_media_id`。证据见`docs/verification/merchant-avatar.json`与`merchant-avatar-recovery.json`。
 
 ## 真实验收
 

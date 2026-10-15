@@ -349,6 +349,112 @@
         ]
       }
     },
+    "/v1/merchant/account/avatar": {
+      "put": {
+        "tags": [
+          "商户账号资料"
+        ],
+        "summary": "修改商户本人头像",
+        "operationId": "MerchantAccountController_updateAvatar",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MerchantAvatarUpdateDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "头像已替换",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "媒体不属于当前商户",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "商户账号或媒体不存在",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "媒体已失效或账号头像冲突",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Redis、platform或对象存储不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数或服务错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "请求参数或服务错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "商户登录无效或已过期",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
     "/v1/merchant/auth/sms-codes": {
       "post": {
         "tags": [
@@ -2381,6 +2487,21 @@
         },
         "required": [
           "nickname"
+        ]
+      },
+      "MerchantAvatarUpdateDTO": {
+        "type": "object",
+        "description": "商户头像修改请求",
+        "properties": {
+          "mediaId": {
+            "type": "string",
+            "description": "临时头像媒体 ID",
+            "minLength": 1,
+            "pattern": "^\\d+$"
+          }
+        },
+        "required": [
+          "mediaId"
         ]
       },
       "MerchantSmsCodeDTO": {

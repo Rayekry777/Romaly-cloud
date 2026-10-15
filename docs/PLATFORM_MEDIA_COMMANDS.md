@@ -54,6 +54,6 @@ platform仍是`business_media_asset`唯一写入者。merchant只传账号ID、�
 - 驳回后重新编辑所需的解绑定或受控重绑定规则需随管理端审核流程一起迁移。
 - 私有内容读取已随`102eccb`定向部署VM，签名GET、申请与媒体归属、对象存储失败关闭及Gateway双路径隔离通过。回滚到`d9dfd7e`时新路径不存在且安全失败，恢复当前镜像后实际OpenAPI和原23项查询再次通过；未删除卷或降级数据库。
 - 管理端公开内容接口已在后续merchant子项完成VM部署与回滚；实际已绑定对象的成功字节、MIME、长度、私有缓存和内联文件名均通过Gateway端到端验收。
-- 商户头像公开`PUT /v1/merchant/account/avatar`尚未注册。merchant仍需加入本地提交和恢复记录，才能在进程中断后继续释放旧头像；当前不能仅凭platform内部命令宣称业务接口对齐。
+- 商户头像公开`PUT /v1/merchant/account/avatar`已在merchant实现并完成VM验收；本地账号引用与Outbox同事务提交，释放回执支持进程中断后的相同请求恢复。platform内部命令和公开编排各自保留独立验收证据。
 
 证据：`docs/verification/platform-media-commands.json`、`platform-deployment.json`和`docs/openapi/platform-deployed.json`。

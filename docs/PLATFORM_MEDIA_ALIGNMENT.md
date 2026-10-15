@@ -34,7 +34,7 @@ status: 临时媒体、申请命令和头像两段式内部命令已完成VM验�
 - 只允许JPEG、PNG和WebP，扩展名、声明MIME、文件签名和解码结果必须一致。
 - `LICENSE`和`GALLERY`只允许`VISITOR`且账号状态为`NOT_APPLIED`或`REJECTED`。
 - `VOUCHER_COVER`和`VOUCHER_DETAIL`只允许已激活、有门店且角色为`TENANT`或`MANAGER`的账号。
-- `MERCHANT_AVATAR`允许当前有效merchant账号上传；platform已提供准备绑定和提交后释放旧头像的内部命令，merchant公开编排尚未接入。
+- `MERCHANT_AVATAR`允许当前有效merchant账号上传；platform提供准备绑定和提交后释放旧头像的内部命令，已由merchant公开头像编排使用并完成VM验收。
 - 对象键由platform生成，客户端文件名只保存清理后的末段，不参与路径。
 
 ## 验证

@@ -1,7 +1,7 @@
 {
-  "gitSha": "6c3cd21c7e0e3af938fe7eaff64eec20c778e009",
-  "imageId": "sha256:514b27375c864e4bf944ff17f5c427ccce972c09a0afe19a920177355922b0ef",
-  "verifiedAt": "2026-10-15T04:44:43.244739+00:00",
+  "gitSha": "76b88e7a0c051e3033a05a84f4c830546de61ea3",
+  "imageId": "sha256:2c3ddadfd52e18859c2d9cd73c94692684a3e70730ddf4380047a2d5f08e0952",
+  "verifiedAt": "2026-10-15T06:08:08.676512+00:00",
   "transport": "VM_GATEWAY_NACOS_OPENFEIGN",
   "baselineSourceCommit": "61530c8a4d9f3557f0c91f51f0f092d8ddeb4e36",
   "cases": [
@@ -122,7 +122,7 @@
   "publishedPorts": [
     18080
   ],
-  "platformGitSha": "c51b3c8c2fbe337464061bf292938128e67d7cc4",
+  "platformGitSha": "876ce7a83d1be21a10fd550dfe7220f1a03146b8",
   "realBoundObjectBytesVerified": true,
   "readOnlyRootFilesystem": true,
   "boundedRecentLogsChecked": true,

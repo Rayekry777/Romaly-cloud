@@ -84,7 +84,7 @@
 | POST | `/v1/location/context` | merchant | `LocationController_resolve` | 未实现 |
 | POST | `/v1/media/images` | platform | `MediaAssetController_uploadImage` | 未实现 |
 | DELETE | `/v1/media/images/{mediaId}` | platform | `MediaAssetController_deleteTemporaryImage` | 未实现 |
-| PUT | `/v1/merchant/account/avatar` | merchant | `MerchantAccountController_updateAvatar` | 开发中 |
+| PUT | `/v1/merchant/account/avatar` | merchant | `MerchantAccountController_updateAvatar` | 已实现 |
 | PUT | `/v1/merchant/account/nickname` | merchant | `MerchantAccountController_updateNickname` | 未实现 |
 | PUT | `/v1/merchant/account/password` | merchant | `MerchantAccountController_changePassword` | 未实现 |
 | POST | `/v1/merchant/account/password-change/sms-codes` | merchant | `MerchantAccountController_sendPasswordChangeCode` | 未实现 |

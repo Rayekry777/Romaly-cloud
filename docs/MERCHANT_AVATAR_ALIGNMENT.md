@@ -1,7 +1,7 @@
 # 商户头像迁移对齐
 
 updatedAt: 2026-10-15
-status: platform前置能力已实现；merchant公开接口开发中
+status: 已实现
 
 ## 单体业务基线
 
@@ -31,12 +31,14 @@ platform独占写入`business_media_asset`，merchant独占写入`merchant_accou
 - merchant已注册原公开`PUT /v1/merchant/account/avatar`，保持字符串`mediaId`、Bearer权限、完整资料响应和原operationId。
 - 账号级Redis令牌锁串行两段式命令；platform准备成功后，merchant在单个本地事务内条件更新`merchant_account.avatar_media_id/version`并追加`MerchantAvatarChanged` Outbox。
 - platform释放成功后，merchant使用既有`command_deduplication`记录本地成功回执。进程若在本地提交后、保存释放回执前中断，相同请求只重试幂等释放；已有回执的重复请求继续返回单体的`BUSINESS_MEDIA_EXPIRED`。
-- 隔离单体22项真实样例已固化，新增merchant单元与Controller测试后模块共67项；本地源码阶段不声明VM或崩溃窗口验收完成。
+- 隔离单体22项真实样例已固化，merchant 67项测试通过。`76b88e7`已按Git SHA定向部署，完整认证、账号、头像、定位、入驻、管理查询与审核回归通过。
+- 实际OpenAPI保持`MerchantAccountController_updateAvatar`、Bearer与字符串ID Schema，并声明真实200/400/401/403/404/409/500/503响应；`/doc.html`可用且非目标Swagger UI保持关闭。
+- 故障注入分别构造“platform准备已提交、merchant未提交”和“merchant引用与Outbox已提交、platform未释放”状态；相同公开请求均向前恢复。两个并发替换被账号锁串行，最终仅一个媒体为`BOUND`，其余旧媒体均为`DELETED`。platform停机期间新替换明确返回503，恢复后相同媒体成功绑定。
+- 已回滚到`6c3cd21`确认公开头像路径从实际OpenAPI安全消失，再恢复`76b88e7`；业务行数、V3结构、健康与仅Gateway公开18080保持，恢复后故障恢复探针再次通过。
 
-## 未完成
+## 后续能力
 
-- merchant新镜像部署、实际OpenAPI、Gateway端到端和数据库回执核对。
-- 准备后、本地提交后两个进程中断窗口的故障注入与相同请求恢复验证。
-- 单体与微服务的400/401/403/404/409、并发替换和实际图片读取全量对比。
+- 当前恢复由相同公开请求触发；无人重试时的后台扫描收敛留到阶段20的统一任务调度，不影响本接口已返回结果的业务语义。
+- `MerchantAvatarChanged`已持久化到merchant Outbox，但merchant通用RocketMQ发布器尚未实现，因此不宣称该事件已投递到Broker或投影。
 
-完成这些项目之前，公开头像接口保持“开发中”，阶段9头像能力不能标记已实现。
+本公开接口、跨服务媒体生命周期和两处中断窗口验收均已完成，商户头像子项标记“已实现”；阶段9仍因员工、门店治理和点评等范围保持“开发中”。
