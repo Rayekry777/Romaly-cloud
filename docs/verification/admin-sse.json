@@ -30,6 +30,8 @@
   "crossInstanceDeliveryImplemented": false,
   "connectedSessionInvalidationImplemented": true,
   "merchantWebSocketImplemented": false,
-  "connectedSessionInvalidationLocalOnly": true,
-  "connectedSessionInvalidationVerifiedAt": "2026-10-15T13:48:38.589636+00:00"
+  "connectedSessionInvalidationLocalOnly": false,
+  "connectedSessionInvalidationVerifiedAt": "2026-10-15T13:48:38.589636+00:00",
+  "connectedSessionInvalidationCrossInstance": true,
+  "connectedSessionInvalidationCrossInstanceVerifiedAt": "2026-10-15T13:59:51.766926+00:00"
 }

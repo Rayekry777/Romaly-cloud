@@ -34,5 +34,7 @@
   "merchantBusinessProducerImplemented": true,
   "merchantBusinessProducerVerifiedAt": "2026-10-15T13:26:38.342365+00:00",
   "localConnectedSessionInvalidationImplemented": true,
-  "connectedSessionInvalidationVerifiedAt": "2026-10-15T13:48:38.589636+00:00"
+  "connectedSessionInvalidationVerifiedAt": "2026-10-15T13:48:38.589636+00:00",
+  "adminSessionInvalidationCrossInstanceImplemented": true,
+  "adminSessionInvalidationCrossInstanceVerifiedAt": "2026-10-15T13:59:51.766926+00:00"
 }

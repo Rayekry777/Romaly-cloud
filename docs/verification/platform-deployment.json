@@ -1,7 +1,7 @@
 {
-  "gitSha": "8a4e8aebcbb20a6dc836c0a342c3ef4a4e2007d2",
-  "imageId": "sha256:21d2a44ae46c53c3695fdb6f0b8db6310fc45c2600ab81eb3d5efb672dac9bf6",
-  "release": "/home/ub001/roamly-cloud/releases/8a4e8aebcbb20a6dc836c0a342c3ef4a4e2007d2/platform",
+  "gitSha": "03e1d03499ceb2cacb0b43f002188a12fb7fc0a5",
+  "imageId": "sha256:edf671ab86aaed40562ba1b2dce74197e2b2b49a935dfccfdd82f11014a8b81b",
+  "release": "/home/ub001/roamly-cloud/releases/03e1d03499ceb2cacb0b43f002188a12fb7fc0a5/platform",
   "identityGitSha": "8a4e8aebcbb20a6dc836c0a342c3ef4a4e2007d2",
   "gatewayGitSha": "74cd64eccb7014aa4253d795fd371acfdca87da9",
   "publishedPorts": [],
@@ -21,7 +21,7 @@
   "manualDeadLetterReplayImplemented": true,
   "manualDeadLetterReplayPreservesEventId": true,
   "manualDeadLetterReplayDedupVerified": true,
-  "verifiedAt": "2026-10-15T13:47:30.842141+00:00",
+  "verifiedAt": "2026-10-15T13:58:10.365301+00:00",
   "rocketmqAuditConsumerConfigured": true,
   "businessMediaTemporaryImplemented": true,
   "businessMediaParityCases": 25,
@@ -88,5 +88,9 @@
   "adminSessionInvalidationConsumerConfigured": true,
   "adminSessionInvalidationVerified": true,
   "localAdminSseInvalidationImplemented": true,
-  "adminSessionInvalidationVerifiedAt": "2026-10-15T13:48:38.589636+00:00"
+  "adminSessionInvalidationVerifiedAt": "2026-10-15T13:48:38.589636+00:00",
+  "adminSessionInvalidationRedisFanoutConfigured": true,
+  "adminSessionInvalidationCrossInstanceImplemented": true,
+  "adminSessionInvalidationCrossInstanceVerifiedAt": "2026-10-15T13:59:51.766926+00:00",
+  "adminSessionInvalidationFanoutTransport": "SIGNED_REDIS_PUBSUB"
 }

@@ -9,7 +9,7 @@ reviewStatus: confirmed
 implementationStatus: 开发中
 singleMonolithBaseline: 61530c8
 
-2026-10-15已完成子项：platform管理端30秒一次性事件票据与SSE建连，以及`roamly-realtime-event`最小权限消费、Inbox去重和本实例SSE权限投递均已通过本地与VM验收。各业务域生产、跨实例分发、连接主动失效和merchant WebSocket仍未实现。
+2026-10-15已完成子项：platform管理端30秒一次性事件票据与SSE建连，`roamly-realtime-event`最小权限消费、Inbox去重和本实例SSE权限投递，以及管理员会话跨platform实例失效均已通过本地与VM验收。其他业务域生产、业务刷新事件跨实例分发和merchant WebSocket仍未实现。
 
 2026-10-15当前子项：RocketMQ 5.3.1内网基础部署、ACL 2.0、逻辑Topic映射，以及 identity 管理员审计的 Outbox→Broker→platform Inbox→审计事实链路已实现。Broker故障恢复、相同eventId重复投递、固定死信及受限人工重放均通过；重复发布或重复重放仍保持一条Inbox和审计事实。Seata 2.5.0协调器、双资源提交/SQL失败回滚/超时回滚、严格结果查询、真实Outbox证据和UNKNOWN有限恢复基础组件均已验收。阶段9 merchant已完成：点评四条公开接口、V4、24项业务对齐和非空媒体两类提交窗口恢复均在VM通过。订单/支付/核销编排与finance应用、调度和告警仍未接入；无人值守恢复归阶段20。详见[点评对齐记录](docs/MERCHANT_REVIEW_ALIGNMENT.md)、[事件持久化记录](docs/EVENT_STORAGE.md)、[Seata对齐记录](docs/SEATA_ALIGNMENT.md)和[部署边界](docs/ROCKETMQ_ALIGNMENT.md)。
 
@@ -113,7 +113,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 7 | 精确路由网关与安全过滤 | 开发中 |
 | 8 | 消费者与管理员身份域 | 开发中（消费者、管理员认证/治理及identity审计生产子项已实现；完整资料与实时联动未实现） |
 | 9 | 商户、门店、地域与点评 | 开发中（公开字典、真实定位、认证、账号安全、内部权威会话、公开入驻、批准/驳回、头像公开编排、员工域及门店治理已实现；点评公开接口、本地事务和V4迁移已完成本地实现，待VM业务、OpenAPI和故障恢复验收） |
-| 10 | 媒体、审计与实时连接 | 开发中（既有审计和媒体子项、管理端票据/SSE建连、RocketMQ实时消费与本实例权限投递、merchant审核/治理生产、管理员本实例连接失效已完成VM验收；其他业务生产、跨实例分发、WebSocket、后台恢复和清理调度未完成） |
+| 10 | 媒体、审计与实时连接 | 开发中（既有审计和媒体子项、管理端票据/SSE建连、RocketMQ实时消费与本实例权限投递、merchant审核/治理生产、管理员跨实例连接失效已完成VM验收；其他业务生产、业务刷新跨实例分发、WebSocket、后台恢复和清理调度未完成） |
 | 11 | 内容与互动 | 未实现 |
 | 12 | 商品、审核、库存与销量 | 未实现 |
 | 13 | 店铺发现投影 | 未实现 |
@@ -342,7 +342,7 @@ VM的5项故障恢复验证通过：platform停止时管理员登录仍成功，
 
 实际生产私钥/受信公钥与单一platform.audit.identity范围已核对；Gateway/identity/platform均通过真实Nacos发现，无固定平台地址覆盖或跨服务库凭据。待投递审计为0，6容器健康，仅Gateway18080公开，受限最近日志与私钥泄露检查通过。临时单体基线依赖已停止，数据卷和原单体仓库未修改。
 
-限制保持明确：VM当前identity管理员审计使用RocketMQ Outbox生产端，platform专用消费者Inbox已在后续子项实现；@Scheduled仍是阶段20前的过渡调度，HTTP仅保留兼容回退。XXL-JOB、死信处理和完整观测仍待后续阶段；afterCompletion本地保存前崩溃或保存失败仍保留原单体同类缺口，不承诺零丢失。商户/其他领域审计、头像/城市等跨域资料和跨platform实例实时断连未完成，阶段8/10/20整体继续开发中。
+限制保持明确：VM当前identity管理员审计使用RocketMQ Outbox生产端，platform专用消费者Inbox已在后续子项实现；@Scheduled仍是阶段20前的过渡调度，HTTP仅保留兼容回退。XXL-JOB、死信处理和完整观测仍待后续阶段；afterCompletion本地保存前崩溃或保存失败仍保留原单体同类缺口，不承诺零丢失。商户/其他领域审计、头像/城市等跨域资料和业务刷新事件跨实例分发未完成，阶段8/10/20整体继续开发中。
 
 证据：`docs/verification/identity-audit.json`、`identity-audit-operations.json`、`identity-audit-tests.json`、`identity-rollback.json`及既有接口回归文件。
 
@@ -594,7 +594,7 @@ merchant 已建立点评所需的三条独立 OpenFeign 通道：消费者会话
 
 迁移单体`POST /v1/admin/event-tickets`与`GET /v1/admin/events`。platform使用Redis数据库2保存30秒一次性票据，值仅为管理员ID；连接端以`GETDEL`原子消费后，通过新的`GET /internal/v1/admins/{adminId}/authority`重新读取identity当前账号状态、角色和固定权限，再注册无服务端超时的SSE并发送`connected`帧。Bearer不写入票据，内部按ID授权也拒绝外部Authorization。
 
-本地实现复用现有platform服务身份和`identity.admin.verify`范围，新增Redis依赖而不新增Flyway。重复、过期或损坏票据返回原业务403；停用账号返回401；Redis或identity不可用明确503。该票据子项只负责一次性票据、建连与25秒注释心跳；RocketMQ业务广播和注销/停用主动断开已由后续子项实现于本实例，跨实例会话与merchant WebSocket仍未实现。identity与platform镜像`1e83907`已定向部署，13项真实Gateway/Nacos/Feign/Redis/SSE检查覆盖TTL、DB2隔离、原子复用拒绝、过期、停用后建连拒绝、实际OpenAPI、internal隔离和仅18080公开。本子项标记“已实现”；完整实时域仍因其他业务广播、跨实例分发和WebSocket保持开发中。证据见`docs/verification/admin-sse.json`。
+本地实现复用现有platform服务身份和`identity.admin.verify`范围，新增Redis依赖而不新增Flyway。重复、过期或损坏票据返回原业务403；停用账号返回401；Redis或identity不可用明确503。该票据子项只负责一次性票据、建连与25秒注释心跳；RocketMQ业务广播、注销/停用主动断开及其跨实例会话扇出已由后续子项实现，merchant WebSocket仍未实现。identity与platform镜像`1e83907`已定向部署，13项真实Gateway/Nacos/Feign/Redis/SSE检查覆盖TTL、DB2隔离、原子复用拒绝、过期、停用后建连拒绝、实际OpenAPI、internal隔离和仅18080公开。本子项标记“已实现”；完整实时域仍因其他业务广播、业务刷新跨实例分发和WebSocket保持开发中。证据见`docs/verification/admin-sse.json`。
 
 ### 2026-10-15 merchant审核与门店治理实时生产（已实现）
 
@@ -610,10 +610,10 @@ platform审计消费者识别该identity事件，Inbox提交后关闭本实例�
 
 identity与platform已按`8a4e8ae`定向部署。VM的14项检查覆盖真实注销、仅修改显示名不断连、角色变化、账号停用、重复投递以及Broker与NameServer中断恢复：消息服务不可用时停用业务仍提交，原事件保持未确认并增加尝试次数；恢复后同一eventId确认，platform Inbox仍只有一条且原SSE连接关闭。四个参与容器恢复健康，仍仅Gateway公开18080。首次部署曾因新增存储组件存在两个构造器而健康失败，脚本自动恢复上一已验证镜像；`fb78f33`显式标注Spring构造器后复验通过，未修改数据卷。
 
-本实例会话失效子项标记“已实现”。密码修改和密码重置由单元/事务测试覆盖，VM直接覆盖注销、角色变化和停用；HTTP审计兼容模式不发布会话事件。消费组负载均衡不能让每个platform副本都收到同一失效事件，因此多实例广播仍未实现，阶段10整体继续开发中。证据见`docs/verification/admin-session-invalidation.json`、`identity-deployment.json`、`platform-deployment.json`、`platform-realtime.json`和`admin-sse.json`。
+本实例会话失效子项标记“已实现”。密码修改和密码重置由单元/事务测试覆盖，VM直接覆盖注销、角色变化和停用；HTTP审计兼容模式不发布会话事件。RocketMQ消费组本身仍是集群消费，跨实例断连由后续签名Redis扇出子项补齐。证据见`docs/verification/admin-session-invalidation.json`、`identity-deployment.json`、`platform-deployment.json`、`platform-realtime.json`和`admin-sse.json`。
 
-### 2026-10-15 管理员会话跨实例Redis扇出（开发中）
+### 2026-10-15 管理员会话跨实例Redis扇出（已实现）
 
 保持RocketMQ审计消费组的集群消费与可靠重试，不切换为失败后不由Broker重投的广播消费。platform在Inbox已提交后向内部Redis频道发布仅含eventId、adminId、固定原因和HMAC的失效通知；每个运行实例验签后只关闭自己的SSE连接。独立HMAC密钥由部署脚本一次性生成并以0600文件挂载，不复用其他服务凭据。零订阅者或Redis发布失败会让原RocketMQ消息重试；Inbox重复消息仍重新发布，以覆盖Inbox提交后、Redis发布前崩溃的窗口。Redis通知不是业务事实，不替代RocketMQ、Outbox或Inbox。
 
-源码、聚合编译、9项定向测试和platform相关全量57项测试已通过；infrastructure 28项中7项环境测试按设计跳过，clients 15项全通过。部署配置已显式启用Redis扇出，但尚未用两个真实platform实例完成VM验收，因此本子项仍为“开发中”。业务刷新事件的跨实例扇出仍未接入。
+源码、聚合编译、9项定向测试和platform相关全量57项测试已通过；infrastructure 28项中7项环境测试按设计跳过，clients 15项全通过。platform `03e1d03`已定向部署并通过既有完整回归；验收提交`1d86fde`启动同镜像临时副本完成14项VM检查。两个实例同时建立同一管理员SSE，伪造签名通知被两边拒绝，真实注销只保留一条Inbox记录并关闭两边连接；密钥文件保持0600，受限日志无Token或密钥，临时副本已删除，主实例健康且仅Gateway公开18080。本子项标记“已实现”。Redis整体停机未直接注入，因为identity同样依赖该Redis，零订阅者失败由单元测试覆盖；业务刷新事件的跨实例扇出仍未接入。证据见`docs/verification/platform-session-fanout.json`。

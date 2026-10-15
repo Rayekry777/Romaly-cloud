@@ -273,4 +273,4 @@ VM已验证真实上传、公开读取、删除后404和未知路径404；platfo
 
 identity复用既有`event_outbox`保存`AdminSessionInvalidated`，platform复用既有`event_consumption`去重；不新增Flyway、表、列、索引、外键、数据库账号或跨库SQL。管理员角色变化、停用、密码重置与`admin_user`修改共享identity本地事务，注销事件使用独立短事务。SSE连接仍只保存在platform进程内存，不成为业务事实。VM已验证Broker中断时账号停用和Outbox事实提交，恢复后沿用原eventId确认；强制重复投递后`roamly-platform-audit + eventId`联合主键仍只有一条消费记录。该结论仅覆盖当前platform实例，不表示多实例连接广播完成。
 
-跨实例会话扇出子项开发中：仅新增Redis瞬时频道`roamly:platform:admin-session-invalidation`，不新增持久键、MySQL结构或Flyway。Redis频道不受数据库编号隔离，因此载荷除eventId、管理员字符串ID和固定原因外还带独立HMAC；其他内部服务即使持有共享Redis密码也不能伪造有效通知。权威事实仍是identity Outbox与platform Inbox。源码和测试已通过，双实例VM验收前不标记已实现。
+跨实例会话扇出已实现：仅新增Redis瞬时频道`roamly:platform:admin-session-invalidation`，不新增持久键、MySQL结构或Flyway。Redis频道不受数据库编号隔离，因此载荷除eventId、管理员字符串ID和固定原因外还带独立HMAC；其他内部服务即使持有共享Redis密码也不能伪造有效通知。权威事实仍是identity Outbox与platform Inbox。双实例VM验证真实注销后两个连接关闭而Inbox仍只有一条，伪造消息不改变连接。

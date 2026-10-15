@@ -1,0 +1,31 @@
+{
+  "verificationGitSha": "1d86fdeefa4b7ef3144c016d15a48f0c42a823c6",
+  "platformGitSha": "03e1d03499ceb2cacb0b43f002188a12fb7fc0a5",
+  "platformImageId": "sha256:edf671ab86aaed40562ba1b2dce74197e2b2b49a935dfccfdd82f11014a8b81b",
+  "verifiedAt": "2026-10-15T13:59:51.766926+00:00",
+  "transport": "ROCKETMQ_INBOX_SIGNED_REDIS_PUBSUB_TWO_PLATFORM_INSTANCES",
+  "channel": "roamly:platform:admin-session-invalidation",
+  "cases": [
+    "second platform instance healthy on the private Compose network",
+    "both instances use the same scoped fanout key",
+    "fanout credential file remains private",
+    "same administrator connected to both platform instances",
+    "both Redis subscribers were live",
+    "forged fanout signature was rejected",
+    "committed logout event confirmed",
+    "primary platform session closed",
+    "replica platform session closed",
+    "shared Inbox retained exactly one row",
+    "bounded logs contain no token or fanout secret",
+    "temporary replica removed",
+    "primary platform healthy",
+    "only Gateway 18080 published"
+  ],
+  "allPassed": true,
+  "twoPlatformInstancesVerified": true,
+  "forgedSignatureRejected": true,
+  "singleInboxRowVerified": true,
+  "temporaryReplicaRemoved": true,
+  "businessRealtimeCrossInstanceImplemented": false,
+  "redisFullOutageVerified": false
+}
