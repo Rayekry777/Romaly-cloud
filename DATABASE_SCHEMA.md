@@ -231,7 +231,7 @@ platform 复用既有 `operation_audit_log` 和 `command_deduplication`，只为
 
 ### merchant消费认证点评基线（无结构变化）
 
-隔离单体24项基线只使用既有`shop_review`、`shop_review_media`、`shop`、`user`与`user_voucher`结构，不新增表、列、索引、外键、数据库账号或Flyway。目标微服务仍由merchant唯一写前3张表；identity拥有`user`，trade拥有`user_voucher`，只能通过最小内部接口提供作者摘要、消费者会话和最近核销券ID。单体逻辑删除因非空更新策略未清空`shop_review.content`，目标实现将显式写NULL，不修改唯一约束或状态码。trade只读Mapper按`user_id + shop_id + status=USED`及`use_time,id`倒序读取，VM真实V1/V2库已验证未知组合、仅未使用券和多张已核销券三种结果；验证只写唯一测试券事实，不创建跨库引用或新账号。首次回退仅移除应用容器，恢复后业务行计数按显式新增验证夹具精确递增，未降级数据库或移除卷。其他跨服务前置和merchant实现尚未开始，当前结构仍为V2技术表加V1业务表。
+隔离单体24项基线只使用既有`shop_review`、`shop_review_media`、`shop`、`user`与`user_voucher`结构，不新增表、列、索引、外键、数据库账号或Flyway。目标微服务仍由merchant唯一写前3张表；identity拥有`user`，trade拥有`user_voucher`，只能通过最小内部接口提供作者摘要、消费者会话和最近核销券ID。单体逻辑删除因非空更新策略未清空`shop_review.content`，目标实现将显式写NULL，不修改唯一约束或状态码。trade只读Mapper按`user_id + shop_id + status=USED`及`use_time,id`倒序读取，VM真实V1/V2库已验证未知组合、仅未使用券和多张已核销券三种结果；验证只写唯一测试券事实，不创建跨库引用或新账号。identity消费者权限扩展只新增服务公钥配置，复用V1`user`和既有会话Redis，不新增DDL或数据库账号。首次trade回退未降级数据库或移除卷；其他跨服务前置和merchant实现尚未开始，当前结构仍为V2技术表加V1业务表。
 
 ### merchant员工域基线（无结构变化）
 

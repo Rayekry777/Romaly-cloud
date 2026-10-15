@@ -43,11 +43,32 @@ def ensure_merchant_identity_env(client):
         if sftp.stat(credentials_path).st_mode & 0o077:
             raise RuntimeError('Merchant identity credential permissions must be 600')
 
+        consumer_credentials_path = directory + '/review-consumer-credentials.json'
+        try:
+            with sftp.open(consumer_credentials_path) as stream:
+                consumer_credentials = json.loads(stream.read())
+        except FileNotFoundError:
+            private, trust = generate(
+                'roamly-merchant', 'merchant-identity-review-consumer-v1',
+                ['identity.consumer.verify', 'identity.consumer.summary'])
+            consumer_credentials = dict(privateKey=private, trustedKeys=json.loads(trust))
+            immutable(consumer_credentials_path, json.dumps(consumer_credentials))
+        consumer_key = consumer_credentials.get('trustedKeys', {}).get(
+            'merchant-identity-review-consumer-v1', {})
+        if (consumer_key.get('caller') != 'roamly-merchant'
+                or consumer_key.get('scopes') != [
+                    'identity.consumer.verify', 'identity.consumer.summary']):
+            raise RuntimeError('Merchant review consumer identity scope differs')
+        if sftp.stat(consumer_credentials_path).st_mode & 0o077:
+            raise RuntimeError('Merchant review consumer credential permissions must be 600')
+
         with sftp.open(previous) as stream:
             trusted = json.loads(stream.read().decode().split('=', 1)[1])
-        if trusted.keys() & credentials['trustedKeys'].keys():
+        additions = dict(credentials['trustedKeys'])
+        additions.update(consumer_credentials['trustedKeys'])
+        if trusted.keys() & additions.keys():
             raise RuntimeError('Merchant identity key ID conflicts with existing trust')
-        trusted.update(credentials['trustedKeys'])
+        trusted.update(additions)
         content = 'INTERNAL_TRUSTED_KEYS_JSON=' + json.dumps(
             trusted, separators=(',', ':'), sort_keys=True) + '\n'
         receiver = directory + '/identity-' + hashlib.sha256(content.encode()).hexdigest()[:16] + '.env'
@@ -58,3 +79,29 @@ def ensure_merchant_identity_env(client):
             'RAY_INTERNAL_IDENTITY_CALLER=roamly-merchant\n'
             'RAY_INTERNAL_IDENTITY_KEY_ID=merchant-identity-review-v1\n')
     return receiver, caller
+
+
+def ensure_merchant_review_consumer_identity_env(client):
+    """Return the consumer-only caller while retaining the merged identity receiver trust."""
+    receiver, _ = ensure_merchant_identity_env(client)
+    directory = REMOTE_ROOT + '/merchant-identity'
+    credentials_path = directory + '/review-consumer-credentials.json'
+    caller = directory + '/merchant-review-consumer.env'
+    with client.open_sftp() as sftp:
+        with sftp.open(credentials_path) as stream:
+            credentials = json.loads(stream.read())
+        content = (
+            'RAY_INTERNAL_IDENTITY_PRIVATE_KEY=' + credentials['privateKey'] + '\n'
+            'RAY_INTERNAL_IDENTITY_CALLER=roamly-merchant\n'
+            'RAY_INTERNAL_IDENTITY_KEY_ID=merchant-identity-review-consumer-v1\n')
+        try:
+            with sftp.open(caller) as stream:
+                if stream.read().decode() != content:
+                    raise RuntimeError('Existing merchant review consumer caller differs')
+        except FileNotFoundError:
+            with sftp.open(caller, 'wx') as stream:
+                sftp.chmod(caller, 0o600)
+                stream.write(content)
+        if sftp.stat(caller).st_mode & 0o077:
+            raise RuntimeError('Merchant review consumer caller requires mode 600')
+    return receiver, caller, credentials_path
