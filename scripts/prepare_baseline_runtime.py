@@ -46,7 +46,7 @@ with connect() as client:
         sftp.put(str(env), remote+'/.env')
         sftp.chmod(remote+'/.env', 0o600)
     with sftp.open(remote+'/.env') as f:
-        if f.read().decode() != env.read_text():
+        if f.read().decode().splitlines() != env.read_text().splitlines():
             raise RuntimeError('Existing remote baseline environment differs; refusing replacement')
     sftp.close()
     code = execute(client, f'cd {remote} && docker compose config --quiet && docker compose up --quiet-pull -d --wait --wait-timeout 180 && docker compose ps')
