@@ -105,8 +105,12 @@ with connect() as ssh:
         merchantAuditAllowedActionObjects=merchant_audit['allowedActionObjects'],
         rocketmqAuditConsumerConfigured=True,deadLetterPublishingConfigured=True,
         deadLetterTopic='roamly-dead-letter',rocketmqRealtimeConsumerConfigured=True,
-        rocketmqRealtimeConsumerImplemented=False,localAdminSseBroadcastImplemented=False,
-        businessRealtimeProducersImplemented=False,crossInstanceRealtimeDeliveryImplemented=False)
+        adminSessionInvalidationConsumerConfigured=True)
+    evidence.setdefault('adminSessionInvalidationVerified',False)
+    evidence.setdefault('rocketmqRealtimeConsumerImplemented',False)
+    evidence.setdefault('localAdminSseBroadcastImplemented',False)
+    evidence.setdefault('businessRealtimeProducersImplemented',False)
+    evidence.setdefault('crossInstanceRealtimeDeliveryImplemented',False)
     evidence.pop('merchantAuditAllowedActions',None)
     evidence.update(businessMediaTemporaryImplemented=True, businessMediaParityCases=len(media['cases']),
         businessMediaBaselineCommit=media['baselineCommit'], objectStorage='SEAWEEDFS_S3',

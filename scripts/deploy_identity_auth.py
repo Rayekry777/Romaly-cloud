@@ -102,11 +102,15 @@ with connect() as client:
         execute(client,f'cd {rollback} && docker compose --env-file {REMOTE_ROOT}/core/.env up -d --no-deps --wait --wait-timeout 180')
         if not previous: execute(client,command+' stop identity')
         raise
-    evidence={'gitSha':sha,'imageId':image_id,'gatewayGitSha':gateway['gitSha'],'release':release,
+    evidence=dict(previous or {})
+    evidence.update({'gitSha':sha,'imageId':image_id,'gatewayGitSha':gateway['gitSha'],'release':release,
         'externalUrl':f'http://{HOST}:18080/api/v1/auth','publishedService':'gateway',
         'verified':['400 validation','404 unknown account','204 mock SMS','200 registration','204 logout','401 revoked token','409 duplicate registration','404 internal path'],
         'accountSecurityParityCases':len(security_cases),
-        'adminAuditProducerEnabled':True,'adminAuditTransport':'ROCKETMQ_OUTBOX','fullIdentityDomainImplemented':False,'outboxStorageImplemented':True,'brokerPublishingImplemented':True,'businessAuditConsumerImplemented':False,'rollbackDrillCompleted':False}
+        'adminAuditProducerEnabled':True,'adminAuditTransport':'ROCKETMQ_OUTBOX','fullIdentityDomainImplemented':False,
+        'outboxStorageImplemented':True,'brokerPublishingImplemented':True,
+        'adminSessionInvalidationProducerConfigured':True})
+    evidence.setdefault('adminSessionInvalidationVerified',False)
     with client.open_sftp() as sftp:
         with sftp.open(REMOTE_ROOT+'/identity-verified.json','w') as f: f.write(json.dumps(evidence,indent=2))
     (ROOT/'docs/verification/identity-deployment.json').write_text(json.dumps(evidence,indent=2)+'\n',encoding='utf-8')
