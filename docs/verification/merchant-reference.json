@@ -1,14 +1,14 @@
 {
-  "gitSha": "e00d3e1dbef0a1474fa7d7afbb5d655ff9bdb0aa",
-  "imageId": "sha256:f3b4ddad04e3a33f87df6ec7cd4870bdad24ed608d4db170b5c0f14f0ef77257",
-  "release": "/home/ub001/roamly-cloud/releases/e00d3e1dbef0a1474fa7d7afbb5d655ff9bdb0aa/merchant",
-  "verifiedAt": "2026-10-15T07:37:00.810500+00:00",
+  "gitSha": "c93e98ab9308adb40d38271032c29c7a2315f0e2",
+  "imageId": "sha256:71da51c01c469a5bf0f4dbf7caf387821e00f80d100234cb5e6b14d9978fc7c3",
+  "release": "/home/ub001/roamly-cloud/releases/c93e98ab9308adb40d38271032c29c7a2315f0e2/merchant",
+  "verifiedAt": "2026-10-15T11:44:16.350132+00:00",
   "externalBaseUrl": "http://192.168.126.129:18080/api",
   "publishedService": "gateway",
   "publishedPorts": [
     18080
   ],
-  "databaseMigration": "V3",
+  "databaseMigration": "V4",
   "referenceCounts": {
     "city": 2,
     "district": 6,
@@ -51,11 +51,15 @@
     "GET /v1/admin/shops",
     "GET /v1/admin/shops/{shopId}",
     "POST /v1/admin/shops/{shopId}/activation",
-    "POST /v1/admin/shops/{shopId}/suspension"
+    "POST /v1/admin/shops/{shopId}/suspension",
+    "GET /v1/shops/{shopId}/reviews",
+    "POST /v1/shops/{shopId}/reviews",
+    "PUT /v1/shops/{shopId}/reviews/me",
+    "DELETE /v1/shops/{shopId}/reviews/me"
   ],
   "deployedOpenApiVerified": true,
   "nacosDiscoveryVerifiedThroughGateway": true,
-  "localTests": 92,
+  "localTests": 103,
   "merchantAuthParityCases": 28,
   "merchantAccountParityCases": 28,
   "merchantAvatarParityCases": 22,
@@ -65,6 +69,7 @@
   "merchantAdminApplicationReviewParityCases": 18,
   "merchantStaffParityCases": 33,
   "merchantShopGovernanceParityCases": 27,
+  "merchantConsumerReviewParityCases": 24,
   "merchantAuthImplemented": true,
   "merchantAccountProfileAndSecurityImplemented": true,
   "merchantAvatarImplemented": true,
@@ -88,6 +93,10 @@
   "merchantAdminApplicationMediaContentImplemented": true,
   "merchantApplicationApprovalImplemented": true,
   "merchantApplicationRejectionImplemented": true,
+  "merchantConsumerReviewImplemented": true,
+  "merchantConsumerReviewContentCleanupFixVerified": true,
+  "merchantReviewContentNullableVerified": true,
+  "merchantReviewMediaAutomaticRecoveryImplemented": false,
   "merchantApplicationAutomaticCrashRecoveryImplemented": false,
   "merchantInternalScope": "merchant.session.verify",
   "merchantInternalAuthorityFields": [
@@ -99,13 +108,13 @@
   ],
   "separateMerchantLoginDomain": true,
   "trustedGatewayAddressVerified": true,
-  "platformGitSha": "1ab903dd49237e49c9302b7bde0970023d1061f6",
+  "platformGitSha": "555d1ad5127a59aaff7c2499d1af42ebb3bcaae5",
   "readOnlyRootFilesystem": true,
   "boundedRecentLogsChecked": true,
   "fullMerchantDomainImplemented": false,
   "notImplemented": [
     "application crash-window automatic recovery",
     "shop governance realtime refresh",
-    "reviews"
+    "review media background automatic recovery"
   ]
 }
