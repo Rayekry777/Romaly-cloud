@@ -63,7 +63,7 @@ class SseEvents:
                 frame = self._read_frame()
                 if frame:
                     self.events.put(frame)
-        except (OSError, ValueError, EOFError):
+        except (OSError, ValueError, EOFError, AttributeError):
             pass
         finally:
             self.closed.set()
