@@ -116,6 +116,27 @@ class IdentityAdminInternalRuntimeTest {
             assertEquals("#/components/schemas/ErrorResult",op.path("responses").path(status).at("/content/application~1json/schema/$ref").asString());
     }
 
+    @Test void serviceOnlyAuthorityByIdRechecksCurrentStatusAndPermissions() throws Exception {
+        String name=seed();
+        Long id=jdbc.queryForObject("SELECT id FROM admin_user WHERE username=?",Long.class,name);
+        var active=call(signedAuthority(id.toString(),null,"admin","roamly-admin-verification"),200);
+        assertEquals(Set.of("id","role","permissions"),active.propertyNames());
+        assertEquals(id.toString(),active.path("id").asString());
+        assertTrue(active.path("permissions").valueStream().anyMatch(value -> "AUDIT_READ".equals(value.asString())));
+        assertCode(call(signedAuthority(id.toString(),"Bearer forbidden","admin","roamly-admin-verification"),403),"SERVICE_SCOPE_DENIED");
+        assertCode(call(signedAuthority(id.toString(),null,"consumer","roamly-verification"),403),"SERVICE_SCOPE_DENIED");
+        jdbc.update("UPDATE admin_user SET role='FINANCE' WHERE id=?",id);
+        assertEquals("FINANCE",call(signedAuthority(id.toString(),null,"admin","roamly-admin-verification"),200)
+                .path("role").asString());
+        jdbc.update("UPDATE admin_user SET status='DISABLED' WHERE id=?",id);
+        assertCode(call(signedAuthority(id.toString(),null,"admin","roamly-admin-verification"),401),"UNAUTHORIZED");
+        var doc=publicCall("GET","/v3/api-docs",null,null,200);
+        var op=doc.path("paths").path("/internal/v1/admins/{adminId}/authority").path("get");
+        assertEquals(Set.of("ServiceIdentity"),op.path("security").get(0).propertyNames());
+        for(String status:List.of("400","401","403","503"))
+            assertEquals("#/components/schemas/ErrorResult",op.path("responses").path(status).at("/content/application~1json/schema/$ref").asString());
+    }
+
     private String seed() {
         String name="authority-"+UUID.randomUUID().toString().substring(0,8);
         jdbc.update("INSERT INTO admin_user(username,password_hash,display_name,role,status,force_password_change,version) VALUES(?,?,?,'PLATFORM_ADMIN','ACTIVE',0,0)",
@@ -145,6 +166,17 @@ class IdentityAdminInternalRuntimeTest {
         var builder=HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+port+path))
             .header(ServiceRequestProof.TOKEN,proof).header(ServiceRequestProof.CALLER,caller)
             .header(ServiceRequestProof.REQUEST_ID,"admin-summary-test").header("traceparent",TRACE);
+        if(bearer!=null) builder.header("Authorization",bearer);
+        return builder.build();
+    }
+    private HttpRequest signedAuthority(String id,String bearer,String keyId,String caller) {
+        String path="/internal/v1/admins/"+id+"/authority";
+        String requestId="admin-authority-by-id-"+UUID.randomUUID();
+        String proof=ServiceRequestProof.sign(KEY,keyId,new ServiceRequestProof.Request("roamly-identity",caller,"GET",path,
+            null,requestId,TRACE,bearer,null,null,null),Clock.systemUTC());
+        var builder=HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+port+path))
+            .header(ServiceRequestProof.TOKEN,proof).header(ServiceRequestProof.CALLER,caller)
+            .header(ServiceRequestProof.REQUEST_ID,requestId).header("traceparent",TRACE);
         if(bearer!=null) builder.header("Authorization",bearer);
         return builder.build();
     }

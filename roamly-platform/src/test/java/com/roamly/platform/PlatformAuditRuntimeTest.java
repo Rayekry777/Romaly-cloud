@@ -17,6 +17,7 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.*;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import tools.jackson.databind.JsonNode;
@@ -33,7 +34,9 @@ class PlatformAuditRuntimeTest {
     static final HttpServer IDENTITY = identity();
     @Value("${local.server.port}") int port;
     @Autowired JdbcTemplate jdbc;
+    @Autowired StringRedisTemplate redis;
     @Autowired ConsumerMediaService consumerMedia;
+    @Autowired AdminSseSessionRegistry adminSessions;
     final HttpClient http = HttpClient.newHttpClient();
     static KeyPair keys() { try { return KeyPairGenerator.getInstance("Ed25519").generateKeyPair(); }
         catch (Exception e) { throw new IllegalStateException(e); } }
@@ -67,7 +70,27 @@ class PlatformAuditRuntimeTest {
                     exchange.getResponseHeaders().set("Content-Type","application/json");
                     exchange.sendResponseHeaders(status,bytes.length);exchange.getResponseBody().write(bytes);
                 } finally { exchange.close(); }
-            });server.start();return server;
+            });
+            server.createContext("/internal/v1/admins/", exchange -> {
+                try {
+                    var h=exchange.getRequestHeaders();
+                    String path=exchange.getRequestURI().getRawPath();
+                    var signed=new ServiceRequestProof.Request("roamly-identity",h.getFirst(ServiceRequestProof.CALLER),
+                        "GET",path,null,h.getFirst(ServiceRequestProof.REQUEST_ID),h.getFirst("traceparent"),
+                        null,null,null,null);
+                    int status=200;
+                    String body="{\"id\":\"9007199254740993\",\"role\":\"PLATFORM_ADMIN\",\"permissions\":[\"DASHBOARD_READ\",\"AUDIT_READ\"]}";
+                    if(ServiceRequestProof.verify(h.getFirst(ServiceRequestProof.TOKEN),KEYS.getPublic(),signed,Clock.systemUTC())==null) {
+                        status=401;body="{\"code\":\"INVALID_SERVICE_IDENTITY\"}";
+                    } else if(path.equals("/internal/v1/admins/8/authority")) {
+                        status=401;body="{\"code\":\"UNAUTHORIZED\"}";
+                    }
+                    byte[] bytes=body.getBytes(StandardCharsets.UTF_8);
+                    exchange.getResponseHeaders().set("Content-Type","application/json");
+                    exchange.sendResponseHeaders(status,bytes.length);exchange.getResponseBody().write(bytes);
+                } finally { exchange.close(); }
+            });
+            server.start();return server;
         } catch(Exception e) { throw new IllegalStateException(e); }
     }
     @DynamicPropertySource static void properties(DynamicPropertyRegistry registry) {
@@ -209,6 +232,37 @@ class PlatformAuditRuntimeTest {
                 """, owner, path);
         return jdbc.queryForObject("SELECT id FROM media_asset WHERE storage_path=?", Long.class, path);
     }
+
+    @Test void adminEventTicketIsSingleUseAndRechecksCurrentIdentity() throws Exception {
+        code(post("/v1/admin/event-tickets",null,401),"UNAUTHORIZED");
+        var issued=post("/v1/admin/event-tickets","root",200).path("data");
+        String ticket=issued.path("ticket").asString();
+        assertTrue(ticket.matches("[a-f0-9]{32}"));
+        String key="roamly:platform:event-ticket:"+ticket;
+        assertEquals("9007199254740993",redis.opsForValue().get(key));
+        Long ttl=redis.getExpire(key,TimeUnit.SECONDS);
+        assertNotNull(ttl);assertTrue(ttl>0 && ttl<=30);
+
+        var streamRequest=HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+port
+                +"/v1/admin/events?ticket="+ticket)).GET().build();
+        var stream=http.send(streamRequest,HttpResponse.BodyHandlers.ofInputStream());
+        assertEquals(200,stream.statusCode());
+        assertTrue(stream.headers().firstValue("Content-Type").orElse("").startsWith("text/event-stream"));
+        try(var reader=new java.io.BufferedReader(new java.io.InputStreamReader(stream.body(),StandardCharsets.UTF_8))) {
+            assertEquals("event:connected",reader.readLine());
+            assertEquals("data:{\"type\":\"CONNECTED\"}",reader.readLine());
+        }
+        adminSessions.disconnectAdmin("9007199254740993");
+        assertNull(redis.opsForValue().get(key));
+        code(call("/v1/admin/events?ticket="+ticket,null,403),"EVENT_TICKET_INVALID");
+        code(call("/v1/admin/events?ticket=bad",null,400),"VALIDATION_FAILED");
+
+        String disabled="d".repeat(32);
+        redis.opsForValue().set("roamly:platform:event-ticket:"+disabled,"8",java.time.Duration.ofSeconds(30));
+        code(call("/v1/admin/events?ticket="+disabled,null,401),"UNAUTHORIZED");
+        assertNull(redis.opsForValue().get("roamly:platform:event-ticket:"+disabled));
+    }
+
     @Test void actualOpenApiAndOnlyKnife4jAreAvailable() throws Exception {
         var doc=call("/v3/api-docs",null,200);
         assertEquals(Set.of("/v1/admin/audit-logs","/internal/v1/audit-logs",
@@ -218,6 +272,7 @@ class PlatformAuditRuntimeTest {
                 InternalMediaFilter.REVIEW_ROLLBACK_PATH, InternalMediaFilter.REVIEW_SNAPSHOT_PATH,
                 InternalMediaFilter.CONTENT_PATH,
                 "/v1/media/images", "/v1/media/images/{mediaId}",
+                "/v1/admin/event-tickets", "/v1/admin/events",
                 "/v1/merchant/business-media/images",
                 "/v1/merchant/business-media/images/{mediaId}",
                 "/v1/merchant/business-media/images/{mediaId}/content"),doc.path("paths").propertyNames());
@@ -248,6 +303,15 @@ class PlatformAuditRuntimeTest {
         assertEquals(Set.of("204","400","401","403","404","409","500","503"),
                 consumerDelete.path("responses").propertyNames());
         assertEquals("string",doc.at("/components/schemas/MediaAssetVO/properties/id/type").asString());
+        var ticket=doc.at("/paths/~1v1~1admin~1event-tickets/post");
+        assertEquals("RealtimeEventController_ticket",ticket.path("operationId").asString());
+        assertEquals(JSON.readTree("[{\"BearerAuth\":[]}]"),ticket.path("security"));
+        assertEquals(Set.of("200","401","403","500","503"),ticket.path("responses").propertyNames());
+        var events=doc.at("/paths/~1v1~1admin~1events/get");
+        assertEquals("RealtimeEventController_events",events.path("operationId").asString());
+        assertEquals(JSON.readTree("[]"),events.path("security"));
+        assertEquals(Set.of("200","400","401","403","500","503"),events.path("responses").propertyNames());
+        assertEquals("string",doc.at("/components/schemas/AdminEventTicketVO/properties/ticket/type").asString());
         for (String path : List.of(InternalMediaFilter.RENEW_PATH, InternalMediaFilter.BIND_PATH,
                 InternalMediaFilter.SNAPSHOT_PATH, InternalMediaFilter.AVATAR_BIND_PATH,
                 InternalMediaFilter.AVATAR_RELEASE_PATH, InternalMediaFilter.REVIEW_PREPARE_PATH,
@@ -443,6 +507,13 @@ class PlatformAuditRuntimeTest {
         var req=HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+port+path));
         if(token!=null) req.header("Authorization","Bearer "+token);
         var response=http.send(req.build(),HttpResponse.BodyHandlers.ofString());
+        assertEquals(expected,response.statusCode(),path);
+        return response.body().startsWith("{")?JSON.readTree(response.body()):JSON.nullNode();
+    }
+    private JsonNode post(String path,String token,int expected) throws Exception {
+        var req=HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+port+path));
+        if(token!=null) req.header("Authorization","Bearer "+token);
+        var response=http.send(req.POST(HttpRequest.BodyPublishers.noBody()).build(),HttpResponse.BodyHandlers.ofString());
         assertEquals(expected,response.statusCode(),path);
         return response.body().startsWith("{")?JSON.readTree(response.body()):JSON.nullNode();
     }

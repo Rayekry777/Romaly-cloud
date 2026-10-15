@@ -71,7 +71,8 @@ with connect() as ssh:
         'cap_drop':['ALL'],'security_opt':['no-new-privileges:true'],'restart':'unless-stopped',
         'environment':{'JAVA_TOOL_OPTIONS':'-XX:MaxRAMPercentage=65 -XX:+ExitOnOutOfMemoryError -Duser.home=/tmp -Duser.timezone=Asia/Shanghai -Dfile.encoding=UTF-8',
             'SPRING_PROFILES_ACTIVE':'dev,discovery','DB_HOST':'mysql',
-            'PLATFORM_DB_PASSWORD':'${PLATFORM_DB_PASSWORD:?}','S3_ENABLED':'true'},
+            'PLATFORM_DB_PASSWORD':'${PLATFORM_DB_PASSWORD:?}','REDIS_HOST':'redis',
+            'REDIS_PASSWORD':'${REDIS_PASSWORD:?}','S3_ENABLED':'true'},
         'healthcheck':{'test':['CMD','java','-Xmx32m','-cp','/app','Healthcheck'],'interval':'5s','timeout':'3s','retries':30,'start_period':'20s'}}
     with ssh.open_sftp() as sftp, sftp.open(release+'/compose.yaml','w') as stream:
         stream.write(yaml.safe_dump(compose,sort_keys=False))

@@ -23,6 +23,9 @@ public interface AdminAuthService {
     /** 返回当前管理员 ID，要求当前会话有效。 */
     Long currentAdminId();
 
+    /** 按管理员 ID 重新读取权威账号状态和固定权限。 */
+    CurrentAdminVO currentAdminById(Long adminId);
+
     /** 使指定管理员的全部会话失效。 */
     void invalidateAllSessions(Long adminId);
 }

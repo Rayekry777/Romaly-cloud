@@ -30,18 +30,28 @@ public class InternalAdminServiceImpl implements InternalAdminService {
         return new AdminAuthority(current.id(), current.role().name(), current.permissions());
     }
 
+    /** 事件票据消费后按数据库事实重新确认管理员状态和权限。 */
+    @Override
+    public AdminAuthority authority(String adminId) {
+        long id = positiveId(adminId);
+        var current = auth.currentAdminById(id);
+        return new AdminAuthority(current.id(), current.role().name(), current.permissions());
+    }
+
     /** 历史审核记录可展示已停用账号，但不存在的ID保持404。 */
     @Override
     public AdminSummary summary(String adminId) {
-        long id;
-        try {
-            id = Long.parseLong(adminId);
-            if (id <= 0) throw new NumberFormatException();
-        } catch (NumberFormatException exception) {
-            throw BusinessException.badRequest("INVALID_ID", "adminId必须是正整数字符串");
-        }
+        long id = positiveId(adminId);
         var admin = mapper.selectById(id);
         if (admin == null) throw BusinessException.notFound("ADMIN_NOT_FOUND", "管理员不存在");
         return new AdminSummary(admin.getId().toString(), admin.getDisplayName(), admin.getRole(), admin.getStatus());
+    }
+
+    private long positiveId(String adminId) {
+        try {
+            long id = Long.parseLong(adminId);
+            if (id > 0) return id;
+        } catch (NumberFormatException ignored) { }
+        throw BusinessException.badRequest("INVALID_ID", "adminId必须是正整数字符串");
     }
 }

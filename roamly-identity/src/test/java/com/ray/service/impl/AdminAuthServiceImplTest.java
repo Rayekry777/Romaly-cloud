@@ -91,6 +91,34 @@ class AdminAuthServiceImplTest {
         verifyNoInteractions(sessions);
     }
 
+    @Test void authorityByIdReadsCurrentRoleWithoutSessionContext() {
+        when(mapper.selectById(7L)).thenReturn(new AdminUser().setId(7L).setUsername("admin")
+            .setDisplayName("管理员").setRole("FINANCE").setStatus("ACTIVE")
+            .setForcePasswordChange(false));
+
+        var current = service.currentAdminById(7L);
+
+        assertEquals("7", current.id());
+        assertEquals("FINANCE", current.role().name());
+        assertTrue(current.permissions().contains("SETTLEMENT_MANAGE"));
+        verifyNoInteractions(sessions);
+    }
+
+    @Test void authorityByIdRejectsMissingOrDisabledAdministrator() {
+        when(mapper.selectById(7L)).thenReturn(new AdminUser().setId(7L).setStatus("DISABLED"));
+
+        for (Long id : java.util.List.of(7L, 8L)) {
+            BusinessException error = assertThrows(BusinessException.class,
+                    () -> service.currentAdminById(id));
+            assertEquals(401, error.status());
+            assertEquals("UNAUTHORIZED", error.code());
+        }
+        BusinessException missingId = assertThrows(BusinessException.class,
+                () -> service.currentAdminById(null));
+        assertEquals(401, missingId.status());
+        verifyNoInteractions(sessions);
+    }
+
     private void assertUnavailable() {
         BusinessException error = assertThrows(BusinessException.class, () -> service.login(request, "127.0.0.1"));
         assertEquals(503, error.status());

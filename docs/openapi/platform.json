@@ -234,6 +234,68 @@
         } ]
       }
     },
+    "/v1/admin/event-tickets" : {
+      "post" : {
+        "tags" : [ "实时事件与固定二维码" ],
+        "summary" : "申请管理事件票据",
+        "operationId" : "RealtimeEventController_ticket",
+        "responses" : {
+          "200" : {
+            "description" : "票据签发成功",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "会话失效或账号停用",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "缺少权限或必须先改密",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503" : {
+            "description" : "身份或实时连接存储不可用",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "服务器内部错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "BearerAuth" : [ ]
+        } ]
+      }
+    },
     "/internal/v1/review-media/binding-snapshots" : {
       "post" : {
         "tags" : [ "内部经营媒体" ],
@@ -1629,6 +1691,86 @@
         } ]
       }
     },
+    "/v1/admin/events" : {
+      "get" : {
+        "tags" : [ "实时事件与固定二维码" ],
+        "summary" : "订阅管理事件",
+        "operationId" : "RealtimeEventController_events",
+        "parameters" : [ {
+          "name" : "ticket",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "minLength" : 1,
+            "pattern" : "[a-f0-9]{32}"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "事件流已建立",
+            "content" : {
+              "text/event-stream" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SseEmitter"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "票据参数缺失或格式无效",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "会话失效或账号停用",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "事件票据无效或已过期",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503" : {
+            "description" : "身份或实时连接存储不可用",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "服务器内部错误",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ ]
+      }
+    },
     "/v1/admin/audit-logs" : {
       "get" : {
         "tags" : [ "操作审计" ],
@@ -2399,6 +2541,15 @@
         },
         "required" : [ "auditId" ]
       },
+      "SseEmitter" : {
+        "type" : "object",
+        "properties" : {
+          "timeout" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
       "AdminAuditLogVO" : {
         "description" : "操作审计记录",
         "properties" : {
@@ -2475,6 +2626,21 @@
             "type" : "string",
             "format" : "date-time",
             "description" : "临时资产过期时间"
+          }
+        }
+      },
+      "AdminEventTicketVO" : {
+        "description" : "管理端SSE一次性连接票据",
+        "properties" : {
+          "ticket" : {
+            "type" : "string",
+            "description" : "仅可消费一次的32位票据",
+            "example" : "0123456789abcdef0123456789abcdef"
+          },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "票据失效时间"
           }
         }
       }

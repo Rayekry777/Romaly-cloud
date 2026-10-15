@@ -46,4 +46,24 @@ public class AdminAuthorityService {
             throw new BusinessException(503, "ADMIN_AUTH_SERVICE_UNAVAILABLE", "管理员认证服务暂不可用");
         }
     }
+
+    /** 一次性票据消费后按ID重新确认管理员当前账号状态与权限。 */
+    public AdminAuthority currentById(String adminId, HttpServletRequest request) {
+        String id = request.getHeader("X-Roamly-Request-Id");
+        if (id == null || !id.matches("[A-Za-z0-9._:-]{1,128}")) id = UUID.randomUUID().toString();
+        String trace = request.getHeader("traceparent");
+        if (trace == null || !trace.matches("00-(?!0{32}-)[a-f0-9]{32}-(?!0{16}-)[a-f0-9]{16}-0[01]"))
+            trace = "00-" + UUID.randomUUID().toString().replace("-", "") + "-1234567890123456-01";
+        try {
+            return identity.adminAuthority(adminId, id, trace);
+        } catch (FeignException exception) {
+            String code = "";
+            try { code = json.readTree(exception.contentUTF8()).path("code").asString(); }
+            catch (RuntimeException ignored) { }
+            if (exception.status() == 401 && code.equals("UNAUTHORIZED"))
+                throw new BusinessException(401, code, "登录已失效，请重新登录");
+            log.warn("[实时连接授权] identity调用失败，status={}", exception.status());
+            throw new BusinessException(503, "ADMIN_AUTH_SERVICE_UNAVAILABLE", "管理员认证服务暂不可用");
+        }
+    }
 }

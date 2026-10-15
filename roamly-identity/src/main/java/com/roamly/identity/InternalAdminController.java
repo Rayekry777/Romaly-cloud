@@ -45,6 +45,23 @@ public class InternalAdminController {
         return service.session(permission);
     }
 
+    /** 一次性事件票据消费后重新读取当前账号状态和权限，不接受外部Bearer。 */
+    @GetMapping("/{adminId}/authority")
+    @Operation(summary = "按ID校验管理员当前状态与权限", operationId = "verifyAdminAuthorityById")
+    @SecurityRequirement(name = "ServiceIdentity")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "当前权威授权摘要", useReturnTypeSchema = true),
+        @ApiResponse(responseCode = "400", description = "管理员ID格式无效", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "401", description = "服务签名无效或管理员已停用", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "403", description = "服务能力范围不足", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "503", description = "服务身份校验依赖不可用", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResult.class)))})
+    public AdminAuthority authority(
+            @Parameter(description = "管理员ID", required = true, example = "1")
+            @PathVariable @Pattern(regexp = "[1-9][0-9]{0,18}") String adminId) {
+        log.debug("[内部身份] 按ID校验管理员当前授权");
+        return service.authority(adminId);
+    }
+
     /** 受控服务可读取审核历史展示所需的最小管理员摘要。 */
     @GetMapping("/{adminId}")
     @Operation(summary = "查询受控管理员摘要", operationId = "getInternalAdminSummary")

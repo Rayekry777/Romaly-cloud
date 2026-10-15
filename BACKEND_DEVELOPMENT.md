@@ -3,11 +3,13 @@
 本文档约束 Roamly-cloud 的架构、接口状态、数据演进和阶段验收。运行时 OpenAPI 是 HTTP 契约真源；各服务 Flyway 历史是数据库结构真源。
 
 version: 1
-updatedAt: 2026-10-14
+updatedAt: 2026-10-15
 scope: Roamly 单体到独立微服务的等价迁移
 reviewStatus: confirmed
 implementationStatus: 开发中
 singleMonolithBaseline: 61530c8
+
+2026-10-15进行中：platform管理端30秒一次性事件票据与SSE建连已完成本地实现；票据只保存管理员ID并原子消费，建连前通过identity权威接口重新确认账号状态和权限。VM Gateway、Redis TTL、单次消费及停用账号复验完成前不标记已实现。
 
 2026-10-15当前子项：RocketMQ 5.3.1内网基础部署、ACL 2.0、逻辑Topic映射，以及 identity 管理员审计的 Outbox→Broker→platform Inbox→审计事实链路已实现。Broker故障恢复、相同eventId重复投递、固定死信及受限人工重放均通过；重复发布或重复重放仍保持一条Inbox和审计事实。Seata 2.5.0协调器、双资源提交/SQL失败回滚/超时回滚、严格结果查询、真实Outbox证据和UNKNOWN有限恢复基础组件均已验收。阶段9 merchant已完成：点评四条公开接口、V4、24项业务对齐和非空媒体两类提交窗口恢复均在VM通过。订单/支付/核销编排与finance应用、调度和告警仍未接入；无人值守恢复归阶段20。详见[点评对齐记录](docs/MERCHANT_REVIEW_ALIGNMENT.md)、[事件持久化记录](docs/EVENT_STORAGE.md)、[Seata对齐记录](docs/SEATA_ALIGNMENT.md)和[部署边界](docs/ROCKETMQ_ALIGNMENT.md)。
 
@@ -58,6 +60,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 |---|---|---|
 | 兼容验证探针 | compatibility、v3/api-docs、doc.html | HTTP 验证通过，基础设施运行验证待完成；不是业务接口 |
 | 单体兼容网关 | api/v1、v1 | 214项精确路由、可信地址、Nacos和identity真实转发通过；限流、跨域、实时连接及其他业务上游待完成 |
+| 管理端事件票据与SSE建连 | POST admin/event-tickets、GET admin/events | 本地真实MySQL/Redis/HTTP/OpenAPI已完成，VM Gateway、Redis TTL、单次消费和账号停用复验待完成 |
 
 ### 未实现或未确认
 
@@ -110,7 +113,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 7 | 精确路由网关与安全过滤 | 开发中 |
 | 8 | 消费者与管理员身份域 | 开发中（消费者、管理员认证/治理及identity审计生产子项已实现；完整资料与实时联动未实现） |
 | 9 | 商户、门店、地域与点评 | 开发中（公开字典、真实定位、认证、账号安全、内部权威会话、公开入驻、批准/驳回、头像公开编排、员工域及门店治理已实现；点评公开接口、本地事务和V4迁移已完成本地实现，待VM业务、OpenAPI和故障恢复验收） |
-| 10 | 媒体、审计与实时连接 | 开发中（管理员认证审计消息消费、临时经营媒体、申请媒体内部续租/绑定/快照/私有读取及商户头像两段式内部命令已实现；后台无人重试的头像恢复、清理调度与实时连接未完成） |
+| 10 | 媒体、审计与实时连接 | 开发中（既有审计和媒体子项已实现；管理端一次性事件票据与SSE建连正在验收；业务事件广播、连接失效联动、WebSocket、后台恢复和清理调度未完成） |
 | 11 | 内容与互动 | 未实现 |
 | 12 | 商品、审核、库存与销量 | 未实现 |
 | 13 | 店铺发现投影 | 未实现 |
@@ -586,3 +589,9 @@ merchant 已建立点评所需的三条独立 OpenFeign 通道：消费者会话
 首次platform定向部署的新镜像已健康，但既有签名篡改探针只替换Base64URL末字符；当末字符只改变未使用填充位时，解码后的签名字节不变，探针误判为服务接受篡改并自动回滚。探针现改为解码签名、翻转实际字节后重新编码，确保每次都形成无效签名；该失败未修改业务结构或删除数据。
 
 首次Gateway定向部署也在健康后由旧探针回滚：脚本仍将已上线merchant的`GET /api/v1/cities`期待为503，实际正确返回200。部署基线现同时要求该已迁移路由200，并用尚未迁移的product列表路由验证缺失上游503；未知路径404和内部路径隔离继续保留。
+
+### 2026-10-15 管理端事件票据与SSE建连（开发中）
+
+迁移单体`POST /v1/admin/event-tickets`与`GET /v1/admin/events`。platform使用Redis数据库2保存30秒一次性票据，值仅为管理员ID；连接端以`GETDEL`原子消费后，通过新的`GET /internal/v1/admins/{adminId}/authority`重新读取identity当前账号状态、角色和固定权限，再注册无服务端超时的SSE并发送`connected`帧。Bearer不写入票据，内部按ID授权也拒绝外部Authorization。
+
+本地实现复用现有platform服务身份和`identity.admin.verify`范围，新增Redis依赖而不新增Flyway。重复、过期或损坏票据返回原业务403；停用账号返回401；Redis或identity不可用明确503。当前只完成一次性票据、建连与25秒注释心跳，不包含业务事件广播、RocketMQ realtime消费者、跨实例会话、注销/停用主动断开或merchant WebSocket。VM部署、真实TTL、原子复用拒绝、停用后建连拒绝和实际OpenAPI仍待验收，因此保持“开发中”。详见`docs/PLATFORM_REALTIME_ALIGNMENT.md`。

@@ -22,6 +22,7 @@ public class IdentityClientConfiguration {
             URI uri=URI.create(template.url());
             if(!uri.getRawPath().startsWith("/internal/v1/consumers/")
                     && !uri.getRawPath().equals("/internal/v1/admins/session")
+                    && !uri.getRawPath().matches("/internal/v1/admins/[1-9][0-9]*/authority")
                     && !uri.getRawPath().matches("/internal/v1/admins/[1-9][0-9]*"))
                 throw new IllegalArgumentException("Identity client path not allowed");
             String id=header(template,ServiceRequestProof.REQUEST_ID),trace=header(template,"traceparent");

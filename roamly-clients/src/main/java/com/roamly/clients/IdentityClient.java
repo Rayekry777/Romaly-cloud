@@ -15,6 +15,11 @@ public interface IdentityClient {
         @RequestParam("permission") String permission,
         @RequestHeader("X-Roamly-Request-Id") String requestId,@RequestHeader("traceparent") String traceparent);
 
+    /** 一次性事件票据消费后，按ID重新确认管理员当前状态和权限。 */
+    @GetMapping("/internal/v1/admins/{adminId}/authority")
+    AdminAuthority adminAuthority(@PathVariable("adminId") String adminId,
+        @RequestHeader("X-Roamly-Request-Id") String requestId,@RequestHeader("traceparent") String traceparent);
+
     /** 历史业务展示只读取最小管理员摘要，不传播外部Bearer。 */
     @GetMapping("/internal/v1/admins/{adminId}")
     AdminSummary adminSummary(@PathVariable("adminId") String adminId,

@@ -1,0 +1,29 @@
+# platform 管理端实时连接对齐（开发中）
+
+## 本次边界
+
+本切片迁移单体的两条公开接口：`POST /v1/admin/event-tickets`和`GET /v1/admin/events`。公开路径、响应结构、字符串ID、30秒有效期、一次性消费、SSE `connected`事件、错误码和鉴权顺序保持一致。Gateway仍是唯一外部入口，`/internal/**`不对外转发。
+
+## 处理流程
+
+1. 票据签发入口先用管理员Bearer调用identity当前会话权威接口；强制改密、停用或无效会话直接拒绝。
+2. platform生成32位小写十六进制票据，在独占Redis数据库2保存30秒，值仅为管理员ID。
+3. SSE入口不接收Bearer，先用Redis `GETDEL`原子消费票据；缺失、过期、损坏或重复消费统一返回`EVENT_TICKET_INVALID`。
+4. 消费后platform以服务身份调用identity按ID授权接口，重新读取账号当前状态、角色和权限。账号已停用返回401，依赖不可用返回503，不降级为成功。
+5. platform注册无服务端超时的SSE连接，发送名为`connected`、数据为`{"type":"CONNECTED"}`的初始事件，并每25秒发送注释心跳。
+
+## 数据和安全规则
+
+- 不新增MySQL表或Flyway；票据不是业务事实。
+- 票据不保存Bearer、服务签名、权限快照、密码或个人资料。
+- identity按ID接口复用`identity.admin.verify`范围，拒绝外部Authorization，并继续执行服务签名、防重放和调用方范围检查。
+- Redis故障返回`REALTIME_SERVICE_UNAVAILABLE`；identity故障返回`ADMIN_AUTH_SERVICE_UNAVAILABLE`。
+- SSE只提供刷新提示，不参与业务状态推进，不作为任何权限、资金或交易判断依据。
+
+## 当前未包含
+
+业务事件广播、`roamly-realtime-event`消费者、Redis Pub/Sub或其他跨实例分发、已连接会话在注销/停用时主动断开、merchant WebSocket及二维码接口均不在本切片。它们必须分别完成代码、故障恢复和VM验收后才能标记实现。
+
+## 验收门槛
+
+本地需通过identity、clients和platform相关测试、依赖树、编译及实际OpenAPI检查。VM需验证真实Gateway签发和建连、Redis DB2隔离与TTL、票据只含管理员ID、重复/过期拒绝、签发后停用拒绝、内部路径隔离、容器健康和仅Gateway公开18080。本地identity真实依赖51项和platform真实依赖17项已通过，包含实际Redis DB2、原子消费、停用账号复验和OpenAPI；VM完成前状态保持“开发中”。

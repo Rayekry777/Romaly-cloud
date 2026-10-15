@@ -72,10 +72,12 @@ public class InternalServiceFilter extends OncePerRequestFilter {
         String path=request.getRequestURI();
         String scope=path.equals("/internal/v1/consumers/session") ? "identity.consumer.verify":
             path.equals("/internal/v1/admins/session") ? "identity.admin.verify":
+            path.matches("/internal/v1/admins/[1-9][0-9]*/authority") ? "identity.admin.verify":
             path.matches("/internal/v1/admins/[1-9][0-9]*") ? "identity.admin.summary":
             path.matches("/internal/v1/consumers/[1-9][0-9]*") ? "identity.consumer.summary":null;
         if(scope==null || !trust.scopes().contains(scope)) { reject(response,403,"SERVICE_SCOPE_DENIED");return; }
-        if(scope.equals("identity.admin.summary") && request.getHeader("Authorization")!=null) {
+        if((scope.equals("identity.admin.summary") || path.endsWith("/authority"))
+                && request.getHeader("Authorization")!=null) {
             reject(response,403,"SERVICE_SCOPE_DENIED");return;
         }
         try {

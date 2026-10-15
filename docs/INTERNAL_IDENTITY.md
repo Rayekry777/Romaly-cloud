@@ -5,10 +5,10 @@
 - identity新增GET /internal/v1/consumers/session与GET /internal/v1/consumers/{userId}，分别要求identity.consumer.verify与identity.consumer.summary权限。消费者会话仍执行StpUtil.checkLogin，逐次读取user；不新增单体没有的消费者停用字段。
 - 服务请求凭据独立于外部Bearer和Gateway地址签名，Ed25519每调用方私钥与keyId、公钥、caller及权限白名单绑定。接收服务只持公钥，可并存多个keyId支持轮换准备；实际轮换演练尚未执行。
 - 签名绑定接收服务、caller、方法、原始路径/查询串、requestId、traceparent、Authorization、XID、幂等键及正文SHA256。30秒前后时间窗、随机nonce，接收方Redis SET NX保留65秒防重放。上下文头缺失或重复、签名篡改、旧签名、未知caller拒绝401，越权限403，防重放存储不可用503。
-- 目前开放四个GET权威查询，带请求体和其他方法拒绝；尚未实现跨服务业务命令与Seata传播，协议预留签名字段不等于已验收这些能力。
+- 目前开放五个GET权威查询，带请求体和其他方法拒绝；尚未实现跨服务业务命令与Seata传播，协议预留签名字段不等于已验收这些能力。
 - 新roamly-clients模块仅包含Feign契约和传输配置，不含Entity/Mapper；DTO位于roamly-api。客户端配置仅作用identity，禁用隐式重试与请求日志，连接2秒/读取3秒配置用于验收进程，实际业务调用方必须显式继承同等超时约束。不存在身份成功降级。
 - 一个一次性verification/internal-call-probe调用进程使用自身roamly-verification凭据，经Nacos和OpenFeign调用真实identity；不提供HTTP服务，不冒充已迁移业务域。私钥仅注入调用进程，受信公钥及只读权限注入identity，均在VM受限独立文件中，不修改已有core.env。
-- OpenAPI当前27项原公开操作+4项internal，消费者与管理员session安全声明为服务签名AND对应Bearer；消费者摘要仅id/nickName/icon，管理员摘要仅id/displayName/role/status，ID始终字符串。Gateway的internal拦截不变，prod继续关闭文档。
+- OpenAPI当前27项原公开操作+5项internal，消费者与管理员session安全声明为服务签名AND对应Bearer；消费者摘要仅id/nickName/icon，管理员摘要仅id/displayName/role/status，ID始终字符串。Gateway的internal拦截不变，prod继续关闭文档。
 
 ## 验证与状态
 
@@ -53,3 +53,9 @@ IDEA：identity必须显式注入INTERNAL_TRUSTED_KEYS_JSON；测试脚本自动
 
 
 最终验收：identity运行`21f56d9`，双范围探针版本`63bd4d7`。`identity.admin.verify`与`identity.admin.summary`完成7项真实Nacos/OpenFeign检查，并在回滚恢复后重复通过；公开认证与管理员治理回归保持。证据见`docs/verification/identity-admin-summary.json`、`identity-deployment.json`、`identity-rollback.json`及`identity-audit-operations.json`。该能力已由merchant管理端入驻列表与详情使用；审批和驳回仍未实现。
+
+## 管理员按ID权威复验（开发中）
+
+- `GET /internal/v1/admins/{adminId}/authority`只接受持有`identity.admin.verify`的服务身份，显式拒绝外部Bearer。它用于一次性SSE票据消费后重新读取账号事实，不能从票据中的旧权限快照恢复授权。
+- 返回仍为字符串`id`、当前`role`与固定`permissions`；账号不存在或已停用返回401。角色变更立即反映，强制改密状态不阻断已签发票据的复验，这与单体`currentAdminById`保持一致；强制改密账号在票据签发入口已被拒绝。
+- 本地真实数据库集成测试已覆盖角色变更、停用、错误scope、Bearer拒绝和OpenAPI。VM真实签名/Nacos/OpenFeign验收完成前保持“开发中”。

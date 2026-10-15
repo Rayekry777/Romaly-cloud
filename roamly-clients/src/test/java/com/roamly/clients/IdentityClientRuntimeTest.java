@@ -50,6 +50,8 @@ class IdentityClientRuntimeTest {
                             ADMIN_UNAVAILABLE.incrementAndGet();status=503;
                         }
                     }
+                    if(path.equals("/internal/v1/admins/9007199254740993/authority"))
+                        body="{\"id\":\"9007199254740993\",\"role\":\"PLATFORM_ADMIN\",\"permissions\":[\"DASHBOARD_READ\",\"AUDIT_READ\"]}".getBytes(java.nio.charset.StandardCharsets.UTF_8);
                     if(path.matches("/internal/v1/admins/[1-9][0-9]*"))
                         body="{\"id\":\"9007199254740993\",\"displayName\":\"审核员\",\"role\":\"MERCHANT_REVIEWER\",\"status\":\"ACTIVE\"}".getBytes(java.nio.charset.StandardCharsets.UTF_8);
                     exchange.getResponseHeaders().set("Content-Type","application/json");
@@ -90,6 +92,12 @@ class IdentityClientRuntimeTest {
         assertEquals("审核员",result.displayName());
         assertEquals("MERCHANT_REVIEWER",result.role());
         assertEquals("ACTIVE",result.status());
+    }
+    @Test void administratorAuthorityByIdIsSignedAndDecodedWithoutBearer() {
+        var result=client.adminAuthority("9007199254740993","request",TRACE);
+        assertEquals("9007199254740993",result.id());
+        assertEquals("PLATFORM_ADMIN",result.role());
+        assertEquals(java.util.List.of("DASHBOARD_READ","AUDIT_READ"),result.permissions());
     }
     @Test void unavailableAndTimeoutDoNotRetryOrReturnIdentity() {
         assertEquals(503,assertThrows(FeignException.class,()->client.summary("503","request",TRACE)).status());

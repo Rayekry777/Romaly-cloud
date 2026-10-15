@@ -122,6 +122,23 @@ public class AdminAuthServiceImpl implements AdminAuthService {
         return requireCurrent().getId();
     }
 
+    /** 事件票据消费后按数据库事实重新确认管理员仍处于启用状态。 */
+    @Override
+    public CurrentAdminVO currentAdminById(Long adminId) {
+        if (adminId == null) {
+            throw new BusinessException(401, "UNAUTHORIZED", "登录已失效，请重新登录");
+        }
+        AdminUser admin = mapper.selectById(adminId);
+        if (admin == null || !AdminStatus.ACTIVE.name().equals(admin.getStatus())) {
+            throw new BusinessException(401, "UNAUTHORIZED", "登录已失效，请重新登录");
+        }
+        AdminRole role = AdminRole.valueOf(admin.getRole());
+        AdminStatus status = AdminStatus.valueOf(admin.getStatus());
+        return new CurrentAdminVO(admin.getId().toString(), admin.getUsername(), admin.getDisplayName(),
+            role, role.label(), status, status.label(), permissions(role),
+            Boolean.TRUE.equals(admin.getForcePasswordChange()));
+    }
+
     /** 注销指定管理员的全部会话，供治理写操作在状态变更后调用。 */
     @Override
     public void invalidateAllSessions(Long adminId) {

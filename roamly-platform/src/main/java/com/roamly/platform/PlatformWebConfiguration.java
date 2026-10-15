@@ -38,7 +38,7 @@ public class PlatformWebConfiguration implements WebMvcConfigurer {
                 request.setAttribute(AdminAuthorityService.ATTRIBUTE, authority.getObject().current(request));
                 return true;
             }
-        }).addPathPatterns("/v1/admin/audit-logs");
+        }).addPathPatterns("/v1/admin/audit-logs", "/v1/admin/event-tickets");
         registry.addInterceptor(new HandlerInterceptor() {
             @Override public boolean preHandle(jakarta.servlet.http.HttpServletRequest request,
                     jakarta.servlet.http.HttpServletResponse response, Object handler) {
@@ -83,11 +83,16 @@ public class PlatformWebConfiguration implements WebMvcConfigurer {
                 .referencedSchemas.forEach(api.getComponents()::addSchemas);
             ModelConverters.getInstance().resolveAsResolvedSchema(new AnnotatedType(ConsumerMediaView.class))
                 .referencedSchemas.forEach(api.getComponents()::addSchemas);
+            ModelConverters.getInstance().resolveAsResolvedSchema(new AnnotatedType(AdminEventTicketView.class))
+                .referencedSchemas.forEach(api.getComponents()::addSchemas);
             api.getPaths().values().forEach(item -> item.readOperations().forEach(op -> {
                 boolean internalAudit=op.getOperationId().equals("InternalAuditController_append");
                 boolean internalMedia=op.getOperationId().startsWith("InternalMediaController_");
                 boolean media=op.getOperationId().startsWith("BusinessMediaController_");
                 boolean consumerMedia=op.getOperationId().startsWith("MediaAssetController_");
+                boolean issueEventTicket=op.getOperationId().equals("RealtimeEventController_ticket");
+                boolean subscribeAdminEvents=op.getOperationId().equals("RealtimeEventController_events");
+                if (subscribeAdminEvents) op.setSecurity(List.of());
                 List<String> codes = internalAudit
                         ? List.of("400","401","403","409","413","415","500","503")
                         : internalMedia ? List.of("400","401","403","404","409","413","415","500","503")
@@ -103,17 +108,19 @@ public class PlatformWebConfiguration implements WebMvcConfigurer {
                         : consumerMedia ? (op.getOperationId().endsWith("uploadImage")
                             ? List.of("400","401","413","500","503")
                             : List.of("400","401","403","404","409","500","503"))
+                        : issueEventTicket ? List.of("401", "403", "500", "503")
+                        : subscribeAdminEvents ? List.of("400", "401", "403", "500", "503")
                         : List.of("400", "401", "403", "500", "503");
                 for (String code : codes)
                     op.getResponses().addApiResponse(code, new ApiResponse().description(switch (code) {
-                        case "400" -> internalAudit ? "审计参数或幂等键无效" : internalMedia ? "媒体命令参数或幂等键无效" : media || consumerMedia ? "请求参数错误" : "分页参数无效";
+                        case "400" -> internalAudit ? "审计参数或幂等键无效" : internalMedia ? "媒体命令参数或幂等键无效" : media || consumerMedia ? "请求参数错误" : subscribeAdminEvents ? "票据参数缺失或格式无效" : "分页参数无效";
                         case "401" -> internalAudit || internalMedia ? "服务签名无效或重放" : media || consumerMedia ? "登录无效或已过期" : "会话失效或账号停用";
-                        case "403" -> internalAudit ? "缺少服务范围或动作不归属调用域" : internalMedia ? "缺少媒体服务范围或媒体不属于商户" : media ? "经营媒体不属于当前商户或账号不可编辑" : "缺少权限或必须先改密";
+                        case "403" -> internalAudit ? "缺少服务范围或动作不归属调用域" : internalMedia ? "缺少媒体服务范围或媒体不属于商户" : media ? "经营媒体不属于当前商户或账号不可编辑" : subscribeAdminEvents ? "事件票据无效或已过期" : "缺少权限或必须先改密";
                         case "404" -> consumerMedia ? "媒体资产不存在" : "经营媒体不存在";
                         case "409" -> consumerMedia ? "媒体资产已绑定" : media || internalMedia ? "媒体已绑定、过期或幂等冲突" : "幂等内容冲突";
                         case "413" -> internalAudit || internalMedia ? "请求体过大" : "文件过大";
                         case "415" -> "需要JSON正文";
-                        case "503" -> internalAudit || internalMedia ? "服务防重放存储不可用" : media || consumerMedia ? "身份或对象存储暂不可用" : "身份服务不可用";
+                        case "503" -> internalAudit || internalMedia ? "服务防重放存储不可用" : media || consumerMedia ? "身份或对象存储暂不可用" : issueEventTicket || subscribeAdminEvents ? "身份或实时连接存储不可用" : "身份服务不可用";
                         default -> "服务器内部错误";
                     }).content(new Content().addMediaType("application/json", new MediaType()
                         .schema(new Schema<>().$ref("#/components/schemas/ErrorResult")))));
