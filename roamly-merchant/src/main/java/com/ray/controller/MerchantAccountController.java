@@ -5,10 +5,13 @@ import com.ray.dto.MerchantNicknameUpdateDTO;
 import com.ray.dto.MerchantPasswordChangeDTO;
 import com.ray.dto.MerchantPhoneChangeDTO;
 import com.ray.dto.MerchantPhoneSmsCodeDTO;
+import com.ray.result.ErrorResult;
 import com.ray.result.Result;
 import com.ray.service.MerchantAccountService;
 import com.ray.vo.MerchantAccountProfileVO;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -48,6 +51,17 @@ public class MerchantAccountController {
 
     @PutMapping("/avatar")
     @Operation(summary = "修改商户本人头像", operationId = "MerchantAccountController_updateAvatar")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "头像已替换", useReturnTypeSchema = true),
+        @ApiResponse(responseCode = "403", description = "媒体不属于当前商户",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "404", description = "商户账号或媒体不存在",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "409", description = "媒体已失效或账号头像冲突",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "503", description = "Redis、platform或对象存储不可用",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class)))
+    })
     public Result<MerchantAccountProfileVO> updateAvatar(@Valid @RequestBody MerchantAvatarUpdateDTO request) {
         return Result.ok(service.updateAvatar(request));
     }
