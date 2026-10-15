@@ -1,8 +1,8 @@
 {
-  "gitSha": "c93e98ab9308adb40d38271032c29c7a2315f0e2",
-  "imageId": "sha256:71da51c01c469a5bf0f4dbf7caf387821e00f80d100234cb5e6b14d9978fc7c3",
-  "release": "/home/ub001/roamly-cloud/releases/c93e98ab9308adb40d38271032c29c7a2315f0e2/merchant",
-  "verifiedAt": "2026-10-15T11:44:16.350132+00:00",
+  "gitSha": "6888637b8e78b2799ac7adcf5d8908f0004f7770",
+  "imageId": "sha256:fb0c5ce7a8f6b41d318da9a775997e6ad8cafc21d616333a8da2f018adbdcc2a",
+  "release": "/home/ub001/roamly-cloud/releases/6888637b8e78b2799ac7adcf5d8908f0004f7770/merchant",
+  "verifiedAt": "2026-10-15T13:21:53.557185+00:00",
   "externalBaseUrl": "http://192.168.126.129:18080/api",
   "publishedService": "gateway",
   "publishedPorts": [
@@ -96,6 +96,11 @@
   "merchantConsumerReviewImplemented": true,
   "merchantConsumerReviewContentCleanupFixVerified": true,
   "merchantReviewContentNullableVerified": true,
+  "merchantReviewMediaPublicFlowVerified": true,
+  "merchantReviewMediaSameRequestRecoveryVerified": true,
+  "merchantReviewMediaPlatformOutageVerified": true,
+  "merchantReviewMediaRecoveryVerifiedAt": "2026-10-15T11:53:10.279247+00:00",
+  "merchantReviewMediaRecoveryEvidence": "docs/verification/merchant-review-recovery.json",
   "merchantReviewMediaAutomaticRecoveryImplemented": false,
   "merchantApplicationAutomaticCrashRecoveryImplemented": false,
   "merchantInternalScope": "merchant.session.verify",
@@ -108,19 +113,20 @@
   ],
   "separateMerchantLoginDomain": true,
   "trustedGatewayAddressVerified": true,
-  "platformGitSha": "555d1ad5127a59aaff7c2499d1af42ebb3bcaae5",
+  "platformGitSha": "63763a82cd4fd742d155b5c6d483961602c1a266",
   "readOnlyRootFilesystem": true,
   "boundedRecentLogsChecked": true,
+  "stage9Implemented": true,
   "fullMerchantDomainImplemented": true,
   "notImplemented": [
     "phase 20 application crash-window automatic recovery",
-    "phase 10 shop governance realtime refresh",
-    "phase 20 review media background automatic recovery"
+    "phase 20 review media background automatic recovery",
+    "phase 10 other business realtime producers and cross-instance fanout"
   ],
-  "merchantReviewMediaPublicFlowVerified": true,
-  "merchantReviewMediaSameRequestRecoveryVerified": true,
-  "merchantReviewMediaPlatformOutageVerified": true,
-  "merchantReviewMediaRecoveryVerifiedAt": "2026-10-15T11:53:10.279247+00:00",
-  "merchantReviewMediaRecoveryEvidence": "docs/verification/merchant-review-recovery.json",
-  "stage9Implemented": true
+  "merchantRealtimeProducerConfigured": true,
+  "merchantRealtimeProducerImplemented": true,
+  "applicationReviewRealtimeRefreshImplemented": true,
+  "shopGovernanceRealtimeRefreshImplemented": true,
+  "realtimeBrokerRecoveryVerified": true,
+  "merchantRealtimeVerifiedAt": "2026-10-15T13:26:38.342365+00:00"
 }

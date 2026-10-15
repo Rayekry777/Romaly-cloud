@@ -18,11 +18,11 @@
 
 ## 尚未接通
 
-Seata结果查询协调器已完成实现、单元测试、VM真实状态查询和真实MySQL Outbox联调；证据拆分为`seata-transactions.json`与`event-storage.json`，避免探针重跑覆盖独立数据库联调。业务事务完成钩子和周期恢复任务仍未接通，因此带XID的生产事件暂不得依赖该能力。死信人工重放已覆盖identity管理员审计这一种事件；其他事件的重放、各业务投影版本条件和完整链路追踪仍未实现。`RocketMqEventTransport`（5.3.1）与`OutboxDispatcher`已由identity管理员审计实际使用，platform审计Inbox和实时刷新Inbox均已真实运行。其他业务发布器和消费者仍未接通。
+Seata结果查询协调器已完成实现、单元测试、VM真实状态查询和真实MySQL Outbox联调；证据拆分为`seata-transactions.json`与`event-storage.json`，避免探针重跑覆盖独立数据库联调。业务事务完成钩子和周期恢复任务仍未接通，因此带XID的生产事件暂不得依赖该能力。死信人工重放已覆盖identity管理员审计这一种事件；其他事件的重放、各业务投影版本条件和完整链路追踪仍未实现。`RocketMqEventTransport`（5.3.1）与`OutboxDispatcher`已由identity管理员审计和merchant审核/治理实时事件实际使用，platform审计Inbox和实时刷新Inbox均已真实运行。除上述链路外的业务发布器和消费者仍未接通。
 
 ### 2026-10-15 platform实时刷新消费（已实现）
 
-platform新增独立`roamly-platform-realtime`消费身份，从`roamly-realtime-event`读取统一`DomainEvent`。消费者校验事件类型与固定生产服务映射，复用既有`event_consumption`提交去重记录，再向本实例符合权限的管理员SSE发送刷新提示；相同eventId不会重复执行投递动作。失败最多重试3次，只有固定死信Topic确认后才ACK毒消息。VM已验证真实消息送达、字段与大整数ID、Inbox提交和重复去重，证据见`platform-realtime.json`。该链路不写业务事实，不能代替资源回查。跨实例扇出和业务域Outbox生产尚未实现。
+platform新增独立`roamly-platform-realtime`消费身份，从`roamly-realtime-event`读取统一`DomainEvent`。消费者校验事件类型与固定生产服务映射，复用既有`event_consumption`提交去重记录，再向本实例符合权限的管理员SSE发送刷新提示；相同eventId不会重复执行投递动作。失败最多重试3次，只有固定死信Topic确认后才ACK毒消息。VM已验证真实消息送达、字段与大整数ID、Inbox提交和重复去重，证据见`platform-realtime.json`和`merchant-realtime.json`。该链路不写业务事实，不能代替资源回查。merchant审核/治理Outbox生产已接通；跨实例扇出和其他业务域Outbox生产尚未实现。
 
 业务服务必须只使用自身的DataSource。`append`的globalXid由可靠事务适配器提供，不能由外部请求直接指定。调用方身份必须先经过内部身份验证，不能从外部任意请求头直接填入命令去重键。
 
@@ -56,8 +56,8 @@ platform专用消费组已显式注册，使用最小ACL读取`roamly-domain-eve
 
 受限人工重放已在后续子项实现：工具只读死信和自身Group、只写domain-event，重放前校验唯一key、路由与信封，保持原body/eventId。VM连续重放同一事件两次，Broker可查询两条相同key消息，platform Inbox与审计事实仍各一条。审批、告警、保留策略和其他事件类型仍待实现。
 
-## 2026-10-15 merchant实时事件生产（开发中）
+## 2026-10-15 merchant实时事件生产（已实现）
 
 `roamly-merchant`在申请审核和门店治理的本地事务中追加`MERCHANT_REVIEWED`。事件统一写逻辑Topic `roamly.realtime-event`，传输层映射为`roamly-realtime-event`；专用账号`roamly-merchant-realtime`只有该Topic的Pub权限。投递调度在事务外领取`producer_service=roamly-merchant`且`event_type=MERCHANT_REVIEWED`的已提交行，Broker `SEND_OK`后才确认，失败保留同一eventId并延迟5秒。
 
-申请事件使用`MerchantApplication`聚合及申请ID；批准携带字符串shopId，驳回携带null。门店治理使用`Shop`聚合，resourceId与shopId均为字符串门店ID。事件只用于提示管理端回查权威接口，不覆盖申请、门店或账号状态。本地测试和ACL配置已完成；真实Broker故障恢复、platform Inbox及SSE端到端结果待VM验收，因此不标记已实现。当前一秒轮询是阶段20前的过渡实现，后续切换XXL-JOB。
+申请事件使用`MerchantApplication`聚合及申请ID；批准携带字符串shopId，驳回携带null。门店治理使用`Shop`聚合，resourceId与shopId均为字符串门店ID。事件只用于提示管理端回查权威接口，不覆盖申请、门店或账号状态。VM的14项检查已覆盖真实审核和治理命令、业务幂等重放、Broker中断时业务提交与Outbox保留、恢复后的同事件确认、platform Inbox单次消费和管理SSE送达；独立账号的跨Topic、消费与管理权限均被拒绝。当前一秒轮询是阶段20前的过渡实现，后续切换XXL-JOB。跨实例SSE扇出、其他业务生产者和基于聚合版本的实时提示防旧仍未实现。

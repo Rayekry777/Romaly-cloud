@@ -60,6 +60,6 @@ merchant独占写入`merchant_application`和`merchant_account`，只读取自�
 
 证据：`docs/baseline/merchant-application-samples.json`、`docs/baseline/merchant-application-admin-query-samples.json`、`docs/baseline/merchant-application-review-samples.json`、`docs/verification/merchant-application-local.json`、`docs/verification/merchant-admin-application-query-local.json`、`docs/verification/merchant-application-review-local.json`、`docs/verification/merchant-application.json`、`docs/verification/merchant-admin-application-query.json`、`docs/verification/merchant-application-review.json`、`docs/verification/merchant-rollback.json`、`docs/openapi/merchant.json`和`docs/openapi/merchant-deployed.json`。
 
-### 2026-10-15 审核实时刷新生产（开发中）
+### 2026-10-15 审核实时刷新生产（已实现）
 
-批准或驳回首次提交时，同一本地事务追加`MERCHANT_REVIEWED` Outbox；批准携带新门店字符串ID，驳回保持shopId为null，resourceId均为申请ID。精确重放继续补齐会话失效和审计，但不重复写业务行或实时事件。源码和单元测试已完成，待VM验证Broker中断恢复、platform Inbox和管理SSE后标记已实现。
+批准或驳回首次提交时，同一本地事务追加`MERCHANT_REVIEWED` Outbox；批准携带新门店字符串ID，驳回保持shopId为null，resourceId均为申请ID。精确重放继续补齐会话失效和审计，但不重复写业务行或实时事件。VM已用真实驳回命令验证SSE字段、空shopId契约、Outbox确认和精确重放不重复；同一轮故障恢复还验证platform Inbox去重与恢复消息送达。本子项标记“已实现”，审核业务规则、公开接口和数据库结构均未改变。

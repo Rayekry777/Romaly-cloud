@@ -25,6 +25,6 @@
 
 merchant 92项测试通过。本地进程连接VM真实MySQL、Redis、identity与platform执行27项场景，结果与隔离单体逐项相等；实际OpenAPI四条路径、原operationId、Bearer、8至128位幂等头、DTO约束、错误响应、`/doc.html`及禁用Swagger UI均通过。没有新增依赖或Flyway。`e00d3e1`已按Git SHA定向部署VM，完整merchant回归和27项门店治理场景通过。跨版本回滚到`ae07246`时新路由从实际OpenAPI消失并返回404；恢复后路由受401保护，业务行数、V3、健康、只读根文件系统和仅Gateway 18080公开保持，随后完整套件及27项场景再次通过。本子项标记“已实现”。实时刷新仍属于阶段10未完成范围，当前没有把展示刷新事件误标为已实现。
 
-### 2026-10-15 门店治理实时刷新生产（开发中）
+### 2026-10-15 门店治理实时刷新生产（已实现）
 
-停用或恢复首次提交时，同一merchant事务追加`MERCHANT_REVIEWED` Outbox，resourceId和shopId均使用门店字符串ID；原治理幂等键参与稳定事件ID，精确重放不生成第二条事件。RocketMQ发送在事务外执行，Broker失败不改变治理结果。源码和单元测试已完成，VM端到端及故障恢复待验收。
+停用或恢复首次提交时，同一merchant事务追加`MERCHANT_REVIEWED` Outbox，resourceId和shopId均使用门店字符串ID；原治理幂等键参与稳定事件ID，精确重放不生成第二条事件。RocketMQ发送在事务外执行，Broker失败不改变治理结果。VM已验证真实停用SSE、相同命令重放去重，以及消息服务中断期间恢复命令仍提交；恢复后原eventId完成Outbox确认、platform Inbox仅一条并到达管理SSE。本子项标记“已实现”，门店治理业务结果与公开契约未改变。

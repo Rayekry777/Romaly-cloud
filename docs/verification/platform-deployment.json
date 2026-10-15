@@ -82,5 +82,7 @@
   "localAdminSseBroadcastImplemented": true,
   "businessRealtimeProducersImplemented": false,
   "crossInstanceRealtimeDeliveryImplemented": false,
-  "realtimeVerifiedAt": "2026-10-15T12:59:30.234967+00:00"
+  "realtimeVerifiedAt": "2026-10-15T12:59:30.234967+00:00",
+  "merchantRealtimeProducerImplemented": true,
+  "merchantRealtimeProducerVerifiedAt": "2026-10-15T13:26:38.342365+00:00"
 }

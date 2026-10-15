@@ -1,7 +1,7 @@
 {
-  "gitSha": "c93e98ab9308adb40d38271032c29c7a2315f0e2",
-  "imageId": "sha256:71da51c01c469a5bf0f4dbf7caf387821e00f80d100234cb5e6b14d9978fc7c3",
-  "verifiedAt": "2026-10-15T11:44:16.350132+00:00",
+  "gitSha": "6888637b8e78b2799ac7adcf5d8908f0004f7770",
+  "imageId": "sha256:fb0c5ce7a8f6b41d318da9a775997e6ad8cafc21d616333a8da2f018adbdcc2a",
+  "verifiedAt": "2026-10-15T13:21:53.557185+00:00",
   "transport": "VM_GATEWAY_NACOS_OPENFEIGN",
   "baselineSourceCommit": "61530c8a4d9f3557f0c91f51f0f092d8ddeb4e36",
   "cases": [
@@ -129,5 +129,8 @@
   ],
   "readOnlyRootFilesystem": true,
   "boundedRecentLogsChecked": true,
-  "secretsStored": false
+  "secretsStored": false,
+  "realtimeRefreshImplemented": true,
+  "realtimeVerification": "docs/verification/merchant-realtime.json",
+  "realtimeVerifiedAt": "2026-10-15T13:26:38.342365+00:00"
 }

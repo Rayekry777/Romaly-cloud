@@ -30,5 +30,7 @@
   "businessProducersImplemented": false,
   "crossInstanceDeliveryImplemented": false,
   "connectedSessionInvalidationImplemented": false,
-  "merchantWebSocketImplemented": false
+  "merchantWebSocketImplemented": false,
+  "merchantBusinessProducerImplemented": true,
+  "merchantBusinessProducerVerifiedAt": "2026-10-15T13:26:38.342365+00:00"
 }
