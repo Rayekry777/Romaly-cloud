@@ -27,8 +27,8 @@
 ## 实现前置
 
 - identity：复用已实现的消费者会话校验和最小摘要，但需给merchant独立服务身份增加`identity.consumer.verify`与`identity.consumer.summary`，不复用管理员Bearer。
-- trade：新增只读权威接口，按消费者与门店返回最近已核销券ID；不得开放订单、券Entity或数据库账号。
+- trade：只读权威接口源码已完成，按消费者与门店返回最近已核销券ID；服务身份、实际OpenAPI、真实数据库与VM部署尚待验收，不开放订单、券Entity或数据库账号。
 - platform：新增点评临时媒体准备、绑定、替换清理及受控摘要能力，继续由platform唯一写`media_asset`。
 - merchant：只写`shop_review`、`shop_review_media`与`shop`聚合，使用本地短事务、唯一约束和行锁；不启用跨库Join或远程文件事务。
 
-当前只完成单体基线和依赖边界设计。identity范围、trade资格、platform媒体命令、merchant源码、实际OpenAPI及VM验收均未实现，因此保持“开发中”。
+当前只完成单体基线和依赖边界设计。identity范围、platform媒体命令与merchant源码均未实现；trade资格查询已完成源码和单元测试但实际OpenAPI、真实数据库及VM验收未完成，因此保持“开发中”。
