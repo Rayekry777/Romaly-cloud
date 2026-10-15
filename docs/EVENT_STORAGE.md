@@ -55,3 +55,9 @@ platform专用消费组已显式注册，使用最小ACL读取`roamly-domain-eve
 目标审计消息处理失败前三次返回重试；达到上限后将原body和event key发布到固定`roamly-dead-letter`，附带原Topic/Tag、消费者和脱敏异常类型。死信Broker确认失败时不ACK原消息。VM毒消息最终在死信Topic仅查询到一条，platform Inbox没有成功记录；正常事件与重复投递去重随后再次通过。人工重放和死信运维告警仍未实现。
 
 受限人工重放已在后续子项实现：工具只读死信和自身Group、只写domain-event，重放前校验唯一key、路由与信封，保持原body/eventId。VM连续重放同一事件两次，Broker可查询两条相同key消息，platform Inbox与审计事实仍各一条。审批、告警、保留策略和其他事件类型仍待实现。
+
+## 2026-10-15 merchant实时事件生产（开发中）
+
+`roamly-merchant`在申请审核和门店治理的本地事务中追加`MERCHANT_REVIEWED`。事件统一写逻辑Topic `roamly.realtime-event`，传输层映射为`roamly-realtime-event`；专用账号`roamly-merchant-realtime`只有该Topic的Pub权限。投递调度在事务外领取`producer_service=roamly-merchant`且`event_type=MERCHANT_REVIEWED`的已提交行，Broker `SEND_OK`后才确认，失败保留同一eventId并延迟5秒。
+
+申请事件使用`MerchantApplication`聚合及申请ID；批准携带字符串shopId，驳回携带null。门店治理使用`Shop`聚合，resourceId与shopId均为字符串门店ID。事件只用于提示管理端回查权威接口，不覆盖申请、门店或账号状态。本地测试和ACL配置已完成；真实Broker故障恢复、platform Inbox及SSE端到端结果待VM验收，因此不标记已实现。当前一秒轮询是阶段20前的过渡实现，后续切换XXL-JOB。

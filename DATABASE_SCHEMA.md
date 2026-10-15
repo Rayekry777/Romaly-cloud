@@ -264,3 +264,7 @@ VM已验证真实上传、公开读取、删除后404和未知路径404；platfo
 ### platform实时刷新消费（无结构变化，已实现）
 
 消费者只写既有`roamly_platform.event_consumption`，消费者名固定为`roamly-platform-realtime`，相同eventId由既有联合主键去重；SSE投递不写业务事实。无新增Flyway、表、列、索引、外键或数据库权限。VM真实重复投递后该eventId仍只有一条消费记录。刷新消息只提示客户端回查权威接口，不保存或覆盖订单、退款、结算、门店等事实。
+
+### merchant审核与治理实时Outbox（无结构变化，开发中）
+
+申请批准/驳回继续只写`merchant_application`、`merchant_account`及批准时的`shop`；门店治理继续只写`shop`与受影响`merchant_account`。同一本地事务向既有`event_outbox`追加`MERCHANT_REVIEWED`，不新增Flyway、表、列、索引、外键或数据库权限。事件ID由事件类型、聚合类型、聚合ID和业务幂等键生成稳定SHA-256；业务重放路径不再次追加。Broker确认只更新既有Outbox投递字段，platform继续只写自身`event_consumption`，没有跨库事务SQL。

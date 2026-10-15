@@ -25,17 +25,20 @@ public class AdminMerchantApplicationReviewTransaction {
     private final MerchantAccountMapper accounts;
     private final ShopMapper shops;
     private final DistrictMapper districts;
+    private final MerchantRealtimeEventStore realtimeEvents;
     private final JsonMapper json=JsonMapper.builder().build();
 
     public AdminMerchantApplicationReviewTransaction(MerchantApplicationMapper applications,
-            MerchantAccountMapper accounts,ShopMapper shops,DistrictMapper districts) {
+            MerchantAccountMapper accounts,ShopMapper shops,DistrictMapper districts,
+            MerchantRealtimeEventStore realtimeEvents) {
         this.applications=applications;this.accounts=accounts;this.shops=shops;this.districts=districts;
+        this.realtimeEvents=realtimeEvents;
     }
 
     /** 锁定申请后创建唯一来源门店并原子推进申请和账号。 */
     @Transactional
     public ReviewCommit approve(Long applicationId,String idempotencyKey,String fingerprint,
-            int expectedVersion,Long reviewerAdminId) {
+            int expectedVersion,Long reviewerAdminId,String traceId) {
         MerchantApplication application=requireApplicationForUpdate(applicationId);
         ReviewCommit replay=replay(application,idempotencyKey,fingerprint,MerchantApplicationReviewDecision.APPROVAL);
         if(replay!=null) return replay;
@@ -58,13 +61,15 @@ public class AdminMerchantApplicationReviewTransaction {
             .set("shop_id",shop.getId()).set("disabled_source",null).set("disabled_reason",null)
             .set("disabled_at",null).setSql("version=version+1"));
         requireAccountUpdated(accountAffected);
-        return new ReviewCommit(applications.selectById(applicationId),shop,application.getMerchantAccountId());
+        MerchantApplication committed=applications.selectById(applicationId);
+        realtimeEvents.appendApplicationDecision(committed,shop.getId(),idempotencyKey,traceId);
+        return new ReviewCommit(committed,shop,application.getMerchantAccountId());
     }
 
     /** 锁定申请后原子保存驳回原因并推进游客账号状态。 */
     @Transactional
     public ReviewCommit reject(Long applicationId,String idempotencyKey,String fingerprint,
-            int expectedVersion,String reason,Long reviewerAdminId) {
+            int expectedVersion,String reason,Long reviewerAdminId,String traceId) {
         MerchantApplication application=requireApplicationForUpdate(applicationId);
         ReviewCommit replay=replay(application,idempotencyKey,fingerprint,MerchantApplicationReviewDecision.REJECTION);
         if(replay!=null) return replay;
@@ -85,7 +90,9 @@ public class AdminMerchantApplicationReviewTransaction {
             .set("disabled_source",null).set("disabled_reason",null).set("disabled_at",null)
             .setSql("version=version+1"));
         requireAccountUpdated(accountAffected);
-        return new ReviewCommit(applications.selectById(applicationId),null,application.getMerchantAccountId());
+        MerchantApplication committed=applications.selectById(applicationId);
+        realtimeEvents.appendApplicationDecision(committed,null,idempotencyKey,traceId);
+        return new ReviewCommit(committed,null,application.getMerchantAccountId());
     }
 
     private ReviewCommit replay(MerchantApplication application,String key,String fingerprint,

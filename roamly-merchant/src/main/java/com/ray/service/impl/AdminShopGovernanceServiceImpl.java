@@ -92,7 +92,8 @@ public class AdminShopGovernanceServiceImpl implements AdminShopGovernanceServic
         Long id=IdUtils.parse(shopId,"shopId"),adminId=parseAdmin(authority.id());
         String reason=requireReason(command.reason());
         String fingerprint=sha256(type.name()+"\n"+id+"\n"+command.version()+"\n"+reason);
-        var committed=transaction.govern(id,key,fingerprint,command.version(),reason,adminId,type);
+        var committed=transaction.govern(id,key,fingerprint,command.version(),reason,adminId,type,
+            AdminAuthorityService.context(request).requestId());
         merchantAuth.invalidateAllSessions(committed.accountIds());
         String action=type==ShopGovernanceCommandType.SUSPENSION?"SHOP_SUSPENDED":"SHOP_ACTIVATED";
         audit.recordShopGovernance(authority.id(),shopId,action,key,

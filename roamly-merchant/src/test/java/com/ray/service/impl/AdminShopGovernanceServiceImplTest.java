@@ -64,7 +64,7 @@ class AdminShopGovernanceServiceImplTest {
         Shop suspended=shop("SUSPENDED",3).setStatusChangedByAdminId(7L)
             .setStatusCommandType("SUSPENSION").setUpdateTime(LocalDateTime.now());
         when(transaction.govern(eq(30L),eq("govern-key"),anyString(),eq(2),eq("违规经营"),eq(7L),
-            eq(ShopGovernanceCommandType.SUSPENSION))).thenReturn(
+            eq(ShopGovernanceCommandType.SUSPENSION),anyString())).thenReturn(
                 new AdminShopGovernanceTransaction.GovernanceCommit(suspended,List.of(8L,9L),2,true));
         when(identity.adminSummary(eq("7"),anyString(),anyString()))
             .thenReturn(new AdminSummary("7","平台管理员","SUPER_ADMIN","ACTIVE"));

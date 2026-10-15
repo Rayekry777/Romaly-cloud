@@ -22,14 +22,16 @@ import org.springframework.transaction.annotation.Transactional;
 public class AdminShopGovernanceTransaction {
     private final ShopMapper shops;
     private final MerchantAccountMapper accounts;
-    public AdminShopGovernanceTransaction(ShopMapper shops,MerchantAccountMapper accounts) {
-        this.shops=shops;this.accounts=accounts;
+    private final MerchantRealtimeEventStore realtimeEvents;
+    public AdminShopGovernanceTransaction(ShopMapper shops,MerchantAccountMapper accounts,
+            MerchantRealtimeEventStore realtimeEvents) {
+        this.shops=shops;this.accounts=accounts;this.realtimeEvents=realtimeEvents;
     }
 
     /** 锁定门店和受影响账号，提交停用或恢复事实；精确重放不重复修改。 */
     @Transactional
     public GovernanceCommit govern(Long shopId,String key,String fingerprint,int expectedVersion,
-            String reason,Long adminId,ShopGovernanceCommandType command) {
+            String reason,Long adminId,ShopGovernanceCommandType command,String traceId) {
         Shop shop=requireShopForUpdate(shopId);
         GovernanceCommit replay=replay(shop,key,fingerprint,command);
         if(replay!=null) return replay;
@@ -54,7 +56,9 @@ public class AdminShopGovernanceTransaction {
         int affected=updateAccounts(shopId,command,reason,now);
         if(affected!=governed.size())
             throw BusinessException.conflict("SHOP_STATUS_CONFLICT","门店账号状态已变化，请重新加载");
-        return new GovernanceCommit(requireShop(shopId),governed.stream().map(MerchantAccount::getId).toList(),affected,false);
+        Shop committed=requireShop(shopId);
+        realtimeEvents.appendShopGovernance(committed,command,key,traceId);
+        return new GovernanceCommit(committed,governed.stream().map(MerchantAccount::getId).toList(),affected,false);
     }
 
     private GovernanceCommit replay(Shop shop,String key,String fingerprint,ShopGovernanceCommandType command) {

@@ -52,7 +52,8 @@ def main():
         assert re.fullmatch(r'sha256:[a-f0-9]{64}', image)
 
         def probe(mode, event_id):
-            role = {'bootstrap': 'bootstrap', 'send': 'producer', 'consume': 'consumer'}[mode]
+            role = {'bootstrap': 'bootstrap', 'send': 'producer', 'consume': 'consumer',
+                    'merchant-realtime': 'merchant-realtime'}[mode]
             command = (f'docker run --rm --network roamly-cloud_default --memory 384m --read-only '
                 f'--cap-drop ALL --security-opt no-new-privileges:true --tmpfs /tmp:rw,noexec,nosuid,size=32m '
                 f'--mount type=bind,source={SECURITY}/{role}.json,target=/run/roamly/credentials.json,readonly '
@@ -75,7 +76,8 @@ def main():
             return result
 
         event_id = str(uuid.uuid4())
-        results = [probe('bootstrap', event_id), probe('send', event_id), probe('consume', event_id)]
+        results = [probe('bootstrap', event_id), probe('send', event_id), probe('consume', event_id),
+                   probe('merchant-realtime', str(uuid.uuid4()))]
         command = compose_command(deployment['release'])
         try:
             capture(ssh, command + ' up -d --force-recreate --wait --wait-timeout 180 ' + ' '.join(SERVICES))
@@ -83,6 +85,7 @@ def main():
             # No re-bootstrap: the original accounts, policies and message must persist in the volume.
             results.append(probe('consume', event_id))
             results.append(probe('send', str(uuid.uuid4())))
+            results.append(probe('merchant-realtime', str(uuid.uuid4())))
             assert wait_message(ssh, historical['testMessageKey']) == old_rows
         finally:
             capture(ssh, command + ' up -d --wait --wait-timeout 180 ' + ' '.join(SERVICES))

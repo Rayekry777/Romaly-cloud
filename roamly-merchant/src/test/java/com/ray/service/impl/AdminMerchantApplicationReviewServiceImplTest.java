@@ -43,7 +43,7 @@ class AdminMerchantApplicationReviewServiceImplTest {
         Shop shop=new Shop().setId(30L).setName("门店").setStatus("ACTIVE").setAddress("地址");
         when(applications.selectById(20L)).thenReturn(pending);
         when(media.snapshot(any())).thenReturn(new ApplicationMediaSnapshot(List.of()));
-        when(transaction.approve(eq(20L),eq("review-key-1"),anyString(),eq(1),eq(7L)))
+        when(transaction.approve(eq(20L),eq("review-key-1"),anyString(),eq(1),eq(7L),anyString()))
             .thenReturn(new AdminMerchantApplicationReviewTransaction.ReviewCommit(approved,shop,8L));
         when(identity.adminSummary(eq("7"),anyString(),anyString()))
             .thenReturn(new AdminSummary("7","审核员","MERCHANT_REVIEWER","ACTIVE"));
@@ -63,7 +63,7 @@ class AdminMerchantApplicationReviewServiceImplTest {
             .setReviewerAdminId(7L).setReviewedAt(LocalDateTime.now()).setApprovedShopId(30L);
         Shop shop=new Shop().setId(30L).setName("门店").setStatus("ACTIVE").setAddress("地址");
         when(applications.selectById(20L)).thenReturn(approved);
-        when(transaction.approve(eq(20L),eq("review-key-1"),anyString(),eq(1),eq(7L)))
+        when(transaction.approve(eq(20L),eq("review-key-1"),anyString(),eq(1),eq(7L),anyString()))
             .thenReturn(new AdminMerchantApplicationReviewTransaction.ReviewCommit(approved,shop,8L));
         when(identity.adminSummary(anyString(),anyString(),anyString()))
             .thenReturn(new AdminSummary("7","审核员","MERCHANT_REVIEWER","ACTIVE"));
@@ -85,7 +85,7 @@ class AdminMerchantApplicationReviewServiceImplTest {
     @Test void rejectionTrimsReasonAndUsesCommittedReviewer() {
         MerchantApplication rejected=application("REJECTED",2).setReviewDecision("REJECTION")
             .setReviewerAdminId(7L).setReviewedAt(LocalDateTime.now()).setRejectionReason("资料不清晰");
-        when(transaction.reject(eq(20L),eq("review-key-2"),anyString(),eq(1),eq("资料不清晰"),eq(7L)))
+        when(transaction.reject(eq(20L),eq("review-key-2"),anyString(),eq(1),eq("资料不清晰"),eq(7L),anyString()))
             .thenReturn(new AdminMerchantApplicationReviewTransaction.ReviewCommit(rejected,null,8L));
         when(identity.adminSummary(anyString(),anyString(),anyString()))
             .thenReturn(new AdminSummary("7","审核员","MERCHANT_REVIEWER","ACTIVE"));

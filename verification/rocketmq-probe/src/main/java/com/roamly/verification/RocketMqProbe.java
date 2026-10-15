@@ -45,6 +45,7 @@ public final class RocketMqProbe {
     private static final String AUDIT_WRITER = "roamly-identity-audit";
     private static final String PLATFORM_AUDIT_CONSUMER = "roamly-platform-audit";
     private static final String PLATFORM_REALTIME_CONSUMER = "roamly-platform-realtime";
+    private static final String MERCHANT_REALTIME_WRITER = "roamly-merchant-realtime";
     private static final String PLATFORM_DEAD_LETTER_WRITER = "roamly-platform-dead-letter";
     private static final String DEAD_LETTER_REPLAYER = "roamly-dead-letter-replayer";
     private static final String DEAD_LETTER_REPLAY_GROUP = "roamly-dead-letter-replay";
@@ -62,6 +63,7 @@ public final class RocketMqProbe {
                 case "bootstrap" -> bootstrap(credentials);
                 case "send" -> send(credentials, eventId);
                 case "consume" -> consume(credentials, eventId);
+                case "merchant-realtime" -> merchantRealtime(credentials, eventId);
                 case "seed-dead-letter" -> seedDeadLetter(credentials, eventId,
                         args.length > 2 ? args[2] : "1");
                 case "replay-dead-letter" -> replayDeadLetter(credentials, eventId);
@@ -129,6 +131,8 @@ public final class RocketMqProbe {
             ensureUser(admin, PLATFORM_AUDIT_CONSUMER, credentials.required("platformAuditPassword").asText());
             ensureUser(admin, PLATFORM_REALTIME_CONSUMER,
                     credentials.required("platformRealtimePassword").asText());
+            ensureUser(admin, MERCHANT_REALTIME_WRITER,
+                    credentials.required("merchantRealtimePassword").asText());
             ensureUser(admin, PLATFORM_DEAD_LETTER_WRITER,
                     credentials.required("platformDeadLetterPassword").asText());
             ensureUser(admin, DEAD_LETTER_REPLAYER,
@@ -139,6 +143,7 @@ public final class RocketMqProbe {
             ensureAcl(admin, PLATFORM_AUDIT_CONSUMER, List.of("Topic:" + TOPIC, "Group:roamly-platform-audit"), "Sub");
             ensureAcl(admin, PLATFORM_REALTIME_CONSUMER,
                     List.of("Topic:roamly-realtime-event", "Group:" + PLATFORM_REALTIME_CONSUMER), "Sub");
+            ensureAcl(admin, MERCHANT_REALTIME_WRITER, List.of("Topic:roamly-realtime-event"), "Pub");
             ensureAcl(admin, PLATFORM_DEAD_LETTER_WRITER, List.of("Topic:roamly-dead-letter"), "Pub");
             ensureAcl(admin, DEAD_LETTER_REPLAYER, Map.of(
                     "Topic:roamly-dead-letter", "Sub",
@@ -316,6 +321,31 @@ public final class RocketMqProbe {
         }
         return List.of("real mapped transport SEND_OK", "writer other topic denied", "writer consume denied",
                 "writer management denied", "anonymous denied", "wrong signature denied");
+    }
+
+    private static List<String> merchantRealtime(JsonNode credentials, String eventId) throws Exception {
+        DefaultMQProducer writer = producer(hook(credentials));
+        try {
+            DomainEvent event = new DomainEvent(eventId, "MERCHANT_REVIEWED", "Shop", "30", 3,
+                    Instant.parse("2026-10-15T00:00:00Z"), eventId, "roamly-merchant",
+                    JSON.createObjectNode().put("shopId", "30"));
+            new RocketMqEventTransport(writer).send(
+                    new JdbcOutbox.Delivery(event, "roamly.realtime-event", "probe-only"));
+            denied("merchant realtime writer other topic", () ->
+                    writer.send(new Message(TOPIC, "denied".getBytes(StandardCharsets.UTF_8))));
+        } finally {
+            writer.shutdown();
+        }
+        DefaultMQPullConsumer reader = consumer(hook(credentials), "roamly-merchant-realtime-denied");
+        try {
+            denied("merchant realtime writer cannot consume", () -> reader.pull(
+                    new MessageQueue("roamly-realtime-event", "roamly-broker", 0), "*", 0, 1));
+        } finally {
+            reader.shutdown();
+        }
+        rejectAdministration(credentials);
+        return List.of("merchant realtime publish accepted", "other topic denied",
+                "consume denied", "management denied");
     }
 
     private static List<String> consume(JsonNode credentials, String eventId) throws Exception {

@@ -113,7 +113,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 7 | 精确路由网关与安全过滤 | 开发中 |
 | 8 | 消费者与管理员身份域 | 开发中（消费者、管理员认证/治理及identity审计生产子项已实现；完整资料与实时联动未实现） |
 | 9 | 商户、门店、地域与点评 | 开发中（公开字典、真实定位、认证、账号安全、内部权威会话、公开入驻、批准/驳回、头像公开编排、员工域及门店治理已实现；点评公开接口、本地事务和V4迁移已完成本地实现，待VM业务、OpenAPI和故障恢复验收） |
-| 10 | 媒体、审计与实时连接 | 开发中（既有审计和媒体子项、管理端票据/SSE建连、RocketMQ实时消费与本实例权限投递已实现；业务生产、跨实例分发、连接失效联动、WebSocket、后台恢复和清理调度未完成） |
+| 10 | 媒体、审计与实时连接 | 开发中（既有审计和媒体子项、管理端票据/SSE建连、RocketMQ实时消费与本实例权限投递已实现；merchant审核/治理生产已完成本地实现并待VM验收，其他业务生产、跨实例分发、连接失效联动、WebSocket、后台恢复和清理调度未完成） |
 | 11 | 内容与互动 | 未实现 |
 | 12 | 商品、审核、库存与销量 | 未实现 |
 | 13 | 店铺发现投影 | 未实现 |
@@ -595,3 +595,9 @@ merchant 已建立点评所需的三条独立 OpenFeign 通道：消费者会话
 迁移单体`POST /v1/admin/event-tickets`与`GET /v1/admin/events`。platform使用Redis数据库2保存30秒一次性票据，值仅为管理员ID；连接端以`GETDEL`原子消费后，通过新的`GET /internal/v1/admins/{adminId}/authority`重新读取identity当前账号状态、角色和固定权限，再注册无服务端超时的SSE并发送`connected`帧。Bearer不写入票据，内部按ID授权也拒绝外部Authorization。
 
 本地实现复用现有platform服务身份和`identity.admin.verify`范围，新增Redis依赖而不新增Flyway。重复、过期或损坏票据返回原业务403；停用账号返回401；Redis或identity不可用明确503。当前只完成一次性票据、建连与25秒注释心跳，不包含业务事件广播、RocketMQ realtime消费者、跨实例会话、注销/停用主动断开或merchant WebSocket。identity与platform镜像`1e83907`已定向部署，13项真实Gateway/Nacos/Feign/Redis/SSE检查覆盖TTL、DB2隔离、原子复用拒绝、过期、停用后建连拒绝、实际OpenAPI、internal隔离和仅18080公开。本子项标记“已实现”；完整实时域仍因业务广播、跨实例分发和WebSocket保持开发中。证据见`docs/verification/admin-sse.json`。
+
+### 2026-10-15 merchant审核与门店治理实时生产（开发中）
+
+商户申请批准/驳回和门店停用/恢复已在各自merchant本地事务中追加`MERCHANT_REVIEWED` Outbox；业务行与事件同成同败，精确幂等重放不新增事件。申请通知沿用申请ID为resourceId，批准携带字符串shopId、驳回携带null；门店治理沿用门店ID同时作为resourceId和shopId。投递器只领取`roamly-merchant + MERCHANT_REVIEWED`，使用独立ACL账号发布逻辑`roamly.realtime-event`，Broker失败保留原eventId和重试时间，不改变公开命令结果。
+
+源码、21项定向测试、编译和最小权限配置已完成；VM的真实业务命令、Broker中断恢复、platform Inbox及SSE端到端证据尚未执行，因此本子项保持“开发中”。跨实例SSE、其他业务生产者、连接主动失效、merchant WebSocket及XXL-JOB仍未实现。

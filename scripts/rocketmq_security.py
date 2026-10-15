@@ -58,6 +58,17 @@ def ensure_security(ssh):
             with sftp.open(realtime_path, 'wx') as stream:
                 sftp.chmod(realtime_path, 0o600)
                 stream.write(realtime_password + '\n')
+        merchant_realtime_path = SECURITY + '/merchant-realtime-producer.secret'
+        try:
+            with sftp.open(merchant_realtime_path) as stream:
+                merchant_realtime_password = stream.read().decode().strip()
+            if not re.fullmatch(r'[0-9a-f]{64}', merchant_realtime_password):
+                raise RuntimeError('Invalid merchant realtime producer secret')
+        except FileNotFoundError:
+            merchant_realtime_password = secrets.token_hex(32)
+            with sftp.open(merchant_realtime_path, 'wx') as stream:
+                sftp.chmod(merchant_realtime_path, 0o600)
+                stream.write(merchant_realtime_password + '\n')
         dead_letter_path = SECURITY + '/platform-dead-letter-producer.secret'
         try:
             with sftp.open(dead_letter_path) as stream:
@@ -88,6 +99,7 @@ def ensure_security(ssh):
                 producerPassword=credentials['producer'], consumerPassword=credentials['consumer'],
                 auditProducerPassword=audit_password, platformAuditPassword=platform_password,
                 platformRealtimePassword=realtime_password,
+                merchantRealtimePassword=merchant_realtime_password,
                 platformDeadLetterPassword=dead_letter_password, deadLetterReplayPassword=replay_password)) + '\n',
             'producer.json': json.dumps(dict(username='roamly-verification-producer', password=credentials['producer'])) + '\n',
             'consumer.json': json.dumps(dict(username='roamly-verification-consumer', password=credentials['consumer'])) + '\n',
@@ -101,6 +113,12 @@ def ensure_security(ssh):
             'platform-realtime.env': 'RAY_ROCKETMQ_REALTIME_CONSUMER_ENABLED=true\n'
                 'RAY_ROCKETMQ_REALTIME_ACCESS_KEY=roamly-platform-realtime\n'
                 'RAY_ROCKETMQ_REALTIME_SECRET_KEY=' + realtime_password + '\n',
+            'merchant-realtime.json': json.dumps(dict(username='roamly-merchant-realtime',
+                password=merchant_realtime_password)) + '\n',
+            'merchant-realtime.env': 'RAY_REALTIME_TRANSPORT=rocketmq\n'
+                'RAY_ROCKETMQ_NAMESRV_ADDR=rocketmq-nameserver:9876\n'
+                'RAY_ROCKETMQ_REALTIME_ACCESS_KEY=roamly-merchant-realtime\n'
+                'RAY_ROCKETMQ_REALTIME_SECRET_KEY=' + merchant_realtime_password + '\n',
             'platform-dead-letter.json': json.dumps(dict(username='roamly-platform-dead-letter', password=dead_letter_password)) + '\n',
             'platform-dead-letter.env': 'RAY_ROCKETMQ_DEAD_LETTER_ACCESS_KEY=roamly-platform-dead-letter\n'
                 'RAY_ROCKETMQ_DEAD_LETTER_SECRET_KEY=' + dead_letter_password + '\n',
@@ -118,7 +136,7 @@ def ensure_security(ssh):
                         if any(current.get(key) != val for key, val in desired.items() if key in current):
                             raise RuntimeError('Existing RocketMQ bootstrap credentials differ; refusing overwrite')
                         missing = [key for key in ('auditProducerPassword', 'platformAuditPassword',
-                            'platformRealtimePassword', 'platformDeadLetterPassword',
+                            'platformRealtimePassword', 'merchantRealtimePassword', 'platformDeadLetterPassword',
                             'deadLetterReplayPassword') if current.get(key) is None]
                         if missing:
                             for key in missing:
@@ -146,5 +164,6 @@ def ensure_security(ssh):
                     stream.write(value)
         # Parent 0700 protects host access; mounted files are readable by container UID 3000 only where mounted.
         return dict(credentials, identityAudit=audit_password, platformAudit=platform_password,
-                    platformRealtime=realtime_password, platformDeadLetter=dead_letter_password,
+                    platformRealtime=realtime_password, merchantRealtime=merchant_realtime_password,
+                    platformDeadLetter=dead_letter_password,
                     deadLetterReplay=replay_password)

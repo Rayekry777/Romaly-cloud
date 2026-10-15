@@ -57,7 +57,8 @@ public class AdminMerchantApplicationReviewServiceImpl implements AdminMerchantA
             validateComplete(current);
             media.snapshot(mediaCommand(current));
         }
-        var committed=transaction.approve(id,idempotencyKey,fingerprint,command.version(),parseAdmin(authority.id()));
+        var committed=transaction.approve(id,idempotencyKey,fingerprint,command.version(),parseAdmin(authority.id()),
+            AdminAuthorityService.context(request).requestId());
         finish(committed,"MERCHANT_APPLICATION_APPROVED",idempotencyKey,
             auditReason(idempotencyKey,command.version(),command.version()+1,null));
         log.info("[商户审核] 申请审核通过，applicationId={}，shopId={}，adminId={}",id,
@@ -72,7 +73,8 @@ public class AdminMerchantApplicationReviewServiceImpl implements AdminMerchantA
         Long id=IdUtils.parse(applicationId,"applicationId");
         String reason=requireReason(command.reason());
         String fingerprint=fingerprint(MerchantApplicationReviewDecision.REJECTION,id,command.version(),reason);
-        var committed=transaction.reject(id,idempotencyKey,fingerprint,command.version(),reason,parseAdmin(authority.id()));
+        var committed=transaction.reject(id,idempotencyKey,fingerprint,command.version(),reason,parseAdmin(authority.id()),
+            AdminAuthorityService.context(request).requestId());
         finish(committed,"MERCHANT_APPLICATION_REJECTED",idempotencyKey,
             auditReason(idempotencyKey,command.version(),command.version()+1,reason));
         log.info("[商户审核] 申请审核驳回，applicationId={}，adminId={}",id,
