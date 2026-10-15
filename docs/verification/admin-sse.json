@@ -28,6 +28,8 @@
   "businessEventBroadcastImplemented": false,
   "rocketMqRealtimeConsumerImplemented": false,
   "crossInstanceDeliveryImplemented": false,
-  "connectedSessionInvalidationImplemented": false,
-  "merchantWebSocketImplemented": false
+  "connectedSessionInvalidationImplemented": true,
+  "merchantWebSocketImplemented": false,
+  "connectedSessionInvalidationLocalOnly": true,
+  "connectedSessionInvalidationVerifiedAt": "2026-10-15T13:48:38.589636+00:00"
 }

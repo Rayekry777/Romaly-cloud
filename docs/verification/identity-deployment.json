@@ -1,8 +1,8 @@
 {
-  "gitSha": "1e839070b0ab74bfd52bb3da4daf07732706e31a",
-  "imageId": "sha256:63a6442faefea98d94d5043836acb0e306b95541c35cb5c0eab6a45938d2f0b7",
+  "gitSha": "8a4e8aebcbb20a6dc836c0a342c3ef4a4e2007d2",
+  "imageId": "sha256:52f127d561b5bbc83201677879cddf2c40a9a2c8ea75c7c2dd7f0089f65ab7d1",
   "gatewayGitSha": "74cd64eccb7014aa4253d795fd371acfdca87da9",
-  "release": "/home/ub001/roamly-cloud/releases/1e839070b0ab74bfd52bb3da4daf07732706e31a/identity",
+  "release": "/home/ub001/roamly-cloud/releases/8a4e8aebcbb20a6dc836c0a342c3ef4a4e2007d2/identity",
   "externalUrl": "http://192.168.126.129:18080/api/v1/auth",
   "publishedService": "gateway",
   "verified": [
@@ -25,5 +25,8 @@
   "rollbackDrillCompleted": false,
   "adminAuthorityByIdImplemented": true,
   "adminAuthorityByIdVerified": true,
-  "adminAuthorityByIdVerifiedAt": "2026-10-15T12:39:23.206648+00:00"
+  "adminAuthorityByIdVerifiedAt": "2026-10-15T12:39:23.206648+00:00",
+  "adminSessionInvalidationProducerConfigured": true,
+  "adminSessionInvalidationVerified": true,
+  "adminSessionInvalidationVerifiedAt": "2026-10-15T13:48:38.589636+00:00"
 }

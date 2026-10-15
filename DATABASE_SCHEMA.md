@@ -269,6 +269,6 @@ VM已验证真实上传、公开读取、删除后404和未知路径404；platfo
 
 申请批准/驳回继续只写`merchant_application`、`merchant_account`及批准时的`shop`；门店治理继续只写`shop`与受影响`merchant_account`。同一本地事务向既有`event_outbox`追加`MERCHANT_REVIEWED`，不新增Flyway、表、列、索引、外键或数据库权限。事件ID由事件类型、聚合类型、聚合ID和业务幂等键生成稳定SHA-256；业务重放路径不再次追加。Broker确认只更新既有Outbox投递字段，platform继续只写自身`event_consumption`，没有跨库事务SQL。VM已验证消息服务中断不回滚已提交业务，恢复后原eventId完成确认且platform联合主键只保留一条消费记录。
 
-### 管理员SSE会话失效事件（无结构变化，开发中）
+### 管理员SSE会话失效事件（无结构变化，已实现于本实例）
 
-identity复用既有`event_outbox`保存`AdminSessionInvalidated`，platform复用既有`event_consumption`去重；不新增Flyway、表、列、索引、外键、数据库账号或跨库SQL。管理员角色变化、停用、密码重置与`admin_user`修改共享identity本地事务，注销事件使用独立短事务。SSE连接仍只保存在platform进程内存，不成为业务事实。
+identity复用既有`event_outbox`保存`AdminSessionInvalidated`，platform复用既有`event_consumption`去重；不新增Flyway、表、列、索引、外键、数据库账号或跨库SQL。管理员角色变化、停用、密码重置与`admin_user`修改共享identity本地事务，注销事件使用独立短事务。SSE连接仍只保存在platform进程内存，不成为业务事实。VM已验证Broker中断时账号停用和Outbox事实提交，恢复后沿用原eventId确认；强制重复投递后`roamly-platform-audit + eventId`联合主键仍只有一条消费记录。该结论仅覆盖当前platform实例，不表示多实例连接广播完成。
