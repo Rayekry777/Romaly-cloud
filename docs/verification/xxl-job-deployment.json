@@ -26,8 +26,9 @@
   "secretsExcludedFromEvidence": true,
   "platformGroupId": 3,
   "platformMediaCleanupJobId": 5,
-  "platformExecutorRegistered": false,
-  "platformMediaCleanupVerified": false,
+  "platformExecutorRegistered": true,
+  "platformMediaCleanupVerified": true,
   "executorEnv": "/home/ub001/roamly-cloud/xxl-job/executor.env",
-  "recreatePersistenceVerified": true
+  "recreatePersistenceVerified": true,
+  "platformMediaCleanupVerifiedAt": "2026-10-15T14:46:11.541360+00:00"
 }

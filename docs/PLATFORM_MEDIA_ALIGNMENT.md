@@ -1,7 +1,7 @@
 # Platform经营媒体对齐
 
 updatedAt: 2026-10-15
-status: 临时媒体、申请命令和头像两段式内部命令已完成VM验收；XXL-JOB清理开发中
+status: 临时媒体、申请命令、头像两段式内部命令和XXL-JOB清理已完成VM验收
 
 ## 当前范围
 
@@ -52,8 +52,8 @@ status: 临时媒体、申请命令和头像两段式内部命令已完成VM验�
 - 入驻草稿媒体续租、提交绑定、快照内部命令及merchant公开入驻已完成VM验收；崩溃窗口自动收敛和驳回后重新编辑规则仍未实现。
 - 商户头像公开编排、merchant本地恢复记录和公开端到端对齐；platform内部准备/释放命令已完成VM、S3对象删除和回滚恢复验收。
 - 商品封面/详情绑定、商品权限读取与公开商品媒体读取。
-- 过期临时对象和删除失败对象的清理执行器已完成本地实现：`platformMediaCleanup`每轮对经营媒体和消费者媒体各处理最多100条，条件推进状态后在事务外删对象，失败保留原重试标记。V4补充经营媒体的`status,expires_at,id`全局清理索引；消费者媒体复用既有同序索引。空库迁移、XXL-JOB 3.4.2调度中心部署、真实执行器注册、故障恢复、指标和告警仍待VM验收，因此本项保持“开发中”。
+- 过期临时对象和删除失败对象的清理已实现：`platformMediaCleanup`每轮对经营媒体和消费者媒体各处理最多100条，条件推进状态后在事务外删对象，失败保留原重试标记。V4补充经营媒体的`status,expires_at,id`全局清理索引；消费者媒体复用既有同序索引。VM已验证执行器注册、整点串行任务、两类真实对象删除、SeaweedFS中断失败、恢复重试和重复触发空批次；指标、告警和其他服务任务仍待阶段20后续实现。
 
-证据：`docs/verification/business-media.json`、`platform-media-commands.json`、`platform-deployment.json`、`seaweedfs-deployment.json`和`docs/openapi/platform-deployed.json`。
+证据：`docs/verification/business-media.json`、`platform-media-commands.json`、`platform-media-cleanup.json`、`platform-deployment.json`、`seaweedfs-deployment.json`和`docs/openapi/platform-deployed.json`。
 
 内部命令的锁顺序、幂等与事务边界见`docs/PLATFORM_MEDIA_COMMANDS.md`。

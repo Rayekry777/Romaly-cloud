@@ -8,7 +8,7 @@
 |---|---|---|
 | 仓库与边界 | 独立仓库、开发/数据契约、51表唯一归属、静态违规反例、真实9账号跨库拒绝 | 后续领域仍须持续执行边界校验 |
 | 行为基线 | 214真实OpenAPI操作、51表结构、19项原业务/鉴权样例及22项账号安全场景，重复支付一张券一条冻结账本 | 全权限、核销、退款、结算、并发和故障基线 |
-| 技术栈 | Boot4.0.8、Cloud2025.1.3、Alibaba2025.1.0.0依赖解析；Boot4文档/鉴权/校验、MyBatis、Redis、Flyway真实运行；Seata 2.5.0协调器与双资源AT提交/回滚通过；XXL-JOB 3.4.2 Admin已在Java21内网运行 | Seata超时/崩溃恢复、结果适配与业务接入仍待验收；XXL-JOB执行器注册和真实任务仍待VM验收；Nacos真实注册/LB/重启已通过 |
+| 技术栈 | Boot4.0.8、Cloud2025.1.3、Alibaba2025.1.0.0依赖解析；Boot4文档/鉴权/校验、MyBatis、Redis、Flyway真实运行；Seata 2.5.0协调器与双资源AT提交/回滚通过；XXL-JOB 3.4.2 Admin、platform执行器与首个媒体任务已在Java21内网运行 | Seata业务接入仍待验收；identity/merchant其他调度任务和观测栈未迁移；Nacos真实注册/LB/重启已通过 |
 | 数据 | 独立MySQL/Redis；通用V1/V2，platform V3；51业务表与37技术表；原业务全部字段/索引比对通过 | discovery投影与各领域开发种子 |
 | 事件底座 | 5项真实MySQL测试；identity审计Outbox→Broker→platform Inbox与审计事实；Broker故障恢复和相同eventId强制重复投递去重；platform实时刷新消费与签名Redis双实例SSE投递已通过VM；merchant审核/治理生产及Broker故障恢复已通过VM；管理员会话失效Outbox→Broker→Inbox→签名Redis双实例SSE断连通过 | 其他业务域实时生产、版本防旧 |
 | 网关 | 214路由的真实HTTP转发测试、内部路径拒绝、清除伪造身份头、VM健康与失败状态 | CORS、限流、实时协议、文档聚合；注册发现和可信地址已通过 |
@@ -492,14 +492,14 @@ platform迁移单体商户WebSocket握手、`CONNECTED`和`PING/PONG`协议，�
 
 `b0bd1f0`实现、`7b880d4`验收工具和部署证据、`f5360dd`代理关闭语义修正、`0585be9`独立Inbox游标修正后，platform与Gateway以`7b880d4`镜像定向部署并完成既有回归。最终17项VM检查覆盖两个兼容路径、协议帧、无Token和停用账号、双实例同店投递、异店隔离、精确事件结构、重复去重、Inbox单行、受限日志和端口隔离。临时副本已删除，正式容器健康且仅Gateway公开18080。本子项标记“已实现”。既有连接不会因账号后续停用主动关闭，与单体握手期校验保持一致；任何业务命令仍必须同步读取权威状态。证据见`docs/verification/merchant-websocket.json`。
 
-## 2026-10-15 platform媒体XXL-JOB清理（开发中）
+## 2026-10-15 platform媒体XXL-JOB清理（已实现）
 
-已按单体状态机实现经营媒体与消费者媒体两类有限批量清理：过期临时行先用条件更新推进为已删除，对象删除在事务外执行，成功后清空重试标记，失败继续保留并汇总失败数。任务入口固定为`platformMediaCleanup`，不新增Spring定时线程；绑定媒体、点评恢复状态和业务归属均不被改写。platform V4新增经营媒体全局清理索引，消费者媒体复用既有索引。3项清理定向测试、infrastructure 28项（7项跳过）、clients 15项、platform 68项（17项跳过）、依赖树和聚合打包通过，无OpenAPI变化；空库迁移仍待执行。
+已按单体状态机实现经营媒体与消费者媒体两类有限批量清理：过期临时行先用条件更新推进为已删除，对象删除在事务外执行，成功后清空重试标记，失败继续保留并汇总失败数。任务入口固定为`platformMediaCleanup`，不新增Spring定时线程；绑定媒体、点评恢复状态和业务归属均不被改写。platform V4新增经营媒体全局清理索引，消费者媒体复用既有索引。3项清理定向测试、infrastructure 28项（7项跳过）、clients 15项、platform 68项（17项跳过）、依赖树和聚合打包通过，无OpenAPI变化；V4已在真实独立库前向执行并核对索引。
 
-XXL-JOB从预置3.2.0更新至官方当前3.4.2。Boot 4.0.8下实际解析Spring Context 7.0.9、Netty HTTP 4.2.17.Final、Gson 2.13.2和Groovy 5.0.8。调度中心内网部署、共享令牌、执行器注册、真实S3删除失败重试、重复触发及容器重建尚未完成，不能标记已实现。
+XXL-JOB从预置3.2.0更新至官方当前3.4.2。Boot 4.0.8下实际解析Spring Context 7.0.9、Netty HTTP 4.2.17.Final、Gson 2.13.2和Groovy 5.0.8。调度中心、共享令牌、执行器注册、真实S3删除失败重试、重复触发及容器重建均已完成VM验收。
 
-提交`32e6e2b`已按固定摘要在VM构建并部署3.4.2 Admin。独立`roamly_xxl_job`系统库8张表、Java 21、非root、只读根文件系统、0600凭据、无主机端口和容器重建后持久化均通过；仍仅Gateway公开18080。Admin基础设施标记“已实现”，platform执行器注册和媒体清理真实任务仍保持“开发中”。证据见`docs/verification/xxl-job-deployment.json`，详细边界见`docs/XXL_JOB_ALIGNMENT.md`。
+提交`32e6e2b`已按固定摘要在VM构建并部署3.4.2 Admin。独立`roamly_xxl_job`系统库8张表、Java 21、非root、只读根文件系统、0600凭据、无主机端口和容器重建后持久化均通过；仍仅Gateway公开18080。Admin基础设施标记“已实现”。platform镜像`02ac3d9`已完成V4与执行器注册；验收脚本提交`a0ba398`执行14项检查，确认两类过期媒体及真实对象删除、SeaweedFS中断时任务失败与标记保留、恢复后补偿、重复触发空批次、调度持续启用、容器健康、日志凭据隔离和仅Gateway 18080公开。媒体清理子项标记“已实现”；阶段20因其他任务与观测栈仍保持“开发中”。证据见`docs/verification/platform-media-cleanup.json`与`xxl-job-deployment.json`，详细边界见`docs/XXL_JOB_ALIGNMENT.md`。
 
-首次platform执行器部署已健康执行V4，但点评媒体回归仍把最高Flyway版本写死为V3，合法V4被误判并触发自动恢复上一镜像。旧镜像在仅新增索引的V4数据库上继续健康，未删除数据或回退迁移。探针现改为明确要求V4，待新提交后重新部署。
+首次platform执行器部署已健康执行V4，但点评媒体回归仍把最高Flyway版本写死为V3，合法V4被误判并触发自动恢复上一镜像。旧镜像在仅新增索引的V4数据库上继续健康，未删除数据或回退迁移。探针改为明确要求V4后重新部署成功，既有媒体、审计和实时链路回归通过。
 
-首次远程尝试在镜像构建前置检查中发现第二阶段基础镜像参数声明位于首个`FROM`之后，Docker不会把该参数带入全局阶段；构建立即失败，尚未创建Admin容器或修改既有服务与数据卷。参数已移到首个`FROM`之前，待新提交后复验。
+首次远程尝试在镜像构建前置检查中发现第二阶段基础镜像参数声明位于首个`FROM`之后，Docker不会把该参数带入全局阶段；构建立即失败，未创建Admin容器或修改既有服务与数据卷。提交`32e6e2b`把参数移到首个`FROM`之前，后续构建、容器重建和持久化复验均已通过。

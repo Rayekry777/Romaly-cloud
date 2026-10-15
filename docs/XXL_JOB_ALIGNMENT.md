@@ -1,7 +1,7 @@
 # XXL-JOB调度基础对齐
 
 updatedAt: 2026-10-15
-status: Admin基础设施已实现；platform执行器与媒体清理任务开发中
+status: Admin基础设施、platform执行器与媒体清理任务已实现
 
 ## 版本与运行边界
 
@@ -16,8 +16,8 @@ status: Admin基础设施已实现；platform执行器与媒体清理任务开�
 
 ## 首个任务
 
-系统库预置`roamly-platform`执行器组和停用状态的`platformMediaCleanup` Bean任务，正式执行器注册并完成故障验收后才启用整点调度。任务采用首节点路由、串行阻塞、300秒超时和两次失败重试；处理器自身每轮对两类媒体各有限处理100条。
+系统库预置`roamly-platform`执行器组和`platformMediaCleanup` Bean任务；执行器注册并完成故障验收后已启用整点调度。任务采用首节点路由、串行阻塞、300秒超时和两次失败重试；处理器自身每轮对两类媒体各有限处理100条。
 
 ## 当前验收边界
 
-提交`32e6e2b`已在VM按固定摘要构建并运行Admin。官方系统库8张表、Java 21、非root、只读根文件系统、0600凭据、无主机端口和容器重建持久化均已验证，仍只有Gateway公开18080。Admin基础设施标记“已实现”。platform执行器注册、任务触发、失败重试、重复触发和媒体终态尚未执行，因此业务调度子项继续“开发中”。证据见`docs/verification/xxl-job-deployment.json`。
+提交`32e6e2b`已在VM按固定摘要构建并运行Admin。官方系统库8张表、Java 21、非root、只读根文件系统、0600凭据、无主机端口和容器重建持久化均已验证，仍只有Gateway公开18080。platform镜像`02ac3d9`已注册内网执行器并运行V4；14项任务检查覆盖成功、存储中断失败、重试标记保留、恢复补偿、重复触发空批次、实际S3对象终态和调度持续启用。Admin基础设施及首个业务任务均标记“已实现”。其他服务任务、统一指标与告警尚未实现，阶段20整体仍为“开发中”。证据见`docs/verification/xxl-job-deployment.json`与`platform-media-cleanup.json`。

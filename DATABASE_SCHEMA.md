@@ -1,6 +1,6 @@
 # Roamly Cloud 数据库结构与服务归属
 
-结构基线为单体 ray-server/src/main/resources/schema-init.sql。本工程使用各服务独立 Flyway 迁移；9 个服务库已在隔离虚拟机执行并验证通用 V1、V2，platform V4媒体清理索引正在本地验证，merchant 已前向执行 V4。
+结构基线为单体 ray-server/src/main/resources/schema-init.sql。本工程使用各服务独立 Flyway 迁移；9 个服务库已在隔离虚拟机执行并验证通用 V1、V2，platform与merchant均已在虚拟机前向执行并验证V4。
 
 updatedAt: 2026-10-15
 baselineBusinessTables: 51
@@ -279,6 +279,6 @@ identity复用既有`event_outbox`保存`AdminSessionInvalidated`，platform复�
 
 merchant WebSocket子项已实现：连接和shopId映射只存在platform实例内存，复用merchant权威会话查询与既有签名Redis刷新频道，不新增Redis持久键、MySQL结构、Flyway、业务表或数据库权限。双实例VM验证共享`event_consumption`仍只有一条，两个同店连接各收到一次，异店连接不接收。连接、断线、PING/PONG与刷新提示均不修改交易和履约事实。
 
-platform媒体XXL-JOB清理子项开发中：V4为`business_media_asset`新增`idx_business_media_status_expiry(status,expires_at,id)`，避免跨上传者有限扫描退化为全表排序；`media_asset`继续复用既有`idx_media_status_expire`。过期临时行以条件更新推进为已删除，`expires_at`或`expire_time`在对象删除成功前兼作重试标记；对象存储调用不进入数据库或Seata事务。当前只完成源码和本地测试，空库迁移、真实MySQL、SeaweedFS、XXL-JOB注册和故障恢复验收前不标记已实现。
+platform媒体XXL-JOB清理子项已实现：V4为`business_media_asset`新增`idx_business_media_status_expiry(status,expires_at,id)`，避免跨上传者有限扫描退化为全表排序；`media_asset`继续复用既有`idx_media_status_expire`。过期临时行以条件更新推进为已删除，`expires_at`或`expire_time`在对象删除成功前兼作重试标记；对象存储调用不进入数据库或Seata事务。V4、索引三列顺序、真实MySQL行状态、SeaweedFS对象删除、失败标记保留与恢复清除均已在VM验证。
 
-XXL-JOB使用独立系统库`roamly_xxl_job`和独立账号，官方3.4.2脚本定义8张`xxl_job_*`系统表；这些表不计入51张业务表和各服务技术表，不建立跨库外键，也不向platform账号授权。VM已验证系统库初始化、Admin读取和容器重建持久化，预置`roamly-platform`执行器组和停用的媒体清理任务；platform执行器注册和业务任务验收仍待后续子项。
+XXL-JOB使用独立系统库`roamly_xxl_job`和独立账号，官方3.4.2脚本定义8张`xxl_job_*`系统表；这些表不计入51张业务表和各服务技术表，不建立跨库外键，也不向platform账号授权。VM已验证系统库初始化、Admin读取、容器重建持久化、`roamly-platform`执行器注册和启用的媒体清理任务；调度事实只写XXL-JOB系统库，媒体事实仍只由platform写入自有库。
