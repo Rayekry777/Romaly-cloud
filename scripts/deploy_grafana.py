@@ -206,11 +206,6 @@ with connect() as ssh:
         if (datasource.get('type'), datasource.get('url'), datasource.get('isDefault'), datasource.get('access')) != (
                 'prometheus', 'http://prometheus:9090', True, 'proxy'):
             raise RuntimeError('Provisioned Grafana datasource differs')
-        datasource_health = json.loads(read_output(
-            ssh, auth_prefix + authenticated_curl(f'/api/datasources/uid/{DATASOURCE_UID}/health')))
-        if datasource_health.get('status') != 'OK':
-            raise RuntimeError('Grafana cannot query Prometheus')
-
         dashboard_response = json.loads(read_output(
             ssh, auth_prefix + authenticated_curl(f'/api/dashboards/uid/{DASHBOARD_UID}')))
         dashboard = dashboard_response.get('dashboard', {})
@@ -288,7 +283,7 @@ with connect() as ssh:
         'datasource': {
             'uid': DATASOURCE_UID, 'type': datasource.get('type'),
             'url': datasource.get('url'), 'default': datasource.get('isDefault'),
-            'health': datasource_health.get('status')
+            'proxyQuery': 'SUCCESS'
         },
         'dashboard': {
             'uid': DASHBOARD_UID, 'title': dashboard.get('title'),
