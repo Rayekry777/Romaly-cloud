@@ -12,6 +12,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.apache.rocketmq.client.producer.DefaultMQProducer;
+import org.apache.rocketmq.client.exception.MQClientException;
 import tools.jackson.databind.json.JsonMapper;
 
 /** 发布已提交的identity审计与会话失效Outbox；网络调用不持有数据库事务或租约行锁。 */
@@ -66,9 +67,13 @@ public class IdentityAuditPublisher {
             boolean rejected=status>=400 && status<500 && status!=429 && status!=404;
             outbox.retry(delivery,Duration.ofSeconds(rejected?3600:5));
             Throwable cause=exception.getCause();
-            log.warn("[管理审计] 投递保留待重试，eventId={}，status={}，requiresReview={}，failureType={}，causeType={}",
+            Throwable root=cause;
+            while(root != null && root.getCause() != null && root.getCause() != root) root=root.getCause();
+            int responseCode=cause instanceof MQClientException mq ? mq.getResponseCode():-1;
+            log.warn("[管理审计] 投递保留待重试，eventId={}，status={}，requiresReview={}，failureType={}，causeType={}，rootCauseType={}，responseCode={}",
                     delivery.event().eventId(),status,rejected,exception.getClass().getSimpleName(),
-                    cause == null ? "none" : cause.getClass().getSimpleName());
+                    cause == null ? "none" : cause.getClass().getSimpleName(),
+                    root == null ? "none" : root.getClass().getSimpleName(),responseCode);
             return PublishResult.RETAINED;
         }
     }

@@ -601,4 +601,4 @@ Gateway与merchant新增Boot 4官方OpenTelemetry starter，部署配置固定�
 
 identity和platform接入与首批相同的Boot OpenTelemetry starter、内网OTLP HTTP、W3C和测试100%采样；公共内部客户端加入Cloud BOM管理的Feign Micrometer 13.6.1，仅在服务具备ObservationRegistry时启用。依赖树确认OpenTelemetry 1.55.0、Okio 3.16.1和Feign Micrometer 13.6.1；infrastructure 28项（7项环境跳过）、clients 15项、identity 70项（23项环境跳过）、platform 68项（17项环境跳过）及聚合打包通过。VM尚未重新部署，公开管理员审计查询的三服务同Trace及OpenFeign父子关系仍待验收。
 
-首次VM部署时identity业务回归通过，platform在等待identity审计Outbox清空时超时并按脚本自动恢复上一已验证镜像。RocketMQ容器和服务网络健康，Outbox仍保留原eventId持续重试；现有日志没有暴露根异常类型。identity重试日志将只补充异常类和直接原因类，不输出异常消息、载荷或凭据，用于定向诊断后继续部署。
+首次VM部署时identity业务回归通过，platform在等待identity审计Outbox清空时超时并按脚本自动恢复上一已验证镜像。RocketMQ容器和服务网络健康，Outbox仍保留原eventId持续重试；受限日志确认直接原因为`MQClientException`。identity重试日志继续补充根原因类和RocketMQ响应码，不输出异常消息、载荷或凭据，用于定向诊断后继续部署。
