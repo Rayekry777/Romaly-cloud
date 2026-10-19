@@ -1,8 +1,8 @@
 {
-  "gitSha": "3061e7fa411770ff7e735f90c4411a12d11adf5b",
-  "imageId": "sha256:449eb7c777401062df86bca53391057178fff91cf365a616450e1b5ab1f2456c",
-  "release": "/home/ub001/roamly-cloud/releases/3061e7fa411770ff7e735f90c4411a12d11adf5b/content",
-  "verifiedAt": "2026-10-19T10:47:21.286175+00:00",
+  "gitSha": "3d5ed032ce750b2a2d1c59aa2c216f46f4c611c0",
+  "imageId": "sha256:6b47a5290cccbef212bc81e3293cf17851b46ef97a44292dc29048e234a663da",
+  "release": "/home/ub001/roamly-cloud/releases/3d5ed032ce750b2a2d1c59aa2c216f46f4c611c0/content",
+  "verifiedAt": "2026-10-19T10:56:45.093466+00:00",
   "externalUrl": "http://192.168.126.129:18080/api/v1/sections",
   "checks": [
     "anonymous catalog and stable ordering",
@@ -50,6 +50,12 @@
     "hidden comment handling",
     "identity outage fail-closed without writes",
     "comment-core fixture cleanup",
+    "post deletion ID and session validation",
+    "missing post and author ownership",
+    "status 2 logical deletion and repeated-delete behavior",
+    "media, like, comment and counter history retention",
+    "identity outage fail-closed without post mutation",
+    "post-deletion fixture cleanup",
     "identity outage fail-closed",
     "previous release rollback and restore",
     "read-only root filesystem",
@@ -75,14 +81,15 @@
   "contentPostLikesImplemented": true,
   "contentCommentLikesImplemented": true,
   "contentCommentCoreImplemented": true,
+  "contentPostDeleteImplemented": true,
   "contentTracingConfigured": true,
   "contentTracingVerified": true,
   "fullContentDomainImplemented": false,
   "notImplemented": [
     "section posts",
-    "post publishing",
+    "post publishing/update",
     "post detail/list/feed and media"
   ],
-  "contentTracingVerifiedAt": "2026-10-19T10:47:33.324291+00:00",
+  "contentTracingVerifiedAt": "2026-10-19T10:56:57.608748+00:00",
   "contentTracingEvidence": "docs/verification/content-tracing.json"
 }
