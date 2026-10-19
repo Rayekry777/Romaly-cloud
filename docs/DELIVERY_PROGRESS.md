@@ -640,6 +640,6 @@ merchant实时发布器接入既有Trace感知RocketMQ传输，platform实时消
 
 VM运行`5b87acb`的merchant和platform并通过各自既有全量回归。真实申请驳回保持`REJECTED`版本2，Outbox一次确认且platform Inbox恰好一条；Tempo返回任务根Span、发布Span和消费Span共5个，并存在merchant→platform父子边。受限属性、测试夹具和凭据未捕获，Prometheus六目标、相关组件运行错误和唯一18080端口通过，测试商户业务行已清理，认证审计夹具按既有不可变事实规则保留。本子项标记“已实现”，证据见`docs/verification/merchant-rocketmq-tracing.json`。
 
-## 2026-10-19 content分区目录与关注（开发中）
+## 2026-10-19 content分区目录与关注（已实现）
 
-content由纯迁移占位模块进入首个可运行切片，目标为两条公开分区查询和两条消费者分区关注命令。实现复用V1表结构并通过identity最小会话接口取得当前用户，不访问其他服务数据库。分区动态等其余content路径继续未实现。完成本地测试、依赖树、实际OpenAPI、空库Flyway、VM Gateway及故障回归后才能标记“已实现”。
+content由纯迁移占位模块进入首个可运行切片，目标为两条公开分区查询和两条消费者分区关注命令。实现复用V1表结构并通过identity最小会话接口取得当前用户，不访问其他服务数据库。分区动态等其余content路径继续未实现。本地聚合测试、依赖树和干净打包通过；`8871033`已完成真实V1至V3迁移、5条字典、Gateway/Nacos、实际OpenAPI、并发关注、重复取消、identity暂停故障、停用分区隐藏、回退`700d5fc`再恢复当前镜像、容器隔离及端口门禁。证据见`docs/verification/content-sections.json`。content指标尚未加入Prometheus固定抓取，Tempo父子链路尚未单独验收；分区动态等其余路径继续未实现。

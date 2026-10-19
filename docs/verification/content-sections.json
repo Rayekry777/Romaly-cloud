@@ -1,0 +1,53 @@
+{
+  "gitSha": "8871033f1bcc0a05b04b7fedfd539b0106ea6c73",
+  "imageId": "sha256:2016a392816eb3d5a80d5581726c5a5dd0cec04b2a98d7884dbbd7557972a48d",
+  "release": "/home/ub001/roamly-cloud/releases/8871033f1bcc0a05b04b7fedfd539b0106ea6c73/content",
+  "verifiedAt": "2026-10-19T10:06:53.161716+00:00",
+  "externalUrl": "http://192.168.126.129:18080/api/v1/sections",
+  "checks": [
+    "anonymous catalog and stable ordering",
+    "anonymous detail and string ID",
+    "400 invalid ID and 404 missing section",
+    "optional and required authentication semantics",
+    "concurrent idempotent follow and followed-only query",
+    "idempotent unfollow",
+    "Flyway V1/V2/V3 successful",
+    "disabled section hidden and restored",
+    "database account isolation",
+    "actual OpenAPI",
+    "Knife4j only",
+    "Nacos single healthy registration",
+    "Gateway internal paths denied",
+    "section posts explicitly unimplemented",
+    "identity outage fail-closed",
+    "previous release rollback and restore",
+    "read-only root filesystem",
+    "only Gateway port published"
+  ],
+  "allPassed": true,
+  "databaseMigration": "V3",
+  "flywayVersions": [
+    "1",
+    "2",
+    "3"
+  ],
+  "deployedOpenApiVerified": true,
+  "nacosDiscoveryVerifiedThroughGateway": true,
+  "readOnlyRootFilesystem": true,
+  "publishedPorts": [
+    18080
+  ],
+  "temporaryCredentialsStored": false,
+  "contentSectionCatalogImplemented": true,
+  "contentSectionFollowImplemented": true,
+  "contentTracingConfigured": true,
+  "contentTracingVerified": false,
+  "fullContentDomainImplemented": false,
+  "notImplemented": [
+    "section posts",
+    "post publishing",
+    "comments",
+    "likes",
+    "user follows"
+  ]
+}

@@ -82,3 +82,7 @@ ACL真实客户端发现：官方AclInfo.of为多个资源复用同一actions/so
 
 
 RocketMQ Trace VM结果：9a246c9的identity和platform在现有RocketMQ 5.3.1、OpenTelemetry 1.55.0、Micrometer Tracing 1.6.7与Tempo 3.1.0组合上完成真实生产消费父子Span、业务事实和重复投递验证，没有新增版本覆盖。HTTP跨Outbox、XXL-JOB及其他业务消息传播仍未验证。
+
+## 2026-10-19 content首个运行切片
+
+content复用父BOM的Spring Boot 4.0.8、Spring Cloud 2025.1.3、Alibaba 2025.1.0.0、MyBatis-Plus 3.5.17、Springdoc 3.0.3与Knife4j UI 5.2.1，没有新增版本覆盖。依赖树通过；infrastructure 32项（7项需显式数据库环境而跳过）、clients 15项、content 7项和干净聚合打包通过。VM已验证MySQL 8.4上的Flyway V1至V3、Nacos 3.1.1注册、OpenFeign消费者会话、实际OpenAPI与Knife4j运行兼容。OpenTelemetry starter已启用，但content的Tempo父子链路和Prometheus固定抓取尚未单独验收。

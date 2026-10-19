@@ -68,7 +68,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 |---|---|---|
 | identity | 消费者认证/账号安全、消费者摘要与签到13项；管理员认证4项、私有资料3项、管理员只读2项、写治理5项及受控管理员摘要已完成；完整资料域待迁移 | 开发中 |
 | platform | 审计查询、受限接收、管理员认证审计及商户申请/门店治理审计白名单已实现；经营媒体、商户头像与点评媒体恢复协议、管理SSE、merchant WebSocket、跨实例实时扇出及两类媒体XXL-JOB清理已完成VM验收；其他领域媒体待迁移 | 开发中 |
-| content | 分区目录与分区关注进入独立服务实现及验收；动态、评论、互动未实现 | 开发中 |
+| content | 分区目录与分区关注已完成独立服务及VM验收；动态、评论、互动未实现 | 开发中 |
 | product | 商品、券型、审核、补贴、库存 | 未实现 |
 | trade | 点评所需最近核销券权威查询已实现；订单、用户券命令、核销和撤销未实现 | 开发中 |
 | finance | 支付、退款、账本、结算 | 未实现 |
@@ -724,6 +724,6 @@ trade新增Boot 4官方OpenTelemetry starter，部署配置沿用内网Alloy OTL
 
 merchant实时Outbox发布器复用基础组件的RocketMQ生产Span与W3C消息属性，platform实时消费者从消息属性恢复父上下文并创建消费Span。既有事件信封、Topic、ACL、Outbox确认、Inbox去重、Redis跨实例扇出、SSE结构、重试和死信规则不变。基础设施32项（7项环境跳过）、clients 15项、merchant 133项和platform 68项（17项环境跳过）通过，干净聚合打包与两个应用JAR的内嵌模块完整性通过。VM运行`5b87acb`的merchant和platform，真实申请驳回保持`REJECTED`版本2，Outbox一次确认且Inbox恰好一条；Tempo形成任务根Span、发布Span和消费Span共5个，并存在merchant→platform父子边。受限属性、夹具和凭据为空，六个监控目标、相关日志和唯一18080端口通过，测试商户业务行已清理，认证审计夹具按既有不可变事实规则保留；证据见`docs/verification/merchant-rocketmq-tracing.json`。本子项标记“已实现”，HTTP到Outbox连续Trace仍明确为未实现。
 
-## 2026-10-19 content分区目录与关注（开发中）
+## 2026-10-19 content分区目录与关注（已实现）
 
-首个content切片覆盖公开分区列表、公开分区详情及当前消费者幂等关注/取消关注。content只写`content_section`和`section_follow`，消费者会话始终通过identity受控内部接口实时校验；匿名请求不调用identity，携带Bearer时必须有效，`followedOnly=true`必须登录。V3以前向迁移写入单体既有5条稳定官方分区，字符串ID、`sort,id`顺序、停用分区404及204幂等结果保持单体语义。源码、OpenAPI、Flyway和本地测试完成后还需独立MySQL、Nacos、Gateway和真实会话VM验收，因此当前保持“开发中”；分区动态、帖子、评论、点赞和用户关注不在本子项。
+首个content切片覆盖公开分区列表、公开分区详情及当前消费者幂等关注/取消关注。content只写`content_section`和`section_follow`，消费者会话始终通过identity受控内部接口实时校验；匿名请求不调用identity，携带Bearer时必须有效，`followedOnly=true`必须登录。关注命令先做无事务存在性预检，再在事务外校验identity，最后于content本地短事务重新校验分区并写关系，远程调用不占用数据库事务。V3以前向迁移写入单体既有5条稳定官方分区，字符串ID、`sort,id`顺序、停用分区404及204幂等结果保持单体语义。本地infrastructure 32项（7项环境跳过）、clients 15项和content 7项测试及干净聚合打包通过。VM运行`8871033`镜像，独立MySQL完成V1至V3，Gateway/Nacos、实际OpenAPI、真实会话、并发关注、identity故障关闭、停用分区隐藏、回退`700d5fc`再恢复当前镜像、只读根文件系统和唯一18080端口均通过。证据见`docs/verification/content-sections.json`。分区动态、帖子、评论、点赞和用户关注不在本子项，content全域继续“开发中”。

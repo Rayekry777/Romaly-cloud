@@ -136,3 +136,7 @@ RocketMQ父子Span最终验收使用9a246c9的identity与platform镜像。真实
 - 只记录消息系统、固定物理Topic和操作类型，不记录eventId、申请ID、管理员ID、幂等键、拒绝原因、Token或正文。
 - 既有Outbox确认、Broker重试、Inbox去重、Redis跨实例扇出、SSE和死信规则不变。基础设施32项（7项环境跳过）、clients 15项、merchant 133项和platform 68项（17项环境跳过）通过，干净聚合打包和两个应用JAR内嵌模块完整性通过。
 - VM运行`5b87acb`的merchant和platform，真实申请驳回保持`REJECTED`版本2，Outbox一次确认且Inbox恰好一条；Tempo返回任务根Span、发布Span和消费Span共5个，并存在merchant→platform父子边。受限属性、夹具和凭据为空，Prometheus六目标、相关组件运行错误和唯一18080端口通过，测试商户业务行已清理，认证审计夹具按既有不可变事实规则保留。本子项标记“已实现”，证据见`verification/merchant-rocketmq-tracing.json`；HTTP到Outbox连续Trace仍明确为false。
+
+## content观测状态
+
+`8871033`的content镜像已启用Boot OpenTelemetry starter、W3C传播、OTLP HTTP端点、Actuator健康与Prometheus指标端点。业务验收确认容器健康、只读根文件系统和受限日志无错误或凭据。当前Prometheus固定配置仍只抓取原六个目标，content未加入固定抓取；Gateway到content再到identity的Tempo父子关系也未形成独立证据，因此两项保持“未实现”，不能由配置存在推断为已验收。
