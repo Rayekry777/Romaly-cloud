@@ -10,6 +10,7 @@ import feign.FeignException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import tools.jackson.databind.json.JsonMapper;
@@ -77,8 +78,29 @@ public class ReviewMediaGateway {
         catch (FeignException exception) { throw translate(exception); }
     }
 
+    /** 后台恢复任务使用内部生成的追踪上下文查询权威状态。 */
+    public ReviewMediaBindingSnapshot snapshotForRecovery(ReviewMediaOperationCommand command) {
+        var context = backgroundContext();
+        try { return require(client.snapshot(command, context.requestId(), context.traceparent())); }
+        catch (FeignException exception) { throw translate(exception); }
+    }
+
+    /** 后台恢复任务以原事件派生幂等键确认已提交媒体集合。 */
+    public ReviewMediaBindingSnapshot commitForRecovery(String key, ReviewMediaOperationCommand command) {
+        var context = backgroundContext();
+        try { return require(client.commit(key, command, context.requestId(), context.traceparent())); }
+        catch (FeignException exception) { throw translate(exception); }
+    }
+
     /** 返回当前入口请求ID，作为跨服务命令链路标识。 */
     public String traceId() { return AdminAuthorityService.context(request).requestId(); }
+
+    private BackgroundContext backgroundContext() {
+        String requestId = "merchant-review-recovery-" + UUID.randomUUID();
+        String traceparent = "00-" + UUID.randomUUID().toString().replace("-", "")
+                + "-1234567890123456-01";
+        return new BackgroundContext(requestId, traceparent);
+    }
 
     private ReviewMediaBindingSnapshot require(ReviewMediaBindingSnapshot value) {
         if (value == null || value.reviewId() == null || value.operationId() == null || value.state() == null) {
@@ -102,4 +124,6 @@ public class ReviewMediaGateway {
         log.warn("[商户点评媒体] platform调用失败，status={}", exception.status());
         return new BusinessException(503, "PLATFORM_MEDIA_SERVICE_UNAVAILABLE", "点评媒体服务暂不可用");
     }
+
+    private record BackgroundContext(String requestId, String traceparent) {}
 }

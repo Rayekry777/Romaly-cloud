@@ -188,7 +188,7 @@ with connect() as ssh:
     merchant_audit_caller_env, _, _ = ensure_merchant_platform_audit_env(ssh)
     merchant_invitation_env = ensure_merchant_invitation_env(ssh)
     ensure_security(ssh)
-    xxl_executor_env, xxl_group_id, xxl_job_id = ensure_merchant_xxl_job(ssh)
+    xxl_executor_env, xxl_group_id, xxl_job_id, xxl_review_recovery_job_id = ensure_merchant_xxl_job(ssh)
     with ssh.open_sftp() as sftp:
         with sftp.open(REMOTE_ROOT + '/gateway-verified.json') as stream:
             gateway = json.loads(stream.read())
@@ -688,6 +688,9 @@ with connect() as ssh:
         'merchantRealtimeDeliveryJobVerified': False,
         'xxlJobGroupId': xxl_group_id,
         'xxlJobId': xxl_job_id,
+        'merchantReviewMediaRecoveryJobImplemented': True,
+        'merchantReviewMediaRecoveryJobVerified': False,
+        'merchantReviewMediaRecoveryJobId': xxl_review_recovery_job_id,
         'notImplemented': ['phase 20 application crash-window automatic recovery',
                            'phase 20 review media background automatic recovery'] +
                           ([] if previous and previous.get('merchantRealtimeProducerImplemented') else

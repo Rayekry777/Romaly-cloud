@@ -123,7 +123,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 17 | 退款、租约与恢复 | 未实现 |
 | 18 | 账本、结算与导出 | 未实现 |
 | 19 | 客服与服务等级 | 未实现 |
-| 20 | 任务与观测 | 开发中（XXL-JOB Admin、platform媒体清理、identity审计Outbox与merchant实时Outbox任务已实现；merchant其他恢复任务、OpenTelemetry、Prometheus、Grafana、Loki、Tempo及告警未实现） |
+| 20 | 任务与观测 | 开发中（XXL-JOB Admin、platform媒体清理、identity审计Outbox与merchant实时Outbox任务已实现；merchant点评媒体恢复任务已完成本地实现、待VM验收；入驻提交窗口恢复、OpenTelemetry、Prometheus、Grafana、Loki、Tempo及告警未实现） |
 | 21 | 单体与微服务全量对齐验收 | 未实现 |
 | 22 | 部署、回滚、恢复与运维文档 | 未实现 |
 
@@ -527,7 +527,7 @@ merchant已实现四条原公开点评路径。写入口实时调用identity消�
 
 修复镜像`c93e98a`已定向部署，实际Gateway/OpenAPI、完整V1到V4迁移和24项业务场景通过。独立恢复探针另用真实非空图片验证公开创建、platform已准备而merchant未提交、merchant与Outbox已提交而platform未确认、platform停机503失败关闭、恢复后相同目标继续完成、旧媒体删除和最终点评删除；原eventId只产生一条本地确认回执。只有Gateway公开18080，merchant保持只读根文件系统，platform在故障注入后恢复健康。
 
-消费认证点评子项及阶段9标记“已实现”。后台无人扫描仍未实现，归阶段20任务调度与运行恢复；门店治理实时刷新归阶段10，不改变阶段9公开业务结果的验收结论。证据见`docs/verification/merchant-review.json`与`docs/verification/merchant-review-recovery.json`。
+消费认证点评子项及阶段9标记“已实现”。阶段20已实现点评媒体最新未确认变更的有限扫描和`merchantReviewMediaRecovery`任务，本地测试已通过、VM验收待完成；门店治理实时刷新归阶段10，不改变阶段9公开业务结果的验收结论。证据见`docs/verification/merchant-review.json`与`docs/verification/merchant-review-recovery.json`。
 
 ### 2026-10-14 管理端入驻申请只读查询（已实现）
 

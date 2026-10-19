@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.matches;
 
 import com.roamly.api.platform.ApplicationMediaCommand;
 import com.roamly.api.platform.ApplicationMediaSnapshot;
@@ -11,6 +12,7 @@ import com.roamly.api.platform.BusinessMediaSummary;
 import com.roamly.api.platform.MerchantAvatarBindingCommand;
 import com.roamly.api.platform.MerchantAvatarBindingSnapshot;
 import com.roamly.clients.PlatformMediaClient;
+import com.roamly.clients.ReviewMediaClient;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -57,5 +59,24 @@ class ApplicationMediaGatewayTest {
         assertEquals(expected, gateway.releaseAvatar("release-key", command));
         verify(client).prepareMerchantAvatar("prepare-key", command, "request-2", traceparent);
         verify(client).releasePreviousMerchantAvatar("release-key", command, "request-2", traceparent);
+    }
+
+    @Test
+    void createsControlledContextForBackgroundReviewRecovery() {
+        ReviewMediaClient client = mock(ReviewMediaClient.class);
+        HttpServletRequest request = mock(HttpServletRequest.class);
+        var command = new com.roamly.api.platform.ReviewMediaOperationCommand("20", "operation-1");
+        var expected = new com.roamly.api.platform.ReviewMediaBindingSnapshot(
+                "20", "operation-1", "COMMITTED", List.of());
+        when(client.snapshot(org.mockito.ArgumentMatchers.eq(command),
+                matches("merchant-review-recovery-[0-9a-f-]{36}"),
+                matches("00-[a-f0-9]{32}-[a-f0-9]{16}-01"))).thenReturn(expected);
+
+        var gateway = new ReviewMediaGateway(client, request);
+
+        assertEquals(expected, gateway.snapshotForRecovery(command));
+        verify(client).snapshot(org.mockito.ArgumentMatchers.eq(command),
+                matches("merchant-review-recovery-[0-9a-f-]{36}"),
+                matches("00-[a-f0-9]{32}-[a-f0-9]{16}-01"));
     }
 }

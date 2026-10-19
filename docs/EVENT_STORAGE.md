@@ -64,6 +64,8 @@ platform专用消费组已显式注册，使用最小ACL读取`roamly-domain-eve
 
 申请事件使用`MerchantApplication`聚合及申请ID；批准携带字符串shopId，驳回携带null。门店治理使用`Shop`聚合，resourceId与shopId均为字符串门店ID。事件只用于提示管理端回查权威接口，不覆盖申请、门店或账号状态。VM的14项检查已覆盖真实审核和治理命令、业务幂等重放、Broker中断时业务提交与Outbox保留、恢复后的同事件确认、platform Inbox单次消费和管理SSE送达；独立账号的跨Topic、消费与管理权限均被拒绝。merchant现已由`merchantRealtimeDelivery`有限批次任务唤醒；启用XXL-JOB时旧一秒轮询不会创建，空队列、确认和保留待重试结果可由调度中心区分。新增15项VM检查证明任务停用时事件保持`PENDING/attempts=0`、启用后确认并只消费一次、Broker中断时任务失败且保留原eventId、恢复后同一行继续尝试并可在Broker查询。跨实例SSE扇出已由后续子项实现；其他业务生产者和基于聚合版本的实时提示防旧仍未实现。
 
+点评媒体恢复任务只扫描`ShopReviewChanged`的最新已提交事件，要求事件超过30秒且不存在匹配eventId、operationId的`ReviewMediaCommit`成功回执。platform状态为`PREPARED`时复用原`review-commit-{eventId}`幂等键推进，为`COMMITTED`时只补本地回执；快照ID、操作ID、媒体顺序或状态不匹配时保留待重试并让任务失败。该能力已完成本地实现，VM故障恢复验收待执行。
+
 ## 2026-10-15 identity管理员会话失效事件（已实现于本实例）
 
 `AdminSessionInvalidated`使用逻辑Topic `roamly.domain-event`和生产服务`roamly-identity`，载荷仅含字符串adminId及`LOGOUT`、`PASSWORD_CHANGED`、`ROLE_CHANGED`、`ACCOUNT_DISABLED`或`PASSWORD_RESET`固定原因。事务型治理先在同一identity事务追加事件再注销目标Token；普通注销已先完成Token注销，独立事件短事务失败不反转原注销结果。原identity RocketMQ发布器在审计队列为空时领取该事件，继续使用相同Broker确认、租约与重试语义；HTTP审计兼容路径不领取该事件。

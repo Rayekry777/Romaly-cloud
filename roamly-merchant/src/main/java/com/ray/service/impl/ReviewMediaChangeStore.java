@@ -3,6 +3,8 @@ package com.ray.service.impl;
 import com.roamly.api.event.DomainEvent;
 import com.roamly.infrastructure.event.JdbcOutbox;
 import java.time.Instant;
+import java.time.Duration;
+import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.List;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -22,6 +24,11 @@ public class ReviewMediaChangeStore {
     /** merchant已提交但platform确认回执尚未落库的媒体变更。 */
     public record PendingChange(String eventId, String operationId, List<Long> mediaIds) {
         public PendingChange { mediaIds = List.copyOf(mediaIds); }
+    }
+
+    /** 可由后台任务恢复的最新点评媒体变更。 */
+    public record RecoverableChange(String eventId, Long reviewId, String operationId, List<Long> mediaIds) {
+        public RecoverableChange { mediaIds = List.copyOf(mediaIds); }
     }
 
     public ReviewMediaChangeStore(JdbcTemplate jdbc, PlatformTransactionManager transactions) {
@@ -76,5 +83,51 @@ public class ReviewMediaChangeStore {
                 return new PendingChange(result.getString("event_id"), operationId, mediaIds);
             }, COMMIT_COMMAND, EVENT_TYPE, reviewId.toString(), action);
         return found.isEmpty() ? null : found.getFirst();
+    }
+
+    /** 有限读取超过保护窗口且尚无提交回执的最新点评媒体变更。 */
+    public List<RecoverableChange> findRecoverable(int limit, Duration minimumAge) {
+        if (limit < 1 || limit > 100) throw new IllegalArgumentException("恢复批次必须在1到100之间");
+        Timestamp cutoff = Timestamp.from(Instant.now().minus(minimumAge));
+        return jdbc.query("""
+            SELECT e.event_id,e.aggregate_id,e.payload FROM event_outbox e
+            LEFT JOIN command_deduplication c
+              ON c.caller_service='roamly-merchant' AND c.command_type=?
+             AND c.idempotency_key=e.event_id
+             AND c.request_fingerprint=JSON_UNQUOTE(JSON_EXTRACT(e.payload,'$.operationId'))
+             AND c.response_json IS NOT NULL
+            WHERE e.event_type=? AND e.aggregate_type='ShopReview'
+              AND e.producer_service='roamly-merchant' AND e.global_outcome='COMMITTED'
+              AND e.created_at<=? AND c.idempotency_key IS NULL
+              AND NOT EXISTS (
+                SELECT 1 FROM event_outbox newer
+                WHERE newer.event_type=e.event_type AND newer.aggregate_type=e.aggregate_type
+                  AND newer.aggregate_id=e.aggregate_id AND newer.producer_service=e.producer_service
+                  AND newer.global_outcome='COMMITTED'
+                  AND (newer.created_at>e.created_at
+                    OR (newer.created_at=e.created_at AND newer.event_id>e.event_id)))
+            ORDER BY e.created_at,e.event_id LIMIT ?
+            """, (result, row) -> parseRecoverable(result.getString("event_id"),
+                    result.getString("aggregate_id"), result.getString("payload")),
+                COMMIT_COMMAND, EVENT_TYPE, cutoff, limit);
+    }
+
+    private RecoverableChange parseRecoverable(String eventId, String aggregateId, String payloadValue) {
+        try {
+            long reviewId = Long.parseLong(aggregateId);
+            if (reviewId <= 0) throw new NumberFormatException();
+            var payload = json.readTree(payloadValue);
+            String operationId = payload.path("operationId").asString();
+            if (operationId.isBlank()) throw new IllegalStateException("点评媒体恢复操作ID缺失");
+            var mediaIds = new ArrayList<Long>();
+            payload.path("mediaIds").forEach(value -> {
+                long mediaId = Long.parseLong(value.asString());
+                if (mediaId <= 0) throw new IllegalStateException("点评媒体恢复资源ID无效");
+                mediaIds.add(mediaId);
+            });
+            return new RecoverableChange(eventId, reviewId, operationId, mediaIds);
+        } catch (NumberFormatException exception) {
+            throw new IllegalStateException("点评媒体恢复点评ID无效", exception);
+        }
     }
 }
