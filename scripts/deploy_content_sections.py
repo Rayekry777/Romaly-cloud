@@ -250,4 +250,4 @@ with connect() as ssh:
         json.dumps(identity, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     (ROOT / 'docs/openapi/content-deployed.json').write_text(
         json.dumps(result['openApi'], ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-    print('PASS: content sections, follows and post likes verified through Gateway, identity, MySQL and Nacos.')
+    print('PASS: content sections, follows, post likes and comment likes verified through Gateway, identity, MySQL and Nacos.')

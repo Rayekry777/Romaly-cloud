@@ -28,8 +28,8 @@
 5. 点赞列表按`create_time,id`升序分页，`page>=1`且`1<=size<=100`。
 6. 用户摘要读取失败时明确失败；identity确认用户已不存在时保留单体的`已注销用户`占位。
 
-评论点赞和取消点赞也使用204幂等结果。identity会话在事务外校验，content在本地事务内锁定评论；隐藏评论返回`COMMENT_NOT_FOUND`，逻辑删除评论返回`COMMENT_STATUS_CONFLICT`，关系与`liked_count`原子更新。本能力已完成本地实现，等待VM验收。
+评论点赞和取消点赞也使用204幂等结果。identity会话在事务外校验，content在本地事务内锁定评论；隐藏评论返回`COMMENT_NOT_FOUND`，逻辑删除评论返回`COMMENT_STATUS_CONFLICT`，关系与`liked_count`原子更新。VM以`97ef766`完成并发唯一关系、计数、重复取消、状态、identity故障及镜像回退恢复验收，本能力标记“已实现”。
 
 ## 验收状态
 
-本地控制器和服务测试覆盖命令响应、ID与分页校验、唯一关系幂等、计数冲突回滚、隐藏动态、列表顺序和已注销用户占位。VM以`d9dd1a4`验证真实MySQL并发、Gateway与Nacos、11项实际OpenAPI、identity停机与恢复、关系和计数、夹具清理及上一`6865a59`镜像回退恢复；content容器保持只读根文件系统，仅Gateway发布18080。恢复后Gateway→content→identity链路包含3个服务和10个Span，七个Prometheus目标全部UP，敏感追踪属性和五个相关组件运行错误均为零。动态点赞标记“已实现”；动态发布、详情、列表、评论、媒体和Feed仍未实现。
+本地控制器和服务测试覆盖两类点赞的命令响应、ID与分页校验、唯一关系幂等、计数失败回滚、状态、列表顺序和已注销用户占位。VM最新`97ef766`验证真实MySQL并发、Gateway与Nacos、13项实际OpenAPI、identity停机与恢复、关系和计数、夹具清理及上一`d9dd1a4`镜像回退恢复；content容器保持只读根文件系统，仅Gateway发布18080。恢复后Gateway→content→identity链路包含3个服务和10个Span，七个Prometheus目标全部UP，敏感追踪属性和五个相关组件运行错误均为零。两类点赞均标记“已实现”；动态发布、详情、列表、评论创建/回复/删除、媒体和Feed仍未实现。

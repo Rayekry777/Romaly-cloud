@@ -329,6 +329,6 @@ VM以`6865a59`验证三个并发关注只形成一条关系、共同关注由con
 
 动态点赞切片复用V1既有`post`、`post_like`及`uk_post_like_post_user(post_id,user_id)`，不新增Flyway、表、列、索引或跨库外键。content是点赞关系和帖子冗余`liked_count`的唯一写入方；关系首次插入与计数加一、关系真实删除与计数减一分别在同一个content本地事务完成，重复命令不改变计数，减法使用`GREATEST(liked_count - 1, 0)`。列表按`post_like.create_time,id`升序，identity只提供受控用户摘要，历史用户已删除时仍按单体规则显示占位。VM真实V1/V2/V3库验证三个并发点赞最终只有一条关系且`liked_count=1`，加入历史占位关系后重复取消当前用户只把计数从2降到1；全部帖子、关系和用户夹具清理完成，迁移版本和13张含技术元数据表的总量不变。本子项标记“已实现”。
 
-### content评论点赞基线（无结构变化，开发中）
+### content评论点赞基线（无结构变化，已实现）
 
-评论点赞复用V1既有`post_comment`、`post_comment_like`及`uk_comment_like_comment_user(comment_id,user_id)`。content唯一写入关系和`post_comment.liked_count`；评论行在本地事务内以`FOR UPDATE`锁定，首次关系插入才加一，真实关系删除才减一且不低于零。没有新增迁移、表、索引或跨库外键；真实数据库验收完成前保持“开发中”。
+评论点赞复用V1既有`post_comment`、`post_comment_like`及`uk_comment_like_comment_user(comment_id,user_id)`。content唯一写入关系和`post_comment.liked_count`；评论行在本地事务内以`FOR UPDATE`锁定，首次关系插入才加一，真实关系删除才减一且不低于零。没有新增迁移、表、索引或跨库外键。VM真实V1/V2/V3库验证三个并发点赞只有一条关系且计数为1，重复取消后关系和计数均为0；评论、关系、帖子和用户夹具全部清理，迁移历史及表总量不变。本子项标记“已实现”。

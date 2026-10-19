@@ -1,8 +1,8 @@
 {
-  "gitSha": "d9dd1a41c6e6712d15fda37fab0ce0df7d2cbf1c",
-  "imageId": "sha256:eb6a1e25cb175f577b678f9225e64f3d59efa7b4b2dd3736fec4824e678b8af9",
-  "release": "/home/ub001/roamly-cloud/releases/d9dd1a41c6e6712d15fda37fab0ce0df7d2cbf1c/content",
-  "verifiedAt": "2026-10-19T10:28:27.129048+00:00",
+  "gitSha": "97ef7660dc24a5629b7f0f4bba29ce60e044fe24",
+  "imageId": "sha256:c65ec311c145c49763c1e92447bc2f79109a3b4c38ddd21380efe2196de06b8c",
+  "release": "/home/ub001/roamly-cloud/releases/97ef7660dc24a5629b7f0f4bba29ce60e044fe24/content",
+  "verifiedAt": "2026-10-19T10:33:31.611185+00:00",
   "externalUrl": "http://192.168.126.129:18080/api/v1/sections",
   "checks": [
     "anonymous catalog and stable ordering",
@@ -34,6 +34,10 @@
     "idempotent unlike and count",
     "hidden and invalid post handling",
     "post-like fixture cleanup",
+    "concurrent idempotent comment like and count",
+    "comment-like identity outage fail-closed",
+    "idempotent comment unlike and statuses",
+    "comment-like fixture cleanup",
     "identity outage fail-closed",
     "previous release rollback and restore",
     "read-only root filesystem",
@@ -57,14 +61,15 @@
   "contentSectionFollowImplemented": true,
   "contentConsumerFollowImplemented": true,
   "contentPostLikesImplemented": true,
+  "contentCommentLikesImplemented": true,
   "contentTracingConfigured": true,
   "contentTracingVerified": true,
   "fullContentDomainImplemented": false,
   "notImplemented": [
     "section posts",
     "post publishing",
-    "comments"
+    "comment creation/list/replies/deletion"
   ],
-  "contentTracingVerifiedAt": "2026-10-19T10:28:39.177532+00:00",
+  "contentTracingVerifiedAt": "2026-10-19T10:33:43.891216+00:00",
   "contentTracingEvidence": "docs/verification/content-tracing.json"
 }
