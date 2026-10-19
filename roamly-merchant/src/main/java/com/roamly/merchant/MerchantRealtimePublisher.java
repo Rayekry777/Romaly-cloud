@@ -31,21 +31,31 @@ public class MerchantRealtimePublisher {
         this.transport = transport;
     }
 
-    /** 每次最多领取一条；失败保留同一eventId并延迟重试。 */
-    public boolean publishNext() {
+    /** 每次最多领取一条，并返回调度器可观测的投递结果。 */
+    public PublishResult publishNextResult() {
         var delivery = outbox.claim(Duration.ofSeconds(30), "roamly-merchant",
             MerchantRealtimeEventStore.EVENT_TYPE);
-        if (delivery == null) return false;
+        if (delivery == null) return PublishResult.EMPTY;
         try {
             transport.send(delivery);
             if (!outbox.confirm(delivery)) {
                 log.warn("[商户实时事件] Broker已接收但Outbox租约失效，eventId={}", delivery.event().eventId());
+                return PublishResult.RETAINED;
             }
+            return PublishResult.CONFIRMED;
         } catch (RuntimeException exception) {
             outbox.retry(delivery, Duration.ofSeconds(5));
             log.warn("[商户实时事件] 投递保留待重试，eventId={}，failureType={}",
                 delivery.event().eventId(), exception.getClass().getSimpleName());
+            return PublishResult.RETAINED;
         }
-        return true;
     }
+
+    /** 兼容既有调用：有事件被领取即返回true。 */
+    public boolean publishNext() {
+        return publishNextResult() != PublishResult.EMPTY;
+    }
+
+    /** 单条Outbox投递结果，不暴露事件载荷或凭据。 */
+    public enum PublishResult { EMPTY, CONFIRMED, RETAINED }
 }

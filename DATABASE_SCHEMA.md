@@ -282,3 +282,5 @@ merchant WebSocket子项已实现：连接和shopId映射只存在platform实例
 platform媒体XXL-JOB清理子项已实现：V4为`business_media_asset`新增`idx_business_media_status_expiry(status,expires_at,id)`，避免跨上传者有限扫描退化为全表排序；`media_asset`继续复用既有`idx_media_status_expire`。过期临时行以条件更新推进为已删除，`expires_at`或`expire_time`在对象删除成功前兼作重试标记；对象存储调用不进入数据库或Seata事务。V4、索引三列顺序、真实MySQL行状态、SeaweedFS对象删除、失败标记保留与恢复清除均已在VM验证。
 
 XXL-JOB使用独立系统库`roamly_xxl_job`和独立账号，官方3.4.2脚本定义8张`xxl_job_*`系统表；这些表不计入51张业务表和各服务技术表，不建立跨库外键，也不向platform账号授权。VM已验证系统库初始化、Admin读取、容器重建持久化、`roamly-platform`执行器注册和启用的媒体清理任务；调度事实只写XXL-JOB系统库，媒体事实仍只由platform写入自有库。
+
+merchant实时Outbox调度切换不新增或修改Flyway、业务表、技术表、索引、外键和数据库账号。`merchantRealtimeDelivery`只领取既有`roamly_merchant.event_outbox`中本服务的`MERCHANT_REVIEWED`，调度定义写入独立`roamly_xxl_job.xxl_job_info`；merchant账号不获得XXL-JOB系统库权限，调度任务也不写申请、门店或账号事实。

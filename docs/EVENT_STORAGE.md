@@ -62,7 +62,7 @@ platform专用消费组已显式注册，使用最小ACL读取`roamly-domain-eve
 
 `roamly-merchant`在申请审核和门店治理的本地事务中追加`MERCHANT_REVIEWED`。事件统一写逻辑Topic `roamly.realtime-event`，传输层映射为`roamly-realtime-event`；专用账号`roamly-merchant-realtime`只有该Topic的Pub权限。投递调度在事务外领取`producer_service=roamly-merchant`且`event_type=MERCHANT_REVIEWED`的已提交行，Broker `SEND_OK`后才确认，失败保留同一eventId并延迟5秒。
 
-申请事件使用`MerchantApplication`聚合及申请ID；批准携带字符串shopId，驳回携带null。门店治理使用`Shop`聚合，resourceId与shopId均为字符串门店ID。事件只用于提示管理端回查权威接口，不覆盖申请、门店或账号状态。VM的14项检查已覆盖真实审核和治理命令、业务幂等重放、Broker中断时业务提交与Outbox保留、恢复后的同事件确认、platform Inbox单次消费和管理SSE送达；独立账号的跨Topic、消费与管理权限均被拒绝。当前一秒轮询是阶段20前的过渡实现，后续切换XXL-JOB。跨实例SSE扇出已由后续子项实现；其他业务生产者和基于聚合版本的实时提示防旧仍未实现。
+申请事件使用`MerchantApplication`聚合及申请ID；批准携带字符串shopId，驳回携带null。门店治理使用`Shop`聚合，resourceId与shopId均为字符串门店ID。事件只用于提示管理端回查权威接口，不覆盖申请、门店或账号状态。VM的14项检查已覆盖真实审核和治理命令、业务幂等重放、Broker中断时业务提交与Outbox保留、恢复后的同事件确认、platform Inbox单次消费和管理SSE送达；独立账号的跨Topic、消费与管理权限均被拒绝。merchant现已增加`merchantRealtimeDelivery`有限批次任务；启用XXL-JOB时旧一秒轮询不会创建，空队列、确认和保留待重试结果可由调度中心区分。本地10项定向测试已通过，VM注册、停用门控和Broker故障恢复待当前实现提交后验收。跨实例SSE扇出已由后续子项实现；其他业务生产者和基于聚合版本的实时提示防旧仍未实现。
 
 ## 2026-10-15 identity管理员会话失效事件（已实现于本实例）
 

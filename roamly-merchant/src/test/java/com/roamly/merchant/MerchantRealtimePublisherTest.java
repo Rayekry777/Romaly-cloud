@@ -25,7 +25,7 @@ class MerchantRealtimePublisherTest {
         when(outbox.claim(any(), eq("roamly-merchant"), eq("MERCHANT_REVIEWED"))).thenReturn(delivery);
         when(outbox.confirm(delivery)).thenReturn(true);
 
-        assertTrue(publisher.publishNext());
+        assertEquals(MerchantRealtimePublisher.PublishResult.CONFIRMED, publisher.publishNextResult());
 
         var order = inOrder(transport, outbox);
         order.verify(transport).send(delivery);
@@ -37,14 +37,24 @@ class MerchantRealtimePublisherTest {
         when(outbox.claim(any(), eq("roamly-merchant"), eq("MERCHANT_REVIEWED"))).thenReturn(delivery);
         doThrow(new IllegalStateException("broker unavailable")).when(transport).send(delivery);
 
-        assertTrue(publisher.publishNext());
+        assertEquals(MerchantRealtimePublisher.PublishResult.RETAINED, publisher.publishNextResult());
 
         verify(outbox).retry(delivery, Duration.ofSeconds(5));
         verify(outbox, never()).confirm(any());
     }
 
     @Test void returnsFalseWithoutCommittedEvent() {
-        assertFalse(publisher.publishNext());
+        assertEquals(MerchantRealtimePublisher.PublishResult.EMPTY, publisher.publishNextResult());
         verifyNoInteractions(transport);
+    }
+
+    @Test void retainsDeliveryWhenConfirmationLeaseIsLost() {
+        when(outbox.claim(any(), eq("roamly-merchant"), eq("MERCHANT_REVIEWED"))).thenReturn(delivery);
+        when(outbox.confirm(delivery)).thenReturn(false);
+
+        assertEquals(MerchantRealtimePublisher.PublishResult.RETAINED, publisher.publishNextResult());
+
+        verify(transport).send(delivery);
+        verify(outbox).confirm(delivery);
     }
 }

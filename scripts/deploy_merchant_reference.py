@@ -30,6 +30,7 @@ from merchant_identity_env import ensure_merchant_identity_env, ensure_merchant_
 from merchant_service_env import ensure_merchant_service_env
 from merchant_trade_env import ensure_merchant_trade_env
 from rocketmq_security import ensure_security, SECURITY
+from merchant_xxl_job import ensure_merchant_xxl_job
 from remote import connect, execute, HOST, REMOTE_ROOT
 from vm_tunnel import container_ip, forward
 
@@ -55,7 +56,7 @@ SOURCES = [
     'scripts/merchant_review_media_env.py', 'scripts/merchant_trade_env.py',
     'scripts/merchant_service_env.py', 'scripts/platform_service_env.py', 'scripts/internal_admin_env.py',
     'scripts/internal_service_env.py', 'scripts/service_identity_keys.py',
-    'scripts/rocketmq_security.py'
+    'scripts/rocketmq_security.py', 'scripts/merchant_xxl_job.py', 'scripts/xxl_job_env.py'
 ]
 PRESERVED_LOCAL_CHANGES = {
     'roamly-merchant/src/test/java/com/ray/controller/AdminShopGovernanceControllerTest.java'
@@ -187,6 +188,7 @@ with connect() as ssh:
     merchant_audit_caller_env, _, _ = ensure_merchant_platform_audit_env(ssh)
     merchant_invitation_env = ensure_merchant_invitation_env(ssh)
     ensure_security(ssh)
+    xxl_executor_env, xxl_group_id, xxl_job_id = ensure_merchant_xxl_job(ssh)
     with ssh.open_sftp() as sftp:
         with sftp.open(REMOTE_ROOT + '/gateway-verified.json') as stream:
             gateway = json.loads(stream.read())
@@ -249,8 +251,9 @@ with connect() as ssh:
                      merchant_media_caller_env, merchant_identity_caller_env,
                      merchant_review_identity_env, merchant_review_media_env, merchant_trade_env,
                      merchant_audit_caller_env, merchant_invitation_env,
-                     SECURITY + '/merchant-realtime.env'],
+                     SECURITY + '/merchant-realtime.env', xxl_executor_env],
         'mem_limit': '384m',
+        'expose': ['9997'],
         'read_only': True,
         'tmpfs': ['/tmp:rw,noexec,nosuid,size=64m'],
         'cap_drop': ['ALL'],
@@ -679,6 +682,12 @@ with connect() as ssh:
         'realtimeBrokerRecoveryVerified': bool(
             previous and previous.get('realtimeBrokerRecoveryVerified')),
         'merchantRealtimeVerifiedAt': previous.get('merchantRealtimeVerifiedAt') if previous else None,
+        'xxlJobExecutorConfigured': True,
+        'xxlJobExecutorRegistered': False,
+        'merchantRealtimeDeliveryJobImplemented': True,
+        'merchantRealtimeDeliveryJobVerified': False,
+        'xxlJobGroupId': xxl_group_id,
+        'xxlJobId': xxl_job_id,
         'notImplemented': ['phase 20 application crash-window automatic recovery',
                            'phase 20 review media background automatic recovery'] +
                           ([] if previous and previous.get('merchantRealtimeProducerImplemented') else

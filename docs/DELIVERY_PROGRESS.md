@@ -511,3 +511,9 @@ identity新增`roamly-identity`执行器、`identityAuditDelivery`任务和有�
 本地定向12项及identity与上游完整70项测试通过，23项真实环境测试按设计跳过；依赖树确认XXL-JOB 3.4.2、Spring Context 7.0.9、Netty HTTP 4.2.17.Final和Gson 2.13.2无混版。identity镜像`07931f0`已定向部署并通过原注册、会话撤销与账号安全回归。
 
 13项VM检查覆盖内网执行器注册、5秒串行任务、任务停用时事件保持`PENDING/attempts=0`且无新任务日志、任务启用后确认、Broker中断返回失败、原eventId保留、恢复后同事件确认及Broker查询、任务持续启用、容器健康、受限日志和仅Gateway 18080公开。该子项标记“已实现”；其他服务任务与完整观测仍使阶段20保持“开发中”。证据见`docs/verification/identity-xxl-job.json`。
+
+## 2026-10-19 merchant实时Outbox XXL-JOB任务（开发中）
+
+merchant新增`roamly-merchant`执行器、`merchantRealtimeDelivery`任务与有限批量服务。任务继续复用既有实时发布器及其Outbox租约、稳定eventId、RocketMQ确认和5秒失败重试；发布器新增空队列、已确认和保留待重试三种结果，调度中心可据此记录失败。启用XXL-JOB时旧本地`@Scheduled`不创建，避免双调度。
+
+本地10项定向测试通过，覆盖Broker接受后确认、发送失败与租约失效保留、20条批次上限，以及本地调度与XXL-JOB互斥装配。部署脚本将使用独立0600执行器环境、内网`9997`端口和停用状态的5秒任务定义；尚未完成VM注册、停用门控、Broker中断恢复和业务链路回归，因此该子项保持“开发中”。无公开OpenAPI、Flyway、业务表或事件契约变化。

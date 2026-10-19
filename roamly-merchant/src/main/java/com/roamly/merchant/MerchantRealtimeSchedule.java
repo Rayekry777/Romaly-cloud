@@ -1,27 +1,27 @@
 package com.roamly.merchant;
 
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
 
-/** 阶段20切换XXL-JOB前的有界Outbox投递调度。 */
+/** 未启用XXL-JOB时的兼容调度，关闭调度不会停止业务事件持久化。 */
 @Slf4j
 @Configuration(proxyBeanMethods = false)
 @EnableScheduling
-@ConditionalOnProperty(name = "ray.realtime.transport", havingValue = "rocketmq")
+@ConditionalOnExpression("'${ray.realtime.transport:disabled}' == 'rocketmq' and !${ray.job.enabled:false}")
 public class MerchantRealtimeSchedule {
-    private final MerchantRealtimePublisher publisher;
+    private final MerchantRealtimeDeliveryService deliveryService;
 
-    public MerchantRealtimeSchedule(MerchantRealtimePublisher publisher) {
-        this.publisher = publisher;
+    public MerchantRealtimeSchedule(MerchantRealtimeDeliveryService deliveryService) {
+        this.deliveryService = deliveryService;
     }
 
     @Scheduled(fixedDelayString = "${ray.realtime.delivery-delay-ms:1000}")
     public void dispatch() {
         try {
-            for (int index = 0; index < 20 && publisher.publishNext(); index++) { }
+            deliveryService.dispatchBatch();
         } catch (RuntimeException exception) {
             log.warn("[商户实时事件] 调度暂不可用，failureType={}", exception.getClass().getSimpleName());
         }
