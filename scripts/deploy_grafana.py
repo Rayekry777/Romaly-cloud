@@ -36,7 +36,7 @@ def read_output(ssh, command, timeout=120):
 
 def authenticated_curl(path, method='GET', body=None):
     args = ['curl', '--fail', '--silent', '--show-error', '--user',
-            '"$GRAFANA_ADMIN_USER:$GRAFANA_ADMIN_PASSWORD"']
+            '"$GF_SECURITY_ADMIN_USER:$GF_SECURITY_ADMIN_PASSWORD"']
     if method != 'GET':
         args += ['--request', method]
     if body is not None:
@@ -99,14 +99,32 @@ with connect() as ssh:
             except IOError:
                 sftp.stat(directory)
             sftp.chmod(directory, mode)
+        entries = {}
+        password = None
         try:
             secret_stat = sftp.stat(secret_file)
+            with sftp.open(secret_file) as stream:
+                entries = dict(
+                    line.split('=', 1)
+                    for line in stream.read().decode().splitlines()
+                    if '=' in line
+                )
+            password = (entries.get('GF_SECURITY_ADMIN_PASSWORD')
+                        or entries.get('GRAFANA_ADMIN_PASSWORD'))
         except FileNotFoundError:
+            secret_stat = None
+        if not password:
             password = secrets.token_urlsafe(36)
-            with sftp.open(secret_file, 'w') as stream:
-                stream.write('GRAFANA_ADMIN_USER=roamly-admin\n')
-                stream.write(f'GRAFANA_ADMIN_PASSWORD={password}\n')
-            sftp.chmod(secret_file, 0o600)
+        if (secret_stat is None
+                or entries.get('GF_SECURITY_ADMIN_USER') != 'admin'
+                or entries.get('GF_SECURITY_ADMIN_PASSWORD') != password
+                or set(entries) != {'GF_SECURITY_ADMIN_USER', 'GF_SECURITY_ADMIN_PASSWORD'}):
+            next_secret_file = secret_file + '.next'
+            with sftp.open(next_secret_file, 'w') as stream:
+                stream.write('GF_SECURITY_ADMIN_USER=admin\n')
+                stream.write(f'GF_SECURITY_ADMIN_PASSWORD={password}\n')
+            sftp.chmod(next_secret_file, 0o600)
+            sftp.posix_rename(next_secret_file, secret_file)
             secret_stat = sftp.stat(secret_file)
         if secret_stat.st_mode & 0o077:
             raise RuntimeError('Grafana admin environment file is not private')
@@ -172,6 +190,12 @@ with connect() as ssh:
         if execute(ssh, command + ' config --quiet && ' + command
                    + ' up -d --no-deps --wait --wait-timeout 150 grafana'):
             raise RuntimeError('Grafana failed readiness')
+        if execute(
+                ssh,
+                "docker exec roamly-cloud-grafana-1 sh -c "
+                "'grafana cli --homepath /usr/share/grafana admin reset-admin-password "
+                '"$GF_SECURITY_ADMIN_PASSWORD" >/dev/null\''):
+            raise RuntimeError('Grafana administrator credential synchronization failed')
         time.sleep(8)
 
         health = json.loads(read_output(ssh, auth_prefix + authenticated_curl('/api/health')))
