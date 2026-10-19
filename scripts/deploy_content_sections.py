@@ -55,6 +55,20 @@ def wait_status(path, expected, timeout=75):
     raise AssertionError(f'{path}: expected {expected}, last status {last}')
 
 
+def wait_container_healthy(ssh, name, timeout=90):
+    deadline = time.time() + timeout
+    last = None
+    while time.time() < deadline:
+        try:
+            last = read_output(ssh, f"docker inspect {name} --format '{{{{.State.Health.Status}}}}'")
+        except RuntimeError:
+            last = 'missing'
+        if last == 'healthy':
+            return
+        time.sleep(2)
+    raise RuntimeError(f'{name} did not recover health; last state {last}')
+
+
 sha = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
 if subprocess.check_output(['git', 'status', '--porcelain', '--', *SOURCES], cwd=ROOT, text=True).strip():
     raise SystemExit('Commit content service and deployment sources before deployment')
@@ -155,8 +169,7 @@ with connect() as ssh:
                 raise AssertionError('Identity outage error differs')
         finally:
             execute(ssh, 'docker unpause roamly-cloud-identity-1')
-        if execute(ssh, command + ' up -d --no-deps --wait --wait-timeout 180 identity'):
-            raise RuntimeError('Identity did not recover after outage verification')
+        wait_container_healthy(ssh, 'roamly-cloud-identity-1')
         request('GET', '/v1/sections')
 
         # First-release rollback is a service stop; no database or volume is changed.
