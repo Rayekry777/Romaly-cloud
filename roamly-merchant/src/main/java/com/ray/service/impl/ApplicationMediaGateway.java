@@ -54,6 +54,16 @@ public class ApplicationMediaGateway {
         }
     }
 
+    /** 后台恢复使用独立追踪上下文重放原入驻媒体绑定命令。 */
+    public ApplicationMediaSnapshot bindForRecovery(String idempotencyKey, ApplicationMediaCommand command) {
+        Context context = backgroundContext();
+        try {
+            return client.bind(idempotencyKey, command, context.requestId(), context.traceparent());
+        } catch (FeignException exception) {
+            throw translate(exception);
+        }
+    }
+
     /** 查询入驻申请当前绑定媒体的最小快照。 */
     public ApplicationMediaSnapshot snapshot(ApplicationMediaCommand command) {
         Context context = context();
@@ -124,6 +134,13 @@ public class ApplicationMediaGateway {
         if (traceparent == null || !traceparent.matches(TRACE_PATTERN)) {
             traceparent = "00-" + UUID.randomUUID().toString().replace("-", "") + "-1234567890123456-01";
         }
+        return new Context(requestId, traceparent);
+    }
+
+    private Context backgroundContext() {
+        String requestId = "merchant-application-recovery-" + UUID.randomUUID();
+        String traceparent = "00-" + UUID.randomUUID().toString().replace("-", "")
+                + "-1234567890123456-01";
         return new Context(requestId, traceparent);
     }
 

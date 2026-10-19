@@ -79,4 +79,20 @@ class ApplicationMediaGatewayTest {
                 matches("merchant-review-recovery-[0-9a-f-]{36}"),
                 matches("00-[a-f0-9]{32}-[a-f0-9]{16}-01"));
     }
+
+    @Test
+    void createsControlledContextForBackgroundApplicationRecovery() {
+        PlatformMediaClient client = mock(PlatformMediaClient.class);
+        HttpServletRequest request = mock(HttpServletRequest.class);
+        var command = new ApplicationMediaCommand("8", "20", "9", List.of("10"));
+        var expected = new ApplicationMediaSnapshot(List.of());
+        when(client.bind(org.mockito.ArgumentMatchers.eq("binding-key"),
+                org.mockito.ArgumentMatchers.eq(command),
+                matches("merchant-application-recovery-[0-9a-f-]{36}"),
+                matches("00-[a-f0-9]{32}-[a-f0-9]{16}-01"))).thenReturn(expected);
+
+        var gateway = new ApplicationMediaGateway(client, request);
+
+        assertEquals(expected, gateway.bindForRecovery("binding-key", command));
+    }
 }

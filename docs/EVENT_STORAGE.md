@@ -66,6 +66,8 @@ platform专用消费组已显式注册，使用最小ACL读取`roamly-domain-eve
 
 点评媒体恢复任务只扫描`ShopReviewChanged`的最新已提交事件，要求事件超过30秒且不存在匹配eventId、operationId的`ReviewMediaCommit`成功回执。platform状态为`PREPARED`时复用原`review-commit-{eventId}`幂等键推进，为`COMMITTED`时只补本地回执；快照ID、操作ID、媒体顺序或状态不匹配时保留待重试并让任务失败。15项VM检查已覆盖停用门控、自动确认、单一回执、platform中断保留、恢复后同事件续办、旧媒体删除、新媒体绑定、公开查询、容器健康、日志和端口隔离；本能力标记“已实现”。证据见`docs/verification/merchant-review-media-xxl-job.json`。
 
+入驻提交在调用platform绑定前，以独立短事务保存`MerchantApplicationSubmissionRequested`。载荷只含申请、账号、草稿版本、外部幂等键、请求指纹和必要媒体ID；正常提交把merchant状态推进与`ApplicationSubmissionRecovery`回执放在同一事务。后台任务只读取最新已提交且无回执的意图，锁定merchant申请和账号后核对草稿未变化，再复用原公开提交派生的稳定platform幂等键向前完成。源码和本地测试已通过，VM进程退出窗口与platform中断恢复待验收。
+
 ## 2026-10-15 identity管理员会话失效事件（已实现于本实例）
 
 `AdminSessionInvalidated`使用逻辑Topic `roamly.domain-event`和生产服务`roamly-identity`，载荷仅含字符串adminId及`LOGOUT`、`PASSWORD_CHANGED`、`ROLE_CHANGED`、`ACCOUNT_DISABLED`或`PASSWORD_RESET`固定原因。事务型治理先在同一identity事务追加事件再注销目标Token；普通注销已先完成Token注销，独立事件短事务失败不反转原注销结果。原identity RocketMQ发布器在审计队列为空时领取该事件，继续使用相同Broker确认、租约与重试语义；HTTP审计兼容路径不领取该事件。

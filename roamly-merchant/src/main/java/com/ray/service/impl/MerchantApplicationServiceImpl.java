@@ -29,16 +29,12 @@ import com.roamly.api.platform.ApplicationMediaCommand;
 import com.roamly.api.platform.ApplicationMediaSnapshot;
 import com.roamly.api.platform.BusinessMediaSummary;
 import java.math.BigDecimal;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HashMap;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -49,6 +45,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
+import com.roamly.merchant.MerchantApplicationServiceSupport;
 
 /** 保留单体入驻状态机，并通过platform权威命令维护跨服务媒体事实。 */
 @Slf4j
@@ -64,6 +61,7 @@ public class MerchantApplicationServiceImpl implements MerchantApplicationServic
     private final CityMapper cityMapper;
     private final DistrictMapper districtMapper;
     private final ShopTypeMapper shopTypeMapper;
+    private final ApplicationSubmissionRecoveryStore submissionRecovery;
     private final JsonMapper json = JsonMapper.builder().build();
 
     public MerchantApplicationServiceImpl(
@@ -73,7 +71,8 @@ public class MerchantApplicationServiceImpl implements MerchantApplicationServic
             MerchantAccountMapper merchantAccountMapper,
             CityMapper cityMapper,
             DistrictMapper districtMapper,
-            ShopTypeMapper shopTypeMapper) {
+            ShopTypeMapper shopTypeMapper,
+            ApplicationSubmissionRecoveryStore submissionRecovery) {
         this.merchantAuthService = merchantAuthService;
         this.mediaGateway = mediaGateway;
         this.applicationMapper = applicationMapper;
@@ -81,6 +80,7 @@ public class MerchantApplicationServiceImpl implements MerchantApplicationServic
         this.cityMapper = cityMapper;
         this.districtMapper = districtMapper;
         this.shopTypeMapper = shopTypeMapper;
+        this.submissionRecovery = submissionRecovery;
     }
 
     @Override
@@ -151,8 +151,16 @@ public class MerchantApplicationServiceImpl implements MerchantApplicationServic
         DraftSnapshot snapshot = snapshot(application);
         validateComplete(snapshot);
         validateBusinessReferences(snapshot);
-        ApplicationMediaSnapshot media = mediaGateway.bind(
-                bindingKey(application.getId(), idempotencyKey), mediaCommand(application));
+        ApplicationMediaCommand command = mediaCommand(application);
+        var intent = submissionRecovery.prepare(application.getId(), account.getId(), application.getVersion(),
+                idempotencyKey, command, mediaGateway.traceId());
+        ApplicationMediaSnapshot media;
+        try {
+            media = mediaGateway.bind(bindingKey(application.getId(), idempotencyKey), command);
+        } catch (BusinessException exception) {
+            if (exception.status() < 500) submissionRecovery.cancel(intent.eventId(), exception.code());
+            throw exception;
+        }
         LocalDateTime now = LocalDateTime.now();
         int applicationAffected = applicationMapper.update(null, new UpdateWrapper<MerchantApplication>()
                 .eq("id", application.getId())
@@ -169,6 +177,7 @@ public class MerchantApplicationServiceImpl implements MerchantApplicationServic
                 .set("status", MerchantAccountStatus.PENDING.name())
                 .setSql("version=version+1"));
         if (accountAffected != 1) throw stateConflict();
+        submissionRecovery.confirm(intent.eventId(), intent.fingerprint());
         MerchantApplication submitted = applicationMapper.selectById(application.getId());
         log.info("[商户入驻] 申请提交成功，merchantAccountId={}，applicationId={}",
                 account.getId(), application.getId());
@@ -414,13 +423,7 @@ public class MerchantApplicationServiceImpl implements MerchantApplicationServic
     }
 
     private String bindingKey(Long applicationId, String externalKey) {
-        try {
-            String digest = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
-                    .digest(externalKey.getBytes(StandardCharsets.UTF_8)));
-            return "application-bind:" + applicationId + ":" + digest;
-        } catch (NoSuchAlgorithmException exception) {
-            throw new IllegalStateException(exception);
-        }
+        return MerchantApplicationServiceSupport.bindingKey(applicationId, externalKey);
     }
 
     private String write(Object value) {

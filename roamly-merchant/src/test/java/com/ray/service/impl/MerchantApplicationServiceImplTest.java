@@ -42,6 +42,7 @@ class MerchantApplicationServiceImplTest {
     private CityMapper cities;
     private DistrictMapper districts;
     private ShopTypeMapper types;
+    private ApplicationSubmissionRecoveryStore submissionRecovery;
     private MerchantApplicationServiceImpl service;
     private MerchantAccount account;
 
@@ -54,7 +55,9 @@ class MerchantApplicationServiceImplTest {
         cities = mock(CityMapper.class);
         districts = mock(DistrictMapper.class);
         types = mock(ShopTypeMapper.class);
-        service = new MerchantApplicationServiceImpl(auth, media, applications, accounts, cities, districts, types);
+        submissionRecovery = mock(ApplicationSubmissionRecoveryStore.class);
+        service = new MerchantApplicationServiceImpl(auth, media, applications, accounts, cities, districts, types,
+                submissionRecovery);
         account = new MerchantAccount().setId(8L).setRole(MerchantRole.VISITOR.name())
                 .setStatus(MerchantAccountStatus.NOT_APPLIED.name()).setVersion(0);
         when(auth.requireCurrentAccount()).thenReturn(account);
@@ -62,6 +65,8 @@ class MerchantApplicationServiceImplTest {
         when(cities.selectOne(any())).thenReturn(new City());
         when(districts.selectOne(any())).thenReturn(new District());
         when(types.selectById(101L)).thenReturn(new ShopType() {{ setId(101L); setParentId(1L); }});
+        when(submissionRecovery.prepare(any(), any(), any(), any(), any(), any())).thenReturn(
+                new ApplicationSubmissionRecoveryStore.PreparedIntent("event-1", "f".repeat(64)));
     }
 
     @Test
@@ -115,6 +120,7 @@ class MerchantApplicationServiceImplTest {
         verify(media).bind(any(), any());
         verify(applications).update(any(), any());
         verify(accounts).update(any(), any());
+        verify(submissionRecovery).confirm("event-1", "f".repeat(64));
     }
 
     @Test
@@ -128,6 +134,7 @@ class MerchantApplicationServiceImplTest {
         assertEquals("PLATFORM_MEDIA_SERVICE_UNAVAILABLE", error.code());
         verify(applications, never()).update(any(), any());
         verify(accounts, never()).update(any(), any());
+        verify(submissionRecovery, never()).cancel(any(), any());
     }
 
     @Test

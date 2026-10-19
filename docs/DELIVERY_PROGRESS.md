@@ -527,3 +527,9 @@ merchant新增`merchantReviewMediaRecovery`任务和有限恢复服务，只读�
 9项定向测试通过，覆盖后台独立追踪上下文、准备状态向前确认、已确认状态补回执、依赖失败保留和快照不匹配拒绝。没有新增依赖、公开OpenAPI或Flyway。
 
 镜像`90e1330`先通过全部既有merchant公开业务回归，再由提交`e05a38f`及修正`88ef525`执行15项VM检查：任务停用时准备状态不推进；启用后原eventId完成platform确认且本地只有一条回执；platform停机时任务返回失败、绑定保持`PREPARED`且无成功回执；恢复后同一事件推进为`COMMITTED`，旧媒体删除、新媒体绑定，公开点评查询一致。参与容器健康，受限日志无凭据，仍只有Gateway公开18080。当前镜像另复跑15项merchant实时Outbox Broker故障检查通过。本子项标记“已实现”，阶段20因入驻提交窗口自动恢复和完整观测栈尚未完成而继续“开发中”。证据见`docs/verification/merchant-review-media-xxl-job.json`与`docs/verification/merchant-xxl-job.json`。
+
+## 2026-10-19 merchant入驻提交窗口后台恢复（开发中）
+
+公开提交现在会在platform绑定前以独立短事务保存提交意图，正常路径把申请、账号状态与成功回执原子提交。`merchantApplicationSubmissionRecovery`只读取超过30秒的每申请最新意图，锁定merchant事实并重新核对草稿版本、账号状态和有序媒体集合；匹配时复用稳定platform幂等键向前完成，事实变化时取消旧意图，依赖失败时保留重试。该设计覆盖调用前退出、远端成功后本地回滚以及503结果未知三类窗口，同时保持原公开接口、状态机和幂等冲突结果。
+
+15项定向测试通过，覆盖公开提交意图/回执、503保留、后台独立追踪、匹配草稿完成、已提交补回执、草稿变化取消、platform失败保留和XXL-JOB条件装配。没有新增公开OpenAPI、依赖、Flyway或数据库对象；VM任务注册、真实进程窗口和platform故障恢复待提交后验收。

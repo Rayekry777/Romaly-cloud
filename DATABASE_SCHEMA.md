@@ -286,3 +286,5 @@ XXL-JOB使用独立系统库`roamly_xxl_job`和独立账号，官方3.4.2脚本�
 merchant实时Outbox调度切换不新增或修改Flyway、业务表、技术表、索引、外键和数据库账号。`merchantRealtimeDelivery`只领取既有`roamly_merchant.event_outbox`中本服务的`MERCHANT_REVIEWED`，调度定义写入独立`roamly_xxl_job.xxl_job_info`；merchant账号不获得XXL-JOB系统库权限，调度任务也不写申请、门店或账号事实。VM已验证任务停用时新事件保持`PENDING/attempts=0`，启用后确认，Broker中断时保留同一行并在恢复后继续确认；platform Inbox对该事件仍只保存一条消费记录。
 
 merchant点评媒体后台恢复不新增Flyway、表、列、索引、外键或数据库账号。任务有限读取既有`event_outbox`中超过30秒、已提交且没有`ReviewMediaCommit`回执的每个点评最新变更，通过platform权威状态完成幂等确认，再向既有`command_deduplication`写成功回执。旧事件不会覆盖较新点评媒体操作，任务不修改`shop_review`、`shop_review_media`或`shop`事实。VM已验证platform停机期间绑定状态保持`PREPARED`且不生成成功回执，恢复后同一事件推进为`COMMITTED`并只生成一条回执。
+
+merchant入驻提交窗口恢复复用既有`event_outbox`与`command_deduplication`，不新增Flyway或数据库对象。公开提交在platform绑定前以`REQUIRES_NEW`短事务写`MerchantApplicationSubmissionRequested`意图；merchant申请、账号状态和`ApplicationSubmissionRecovery`成功回执仍在同一本地事务提交。确定性4xx拒绝把意图标记为`ROLLED_BACK`，503或进程退出保留原意图。后台只处理每个申请最新、超过30秒且无成功回执的意图，并在锁定申请和账号后重新核对版本、状态与完整媒体集合。
