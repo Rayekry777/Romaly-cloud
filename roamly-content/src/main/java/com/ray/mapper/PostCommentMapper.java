@@ -64,12 +64,14 @@ public interface PostCommentMapper extends BaseMapper<PostComment> {
     @Update("UPDATE post_comment SET author_replied = 1 WHERE id = #{rootId} AND status = 0")
     int markAuthorReplied(@Param("rootId") Long rootId);
 
-    /** Recalculates author participation after one reply is removed. */
-    @Update("UPDATE post_comment SET author_replied = CASE WHEN EXISTS "
-            + "(SELECT 1 FROM post_comment r JOIN post p ON p.id = r.post_id "
-            + "WHERE r.root_id = post_comment.id AND r.status = 0 AND r.user_id = p.user_id) THEN 1 ELSE 0 END "
-            + "WHERE id = #{rootId} AND status = 0")
-    int recalculateAuthorReplied(@Param("rootId") Long rootId);
+    /** Counts visible replies written by the owning post author. */
+    @Select("SELECT COUNT(*) FROM post_comment r JOIN post p ON p.id = r.post_id "
+            + "WHERE r.root_id = #{rootId} AND r.status = 0 AND r.user_id = p.user_id")
+    int countPostAuthorReplies(@Param("rootId") Long rootId);
+
+    /** Stores the author participation flag while the already locked root remains normal. */
+    @Update("UPDATE post_comment SET author_replied = #{value} WHERE id = #{rootId} AND status = 0")
+    int setAuthorReplied(@Param("rootId") Long rootId, @Param("value") int value);
 
     /** Logically deletes a normal comment and clears its content. */
     @Update("UPDATE post_comment SET status = 1, content = NULL WHERE id = #{commentId} AND status = 0")

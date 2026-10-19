@@ -161,7 +161,10 @@ public class PostCommentServiceImpl implements PostCommentService {
                 if (comments.decrementReplyCount(comment.getRootId()) != 1) {
                     throw new BusinessException(500, "COMMENT_COUNTER_FAILED", "评论计数更新失败");
                 }
-                comments.recalculateAuthorReplied(comment.getRootId());
+                int authorReplied = comments.countPostAuthorReplies(comment.getRootId()) > 0 ? 1 : 0;
+                if (comments.setAuthorReplied(comment.getRootId(), authorReplied) != 1) {
+                    throw new BusinessException(500, "COMMENT_COUNTER_FAILED", "评论计数更新失败");
+                }
             }
         });
     }

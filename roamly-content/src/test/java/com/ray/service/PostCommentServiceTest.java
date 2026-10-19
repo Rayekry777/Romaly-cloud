@@ -139,12 +139,15 @@ class PostCommentServiceTest {
         when(comments.markDeleted(102L)).thenReturn(1);
         when(posts.decrementCommentCount(9L)).thenReturn(1);
         when(comments.decrementReplyCount(101L)).thenReturn(1);
+        when(comments.countPostAuthorReplies(101L)).thenReturn(0);
+        when(comments.setAuthorReplied(101L, 0)).thenReturn(1);
 
         service.delete(102L);
 
         verify(posts).decrementCommentCount(9L);
         verify(comments).decrementReplyCount(101L);
-        verify(comments).recalculateAuthorReplied(101L);
+        verify(comments).countPostAuthorReplies(101L);
+        verify(comments).setAuthorReplied(101L, 0);
     }
 
     @Test void listsDeletedRootPlaceholderWithTwoReplyPreviewAndLikedState() {
