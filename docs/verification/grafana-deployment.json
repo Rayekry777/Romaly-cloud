@@ -1,0 +1,66 @@
+{
+  "gitSha": "59af6c3d5be2a707475cc34b82e8cdf77c3f8cf5",
+  "version": "13.2.2",
+  "image": "grafana/grafana@sha256:ac461fb352abc50da10a51c7d02462e9c05488f11f53f14b3ad79a8145f638a0",
+  "imageUser": "472",
+  "runtimeUser": "472",
+  "release": "/home/ub001/roamly-cloud/releases/59af6c3d5be2a707475cc34b82e8cdf77c3f8cf5/grafana",
+  "verifiedAt": "2026-10-19T06:52:29.688558+00:00",
+  "health": {
+    "database": "ok",
+    "version": "13.2.2"
+  },
+  "datasource": {
+    "uid": "roamly-prometheus",
+    "type": "prometheus",
+    "url": "http://prometheus:9090",
+    "default": true,
+    "proxyQuery": "SUCCESS"
+  },
+  "dashboard": {
+    "uid": "roamly-runtime-overview",
+    "title": "Roamly Runtime Overview",
+    "panelTitles": [
+      "Firing Roamly alerts",
+      "HTTP 5xx ratio",
+      "HTTP p95 latency",
+      "HTTP request rate",
+      "Healthy services",
+      "JVM heap usage",
+      "Scrape duration",
+      "Service target state"
+    ],
+    "queryCount": 8,
+    "provisioned": true
+  },
+  "prometheusQueryHealthyServiceCount": 5,
+  "prometheusTargets": {
+    "roamly-gateway": "up",
+    "roamly-identity": "up",
+    "roamly-merchant": "up",
+    "roamly-platform": "up",
+    "roamly-trade": "up"
+  },
+  "sqlitePersistenceAfterRecreate": true,
+  "anonymousAccessEnabled": false,
+  "signUpEnabled": false,
+  "publishedPorts": [
+    18080
+  ],
+  "alertNotificationDeliveryImplemented": false,
+  "logAggregationImplemented": false,
+  "distributedTracingImplemented": false,
+  "pluginPreinstallDisabled": true,
+  "errorLogCountAfterRestore": 0,
+  "rollbackDrill": {
+    "previousGitSha": "7b03a3cfb5f4599b88e855f58c904f92255e9911",
+    "rollbackHealthStatus": 200,
+    "rollbackDashboardStatus": 200,
+    "restoredGitSha": "59af6c3d5be2a707475cc34b82e8cdf77c3f8cf5",
+    "restoredHealthStatus": 200,
+    "restoredDashboardStatus": 200,
+    "volumeRemoved": false
+  },
+  "gatewayPublicRouteStatus": 200,
+  "grafanaHealthAfterRollbackRestore": "healthy"
+}

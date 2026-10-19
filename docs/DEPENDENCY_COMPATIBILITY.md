@@ -15,7 +15,7 @@
 | Flyway / MySQL driver | 11.14.1 / 9.7.0 | 9库真实V1迁移、重复校验、51表字段索引与隔离权限通过；Flyway提示最新验证MySQL为8.1，实测8.4通过 |
 | Redisson / XXL-JOB | 3.52.0 / 3.4.2 | XXL-JOB采用官方当前主线版本；Admin已在Java21、独立MySQL、非root只读内网容器中运行并完成重建，platform、identity与merchant实际解析Spring Context 7.0.9、Netty HTTP 4.2.17.Final及Gson 2.13.2，platform另解析Groovy 5.0.8；platform媒体清理、identity审计Outbox和merchant实时Outbox执行器均已完成真实任务、依赖故障和恢复重试VM验证 |
 | S3对象存储 | SeaweedFS 4.47 | 固定镜像摘要、私有桶、最小凭据、Put/Get/Delete与容器重建持久化通过；platform AWS SDK适配尚未实现 |
-| 指标与仪表盘 | Prometheus 3.14.0 / Grafana OSS 13.2.2 | Prometheus五目标、JVM标签和告警规则已真实验收；Grafana采用当前受支持13.2主线，内网数据源与预置仪表盘代码已加入，VM验收待完成 |
+| 指标与仪表盘 | Prometheus 3.14.0 / Grafana OSS 13.2.2 | Prometheus五目标、JVM标签和告警规则已真实验收；Grafana采用当前受支持13.2主线，内网数据源查询、八面板预置、重建持久化、回滚恢复和端口隔离已在VM通过 |
 
 ## 依据与取舍
 

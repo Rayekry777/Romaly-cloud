@@ -107,7 +107,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 1 | Git 仓库、开发契约、数据库归属文档 | 已实现 |
 | 2 | 单体 OpenAPI、接口与样例基线 | 开发中 |
 | 3 | Boot 4 依赖与最小应用验证 | 开发中 |
-| 4 | 中间件 Compose、数据库与账号 | 开发中（MySQL、Redis、Nacos、RocketMQ、Seata、SeaweedFS S3、XXL-JOB Admin与Prometheus基础运行已实现；Grafana内网部署开发中，其他观测组件未实现） |
+| 4 | 中间件 Compose、数据库与账号 | 开发中（MySQL、Redis、Nacos、RocketMQ、Seata、SeaweedFS S3、XXL-JOB Admin、Prometheus与Grafana基础运行已实现；其他观测组件未实现） |
 | 5 | 虚拟机预检、公钥与部署基线 | 已实现 |
 | 6 | 事务、身份、事件与去重组件 | 开发中（本地Outbox、RocketMQ传输、identity审计发布/platform Inbox去重、固定死信及受限重放、Seata 2.5.0协调器、双资源AT提交/失败/超时探针和严格结果协调已实现；进程强杀恢复、调度接入和业务编排未实现） |
 | 7 | 精确路由网关与安全过滤 | 开发中 |
@@ -123,7 +123,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 17 | 退款、租约与恢复 | 未实现 |
 | 18 | 账本、结算与导出 | 未实现 |
 | 19 | 客服与服务等级 | 未实现 |
-| 20 | 任务与观测 | 开发中（XXL-JOB Admin及当前恢复任务、五个运行服务的Micrometer指标、内网Prometheus与基础规则已实现；Grafana内网仪表盘开发中，告警通知、Loki、Tempo及OpenTelemetry未实现） |
+| 20 | 任务与观测 | 开发中（XXL-JOB Admin及当前恢复任务、五个运行服务的Micrometer指标、内网Prometheus、基础规则与Grafana内网仪表盘已实现；告警通知、Loki、Tempo及OpenTelemetry未实现） |
 | 21 | 单体与微服务全量对齐验收 | 未实现 |
 | 22 | 部署、回滚、恢复与运维文档 | 未实现 |
 
@@ -642,10 +642,10 @@ VM已运行platform V4并注册内网执行器`http://platform:9999`。14项真�
 
 gateway、identity、merchant、platform和trade加入由Spring Boot 4.0.8 BOM管理的Micrometer Prometheus Registry，实际解析版本为1.16.7。健康和指标端点统一迁到容器内`9090`管理端口；业务端继续监听`8080`，Gateway宿主机仍只映射`18080:8080`，因此外部`/actuator/**`应返回404。容器健康探针同步改读管理端口，不改变任何`/api/v1/**`业务路径、鉴权、状态机、金额口径或OpenAPI。
 
-部署基线使用Prometheus 3.14.0固定镜像摘要、7天本地保留、只读根文件系统和独立持久卷，静态抓取当前五个运行服务。首批规则覆盖目标连续不可用和五分钟5xx比例超过5%；本子项只验证规则装载和告警状态，不包含通知发送。本地Gateway 4项、identity 70项、merchant 131项（排除工作区既有未提交断言）、platform 68项、trade 2项、clients 15项与infrastructure 28项通过，聚合打包、依赖树、Java健康探针和Python/YAML检查通过。VM已按`845eebc`部署五个服务并通过原业务回归；identity投递13项、platform媒体清理14项、merchant实时15项、点评恢复15项和入驻恢复14项在新镜像上重新完成故障验收。Prometheus验收提交`7352504`确认五个目标全部`UP`、JVM应用标签完整、两条规则运行时装载、外部Actuator均404、Prometheus无主机端口且只读根文件系统；本指标子项标记“已实现”。完整阶段20仍因Grafana、通知、日志和追踪未完成而保持“开发中”。详细边界及证据见`docs/OBSERVABILITY.md`与`docs/verification/prometheus-deployment.json`。
+部署基线使用Prometheus 3.14.0固定镜像摘要、7天本地保留、只读根文件系统和独立持久卷，静态抓取当前五个运行服务。首批规则覆盖目标连续不可用和五分钟5xx比例超过5%；本子项只验证规则装载和告警状态，不包含通知发送。本地Gateway 4项、identity 70项、merchant 131项（排除工作区既有未提交断言）、platform 68项、trade 2项、clients 15项与infrastructure 28项通过，聚合打包、依赖树、Java健康探针和Python/YAML检查通过。VM已按`845eebc`部署五个服务并通过原业务回归；identity投递13项、platform媒体清理14项、merchant实时15项、点评恢复15项和入驻恢复14项在新镜像上重新完成故障验收。Prometheus验收提交`7352504`确认五个目标全部`UP`、JVM应用标签完整、两条规则运行时装载、外部Actuator均404、Prometheus无主机端口且只读根文件系统；本指标子项标记“已实现”。完整阶段20仍因通知、日志和追踪未完成而保持“开发中”。详细边界及证据见`docs/OBSERVABILITY.md`与`docs/verification/prometheus-deployment.json`。
 
-### 2026-10-19 Grafana内网运行总览（开发中）
+### 2026-10-19 Grafana内网运行总览（已实现）
 
 采用当前受支持主线Grafana OSS 13.2.2，新增固定Prometheus数据源和`Roamly Runtime Overview`文件预置仪表盘。八个面板覆盖健康目标、活动告警、抓取耗时、HTTP请求率、5xx比例、P95延迟、JVM堆占用和目标状态；查询只使用服务、应用和HTTP状态等受控标签，不引入用户、订单、Token或幂等键。
 
-部署使用官方镜像不可变摘要、非root用户、只读根文件系统、独立`grafana-data`卷和Compose内网3000端口。匿名访问与注册关闭，管理密码只在VM以0600文件保存。部署脚本将验证真实数据源查询、仪表盘运行时结构、SQLite跨容器重建持久化、Prometheus五目标健康和仅Gateway公开18080。源码、配置和本地Python/JSON/YAML检查已完成；VM验收尚未执行，因此本子项及阶段20保持“开发中”。
+部署使用官方镜像不可变摘要`ac461fb3…`、非root用户472、只读根文件系统、独立`grafana-data`卷和Compose内网3000端口。匿名访问与注册关闭，管理密码只在VM以0600文件保存；后台插件更新关闭，使用镜像内置的固定Prometheus插件。VM API确认数据库健康、预置数据源、八个面板及八条查询，Grafana执行PromQL返回五个健康服务；强制重建后SQLite验证注释保留。回滚前一SHA和恢复当前SHA时健康与仪表盘均为200，最终无错误日志且只有Gateway公开18080。本子项标记“已实现”，证据见`docs/verification/grafana-deployment.json`；阶段20仍因告警通知、集中日志和分布式追踪未完成而保持“开发中”。

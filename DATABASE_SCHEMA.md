@@ -291,4 +291,4 @@ merchant入驻提交窗口恢复复用既有`event_outbox`与`command_deduplicat
 
 Prometheus指标基础不新增或修改任何MySQL/Redis/RocketMQ业务数据、Flyway、表、列、索引、外键或数据库账号。Micrometer只读取进程运行状态；Prometheus TSDB独占Compose卷`prometheus-data`，不属于51张业务表，也不得反向写入任一服务数据库。指标标签禁止包含Token、密码、手机号、请求正文、业务密钥或不受控业务ID。VM已验证五服务采集和独立卷运行，本子项标记“已实现”。
 
-Grafana内网仪表盘不新增或修改任何业务数据库、Flyway、表、列、索引、账号、Redis数据或消息。其内置SQLite只保存Grafana自身配置与注释，独占Compose卷`grafana-data`，不属于51张业务表；预置数据源只读查询Prometheus，不能反向写入业务服务。真实卷持久化与运行隔离待VM验收。
+Grafana内网仪表盘不新增或修改任何业务数据库、Flyway、表、列、索引、账号、Redis数据或消息。其内置SQLite只保存Grafana自身配置与注释，独占Compose卷`grafana-data`，不属于51张业务表；预置数据源只读查询Prometheus，不能反向写入业务服务。VM已通过写入验证注释、强制重建容器、回滚前一SHA并恢复当前SHA证明该卷持续保留，本子项标记“已实现”。
