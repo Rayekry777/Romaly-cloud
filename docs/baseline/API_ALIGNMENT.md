@@ -152,9 +152,9 @@
 | PUT | `/v1/posts/{postId}` | content | `PostController_updatePost` | 未实现 |
 | GET | `/v1/posts/{postId}/comments` | content | `PostCommentController_listComments` | 未实现 |
 | POST | `/v1/posts/{postId}/comments` | content | `PostCommentController_createComment` | 未实现 |
-| DELETE | `/v1/posts/{postId}/like` | content | `PostController_unlikePost` | 开发中（本地实现与测试通过，等待VM验收） |
-| PUT | `/v1/posts/{postId}/like` | content | `PostController_likePost` | 开发中（本地实现与测试通过，等待VM验收） |
-| GET | `/v1/posts/{postId}/likes` | content | `PostController_listPostLikes` | 开发中（本地实现与测试通过，等待VM验收） |
+| DELETE | `/v1/posts/{postId}/like` | content | `PostController_unlikePost` | 已实现（VM重复取消、计数、故障及回滚恢复通过） |
+| PUT | `/v1/posts/{postId}/like` | content | `PostController_likePost` | 已实现（VM三个并发请求唯一关系与单次计数通过） |
+| GET | `/v1/posts/{postId}/likes` | content | `PostController_listPostLikes` | 已实现（VM匿名分页、用户摘要、注销占位及身份故障通过） |
 | GET | `/v1/sections` | content | `ContentSectionController_listSections` | 已实现（VM真实Gateway、OpenAPI及回滚恢复通过） |
 | GET | `/v1/sections/{sectionId}` | content | `ContentSectionController_getSection` | 已实现（VM真实Gateway、OpenAPI及回滚恢复通过） |
 | GET | `/v1/sections/{sectionId}/posts` | content | `ContentSectionController_listSectionPosts` | 未实现 |

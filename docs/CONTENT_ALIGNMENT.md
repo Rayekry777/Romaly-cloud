@@ -11,13 +11,13 @@
 
 ## 已实现能力
 
-分区目录、分区关注和用户关注已完成本地及VM验收。动态点赞切片正在验收，公开契约为：
+分区目录、分区关注、用户关注和动态点赞已完成本地及VM验收。动态点赞公开契约为：
 
 | 方法 | 路径 | 认证 | 成功结果 | 当前状态 |
 |---|---|---|---|---|
-| PUT | `/v1/posts/{postId}/like` | 消费者Bearer | 204 | 开发中 |
-| DELETE | `/v1/posts/{postId}/like` | 消费者Bearer | 204 | 开发中 |
-| GET | `/v1/posts/{postId}/likes` | 公开；携带Bearer时必须有效 | `Result<PageResult<UserVO>>` | 开发中 |
+| PUT | `/v1/posts/{postId}/like` | 消费者Bearer | 204 | 已实现 |
+| DELETE | `/v1/posts/{postId}/like` | 消费者Bearer | 204 | 已实现 |
+| GET | `/v1/posts/{postId}/likes` | 公开；携带Bearer时必须有效 | `Result<PageResult<UserVO>>` | 已实现 |
 
 ## 点赞规则
 
@@ -30,4 +30,4 @@
 
 ## 验收状态
 
-本地控制器和服务测试已覆盖命令响应、ID与分页校验、唯一关系幂等、计数冲突回滚、隐藏动态、列表顺序和已注销用户占位。VM验收将覆盖真实MySQL并发、Gateway、Nacos、实际OpenAPI、identity停机与恢复、数据库计数、夹具清理及上一镜像回退恢复。完成前本切片保持“开发中”。动态发布、详情、列表、评论、媒体和Feed仍未实现。
+本地控制器和服务测试覆盖命令响应、ID与分页校验、唯一关系幂等、计数冲突回滚、隐藏动态、列表顺序和已注销用户占位。VM以`d9dd1a4`验证真实MySQL并发、Gateway与Nacos、11项实际OpenAPI、identity停机与恢复、关系和计数、夹具清理及上一`6865a59`镜像回退恢复；content容器保持只读根文件系统，仅Gateway发布18080。恢复后Gateway→content→identity链路包含3个服务和10个Span，七个Prometheus目标全部UP，敏感追踪属性和五个相关组件运行错误均为零。动态点赞标记“已实现”；动态发布、详情、列表、评论、媒体和Feed仍未实现。

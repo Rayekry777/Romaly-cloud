@@ -325,6 +325,6 @@ VM以`8871033`在真实独立`roamly_content`库完成V1/V2/V3前向迁移，Fly
 
 VM以`6865a59`验证三个并发关注只形成一条关系、共同关注由content关系与identity三字段摘要联合返回、重复取消归零、自关注和未预校验目标保持单体结果、全部夹具清理。数据库仍为8张业务表、4张技术表及1张Flyway历史表，迁移版本保持V1/V2/V3；本子项标记“已实现”。
 
-### content动态点赞基线（无结构变化，开发中）
+### content动态点赞基线（无结构变化，已实现）
 
-动态点赞切片复用V1既有`post`、`post_like`及`uk_post_like_post_user(post_id,user_id)`，不新增Flyway、表、列、索引或跨库外键。content是点赞关系和帖子冗余`liked_count`的唯一写入方；关系首次插入与计数加一、关系真实删除与计数减一分别在同一个content本地事务完成，重复命令不改变计数，减法使用`GREATEST(liked_count - 1, 0)`。列表按`post_like.create_time,id`升序，identity只提供受控用户摘要，历史用户已删除时仍按单体规则显示占位。真实V1/V2/V3数据库并发、故障和清理验收待完成，因此当前仅标记“开发中”。
+动态点赞切片复用V1既有`post`、`post_like`及`uk_post_like_post_user(post_id,user_id)`，不新增Flyway、表、列、索引或跨库外键。content是点赞关系和帖子冗余`liked_count`的唯一写入方；关系首次插入与计数加一、关系真实删除与计数减一分别在同一个content本地事务完成，重复命令不改变计数，减法使用`GREATEST(liked_count - 1, 0)`。列表按`post_like.create_time,id`升序，identity只提供受控用户摘要，历史用户已删除时仍按单体规则显示占位。VM真实V1/V2/V3库验证三个并发点赞最终只有一条关系且`liked_count=1`，加入历史占位关系后重复取消当前用户只把计数从2降到1；全部帖子、关系和用户夹具清理完成，迁移版本和13张含技术元数据表的总量不变。本子项标记“已实现”。

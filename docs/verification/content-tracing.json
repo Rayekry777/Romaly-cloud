@@ -1,7 +1,7 @@
 {
-  "sourceGitSha": "6865a5994424efd4ac7d5e5e1a327611cb136ee1",
-  "contentDeploymentGitSha": "6865a5994424efd4ac7d5e5e1a327611cb136ee1",
-  "verifiedAt": "2026-10-19T10:20:11.127138+00:00",
+  "sourceGitSha": "d9dd1a41c6e6712d15fda37fab0ce0df7d2cbf1c",
+  "contentDeploymentGitSha": "d9dd1a41c6e6712d15fda37fab0ce0df7d2cbf1c",
+  "verifiedAt": "2026-10-19T10:28:39.177532+00:00",
   "businessTrigger": "GET /api/v1/sections?followedOnly=true",
   "businessResult": {
     "status": 200,
@@ -41,7 +41,7 @@
   "serviceGitShas": {
     "gateway": "e278a40df435ae99c00a3994ddd119805900f832",
     "identity": "286c8b1891c454db0ee01305c758174658e7da76",
-    "content": "6865a5994424efd4ac7d5e5e1a327611cb136ee1"
+    "content": "d9dd1a41c6e6712d15fda37fab0ce0df7d2cbf1c"
   },
   "prometheusTargets": {
     "alertmanager": "up",
