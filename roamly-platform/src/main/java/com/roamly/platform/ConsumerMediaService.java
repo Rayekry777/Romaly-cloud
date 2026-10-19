@@ -5,6 +5,8 @@ import com.roamly.api.platform.ReviewMediaBindingCommand;
 import com.roamly.api.platform.ReviewMediaBindingSnapshot;
 import com.roamly.api.platform.ReviewMediaOperationCommand;
 import com.roamly.api.platform.ReviewMediaSummary;
+import com.roamly.api.platform.PostMediaQuery;
+import com.roamly.api.platform.PostMediaSummary;
 import com.roamly.infrastructure.event.JdbcCommandDeduplication;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -106,6 +108,24 @@ public class ConsumerMediaService {
         } catch (ObjectStorageException exception) {
             throw unavailable(exception);
         }
+    }
+
+    /** 按content关系顺序返回现存媒体元数据，缺失引用与单体一样跳过。 */
+    public List<PostMediaSummary> postSummaries(PostMediaQuery query) {
+        List<Long> ids = query.mediaIds().stream().map(value -> parseId(value, "mediaId")).toList();
+        if (new HashSet<>(ids).size() != ids.size()) {
+            throw BusinessException.badRequest("INVALID_ARGUMENT", "mediaIds不能包含重复值");
+        }
+        Map<Long, ConsumerMediaAsset> assets = repository.findAll(ids, false);
+        List<PostMediaSummary> result = new ArrayList<>();
+        for (Long id : ids) {
+            ConsumerMediaAsset asset = assets.get(id);
+            if (asset != null) {
+                result.add(new PostMediaSummary(Long.toString(asset.id()), asset.storagePath(),
+                        asset.mimeType(), asset.width(), asset.height()));
+            }
+        }
+        return List.copyOf(result);
     }
 
     /** 锁定完整目标集合并保存恢复快照；不删除当前点评的旧媒体。 */

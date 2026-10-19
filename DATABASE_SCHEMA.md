@@ -257,6 +257,10 @@ merchant V4只把`shop_review.content`从`NOT NULL`调整为可空，以支持�
 
 VM已验证真实上传、公开读取、删除后404和未知路径404；platform仍运行Flyway V3，既有媒体、审计和命令回执回归通过。部署与回滚未执行数据库降级、清表或数据卷删除。
 
+### platform动态媒体摘要（无结构变化，开发中）
+
+动态详情的内部摘要查询只读`roamly_platform.media_asset`，以content从自有`post_media`取得的媒体ID批量查询，并按请求顺序返回字符串ID、相对路径、MIME和宽高。历史关系指向的缺失记录按单体组装行为跳过；接口不读取对象内容，不改变媒体状态、绑定关系或清理标记，也不写业务表、技术表、Outbox或Redis。本子项不新增Flyway、表、列、索引、外键、数据库账号、跨库SQL或共享Entity；当前待真实MySQL、服务身份和VM回滚验收。
+
 ### platform管理端事件票据与SSE（无MySQL结构变化，已实现）
 
 本子项不新增或修改业务表、技术表、Flyway、索引、外键和数据库账号。30秒一次性票据只写platform独占的Redis数据库2，键前缀为`roamly:platform:event-ticket:`，值仅保存管理员字符串ID；消费使用原子`GETDEL`。权限与账号状态不保存在票据中，连接时由identity权威接口重读。Redis票据不是业务事实，不用于资金、库存、订单或权限的离线判断。

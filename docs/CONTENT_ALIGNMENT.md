@@ -9,6 +9,7 @@
 - content唯一写入`content_section`、`section_follow`、`post`、`post_media`、`post_like`、`post_comment`、`post_comment_like`和`follow`。
 - identity通过签名内部接口提供消费者会话与`id/nickName/icon`摘要；content不读取identity数据库，也不传播外部Bearer用于摘要查询。
 - merchant与platform依赖将在动态发布、探店和媒体切片中按最小内部接口接入；当前点赞切片不引入这些依赖。
+- 动态详情前置的platform媒体摘要接口正在开发；只返回content已持有媒体ID对应的路径、MIME与尺寸，不返回对象凭据或修改媒体状态。
 - 远程调用不进入content本地事务。帖子可见状态、点赞关系和冗余计数由content数据库权威判断。
 
 ## 已实现能力

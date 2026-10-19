@@ -1,7 +1,7 @@
 # Platform消费者公开媒体对齐
 
-updatedAt: 2026-10-15
-status: 已完成VM Gateway验收
+updatedAt: 2026-10-19
+status: 公开内容读取已完成VM Gateway验收；动态媒体摘要开发中
 
 ## 对齐范围
 
@@ -27,6 +27,8 @@ GET /media/user/{purpose}/{ownerUserId}/{year}/{month}/{filename}
 ## 事务与接口边界
 
 公开读取是只读操作，不写业务表、Outbox或命令回执，不加入Seata事务。上传和删除仍使用既有`POST/DELETE /v1/media/images`；删除先提交`DELETED`状态，再清理对象，因此公开读取以数据库状态失败关闭。
+
+动态详情另通过content专用的`POST /internal/v1/post-media/summaries`批量读取元数据。该接口使用独立`platform.media.post-read`服务范围，只接受最多9个正整数字符串ID，按请求顺序返回字符串ID、相对路径、MIME与尺寸，并跳过已不存在的历史引用。它不读取对象字节、不改变媒体状态、不携带外部Bearer、Seata上下文或命令幂等键；Gateway继续拒绝所有`/internal/**`路径。当前源码和本地测试已完成，VM验收前保持“开发中”。
 
 ## 验证结果
 

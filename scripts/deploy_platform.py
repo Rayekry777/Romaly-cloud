@@ -17,8 +17,10 @@ from seaweedfs_env import ensure_seaweedfs_env
 from verify_business_media import verify_business_media
 from merchant_platform_media_env import ensure_merchant_platform_media_env
 from merchant_review_media_env import ensure_merchant_review_media_env
+from content_post_media_env import ensure_content_post_media_env
 from verify_platform_media_commands import verify_platform_media_commands
 from verify_platform_review_media import verify_review_media
+from verify_platform_post_media import verify_post_media
 from verify_merchant_audit_ingestion import run as verify_merchant_audit_ingestion
 from platform_session_fanout_env import ensure_platform_session_fanout_env
 from xxl_job_env import ensure_xxl_job_env
@@ -39,6 +41,7 @@ sources += ['scripts/seaweedfs_env.py','scripts/verify_business_media.py',
             'scripts/business_media_scenarios.py','docs/baseline/business-media-samples.json']
 sources += ['scripts/merchant_platform_media_env.py','scripts/merchant_review_media_env.py',
             'scripts/verify_platform_media_commands.py','scripts/verify_platform_review_media.py']
+sources += ['scripts/content_post_media_env.py','scripts/verify_platform_post_media.py']
 if subprocess.check_output(['git','status','--porcelain','--',*sources],cwd=ROOT,text=True).strip():
     raise SystemExit('Commit service/deployment sources before deployment')
 platform_jar=ROOT/'roamly-platform/target/roamly-platform-1.0.0-SNAPSHOT.jar'
@@ -53,7 +56,8 @@ with connect() as ssh:
     _,consumer_identity_caller,_=ensure_platform_consumer_identity_env(ssh)
     audit_receiver,_=ensure_audit_receiver_env(ssh)
     _,_,media_credentials=ensure_merchant_platform_media_env(ssh)
-    media_receiver,_,review_media_credentials=ensure_merchant_review_media_env(ssh)
+    _,_,review_media_credentials=ensure_merchant_review_media_env(ssh)
+    media_receiver,_,post_media_credentials=ensure_content_post_media_env(ssh)
     _,storage_env=ensure_seaweedfs_env(ssh)
     fanout_env=ensure_platform_session_fanout_env(ssh)
     _,xxl_executor_env,_=ensure_xxl_job_env(ssh)
@@ -110,6 +114,7 @@ with connect() as ssh:
         media=verify_business_media(ssh)
         media_commands=verify_platform_media_commands(ssh,media_credentials)
         review_media=verify_review_media(ssh,review_media_credentials,media_credentials)
+        post_media=verify_post_media(ssh,post_media_credentials,media_credentials)
         merchant_audit=verify_merchant_audit_ingestion(ssh)
     except Exception:
         if previous:
@@ -167,6 +172,9 @@ with connect() as ssh:
         reviewMediaPublicContentImplemented=True,
         reviewMediaCleanupSchedulerImplemented=False,
         merchantReviewIntegrationImplemented=False)
+    evidence.update(postMediaSummaryImplemented=True,
+        postMediaSummaryChecks=len(post_media['checks']),
+        postMediaSummaryScope='platform.media.post-read')
     seaweedfs.update(businessIntegrationImplemented=True,platformGitSha=sha,
         businessIntegrationVerifiedAt=verified_at)
     with ssh.open_sftp() as sftp:
@@ -192,6 +200,12 @@ with connect() as ssh:
         merchantReviewIntegrationImplemented=False)
     (ROOT/'docs/verification/platform-review-media.json').write_text(
         json.dumps(review_evidence,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+    post_media_evidence=dict(gitSha=sha,imageId=image,verifiedAt=verified_at,
+        transport='SIGNED_HTTP_VM_NETWORK_MYSQL',checks=post_media['checks'],allPassed=True,
+        scope='platform.media.post-read',temporaryCredentialsStored=False,
+        objectContentRead=False,mediaStateChanged=False)
+    (ROOT/'docs/verification/platform-post-media.json').write_text(
+        json.dumps(post_media_evidence,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     merchant_audit_evidence=dict(merchant_audit,gitSha=sha,imageId=image,verifiedAt=verified_at)
     (ROOT/'docs/verification/merchant-audit-ingestion.json').write_text(
         json.dumps(merchant_audit_evidence,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')

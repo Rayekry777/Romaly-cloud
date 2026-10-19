@@ -4,6 +4,8 @@ import com.roamly.api.platform.ApplicationMediaCommand;
 import com.roamly.api.platform.ApplicationMediaSnapshot;
 import com.roamly.api.platform.MerchantAvatarBindingCommand;
 import com.roamly.api.platform.MerchantAvatarBindingSnapshot;
+import com.roamly.api.platform.PostMediaQuery;
+import com.roamly.api.platform.PostMediaSummary;
 import com.roamly.api.platform.ReviewMediaBindingCommand;
 import com.roamly.api.platform.ReviewMediaBindingSnapshot;
 import com.roamly.api.platform.ReviewMediaOperationCommand;
@@ -14,6 +16,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import java.util.List;
 import java.nio.charset.StandardCharsets;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
@@ -40,6 +43,14 @@ public class InternalMediaController {
     public InternalMediaController(BusinessMediaService service, ConsumerMediaService consumerMedia) {
         this.service = service;
         this.consumerMedia = consumerMedia;
+    }
+
+    /** 供content按关系顺序读取动态展示所需媒体字段。 */
+    @PostMapping(value = InternalMediaFilter.POST_SUMMARY_PATH,
+            consumes = "application/json", produces = "application/json")
+    @Operation(operationId = "InternalMediaController_postMediaSummaries", summary = "查询动态媒体摘要")
+    public List<PostMediaSummary> postMediaSummaries(@Valid @RequestBody PostMediaQuery query) {
+        return consumerMedia.postSummaries(query);
     }
 
     /** 准备点评目标媒体并保留旧绑定，等待merchant本地事务结果。 */

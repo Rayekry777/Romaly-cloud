@@ -44,13 +44,15 @@ public class InternalMediaFilter extends OncePerRequestFilter {
     static final String REVIEW_COMMIT_PATH = "/internal/v1/review-media/binding-commits";
     static final String REVIEW_ROLLBACK_PATH = "/internal/v1/review-media/binding-rollbacks";
     static final String REVIEW_SNAPSHOT_PATH = "/internal/v1/review-media/binding-snapshots";
+    static final String POST_SUMMARY_PATH = "/internal/v1/post-media/summaries";
     static final String CONTENT_PATH =
             "/internal/v1/business-media/applications/{applicationId}/media/{mediaId}/content";
     private static final Pattern CONTENT_REQUEST = Pattern.compile(
             "/internal/v1/business-media/applications/[1-9][0-9]*/media/[1-9][0-9]*/content");
     private static final Set<String> PATHS = Set.of(
             RENEW_PATH, BIND_PATH, SNAPSHOT_PATH, AVATAR_BIND_PATH, AVATAR_RELEASE_PATH,
-            REVIEW_PREPARE_PATH, REVIEW_COMMIT_PATH, REVIEW_ROLLBACK_PATH, REVIEW_SNAPSHOT_PATH);
+            REVIEW_PREPARE_PATH, REVIEW_COMMIT_PATH, REVIEW_ROLLBACK_PATH, REVIEW_SNAPSHOT_PATH,
+            POST_SUMMARY_PATH);
     private static final Set<String> COMMAND_PATHS = Set.of(
             RENEW_PATH, BIND_PATH, AVATAR_BIND_PATH, AVATAR_RELEASE_PATH,
             REVIEW_PREPARE_PATH, REVIEW_COMMIT_PATH, REVIEW_ROLLBACK_PATH);
@@ -73,7 +75,7 @@ public class InternalMediaFilter extends OncePerRequestFilter {
             if (!entry.getKey().matches("[A-Za-z0-9_-]{1,48}")
                     || !caller.matches("roamly-[a-z-]{1,32}")
                     || !Set.of("platform.media.application", "platform.media.merchant-avatar",
-                            "platform.media.review").containsAll(scopes)) {
+                            "platform.media.review", "platform.media.post-read").containsAll(scopes)) {
                 throw new IllegalArgumentException("Invalid media service trust");
             }
             values.put(entry.getKey(), new Trust(caller,
@@ -121,7 +123,9 @@ public class InternalMediaFilter extends OncePerRequestFilter {
                 null, null, idempotencyKey, body);
         String nonce = ServiceRequestProof.verify(token, trust.key(), signed, Clock.systemUTC());
         if (nonce == null) { reject(response, 401, "INVALID_SERVICE_IDENTITY"); return; }
-        String requiredScope = Set.of(AVATAR_BIND_PATH, AVATAR_RELEASE_PATH).contains(path)
+        String requiredScope = POST_SUMMARY_PATH.equals(path)
+                ? "platform.media.post-read"
+                : Set.of(AVATAR_BIND_PATH, AVATAR_RELEASE_PATH).contains(path)
                 ? "platform.media.merchant-avatar"
                 : Set.of(REVIEW_PREPARE_PATH, REVIEW_COMMIT_PATH, REVIEW_ROLLBACK_PATH,
                         REVIEW_SNAPSHOT_PATH).contains(path)

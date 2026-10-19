@@ -270,6 +270,7 @@ class PlatformAuditRuntimeTest {
                 InternalMediaFilter.AVATAR_BIND_PATH, InternalMediaFilter.AVATAR_RELEASE_PATH,
                 InternalMediaFilter.REVIEW_PREPARE_PATH, InternalMediaFilter.REVIEW_COMMIT_PATH,
                 InternalMediaFilter.REVIEW_ROLLBACK_PATH, InternalMediaFilter.REVIEW_SNAPSHOT_PATH,
+                InternalMediaFilter.POST_SUMMARY_PATH,
                 InternalMediaFilter.CONTENT_PATH,
                 "/v1/media/images", "/v1/media/images/{mediaId}",
                 "/v1/admin/event-tickets", "/v1/admin/events",
@@ -316,7 +317,7 @@ class PlatformAuditRuntimeTest {
                 InternalMediaFilter.SNAPSHOT_PATH, InternalMediaFilter.AVATAR_BIND_PATH,
                 InternalMediaFilter.AVATAR_RELEASE_PATH, InternalMediaFilter.REVIEW_PREPARE_PATH,
                 InternalMediaFilter.REVIEW_COMMIT_PATH, InternalMediaFilter.REVIEW_ROLLBACK_PATH,
-                InternalMediaFilter.REVIEW_SNAPSHOT_PATH)) {
+                InternalMediaFilter.REVIEW_SNAPSHOT_PATH, InternalMediaFilter.POST_SUMMARY_PATH)) {
             var operation = doc.path("paths").path(path).path("post");
             assertEquals(JSON.readTree("[{\"ServiceIdentity\":[]}]") ,operation.path("security"));
             assertEquals(Set.of("200","400","401","403","404","409","413","415","500","503"),
