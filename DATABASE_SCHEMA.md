@@ -312,3 +312,7 @@ XXL-JOB任务Trace不新增或修改业务数据库、Flyway、表、列、索�
 trade应用Trace不新增或修改业务数据库、Flyway、表、列、索引、账号、Redis键规则或服务身份。消费资格仍只读取`roamly_trade.user_voucher`，Span只写`tempo-data`且不参与资格判断；真实无资格点评保持403且未写`shop_review`，merchant→trade父子Span已在VM验收，本子项标记“已实现”。
 
 merchant实时RocketMQ Trace不新增或修改业务数据库、Flyway、表、列、索引、账号、事件信封或Redis扇出键。W3C上下文只进入RocketMQ消息用户属性，既有`event_outbox`确认与platform `event_consumption`去重继续作为业务可靠性事实。VM已验证申请状态、版本、Outbox确认、单条Inbox与父子Span，测试事实已清理，本子项标记“已实现”。
+
+### content分区目录与关注基线（无结构变化）
+
+content首个运行切片复用V1既有`content_section`与`section_follow`，没有新增表、列、索引或跨库外键。`content_section`是平台级官方字典且仅返回`status=1`，按`sort,id`升序；`section_follow`以`user_id,section_id`唯一索引保证并发关注幂等。`user_id`只保存identity返回的权威消费者ID，content不读取identity数据库、不共享用户Entity或会话存储。

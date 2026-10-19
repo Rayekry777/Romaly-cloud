@@ -639,3 +639,7 @@ VM运行`6297da3`的trade镜像并通过原消费资格18项回归。真实无�
 merchant实时发布器接入既有Trace感知RocketMQ传输，platform实时消费者按消息W3C属性创建消费Span。业务审核、Outbox、Broker确认、Inbox、Redis扇出、SSE、重试和死信语义保持不变。基础设施32项（7项环境跳过）、clients 15项、merchant 133项和platform 68项（17项环境跳过）通过，干净聚合打包与应用JAR内嵌模块完整性通过。
 
 VM运行`5b87acb`的merchant和platform并通过各自既有全量回归。真实申请驳回保持`REJECTED`版本2，Outbox一次确认且platform Inbox恰好一条；Tempo返回任务根Span、发布Span和消费Span共5个，并存在merchant→platform父子边。受限属性、测试夹具和凭据未捕获，Prometheus六目标、相关组件运行错误和唯一18080端口通过，测试商户业务行已清理，认证审计夹具按既有不可变事实规则保留。本子项标记“已实现”，证据见`docs/verification/merchant-rocketmq-tracing.json`。
+
+## 2026-10-19 content分区目录与关注（开发中）
+
+content由纯迁移占位模块进入首个可运行切片，目标为两条公开分区查询和两条消费者分区关注命令。实现复用V1表结构并通过identity最小会话接口取得当前用户，不访问其他服务数据库。分区动态等其余content路径继续未实现。完成本地测试、依赖树、实际OpenAPI、空库Flyway、VM Gateway及故障回归后才能标记“已实现”。
