@@ -12,6 +12,12 @@ distributor:
         http:
           endpoint: 0.0.0.0:4318
 
+# Tempo 3.1.0 treats an empty backend job queue as an error after the default
+# 15-second long poll. Keep the worker waiting during normal idle periods; real
+# scheduler connectivity and processing failures still pass through unchanged.
+backend_scheduler:
+  job_timeout: 24h
+
 storage:
   trace:
     backend: local

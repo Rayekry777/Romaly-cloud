@@ -668,4 +668,4 @@ gateway、identity、merchant、platform和trade加入由Spring Boot 4.0.8 BOM�
 
 选用官方当前稳定Tempo 3.1.0单体模式，本期测试VM使用独立文件系统卷；Alloy 1.20.1增加内网OTLP gRPC 4317与HTTP 4318接收、批处理和到Tempo的OTLP gRPC导出。两个OTLP端口均不映射主机，合成Trace只用于验证接收、存储和查询，不能代替五个Java服务的真实HTTP、Feign、消息或任务链路。
 
-当前配置与部署脚本已加入，待固定摘要、官方配置校验、合成Trace、Tempo重建持久化和端口隔离通过后将该基础子项标记“已实现”。Java服务埋点、Trace上下文跨Gateway/Feign/RocketMQ传播、采样和敏感属性约束仍为“未实现”，阶段20继续“开发中”。
+首次端到端运行已通过合成Trace写入查询和强制重建持久化，但稳定日志门禁发现Tempo 3.1.0会把空闲后端任务队列误记为错误，脚本据此停止Tempo并保持“开发中”。官方修复尚未进入当前稳定镜像，现按官方配置项将`backend_scheduler.job_timeout`设为24小时长轮询；待重新通过固定摘要、官方配置校验、合成Trace、重建持久化、稳定日志和端口隔离后将该基础子项标记“已实现”。Java服务埋点、Trace上下文跨Gateway/Feign/RocketMQ传播、采样和敏感属性约束仍为“未实现”，阶段20继续“开发中”。

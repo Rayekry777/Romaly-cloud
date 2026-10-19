@@ -582,3 +582,5 @@ merchant新增`merchantReviewMediaRecovery`任务和有限恢复服务，只读�
 选用官方当前稳定Tempo 3.1.0单体模式，新增本地WAL/块存储和独立`tempo-data`卷；Alloy 1.20.1新增内网OTLP gRPC/HTTP接收、批处理与Tempo导出。部署脚本将使用合成无敏感属性Trace验证Alloy接收、Tempo存储查询、容器重建持久化、非root/只读和唯一Gateway 18080。当前源码与配置已完成，VM验收尚未执行；五个Java服务埋点和跨组件上下文传播明确未实现。
 
 首次镜像配置预检发现Tempo 3.1.0的`-config.verify`是显式布尔值参数，省略值只输出帮助并返回失败；未创建Tempo或修改Alloy。部署脚本改用`-config.verify=true`，不放宽配置校验。
+
+首次端到端运行已经证明合成Trace可经Alloy写入Tempo，并在Tempo强制重建后继续查询；最终稳定日志门禁发现Tempo 3.1.0把空闲后端任务队列的`no jobs found`和空任务响应持续记为错误，因此脚本按失败处理并停止Tempo，没有误报完成。该行为已由官方问题与修复确认；当前稳定镜像尚未包含修复，配置改用官方`backend_scheduler.job_timeout`长轮询项设为24小时，后续仍需重新执行完整验收，且不会忽略其他错误。

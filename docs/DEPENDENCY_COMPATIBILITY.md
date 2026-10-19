@@ -29,7 +29,7 @@
 - [XXL-JOB官方发布记录](https://github.com/xuxueli/xxl-job/releases)：采用当前3.4.2，执行器只开放Compose内网端口并使用共享访问令牌。
 - [Loki官方发布记录](https://github.com/grafana/loki/releases)：采用当前稳定3.7.8；测试VM使用单实例文件系统，生产高可用仍需对象存储。
 - [Alloy官方发布记录](https://github.com/grafana/alloy/releases)：采用当前稳定1.20.1；按官方推荐使用`loki.source.docker`，不使用可能阻塞Docker守护进程的Loki Docker logging driver。
-- [Tempo官方发布记录](https://github.com/grafana/tempo/releases)：采用当前稳定3.1.0；测试VM使用无需Kafka的单体模式，生产微服务模式和对象存储不在当前子项。
+- [Tempo官方发布记录](https://github.com/grafana/tempo/releases)：采用当前稳定3.1.0；测试VM使用无需Kafka的单体模式，生产微服务模式和对象存储不在当前子项。该版本空闲后端任务轮询存在官方已修复但尚未发版的错误级日志，本环境使用公开配置项将任务长轮询延长为24小时，且保留其他错误的严格门禁。
 - Knife4j 使用纯静态 UI 资源，不加载 Boot 3 自动配置；swagger-config 由验证应用显式提供。
 - 固定可复现版本不等于永远追随最新版本；升级必须重跑以下运行时验收。
 - 原计划MinIO社区版在2026-04-25归档，且归档后安全修复仅进入商业产品，不再作为“主流维护版本”引入；SeaweedFS保持标准S3边界，避免业务代码绑定其管理API。

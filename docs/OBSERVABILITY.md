@@ -68,6 +68,7 @@ Loki与Alloy已在VM使用固定镜像摘要运行。官方配置校验、真实
 ## Trace接收基础边界
 
 - Tempo采用官方3.1.0单体模式和独立`tempo-data`文件系统卷，仅用于当前测试VM；生产对象存储、高可用和异机备份未实现。
+- Tempo 3.1.0会在空闲后端任务队列的默认15秒长轮询到期时把正常的`no jobs found`记录为错误；官方修复尚未进入当前镜像。本环境按官方配置项将`backend_scheduler.job_timeout`设为24小时，避免把空闲状态污染为运行错误，其他错误仍由验收门禁拦截。
 - Alloy增加OTLP gRPC 4317与HTTP 4318内网接收，经过批处理后用OTLP gRPC写入Tempo；这些端口不映射宿主机。
 - 合成Trace固定使用`roamly-verification`服务名，不包含用户、Token、请求正文、业务ID或密钥，只证明采集通道，不表示业务服务已经埋点。
 - Tempo配置只读挂载，容器必须非root、只读根文件系统、删除全部Linux capability并启用`no-new-privileges`。
