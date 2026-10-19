@@ -321,4 +321,6 @@ VM以`8871033`在真实独立`roamly_content`库完成V1/V2/V3前向迁移，Fly
 
 ### content用户关注基线（无结构变化）
 
-用户关注切片复用V1既有`follow`表和`uk_follow_user_target(user_id,follow_user_id)`，不新增Flyway、表、列、索引或跨库外键。content是关注事实唯一写入方；当前用户ID由identity实时会话返回，共同关注仅在content库对两组关系求交，再用受控`identity.consumer.summary`逐项读取`id/nickName/icon`。外部Bearer不用于摘要读取，identity数据库不被content访问。关注与取消保持幂等，关系写入只进入本地短事务；VM验收前状态为“开发中”。
+用户关注切片复用V1既有`follow`表和`uk_follow_user_target(user_id,follow_user_id)`，不新增Flyway、表、列、索引或跨库外键。content是关注事实唯一写入方；当前用户ID由identity实时会话返回，共同关注仅在content库对两组关系求交，再用受控`identity.consumer.summary`逐项读取`id/nickName/icon`。外部Bearer不用于摘要读取，identity数据库不被content访问。关注与取消保持幂等，关系写入只进入本地短事务。
+
+VM以`6865a59`验证三个并发关注只形成一条关系、共同关注由content关系与identity三字段摘要联合返回、重复取消归零、自关注和未预校验目标保持单体结果、全部夹具清理。数据库仍为8张业务表、4张技术表及1张Flyway历史表，迁移版本保持V1/V2/V3；本子项标记“已实现”。

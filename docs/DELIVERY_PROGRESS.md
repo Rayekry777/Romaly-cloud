@@ -648,11 +648,11 @@ Prometheus首次定向更新在远程变更前被版本门禁停止：旧逻辑�
 
 content三服务Trace验收使用真实消费者会话请求空关注分区列表，不写content事实。VM以`a2d1809`验证原`200/OK`空列表、Gateway→content与content→identity父子边、三个服务10个Span、敏感属性空集、七个Prometheus目标、五个相关组件错误为零和唯一18080端口；测试账号已清理。证据见`docs/verification/content-tracing.json`，本链路标记“已实现”。
 
-## 2026-10-19 content用户关注（开发中）
+## 2026-10-19 content用户关注（已实现）
 
-已迁移关注、取消关注、关注状态和共同关注4个接口。本地实现只写content的`follow`表，数据库关系作为权威事实；当前用户由identity会话确认，共同关注只向identity读取三字段摘要且不传播Bearer。关注和取消保持单体幂等结果，单体允许的自关注与未预校验目标行为不额外收紧。身份服务凭据升级为并列v2键，最小授权会话校验与摘要读取，并保留v1公钥供已验证镜像回退。infrastructure 32项（7项环境跳过）、clients 15项和content 13项测试通过；VM验收前不标记已实现。
+已迁移关注、取消关注、关注状态和共同关注4个接口。实现只写content的`follow`表，数据库关系作为权威事实；当前用户由identity会话确认，共同关注只向identity读取三字段摘要且不传播Bearer。关注和取消保持单体幂等结果，单体允许的自关注与未预校验目标行为不额外收紧。身份服务凭据升级为并列v2键，最小授权会话校验与摘要读取，并保留v1公钥供已验证镜像回退。infrastructure 32项（7项环境跳过）、clients 15项和content 13项测试及五模块package通过。
 
-部署验收已加入并发唯一关系、共同关注摘要、单体目标行为、重复取消、400/401、identity中断503、8项实际OpenAPI与完整夹具清理。部署仍会定向更新identity/content并执行上一content镜像回退再恢复，不删除或重建数据卷；脚本执行前状态保持“开发中”。
+VM最终运行`6865a59`，并发唯一关系、共同关注摘要、单体目标行为、重复取消、400/401、identity中断503、8项实际OpenAPI与完整夹具清理通过；上一`8871033`镜像回退和当前恢复均成功，没有删除或重建数据卷。恢复后新镜像三服务Trace、七个Prometheus目标、相关日志和唯一18080端口复验通过。本子项标记“已实现”，证据见`docs/verification/content-sections.json`、`content-tracing.json`和`docs/openapi/content-deployed.json`。
 
 首次部署已完成新镜像构建与定向启动，随后在实际OpenAPI组件检查处停止：新增泛型响应后Springdoc未自动注册`SectionVO`。脚本按设计恢复上一已验证`8871033`镜像，identity和content健康且公开5分区不变。OpenAPI配置改为显式注册全部公开DTO Schema，业务接口、数据库和权限规则未改变，等待重新验收。
 

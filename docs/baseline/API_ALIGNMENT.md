@@ -184,9 +184,9 @@
 | POST | `/v1/users/me/customer-service/tickets/{ticketId}/attachments` | support | `CustomerServiceAttachmentController_consumerUpload` | 未实现 |
 | DELETE | `/v1/users/me/customer-service/tickets/{ticketId}/attachments/{attachmentId}` | support | `CustomerServiceAttachmentController_consumerDelete` | 未实现 |
 | GET | `/v1/users/me/customer-service/tickets/{ticketId}/attachments/{attachmentId}/content` | support | `CustomerServiceAttachmentController_consumerContent` | 未实现 |
-| DELETE | `/v1/users/me/following/{userId}` | content | `FollowController_unfollow` | 开发中（本地实现与测试已完成） |
-| GET | `/v1/users/me/following/{userId}` | content | `FollowController_status` | 开发中（本地实现与测试已完成） |
-| PUT | `/v1/users/me/following/{userId}` | content | `FollowController_follow` | 开发中（本地实现与测试已完成） |
+| DELETE | `/v1/users/me/following/{userId}` | content | `FollowController_unfollow` | 已实现 |
+| GET | `/v1/users/me/following/{userId}` | content | `FollowController_status` | 已实现 |
+| PUT | `/v1/users/me/following/{userId}` | content | `FollowController_follow` | 已实现 |
 | PUT | `/v1/users/me/nickname` | identity | `UserController_updateNickname` | 已实现 |
 | GET | `/v1/users/me/orders` | trade | `VoucherTradeController_listOrders` | 未实现 |
 | DELETE | `/v1/users/me/orders/{orderId}` | trade | `VoucherTradeController_cancel` | 未实现 |
@@ -211,7 +211,7 @@
 | POST | `/v1/users/me/vouchers/{voucherId}/qr-tokens` | trade | `RealtimeEventController_qr` | 未实现 |
 | POST | `/v1/users/me/vouchers/{voucherId}/refunds` | finance | `VoucherRefundController_request` | 未实现 |
 | GET | `/v1/users/{userId}` | identity | `UserController_user` | 已实现 |
-| GET | `/v1/users/{userId}/common-following` | content | `FollowController_common` | 开发中（本地实现与测试已完成） |
+| GET | `/v1/users/{userId}/common-following` | content | `FollowController_common` | 已实现 |
 | GET | `/v1/users/{userId}/posts` | content | `PostController_listUserPosts` | 未实现 |
 | GET | `/v1/users/{userId}/profile` | identity | `UserController_profile` | 未实现 |
 | GET | `/v1/voucher-products/{productId}` | product | `VoucherProductController_get` | 未实现 |

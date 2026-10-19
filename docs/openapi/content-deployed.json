@@ -173,6 +173,303 @@
         ]
       }
     },
+    "/v1/users/me/following/{userId}": {
+      "get": {
+        "tags": [
+          "关注"
+        ],
+        "summary": "查询关注状态",
+        "operationId": "getFollowStatus",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "description": "目标用户 ID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "查询成功",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数或服务错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "请求参数或服务错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "消费者登录无效或已过期",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "消费者认证服务暂不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "关注"
+        ],
+        "summary": "关注用户",
+        "operationId": "followUser",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "description": "目标用户 ID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "关注成功",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数或服务错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "请求参数或服务错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "消费者登录无效或已过期",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "消费者认证服务暂不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "关注"
+        ],
+        "summary": "取消关注用户",
+        "operationId": "unfollowUser",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "description": "目标用户 ID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "取消成功"
+          },
+          "400": {
+            "description": "请求参数或服务错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "请求参数或服务错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "消费者登录无效或已过期",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "消费者认证服务暂不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/users/{userId}/common-following": {
+      "get": {
+        "tags": [
+          "关注"
+        ],
+        "summary": "查询共同关注",
+        "operationId": "listCommonFollowing",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "description": "对比用户 ID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "查询成功",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数或服务错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "请求参数或服务错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "消费者登录无效或已过期",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "消费者认证服务暂不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
     "/v1/sections": {
       "get": {
         "tags": [
@@ -343,16 +640,37 @@
           "message": {
             "type": "string"
           },
-          "data": {
+          "data": {}
+        }
+      },
+      "ErrorResult": {
+        "description": "统一错误响应",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "fieldErrors": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/SectionVO"
+              "$ref": "#/components/schemas/FieldErrorDetail"
             }
           }
         }
       },
+      "FieldErrorDetail": {
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
       "SectionVO": {
-        "type": "object",
         "description": "官方内容分区摘要",
         "properties": {
           "id": {
@@ -387,30 +705,74 @@
           }
         }
       },
-      "ErrorResult": {
-        "description": "统一错误响应",
+      "SectionDetailVO": {
+        "description": "官方内容分区详情",
         "properties": {
+          "id": {
+            "type": "string",
+            "description": "分区 ID",
+            "example": "1"
+          },
           "code": {
-            "type": "string"
+            "type": "string",
+            "description": "稳定分区编码",
+            "example": "ROAM_DAILY"
           },
-          "message": {
-            "type": "string"
+          "name": {
+            "type": "string",
+            "description": "分区名称",
+            "example": "漫游日常"
           },
-          "fieldErrors": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/FieldErrorDetail"
-            }
+          "icon": {
+            "type": "string",
+            "description": "图标相对资源路径",
+            "example": "/sections/roam-daily.png"
+          },
+          "allowShopVisit": {
+            "type": "boolean",
+            "description": "是否允许发布探店动态",
+            "example": false
+          },
+          "followedByMe": {
+            "type": "boolean",
+            "description": "当前用户是否已关注；匿名时为 false",
+            "example": false
+          },
+          "description": {
+            "type": "string",
+            "description": "分区说明",
+            "example": "记录日常生活与城市漫游"
+          },
+          "cover": {
+            "type": "string",
+            "description": "封面相对资源路径",
+            "example": "/sections/roam-daily-cover.jpg"
           }
         }
       },
-      "FieldErrorDetail": {
+      "FollowStatusVO": {
+        "description": "关注状态",
         "properties": {
-          "field": {
-            "type": "string"
+          "following": {
+            "type": "boolean",
+            "description": "当前用户是否已关注目标用户"
+          }
+        }
+      },
+      "UserVO": {
+        "description": "用户摘要",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "消费者ID"
           },
-          "message": {
-            "type": "string"
+          "nickName": {
+            "type": "string",
+            "description": "昵称"
+          },
+          "icon": {
+            "type": "string",
+            "description": "头像相对路径"
           }
         }
       }

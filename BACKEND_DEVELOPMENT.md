@@ -68,7 +68,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 |---|---|---|
 | identity | 消费者认证/账号安全、消费者摘要与签到13项；管理员认证4项、私有资料3项、管理员只读2项、写治理5项及受控管理员摘要已完成；完整资料域待迁移 | 开发中 |
 | platform | 审计查询、受限接收、管理员认证审计及商户申请/门店治理审计白名单已实现；经营媒体、商户头像与点评媒体恢复协议、管理SSE、merchant WebSocket、跨实例实时扇出及两类媒体XXL-JOB清理已完成VM验收；其他领域媒体待迁移 | 开发中 |
-| content | 分区目录与分区关注已完成独立服务及VM验收；用户关注4接口已完成本地实现，动态、评论和点赞未实现 | 开发中 |
+| content | 分区目录、分区关注与用户关注4接口已完成独立服务及VM验收；动态、评论和点赞未实现 | 开发中 |
 | product | 商品、券型、审核、补贴、库存 | 未实现 |
 | trade | 点评所需最近核销券权威查询已实现；订单、用户券命令、核销和撤销未实现 | 开发中 |
 | finance | 支付、退款、账本、结算 | 未实现 |
@@ -730,13 +730,13 @@ merchant实时Outbox发布器复用基础组件的RocketMQ生产Span与W3C消息
 
 content指标已加入Prometheus固定抓取配置和按应用标签校验。部署门禁按共享构建入口与各服务自身目录核对已部署SHA，避免其他服务目录新增导致误报，同时仍拒绝真正过期的服务镜像。Prometheus以`e8c0c79`定向更新后，六个应用目标和Alertmanager共七个目标全部`UP`，content JVM标签、规则、公开Actuator 404、容器隔离和唯一18080端口均通过；证据见`docs/verification/prometheus-deployment.json`。
 
-content链路验收使用已登录消费者的空关注分区查询，不写content业务事实。VM以`a2d1809`验证原`200/OK`空列表、Gateway→content与content→identity父子边、三个服务10个Span、敏感属性空集、七个监控目标、五个相关组件错误为零和唯一18080端口；测试账号已清理。本链路标记“已实现”，证据见`docs/verification/content-tracing.json`。
+content链路验收使用已登录消费者的空关注分区查询，不写content业务事实。最新`6865a59`镜像复验原`200/OK`空列表、Gateway→content与content→identity父子边、三个服务10个Span、敏感属性空集、七个监控目标、五个相关组件错误为零和唯一18080端口；测试账号已清理。本链路标记“已实现”，证据见`docs/verification/content-tracing.json`。
 
-## 2026-10-19 content用户关注（开发中）
+## 2026-10-19 content用户关注（已实现）
 
-用户关注切片已完成关注、取消关注、状态查询和共同关注4个公开接口的本地实现。content只写自身`follow`表，当前用户继续由identity会话权威确认；共同关注在content数据库求交后，通过不携带外部Bearer的受控摘要接口读取`id/nickName/icon`。远程身份调用不进入本地事务，唯一索引吸收并发重复关注，重复取消保持204。单体没有额外校验目标用户或禁止自关注，本切片不新增这些业务规则。身份凭据升级为新v2键并最小增加`identity.consumer.summary`权限，同时保留旧v1信任用于已验证镜像回退。VM部署、实际OpenAPI、并发与故障验证完成前保持“开发中”。
+用户关注切片已完成关注、取消关注、状态查询和共同关注4个公开接口。content只写自身`follow`表，当前用户继续由identity会话权威确认；共同关注在content数据库求交后，通过不携带外部Bearer的受控摘要接口读取`id/nickName/icon`。远程身份调用不进入本地事务，唯一索引吸收并发重复关注，重复取消保持204。单体没有额外校验目标用户或禁止自关注，本切片不新增这些业务规则。身份凭据升级为新v2键并最小增加`identity.consumer.summary`权限，同时保留旧v1信任用于已验证镜像回退。
 
-VM验收脚本已覆盖三个并发关注只形成一条关系、共同关注三字段摘要、单体兼容的自关注与未预校验目标、重复取消、匿名401、无效ID 400、identity停机503、8项实际OpenAPI、夹具清理及旧镜像回退恢复。脚本尚未执行，状态不变。
+VM以`6865a59`完成三个并发关注只形成一条关系、共同关注三字段摘要、单体兼容的自关注与未预校验目标、重复取消、匿名401、无效ID 400、identity停机503、8项实际OpenAPI、夹具清理及旧镜像回退恢复。新镜像Trace、七个监控目标、相关日志和唯一18080端口复验通过；证据见`docs/verification/content-sections.json`、`content-tracing.json`与`docs/openapi/content-deployed.json`。本子项标记“已实现”。
 
 首次VM部署在实际OpenAPI检查处停止并自动恢复`8871033`，identity和content均健康、公开分区仍返回5项。新增泛型响应改变了Springdoc扫描顺序，文档未自动注册`SectionVO`组件；配置已显式注册全部公开DTO Schema，避免文档完整性依赖控制器扫描顺序，仍需重新部署验收。
 
