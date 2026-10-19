@@ -190,12 +190,18 @@ with connect() as ssh:
         if execute(ssh, command + ' config --quiet && ' + command
                    + ' up -d --no-deps --wait --wait-timeout 150 grafana'):
             raise RuntimeError('Grafana failed readiness')
-        if execute(
-                ssh,
-                "docker exec roamly-cloud-grafana-1 sh -c "
-                "'grafana cli --homepath /usr/share/grafana admin reset-admin-password "
-                '"$GF_SECURITY_ADMIN_PASSWORD" >/dev/null\''):
-            raise RuntimeError('Grafana administrator credential synchronization failed')
+        try:
+            read_output(ssh, auth_prefix + authenticated_curl('/api/user'))
+        except RuntimeError:
+            if execute(ssh, command + ' stop grafana'):
+                raise RuntimeError('Grafana could not stop for credential recovery')
+            reset = (command + " run --rm --no-deps --entrypoint sh grafana -c "
+                     "'grafana cli --homepath /usr/share/grafana admin reset-admin-password "
+                     '"$GF_SECURITY_ADMIN_PASSWORD" >/dev/null\'')
+            if execute(ssh, reset):
+                raise RuntimeError('Grafana administrator credential recovery failed')
+            if execute(ssh, command + ' up -d --no-deps --wait --wait-timeout 150 grafana'):
+                raise RuntimeError('Grafana failed after credential recovery')
         time.sleep(8)
 
         health = json.loads(read_output(ssh, auth_prefix + authenticated_curl('/api/health')))
