@@ -17,6 +17,7 @@ JAR = ROOT / 'roamly-trade/target/roamly-trade-1.0.0-SNAPSHOT.jar'
 SOURCES = ['roamly-trade', 'roamly-api', 'roamly-infrastructure', 'pom.xml',
            'deploy/Dockerfile.runtime', 'deploy/Healthcheck.java', 'scripts/deploy_trade.py',
            'scripts/merchant_trade_env.py', 'scripts/verify_trade_consumption_eligibility.py',
+           'scripts/service_request_trace.py',
            'scripts/service_identity_keys.py', 'scripts/vm_tunnel.py']
 
 

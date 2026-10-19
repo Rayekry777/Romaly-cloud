@@ -13,6 +13,7 @@ from cryptography.hazmat.primitives.serialization import load_der_private_key
 import pymysql
 
 from remote import connect, HOST, REMOTE_ROOT
+from service_request_trace import signed_trace_context
 from vm_tunnel import container_ip, forward
 from verify_platform_audit import platform_revision
 
@@ -29,7 +30,7 @@ def signed(private_key, key_id, caller, body, key):
     request_id = str(uuid.uuid4())
     prefix = f'v1.{key_id}.{int(time.time())}.{uuid.uuid4()}'
     fields = ['roamly-service-request-v1', prefix, 'roamly-platform', caller, 'POST', PATH, '',
-              request_id, TRACE, '', '', key, hashlib.sha256(body).hexdigest()]
+              request_id, signed_trace_context(TRACE), '', '', key, hashlib.sha256(body).hexdigest()]
     private = load_der_private_key(base64.b64decode(private_key), password=None)
     signature = base64.urlsafe_b64encode(
         private.sign('.'.join(encoded(value) for value in fields).encode())).decode().rstrip('=')

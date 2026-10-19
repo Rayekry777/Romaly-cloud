@@ -16,6 +16,7 @@ import pymysql
 
 from business_media_scenarios import _multipart, _png
 from remote import HOST, REMOTE_ROOT
+from service_request_trace import signed_trace_context
 from vm_tunnel import container_ip, forward
 
 
@@ -72,7 +73,7 @@ def _signed_headers(private_key, key_id, caller, method, path, body, idempotency
     request_id = str(uuid.uuid4())
     prefix = f'v1.{key_id}.{int(time.time())}.{uuid.uuid4()}'
     fields = ['roamly-service-request-v1', prefix, 'roamly-platform', caller, method, path,
-              None, request_id, TRACE, authorization, xid, idempotency_key,
+              None, request_id, signed_trace_context(TRACE), authorization, xid, idempotency_key,
               hashlib.sha256(body).hexdigest()]
     signature = private_key.sign('.'.join(_encoded(value) for value in fields).encode())
     headers = {'Content-Type': 'application/json', 'X-Roamly-Caller': caller,

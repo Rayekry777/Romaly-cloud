@@ -689,3 +689,5 @@ identity与platform接入同一Boot OpenTelemetry starter和OTLP/W3C运行约束
 首次部署中identity自身注册、会话撤销和错误码回归通过，但platform回归等待identity审计Outbox清空时超时并自动恢复上一已验证镜像。Broker、NameServer和网络均健康，identity保留原eventId重试且未丢业务事实；受限日志确认直接原因为`MQClientException`，仍不足以区分客户端响应码和更深层类型。重试日志继续补充根原因类与RocketMQ响应码，不记录异常消息、事件载荷或凭据，待定向重部署诊断后再判断是否为追踪依赖兼容问题。
 
 受限诊断确认RocketMQ响应码14由VM磁盘93%触发Broker写保护，并非追踪依赖冲突。仅清理Docker构建缓存与非活动发布中的可重建JAR副本，保留全部镜像、Compose、当前/最近发布和数据卷；磁盘降至75%后5条原事件自动恢复为`CONFIRMED`。重试platform时，Feign观测层在签名拦截器之后生成客户端Span并替换父Span ID，导致接收方按新`traceparent`校验旧签名而拒绝。服务证明现固定签名Trace ID和采样标志，允许观测层在同一Trace内重建父Span ID；trace ID、采样标志、身份、路径、Token、事务、幂等键和正文仍受签名保护，待全套本地与VM回归验证。
+
+Java服务证明与Python部署探针统一使用相同Trace规范化，避免真实服务已接受新证明而审计、媒体和trade部署探针仍按旧的完整`traceparent`签名产生误报。该变更只更新测试签名字节，不改变探针发出的Header、业务请求或预期响应。

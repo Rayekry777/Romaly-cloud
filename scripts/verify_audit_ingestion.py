@@ -12,6 +12,7 @@ import uuid
 from cryptography.hazmat.primitives.serialization import load_der_private_key
 import pymysql
 from remote import connect,REMOTE_ROOT,HOST
+from service_request_trace import signed_trace_context
 from vm_tunnel import container_ip,forward
 from verify_platform_audit import platform_revision
 
@@ -28,7 +29,8 @@ def encoded(value):
 def signed(credentials,body,key,kind='allowed',audience='roamly-platform',seconds=0):
     request_id=str(uuid.uuid4());key_id='audit-'+kind+'-v1'
     prefix=f'v1.{key_id}.{int(time.time())+seconds}.{uuid.uuid4()}'
-    fields=['roamly-service-request-v1',prefix,audience,CALLER,'POST',PATH,'',request_id,TRACE,'','',key,hashlib.sha256(body).hexdigest()]
+    fields=['roamly-service-request-v1',prefix,audience,CALLER,'POST',PATH,'',request_id,
+        signed_trace_context(TRACE),'','',key,hashlib.sha256(body).hexdigest()]
     private=load_der_private_key(base64.b64decode(credentials[kind]['privateKey']),password=None)
     signature=base64.urlsafe_b64encode(private.sign('.'.join(encoded(v) for v in fields).encode())).decode().rstrip('=')
     return {'Content-Type':'application/json','X-Roamly-Caller':CALLER,'X-Roamly-Service-Token':prefix+'.'+signature,

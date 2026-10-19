@@ -16,6 +16,7 @@ from cryptography.hazmat.primitives import serialization
 import pymysql
 
 from remote import HOST, REMOTE_ROOT
+from service_request_trace import signed_trace_context
 from vm_tunnel import container_ip, forward
 
 
@@ -45,7 +46,7 @@ def _token(private_key, key_id, caller, method, path, request_id, idempotency_ke
     prefix = f'v1.{key_id}.{int(time.time())}.{uuid.uuid4()}'
     digest = hashlib.sha256(body).hexdigest()
     fields = ['roamly-service-request-v1', prefix, 'roamly-platform', caller, method, path,
-              None, request_id, TRACE, None, None, idempotency_key, digest]
+              None, request_id, signed_trace_context(TRACE), None, None, idempotency_key, digest]
     message = '.'.join(_encoded(value) for value in fields).encode()
     signature = private_key.sign(message)
     return prefix + '.' + base64.urlsafe_b64encode(signature).decode().rstrip('=')

@@ -29,6 +29,7 @@ sources=['roamly-platform','roamly-api','roamly-clients','roamly-infrastructure'
 sources += ['scripts/merchant_platform_audit_env.py','scripts/merchant_identity_env.py',
             'scripts/platform_consumer_identity_env.py']
 sources += ['scripts/verify_merchant_audit_ingestion.py']
+sources += ['scripts/service_request_trace.py']
 sources += ['scripts/platform_session_fanout_env.py']
 sources += ['scripts/xxl_job_env.py']
 sources += ['scripts/seaweedfs_env.py','scripts/verify_business_media.py',

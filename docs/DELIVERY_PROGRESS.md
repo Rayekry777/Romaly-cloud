@@ -604,3 +604,5 @@ identity和platform接入与首批相同的Boot OpenTelemetry starter、内网OT
 首次VM部署时identity业务回归通过，platform在等待identity审计Outbox清空时超时并按脚本自动恢复上一已验证镜像。RocketMQ容器和服务网络健康，Outbox仍保留原eventId持续重试；受限日志确认直接原因为`MQClientException`。identity重试日志继续补充根原因类和RocketMQ响应码，不输出异常消息、载荷或凭据，用于定向诊断后继续部署。
 
 响应码14最终确认是VM磁盘93%触发Broker写保护。只清理Docker构建缓存和非活动发布的可重建JAR副本，全部镜像、Compose、当前/最近发布和数据卷保留；磁盘降至75%，5条保留事件按原eventId自动确认。第二次platform部署暴露Feign观测层会在签名拦截器之后重建父Span ID，接收方因此拒绝旧签名。服务证明调整为绑定Trace ID与采样标志并允许同一Trace内父Span变化；其他身份、路径、Token、事务、幂等键和正文仍完整签名，需完成本地与VM回归后才能标记实现。
+
+审计、商户审计、经营媒体、点评媒体和trade内部查询的Python部署探针已同步相同Trace规范化；发出的`traceparent`和全部业务断言保持不变。脚本语法及Trace ID、采样标志篡改拒绝断言通过，待重新部署platform。
