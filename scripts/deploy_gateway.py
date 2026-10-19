@@ -60,6 +60,11 @@ services:
     mem_limit: 384m
     environment:
       JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=70 -XX:+ExitOnOutOfMemoryError -Duser.timezone=Asia/Shanghai -Dfile.encoding=UTF-8
+      OTEL_SERVICE_NAME: roamly-gateway
+      OTEL_RESOURCE_ATTRIBUTES: deployment.environment=test
+      OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: http://alloy:4318/v1/traces
+      MANAGEMENT_TRACING_SAMPLING_PROBABILITY: "1.0"
+      MANAGEMENT_TRACING_PROPAGATION_TYPE: W3C
     read_only: true
     tmpfs: ["/tmp:rw,noexec,nosuid,size=64m"]
     cap_drop: [ALL]

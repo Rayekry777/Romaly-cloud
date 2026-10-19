@@ -269,7 +269,12 @@ with connect() as ssh:
             'MERCHANT_DB_PASSWORD': '${MERCHANT_DB_PASSWORD:?}',
             'REDIS_PASSWORD': '${REDIS_PASSWORD:?}',
             'SMS_MODE': 'MOCK',
-            'SMS_MOCK_CODE': '123456'
+            'SMS_MOCK_CODE': '123456',
+            'OTEL_SERVICE_NAME': 'roamly-merchant',
+            'OTEL_RESOURCE_ATTRIBUTES': 'deployment.environment=test',
+            'OTEL_EXPORTER_OTLP_TRACES_ENDPOINT': 'http://alloy:4318/v1/traces',
+            'MANAGEMENT_TRACING_SAMPLING_PROBABILITY': '1.0',
+            'MANAGEMENT_TRACING_PROPAGATION_TYPE': 'W3C'
         },
         'healthcheck': {
             'test': ['CMD', 'java', '-Xmx32m', '-cp', '/app', 'Healthcheck'],

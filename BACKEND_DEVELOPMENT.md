@@ -671,3 +671,7 @@ gateway、identity、merchant、platform和trade加入由Spring Boot 4.0.8 BOM�
 首次端到端运行已通过合成Trace写入查询和强制重建持久化，但稳定日志门禁发现Tempo 3.1.0会把空闲后端任务队列误记为错误，脚本据此停止Tempo且没有误报完成。官方修复尚未进入当前稳定镜像，现按官方配置项将`backend_scheduler.job_timeout`设为24小时长轮询，其他错误继续由严格门禁拦截。
 
 提交`dae4361`最终通过固定镜像摘要、官方配置校验、合成Trace经Alloy写入查询、Tempo强制重建持久化、跨已验证Git SHA回滚恢复、恢复后稳定日志零错误和唯一Gateway 18080隔离。Gateway公开城市接口返回200、internal路径返回404；Grafana预置Tempo数据源并通过代理搜索返回该合成Trace，原Prometheus六目标和Loki查询保持正常。本接收基础标记“已实现”，证据见`docs/verification/tempo-deployment.json`与`grafana-deployment.json`。Java服务埋点、Trace上下文跨Gateway/Feign/RocketMQ/XXL-JOB传播、采样和敏感属性约束仍为“未实现”，阶段20继续“开发中”。
+
+### 2026-10-19 Gateway到merchant HTTP链路（开发中）
+
+Gateway与merchant开始接入Boot 4官方OpenTelemetry starter，测试VM通过内网OTLP HTTP向Alloy发送Trace，固定使用W3C传播和100%测试采样。资源属性仅包含服务名与测试环境；OTLP指标和日志导出关闭，继续使用现有Prometheus与Loki通道。公开接口、OpenAPI、Flyway、权限和业务逻辑均不改变。依赖树解析Micrometer Tracing 1.6.7和OpenTelemetry SDK 1.55.0；infrastructure 28项（7项环境跳过）、clients 15项、Gateway 4项、merchant 133项测试以及两模块聚合打包通过。待两服务部署、公开城市基线及同一Trace ID双服务Span通过后再标记“已实现”；其他三个运行服务及Feign、RocketMQ、XXL-JOB传播仍未实现。

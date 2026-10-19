@@ -586,3 +586,7 @@ merchant新增`merchantReviewMediaRecovery`任务和有限恢复服务，只读�
 首次端到端运行已经证明合成Trace可经Alloy写入Tempo，并在Tempo强制重建后继续查询；最终稳定日志门禁发现Tempo 3.1.0把空闲后端任务队列的`no jobs found`和空任务响应持续记为错误，因此脚本按失败处理并停止Tempo，没有误报完成。该行为已由官方问题与修复确认；当前稳定镜像尚未包含修复，配置改用官方`backend_scheduler.job_timeout`长轮询项设为24小时，后续仍需重新执行完整验收，且不会忽略其他错误。
 
 最终以`dae4361`使用Tempo 3.1.0固定摘要完成VM验收：合成Trace经Alloy内网OTLP HTTP接收和gRPC导出后可查询，Tempo强制重建后仍保留；回退到上一已验证SHA并恢复当前SHA后同一Trace继续可查。稳定窗口运行错误为零，Tempo运行用户10001:10001、只读根文件系统、无主机端口；Gateway公开城市接口200、internal路径404且仅18080公开。Grafana预置`roamly-tempo`不可编辑数据源，代理搜索返回合成Trace，同时Prometheus六目标、Loki日志查询和原仪表盘保持正常。本接收基础标记“已实现”，证据见`docs/verification/tempo-deployment.json`与`grafana-deployment.json`；Java服务埋点、跨组件上下文传播、生产高可用和对象存储未实现，因此阶段20继续“开发中”。
+
+## 2026-10-19 Gateway到merchant HTTP链路（开发中）
+
+Gateway与merchant新增Boot 4官方OpenTelemetry starter，部署配置固定服务名、测试环境、Alloy内网OTLP HTTP端点、W3C传播和100%测试采样；starter附带的OTLP指标及日志导出显式关闭。依赖树解析Micrometer Tracing 1.6.7和OpenTelemetry SDK 1.55.0；infrastructure 28项（7项环境跳过）、clients 15项、Gateway 4项、merchant 133项测试与两模块聚合打包通过。目标VM验收是在不改变公开城市响应的前提下，由调用方提供一个采样Trace ID，并在Tempo中同时看到Gateway和merchant资源Span；identity、platform、trade、Feign、RocketMQ和XXL-JOB传播不在本子项完成范围。

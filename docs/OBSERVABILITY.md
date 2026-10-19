@@ -77,6 +77,15 @@ Loki与Alloy已在VM使用固定镜像摘要运行。官方配置校验、真实
 
 Tempo与Alloy已在VM使用固定镜像摘要运行。官方配置校验、无敏感属性合成Trace经Alloy写入并由Tempo查询、Tempo强制重建后保留、回退上一已验证SHA再恢复当前SHA、稳定日志零错误、Gateway公开接口200与internal路径404、非root/只读根文件系统和唯一Gateway 18080均通过。Grafana预置不可编辑的`Roamly Tempo`数据源，并经代理搜索返回该合成Trace。本子项标记“已实现”，证据见`verification/tempo-deployment.json`与`verification/grafana-deployment.json`；应用埋点、生产高可用、对象存储、断电恢复和异机备份尚未实现。
 
+## HTTP应用链路（开发中）
+
+- 首批只接入Gateway与merchant，使用Spring Boot 4.0.8官方`spring-boot-starter-opentelemetry`、Micrometer Observation和OTLP HTTP；不引入OpenTelemetry Java Agent。
+- 测试VM采样率固定为100%，仅用于当前验收流量；后续生产配置必须按容量和错误保留策略调整。
+- W3C `traceparent`是唯一主动产生的传播格式；资源属性只包含固定服务名与`deployment.environment=test`，禁止用户、Token、手机号、请求正文、订单号和幂等键进入资源属性。
+- Boot starter附带的OTLP指标与日志导出显式关闭，指标继续只进入Prometheus，日志继续只由Alloy采集容器标准输出，避免重复采集或默认连接本机4318。
+- 真实验收使用公开`GET /api/v1/cities`，要求同一外部Trace ID中同时存在Gateway与merchant服务Span，且公开响应仍与既有基线一致。
+- 本子项当前为“开发中”；identity、platform、trade、OpenFeign、RocketMQ和XXL-JOB传播尚未接入或验收。
+
 ## 验收
 
 本地必须通过五模块依赖树、相关模块测试与聚合打包，并检查Python部署脚本语法和Prometheus YAML。VM必须验证配置、五目标采集、JVM应用标签查询、告警规则运行时装载、外部Actuator隔离、只读根文件系统、无额外发布端口和现有业务健康。真实证据写入`docs/verification/prometheus-deployment.json`；只有该证据生成并与当前SHA一致后，指标子项才可标记“已实现”。
