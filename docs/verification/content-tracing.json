@@ -1,0 +1,65 @@
+{
+  "sourceGitSha": "a2d1809cf2ecacaf2bbb61a82c57e49b66d24fab",
+  "contentDeploymentGitSha": "8871033f1bcc0a05b04b7fedfd539b0106ea6c73",
+  "verifiedAt": "2026-10-19T10:11:11.143388+00:00",
+  "businessTrigger": "GET /api/v1/sections?followedOnly=true",
+  "businessResult": {
+    "status": 200,
+    "code": "OK",
+    "data": []
+  },
+  "businessFactWritten": false,
+  "traceIdPreserved": true,
+  "services": [
+    "roamly-content",
+    "roamly-gateway",
+    "roamly-identity"
+  ],
+  "spanCount": 10,
+  "spanNames": [
+    "HTTP GET",
+    "get",
+    "http get",
+    "http get /internal/v1/consumers/session",
+    "http get /v1/sections",
+    "set"
+  ],
+  "serviceEdges": [
+    [
+      "roamly-content",
+      "roamly-identity"
+    ],
+    [
+      "roamly-gateway",
+      "roamly-content"
+    ]
+  ],
+  "gatewayToContentPropagationVerified": true,
+  "contentToIdentityPropagationVerified": true,
+  "forbiddenAttributeKeys": [],
+  "credentialOrProfileCaptured": false,
+  "serviceGitShas": {
+    "gateway": "e278a40df435ae99c00a3994ddd119805900f832",
+    "identity": "286c8b1891c454db0ee01305c758174658e7da76",
+    "content": "8871033f1bcc0a05b04b7fedfd539b0106ea6c73"
+  },
+  "prometheusTargets": {
+    "alertmanager": "up",
+    "roamly-content": "up",
+    "roamly-gateway": "up",
+    "roamly-identity": "up",
+    "roamly-merchant": "up",
+    "roamly-platform": "up",
+    "roamly-trade": "up"
+  },
+  "runtimeErrorCounts": {
+    "gateway": 0,
+    "content": 0,
+    "identity": 0,
+    "alloy": 0,
+    "tempo": 0
+  },
+  "publishedPorts": [
+    18080
+  ]
+}

@@ -1,6 +1,6 @@
 # 运行观测对齐
 
-阶段20整体开发中；当前五个运行服务的指标采集、Grafana内网仪表盘、Alertmanager内网路由、Loki/Alloy集中日志、Tempo/Alloy OTLP接收基础、HTTP、OpenFeign、identity审计RocketMQ链路及五个XXL-JOB任务Trace均已实现。尚未迁移服务的链路追踪和对外通知能力尚未完成。
+阶段20整体开发中；当前六个运行服务的指标采集、Grafana内网仪表盘、Alertmanager内网路由、Loki/Alloy集中日志、Tempo/Alloy OTLP接收基础、现有HTTP/OpenFeign链路、identity审计和merchant实时RocketMQ链路及五个XXL-JOB任务Trace均已实现。尚未迁移服务的链路追踪和对外通知能力尚未完成。
 
 ## 指标边界
 
@@ -139,6 +139,6 @@ RocketMQ父子Span最终验收使用9a246c9的identity与platform镜像。真实
 
 ## content观测状态
 
-`8871033`的content镜像已启用Boot OpenTelemetry starter、W3C传播、OTLP HTTP端点、Actuator健康与Prometheus指标端点。Prometheus以`e8c0c79`定向更新后，六个应用目标和Alertmanager共七个目标全部`UP`，`jvm_info`包含`application=roamly-content`；公开Actuator仍为404，容器只读且无主机端口，只有Gateway公开18080。content指标接入标记“已实现”，证据见`verification/prometheus-deployment.json`。Gateway到content再到identity的Tempo父子关系仍需独立验收。
+`8871033`的content镜像已启用Boot OpenTelemetry starter、W3C传播、OTLP HTTP端点、Actuator健康与Prometheus指标端点。Prometheus以`e8c0c79`定向更新后，六个应用目标和Alertmanager共七个目标全部`UP`，`jvm_info`包含`application=roamly-content`；公开Actuator仍为404，容器只读且无主机端口，只有Gateway公开18080。content指标接入标记“已实现”，证据见`verification/prometheus-deployment.json`。
 
-content链路验收脚本使用真实消费者会话调用`GET /api/v1/sections?followedOnly=true`，要求保留空关注列表200业务结果、同一W3C Trace包含Gateway→content和content→identity父子边，且不捕获手机号、昵称、Token、正文或敏感属性。脚本与文档已完成，VM执行前该链路保持“开发中”。
+content链路验收使用真实消费者会话调用`GET /api/v1/sections?followedOnly=true`，保留`200/OK`空关注列表业务结果且不写content事实。同一W3C Trace包含Gateway→content和content→identity两条父子边、三个服务共10个Span；手机号、昵称、Token、正文和受限属性键均未捕获。七个监控目标全部`UP`，Gateway、content、identity、Alloy和Tempo近四分钟运行错误为零，只有Gateway公开18080。本链路标记“已实现”，证据见`verification/content-tracing.json`。
