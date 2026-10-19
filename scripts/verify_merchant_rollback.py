@@ -46,6 +46,18 @@ def openapi_paths(ssh):
             return set(json.load(response)['paths'])
 
 
+def direct_request(ssh, path, expected):
+    with forward(ssh, container_ip(ssh, 'roamly-cloud-merchant-1'), 8080) as port:
+        try:
+            response = urllib.request.urlopen(f'http://127.0.0.1:{port}{path}', timeout=20)
+        except urllib.error.HTTPError as error:
+            response = error
+        with response:
+            response.read()
+            if response.status != expected:
+                raise RuntimeError(f'Direct rollback HTTP verification failed at {path}: {response.status}')
+
+
 def deploy(ssh, release):
     command = (f'cd {release} && docker compose --env-file {REMOTE_ROOT}/core/.env '
                'config --quiet && docker compose --env-file '
@@ -90,7 +102,8 @@ with connect() as ssh:
         if args.new_path:
             if args.new_path in previous_paths:
                 raise RuntimeError('Previous merchant OpenAPI unexpectedly contains the new route')
-            request(args.new_path, 404)
+            probe_path = re.sub(r'\{[^/{}]+\}', '1', args.new_path)
+            request(probe_path, 404)
         else:
             if private_media not in previous_paths:
                 raise RuntimeError('Previous merchant OpenAPI lost the already verified private media route')
@@ -106,7 +119,12 @@ with connect() as ssh:
     if args.new_path:
         if args.new_path not in restored_paths:
             raise RuntimeError('Restored merchant OpenAPI is missing the new route')
-        request(args.new_path, 401)
+        probe_path = re.sub(r'\{[^/{}]+\}', '1', args.new_path)
+        if args.new_path.startswith('/internal/'):
+            direct_request(ssh, probe_path, 401)
+            request(probe_path, 404)
+        else:
+            request(probe_path, 401)
     elif not {private_media, approval, rejection} <= restored_paths:
         raise RuntimeError('Restored merchant OpenAPI is missing an expected route')
     with forward(ssh, container_ip(ssh, 'roamly-cloud-mysql-1'), 3306) as port, pymysql.connect(
@@ -139,6 +157,8 @@ evidence = {
     'previousNewPathAbsent': bool(args.new_path),
     'restoredNewPathPresent': bool(args.new_path),
     'restoredRouteProtected': True,
+    'gatewayInternalIsolationVerified': bool(
+        args.new_path and args.new_path.startswith('/internal/')),
     'merchantBusinessRowCountsPreserved': True,
     'previousAndRestoredHealthVerified': True,
     'publishedPorts': [18080],
