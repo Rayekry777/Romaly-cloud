@@ -120,3 +120,11 @@ RocketMQ父子Span最终验收使用9a246c9的identity与platform镜像。真实
 - 处理器返回保留待重试或媒体删除失败时标记错误状态；未捕获异常同时记录异常并继续按原方式抛给XXL-JOB。
 - 本地基础设施32项（7项环境跳过）、clients 15项、identity 70项（23项环境跳过）、merchant 133项和platform 68项（17项环境跳过）均通过。VM运行`286c8b1`的三个服务，五个处理器均在Tempo返回独立根Span；platform媒体任务在SeaweedFS中断时为错误状态，恢复后同一业务流程成功，测试对象和数据库夹具已清理。
 - Trace属性只包含`job.system`与`job.name`，受限属性、夹具和凭据均未捕获；Prometheus六目标为`UP`，相关服务和观测组件运行错误为零，主机仍只发布Gateway 18080。本子项标记“已实现”，证据见`verification/xxl-job-tracing.json`。
+
+## merchant到trade内部HTTP链路（开发中）
+
+- trade接入与其他运行服务相同的Spring Boot OpenTelemetry starter、OTLP HTTP、W3C传播和测试环境100%采样；指标与日志仍分别使用Prometheus和Alloy容器日志通道。
+- 不修改消费资格接口、服务身份签名、Redis nonce、MySQL查询、公开路由、OpenAPI或Flyway；merchant仍通过原OpenFeign客户端执行权威资格判断，失败时明确503。
+- VM验收将使用无核销资格的真实消费者点评请求，要求原403业务结果不变，并在同一Trace内形成Gateway→merchant及merchant→trade父子边；测试用户和门店在完成后清理。
+- 自动HTTP语义属性可能包含动态URL路径中的业务ID，因此只保证不新增自定义业务ID属性；验收明确检查手机号、昵称、Token、请求正文以及敏感属性键未进入Trace。
+- 依赖树确认Boot 4.0.8、Micrometer Tracing 1.6.7和OpenTelemetry 1.55.0；基础设施32项（7项环境跳过）及trade 2项测试、干净聚合打包和内嵌模块完整性均通过。VM联合验收前，本子项保持“开发中”。

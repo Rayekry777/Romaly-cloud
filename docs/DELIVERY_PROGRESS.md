@@ -627,3 +627,7 @@ identity和platform接入与首批相同的Boot OpenTelemetry starter、内网OT
 五个现有XXL-JOB处理器已接入统一OpenTelemetry根Span。任务成功、业务报告失败和异常路径由基础组件统一结束Span，且只写固定调度系统与处理器名。XXL-JOB 3.4.2没有向Bean处理器传入W3C上下文，所以当前设计不宣称Admin到执行器传播。受影响模块完整测试通过，未改业务、接口、调度定义、数据库或事件信封。
 
 identity、platform、merchant以`286c8b1`定向部署并通过既有业务回归。五个处理器的成功根Span均可从Tempo查询；SeaweedFS停止时platform媒体任务返回500并产生错误状态，存储恢复后任务返回200、媒体与对象状态收敛，测试夹具清理完成。受限属性与凭据为空，Prometheus六目标、五个相关组件运行错误和唯一18080端口通过。本子项标记“已实现”，证据见`docs/verification/xxl-job-tracing.json`。
+
+## 2026-10-19 merchant到trade内部HTTP链路（开发中）
+
+trade加入Boot官方OpenTelemetry starter和与其他运行服务一致的测试环境OTLP/W3C配置。消费资格接口、签名、Redis防重放、MySQL查询、OpenAPI和Flyway保持不变；计划用真实无核销资格点评请求同时验证原403结果和merchant→trade父子Span。依赖树确认Boot 4.0.8、Micrometer Tracing 1.6.7和OpenTelemetry 1.55.0，基础设施32项（7项环境跳过）及trade 2项测试通过，干净聚合打包和内嵌模块完整性通过；VM验收尚未完成。

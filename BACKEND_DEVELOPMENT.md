@@ -715,3 +715,7 @@ identity审计Outbox发布器在事务外创建RocketMQ PRODUCER Span，并把�
 identity审计投递、platform媒体清理以及merchant实时投递、点评媒体恢复、入驻提交恢复五个处理器已统一接入OpenTelemetry根Span。调度协议没有传入W3C上下文，因此明确从新Trace开始；仅记录固定调度系统和处理器名，业务失败结果与异常标记错误，不写任务日志ID、业务ID、事件ID、批次统计或凭据。该改动不改变公开接口、业务任务、XXL-JOB调度定义、重试规则、Flyway或业务事实。本地基础设施32项（7项环境跳过）、clients 15项、identity 70项（23项环境跳过）、merchant 133项和platform 68项（17项环境跳过）均通过。
 
 VM已运行`286c8b1`的identity、platform与merchant并通过原业务回归。Tempo返回五个任务的成功独立根Span；SeaweedFS中断时platform媒体任务为错误状态，恢复后成功，测试对象与数据库夹具已清理。Trace受限属性为空，Prometheus六目标为`UP`，相关组件运行错误为零且仍只有Gateway公开18080。本子项标记“已实现”，证据见`docs/verification/xxl-job-tracing.json`；阶段20仍因其他业务消息、尚未迁移服务追踪和外部通知保持“开发中”。
+
+### 2026-10-19 merchant到trade内部HTTP链路（开发中）
+
+trade新增Boot 4官方OpenTelemetry starter，部署配置沿用内网Alloy OTLP HTTP、W3C和测试100%采样，不改消费资格业务、签名、接口、OpenAPI、Flyway或数据归属。目标验收使用真实消费者点评的无核销资格403路径，要求同一Trace形成Gateway→merchant及merchant→trade父子边，不捕获手机号、昵称、Token或正文；框架标准URL属性可能包含路径业务ID，不追加自定义业务ID属性。依赖树确认Boot 4.0.8、Micrometer Tracing 1.6.7和OpenTelemetry 1.55.0，基础设施32项（7项环境跳过）及trade 2项测试通过，干净聚合打包和内嵌模块完整性通过；VM验收完成前不标记“已实现”。

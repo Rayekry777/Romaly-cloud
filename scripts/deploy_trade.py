@@ -92,7 +92,14 @@ with connect() as ssh:
             'DB_HOST': 'mysql',
             'REDIS_HOST': 'redis',
             'TRADE_DB_PASSWORD': '${TRADE_DB_PASSWORD:?}',
-            'REDIS_PASSWORD': '${REDIS_PASSWORD:?}'
+            'REDIS_PASSWORD': '${REDIS_PASSWORD:?}',
+            'OTEL_SERVICE_NAME': 'roamly-trade',
+            'OTEL_RESOURCE_ATTRIBUTES': 'deployment.environment=test',
+            'MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT': 'http://alloy:4318/v1/traces',
+            'MANAGEMENT_TRACING_EXPORT_ENABLED': 'true',
+            'MANAGEMENT_TRACING_EXPORT_OTLP_ENABLED': 'true',
+            'MANAGEMENT_TRACING_SAMPLING_PROBABILITY': '1.0',
+            'MANAGEMENT_TRACING_PROPAGATION_TYPE': 'W3C'
         },
         'healthcheck': {
             'test': ['CMD', 'java', '-Xmx32m', '-cp', '/app', 'Healthcheck'],
@@ -137,6 +144,8 @@ with connect() as ssh:
         'fixtureRows': result['fixtureRows'], 'deployedOpenApiVerified': True,
         'readOnlyRootFilesystem': True, 'publishedPorts': [18080],
         'temporaryCredentialsStored': False,
+        'openTelemetryConfigured': True,
+        'tradeTracingVerified': False,
         'consumptionEligibilityImplemented': True,
         'fullTradeDomainImplemented': False,
         'notImplemented': ['orders', 'payments', 'voucher issuance', 'redemption', 'reversal']
