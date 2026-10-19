@@ -541,3 +541,5 @@ merchant新增`merchantReviewMediaRecovery`任务和有限恢复服务，只读�
 当前五个运行服务已加入Boot BOM管理的Micrometer Prometheus Registry 1.16.7，并把管理端点统一隔离到容器内9090；业务端和公开接口不变。Prometheus 3.14.0配置、两条基础规则和定向部署脚本已经加入，计划使用固定镜像摘要、非root、只读根文件系统、7天持久卷且不发布主机端口。本地Gateway 4项、identity 70项、merchant 131项（排除工作区既有未提交断言）、platform 68项、trade 2项、clients 15项与infrastructure 28项通过；聚合打包、依赖树、Java健康探针和Python/YAML检查通过。完整测试中唯一失败来自工作区既有未提交的`AdminShopGovernanceControllerTest`，其新断言期望400而当前实现返回200，本提交不修改或暂存该文件。VM五目标采集仍待执行，因此本子项和阶段20继续标记“开发中”。
 
 首次镜像下载因网络提前结束停止，重试复用缓存后成功；随后非root `promtool`在配置校验阶段发现发布目录为0700而拒绝读取。两次均发生在Prometheus容器创建前，五个业务容器未受影响。监控发布目录只包含公开配置和Compose，修正为0755、文件保持0644；业务发布目录与凭据权限不变。部署脚本同时要求每个已验收服务SHA是当前提交祖先，且两者之间服务源码、根POM和健康探针没有变化，脚本修正不触发无意义的业务镜像重建。
+
+配置校验随后通过，但Prometheus 3.14.0把`--web.enable-lifecycle`定义为无值布尔开关，不接受`=false`，进程以参数错误退出，脚本已停止失败容器。生命周期API默认关闭，因此部署参数删除该开关并在证据中显式记录`lifecycleApiEnabled=false`；此次失败没有启动监听、抓取业务服务或修改业务数据卷。

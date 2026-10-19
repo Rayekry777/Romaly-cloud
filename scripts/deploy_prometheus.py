@@ -96,8 +96,7 @@ with connect() as ssh:
                     'command': [
                         '--config.file=/etc/prometheus/prometheus.yml',
                         '--storage.tsdb.path=/prometheus',
-                        '--storage.tsdb.retention.time=7d',
-                        '--web.enable-lifecycle=false'
+                        '--storage.tsdb.retention.time=7d'
                     ],
                     'mem_limit': '512m',
                     'read_only': True,
@@ -200,6 +199,7 @@ with connect() as ssh:
         'publicPrometheusStatus': 404,
         'publishedPorts': [18080],
         'retention': '7d',
+        'lifecycleApiEnabled': False,
         'alertRulesValidated': ['RoamlyServiceUnavailable', 'RoamlyHighServerErrorRate'],
         'alertNotificationDeliveryImplemented': False,
         'grafanaImplemented': False,
