@@ -27,6 +27,18 @@ SOURCES = [
     'scripts/deploy_merchant_reference.py', 'scripts/deploy_platform.py',
     'scripts/verify_merchant_rocketmq_tracing.py'
 ]
+SERVICE_RUNTIME_SOURCES = {
+    'merchant': [
+        'roamly-infrastructure/src/main/java/com/roamly/infrastructure/event/RocketMqEventTransport.java',
+        'roamly-infrastructure/src/main/java/com/roamly/infrastructure/event/RocketMqTraceContext.java',
+        'roamly-merchant/src/main/java/com/roamly/merchant/MerchantRealtimePublisher.java',
+    ],
+    'platform': [
+        'roamly-infrastructure/src/main/java/com/roamly/infrastructure/event/RocketMqEventTransport.java',
+        'roamly-infrastructure/src/main/java/com/roamly/infrastructure/event/RocketMqTraceContext.java',
+        'roamly-platform/src/main/java/com/roamly/platform/PlatformRealtimeEventConsumer.java',
+    ],
+}
 FORBIDDEN_ATTRIBUTE_PARTS = {
     'authorization', 'password', 'token', 'secret', 'phone',
     'request.body', 'response.body', 'idempotency'
@@ -152,8 +164,18 @@ def main():
             for service in ('merchant', 'platform'):
                 with sftp.open(f'{REMOTE_ROOT}/{service}-verified.json') as source:
                     deployed[service] = json.loads(source.read())
-        if any(value.get('gitSha') != sha for value in deployed.values()):
-            raise RuntimeError('Merchant and platform must be deployed from the current tracing source SHA')
+        for service, paths in SERVICE_RUNTIME_SOURCES.items():
+            deployed_sha = deployed[service].get('gitSha', '')
+            if not re.fullmatch(r'[a-f0-9]{40}', deployed_sha):
+                raise RuntimeError(f'{service} deployment record lacks a valid Git SHA')
+            for path in paths:
+                deployed_source = subprocess.check_output(
+                    ['git', 'show', f'{deployed_sha}:{path}'], cwd=ROOT)
+                current_source = subprocess.check_output(
+                    ['git', 'show', f'HEAD:{path}'], cwd=ROOT)
+                if deployed_source != current_source:
+                    raise RuntimeError(
+                        f'{service} deployed tracing source differs from the current verifier: {path}')
 
         with forward(ssh, container_ip(ssh, 'roamly-cloud-mysql-1'), 3306) as port, \
                 pymysql.connect(host='127.0.0.1', port=port, user='roamly_identity',
