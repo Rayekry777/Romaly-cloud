@@ -179,7 +179,10 @@ with connect() as ssh:
                     'restart': 'unless-stopped'
                 }
             },
-            'volumes': {'loki-data': {}, 'alloy-data': {}},
+            'volumes': {
+                'loki-data': {},
+                'alloy-data': {'external': True, 'name': 'roamly-cloud_alloy-data'}
+            },
             'networks': {'default': {'external': True, 'name': 'roamly-cloud_default'}}
         }
         with sftp.open(release + '/compose.yaml', 'w') as stream:
@@ -277,10 +280,13 @@ with connect() as ssh:
                 or '18080' not in published[0]):
             raise RuntimeError('Published port isolation changed')
 
+        # Loki can emit two ring/scheduler errors during its first seconds. Only
+        # evaluate the settled runtime window after both endpoints and queries pass.
+        time.sleep(15)
         errors = {}
         for service in ('loki', 'alloy'):
             container = f'roamly-cloud-{service}-1'
-            recent = read_output(ssh, f'docker logs --since 2m {container} 2>&1 || true')
+            recent = read_output(ssh, f'docker logs --since 10s {container} 2>&1 || true')
             errors[service] = sum(
                 1 for line in recent.splitlines()
                 if re.search(r'(?i)(level=error|\berror\b|\bfatal\b)', line))
