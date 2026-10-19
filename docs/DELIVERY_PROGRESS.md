@@ -543,3 +543,5 @@ merchant新增`merchantReviewMediaRecovery`任务和有限恢复服务，只读�
 首次镜像下载因网络提前结束停止，重试复用缓存后成功；随后非root `promtool`在配置校验阶段发现发布目录为0700而拒绝读取。两次均发生在Prometheus容器创建前，五个业务容器未受影响。监控发布目录只包含公开配置和Compose，修正为0755、文件保持0644；业务发布目录与凭据权限不变。部署脚本同时要求每个已验收服务SHA是当前提交祖先，且两者之间服务源码、根POM和健康探针没有变化，脚本修正不触发无意义的业务镜像重建。
 
 配置校验随后通过，但Prometheus 3.14.0把`--web.enable-lifecycle`定义为无值布尔开关，不接受`=false`，进程以参数错误退出，脚本已停止失败容器。生命周期API默认关闭，因此部署参数删除该开关并在证据中显式记录`lifecycleApiEnabled=false`；此次失败没有启动监听、抓取业务服务或修改业务数据卷。
+
+参数修正后Prometheus健康启动，目标API已确认五个目标均为`UP`。附加证据步骤使用镜像内BusyBox `wget`直接读取完整指标正文时失败，脚本再次停止Prometheus；采集端没有失败。证据检查改为通过Prometheus查询API读取`count by (application) (jvm_info)`，同时证明时序已入库、JVM指标存在且应用标签正确，避免让验收依赖容器内简化下载工具处理大响应。

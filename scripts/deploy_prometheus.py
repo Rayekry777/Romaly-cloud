@@ -142,17 +142,21 @@ with connect() as ssh:
         if set(target_health) != expected_jobs or any(value != 'up' for value in target_health.values()):
             raise RuntimeError(f'Prometheus targets are not all healthy: {target_health}')
 
-        metric_checks = {}
-        for service in SERVICES:
-            metrics = read_output(
-                ssh,
-                f'docker exec roamly-cloud-prometheus-1 wget -qO- '
-                f'http://{service}:9090/actuator/prometheus',
-                timeout=30)
-            marker = f'application="roamly-{service}"'
-            metric_checks[service] = 'jvm_info' in metrics and marker in metrics
-            if not metric_checks[service]:
-                raise RuntimeError(f'{service} metrics lack JVM or application identity')
+        jvm_query = urllib.parse.quote('count by (application) (jvm_info)', safe='')
+        jvm_json = read_output(
+            ssh,
+            'docker exec roamly-cloud-prometheus-1 wget -qO- '
+            f'http://127.0.0.1:9090/api/v1/query?query={jvm_query}')
+        applications = {
+            item['metric'].get('application')
+            for item in json.loads(jvm_json)['data']['result']
+        }
+        metric_checks = {
+            service: f'roamly-{service}' in applications
+            for service in SERVICES
+        }
+        if not all(metric_checks.values()):
+            raise RuntimeError(f'Collected JVM metrics lack application identity: {metric_checks}')
 
         query = urllib.parse.quote('count by (job) (up{job=~"roamly-.*"} == 1)', safe='')
         query_json = read_output(
