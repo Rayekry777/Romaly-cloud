@@ -720,6 +720,6 @@ VM已运行`286c8b1`的identity、platform与merchant并通过原业务回归。
 
 trade新增Boot 4官方OpenTelemetry starter，部署配置沿用内网Alloy OTLP HTTP、W3C和测试100%采样，不改消费资格业务、签名、接口、OpenAPI、Flyway或数据归属。真实消费者点评的无核销资格请求仍返回403且未写点评事实，同一Trace包含Gateway→merchant、merchant→identity及merchant→trade父子边；手机号、昵称、Token、正文和受限属性键未进入Trace。框架标准URL属性可能包含路径业务ID，本实现不追加自定义业务ID属性。依赖树确认Boot 4.0.8、Micrometer Tracing 1.6.7和OpenTelemetry 1.55.0，基础设施32项（7项环境跳过）及trade 2项测试、干净聚合打包和内嵌模块完整性通过。VM运行`6297da3`的trade镜像，原消费资格18项回归、六个监控目标、相关日志和唯一18080端口均通过；证据见`docs/verification/trade-tracing.json`与`docs/verification/trade-consumption-eligibility.json`。本子项标记“已实现”，阶段20仍因其他业务消息与外部通知保持“开发中”。
 
-### 2026-10-19 merchant实时RocketMQ链路（开发中）
+### 2026-10-19 merchant实时RocketMQ链路（已实现）
 
-merchant实时Outbox发布器开始复用基础组件的RocketMQ生产Span与W3C消息属性，platform实时消费者开始从消息属性恢复父上下文并创建消费Span。既有事件信封、Topic、ACL、Outbox确认、Inbox去重、Redis跨实例扇出、SSE结构、重试和死信规则不变。基础设施32项（7项环境跳过）、clients 15项、merchant 133项和platform 68项（17项环境跳过）通过，干净聚合打包与两个应用JAR的内嵌模块完整性通过；真实审核事件VM验收完成前不标记“已实现”。
+merchant实时Outbox发布器复用基础组件的RocketMQ生产Span与W3C消息属性，platform实时消费者从消息属性恢复父上下文并创建消费Span。既有事件信封、Topic、ACL、Outbox确认、Inbox去重、Redis跨实例扇出、SSE结构、重试和死信规则不变。基础设施32项（7项环境跳过）、clients 15项、merchant 133项和platform 68项（17项环境跳过）通过，干净聚合打包与两个应用JAR的内嵌模块完整性通过。VM运行`5b87acb`的merchant和platform，真实申请驳回保持`REJECTED`版本2，Outbox一次确认且Inbox恰好一条；Tempo形成任务根Span、发布Span和消费Span共5个，并存在merchant→platform父子边。受限属性、夹具和凭据为空，六个监控目标、相关日志和唯一18080端口通过，测试商户业务行已清理，认证审计夹具按既有不可变事实规则保留；证据见`docs/verification/merchant-rocketmq-tracing.json`。本子项标记“已实现”，HTTP到Outbox连续Trace仍明确为未实现。

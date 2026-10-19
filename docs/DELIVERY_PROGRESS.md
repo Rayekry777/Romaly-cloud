@@ -16,7 +16,7 @@
 | merchant | 阶段9全部范围已通过VM：公开字典、真实定位、认证、账号安全、头像、内部权威会话、公开入驻、审核、员工、门店治理及消费认证点评；审核/治理实时Outbox、RocketMQ发布、platform Inbox与本实例SSE链路已完成VM验收 | 其他业务实时生产、跨实例扇出、阶段20无人值守恢复 |
 | platform | 管理员审计查询/接收、商户申请与门店治理审计白名单、RocketMQ Inbox去重、有限死信与受限重放；媒体子项及XXL-JOB清理已通过VM；管理端票据/SSE建连13项、实时Topic到本实例SSE 9项、merchant真实业务事件链路14项、管理员会话本实例及双实例失效各14项、业务刷新双实例14项、merchant WebSocket 17项VM验收通过 | 其他业务实时生产、其他通用媒体 |
 | 运维 | SSH公钥、SHA标签和内容镜像ID、非root、仅18080、容器健康、真实回滚再恢复且账号保留 | 全组件部署、备份恢复、观测告警与阶段22交付 |
-| 观测 | 五个运行服务的Micrometer、内网Prometheus 3.14.0、基础规则、Grafana 13.2.2八面板总览、Alertmanager 0.34.1内网路由、Loki 3.7.8集中日志、Tempo 3.1.0/Alloy 1.20.1 OTLP接收基础、Gateway→merchant HTTP Trace及Gateway→platform→identity OpenFeign Trace均已通过VM验收 | 其余服务、RocketMQ/XXL-JOB上下文传播与外部告警通知 |
+| 观测 | 五个运行服务的Micrometer与应用Trace、Prometheus 3.14.0、Grafana 13.2.2、Alertmanager 0.34.1、Loki 3.7.8、Tempo 3.1.0/Alloy 1.20.1；HTTP、OpenFeign、identity与merchant RocketMQ、五个XXL-JOB任务Trace均已通过VM验收 | 其他业务消息生产与外部告警通知 |
 
 阶段1、5、9完成；2、3、4、6、7、8、10、20为开发中；11至19、21、22未实现。基础数据迁移和共用技术子项提前实现是依赖准备，不表示对应业务服务已经可用。
 
@@ -634,6 +634,8 @@ trade加入Boot官方OpenTelemetry starter和与其他运行服务一致的测�
 
 VM运行`6297da3`的trade镜像并通过原消费资格18项回归。真实无核销资格点评仍返回`REVIEW_REQUIRES_REDEEMED_VOUCHER` 403且未写点评事实；Tempo返回14个Span及Gateway→merchant、merchant→identity、merchant→trade父子边。受限属性和凭据未捕获，Prometheus六目标为`UP`，相关组件运行错误为零且仍只有Gateway公开18080。本子项标记“已实现”，证据见`docs/verification/trade-tracing.json`。
 
-## 2026-10-19 merchant实时RocketMQ链路（开发中）
+## 2026-10-19 merchant实时RocketMQ链路（已实现）
 
-merchant实时发布器接入既有Trace感知RocketMQ传输，platform实时消费者按消息W3C属性创建消费Span。业务审核、Outbox、Broker确认、Inbox、Redis扇出、SSE、重试和死信语义保持不变。基础设施32项（7项环境跳过）、clients 15项、merchant 133项和platform 68项（17项环境跳过）通过，干净聚合打包与应用JAR内嵌模块完整性通过；VM真实消息父子Span尚待验收。
+merchant实时发布器接入既有Trace感知RocketMQ传输，platform实时消费者按消息W3C属性创建消费Span。业务审核、Outbox、Broker确认、Inbox、Redis扇出、SSE、重试和死信语义保持不变。基础设施32项（7项环境跳过）、clients 15项、merchant 133项和platform 68项（17项环境跳过）通过，干净聚合打包与应用JAR内嵌模块完整性通过。
+
+VM运行`5b87acb`的merchant和platform并通过各自既有全量回归。真实申请驳回保持`REJECTED`版本2，Outbox一次确认且platform Inbox恰好一条；Tempo返回任务根Span、发布Span和消费Span共5个，并存在merchant→platform父子边。受限属性、测试夹具和凭据未捕获，Prometheus六目标、相关组件运行错误和唯一18080端口通过，测试商户业务行已清理，认证审计夹具按既有不可变事实规则保留。本子项标记“已实现”，证据见`docs/verification/merchant-rocketmq-tracing.json`。

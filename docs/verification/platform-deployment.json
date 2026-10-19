@@ -1,7 +1,7 @@
 {
-  "gitSha": "286c8b1891c454db0ee01305c758174658e7da76",
-  "imageId": "sha256:dc75042f1804b309c03ae3c675a977944b85b1000f3ce9249b3debc2cc0fd97c",
-  "release": "/home/ub001/roamly-cloud/releases/286c8b1891c454db0ee01305c758174658e7da76/platform",
+  "gitSha": "5b87acb783748caf26dc87f2f16445cdf3d8cefc",
+  "imageId": "sha256:c29ef2b59bcf35f87d0332c1e13d00157f04f9dba2d911aad5920c0649fbba18",
+  "release": "/home/ub001/roamly-cloud/releases/5b87acb783748caf26dc87f2f16445cdf3d8cefc/platform",
   "identityGitSha": "286c8b1891c454db0ee01305c758174658e7da76",
   "gatewayGitSha": "e278a40df435ae99c00a3994ddd119805900f832",
   "publishedPorts": [],
@@ -21,7 +21,7 @@
   "manualDeadLetterReplayImplemented": true,
   "manualDeadLetterReplayPreservesEventId": true,
   "manualDeadLetterReplayDedupVerified": true,
-  "verifiedAt": "2026-10-19T09:31:38.736652+00:00",
+  "verifiedAt": "2026-10-19T09:49:03.636463+00:00",
   "rocketmqAuditConsumerConfigured": true,
   "businessMediaTemporaryImplemented": true,
   "businessMediaParityCases": 25,
@@ -106,5 +106,8 @@
   "rocketmqTracingConsumerImplemented": true,
   "messageProducerConsumerPropagationVerified": true,
   "auditRecoveryVerified": true,
-  "recoveredAuditEvents": 8
+  "recoveredAuditEvents": 8,
+  "merchantRealtimeTracingVerified": true,
+  "merchantRealtimeTracingVerifiedAt": "2026-10-19T09:50:27.422907+00:00",
+  "merchantRealtimeTracingEvidence": "docs/verification/merchant-rocketmq-tracing.json"
 }

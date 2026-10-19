@@ -1,7 +1,7 @@
 {
-  "gitSha": "286c8b1891c454db0ee01305c758174658e7da76",
-  "imageId": "sha256:e13106ee3365a22d2794e4bd7eb714e8047ec0440f8e91b57eb1c71c809bad3a",
-  "verifiedAt": "2026-10-19T09:32:29.148196+00:00",
+  "gitSha": "5b87acb783748caf26dc87f2f16445cdf3d8cefc",
+  "imageId": "sha256:428ab18d63fc3a4073d831ce4984400d8b8cde852c4bbd5dafe8a808490f5958",
+  "verifiedAt": "2026-10-19T09:49:53.885107+00:00",
   "transport": "VM_GATEWAY_NACOS_OPENFEIGN",
   "baselineSourceCommit": "61530c8a4d9f3557f0c91f51f0f092d8ddeb4e36",
   "cases": 27,

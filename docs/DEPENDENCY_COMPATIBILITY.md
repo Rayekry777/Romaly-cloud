@@ -19,7 +19,7 @@
 | 告警路由 | Alertmanager 0.34.1 | 采用官方当前稳定版本；内网单实例、Prometheus活动连接、分组路由、合成告警、静默持久化和回滚恢复已通过VM；外部通知渠道未配置 |
 | 集中日志 | Loki 3.7.8 / Alloy 1.20.1 | 采用官方当前稳定版本；单实例TSDB文件系统、7天保留、Docker发现过滤、低基数标签、写入前脱敏、故障恢复、重建持久化和Grafana统一查询已在VM通过；生产高可用未实现 |
 | Trace接收基础 | Tempo 3.1.0 / Alloy 1.20.1 | 采用官方当前稳定版本；Tempo单体文件系统、Alloy OTLP接收/导出、合成Trace查询、重建持久化、跨SHA回滚及Grafana代理搜索已在VM通过；Gateway/merchant首条应用Trace也已接入 |
-| Java Trace桥接 | Spring Boot 4.0.8 OpenTelemetry starter / Micrometer Tracing 1.6.7 / OpenTelemetry SDK 1.55.0 | 使用Boot BOM管理的Micrometer Tracing、OpenTelemetry API/SDK与OTLP HTTP exporter；HTTP、OpenFeign、identity审计RocketMQ、五个XXL-JOB任务及merchant→trade父子Trace已验收；merchant实时RocketMQ复用同一SDK且处于VM验收前，不使用额外Java Agent |
+| Java Trace桥接 | Spring Boot 4.0.8 OpenTelemetry starter / Micrometer Tracing 1.6.7 / OpenTelemetry SDK 1.55.0 | 使用Boot BOM管理的Micrometer Tracing、OpenTelemetry API/SDK与OTLP HTTP exporter；HTTP、OpenFeign、identity审计RocketMQ、merchant实时RocketMQ、五个XXL-JOB任务及merchant→trade父子Trace已验收；不使用额外Java Agent |
 | OpenFeign Trace桥接 | OpenFeign Micrometer 13.6.1 | 使用Spring Cloud BOM版本，为具备ObservationRegistry的内部Feign调用创建客户端Span并传播W3C上下文；Gateway→platform→identity真实链路及服务签名兼容已在VM验收 |
 | OTLP HTTP运行时 | OkHttp 5.2.1 / Okio 3.16.1 | OTel 1.55 exporter解析OkHttp 5.2.1；显式对齐其要求的Okio 3.16.1，覆盖RocketMQ 5.3.1传递的3.4.0；消息测试及真实Trace导出均已通过 |
 
