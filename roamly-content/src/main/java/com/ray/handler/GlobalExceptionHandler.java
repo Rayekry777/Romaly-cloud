@@ -9,6 +9,7 @@ import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.ServletRequestBindingException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
@@ -27,6 +28,14 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResult> invalidParameter(ConstraintViolationException exception) {
         List<FieldErrorDetail> fields = exception.getConstraintViolations().stream()
                 .map(error -> new FieldErrorDetail(error.getPropertyPath().toString(), error.getMessage())).toList();
+        return ResponseEntity.badRequest().body(new ErrorResult("VALIDATION_FAILED", "请求参数校验失败", fields));
+    }
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<ErrorResult> invalidBody(MethodArgumentNotValidException exception) {
+        List<FieldErrorDetail> fields = exception.getBindingResult().getFieldErrors().stream()
+                .map(error -> new FieldErrorDetail(error.getField(),
+                        Objects.requireNonNullElse(error.getDefaultMessage(), "参数格式错误")))
+                .toList();
         return ResponseEntity.badRequest().body(new ErrorResult("VALIDATION_FAILED", "请求参数校验失败", fields));
     }
     @ExceptionHandler(HandlerMethodValidationException.class)

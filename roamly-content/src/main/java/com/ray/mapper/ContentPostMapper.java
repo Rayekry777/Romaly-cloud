@@ -16,4 +16,13 @@ public interface ContentPostMapper extends BaseMapper<ContentPost> {
     /** Decrements the redundant count without allowing a negative value. */
     @Update("UPDATE post SET liked_count = GREATEST(liked_count - 1, 0) WHERE id = #{postId} AND status = 0")
     int decrementLikedCount(@Param("postId") Long postId);
+
+    /** Increments the visible post's redundant comment count. */
+    @Update("UPDATE post SET comment_count = comment_count + 1 WHERE id = #{postId} AND status = 0")
+    int incrementCommentCount(@Param("postId") Long postId);
+
+    /** Decrements the visible post's redundant comment count without allowing a negative value. */
+    @Update("UPDATE post SET comment_count = GREATEST(comment_count - 1, 0) "
+            + "WHERE id = #{postId} AND status = 0")
+    int decrementCommentCount(@Param("postId") Long postId);
 }
