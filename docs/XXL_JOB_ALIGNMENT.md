@@ -1,7 +1,7 @@
 # XXL-JOB调度基础对齐
 
 updatedAt: 2026-10-19
-status: Admin基础设施、platform媒体清理、identity与merchant Outbox、merchant点评媒体恢复任务已实现；merchant入驻提交恢复待VM验收
+status: Admin基础设施、platform媒体清理、identity与merchant Outbox、merchant点评媒体及入驻提交恢复任务已实现
 
 ## 版本与运行边界
 
@@ -28,4 +28,4 @@ merchant第三个执行器固定内网地址`http://merchant:9997`，任务名`m
 
 同一merchant执行器增加`merchantReviewMediaRecovery`，按30秒CRON、首节点、串行、60秒超时和两次失败重试运行，单轮最多恢复20个超过30秒的最新点评媒体变更。任务只根据merchant已提交Outbox和platform权威状态向前确认，不回滚或重写点评事实。源码与9项定向测试通过；镜像`90e1330`的15项VM检查验证任务停用不推进、启用后确认原事件、platform中断时任务失败且无成功回执、恢复后同一事件收敛，以及媒体终态、容器、凭据日志和端口隔离。本任务标记“已实现”，证据见`docs/verification/merchant-review-media-xxl-job.json`。
 
-merchant新增`merchantApplicationSubmissionRecovery`，按错开点评任务的30秒CRON、首节点、串行、60秒超时和两次失败重试运行，单轮最多处理20个入驻提交意图。任务只会提交仍处于原版本`DRAFT`且账号仍为`NOT_APPLIED`的申请；草稿、账号或媒体集合变化时取消旧意图，platform不可用时保留重试。本地实现与测试已通过，任务定义初始停用，待VM故障注入后再标记“已实现”。
+merchant新增`merchantApplicationSubmissionRecovery`，按错开点评任务的30秒CRON、首节点、串行、60秒超时和两次失败重试运行，单轮最多处理20个入驻提交意图。任务只会提交仍处于原版本`DRAFT`且账号仍为`NOT_APPLIED`的申请；草稿、账号或媒体集合变化时取消旧意图，platform不可用时保留重试。镜像`40ee4d0`的14项VM检查验证远端先成功窗口、原意图单一回执、公开幂等重放、platform停机失败关闭及恢复后续办；本任务标记“已实现”，证据见`docs/verification/merchant-application-recovery-xxl-job.json`。

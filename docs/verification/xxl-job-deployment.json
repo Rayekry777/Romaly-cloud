@@ -36,7 +36,9 @@
   "identityAuditDeliveryVerifiedAt": "2026-10-15T14:57:37.685377+00:00",
   "merchantExecutorRegistered": true,
   "merchantRealtimeDeliveryVerified": true,
-  "merchantRealtimeDeliveryVerifiedAt": "2026-10-19T05:54:53.653193+00:00",
+  "merchantRealtimeDeliveryVerifiedAt": "2026-10-19T06:05:02.804819+00:00",
   "merchantReviewMediaRecoveryVerified": true,
-  "merchantReviewMediaRecoveryVerifiedAt": "2026-10-19T05:53:10.540451+00:00"
+  "merchantReviewMediaRecoveryVerifiedAt": "2026-10-19T06:04:03.129352+00:00",
+  "merchantApplicationSubmissionRecoveryVerified": true,
+  "merchantApplicationSubmissionRecoveryVerifiedAt": "2026-10-19T06:03:21.576120+00:00"
 }
