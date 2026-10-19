@@ -262,7 +262,9 @@ def main():
             ssh, 'docker inspect roamly-cloud-identity-1 roamly-cloud-platform-1 '
                  'roamly-cloud-merchant-1 roamly-cloud-xxl-job-admin-1 '
                  'roamly-cloud-seaweedfs-1 roamly-cloud-tempo-1 roamly-cloud-alloy-1'))
-        if any(item['State']['Health']['Status'] != 'healthy' for item in inspected):
+        if any(not item['State'].get('Running') or (
+                item['State'].get('Health')
+                and item['State']['Health'].get('Status') != 'healthy') for item in inspected):
             raise RuntimeError('An XXL-JOB tracing participant is not healthy')
         published = [line for line in read_output(
             ssh, "docker ps --format '{{.Names}}|{{.Ports}}'").splitlines()
