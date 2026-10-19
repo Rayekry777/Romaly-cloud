@@ -1,11 +1,11 @@
 {
-  "gitSha": "0bb1cb26764fc50ea41d9babac2ed44f573c9a20",
+  "gitSha": "7462007075553452a208423a40b705dbbad2d137",
   "version": "13.2.2",
   "image": "grafana/grafana@sha256:ac461fb352abc50da10a51c7d02462e9c05488f11f53f14b3ad79a8145f638a0",
   "imageUser": "472",
   "runtimeUser": "472",
-  "release": "/home/ub001/roamly-cloud/releases/0bb1cb26764fc50ea41d9babac2ed44f573c9a20/grafana",
-  "verifiedAt": "2026-10-19T07:24:59.540735+00:00",
+  "release": "/home/ub001/roamly-cloud/releases/7462007075553452a208423a40b705dbbad2d137/grafana",
+  "verifiedAt": "2026-10-19T07:28:45.729530+00:00",
   "health": {
     "database": "ok",
     "version": "13.2.2"

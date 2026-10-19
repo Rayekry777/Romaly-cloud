@@ -63,7 +63,7 @@ Alertmanager已在VM使用固定镜像摘要运行。`amtool`配置校验、Prom
 - 两组件使用只读根文件系统、删除全部Linux capability、启用`no-new-privileges`且不发布主机端口；失败只定向回滚日志组件，不删除任何卷或重启业务服务。
 - Grafana预置不可编辑的`Roamly Loki`数据源，通过内网`http://loki:3100`查询，管理凭据和日志内容不得写入验收证据。
 
-Loki与Alloy已在VM使用固定镜像摘要运行。官方配置校验、真实标记采集、合成敏感值替换、Loki停止期间的重试恢复、两容器强制重建后的日志保留、只读Docker socket、非root/只读根文件系统和唯一Gateway 18080均通过；稳定窗口没有运行错误。Grafana预置数据源经统一查询接口返回真实日志。本子项标记“已实现”，证据见`verification/loki-deployment.json`与`verification/grafana-deployment.json`。生产高可用、对象存储、断电恢复和异机备份尚未实现。
+Loki与Alloy已在VM使用固定镜像摘要运行。官方配置校验、真实标记采集、合成敏感值替换、Loki停止期间的重试恢复、两容器强制重建后的日志保留、跨已验证Git SHA回滚与恢复、只读Docker socket、非root/只读根文件系统和唯一Gateway 18080均通过；稳定窗口没有运行错误。Grafana预置数据源经统一查询接口返回真实日志。本子项标记“已实现”，证据见`verification/loki-deployment.json`与`verification/grafana-deployment.json`。生产高可用、对象存储、断电恢复和异机备份尚未实现。
 
 ## 验收
 
