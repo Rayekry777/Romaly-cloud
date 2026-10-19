@@ -18,7 +18,7 @@
 | 指标与仪表盘 | Prometheus 3.14.0 / Grafana OSS 13.2.2 | Prometheus五目标、JVM标签和告警规则已真实验收；Grafana采用当前受支持13.2主线，内网数据源查询、八面板预置、重建持久化、回滚恢复和端口隔离已在VM通过 |
 | 告警路由 | Alertmanager 0.34.1 | 采用官方当前稳定版本；内网单实例、Prometheus活动连接、分组路由、合成告警、静默持久化和回滚恢复已通过VM；外部通知渠道未配置 |
 | 集中日志 | Loki 3.7.8 / Alloy 1.20.1 | 采用官方当前稳定版本；单实例TSDB文件系统、7天保留、Docker发现过滤、低基数标签、写入前脱敏、故障恢复、重建持久化和Grafana统一查询已在VM通过；生产高可用未实现 |
-| Trace接收基础 | Tempo 3.1.0 / Alloy 1.20.1 | 采用官方当前稳定版本；Tempo单体文件系统与Alloy OTLP接收/导出已配置，合成Trace VM验收待执行；Java服务埋点未实现 |
+| Trace接收基础 | Tempo 3.1.0 / Alloy 1.20.1 | 采用官方当前稳定版本；Tempo单体文件系统、Alloy OTLP接收/导出、合成Trace查询、重建持久化、跨SHA回滚及Grafana代理搜索已在VM通过；Java服务埋点未实现 |
 
 ## 依据与取舍
 

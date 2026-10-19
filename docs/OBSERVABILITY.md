@@ -1,6 +1,6 @@
 # 运行观测对齐
 
-阶段20整体开发中；当前五个运行服务的指标采集、Grafana内网仪表盘、Alertmanager内网路由和Loki/Alloy集中日志子项已实现，Tempo/Alloy OTLP基础正在部署验收。Java服务真实链路追踪和对外通知能力尚未完成。
+阶段20整体开发中；当前五个运行服务的指标采集、Grafana内网仪表盘、Alertmanager内网路由、Loki/Alloy集中日志和Tempo/Alloy OTLP接收基础均已实现。Java服务真实链路追踪和对外通知能力尚未完成。
 
 ## 指标边界
 
@@ -25,13 +25,14 @@
 | `RoamlyServiceUnavailable` | 任一Roamly抓取目标连续1分钟不可用 | 规则装载与状态计算 |
 | `RoamlyHighServerErrorRate` | 单服务5分钟请求窗口中5xx比例持续超过5%达5分钟 | 规则装载与状态计算 |
 
-当前Alertmanager内网路由已实现，但没有外部通知接收端，因此不能声称人工通知已送达。Loki/Alloy集中日志已实现；Tempo、OpenTelemetry链路追踪和业务指标仍属后续子阶段。
+当前Alertmanager内网路由已实现，但没有外部通知接收端，因此不能声称人工通知已送达。Loki/Alloy集中日志及Tempo/Alloy OTLP接收基础已实现；Java服务OpenTelemetry链路追踪和业务指标仍属后续子阶段。
 
 ## Grafana边界
 
 - 采用官方Grafana OSS 13.2.2，容器仅加入Compose内部网络，不映射主机端口；外部用户不能绕过Gateway直接访问。
 - 匿名访问和自行注册关闭，首次管理密码只在VM生成并以0600环境文件保存，不进入Git、镜像、Compose或验收证据。
 - `Roamly Prometheus`数据源固定使用UID `roamly-prometheus`访问内部`http://prometheus:9090`，不可在界面编辑。
+- `Roamly Loki`与`Roamly Tempo`数据源分别访问内部日志和Trace后端；Tempo到Loki关联只使用受控服务标签和Trace时间窗口。
 - `Roamly Runtime Overview`由文件预置，包含服务健康数、活动告警、抓取耗时、HTTP请求率、5xx比例、P95延迟、JVM堆占用和目标状态八个面板。
 - 仪表盘不使用用户ID、订单ID、Token、幂等键或其他高基数/敏感标签；指标结果只用于观测，不参与业务判断。
 - Grafana内置SQLite使用独立`grafana-data`卷；配置和仪表盘只读挂载，容器使用非root用户、只读根文件系统并删除全部Linux capability。
@@ -72,7 +73,9 @@ Loki与Alloy已在VM使用固定镜像摘要运行。官方配置校验、真实
 - Alloy增加OTLP gRPC 4317与HTTP 4318内网接收，经过批处理后用OTLP gRPC写入Tempo；这些端口不映射宿主机。
 - 合成Trace固定使用`roamly-verification`服务名，不包含用户、Token、请求正文、业务ID或密钥，只证明采集通道，不表示业务服务已经埋点。
 - Tempo配置只读挂载，容器必须非root、只读根文件系统、删除全部Linux capability并启用`no-new-privileges`。
-- 当前状态为“开发中”。基础验收完成后仍需为五个Java服务接入OpenTelemetry，验证Gateway、Feign、RocketMQ和XXL-JOB上下文传播，才能声明分布式追踪完成。
+- 当前Trace接收基础状态为“已实现”。仍需为五个Java服务接入OpenTelemetry，验证Gateway、Feign、RocketMQ和XXL-JOB上下文传播，才能声明分布式追踪完成。
+
+Tempo与Alloy已在VM使用固定镜像摘要运行。官方配置校验、无敏感属性合成Trace经Alloy写入并由Tempo查询、Tempo强制重建后保留、回退上一已验证SHA再恢复当前SHA、稳定日志零错误、Gateway公开接口200与internal路径404、非root/只读根文件系统和唯一Gateway 18080均通过。Grafana预置不可编辑的`Roamly Tempo`数据源，并经代理搜索返回该合成Trace。本子项标记“已实现”，证据见`verification/tempo-deployment.json`与`verification/grafana-deployment.json`；应用埋点、生产高可用、对象存储、断电恢复和异机备份尚未实现。
 
 ## 验收
 

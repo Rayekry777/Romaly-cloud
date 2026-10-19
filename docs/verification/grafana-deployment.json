@@ -1,11 +1,11 @@
 {
-  "gitSha": "7462007075553452a208423a40b705dbbad2d137",
+  "gitSha": "dae436179b0caddf5caba0e3cecc947618ea8e6f",
   "version": "13.2.2",
   "image": "grafana/grafana@sha256:ac461fb352abc50da10a51c7d02462e9c05488f11f53f14b3ad79a8145f638a0",
   "imageUser": "472",
   "runtimeUser": "472",
-  "release": "/home/ub001/roamly-cloud/releases/7462007075553452a208423a40b705dbbad2d137/grafana",
-  "verifiedAt": "2026-10-19T07:28:45.729530+00:00",
+  "release": "/home/ub001/roamly-cloud/releases/dae436179b0caddf5caba0e3cecc947618ea8e6f/grafana",
+  "verifiedAt": "2026-10-19T07:46:08.269530+00:00",
   "health": {
     "database": "ok",
     "version": "13.2.2"
@@ -23,6 +23,13 @@
     "url": "http://loki:3100",
     "default": false,
     "proxyQuery": "SUCCESS"
+  },
+  "tempoDatasource": {
+    "uid": "roamly-tempo",
+    "type": "tempo",
+    "url": "http://tempo:3200",
+    "default": false,
+    "proxySearch": "SUCCESS"
   },
   "dashboard": {
     "uid": "roamly-runtime-overview",
@@ -57,5 +64,6 @@
   ],
   "alertNotificationDeliveryImplemented": false,
   "logAggregationImplemented": true,
+  "traceReceiverImplemented": true,
   "distributedTracingImplemented": false
 }

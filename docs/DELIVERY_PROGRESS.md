@@ -16,7 +16,7 @@
 | merchant | 阶段9全部范围已通过VM：公开字典、真实定位、认证、账号安全、头像、内部权威会话、公开入驻、审核、员工、门店治理及消费认证点评；审核/治理实时Outbox、RocketMQ发布、platform Inbox与本实例SSE链路已完成VM验收 | 其他业务实时生产、跨实例扇出、阶段20无人值守恢复 |
 | platform | 管理员审计查询/接收、商户申请与门店治理审计白名单、RocketMQ Inbox去重、有限死信与受限重放；媒体子项及XXL-JOB清理已通过VM；管理端票据/SSE建连13项、实时Topic到本实例SSE 9项、merchant真实业务事件链路14项、管理员会话本实例及双实例失效各14项、业务刷新双实例14项、merchant WebSocket 17项VM验收通过 | 其他业务实时生产、其他通用媒体 |
 | 运维 | SSH公钥、SHA标签和内容镜像ID、非root、仅18080、容器健康、真实回滚再恢复且账号保留 | 全组件部署、备份恢复、观测告警与阶段22交付 |
-| 观测 | 五个运行服务的Micrometer、内网Prometheus 3.14.0、基础规则、Grafana 13.2.2八面板总览、Alertmanager 0.34.1内网路由及Loki 3.7.8/Alloy 1.20.1集中日志均已通过VM验收；Tempo/OTLP基础配置已加入 | Tempo基础VM验收、Java服务真实链路、外部告警通知与其余服务接入 |
+| 观测 | 五个运行服务的Micrometer、内网Prometheus 3.14.0、基础规则、Grafana 13.2.2八面板总览、Alertmanager 0.34.1内网路由、Loki 3.7.8集中日志及Tempo 3.1.0/Alloy 1.20.1 OTLP接收基础均已通过VM验收 | Java服务真实链路、外部告警通知与其余服务接入 |
 
 阶段1、5、9完成；2、3、4、6、7、8、10、20为开发中；11至19、21、22未实现。基础数据迁移和共用技术子项提前实现是依赖准备，不表示对应业务服务已经可用。
 
@@ -577,10 +577,12 @@ merchant新增`merchantReviewMediaRecovery`任务和有限恢复服务，只读�
 
 最终以`7462007`部署官方固定摘要：Loki运行用户10001，Alloy显式运行用户473:473，两者只读根文件系统、无主机端口；Docker socket只读。真实标记采集、合成敏感值替换、Loki中断恢复、强制重建持久化和稳定窗口零错误通过；回滚至上一已验证SHA后原日志仍可查，再恢复当前SHA通过。Grafana 13.2.2新增`roamly-loki`不可编辑数据源，统一查询接口返回日志帧；原Prometheus六目标和八面板总览保持正常，只有Gateway公开18080。本子项标记“已实现”，阶段20仍因外部通知与分布式追踪未完成而保持“开发中”。生产高可用、对象存储、断电恢复和异机备份未验证。
 
-## 2026-10-19 Tempo与Alloy OTLP接收基础（开发中）
+## 2026-10-19 Tempo与Alloy OTLP接收基础（已实现）
 
 选用官方当前稳定Tempo 3.1.0单体模式，新增本地WAL/块存储和独立`tempo-data`卷；Alloy 1.20.1新增内网OTLP gRPC/HTTP接收、批处理与Tempo导出。部署脚本将使用合成无敏感属性Trace验证Alloy接收、Tempo存储查询、容器重建持久化、非root/只读和唯一Gateway 18080。当前源码与配置已完成，VM验收尚未执行；五个Java服务埋点和跨组件上下文传播明确未实现。
 
 首次镜像配置预检发现Tempo 3.1.0的`-config.verify`是显式布尔值参数，省略值只输出帮助并返回失败；未创建Tempo或修改Alloy。部署脚本改用`-config.verify=true`，不放宽配置校验。
 
 首次端到端运行已经证明合成Trace可经Alloy写入Tempo，并在Tempo强制重建后继续查询；最终稳定日志门禁发现Tempo 3.1.0把空闲后端任务队列的`no jobs found`和空任务响应持续记为错误，因此脚本按失败处理并停止Tempo，没有误报完成。该行为已由官方问题与修复确认；当前稳定镜像尚未包含修复，配置改用官方`backend_scheduler.job_timeout`长轮询项设为24小时，后续仍需重新执行完整验收，且不会忽略其他错误。
+
+最终以`dae4361`使用Tempo 3.1.0固定摘要完成VM验收：合成Trace经Alloy内网OTLP HTTP接收和gRPC导出后可查询，Tempo强制重建后仍保留；回退到上一已验证SHA并恢复当前SHA后同一Trace继续可查。稳定窗口运行错误为零，Tempo运行用户10001:10001、只读根文件系统、无主机端口；Gateway公开城市接口200、internal路径404且仅18080公开。Grafana预置`roamly-tempo`不可编辑数据源，代理搜索返回合成Trace，同时Prometheus六目标、Loki日志查询和原仪表盘保持正常。本接收基础标记“已实现”，证据见`docs/verification/tempo-deployment.json`与`grafana-deployment.json`；Java服务埋点、跨组件上下文传播、生产高可用和对象存储未实现，因此阶段20继续“开发中”。
