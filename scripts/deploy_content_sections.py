@@ -189,7 +189,7 @@ with connect() as ssh:
             if execute(ssh, rollback_command + ' up -d --no-deps --wait --wait-timeout 180 content'):
                 raise RuntimeError('Previous content release rollback failed')
             wait_status('/v1/sections', 200)
-            rolled_back = request('GET', '/v1/posts/999999/comments', expected=404)
+            rolled_back = request('DELETE', '/v1/posts/999999', expected=404)
             if rolled_back['code'] != 'RESOURCE_NOT_FOUND':
                 raise RuntimeError('Previous release rollback did not restore the prior route set')
         else:
@@ -199,9 +199,9 @@ with connect() as ssh:
         if execute(ssh, command + ' up -d --no-deps --wait --wait-timeout 180 content'):
             raise RuntimeError('Content restore failed')
         wait_status('/v1/sections', 200)
-        restored = request('GET', '/v1/posts/999999/comments', expected=404)
-        if restored['code'] != 'POST_NOT_FOUND':
-            raise RuntimeError('Current comment routes were not restored after rollback')
+        restored = request('DELETE', '/v1/posts/999999', expected=401)
+        if restored['code'] != 'UNAUTHORIZED':
+            raise RuntimeError('Current post-deletion route was not restored after rollback')
 
         host = json.loads(read_output(ssh, "docker inspect roamly-cloud-content-1 --format '{{json .HostConfig}}'"))
         if not host['ReadonlyRootfs'] or host['PortBindings']:
