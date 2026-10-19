@@ -28,7 +28,7 @@ def read_output(ssh, command, timeout=120):
     return value
 
 
-def immutable_image(ssh, tag, repository):
+def immutable_image(ssh, tag, repository, require_declared_non_root=True):
     if execute(ssh, f'docker pull --quiet {tag}'):
         raise RuntimeError(f'{repository} image pull failed')
     digests = json.loads(read_output(
@@ -38,7 +38,7 @@ def immutable_image(ssh, tag, repository):
     if image is None:
         raise RuntimeError(f'{repository} immutable image digest was not available')
     image_user = read_output(ssh, f"docker image inspect {image} --format '{{{{.Config.User}}}}'")
-    if not image_user or image_user in {'0', 'root', '0:0'}:
+    if require_declared_non_root and (not image_user or image_user in {'0', 'root', '0:0'}):
         raise RuntimeError(f'{repository} image must define a non-root user')
     return image, image_user
 
@@ -50,8 +50,8 @@ def wait_for_log(ssh, marker, timeout=90):
         try:
             payload = json.loads(read_output(
                 ssh,
-                "docker exec roamly-cloud-loki-1 wget -qO- "
-                f"'http://127.0.0.1:3100/loki/api/v1/query_range?query={query}&limit=100'",
+                "docker exec roamly-cloud-prometheus-1 wget -qO- "
+                f"'http://loki:3100/loki/api/v1/query_range?query={query}&limit=100'",
                 timeout=20))
             result = payload.get('data', {}).get('result', [])
             lines = [value[1] for stream in result for value in stream.get('values', [])]
@@ -61,6 +61,20 @@ def wait_for_log(ssh, marker, timeout=90):
             pass
         time.sleep(3)
     raise RuntimeError('Loki did not return the verification log marker')
+
+
+def wait_ready(ssh, url, expected, timeout=120):
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        try:
+            value = read_output(
+                ssh, f"docker exec roamly-cloud-prometheus-1 wget -qO- '{url}'", timeout=20)
+            if expected in value.lower():
+                return value
+        except RuntimeError:
+            pass
+        time.sleep(3)
+    raise RuntimeError(f'Component did not become ready: {url}')
 
 
 def marker_container(ssh, marker, suffix):
@@ -92,7 +106,11 @@ with connect() as ssh:
             previous = None
 
     loki_image, loki_image_user = immutable_image(ssh, LOKI_TAG, 'grafana/loki')
-    alloy_image, alloy_image_user = immutable_image(ssh, ALLOY_TAG, 'grafana/alloy')
+    alloy_image, alloy_image_user = immutable_image(
+        ssh, ALLOY_TAG, 'grafana/alloy', require_declared_non_root=False)
+    if read_output(ssh, f'docker run --rm --user 473:473 {alloy_image} --version').find(
+            f'v{ALLOY_VERSION}') < 0:
+        raise RuntimeError('Alloy does not support the explicit non-root runtime identity')
     socket_gid = read_output(ssh, "stat -c '%g' /var/run/docker.sock")
     if not socket_gid.isdigit():
         raise RuntimeError('Docker socket group could not be determined')
@@ -128,12 +146,6 @@ with connect() as ssh:
                         f'{release}/loki.yml:/etc/loki/loki.yml:ro',
                         'loki-data:/loki'
                     ],
-                    'healthcheck': {
-                        'test': ['CMD', 'wget', '-q', '--spider',
-                                 'http://127.0.0.1:3100/ready'],
-                        'interval': '5s', 'timeout': '3s', 'retries': 40,
-                        'start_period': '15s'
-                    },
                     'restart': 'unless-stopped'
                 },
                 'alloy': {
@@ -144,6 +156,7 @@ with connect() as ssh:
                         '--storage.path=/var/lib/alloy/data', '/etc/alloy/config.alloy'
                     ],
                     'mem_limit': '384m',
+                    'user': '473:473',
                     'read_only': True,
                     'tmpfs': ['/tmp:rw,noexec,nosuid,size=32m'],
                     'group_add': [socket_gid],
@@ -154,13 +167,7 @@ with connect() as ssh:
                         '/var/run/docker.sock:/var/run/docker.sock:ro',
                         'alloy-data:/var/lib/alloy/data'
                     ],
-                    'depends_on': {'loki': {'condition': 'service_healthy'}},
-                    'healthcheck': {
-                        'test': ['CMD', 'wget', '-q', '--spider',
-                                 'http://127.0.0.1:12345/-/ready'],
-                        'interval': '5s', 'timeout': '3s', 'retries': 40,
-                        'start_period': '15s'
-                    },
+                    'depends_on': {'loki': {'condition': 'service_started'}},
                     'restart': 'unless-stopped'
                 }
             },
@@ -182,20 +189,25 @@ with connect() as ssh:
             f'{alloy_image} fmt --test /etc/alloy/config.alloy'):
         raise RuntimeError('Alloy configuration validation failed')
 
+    if execute(ssh, 'docker volume create roamly-cloud_alloy-data >/dev/null'):
+        raise RuntimeError('Alloy state volume could not be created')
+    if execute(
+            ssh,
+            f'docker run --rm --user 0 --entrypoint /bin/sh '
+            f'-v roamly-cloud_alloy-data:/var/lib/alloy/data {alloy_image} '
+            "-c 'chown -R 473:473 /var/lib/alloy/data'"):
+        raise RuntimeError('Alloy state volume permissions could not be initialized')
+
     command = f'cd {release} && docker compose'
     created = []
     try:
         if execute(ssh, command + ' config --quiet && ' + command
-                   + ' up -d --no-deps --wait --wait-timeout 180 loki alloy'):
+                   + ' up -d --no-deps loki alloy'):
             raise RuntimeError('Loki or Alloy failed readiness')
-        time.sleep(8)
-
-        ready = read_output(
-            ssh, 'docker exec roamly-cloud-loki-1 wget -qO- http://127.0.0.1:3100/ready')
+        ready = wait_ready(ssh, 'http://loki:3100/ready', 'ready')
         if ready.strip().lower() != 'ready':
             raise RuntimeError('Loki readiness response differs')
-        alloy_ready = read_output(
-            ssh, 'docker exec roamly-cloud-alloy-1 wget -qO- http://127.0.0.1:12345/-/ready')
+        alloy_ready = wait_ready(ssh, 'http://alloy:12345/-/ready', 'ready')
         if 'ready' not in alloy_ready.lower():
             raise RuntimeError('Alloy readiness response differs')
 
@@ -222,10 +234,10 @@ with connect() as ssh:
         time.sleep(10)
         wait_for_log(ssh, recovery_marker, timeout=120)
 
-        if execute(ssh, command + ' up -d --no-deps --force-recreate --wait '
-                   '--wait-timeout 180 loki alloy'):
+        if execute(ssh, command + ' up -d --no-deps --force-recreate loki alloy'):
             raise RuntimeError('Loki or Alloy failed after container recreation')
-        time.sleep(10)
+        wait_ready(ssh, 'http://loki:3100/ready', 'ready')
+        wait_ready(ssh, 'http://alloy:12345/-/ready', 'ready')
         wait_for_log(ssh, marker)
 
         host_configs = {}
@@ -270,8 +282,7 @@ with connect() as ssh:
             rollback = previous['release']
             if not re.fullmatch(REMOTE_ROOT + r'/releases/[a-f0-9]{40}/logging', rollback):
                 raise RuntimeError('Invalid logging rollback release')
-            execute(ssh, f'cd {rollback} && docker compose up -d --no-deps --wait '
-                    '--wait-timeout 180 loki alloy')
+            execute(ssh, f'cd {rollback} && docker compose up -d --no-deps loki alloy')
         else:
             execute(ssh, command + ' stop alloy loki')
         raise
@@ -294,8 +305,9 @@ with connect() as ssh:
         'alloy': {
             'version': ALLOY_VERSION,
             'image': alloy_image,
-            'imageUser': alloy_image_user,
+            'imageUser': alloy_image_user or None,
             'runtimeUser': runtime_users['alloy'],
+            'explicitRuntimeIdentity': '473:473',
             'source': 'loki.source.docker',
             'dockerSocketReadOnly': True,
             'composeProjectFilter': 'roamly-cloud',

@@ -566,3 +566,5 @@ merchant新增`merchantReviewMediaRecovery`任务和有限恢复服务，只读�
 选用官方当前稳定Loki 3.7.8与Alloy 1.20.1。新增TSDB v13文件系统存储、168小时保留、Compose项目过滤、低基数标签、采集器/后端自身日志排除，以及Authorization、密码、Token、Secret和AccessKey类值的写入前替换。Grafana增加不可编辑的内网Loki数据源。
 
 部署脚本要求两个官方镜像固定不可变摘要和非root用户，配置先经镜像自身校验；运行时验证真实标记采集、合成敏感值替换、Loki停机期间Alloy重试、两个容器强制重建后的日志保留、Docker socket只读挂载、Grafana统一查询和唯一Gateway 18080。源码和配置已完成，VM验收尚未执行，因此本子项和阶段20继续标记“开发中”。
+
+首次部署在创建容器前发现Alloy 1.20.1官方镜像没有声明默认用户，安全检查主动终止，既有容器未变化。镜像内置`alloy`用户为UID/GID 473且同一镜像以`473:473`执行版本命令通过；部署改为显式固定该非root身份，动态追加Docker socket组，并只在启动前用一次性初始化容器修正Alloy专用状态卷所有权。Loki与Alloy镜像不依赖内置HTTP客户端，运行就绪由现有内网Prometheus容器访问其健康端点确认。
