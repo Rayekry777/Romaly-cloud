@@ -123,7 +123,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 17 | 退款、租约与恢复 | 未实现 |
 | 18 | 账本、结算与导出 | 未实现 |
 | 19 | 客服与服务等级 | 未实现 |
-| 20 | 任务与观测 | 开发中（XXL-JOB Admin、platform媒体清理、identity审计Outbox、merchant实时Outbox、点评媒体与入驻提交恢复任务已实现；OpenTelemetry、Prometheus、Grafana、Loki、Tempo及告警未实现） |
+| 20 | 任务与观测 | 开发中（XXL-JOB Admin及当前恢复任务已实现；五个运行服务的Micrometer指标、内网Prometheus与规则校验正在部署验收，Grafana、告警通知、Loki、Tempo及OpenTelemetry未实现） |
 | 21 | 单体与微服务全量对齐验收 | 未实现 |
 | 22 | 部署、回滚、恢复与运维文档 | 未实现 |
 
@@ -637,3 +637,9 @@ identity与platform已按`8a4e8ae`定向部署。VM的14项检查覆盖真实注
 执行入口使用`platformMediaCleanup` Bean任务，不新增`@Scheduled`线程。XXL-JOB从已解析但未运行的3.2.0更新至官方当前3.4.2；在Boot 4.0.8依赖管理下实际解析Spring Context 7.0.9、Netty HTTP 4.2.17.Final、Gson 2.13.2和Groovy 5.0.8。platform V4为经营媒体新增`status,expires_at,id`全局清理索引，消费者媒体复用既有同序索引。3项清理定向测试、infrastructure 28项（7项环境测试按设计跳过）、clients 15项、platform 68项（17项环境测试按设计跳过）、依赖树和聚合打包均通过。无公开接口或OpenAPI变化。
 
 VM已运行platform V4并注册内网执行器`http://platform:9999`。14项真实检查覆盖整点串行调度、经营与消费者过期媒体、实际S3对象删除、SeaweedFS中断时500失败与重试标记保留、恢复后补偿成功、重复触发空批次、调度持续启用、容器健康、凭据日志检查和仅Gateway 18080公开。该清理子项标记“已实现”；其他服务的过渡任务和完整观测仍属阶段20后续范围。证据见`docs/verification/platform-media-cleanup.json`、`platform-deployment.json`与`xxl-job-deployment.json`，部署边界见`docs/XXL_JOB_ALIGNMENT.md`。
+
+### 2026-10-19 Prometheus指标基础（开发中）
+
+gateway、identity、merchant、platform和trade加入由Spring Boot 4.0.8 BOM管理的Micrometer Prometheus Registry，实际解析版本为1.16.7。健康和指标端点统一迁到容器内`9090`管理端口；业务端继续监听`8080`，Gateway宿主机仍只映射`18080:8080`，因此外部`/actuator/**`应返回404。容器健康探针同步改读管理端口，不改变任何`/api/v1/**`业务路径、鉴权、状态机、金额口径或OpenAPI。
+
+部署基线使用Prometheus 3.14.0固定镜像摘要、7天本地保留、只读根文件系统和独立持久卷，静态抓取当前五个运行服务。首批规则覆盖目标连续不可用和五分钟5xx比例超过5%；本子项只验证规则装载和告警状态，不包含通知发送。本地Gateway 4项、identity 70项、merchant 131项（排除工作区既有未提交断言）、platform 68项、trade 2项、clients 15项与infrastructure 28项通过，聚合打包、依赖树、Java健康探针和Python/YAML检查通过。真实VM的五目标采集、外部隔离和容器约束仍待当前SHA验收；完成前保持“开发中”。详细边界见`docs/OBSERVABILITY.md`。

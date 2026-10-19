@@ -65,3 +65,5 @@ identity审计生产端复用roamly-clients及既有Cloud/OpenFeign BOM，未覆
 ACL 2.0子项开发中：新增独立rocketmq-probe模块，只用于有限VM验收。ACL和tools显式5.3.1与Alibaba管理的client一致；dependency:tree实解client/common/remoting/tools/srvutil/acl均5.3.1、proto2.0.3、Jackson3.1.5、SLF4J2.0.18，无RocketMQ混版。6项传输测试、compile与package通过，真实客户端认证/授权与序列化待VM验收。低层DefaultMQPullConsumer仅用于无业务副作用的读权限探针（官方已弃用API），不作为后续生产消费实现选型。
 
 ACL真实客户端发现：官方AclInfo.of为多个资源复用同一actions/sourceIps集合，在当前Fastjson序列化组合产生Broker无法解析的$ref结构（code=1）。探针改为每条权限独立集合，不改BOM、不放宽Broker解析，不改变权限；package通过，VM复验待执行。
+
+2026-10-19指标基础：gateway、identity、merchant、platform和trade仅声明无版本号的`io.micrometer:micrometer-registry-prometheus`，由Spring Boot 4.0.8依赖管理统一解析为1.16.7。五模块聚合`dependency:tree`成功且没有Micrometer版本覆盖。Prometheus服务端选用官方当前稳定3.14.0；服务端版本不进入Maven依赖图，镜像摘要和真实抓取结果在VM验收时记录。

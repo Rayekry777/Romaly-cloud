@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import re
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -127,7 +128,12 @@ def main():
         published = {service_name(item): item.get('Ports', '') for item in containers if '->' in item.get('Ports', '')}
         if set(published) != {'gateway'} or '18080->8080' not in published['gateway']:
             raise RuntimeError('Only Gateway may publish the test port')
-        urllib.request.urlopen('http://192.168.126.129:18080/actuator/health/readiness', timeout=10).read()
+        try:
+            urllib.request.urlopen('http://192.168.126.129:18080/actuator/health/readiness', timeout=10)
+            raise RuntimeError('Gateway actuator must not be exposed on the public listener')
+        except urllib.error.HTTPError as error:
+            if error.code != 404:
+                raise
         _, output, _ = ssh.exec_command(f'docker restart {name}')
         if output.channel.recv_exit_status():
             raise RuntimeError('Seata restart failed')

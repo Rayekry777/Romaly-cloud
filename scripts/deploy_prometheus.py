@@ -1,0 +1,203 @@
+"""Deploy private Prometheus and verify all currently runnable Roamly services are scraped."""
+from datetime import datetime, timezone
+import json
+from pathlib import Path
+import re
+import subprocess
+import time
+import urllib.error
+import urllib.request
+import urllib.parse
+
+import yaml
+
+from remote import connect, execute, HOST, REMOTE_ROOT
+
+
+ROOT = Path(__file__).resolve().parents[1]
+VERSION = '3.14.0'
+IMAGE_TAG = f'prom/prometheus:v{VERSION}'
+SERVICES = ('gateway', 'identity', 'merchant', 'platform', 'trade')
+SOURCES = ['deploy/prometheus', 'scripts/deploy_prometheus.py']
+
+
+def read_output(ssh, command, timeout=120):
+    _, out, err = ssh.exec_command(command, timeout=timeout)
+    value = out.read().decode().strip()
+    if out.channel.recv_exit_status():
+        raise RuntimeError(err.read().decode().strip()[-1200:] or 'Remote command failed')
+    return value
+
+
+def public_status(path):
+    try:
+        response = urllib.request.urlopen(f'http://{HOST}:18080{path}', timeout=15)
+    except urllib.error.HTTPError as error:
+        response = error
+    with response:
+        return response.status
+
+
+sha = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+if subprocess.check_output(['git', 'status', '--porcelain', '--', *SOURCES], cwd=ROOT, text=True).strip():
+    raise SystemExit('Commit Prometheus deployment sources before deployment')
+
+with connect() as ssh:
+    deployments = {}
+    with ssh.open_sftp() as sftp:
+        for service in SERVICES:
+            with sftp.open(f'{REMOTE_ROOT}/{service}-verified.json') as stream:
+                deployments[service] = json.loads(stream.read())
+            if deployments[service].get('gitSha') != sha:
+                raise RuntimeError(f'Deploy and verify {service} from the current Git SHA first')
+        try:
+            with sftp.open(REMOTE_ROOT + '/prometheus-verified.json') as stream:
+                previous = json.loads(stream.read())
+        except FileNotFoundError:
+            previous = None
+
+    if execute(ssh, f'docker pull --quiet {IMAGE_TAG}'):
+        raise RuntimeError('Prometheus image pull failed')
+    digests = json.loads(read_output(ssh, f"docker image inspect {IMAGE_TAG} --format '{{{{json .RepoDigests}}}}'"))
+    image = next((item for item in digests if re.fullmatch(r'prom/prometheus@sha256:[a-f0-9]{64}', item)), None)
+    if image is None:
+        raise RuntimeError('Prometheus immutable image digest was not available')
+    image_user = read_output(ssh, f"docker image inspect {image} --format '{{{{.Config.User}}}}'")
+    if not image_user or image_user in {'0', 'root', '0:0'}:
+        raise RuntimeError('Prometheus image must define a non-root user')
+
+    release = f'{REMOTE_ROOT}/releases/{sha}/prometheus'
+    with ssh.open_sftp() as sftp:
+        for directory in (f'{REMOTE_ROOT}/releases/{sha}', release):
+            try:
+                sftp.mkdir(directory, mode=0o700)
+            except IOError:
+                sftp.stat(directory)
+        for name in ('prometheus.yml', 'alert-rules.yml'):
+            remote = f'{release}/{name}'
+            sftp.put(str(ROOT / 'deploy/prometheus' / name), remote)
+            sftp.chmod(remote, 0o644)
+        compose = {
+            'name': 'roamly-cloud',
+            'services': {
+                'prometheus': {
+                    'image': image,
+                    'pull_policy': 'never',
+                    'command': [
+                        '--config.file=/etc/prometheus/prometheus.yml',
+                        '--storage.tsdb.path=/prometheus',
+                        '--storage.tsdb.retention.time=7d',
+                        '--web.enable-lifecycle=false'
+                    ],
+                    'mem_limit': '512m',
+                    'read_only': True,
+                    'tmpfs': ['/tmp:rw,noexec,nosuid,size=32m'],
+                    'cap_drop': ['ALL'],
+                    'security_opt': ['no-new-privileges:true'],
+                    'volumes': [
+                        f'{release}/prometheus.yml:/etc/prometheus/prometheus.yml:ro',
+                        f'{release}/alert-rules.yml:/etc/prometheus/alert-rules.yml:ro',
+                        'prometheus-data:/prometheus'
+                    ],
+                    'healthcheck': {
+                        'test': ['CMD', 'wget', '-q', '--spider', 'http://127.0.0.1:9090/-/ready'],
+                        'interval': '5s', 'timeout': '3s', 'retries': 30, 'start_period': '10s'
+                    },
+                    'restart': 'unless-stopped'
+                }
+            },
+            'volumes': {'prometheus-data': {}},
+            'networks': {'default': {'external': True, 'name': 'roamly-cloud_default'}}
+        }
+        with sftp.open(release + '/compose.yaml', 'w') as stream:
+            stream.write(yaml.safe_dump(compose, sort_keys=False))
+
+    check = (f'docker run --rm --entrypoint /bin/promtool '
+             f'-v {release}:/etc/prometheus:ro {image} '
+             'check config /etc/prometheus/prometheus.yml')
+    if execute(ssh, check):
+        raise RuntimeError('Prometheus configuration validation failed')
+    command = f'cd {release} && docker compose'
+    try:
+        if execute(ssh, command + ' config --quiet && ' + command
+                   + ' up -d --no-deps --wait --wait-timeout 120 prometheus'):
+            raise RuntimeError('Prometheus failed readiness')
+        time.sleep(20)
+        target_json = read_output(
+            ssh,
+            "docker exec roamly-cloud-prometheus-1 wget -qO- "
+            "http://127.0.0.1:9090/api/v1/targets?state=active")
+        targets = json.loads(target_json)['data']['activeTargets']
+        target_health = {item['labels']['job']: item['health'] for item in targets}
+        expected_jobs = {f'roamly-{service}' for service in SERVICES}
+        if set(target_health) != expected_jobs or any(value != 'up' for value in target_health.values()):
+            raise RuntimeError(f'Prometheus targets are not all healthy: {target_health}')
+
+        metric_checks = {}
+        for service in SERVICES:
+            metrics = read_output(
+                ssh,
+                f'docker exec roamly-cloud-prometheus-1 wget -qO- '
+                f'http://{service}:9090/actuator/prometheus',
+                timeout=30)
+            marker = f'application="roamly-{service}"'
+            metric_checks[service] = 'jvm_info' in metrics and marker in metrics
+            if not metric_checks[service]:
+                raise RuntimeError(f'{service} metrics lack JVM or application identity')
+
+        query = urllib.parse.quote('count by (job) (up{job=~"roamly-.*"} == 1)', safe='')
+        query_json = read_output(
+            ssh,
+            'docker exec roamly-cloud-prometheus-1 wget -qO- '
+            f'http://127.0.0.1:9090/api/v1/query?query={query}')
+        if len(json.loads(query_json)['data']['result']) != len(SERVICES):
+            raise RuntimeError('Prometheus query did not return every service')
+
+        if public_status('/actuator/health/readiness') != 404:
+            raise RuntimeError('Gateway management health endpoint is public')
+        if public_status('/actuator/prometheus') != 404:
+            raise RuntimeError('Gateway Prometheus endpoint is public')
+        inspect = json.loads(read_output(
+            ssh, "docker inspect roamly-cloud-prometheus-1 --format '{{json .HostConfig}}'"))
+        if not inspect['ReadonlyRootfs'] or inspect['PortBindings']:
+            raise RuntimeError('Prometheus runtime isolation differs')
+        published = [line for line in read_output(
+            ssh, "docker ps --format '{{.Names}}|{{.Ports}}'").splitlines()
+            if '0.0.0.0:' in line or '[::]:' in line]
+        if len(published) != 1 or not published[0].startswith('roamly-cloud-gateway-1|') or '18080' not in published[0]:
+            raise RuntimeError('Published port isolation changed')
+    except Exception:
+        if previous:
+            rollback = previous['release']
+            if not re.fullmatch(REMOTE_ROOT + r'/releases/[a-f0-9]{40}/prometheus', rollback):
+                raise RuntimeError('Invalid Prometheus rollback release')
+            execute(ssh, f'cd {rollback} && docker compose up -d --no-deps --wait --wait-timeout 120 prometheus')
+        else:
+            execute(ssh, command + ' stop prometheus')
+        raise
+
+    evidence = {
+        'gitSha': sha,
+        'version': VERSION,
+        'image': image,
+        'imageUser': image_user,
+        'release': release,
+        'verifiedAt': datetime.now(timezone.utc).isoformat(),
+        'targets': target_health,
+        'metricChecks': metric_checks,
+        'publicActuatorStatus': 404,
+        'publicPrometheusStatus': 404,
+        'publishedPorts': [18080],
+        'retention': '7d',
+        'alertRulesValidated': ['RoamlyServiceUnavailable', 'RoamlyHighServerErrorRate'],
+        'alertNotificationDeliveryImplemented': False,
+        'grafanaImplemented': False,
+        'logAggregationImplemented': False,
+        'distributedTracingImplemented': False
+    }
+    with ssh.open_sftp() as sftp:
+        with sftp.open(REMOTE_ROOT + '/prometheus-verified.json', 'w') as stream:
+            stream.write(json.dumps(evidence, indent=2) + '\n')
+    (ROOT / 'docs/verification/prometheus-deployment.json').write_text(
+        json.dumps(evidence, indent=2) + '\n', encoding='utf-8')
+    print('PASS: Prometheus privately scrapes five healthy services; public Actuator paths stay hidden.')

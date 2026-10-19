@@ -88,7 +88,8 @@ networks:
     try:
         code=execute(client,f'cd {release} && docker compose config --quiet && docker compose up -d --no-deps --wait --wait-timeout 180 gateway')
         if code: raise RuntimeError('Gateway container failed health checks')
-        check('/actuator/health/readiness',200)
+        check('/actuator/health/readiness',404)
+        check('/actuator/prometheus',404)
         check('/internal/v1/users',404)
         check('/api/internal/v1/users',404)
         check('/api/v1/cities',200)
@@ -104,7 +105,7 @@ networks:
         raise
     evidence=dict(previous or {})
     evidence.update(gitSha=sha,imageId=image_id,baseImage=base,release=release,gatewayPort=18080,
-        checks={'readiness':200,'internalPath':404,'migratedMerchantRoute':200,
+        checks={'publicActuator':404,'publicPrometheus':404,'internalPath':404,'migratedMerchantRoute':200,
                 'missingProductUpstream':503,'unknownRoute':404},
         businessServicesMigrated=False,merchantWebSocketRouteImplemented=True)
     evidence.setdefault('rollbackDrillCompleted',False)

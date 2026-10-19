@@ -535,3 +535,7 @@ merchant新增`merchantReviewMediaRecovery`任务和有限恢复服务，只读�
 15项定向测试通过，覆盖公开提交意图/回执、503保留、后台独立追踪、匹配草稿完成、已提交补回执、草稿变化取消、platform失败保留和XXL-JOB条件装配。没有新增公开OpenAPI、依赖、Flyway或数据库对象。
 
 镜像`40ee4d0`通过全部既有merchant公开回归后，提交`17a767d`执行14项VM检查：platform已绑定而merchant仍为`DRAFT`时，任务使用原稳定幂等键自动把申请与账号推进为`PENDING`并写一条回执；公开接口用相同幂等键重放仍返回原结果。platform停机时任务失败，草稿和回执保持不变；恢复后同一意图完成。当前镜像又复跑点评媒体15项与实时Outbox 15项故障检查，参与容器健康、受限日志无凭据且仅Gateway公开18080。本子项标记“已实现”；阶段20因完整观测栈尚未完成而继续“开发中”。证据见`docs/verification/merchant-application-recovery-xxl-job.json`。
+
+## 2026-10-19 Prometheus指标基础（开发中）
+
+当前五个运行服务已加入Boot BOM管理的Micrometer Prometheus Registry 1.16.7，并把管理端点统一隔离到容器内9090；业务端和公开接口不变。Prometheus 3.14.0配置、两条基础规则和定向部署脚本已经加入，计划使用固定镜像摘要、非root、只读根文件系统、7天持久卷且不发布主机端口。本地Gateway 4项、identity 70项、merchant 131项（排除工作区既有未提交断言）、platform 68项、trade 2项、clients 15项与infrastructure 28项通过；聚合打包、依赖树、Java健康探针和Python/YAML检查通过。完整测试中唯一失败来自工作区既有未提交的`AdminShopGovernanceControllerTest`，其新断言期望400而当前实现返回200，本提交不修改或暂存该文件。VM五目标采集仍待执行，因此本子项和阶段20继续标记“开发中”。

@@ -68,7 +68,7 @@ def main():
             assert old['Id'] != current['Id'] and current['Image'] == deployment['imageId']
             assert sorted(old['Mounts'], key=lambda m: m['Destination']) == sorted(current['Mounts'], key=lambda m: m['Destination'])
         gateway_checks = {}
-        for path, expected in [('/actuator/health/readiness', 200),
+        for path, expected in [('/actuator/health/readiness', 404),
                                ('/api/v1/users/me', 401),
                                ('/api/v1/admin/audit-logs', 401),
                                ('/internal/v1/admins/session', 404)]:
