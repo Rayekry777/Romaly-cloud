@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 JAR = ROOT / 'roamly-content/target/roamly-content-1.0.0-SNAPSHOT.jar'
 SOURCES = ['roamly-content', 'roamly-api', 'roamly-infrastructure', 'roamly-clients', 'pom.xml',
            'deploy/Dockerfile.runtime', 'deploy/Healthcheck.java', 'scripts/deploy_content_sections.py',
-           'scripts/verify_content_sections.py', 'scripts/content_identity_env.py',
+           'scripts/verify_content_sections.py', 'scripts/verify_content_follows.py', 'scripts/content_identity_env.py',
            'scripts/platform_consumer_identity_env.py', 'scripts/merchant_identity_env.py',
            'scripts/platform_service_env.py', 'scripts/internal_admin_env.py',
            'scripts/internal_service_env.py', 'scripts/service_identity_keys.py',
@@ -167,6 +167,10 @@ with connect() as ssh:
             unavailable = request('GET', '/v1/sections', token='Bearer unavailable-session', expected=503)
             if unavailable['code'] != 'CONSUMER_AUTH_SERVICE_UNAVAILABLE':
                 raise AssertionError('Identity outage error differs')
+            follow_unavailable = request(
+                'GET', '/v1/users/me/following/1', token='Bearer unavailable-session', expected=503)
+            if follow_unavailable['code'] != 'CONSUMER_AUTH_SERVICE_UNAVAILABLE':
+                raise AssertionError('Consumer follow identity outage error differs')
         finally:
             execute(ssh, 'docker unpause roamly-cloud-identity-1')
         wait_container_healthy(ssh, 'roamly-cloud-identity-1')
@@ -225,9 +229,10 @@ with connect() as ssh:
         'nacosDiscoveryVerifiedThroughGateway': True, 'readOnlyRootFilesystem': True,
         'publishedPorts': [18080], 'temporaryCredentialsStored': False,
         'contentSectionCatalogImplemented': True, 'contentSectionFollowImplemented': True,
+        'contentConsumerFollowImplemented': True,
         'contentTracingConfigured': True, 'contentTracingVerified': False,
         'fullContentDomainImplemented': False,
-        'notImplemented': ['section posts', 'post publishing', 'comments', 'likes', 'user follows']
+        'notImplemented': ['section posts', 'post publishing', 'comments', 'likes']
     }
     identity.update({'release': release, 'contentTrustConfigGitSha': sha,
                      'contentConsumerIdentityTrusted': True})
