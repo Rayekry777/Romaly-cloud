@@ -13,6 +13,7 @@ from verify_nacos import call as nacos_call
 from vm_tunnel import container_ip, forward
 from verify_content_follows import verify as verify_follows
 from verify_content_likes import verify as verify_likes
+from verify_content_comments import verify as verify_comments
 
 
 EXPECTED = [
@@ -161,6 +162,11 @@ def verify(ssh):
         ('/v1/posts/{postId}/likes', 'get', 'listPostLikes'),
         ('/v1/comments/{commentId}/like', 'put', 'likeComment'),
         ('/v1/comments/{commentId}/like', 'delete', 'unlikeComment'),
+        ('/v1/posts/{postId}/comments', 'get', 'listPostComments'),
+        ('/v1/posts/{postId}/comments', 'post', 'createPostComment'),
+        ('/v1/comments/{commentId}/replies', 'get', 'listCommentReplies'),
+        ('/v1/comments/{commentId}/replies', 'post', 'createCommentReply'),
+        ('/v1/comments/{commentId}', 'delete', 'deleteComment'),
     }
     actual_ops = {(path, method, operation['operationId']) for path, item in openapi['paths'].items()
                   for method, operation in item.items()}
@@ -203,6 +209,35 @@ def verify(ssh):
             raise AssertionError('Comment-like command OpenAPI security differs')
         if not {'204', '400', '401', '404', '409', '500', '503'} <= set(operation['responses']):
             raise AssertionError('Comment-like command OpenAPI responses are incomplete')
+    comment_list = paths['/v1/posts/{postId}/comments']['get']
+    reply_list = paths['/v1/comments/{commentId}/replies']['get']
+    for operation in (comment_list, reply_list):
+        if operation.get('security', []) != []:
+            raise AssertionError('Comment query must remain public')
+        if not {'200', '400', '401', '404', '500', '503'} <= set(operation['responses']):
+            raise AssertionError('Comment query OpenAPI responses are incomplete')
+    for path, method in (('/v1/posts/{postId}/comments', 'post'),
+                         ('/v1/comments/{commentId}/replies', 'post')):
+        operation = paths[path][method]
+        if operation.get('security') != [{'BearerAuth': []}]:
+            raise AssertionError('Comment creation OpenAPI security differs')
+        expected_responses = {'201', '400', '401', '404', '500', '503'}
+        if method == 'post' and 'replies' in path:
+            expected_responses.add('409')
+        if not expected_responses <= set(operation['responses']):
+            raise AssertionError('Comment creation OpenAPI responses are incomplete')
+    delete_comment = paths['/v1/comments/{commentId}']['delete']
+    if delete_comment.get('security') != [{'BearerAuth': []}] \
+            or not {'204', '400', '401', '403', '404', '409', '500', '503'} \
+            <= set(delete_comment['responses']):
+        raise AssertionError('Comment deletion OpenAPI contract differs')
+    schemas = openapi['components']['schemas']
+    if schemas['CommentCreateDTO']['properties']['content'].get('maxLength') != 1000 \
+            or 'content' not in schemas['CommentCreateDTO'].get('required', []):
+        raise AssertionError('Comment request OpenAPI validation differs')
+    for field in ('id', 'rootId'):
+        if schemas['CommentVO']['properties'][field].get('type') != 'string':
+            raise AssertionError('Comment ID OpenAPI type differs')
     checks.extend(['actual OpenAPI', 'Knife4j only'])
     with forward(ssh, container_ip(ssh, 'roamly-cloud-nacos-1'), 8848) as nacos_port:
         base = f'http://127.0.0.1:{nacos_port}/nacos'
@@ -222,5 +257,6 @@ def verify(ssh):
     checks.extend(['Gateway internal paths denied', 'section posts explicitly unimplemented'])
     checks.extend(verify_follows(ssh, request))
     checks.extend(verify_likes(ssh, request))
+    checks.extend(verify_comments(ssh, request))
     return {'checks': checks, 'flywayVersions': [version for version, _ in flyway],
             'openApi': openapi, 'consumerFixtureId': user_id}
