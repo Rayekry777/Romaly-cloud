@@ -306,3 +306,5 @@ Gateway→platform→identity OpenFeign链路接入不新增或修改业务数�
 部署产物一致性门禁只读取本地应用JAR和公共模块JAR，不连接MySQL、Redis、RocketMQ或对象存储，不新增Flyway及技术表。校验失败发生在远程上传前，不能修改任何业务事实或远程数据卷。
 
 identity审计RocketMQ Trace传播不新增或修改业务数据库、Flyway、表、列、索引、账号或事件信封。W3C上下文只保存于Broker消息用户属性，platform仍以原eventId在既有event_consumption中去重，并在同一本地事务追加既有operation_audit_log事实；Trace存储仅进入tempo-data，不得覆盖审计事实或参与权限判断。源码、本地测试和VM父子Span与业务事实联合验收均已完成，本子项标记已实现。
+
+XXL-JOB任务Trace不新增或修改业务数据库、Flyway、表、列、索引、账号、调度表或事件信封。五个现有处理器只在执行线程创建新的OpenTelemetry根Span，Trace存储仅进入`tempo-data`，调度结果仍由原`xxl_job_log`记录，业务事实仍由各服务自有数据库写入。源码和本地测试已完成，VM真实调度与Tempo联合验收前状态保持“开发中”。

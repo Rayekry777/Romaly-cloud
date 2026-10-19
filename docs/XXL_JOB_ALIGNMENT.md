@@ -1,7 +1,7 @@
 # XXL-JOB调度基础对齐
 
 updatedAt: 2026-10-19
-status: Admin基础设施、platform媒体清理、identity与merchant Outbox、merchant点评媒体及入驻提交恢复任务已实现
+status: 已有任务均已实现；五个任务的OpenTelemetry Trace正在进行VM验收
 
 ## 版本与运行边界
 
@@ -29,3 +29,7 @@ merchant第三个执行器固定内网地址`http://merchant:9997`，任务名`m
 同一merchant执行器增加`merchantReviewMediaRecovery`，按30秒CRON、首节点、串行、60秒超时和两次失败重试运行，单轮最多恢复20个超过30秒的最新点评媒体变更。任务只根据merchant已提交Outbox和platform权威状态向前确认，不回滚或重写点评事实。源码与9项定向测试通过；镜像`90e1330`的15项VM检查验证任务停用不推进、启用后确认原事件、platform中断时任务失败且无成功回执、恢复后同一事件收敛，以及媒体终态、容器、凭据日志和端口隔离。本任务标记“已实现”，证据见`docs/verification/merchant-review-media-xxl-job.json`。
 
 merchant新增`merchantApplicationSubmissionRecovery`，按错开点评任务的30秒CRON、首节点、串行、60秒超时和两次失败重试运行，单轮最多处理20个入驻提交意图。任务只会提交仍处于原版本`DRAFT`且账号仍为`NOT_APPLIED`的申请；草稿、账号或媒体集合变化时取消旧意图，platform不可用时保留重试。镜像`40ee4d0`的14项VM检查验证远端先成功窗口、原意图单一回执、公开幂等重放、platform停机失败关闭及恢复后续办；本任务标记“已实现”，证据见`docs/verification/merchant-application-recovery-xxl-job.json`。
+
+## OpenTelemetry任务Trace（开发中）
+
+identity、platform和merchant的五个现有处理器已统一接入`XxlJobTrace`。每次执行创建独立根Span，名称固定为`execute <handler>`，仅附带调度系统和处理器名两个低基数字段；任务报告保留待重试、媒体删除失败或抛出异常时标记错误。XXL-JOB Admin不传递W3C上下文，因此不把该Span描述为Admin请求的子Span。源码和受影响模块完整测试已通过，VM的真实调度、Tempo查询、失败状态和敏感属性门禁尚待完成。

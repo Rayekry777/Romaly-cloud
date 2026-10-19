@@ -1,7 +1,9 @@
 package com.roamly.merchant;
 
+import com.roamly.infrastructure.observability.XxlJobTrace;
 import com.xxl.job.core.context.XxlJobHelper;
 import com.xxl.job.core.handler.annotation.XxlJob;
+import io.opentelemetry.api.OpenTelemetry;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
@@ -10,18 +12,24 @@ import org.springframework.stereotype.Component;
 @ConditionalOnProperty(prefix = "ray.job", name = "enabled", havingValue = "true")
 public class MerchantApplicationSubmissionRecoveryJob {
     private final MerchantApplicationSubmissionRecoveryService recovery;
+    private final XxlJobTrace trace;
 
-    public MerchantApplicationSubmissionRecoveryJob(MerchantApplicationSubmissionRecoveryService recovery) {
+    public MerchantApplicationSubmissionRecoveryJob(
+            MerchantApplicationSubmissionRecoveryService recovery, OpenTelemetry telemetry) {
         this.recovery = recovery;
+        this.trace = new XxlJobTrace(telemetry);
     }
 
     @XxlJob("merchantApplicationSubmissionRecovery")
     public void execute() {
-        var result = recovery.recoverBatch();
-        String summary = "processed=%d,recovered=%d,cancelled=%d,retained=%d".formatted(
-                result.processed(), result.recovered(), result.cancelled(), result.retained());
-        XxlJobHelper.log(summary);
-        if (result.retained() > 0) XxlJobHelper.handleFail(summary);
-        else XxlJobHelper.handleSuccess(summary);
+        trace.run("merchantApplicationSubmissionRecovery", () -> {
+            var result = recovery.recoverBatch();
+            String summary = "processed=%d,recovered=%d,cancelled=%d,retained=%d".formatted(
+                    result.processed(), result.recovered(), result.cancelled(), result.retained());
+            XxlJobHelper.log(summary);
+            if (result.retained() > 0) XxlJobHelper.handleFail(summary);
+            else XxlJobHelper.handleSuccess(summary);
+            return result.retained() == 0;
+        });
     }
 }

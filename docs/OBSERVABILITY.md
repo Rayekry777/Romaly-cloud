@@ -1,6 +1,6 @@
 # 运行观测对齐
 
-阶段20整体开发中；当前五个运行服务的指标采集、Grafana内网仪表盘、Alertmanager内网路由、Loki/Alloy集中日志、Tempo/Alloy OTLP接收基础、Gateway到merchant HTTP链路及Gateway到platform再到identity的OpenFeign链路均已实现。RocketMQ、XXL-JOB及尚未迁移服务的链路追踪和对外通知能力尚未完成。
+阶段20整体开发中；当前五个运行服务的指标采集、Grafana内网仪表盘、Alertmanager内网路由、Loki/Alloy集中日志、Tempo/Alloy OTLP接收基础、HTTP、OpenFeign及identity审计RocketMQ链路均已实现。XXL-JOB任务Trace正在进行VM验收，尚未迁移服务的链路追踪和对外通知能力尚未完成。
 
 ## 指标边界
 
@@ -111,3 +111,11 @@ identity在异步Outbox派发时创建publish roamly-domain-event PRODUCER Span�
 
 
 RocketMQ父子Span最终验收使用9a246c9的identity与platform镜像。真实管理员登录完成Outbox确认、Broker投递、platform Inbox和审计事实，并在Tempo形成identity生产Span到platform消费Span的直接父子边；Trace未包含受限属性、测试用户名、展示名、Token或eventId。Prometheus目标、近三分钟错误门禁和唯一Gateway 18080端口均通过。首次运行暴露的消费者身份白名单偏差已修复，8条故障窗口消息按原eventId恢复且重复投递去重通过。证据见verification/rocketmq-tracing.json和verification/platform-audit-recovery.json；HTTP到Outbox连续仍明确为false。
+
+## XXL-JOB任务Trace（开发中）
+
+- identity、platform和merchant现有五个Bean任务统一通过`XxlJobTrace`建立`execute <handler>`内部Span；任务业务处理、调度结果、重试和数据库事实保持不变。
+- XXL-JOB 3.4.2执行器协议没有传入W3C上下文，因此每次处理器调用显式使用新的根Span，不宣称与Admin调度请求构成父子链路。
+- Span只记录固定`job.system=xxl-job`和处理器名；不记录任务日志ID、业务ID、事件ID、用户、Token、请求正文、批次统计或凭据。
+- 处理器返回保留待重试或媒体删除失败时标记错误状态；未捕获异常同时记录异常并继续按原方式抛给XXL-JOB。
+- 本地基础设施32项（7项环境跳过）、clients 15项、identity 70项（23项环境跳过）、merchant 133项和platform 68项（17项环境跳过）均通过。VM还需验证五个真实任务Span、成功与失败状态、业务回归、敏感属性、Prometheus目标、日志和端口隔离，完成前保持“开发中”。

@@ -3,6 +3,7 @@ package com.roamly.merchant;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
+import io.opentelemetry.api.OpenTelemetry;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
@@ -10,6 +11,7 @@ class MerchantRealtimeSchedulingModeTest {
     private ApplicationContextRunner context() {
         return new ApplicationContextRunner()
                 .withPropertyValues("ray.realtime.delivery-delay-ms=1000")
+                .withBean(OpenTelemetry.class, OpenTelemetry::noop)
                 .withBean(MerchantRealtimeDeliveryService.class,
                         () -> mock(MerchantRealtimeDeliveryService.class))
                 .withUserConfiguration(MerchantRealtimeSchedule.class, MerchantRealtimeDeliveryJob.class);

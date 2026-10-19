@@ -3,6 +3,7 @@ package com.roamly.identity;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
+import io.opentelemetry.api.OpenTelemetry;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
@@ -10,6 +11,7 @@ class IdentityAuditSchedulingModeTest {
     private ApplicationContextRunner context() {
         return new ApplicationContextRunner()
                 .withPropertyValues("ray.audit.delivery-delay-ms=1000")
+                .withBean(OpenTelemetry.class, OpenTelemetry::noop)
                 .withBean(IdentityAuditDeliveryService.class,
                         () -> mock(IdentityAuditDeliveryService.class))
                 .withUserConfiguration(IdentityAuditSchedule.class, IdentityAuditDeliveryJob.class);

@@ -3,11 +3,13 @@ package com.roamly.merchant;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
+import io.opentelemetry.api.OpenTelemetry;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
 class MerchantApplicationSubmissionRecoverySchedulingTest {
     private final ApplicationContextRunner context = new ApplicationContextRunner()
+            .withBean(OpenTelemetry.class, OpenTelemetry::noop)
             .withBean(MerchantApplicationSubmissionRecoveryService.class,
                     () -> org.mockito.Mockito.mock(MerchantApplicationSubmissionRecoveryService.class));
 
