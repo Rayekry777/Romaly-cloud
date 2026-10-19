@@ -1,6 +1,6 @@
 # 运行观测对齐
 
-阶段20整体开发中；当前五个运行服务的指标采集、Grafana内网仪表盘和Alertmanager内网路由子项已实现。完整日志、追踪和对外通知能力尚未完成。
+阶段20整体开发中；当前五个运行服务的指标采集、Grafana内网仪表盘和Alertmanager内网路由子项已实现，Loki/Alloy集中日志正在部署验收。分布式追踪和对外通知能力尚未完成。
 
 ## 指标边界
 
@@ -25,7 +25,7 @@
 | `RoamlyServiceUnavailable` | 任一Roamly抓取目标连续1分钟不可用 | 规则装载与状态计算 |
 | `RoamlyHighServerErrorRate` | 单服务5分钟请求窗口中5xx比例持续超过5%达5分钟 | 规则装载与状态计算 |
 
-当前没有Alertmanager或外部通知接收端，因此不能声称告警通知已实现。Loki、Tempo、OpenTelemetry链路追踪、业务指标和正式告警路由仍属后续子阶段。
+当前Alertmanager内网路由已实现，但没有外部通知接收端，因此不能声称人工通知已送达。Loki/Alloy正在部署验收；Tempo、OpenTelemetry链路追踪和业务指标仍属后续子阶段。
 
 ## Grafana边界
 
@@ -50,6 +50,19 @@ Grafana已在VM使用固定镜像摘要运行。运行时API确认数据库健�
 - 配置只读挂载，运行用户必须非root，根文件系统只读，持久状态只进入独立卷。失败只定向停止或回滚Alertmanager，不删除数据卷或重启业务服务。
 
 Alertmanager已在VM使用固定镜像摘要运行。`amtool`配置校验、Prometheus活动目标、六个抓取目标、合成告警活动路由、验证静默跨强制重建持久化、告警恢复、只读/非root和端口隔离均通过。回滚到未配置Alertmanager的上一Prometheus版本时仍有五个应用目标且零活动Alertmanager，恢复后六目标和一个活动Alertmanager恢复；全程未删除卷。最终日志无错误，只有Gateway公开18080。本路由子项标记“已实现”，对外通知仍未实现，证据见`verification/alertmanager-deployment.json`与`verification/prometheus-deployment.json`。
+
+## 集中日志边界
+
+- 采用官方Loki 3.7.8单实例和Alloy 1.20.1；该组合面向当前测试VM，生产高可用和对象存储尚未实现。
+- Loki使用TSDB v13与独立`loki-data`文件系统卷，Compactor按168小时执行保留；磁盘容量仍需外部监控，日志不得成为业务事实或业务判断来源。
+- Alloy使用`discovery.docker`与`loki.source.docker`，只采集Compose项目`roamly-cloud`，并排除Loki、Alloy自身日志，防止采集反馈循环。
+- Loki标签只包含固定环境、Compose服务和容器名，不把用户、订单、请求ID、Token、URL参数或正文提升为标签。
+- 写入前替换Authorization、密码、Token、Secret、AccessKey和API Key类值；验收使用一次性合成敏感值证明替换生效，但这不替代业务服务持续遵守SLF4J敏感信息规则。
+- Alloy以非root用户运行，只读挂载Docker socket并仅加入该socket的宿主机组。即便只读挂载，Docker API读取仍具有容器元数据可见性，因此该采集器只部署在受控测试VM，不能向外部网络开放。
+- 两组件使用只读根文件系统、删除全部Linux capability、启用`no-new-privileges`且不发布主机端口；失败只定向回滚日志组件，不删除任何卷或重启业务服务。
+- Grafana预置不可编辑的`Roamly Loki`数据源，通过内网`http://loki:3100`查询，管理凭据和日志内容不得写入验收证据。
+
+当前源码、配置与验收脚本已加入，状态为“开发中”。完成固定摘要、官方配置校验、真实采集、脱敏、中断恢复、容器重建持久化、Grafana统一查询和端口隔离前不得改为“已实现”。
 
 ## 验收
 

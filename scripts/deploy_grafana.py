@@ -19,6 +19,7 @@ IMAGE_TAG = f'grafana/grafana:{VERSION}'
 SOURCES = ['deploy/grafana', 'scripts/deploy_grafana.py']
 DASHBOARD_UID = 'roamly-runtime-overview'
 DATASOURCE_UID = 'roamly-prometheus'
+LOKI_DATASOURCE_UID = 'roamly-loki'
 EXPECTED_PANELS = {
     'Healthy services', 'Firing Roamly alerts', 'Scrape duration',
     'HTTP request rate', 'HTTP 5xx ratio', 'HTTP p95 latency',
@@ -62,6 +63,10 @@ with connect() as ssh:
             prometheus = json.loads(stream.read())
         if any(value != 'up' for value in prometheus.get('targets', {}).values()):
             raise RuntimeError('The verified Prometheus deployment has unhealthy targets')
+        with sftp.open(REMOTE_ROOT + '/loki-verified.json') as stream:
+            loki = json.loads(stream.read())
+        if not loki.get('markerIngestion') or not loki.get('sensitiveValueRedaction'):
+            raise RuntimeError('The verified logging deployment is incomplete')
         try:
             with sftp.open(REMOTE_ROOT + '/grafana-verified.json') as stream:
                 previous = json.loads(stream.read())
@@ -131,6 +136,7 @@ with connect() as ssh:
 
         copies = {
             ROOT / 'deploy/grafana/provisioning/datasources/prometheus.yml': release + '/provisioning/datasources/prometheus.yml',
+            ROOT / 'deploy/grafana/provisioning/datasources/loki.yml': release + '/provisioning/datasources/loki.yml',
             ROOT / 'deploy/grafana/provisioning/dashboards/roamly.yml': release + '/provisioning/dashboards/roamly.yml',
             dashboard_path: release + '/dashboards/roamly-runtime-overview.json'
         }
@@ -165,6 +171,7 @@ with connect() as ssh:
                     'security_opt': ['no-new-privileges:true'],
                     'volumes': [
                         f'{release}/provisioning/datasources/prometheus.yml:/etc/grafana/provisioning/datasources/prometheus.yml:ro',
+                        f'{release}/provisioning/datasources/loki.yml:/etc/grafana/provisioning/datasources/loki.yml:ro',
                         f'{release}/provisioning/dashboards/roamly.yml:/etc/grafana/provisioning/dashboards/roamly.yml:ro',
                         f'{release}/dashboards:/etc/grafana/dashboards:ro',
                         'grafana-data:/var/lib/grafana'
@@ -213,6 +220,12 @@ with connect() as ssh:
         if (datasource.get('type'), datasource.get('url'), datasource.get('isDefault'), datasource.get('access')) != (
                 'prometheus', 'http://prometheus:9090', True, 'proxy'):
             raise RuntimeError('Provisioned Grafana datasource differs')
+        loki_datasource = json.loads(read_output(
+            ssh, auth_prefix + authenticated_curl(f'/api/datasources/uid/{LOKI_DATASOURCE_UID}')))
+        if (loki_datasource.get('type'), loki_datasource.get('url'),
+                loki_datasource.get('isDefault'), loki_datasource.get('access')) != (
+                'loki', 'http://loki:3100', False, 'proxy'):
+            raise RuntimeError('Provisioned Loki datasource differs')
         dashboard_response = json.loads(read_output(
             ssh, auth_prefix + authenticated_curl(f'/api/dashboards/uid/{DASHBOARD_UID}')))
         dashboard = dashboard_response.get('dashboard', {})
@@ -244,6 +257,24 @@ with connect() as ssh:
         healthy_service_count = int(values[1][0]) if len(values) > 1 and values[1] else 0
         if query_response.get('results', {}).get('A', {}).get('status') != 200 or healthy_service_count < 5:
             raise RuntimeError('Grafana datasource proxy query did not see five healthy services')
+
+        log_query_body = json.dumps({
+            'from': str(now_millis - 3_600_000),
+            'to': str(now_millis),
+            'queries': [{
+                'refId': 'L',
+                'datasource': {'type': 'loki', 'uid': LOKI_DATASOURCE_UID},
+                'expr': '{environment="test"}',
+                'queryType': 'range',
+                'direction': 'backward',
+                'maxLines': 20
+            }]
+        }, separators=(',', ':'))
+        log_query_response = json.loads(read_output(
+            ssh, auth_prefix + authenticated_curl('/api/ds/query', 'POST', log_query_body)))
+        log_result = log_query_response.get('results', {}).get('L', {})
+        if log_result.get('status') != 200 or not log_result.get('frames'):
+            raise RuntimeError('Grafana Loki datasource query returned no log frames')
 
         marker = f'grafana-volume-{sha}'
         annotation_body = json.dumps({
@@ -279,7 +310,7 @@ with connect() as ssh:
             ssh, 'docker exec roamly-cloud-prometheus-1 wget -qO- '
                  'http://127.0.0.1:9090/api/v1/targets?state=active'))['data']['activeTargets']
         target_health = {item['labels']['job']: item['health'] for item in prometheus_targets}
-        if len(target_health) != 5 or any(value != 'up' for value in target_health.values()):
+        if target_health != prometheus.get('targets'):
             raise RuntimeError('Prometheus targets changed during Grafana deployment')
     except Exception:
         if previous:
@@ -305,6 +336,11 @@ with connect() as ssh:
             'url': datasource.get('url'), 'default': datasource.get('isDefault'),
             'proxyQuery': 'SUCCESS'
         },
+        'lokiDatasource': {
+            'uid': LOKI_DATASOURCE_UID, 'type': loki_datasource.get('type'),
+            'url': loki_datasource.get('url'), 'default': loki_datasource.get('isDefault'),
+            'proxyQuery': 'SUCCESS'
+        },
         'dashboard': {
             'uid': DASHBOARD_UID, 'title': dashboard.get('title'),
             'panelTitles': sorted(panel_titles), 'queryCount': len(query_expressions),
@@ -317,7 +353,7 @@ with connect() as ssh:
         'signUpEnabled': False,
         'publishedPorts': [18080],
         'alertNotificationDeliveryImplemented': False,
-        'logAggregationImplemented': False,
+        'logAggregationImplemented': True,
         'distributedTracingImplemented': False
     }
     with ssh.open_sftp() as sftp:

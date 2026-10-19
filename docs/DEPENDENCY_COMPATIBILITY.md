@@ -17,6 +17,7 @@
 | S3对象存储 | SeaweedFS 4.47 | 固定镜像摘要、私有桶、最小凭据、Put/Get/Delete与容器重建持久化通过；platform AWS SDK适配尚未实现 |
 | 指标与仪表盘 | Prometheus 3.14.0 / Grafana OSS 13.2.2 | Prometheus五目标、JVM标签和告警规则已真实验收；Grafana采用当前受支持13.2主线，内网数据源查询、八面板预置、重建持久化、回滚恢复和端口隔离已在VM通过 |
 | 告警路由 | Alertmanager 0.34.1 | 采用官方当前稳定版本；内网单实例、Prometheus活动连接、分组路由、合成告警、静默持久化和回滚恢复已通过VM；外部通知渠道未配置 |
+| 集中日志 | Loki 3.7.8 / Alloy 1.20.1 | 采用官方当前稳定版本；单实例TSDB文件系统、7天保留、Docker发现过滤、低基数标签和写入前脱敏已配置，VM真实采集、恢复和Grafana查询待验收 |
 
 ## 依据与取舍
 
@@ -25,6 +26,8 @@
 - [Springdoc 兼容说明](https://springdoc.org/)：Boot 4 使用 Springdoc 3。
 - [MyBatis-Plus 安装说明](https://baomidou.com/getting-started/install/)：使用独立 Boot 4 starter。
 - [XXL-JOB官方发布记录](https://github.com/xuxueli/xxl-job/releases)：采用当前3.4.2，执行器只开放Compose内网端口并使用共享访问令牌。
+- [Loki官方发布记录](https://github.com/grafana/loki/releases)：采用当前稳定3.7.8；测试VM使用单实例文件系统，生产高可用仍需对象存储。
+- [Alloy官方发布记录](https://github.com/grafana/alloy/releases)：采用当前稳定1.20.1；按官方推荐使用`loki.source.docker`，不使用可能阻塞Docker守护进程的Loki Docker logging driver。
 - Knife4j 使用纯静态 UI 资源，不加载 Boot 3 自动配置；swagger-config 由验证应用显式提供。
 - 固定可复现版本不等于永远追随最新版本；升级必须重跑以下运行时验收。
 - 原计划MinIO社区版在2026-04-25归档，且归档后安全修复仅进入商业产品，不再作为“主流维护版本”引入；SeaweedFS保持标准S3边界，避免业务代码绑定其管理API。

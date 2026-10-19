@@ -16,7 +16,7 @@
 | merchant | 阶段9全部范围已通过VM：公开字典、真实定位、认证、账号安全、头像、内部权威会话、公开入驻、审核、员工、门店治理及消费认证点评；审核/治理实时Outbox、RocketMQ发布、platform Inbox与本实例SSE链路已完成VM验收 | 其他业务实时生产、跨实例扇出、阶段20无人值守恢复 |
 | platform | 管理员审计查询/接收、商户申请与门店治理审计白名单、RocketMQ Inbox去重、有限死信与受限重放；媒体子项及XXL-JOB清理已通过VM；管理端票据/SSE建连13项、实时Topic到本实例SSE 9项、merchant真实业务事件链路14项、管理员会话本实例及双实例失效各14项、业务刷新双实例14项、merchant WebSocket 17项VM验收通过 | 其他业务实时生产、其他通用媒体 |
 | 运维 | SSH公钥、SHA标签和内容镜像ID、非root、仅18080、容器健康、真实回滚再恢复且账号保留 | 全组件部署、备份恢复、观测告警与阶段22交付 |
-| 观测 | 五个运行服务的Micrometer、内网Prometheus 3.14.0、基础规则、Grafana 13.2.2八面板总览及Alertmanager 0.34.1内网路由均已通过VM验收 | 外部告警通知、集中日志、分布式追踪与其余服务接入 |
+| 观测 | 五个运行服务的Micrometer、内网Prometheus 3.14.0、基础规则、Grafana 13.2.2八面板总览及Alertmanager 0.34.1内网路由均已通过VM验收；Loki 3.7.8与Alloy 1.20.1配置已加入 | Loki/Alloy VM验收、外部告警通知、分布式追踪与其余服务接入 |
 
 阶段1、5、9完成；2、3、4、6、7、8、10、20为开发中；11至19、21、22未实现。基础数据迁移和共用技术子项提前实现是依赖准备，不表示对应业务服务已经可用。
 
@@ -560,3 +560,9 @@ merchant新增`merchantReviewMediaRecovery`任务和有限恢复服务，只读�
 选择官方当前稳定Alertmanager 0.34.1，新增内网单实例、120小时独立卷和按`alertname + job`分组的路由；Prometheus配置新增固定Alertmanager目标和其指标抓取。容器要求非root、只读根文件系统且无主机端口。当前接收器没有任何外部集成，因此不能声称人工通知已送达。
 
 提交`27760b1`使用官方0.34.1固定摘要完成VM部署。`amtool`配置、Prometheus活动连接、六个抓取目标、合成告警活动状态、验证静默跨强制重建和测试告警恢复均通过。回滚到上一Prometheus配置并停止新组件时五个应用目标仍健康且活动Alertmanager为零；恢复后等待完整抓取周期，六目标和一个活动Alertmanager恢复。最终Prometheus、Alertmanager和Grafana均健康且无错误日志，Alertmanager非root、只读、无主机端口，仍只有Gateway公开18080。本路由子项标记“已实现”；证据明确`notificationIntegrationConfigured=false`，阶段20因外部通知、集中日志和分布式追踪未完成继续“开发中”。
+
+## 2026-10-19 Loki与Alloy集中日志（开发中）
+
+选用官方当前稳定Loki 3.7.8与Alloy 1.20.1。新增TSDB v13文件系统存储、168小时保留、Compose项目过滤、低基数标签、采集器/后端自身日志排除，以及Authorization、密码、Token、Secret和AccessKey类值的写入前替换。Grafana增加不可编辑的内网Loki数据源。
+
+部署脚本要求两个官方镜像固定不可变摘要和非root用户，配置先经镜像自身校验；运行时验证真实标记采集、合成敏感值替换、Loki停机期间Alloy重试、两个容器强制重建后的日志保留、Docker socket只读挂载、Grafana统一查询和唯一Gateway 18080。源码和配置已完成，VM验收尚未执行，因此本子项和阶段20继续标记“开发中”。
