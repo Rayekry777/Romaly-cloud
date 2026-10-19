@@ -55,7 +55,7 @@ def main():
                 with forward(ssh,container_ip(ssh,'roamly-cloud-platform-1'),8080) as port:
                     with urllib.request.urlopen(f'http://127.0.0.1:{port}/v3/api-docs',timeout=15) as response: old_api=json.load(response)
                     assert old_api==previous_api
-                    assert '/internal/v1/review-media/binding-snapshots' not in old_api['paths']
+                    assert '/internal/v1/post-media/summaries' not in old_api['paths']
                 with db.cursor() as cur:
                     cur.execute('SELECT * FROM operation_audit_log ORDER BY id');assert cur.fetchall()==before
                     cur.execute('SELECT * FROM media_asset ORDER BY id');assert cur.fetchall()==media_before
@@ -70,6 +70,7 @@ def main():
                     recovered_api=json.load(response)
                 assert '/v1/media/images' in recovered_api['paths']
                 assert '/internal/v1/review-media/binding-snapshots' in recovered_api['paths']
+                assert '/internal/v1/post-media/summaries' in recovered_api['paths']
             with db.cursor() as cur:
                 cur.execute('SELECT * FROM operation_audit_log ORDER BY id');assert cur.fetchall()==before
                 cur.execute('SELECT * FROM media_asset ORDER BY id');assert cur.fetchall()==media_before
@@ -90,9 +91,9 @@ def main():
         auditRowsPreservedAcrossBothVersions=len(before),idempotentReceiptPreserved=True,postRecoveryQueryParityCases=len(cases),
         mediaAssetRowsPreservedAcrossBothVersions=len(media_before),
         reviewRecoveryRowsPreservedAcrossBothVersions=len(review_before),
-        oldReviewRoutesAbsent=True,currentReviewRoutesRecovered=True,databaseMigration='V3',
+        oldPostMediaRouteAbsent=True,currentPostMediaRouteRecovered=True,databaseMigration='V4',
         healthyServices=services,publishedPorts={'gateway':[18080]},boundedRecentLogsChecked=True,databaseDowngraded=False,
-        limitation='Rollback target predates review-media routes; rollback preserves V3 data but cannot serve those routes until current image is restored.')
+        limitation='Rollback target predates post-media summary route; rollback preserves V4 data but cannot serve that route until current image is restored.')
     (ROOT/'docs/verification/platform-rollback.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     print('PASS: verified old platform restored and current recovered; facts and command receipt preserved.')
 
