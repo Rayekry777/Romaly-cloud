@@ -75,6 +75,10 @@ with connect() as client:
         'environment':{'JAVA_TOOL_OPTIONS':'-XX:MaxRAMPercentage=65 -XX:+ExitOnOutOfMemoryError -Duser.timezone=Asia/Shanghai -Dfile.encoding=UTF-8 -Duser.home=/tmp',
             'SPRING_PROFILES_ACTIVE':'dev,discovery','DB_HOST':'mysql','REDIS_HOST':'redis',
             'IDENTITY_DB_PASSWORD':'${IDENTITY_DB_PASSWORD:?}','REDIS_PASSWORD':'${REDIS_PASSWORD:?}',
+            'OTEL_SERVICE_NAME':'roamly-identity','OTEL_RESOURCE_ATTRIBUTES':'deployment.environment=test',
+            'MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT':'http://alloy:4318/v1/traces',
+            'MANAGEMENT_TRACING_EXPORT_ENABLED':'true','MANAGEMENT_TRACING_EXPORT_OTLP_ENABLED':'true',
+            'MANAGEMENT_TRACING_SAMPLING_PROBABILITY':'1.0','MANAGEMENT_TRACING_PROPAGATION_TYPE':'W3C',
             },
         'healthcheck':{'test':['CMD','java','-Xmx32m','-cp','/app','Healthcheck'],
             'interval':'5s','timeout':'3s','retries':30,'start_period':'20s'}}

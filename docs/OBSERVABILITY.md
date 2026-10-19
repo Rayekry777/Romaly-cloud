@@ -87,6 +87,13 @@ Tempo与Alloy已在VM使用固定镜像摘要运行。官方配置校验、无�
 - VM使用`e278a40`完成Gateway与merchant全量既有部署回归和严格日志门禁。公开城市接口保持原响应，指定W3C Trace ID在Tempo中保持不变，并包含两个服务共4个Span；业务响应正文未被捕获，受限属性检查为空，Prometheus六目标和唯一18080主机端口保持正常。
 - 本首批子项状态为“已实现”，证据见`verification/http-tracing.json`；identity、platform、trade、OpenFeign、RocketMQ和XXL-JOB传播尚未接入或验收。
 
+## OpenFeign应用链路（开发中）
+
+- identity与platform使用和Gateway、merchant相同的Boot OpenTelemetry starter、OTLP HTTP端点、W3C传播及测试100%采样；OTLP指标和日志导出继续关闭。
+- `roamly-clients`加入Cloud BOM管理的Feign Micrometer 13.6.1。它只在调用服务提供ObservationRegistry时创建客户端观测，不改变签名拦截器、服务身份、超时、负载均衡或业务错误处理。
+- 目标验收路径是公开管理员审计查询：Gateway进入platform，platform用现有签名OpenFeign权威查询identity；同一Trace必须存在三服务及Gateway→platform、platform→identity父子边。
+- 本子项当前为“开发中”；本地依赖树、identity/platform及公共模块测试和聚合打包已通过，VM部署、业务回归和Trace查询尚未完成。
+
 ## 验收
 
 本地必须通过五模块依赖树、相关模块测试与聚合打包，并检查Python部署脚本语法和Prometheus YAML。VM必须验证配置、五目标采集、JVM应用标签查询、告警规则运行时装载、外部Actuator隔离、只读根文件系统、无额外发布端口和现有业务健康。真实证据写入`docs/verification/prometheus-deployment.json`；只有该证据生成并与当前SHA一致后，指标子项才可标记“已实现”。

@@ -300,3 +300,5 @@ Loki/Alloy集中日志子项不新增或修改业务数据库、Flyway、表、�
 Tempo/OTLP基础不新增或修改业务数据库、Flyway、表、列、索引、账号、Redis或消息。Trace WAL和块只进入独立`tempo-data`卷，不属于51张业务表，也不得参与权限、交易或履约判断。VM已验证合成Trace存储查询、强制重建持久化、跨SHA回滚恢复及Grafana代理搜索，本基础子项标记“已实现”；生产对象存储、高可用和异机备份未实现。
 
 Gateway与merchant HTTP链路埋点不新增或修改业务数据库、Flyway、表、列、索引、账号、Redis或消息。Span只经Alloy写入`tempo-data`，不得包含用户、Token、手机号、请求正文、订单号或幂等键，也不得参与任何业务判断。VM已验证同一W3C Trace ID包含两个服务Span且业务响应正文未进入Trace，本首批子项标记“已实现”。
+
+Gateway→platform→identity OpenFeign链路接入不新增或修改业务数据库、Flyway、表、列、索引、账号、Redis或消息。验收只复用identity管理员测试夹具和platform审计只读查询；Span仍只写`tempo-data`，不得携带管理员用户名、Token、请求/响应正文或服务身份密钥。VM证据生成前本子项保持“开发中”。

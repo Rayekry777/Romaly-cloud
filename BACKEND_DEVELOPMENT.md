@@ -681,3 +681,7 @@ Gateway与merchant开始接入Boot 4官方OpenTelemetry starter，测试VM通过
 第二次以`4766736`部署时，Gateway通过，merchant在业务场景全部通过后由日志门禁发现OTLP exporter的OkHttp 5.2.1与RocketMQ传递的Okio 3.4.0不兼容，抛出`NoSuchMethodError`；部署脚本已自动回滚merchant到`0a38d0b`。父POM显式将Okio对齐到OkHttp要求的3.16.1；依赖树已确认所有相关模块选择3.16.1，infrastructure 28项（7项环境跳过，其中RocketMQ transport 6项全通过）、clients 15项、Gateway 4项、merchant 133项测试和聚合打包通过。远程链路仍须重新部署验收。
 
 最终以`e278a40`重新部署Gateway和merchant，全部既有部署回归、健康检查和严格日志门禁通过。公开`GET /api/v1/cities`保持既有响应，调用方提供的W3C Trace ID在Tempo中保持不变，并同时包含`roamly-gateway`与`roamly-merchant`共4个Span；业务响应正文未进入Trace，受限属性检查、Prometheus六目标、四组件运行错误和唯一18080主机端口均通过。本HTTP链路子项标记“已实现”，证据见`docs/verification/http-tracing.json`；identity、platform、trade及Feign、RocketMQ、XXL-JOB上下文传播仍未实现。
+
+### 2026-10-19 Gateway到platform再到identity的Feign链路（开发中）
+
+identity与platform接入同一Boot OpenTelemetry starter和OTLP/W3C运行约束；`roamly-clients`增加由Cloud BOM管理的Feign Micrometer 13.6.1适配器，使存在ObservationRegistry的调用方自动创建客户端Span并传播上下文，不改变内部签名、服务身份、超时、DTO或错误语义。依赖树确认OpenTelemetry 1.55.0、Okio 3.16.1与Feign Micrometer 13.6.1；infrastructure 28项（7项环境跳过）、clients 15项、identity 70项（23项环境跳过）、platform 68项（17项环境跳过）及聚合打包通过。目标VM将以公开管理员审计查询验证Gateway→platform HTTP与platform→identity OpenFeign父子边，并继续检查业务响应、敏感属性、运行错误和端口隔离；在真实部署证据生成前保持“开发中”。

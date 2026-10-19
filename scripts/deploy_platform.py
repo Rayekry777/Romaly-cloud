@@ -83,7 +83,11 @@ with connect() as ssh:
             'SPRING_PROFILES_ACTIVE':'dev,discovery','DB_HOST':'mysql',
             'PLATFORM_DB_PASSWORD':'${PLATFORM_DB_PASSWORD:?}','REDIS_HOST':'redis',
             'REDIS_PASSWORD':'${REDIS_PASSWORD:?}','S3_ENABLED':'true',
-            'RAY_REALTIME_REDIS_FANOUT_ENABLED':'true'},
+            'RAY_REALTIME_REDIS_FANOUT_ENABLED':'true',
+            'OTEL_SERVICE_NAME':'roamly-platform','OTEL_RESOURCE_ATTRIBUTES':'deployment.environment=test',
+            'MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT':'http://alloy:4318/v1/traces',
+            'MANAGEMENT_TRACING_EXPORT_ENABLED':'true','MANAGEMENT_TRACING_EXPORT_OTLP_ENABLED':'true',
+            'MANAGEMENT_TRACING_SAMPLING_PROBABILITY':'1.0','MANAGEMENT_TRACING_PROPAGATION_TYPE':'W3C'},
         'healthcheck':{'test':['CMD','java','-Xmx32m','-cp','/app','Healthcheck'],'interval':'5s','timeout':'3s','retries':30,'start_period':'20s'}}
     with ssh.open_sftp() as sftp, sftp.open(release+'/compose.yaml','w') as stream:
         stream.write(yaml.safe_dump(compose,sort_keys=False))

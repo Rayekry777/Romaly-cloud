@@ -596,3 +596,7 @@ Gateway与merchant新增Boot 4官方OpenTelemetry starter，部署配置固定�
 第二次以`4766736`部署时，Gateway通过，merchant全部业务场景通过后由严格日志门禁发现OTLP exporter触发`NoSuchMethodError`，脚本自动回滚merchant到`0a38d0b`。依赖树确认OpenTelemetry exporter的OkHttp 5.2.1要求Okio 3.16.1，而RocketMQ 5.3.1的直接传递依赖选择了Okio 3.4.0；父POM现显式对齐3.16.1。依赖树、RocketMQ transport 6项、infrastructure 28项（7项环境跳过）、clients 15项、Gateway 4项、merchant 133项和聚合打包均已通过，待重新部署验证真实OTLP导出。
 
 最终以`e278a40`重新部署Gateway与merchant，全部既有部署回归、健康检查和严格日志门禁通过。公开城市接口响应与原基线一致，指定W3C Trace ID在Tempo中保持不变，并同时查询到两个服务共4个Span；未捕获业务响应正文，受限属性为空，Prometheus六目标正常，Gateway、merchant、Alloy和Tempo运行错误为零，主机仍只发布18080。本子项标记“已实现”，证据见`docs/verification/http-tracing.json`；其他服务与Feign、RocketMQ、XXL-JOB上下文传播不在本子项范围。
+
+## 2026-10-19 Gateway到platform再到identity的Feign链路（开发中）
+
+identity和platform接入与首批相同的Boot OpenTelemetry starter、内网OTLP HTTP、W3C和测试100%采样；公共内部客户端加入Cloud BOM管理的Feign Micrometer 13.6.1，仅在服务具备ObservationRegistry时启用。依赖树确认OpenTelemetry 1.55.0、Okio 3.16.1和Feign Micrometer 13.6.1；infrastructure 28项（7项环境跳过）、clients 15项、identity 70项（23项环境跳过）、platform 68项（17项环境跳过）及聚合打包通过。VM尚未重新部署，公开管理员审计查询的三服务同Trace及OpenFeign父子关系仍待验收。
