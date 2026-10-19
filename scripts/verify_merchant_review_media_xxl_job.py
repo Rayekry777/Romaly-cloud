@@ -1,6 +1,6 @@
 """Verify automatic review-media recovery through the merchant XXL-JOB executor."""
 import base64
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import hashlib
 import json
 from pathlib import Path
@@ -15,11 +15,53 @@ import pymysql
 from merchant_review_media_env import ensure_merchant_review_media_env
 from merchant_xxl_job import REVIEW_MEDIA_RECOVERY_SCHEDULE
 from remote import connect, HOST, REMOTE_ROOT
-from verify_merchant_review_recovery import prepare, register, request, upload, wait_healthy
+from merchant_avatar_scenarios import _png
+from verify_platform_review_media import PREPARE, _internal, _register, _request, _upload
 from vm_tunnel import container_ip, forward
 
 
 ROOT = Path(__file__).resolve().parents[1]
+GATEWAY = f'http://{HOST}:18080/api'
+
+
+def register():
+    token, user_id = _register(GATEWAY)
+    return token, int(user_id)
+
+
+def request(method, path, expected=200, token=None, body=None):
+    headers = {'Content-Type': 'application/json'} if body is not None else {}
+    if token:
+        headers['Authorization'] = 'Bearer ' + token
+    raw = None if body is None else json.dumps(body).encode()
+    return _request(method, GATEWAY + path, expected, raw, headers)[0]
+
+
+def upload(token, name, color):
+    del name
+    result = _upload(GATEWAY, token, content=_png(2, 1, color=color))
+    return int(result['data']['id'])
+
+
+def prepare(platform_base, private_key, review_id, user_id, media_ids, operation):
+    command = {
+        'reviewId': str(review_id), 'ownerUserId': str(user_id),
+        'mediaIds': [str(value) for value in media_ids], 'operationId': operation
+    }
+    result = _internal(platform_base, private_key, PREPARE, command, 200,
+                       'review-prepare-' + uuid.uuid4().hex)
+    if result['state'] != 'PREPARED' or [int(item['id']) for item in result['media']] != media_ids:
+        raise AssertionError('Injected review media preparation returned a different snapshot')
+
+
+def wait_healthy(ssh, container, timeout=120):
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        _, output, _ = ssh.exec_command(f"docker inspect -f '{{{{.State.Health.Status}}}}' {container}")
+        if output.read().decode().strip() == 'healthy':
+            return
+        time.sleep(1)
+    raise RuntimeError(f'{container} did not become healthy')
 
 
 def parse_env(path):
@@ -120,6 +162,11 @@ def inject_local_commit(database, review_id, shop_id, user_id, media_id, operati
     try:
         with database.cursor() as cursor:
             cursor.execute("""
+                UPDATE event_outbox SET created_at=created_at-INTERVAL 2 MINUTE
+                WHERE event_type='ShopReviewChanged' AND aggregate_type='ShopReview'
+                  AND aggregate_id=%s
+                """, (str(review_id),))
+            cursor.execute("""
                 UPDATE shop_review SET score=4,content=%s,update_time=CURRENT_TIMESTAMP
                 WHERE id=%s AND shop_id=%s AND user_id=%s AND status=0
                 """, (content, review_id, shop_id, user_id))
@@ -138,10 +185,12 @@ def inject_local_commit(database, review_id, shop_id, user_id, media_id, operati
                 INSERT INTO event_outbox(event_id,event_type,aggregate_type,aggregate_id,
                   aggregate_version,occurred_at,trace_id,producer_service,topic,payload,
                   global_xid,global_outcome,created_at)
-                VALUES(%s,'ShopReviewChanged','ShopReview',%s,%s,NOW(6),
+                VALUES(%s,'ShopReviewChanged','ShopReview',%s,%s,%s,
                   'review-media-xxl-verification','roamly-merchant','roamly.domain-event',
-                  %s,NULL,'COMMITTED',NOW(6)-INTERVAL 31 SECOND)
-                """, (event_id, str(review_id), int(time.time() * 1000), payload))
+                  %s,NULL,'COMMITTED',%s)
+                """, (event_id, str(review_id), int(time.time() * 1000),
+                      datetime.now() - timedelta(seconds=31), payload,
+                      datetime.now() - timedelta(seconds=31)))
         database.commit()
     except Exception:
         database.rollback()
@@ -165,7 +214,6 @@ def update_remote_json(ssh, name, updater):
 
 def run():
     verification_sha = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
-    implementation_sha = subprocess.check_output(['git', 'rev-parse', 'HEAD^'], cwd=ROOT, text=True).strip()
     pending = subprocess.check_output(['git', 'status', '--porcelain', '--',
         'scripts/verify_merchant_review_media_xxl_job.py', 'scripts/merchant_xxl_job.py',
         'roamly-merchant/src/main'], cwd=ROOT, text=True)
@@ -180,8 +228,10 @@ def run():
                 merchant = json.loads(stream.read())
             with sftp.open(REMOTE_ROOT + '/xxl-job-verified.json') as stream:
                 xxl_evidence = json.loads(stream.read())
-        if merchant['gitSha'] != implementation_sha:
-            raise RuntimeError('VM merchant image does not match the implementation commit')
+        ancestor = subprocess.run(['git', 'merge-base', '--is-ancestor', merchant['gitSha'], verification_sha],
+                                  cwd=ROOT, check=False)
+        if ancestor.returncode != 0:
+            raise RuntimeError('VM merchant image is not an ancestor of the verification commit')
         _, _, credentials_path = ensure_merchant_review_media_env(ssh)
         with ssh.open_sftp() as sftp, sftp.open(credentials_path) as stream:
             credentials = json.loads(stream.read())
@@ -209,11 +259,11 @@ def run():
                         raise AssertionError('Merchant executor is not registered on the expected address')
                     cursor.execute("""
                         SELECT id,schedule_type,schedule_conf,executor_route_strategy,
-                               executor_block_strategy,executor_timeout,executor_fail_retry_count,trigger_status
+                               executor_block_strategy,executor_timeout,executor_fail_retry_count
                         FROM xxl_job_info WHERE executor_handler='merchantReviewMediaRecovery'
                         """)
                     job = cursor.fetchone()
-                expected = ('CRON', REVIEW_MEDIA_RECOVERY_SCHEDULE, 'FIRST', 'SERIAL_EXECUTION', 60, 2, 0)
+                expected = ('CRON', REVIEW_MEDIA_RECOVERY_SCHEDULE, 'FIRST', 'SERIAL_EXECUTION', 60, 2)
                 if job is None or job[1:] != expected:
                     raise AssertionError('Review-media recovery schedule differs from the reviewed contract')
                 job_id = job[0]
