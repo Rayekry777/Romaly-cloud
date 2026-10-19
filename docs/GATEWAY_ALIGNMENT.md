@@ -13,7 +13,7 @@
 
 阶段7仍为开发中。跨域白名单、Redis限流、文档聚合、SSE/WebSocket端到端及其余领域服务待完成；Nacos与identity真实转发已通过。此网关不能代替业务服务执行资源归属与权限检查。
 
-虚拟机部署使用 `scripts/deploy_gateway.py`，输入必须是已提交版本及对应JAR，镜像标记Git SHA后固定本机内容寻址的image ID。Java基础镜像固定拉取后的digest；只有18080对外发布。失败恢复上一次已验证版本；首次部署失败只停止gateway。已完成7cf6a39→f47de0d→7cf6a39应用回滚与恢复，数据保留；详见verification/identity-rollback.json。
+虚拟机部署使用 `scripts/deploy_gateway.py`，输入必须是已提交版本及对应JAR；部署前还会比较应用JAR内嵌的`roamly-api`和`roamly-infrastructure`与当前聚合构建产物，旧字节码直接拒绝上传。镜像标记Git SHA后固定本机内容寻址的image ID。Java基础镜像固定拉取后的digest；只有18080对外发布。失败恢复上一次已验证版本；首次部署失败只停止gateway。已完成7cf6a39→f47de0d→7cf6a39应用回滚与恢复，数据保留；详见verification/identity-rollback.json。
 
 本期本地Maven完成编译和打包，VM仅组装非root运行镜像；按用户本地Compose测试要求，不建立未经授权的镜像发布或跨仓CI/CD。
 

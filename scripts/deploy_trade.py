@@ -10,6 +10,7 @@ import yaml
 from merchant_trade_env import ensure_merchant_trade_env
 from remote import connect, execute, REMOTE_ROOT
 from verify_trade_consumption_eligibility import verify
+from artifact_integrity import require_embedded_dependencies
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -18,6 +19,7 @@ SOURCES = ['roamly-trade', 'roamly-api', 'roamly-infrastructure', 'pom.xml',
            'deploy/Dockerfile.runtime', 'deploy/Healthcheck.java', 'scripts/deploy_trade.py',
            'scripts/merchant_trade_env.py', 'scripts/verify_trade_consumption_eligibility.py',
            'scripts/service_request_trace.py',
+           'scripts/artifact_integrity.py',
            'scripts/service_identity_keys.py', 'scripts/vm_tunnel.py']
 
 
@@ -34,6 +36,9 @@ if subprocess.check_output(['git', 'status', '--porcelain', '--', *SOURCES], cwd
     raise SystemExit('Commit trade service and deployment sources before deployment')
 if not JAR.is_file():
     raise SystemExit('Package roamly-trade before deployment')
+require_embedded_dependencies(JAR, [
+    ROOT/'roamly-api/target/roamly-api-1.0.0-SNAPSHOT.jar',
+    ROOT/'roamly-infrastructure/target/roamly-infrastructure-1.0.0-SNAPSHOT.jar'])
 subprocess.run(['javac', '--release', '21', '-d', str(ROOT / '.runtime'),
                 str(ROOT / 'deploy/Healthcheck.java')], check=True)
 

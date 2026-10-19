@@ -8,13 +8,17 @@ import urllib.error
 import yaml
 from remote import connect,execute,REMOTE_ROOT,HOST
 from gateway_forwarding_env import ensure_gateway_forwarding_env
+from artifact_integrity import require_embedded_dependencies
 
 ROOT=Path(__file__).resolve().parents[1]
 sha=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
-if subprocess.check_output(['git','status','--porcelain','--','roamly-gateway','roamly-api','roamly-infrastructure','pom.xml','deploy/Dockerfile.runtime','deploy/Healthcheck.java','scripts/deploy_gateway.py','scripts/gateway_forwarding_env.py'],cwd=ROOT,text=True).strip():
+if subprocess.check_output(['git','status','--porcelain','--','roamly-gateway','roamly-api','roamly-infrastructure','pom.xml','deploy/Dockerfile.runtime','deploy/Healthcheck.java','scripts/deploy_gateway.py','scripts/gateway_forwarding_env.py','scripts/artifact_integrity.py'],cwd=ROOT,text=True).strip():
     raise SystemExit('Gateway/build/deployment changes must be committed before tagging an image')
 jar=ROOT/'roamly-gateway/target/roamly-gateway-1.0.0-SNAPSHOT.jar'
 if not jar.exists(): raise SystemExit('Package the committed gateway before deployment')
+require_embedded_dependencies(jar, [
+    ROOT/'roamly-api/target/roamly-api-1.0.0-SNAPSHOT.jar',
+    ROOT/'roamly-infrastructure/target/roamly-infrastructure-1.0.0-SNAPSHOT.jar'])
 subprocess.run(['javac','--release','21','-d',str(ROOT/'.runtime'),str(ROOT/'deploy/Healthcheck.java')],check=True)
 
 def check(path,expected):

@@ -33,6 +33,7 @@ from rocketmq_security import ensure_security, SECURITY
 from merchant_xxl_job import ensure_merchant_xxl_job
 from remote import connect, execute, HOST, REMOTE_ROOT
 from vm_tunnel import container_ip, forward
+from artifact_integrity import require_embedded_dependencies
 
 ROOT = Path(__file__).resolve().parents[1]
 JAR = ROOT / 'roamly-merchant/target/roamly-merchant-1.0.0-SNAPSHOT.jar'
@@ -56,7 +57,8 @@ SOURCES = [
     'scripts/merchant_review_media_env.py', 'scripts/merchant_trade_env.py',
     'scripts/merchant_service_env.py', 'scripts/platform_service_env.py', 'scripts/internal_admin_env.py',
     'scripts/internal_service_env.py', 'scripts/service_identity_keys.py',
-    'scripts/rocketmq_security.py', 'scripts/merchant_xxl_job.py', 'scripts/xxl_job_env.py'
+    'scripts/rocketmq_security.py', 'scripts/merchant_xxl_job.py', 'scripts/xxl_job_env.py',
+    'scripts/artifact_integrity.py'
 ]
 PRESERVED_LOCAL_CHANGES = {
     'roamly-merchant/src/test/java/com/ray/controller/AdminShopGovernanceControllerTest.java'
@@ -173,6 +175,10 @@ if blocking_dirty:
     raise SystemExit('Commit merchant service and deployment sources before deployment')
 if not JAR.is_file():
     raise SystemExit('Package roamly-merchant before deployment')
+require_embedded_dependencies(JAR, [
+    ROOT/'roamly-api/target/roamly-api-1.0.0-SNAPSHOT.jar',
+    ROOT/'roamly-infrastructure/target/roamly-infrastructure-1.0.0-SNAPSHOT.jar',
+    ROOT/'roamly-clients/target/roamly-clients-1.0.0-SNAPSHOT.jar'])
 subprocess.run(['javac', '--release', '21', '-d', str(ROOT / '.runtime'),
                 str(ROOT / 'deploy/Healthcheck.java')], check=True)
 

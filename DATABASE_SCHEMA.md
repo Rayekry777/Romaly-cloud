@@ -302,3 +302,5 @@ Tempo/OTLP基础不新增或修改业务数据库、Flyway、表、列、索引�
 Gateway与merchant HTTP链路埋点不新增或修改业务数据库、Flyway、表、列、索引、账号、Redis或消息。Span只经Alloy写入`tempo-data`，不得包含用户、Token、手机号、请求正文、订单号或幂等键，也不得参与任何业务判断。VM已验证同一W3C Trace ID包含两个服务Span且业务响应正文未进入Trace，本首批子项标记“已实现”。
 
 Gateway→platform→identity OpenFeign链路接入不新增或修改业务数据库、Flyway、表、列、索引、账号、Redis或消息。验收只复用identity管理员测试夹具和platform审计只读查询；Span仍只写`tempo-data`，不得携带管理员用户名、Token、请求/响应正文或服务身份密钥。服务证明对Trace上下文的规范化只影响签名字节，不写数据库或改变Outbox/Inbox事实。VM已验证三服务同Trace、两条父子服务边和敏感属性为空，本子项标记“已实现”。
+
+部署产物一致性门禁只读取本地应用JAR和公共模块JAR，不连接MySQL、Redis、RocketMQ或对象存储，不新增Flyway及技术表。校验失败发生在远程上传前，不能修改任何业务事实或远程数据卷。

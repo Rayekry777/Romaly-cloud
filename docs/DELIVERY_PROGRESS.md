@@ -608,3 +608,5 @@ identity和platform接入与首批相同的Boot OpenTelemetry starter、内网OT
 审计、商户审计、经营媒体、点评媒体和trade内部查询的Python部署探针已同步相同Trace规范化；发出的`traceparent`和全部业务断言保持不变。脚本语法及Trace ID、采样标志篡改拒绝断言通过，platform重新部署和完整回归已完成。
 
 协调部署时发现merchant与trade应用JAR仍嵌入旧版共享基础包；干净打包并更新四个运行服务后，identity注册/会话、trade消费资格、merchant全部公开域和platform审计/媒体回归均通过。最终`d0215f8`的公开审计查询在Tempo返回Gateway、platform、identity共10个Span和两条服务父子边；响应基线、敏感属性空集、Prometheus六目标、运行错误门禁和唯一18080端口均通过。证据见`docs/verification/feign-tracing.json`；RocketMQ、XXL-JOB和trade Trace仍未实现。
+
+五个Java部署入口已增加应用JAR内嵌本地模块的一致性门禁，比较归一化后的归档内容并忽略ZIP时间戳与Manifest。旧`roamly-api`、`roamly-infrastructure`或`roamly-clients`会在上传前失败，避免当前Git SHA误标旧字节码。当前identity、platform、merchant与trade产物通过，Gateway旧本地产物按预期被拦截；本门禁未部署服务、未改OpenAPI、Flyway或业务数据。

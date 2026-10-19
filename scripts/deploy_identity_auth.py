@@ -14,12 +14,17 @@ from identity_audit_env import ensure_identity_audit_env
 from audit_ingestion_env import ensure_audit_receiver_env
 from rocketmq_security import ensure_security, SECURITY
 from identity_xxl_job import ensure_identity_xxl_job
+from artifact_integrity import require_embedded_dependencies
 
 ROOT=Path(__file__).resolve().parents[1]
 sha=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
-if subprocess.check_output(['git','status','--porcelain','--','roamly-identity','roamly-clients','roamly-api','roamly-infrastructure','pom.xml','deploy','scripts/deploy_identity_auth.py','scripts/identity_xxl_job.py','scripts/xxl_job_env.py','scripts/gateway_forwarding_env.py','scripts/identity_security_scenarios.py','scripts/internal_service_env.py','scripts/internal_admin_env.py','scripts/platform_service_env.py','scripts/merchant_identity_env.py','scripts/platform_consumer_identity_env.py','scripts/merchant_platform_audit_env.py','scripts/service_identity_keys.py','scripts/identity_audit_env.py','scripts/audit_ingestion_env.py','scripts/rocketmq_security.py'],cwd=ROOT,text=True).strip():
+if subprocess.check_output(['git','status','--porcelain','--','roamly-identity','roamly-clients','roamly-api','roamly-infrastructure','pom.xml','deploy','scripts/deploy_identity_auth.py','scripts/identity_xxl_job.py','scripts/xxl_job_env.py','scripts/gateway_forwarding_env.py','scripts/identity_security_scenarios.py','scripts/internal_service_env.py','scripts/internal_admin_env.py','scripts/platform_service_env.py','scripts/merchant_identity_env.py','scripts/platform_consumer_identity_env.py','scripts/merchant_platform_audit_env.py','scripts/service_identity_keys.py','scripts/identity_audit_env.py','scripts/audit_ingestion_env.py','scripts/rocketmq_security.py','scripts/artifact_integrity.py'],cwd=ROOT,text=True).strip():
     raise SystemExit('Commit the service and deployment sources before deployment')
 jar=ROOT/'roamly-identity/target/roamly-identity-1.0.0-SNAPSHOT.jar'
+require_embedded_dependencies(jar, [
+    ROOT/'roamly-api/target/roamly-api-1.0.0-SNAPSHOT.jar',
+    ROOT/'roamly-infrastructure/target/roamly-infrastructure-1.0.0-SNAPSHOT.jar',
+    ROOT/'roamly-clients/target/roamly-clients-1.0.0-SNAPSHOT.jar'])
 subprocess.run(['javac','--release','21','-d',str(ROOT/'.runtime'),str(ROOT/'deploy/Healthcheck.java')],check=True)
 
 def request(method,path,body=None,token=None,expected=200):

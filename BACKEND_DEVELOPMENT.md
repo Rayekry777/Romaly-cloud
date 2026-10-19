@@ -695,3 +695,5 @@ Java服务证明与Python部署探针统一使用相同Trace规范化，避免�
 首次协调部署还发现merchant和trade的外层应用JAR仍嵌入旧版共享基础包；相同Git SHA的镜像因此形成混合协议并在媒体、点评资格调用处明确返回503。完成依赖模块测试后执行干净打包，逐一更新trade、merchant、platform并重跑原业务回归；identity注册/会话、trade资格、merchant全域和platform审计/媒体均通过，未改业务结果、数据库或公开协议。
 
 最终以`d0215f8`完成真实公开管理员审计查询。调用方指定的W3C Trace ID在Tempo中保持一致，`roamly-gateway`、`roamly-platform`和`roamly-identity`共10个Span形成Gateway→platform及platform→identity父子边；原分页响应保持一致，Trace不含受限属性、测试用户名、Token或测试展示名。Prometheus六目标为`UP`、相关组件近两分钟运行错误为零且仍只有Gateway公开18080。本OpenFeign链路子项标记“已实现”，证据见`docs/verification/feign-tracing.json`；RocketMQ、XXL-JOB、trade追踪及生产采样策略仍未实现。
+
+部署脚本现对Gateway、identity、platform、merchant与trade执行胖JAR嵌入依赖内容校验。校验忽略ZIP时间戳和Manifest构建元数据，逐项比较当前`roamly-api`、`roamly-infrastructure`及需要时的`roamly-clients`内容；缺失或旧依赖在上传镜像前立即失败并要求干净聚合打包，防止镜像标签与实际字节码不一致。Python语法、合成一致/过期拒绝断言及当前四个已更新服务产物检查通过；Gateway旧本地产物被正确识别为需重打包，未触发远程部署。

@@ -21,6 +21,7 @@ from verify_platform_review_media import verify_review_media
 from verify_merchant_audit_ingestion import run as verify_merchant_audit_ingestion
 from platform_session_fanout_env import ensure_platform_session_fanout_env
 from xxl_job_env import ensure_xxl_job_env
+from artifact_integrity import require_embedded_dependencies
 
 ROOT=Path(__file__).resolve().parents[1]
 sha=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
@@ -30,6 +31,7 @@ sources += ['scripts/merchant_platform_audit_env.py','scripts/merchant_identity_
             'scripts/platform_consumer_identity_env.py']
 sources += ['scripts/verify_merchant_audit_ingestion.py']
 sources += ['scripts/service_request_trace.py']
+sources += ['scripts/artifact_integrity.py']
 sources += ['scripts/platform_session_fanout_env.py']
 sources += ['scripts/xxl_job_env.py']
 sources += ['scripts/seaweedfs_env.py','scripts/verify_business_media.py',
@@ -38,6 +40,11 @@ sources += ['scripts/merchant_platform_media_env.py','scripts/merchant_review_me
             'scripts/verify_platform_media_commands.py','scripts/verify_platform_review_media.py']
 if subprocess.check_output(['git','status','--porcelain','--',*sources],cwd=ROOT,text=True).strip():
     raise SystemExit('Commit service/deployment sources before deployment')
+platform_jar=ROOT/'roamly-platform/target/roamly-platform-1.0.0-SNAPSHOT.jar'
+require_embedded_dependencies(platform_jar, [
+    ROOT/'roamly-api/target/roamly-api-1.0.0-SNAPSHOT.jar',
+    ROOT/'roamly-infrastructure/target/roamly-infrastructure-1.0.0-SNAPSHOT.jar',
+    ROOT/'roamly-clients/target/roamly-clients-1.0.0-SNAPSHOT.jar'])
 with connect() as ssh:
     ensure_security(ssh)
     _,caller=ensure_platform_service_env(ssh)
@@ -66,7 +73,7 @@ with connect() as ssh:
         for path in [REMOTE_ROOT+'/releases/'+sha,release]:
             try: sftp.mkdir(path,mode=0o700)
             except IOError: sftp.stat(path)
-        for local,remote in [(ROOT/'roamly-platform/target/roamly-platform-1.0.0-SNAPSHOT.jar','application.jar'),
+        for local,remote in [(platform_jar,'application.jar'),
                              (ROOT/'deploy/Dockerfile.runtime','Dockerfile'),(ROOT/'.runtime/Healthcheck.class','Healthcheck.class')]:
             sftp.put(str(local),release+'/'+remote)
     base=gateway['baseImage']; assert re.fullmatch(r'[a-z0-9./:_-]+@sha256:[a-f0-9]{64}',base)
