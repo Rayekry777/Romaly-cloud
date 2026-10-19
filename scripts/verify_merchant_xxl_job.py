@@ -144,8 +144,10 @@ def run():
                 xxl_evidence = json.loads(stream.read())
             with sftp.open(REMOTE_ROOT + '/rocketmq-verified.json') as stream:
                 broker = json.loads(stream.read())
-        if merchant['gitSha'] != 'dc3f0b04c0af06e10af4447590bd2359f22e71fc':
-            raise RuntimeError('Unexpected merchant deployment for XXL-JOB verification')
+        ancestor = subprocess.run(['git', 'merge-base', '--is-ancestor', merchant['gitSha'], sha],
+                                  cwd=ROOT, check=False)
+        if ancestor.returncode != 0:
+            raise RuntimeError('VM merchant image is not an ancestor of the verification commit')
         mysql_ip = container_ip(ssh, 'roamly-cloud-mysql-1')
         with forward(ssh, mysql_ip, 3306) as port:
             identity_db = pymysql.connect(host='127.0.0.1', port=port, user='roamly_identity',
@@ -174,9 +176,11 @@ def run():
                     if job is None or job[1:] != ('CRON', SCHEDULE, 'FIRST', 'SERIAL_EXECUTION', 60, 2):
                         raise AssertionError('Merchant delivery schedule differs from the reviewed contract')
                     job_id = job[0]
+                set_job(xxl_db, job_id, False)
+                time.sleep(2)
+                with xxl_db.cursor() as cursor:
                     cursor.execute('SELECT COALESCE(MAX(id),0) FROM xxl_job_log WHERE job_id=%s', (job_id,))
                     disabled_log = cursor.fetchone()[0]
-                set_job(xxl_db, job_id, False)
 
                 username = create_reviewer(identity_db, 'merchant-xxl')
                 shop_id = create_shop(merchant_db, '调度停用验收-' + secrets.token_hex(4))

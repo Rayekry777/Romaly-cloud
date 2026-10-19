@@ -398,6 +398,7 @@ def run():
         def update_merchant(value):
             value.update(merchantReviewMediaRecoveryJobImplemented=True,
                          merchantReviewMediaRecoveryJobVerified=True,
+                         merchantReviewMediaAutomaticRecoveryImplemented=True,
                          merchantReviewMediaRecoveryVerifiedAt=verified_at,
                          merchantReviewMediaRecoveryEvidence=
                          'docs/verification/merchant-review-media-xxl-job.json')
