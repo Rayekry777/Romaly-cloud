@@ -123,7 +123,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 17 | 退款、租约与恢复 | 未实现 |
 | 18 | 账本、结算与导出 | 未实现 |
 | 19 | 客服与服务等级 | 未实现 |
-| 20 | 任务与观测 | 开发中（XXL-JOB Admin及当前恢复任务、指标、Prometheus、Grafana、Alertmanager内网路由、Loki/Alloy集中日志、Tempo/Alloy OTLP接收基础、Gateway→merchant HTTP及Gateway→platform→identity OpenFeign链路已实现；identity审计RocketMQ生产到platform消费的W3C传播已完成本地实现、VM待验收；其他业务消息、XXL-JOB上下文传播与外部告警通知未实现） |
+| 20 | 任务与观测 | 开发中（XXL-JOB Admin及当前恢复任务、指标、Prometheus、Grafana、Alertmanager内网路由、Loki/Alloy集中日志、Tempo/Alloy OTLP接收基础、Gateway→merchant HTTP、Gateway→platform→identity OpenFeign链路及identity审计RocketMQ生产到platform消费的W3C传播已实现；其他业务消息、XXL-JOB上下文传播与外部告警通知未实现） |
 | 21 | 单体与微服务全量对齐验收 | 未实现 |
 | 22 | 部署、回滚、恢复与运维文档 | 未实现 |
 
@@ -698,10 +698,14 @@ Java服务证明与Python部署探针统一使用相同Trace规范化，避免�
 
 部署脚本现对Gateway、identity、platform、merchant与trade执行胖JAR嵌入依赖内容校验。校验忽略ZIP时间戳和Manifest构建元数据，逐项比较当前`roamly-api`、`roamly-infrastructure`及需要时的`roamly-clients`内容；缺失或旧依赖在上传镜像前立即失败并要求干净聚合打包，防止镜像标签与实际字节码不一致。Python语法、合成一致/过期拒绝断言及当前四个已更新服务产物检查通过；Gateway旧本地产物被正确识别为需重打包，未触发远程部署。
 
-### 2026-10-19 identity到platform的RocketMQ消息链路（开发中）
+### 2026-10-19 identity到platform的RocketMQ消息链路（已实现）
 
 identity审计Outbox发布器在事务外创建RocketMQ PRODUCER Span，并把当前W3C上下文写入消息用户属性；platform审计消费者从消息属性提取父上下文并创建CONSUMER Span。事件信封、eventId、Broker确认、重试、死信、Inbox去重和审计事实均保持原语义，Trace不参与业务判断，也不写入事件载荷或业务表。
 
 本地相关模块70余项测试和编译已通过，新增W3C注入/提取测试证明Trace字段不占用业务信封。VM验收将要求真实管理员登录同时完成Outbox确认、platform Inbox与审计事实，并在Tempo中形成roamly-identity生产Span到roamly-platform消费Span的父子边。由于Outbox异步派发时没有持久化原HTTP Span上下文，生产Span会从派发线程开启新Trace；本子项不宣称HTTP请求跨持久化Outbox连续。merchant及其他业务消息、XXL-JOB传播仍未实现。
 
-首次VM验收暴露消息消费者身份偏差：消费者把identity事件以内部分组名roamly-identity-audit提交给审计服务，而审计写入白名单要求权威生产服务roamly-identity，导致Outbox虽已Broker确认但platform以AUDIT_ACTION_DENIED重试。现改为直接复用已校验的事件生产者常量，并让单元测试实际执行Inbox回调后断言调用方身份；修复提交和VM重放恢复待完成。
+首次VM验收暴露消息消费者身份偏差：消费者把identity事件以内部分组名roamly-identity-audit提交给审计服务，而审计写入白名单要求权威生产服务roamly-identity，导致Outbox虽已Broker确认但platform以AUDIT_ACTION_DENIED重试。现改为直接复用已校验的事件生产者常量，并让单元测试实际执行Inbox回调后断言调用方身份；修复提交、VM重新部署及故障窗口消息重放恢复均已完成。
+
+
+
+最终以9a246c9完成RocketMQ消息链路验收。首次验收暴露并修复消费者使用分组名代替权威事件生产者的问题；故障窗口8条有效审计事件使用现有最小权限工具按原eventId重放，全部收敛为一条Inbox和一条审计事实。随后真实管理员登录在Tempo形成identity发布到platform消费的父子边，敏感与高基数字段为空，Prometheus目标、运行日志和唯一18080端口门禁通过；强制重复投递仍只保留一条Inbox和事实。证据见docs/verification/rocketmq-tracing.json、platform-rocketmq.json和platform-audit-recovery.json。HTTP跨持久化Outbox连续、其他业务消息与XXL-JOB传播仍未实现。

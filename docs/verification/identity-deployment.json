@@ -1,8 +1,8 @@
 {
-  "gitSha": "d0215f84daf53718c43563951eddcf79855c67dd",
-  "imageId": "sha256:7e29f62c98f560c5b3192c8de5769dd1b3016ef81d2f1da48d419b0f48c64eab",
+  "gitSha": "9a246c9f660b7aa4f62a9236ff211938bb880d25",
+  "imageId": "sha256:5020f2754928f8a4afd88ebe3d46955ac4f16df646cdd065f33295a98acf59e0",
   "gatewayGitSha": "e278a40df435ae99c00a3994ddd119805900f832",
-  "release": "/home/ub001/roamly-cloud/releases/d0215f84daf53718c43563951eddcf79855c67dd/identity",
+  "release": "/home/ub001/roamly-cloud/releases/9a246c9f660b7aa4f62a9236ff211938bb880d25/identity",
   "externalUrl": "http://192.168.126.129:18080/api/v1/auth",
   "publishedService": "gateway",
   "verified": [
@@ -36,5 +36,8 @@
   "xxlJobGroupId": 4,
   "xxlJobId": 6,
   "legacyScheduledDeliveryDisabled": true,
-  "identityAuditDeliveryVerifiedAt": "2026-10-19T06:26:08.096884+00:00"
+  "identityAuditDeliveryVerifiedAt": "2026-10-19T06:26:08.096884+00:00",
+  "rocketmqTracingProducerImplemented": true,
+  "messageProducerConsumerPropagationVerified": true,
+  "httpToOutboxContinuationVerified": false
 }

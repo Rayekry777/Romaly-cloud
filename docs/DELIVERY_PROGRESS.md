@@ -611,10 +611,13 @@ identity和platform接入与首批相同的Boot OpenTelemetry starter、内网OT
 
 五个Java部署入口已增加应用JAR内嵌本地模块的一致性门禁，比较归一化后的归档内容并忽略ZIP时间戳与Manifest。旧`roamly-api`、`roamly-infrastructure`或`roamly-clients`会在上传前失败，避免当前Git SHA误标旧字节码。当前identity、platform、merchant与trade产物通过，Gateway旧本地产物按预期被拦截；本门禁未部署服务、未改OpenAPI、Flyway或业务数据。
 
-## 2026-10-19 identity到platform的RocketMQ消息链路（开发中）
+## 2026-10-19 identity到platform的RocketMQ消息链路（已实现）
 
 共享RocketMQ传输层新增基于Boot BOM OpenTelemetry API的W3C用户属性注入；identity审计发布器使用应用OpenTelemetry实例创建publish roamly-domain-event PRODUCER Span，platform审计消费者提取上下文并创建process roamly-domain-event CONSUMER Span。既有兼容构造器保持无追踪模式，因此merchant实时发布及其他消息链路不会被误标为已接入。
 
-本地infrastructure、identity和platform聚合测试通过，覆盖W3C注入提取、发送确认、重试以及原有业务回归。下一步按同一提交干净打包并定向部署identity与platform，再以真实管理员登录联合验证Outbox、Broker、Inbox、审计事实、Tempo父子边、敏感属性、Prometheus和端口隔离。当前不宣称VM完成，也不宣称原HTTP请求跨持久化Outbox连续；XXL-JOB和其他业务消息传播仍未实现。
+本地infrastructure、identity和platform聚合测试通过，覆盖W3C注入提取、发送确认、重试以及原有业务回归。实现提交完成干净打包并定向部署identity与platform，以真实管理员登录联合验证Outbox、Broker、Inbox、审计事实、Tempo父子边、敏感属性、Prometheus和端口隔离。原HTTP请求跨持久化Outbox连续仍未实现；XXL-JOB和其他业务消息传播也未实现。
 
 首次RocketMQ Trace VM验收未通过：identity事件已由Broker确认，platform消费者因既有生产者身份不一致抛出BusinessException并按原策略重试，脚本未生成成功证据且清理了管理员夹具。根因是消费者传入roamly-identity-audit，而后续审计白名单只接受roamly-identity；修复复用已验证的事件生产者常量，并补充真正执行Inbox副作用的单元测试。完成修复部署后还需恢复本次窗口内已确认但未落审计事实的有效消息。
+
+
+最终以9a246c9部署identity与platform，完整原业务回归通过。故障窗口8条有效审计消息由受限死信重放工具按原eventId恢复，逐条验证一条Inbox和一条不可变事实；新事件和强制重复投递也保持去重。真实管理员登录在Tempo返回identity的publish roamly-domain-event与platform的process roamly-domain-event父子Span，敏感属性、测试夹具和凭据均未进入Trace，Prometheus目标全部UP、相关组件无运行错误且仍只有Gateway公开18080。本子项标记已实现；原HTTP请求跨持久化Outbox连续、其他业务消息、XXL-JOB和trade传播未实现。

@@ -82,6 +82,9 @@ c1fcb9b后的ACL重建验收业务检查均通过；最后日志安全读取因�
 
 ACL最终证据：`docs/verification/rocketmq-acl.json`记录dbb0122 Broker、e42e6c6探针和重建后的5组结果。`aclImplemented`、`authorizationVerified`和`persistenceRecoveryVerified`均为true。该状态代表基础Broker、Topic映射、ACL和隔离测试信封；`businessTransportEnabled`仍为false表示通用业务发布器未启用，identity管理员审计是已单独验收的例外，当前使用RocketMQ Outbox生产端。
 
-## 2026-10-19 W3C消息上下文（开发中）
+## 2026-10-19 W3C消息上下文（已实现）
 
-identity审计生产端在roamly-domain-event消息用户属性注入当前W3C上下文，platform审计消费者提取后创建远程父子Span。传输属性不进入业务JSON，不影响Topic映射、ACL、eventId Key、Broker确认、Outbox重试、死信或Inbox去重。Span属性只允许固定消息系统、物理Topic和操作类型；真实eventId、用户、Token、正文与幂等键禁止进入Trace。当前本地实现与测试通过，VM联合验收待执行。其他生产者仍使用无追踪兼容构造，不能据此宣称全部RocketMQ链路完成。
+identity审计生产端在roamly-domain-event消息用户属性注入当前W3C上下文，platform审计消费者提取后创建远程父子Span。传输属性不进入业务JSON，不影响Topic映射、ACL、eventId Key、Broker确认、Outbox重试、死信或Inbox去重。Span属性只允许固定消息系统、物理Topic和操作类型；真实eventId、用户、Token、正文与幂等键禁止进入Trace。本地实现、测试和VM联合验收均已通过。其他生产者仍使用无追踪兼容构造，不能据此宣称全部RocketMQ链路完成。
+
+
+9a246c9的W3C消息验收使用真实identity审计事件，Tempo确认publish roamly-domain-event到process roamly-domain-event的直接父子关系，同时Outbox、Inbox和审计事实成立。首次运行暴露的审计调用方白名单偏差已修复，8条失败窗口事件按原eventId从死信恢复，重复投递去重再次通过。主机端口、ACL、Topic映射和数据卷均未改变；其他消息生产者仍未接入追踪。
