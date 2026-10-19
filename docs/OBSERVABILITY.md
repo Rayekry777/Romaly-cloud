@@ -140,3 +140,5 @@ RocketMQ父子Span最终验收使用9a246c9的identity与platform镜像。真实
 ## content观测状态
 
 `8871033`的content镜像已启用Boot OpenTelemetry starter、W3C传播、OTLP HTTP端点、Actuator健康与Prometheus指标端点。Prometheus以`e8c0c79`定向更新后，六个应用目标和Alertmanager共七个目标全部`UP`，`jvm_info`包含`application=roamly-content`；公开Actuator仍为404，容器只读且无主机端口，只有Gateway公开18080。content指标接入标记“已实现”，证据见`verification/prometheus-deployment.json`。Gateway到content再到identity的Tempo父子关系仍需独立验收。
+
+content链路验收脚本使用真实消费者会话调用`GET /api/v1/sections?followedOnly=true`，要求保留空关注列表200业务结果、同一W3C Trace包含Gateway→content和content→identity父子边，且不捕获手机号、昵称、Token、正文或敏感属性。脚本与文档已完成，VM执行前该链路保持“开发中”。

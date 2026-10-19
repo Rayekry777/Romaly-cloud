@@ -645,3 +645,5 @@ VM运行`5b87acb`的merchant和platform并通过各自既有全量回归。真�
 content由纯迁移占位模块进入首个可运行切片，目标为两条公开分区查询和两条消费者分区关注命令。实现复用V1表结构并通过identity最小会话接口取得当前用户，不访问其他服务数据库。分区动态等其余content路径继续未实现。本地聚合测试、依赖树和干净打包通过；`8871033`已完成真实V1至V3迁移、5条字典、Gateway/Nacos、实际OpenAPI、并发关注、重复取消、identity暂停故障、停用分区隐藏、回退`700d5fc`再恢复当前镜像、容器隔离及端口门禁。证据见`docs/verification/content-sections.json`。Prometheus以`e8c0c79`完成定向更新，六个应用目标与Alertmanager全部`UP`，content JVM标签、规则、公开Actuator和唯一18080端口通过，证据见`docs/verification/prometheus-deployment.json`。Tempo父子链路尚未单独验收，分区动态等其余路径继续未实现。
 
 Prometheus首次定向更新在远程变更前被版本门禁停止：旧逻辑对每个服务都比较全部服务目录，新增content因此把未变化的Gateway误判为过期。门禁已收窄为共享构建入口与各服务自身目录；仍会拒绝真正存在未部署源码差异的服务。
+
+content三服务Trace验收已固化为独立脚本：使用真实消费者会话请求空关注分区列表，检查Gateway→content与content→identity父子边、原200业务结果、敏感属性、七个Prometheus目标、运行日志和唯一18080端口。VM执行前保持“开发中”。
