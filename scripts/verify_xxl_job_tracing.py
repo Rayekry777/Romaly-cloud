@@ -14,7 +14,7 @@ import pymysql
 
 from remote import connect, REMOTE_ROOT
 from verify_platform_media_cleanup import (
-    assert_cleaned, assert_objects_missing, capture, insert_media, put_objects, trigger_job)
+    assert_cleaned, assert_objects_missing, capture, insert_media, put_objects)
 from vm_tunnel import container_ip, forward
 
 
@@ -199,7 +199,6 @@ def main():
     cloud = parse_env(ROOT / '.runtime/cloud.env')
     xxl = parse_env(ROOT / '.runtime/xxl-job.env')
     start_seconds = int(time.time()) - 5
-    fixture = None
 
     with connect() as ssh:
         with ssh.open_sftp() as sftp:
@@ -225,23 +224,30 @@ def main():
             for handler, (_, address) in JOBS.items():
                 trigger(xxl_db, handler, 200, address)
 
+            with platform_db.cursor() as cursor:
+                cursor.execute("""
+                    DELETE FROM business_media_asset
+                    WHERE status='DELETED' AND object_key LIKE 'cleanup/business/trace-%'
+                    """)
+                cursor.execute("""
+                    DELETE FROM media_asset
+                    WHERE status=2 AND storage_path LIKE '/media/cleanup/consumer/trace-%'
+                    """)
+
             suffix = 'trace-' + str(int(time.time() * 1000))
             fixture = insert_media(platform_db, suffix)
             put_objects(ssh, storage['platformEnv'], storage['image'], fixture[2:])
-            with xxl_db.cursor() as cursor:
-                cursor.execute("SELECT id FROM xxl_job_info WHERE executor_handler='platformMediaCleanup'")
-                platform_job_id = cursor.fetchone()[0]
             storage_release = storage['release']
             if not storage_release.startswith(REMOTE_ROOT + '/releases/'):
                 raise RuntimeError('Unsafe SeaweedFS release path')
             capture(ssh, 'docker stop roamly-cloud-seaweedfs-1 >/dev/null')
             try:
-                trigger_job(xxl_db, platform_job_id, 500, timeout=180)
+                trigger(xxl_db, 'platformMediaCleanup', 500, 'http://platform:9999', timeout=180)
                 assert_cleaned(platform_db, fixture[0], fixture[1], False)
             finally:
                 capture(ssh, 'cd ' + shlex.quote(storage_release)
                         + ' && docker compose up -d --no-deps --wait --wait-timeout 180 seaweedfs')
-            trigger_job(xxl_db, platform_job_id, 200, timeout=180)
+            trigger(xxl_db, 'platformMediaCleanup', 200, 'http://platform:9999', timeout=180)
             assert_cleaned(platform_db, fixture[0], fixture[1], True)
             assert_objects_missing(ssh, storage['platformEnv'], storage['image'], fixture[2:])
 
