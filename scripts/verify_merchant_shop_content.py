@@ -1,5 +1,6 @@
 """Verify content's least-privilege shop summary against the private merchant service."""
 import base64
+import hashlib
 import json
 import secrets
 import time
@@ -26,7 +27,8 @@ def _encoded(value):
 def _token(private_key, key_id, caller, request_id, path):
     prefix = f'v1.{key_id}.{int(time.time())}.{uuid.uuid4()}'
     fields = ['roamly-service-request-v1', prefix, 'roamly-merchant', caller, 'GET', path,
-              None, request_id, signed_trace_context(TRACE), None, None, None, None]
+              None, request_id, signed_trace_context(TRACE), None, None, None,
+              hashlib.sha256(b'').hexdigest()]
     signature = private_key.sign('.'.join(_encoded(value) for value in fields).encode())
     return prefix + '.' + base64.urlsafe_b64encode(signature).decode().rstrip('=')
 
