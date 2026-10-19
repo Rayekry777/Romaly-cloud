@@ -4,6 +4,11 @@ import com.roamly.api.event.DomainEvent;
 import com.roamly.api.identity.AdminSessionInvalidatedEvent;
 import com.roamly.api.platform.AuditAppendCommand;
 import com.roamly.infrastructure.event.JdbcInbox;
+import com.roamly.infrastructure.event.RocketMqTraceContext;
+import io.opentelemetry.api.OpenTelemetry;
+import io.opentelemetry.api.trace.SpanKind;
+import io.opentelemetry.api.trace.StatusCode;
+import io.opentelemetry.context.Scope;
 import java.util.List;
 import org.apache.rocketmq.client.consumer.listener.ConsumeConcurrentlyContext;
 import org.apache.rocketmq.client.consumer.listener.ConsumeConcurrentlyStatus;
@@ -29,21 +34,30 @@ public final class PlatformAuditEventConsumer implements MessageListenerConcurre
     private final AuditAppendService append;
     private final PlatformAuditDeadLetterPublisher deadLetters;
     private final AdminSessionInvalidationFanout sessionFanout;
+    private final OpenTelemetry telemetry;
     private final JsonMapper json = JsonMapper.builder().build();
 
+    @org.springframework.beans.factory.annotation.Autowired
     public PlatformAuditEventConsumer(JdbcInbox inbox, AuditAppendService append,
-            PlatformAuditDeadLetterPublisher deadLetters, AdminSessionInvalidationFanout sessionFanout) {
+            PlatformAuditDeadLetterPublisher deadLetters, AdminSessionInvalidationFanout sessionFanout,
+            OpenTelemetry telemetry) {
         this.inbox = inbox;
         this.append = append;
         this.deadLetters = deadLetters;
         this.sessionFanout = sessionFanout;
+        this.telemetry = telemetry;
+    }
+
+    PlatformAuditEventConsumer(JdbcInbox inbox, AuditAppendService append,
+            PlatformAuditDeadLetterPublisher deadLetters, AdminSessionInvalidationFanout sessionFanout) {
+        this(inbox, append, deadLetters, sessionFanout, OpenTelemetry.noop());
     }
 
     /** Acknowledges only after the local Inbox and audit fact transaction has committed. */
     @Override
     public ConsumeConcurrentlyStatus consumeMessage(List<MessageExt> messages, ConsumeConcurrentlyContext context) {
         try {
-            for (MessageExt message : messages) consume(message);
+            for (MessageExt message : messages) consumeTraced(message);
             return ConsumeConcurrentlyStatus.CONSUME_SUCCESS;
         } catch (Exception exception) {
             if (messages.size() == 1 && messages.getFirst().getReconsumeTimes() >= MAX_RECONSUME_TIMES) {
@@ -62,6 +76,27 @@ public final class PlatformAuditEventConsumer implements MessageListenerConcurre
             log.warn("[平台审计] RocketMQ消息处理失败，批次将重试，messageCount={}，reconsumeTimes={}，failureType={}",
                 messages.size(), retries, exception.getClass().getSimpleName());
             return ConsumeConcurrentlyStatus.RECONSUME_LATER;
+        }
+    }
+
+    private void consumeTraced(MessageExt message) throws Exception {
+        String topic = message.getTopic() == null ? "roamly-domain-event" : message.getTopic();
+        var parent = RocketMqTraceContext.extract(telemetry, message);
+        var span = telemetry.getTracer("com.roamly.platform")
+                .spanBuilder("process " + topic)
+                .setParent(parent)
+                .setSpanKind(SpanKind.CONSUMER)
+                .setAttribute("messaging.system", "rocketmq")
+                .setAttribute("messaging.destination.name", topic)
+                .setAttribute("messaging.operation.type", "process")
+                .startSpan();
+        try (Scope ignored = span.makeCurrent()) {
+            consume(message);
+        } catch (Exception exception) {
+            span.recordException(exception).setStatus(StatusCode.ERROR);
+            throw exception;
+        } finally {
+            span.end();
         }
     }
 

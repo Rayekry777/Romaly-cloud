@@ -304,3 +304,5 @@ Gateway与merchant HTTP链路埋点不新增或修改业务数据库、Flyway、
 Gateway→platform→identity OpenFeign链路接入不新增或修改业务数据库、Flyway、表、列、索引、账号、Redis或消息。验收只复用identity管理员测试夹具和platform审计只读查询；Span仍只写`tempo-data`，不得携带管理员用户名、Token、请求/响应正文或服务身份密钥。服务证明对Trace上下文的规范化只影响签名字节，不写数据库或改变Outbox/Inbox事实。VM已验证三服务同Trace、两条父子服务边和敏感属性为空，本子项标记“已实现”。
 
 部署产物一致性门禁只读取本地应用JAR和公共模块JAR，不连接MySQL、Redis、RocketMQ或对象存储，不新增Flyway及技术表。校验失败发生在远程上传前，不能修改任何业务事实或远程数据卷。
+
+identity审计RocketMQ Trace传播不新增或修改业务数据库、Flyway、表、列、索引、账号或事件信封。W3C上下文只保存于Broker消息用户属性，platform仍以原eventId在既有event_consumption中去重，并在同一本地事务追加既有operation_audit_log事实；Trace存储仅进入tempo-data，不得覆盖审计事实或参与权限判断。当前源码和本地测试已完成，VM父子Span与业务事实联合验收待执行。

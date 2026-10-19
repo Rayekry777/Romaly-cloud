@@ -19,7 +19,7 @@
 | 告警路由 | Alertmanager 0.34.1 | 采用官方当前稳定版本；内网单实例、Prometheus活动连接、分组路由、合成告警、静默持久化和回滚恢复已通过VM；外部通知渠道未配置 |
 | 集中日志 | Loki 3.7.8 / Alloy 1.20.1 | 采用官方当前稳定版本；单实例TSDB文件系统、7天保留、Docker发现过滤、低基数标签、写入前脱敏、故障恢复、重建持久化和Grafana统一查询已在VM通过；生产高可用未实现 |
 | Trace接收基础 | Tempo 3.1.0 / Alloy 1.20.1 | 采用官方当前稳定版本；Tempo单体文件系统、Alloy OTLP接收/导出、合成Trace查询、重建持久化、跨SHA回滚及Grafana代理搜索已在VM通过；Gateway/merchant首条应用Trace也已接入 |
-| Java Trace桥接 | Spring Boot 4.0.8 OpenTelemetry starter / Micrometer Tracing 1.6.7 / OpenTelemetry SDK 1.55.0 | 使用Boot BOM管理的Micrometer Tracing、OpenTelemetry SDK与OTLP HTTP exporter；Gateway→merchant HTTP及Gateway→platform→identity链路已验收，不使用额外Java Agent；RocketMQ、XXL-JOB与其余服务传播未实现 |
+| Java Trace桥接 | Spring Boot 4.0.8 OpenTelemetry starter / Micrometer Tracing 1.6.7 / OpenTelemetry SDK 1.55.0 | 使用Boot BOM管理的Micrometer Tracing、OpenTelemetry API/SDK与OTLP HTTP exporter；Gateway→merchant HTTP及Gateway→platform→identity链路已验收，identity→platform RocketMQ传播已完成本地实现、VM待验收；不使用额外Java Agent，XXL-JOB与其余服务传播未实现 |
 | OpenFeign Trace桥接 | OpenFeign Micrometer 13.6.1 | 使用Spring Cloud BOM版本，为具备ObservationRegistry的内部Feign调用创建客户端Span并传播W3C上下文；Gateway→platform→identity真实链路及服务签名兼容已在VM验收 |
 | OTLP HTTP运行时 | OkHttp 5.2.1 / Okio 3.16.1 | OTel 1.55 exporter解析OkHttp 5.2.1；显式对齐其要求的Okio 3.16.1，覆盖RocketMQ 5.3.1传递的3.4.0；消息测试及真实Trace导出均已通过 |
 
@@ -77,3 +77,5 @@ ACL 2.0子项开发中：新增独立rocketmq-probe模块，只用于有限VM验
 ACL真实客户端发现：官方AclInfo.of为多个资源复用同一actions/sourceIps集合，在当前Fastjson序列化组合产生Broker无法解析的$ref结构（code=1）。探针改为每条权限独立集合，不改BOM、不放宽Broker解析，不改变权限；package通过，VM复验待执行。
 
 2026-10-19指标基础：gateway、identity、merchant、platform和trade仅声明无版本号的`io.micrometer:micrometer-registry-prometheus`，由Spring Boot 4.0.8依赖管理统一解析为1.16.7。五模块聚合`dependency:tree`成功且没有Micrometer版本覆盖。Prometheus服务端选用官方当前稳定3.14.0；服务端版本不进入Maven依赖图，镜像摘要和真实抓取结果在VM验收时记录。
+
+2026-10-19 RocketMQ Trace子项：roamly-infrastructure只新增无版本号的io.opentelemetry:opentelemetry-api，由Spring Boot 4.0.8 BOM统一解析1.55.0，与运行服务现有OpenTelemetry SDK一致，不新增Java Agent或另一套SDK。依赖树确认API与SDK均为1.55.0、Micrometer Tracing为1.6.7；infrastructure、identity和platform聚合测试与编译通过，VM生产消费父子Span待本子项部署验收。

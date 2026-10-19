@@ -610,3 +610,9 @@ identity和platform接入与首批相同的Boot OpenTelemetry starter、内网OT
 协调部署时发现merchant与trade应用JAR仍嵌入旧版共享基础包；干净打包并更新四个运行服务后，identity注册/会话、trade消费资格、merchant全部公开域和platform审计/媒体回归均通过。最终`d0215f8`的公开审计查询在Tempo返回Gateway、platform、identity共10个Span和两条服务父子边；响应基线、敏感属性空集、Prometheus六目标、运行错误门禁和唯一18080端口均通过。证据见`docs/verification/feign-tracing.json`；RocketMQ、XXL-JOB和trade Trace仍未实现。
 
 五个Java部署入口已增加应用JAR内嵌本地模块的一致性门禁，比较归一化后的归档内容并忽略ZIP时间戳与Manifest。旧`roamly-api`、`roamly-infrastructure`或`roamly-clients`会在上传前失败，避免当前Git SHA误标旧字节码。当前identity、platform、merchant与trade产物通过，Gateway旧本地产物按预期被拦截；本门禁未部署服务、未改OpenAPI、Flyway或业务数据。
+
+## 2026-10-19 identity到platform的RocketMQ消息链路（开发中）
+
+共享RocketMQ传输层新增基于Boot BOM OpenTelemetry API的W3C用户属性注入；identity审计发布器使用应用OpenTelemetry实例创建publish roamly-domain-event PRODUCER Span，platform审计消费者提取上下文并创建process roamly-domain-event CONSUMER Span。既有兼容构造器保持无追踪模式，因此merchant实时发布及其他消息链路不会被误标为已接入。
+
+本地infrastructure、identity和platform聚合测试通过，覆盖W3C注入提取、发送确认、重试以及原有业务回归。下一步按同一提交干净打包并定向部署identity与platform，再以真实管理员登录联合验证Outbox、Broker、Inbox、审计事实、Tempo父子边、敏感属性、Prometheus和端口隔离。当前不宣称VM完成，也不宣称原HTTP请求跨持久化Outbox连续；XXL-JOB和其他业务消息传播仍未实现。

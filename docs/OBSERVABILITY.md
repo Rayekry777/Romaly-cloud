@@ -102,3 +102,9 @@ Tempo与Alloy已在VM使用固定镜像摘要运行。官方配置校验、无�
 本地必须通过五模块依赖树、相关模块测试与聚合打包，并检查Python部署脚本语法和Prometheus YAML。VM必须验证配置、五目标采集、JVM应用标签查询、告警规则运行时装载、外部Actuator隔离、只读根文件系统、无额外发布端口和现有业务健康。真实证据写入`docs/verification/prometheus-deployment.json`；只有该证据生成并与当前SHA一致后，指标子项才可标记“已实现”。
 
 VM最终验收已完成：五个服务镜像来自`845eebc`，Prometheus部署与规则验收来自`7352504`；五个目标全部`UP`，`jvm_info`包含五个正确应用标签，两条告警规则已由运行时API返回。`/actuator/health/readiness`与`/actuator/prometheus`从Gateway公网入口均为404；Prometheus容器无主机端口、使用非root用户`nobody`、只读根文件系统和独立7天TSDB卷。只有Gateway继续发布18080。本指标子项标记“已实现”，证据见`verification/prometheus-deployment.json`。
+
+## identity审计RocketMQ传播（开发中）
+
+identity在异步Outbox派发时创建publish roamly-domain-event PRODUCER Span，将配置的W3C文本上下文写入RocketMQ用户属性。platform从同一消息属性提取远程父上下文并创建process roamly-domain-event CONSUMER Span；Span只使用消息系统、固定物理Topic和固定操作类型三个低基数字段，不记录eventId、管理员ID、用户名、Token、消息正文或异常消息。
+
+该链路保留原Outbox、Broker确认、重试、死信、Inbox去重和审计事实事务。DomainEvent.traceId继续作为既有业务关联字段，不被重新解释为W3C上下文。由于原HTTP Span上下文没有持久化到Outbox，异步发布通常开启新的Trace；计划验收的是生产Span到消费Span的父子关系，不是HTTP→Outbox→RocketMQ的连续Trace。当前本地实现和测试通过，VM真实消息与Tempo联合验收待执行；merchant消息、XXL-JOB和trade传播未实现。

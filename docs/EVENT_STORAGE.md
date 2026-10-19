@@ -81,3 +81,7 @@ RocketMQ继续使用原集群消费和Inbox语义。消费实例在Inbox提交�
 ## 2026-10-15 业务刷新跨实例Redis扇出（已实现）
 
 实时消费者先以原`roamly-platform-realtime`名称提交共享Inbox，再通过`roamly:platform:realtime-refresh`发布带HMAC的原刷新字段。所有platform实例验签、重建权限映射并在本实例按eventId保留10分钟去重，随后向匹配权限的SSE连接投递。重复MQ消息不新增Inbox，但会再次发布以覆盖提交后崩溃窗口；同一存活实例的重复通知由本地窗口吸收。代码和15项定向测试、完整模块回归、聚合打包及双实例VM的14项检查均通过。真实检查覆盖伪造签名、两个合格连接精确字段、无权限角色隔离、共享Inbox单行、重复MQ消息双边不重复、日志与端口隔离；临时副本已移除。Redis整体停机未直接注入，零订阅者与发布失败由单元测试覆盖。
+
+## 2026-10-19 identity审计消息Trace上下文（开发中）
+
+W3C traceparent由共享传输层写入RocketMQ用户属性，不加入或改写DomainEvent业务信封。Broker重试和同eventId重复投递继续使用原消息与Inbox语义；platform每次处理创建消费Span，但业务事实仍只由event_consumption和operation_audit_log决定。当前仅identity审计发布器使用应用OpenTelemetry实例，merchant兼容发布器及其他业务消息仍为无追踪构造。异步派发没有保存原HTTP父Span，因此不承诺HTTP跨Outbox连续；VM生产到消费父子关系待验收。

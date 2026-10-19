@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.apache.rocketmq.client.producer.DefaultMQProducer;
 import org.apache.rocketmq.client.exception.MQClientException;
+import io.opentelemetry.api.OpenTelemetry;
 import tools.jackson.databind.json.JsonMapper;
 
 /** 发布已提交的identity审计与会话失效Outbox；网络调用不持有数据库事务或租约行锁。 */
@@ -27,9 +28,13 @@ public class IdentityAuditPublisher {
     @org.springframework.beans.factory.annotation.Autowired
     public IdentityAuditPublisher(JdbcTemplate jdbc,PlatformTransactionManager manager,PlatformAuditClient client,
             org.springframework.beans.factory.ObjectProvider<DefaultMQProducer> producer,
+            org.springframework.beans.factory.ObjectProvider<OpenTelemetry> telemetry,
             @org.springframework.beans.factory.annotation.Value("${ray.audit.transport:http}") String transport) {
         this.outbox=new JdbcOutbox(jdbc,manager);this.client=client;this.transport=transport;
-        this.rocketMq=producer.getIfAvailable() == null ? null : new RocketMqEventTransport(producer.getIfAvailable());
+        DefaultMQProducer available=producer.getIfAvailable();
+        OpenTelemetry tracing=telemetry.getIfAvailable(OpenTelemetry::noop);
+        this.rocketMq=available == null ? null
+                : new RocketMqEventTransport(available,JsonMapper.builder().build(),tracing);
     }
     IdentityAuditPublisher(JdbcOutbox outbox,PlatformAuditClient client) { this.outbox=outbox;this.client=client;this.rocketMq=null;this.transport="http"; }
     IdentityAuditPublisher(JdbcOutbox outbox, PlatformAuditClient client, RocketMqEventTransport rocketMq) {
