@@ -120,7 +120,7 @@ public final class PlatformAuditEventConsumer implements MessageListenerConcurre
         }
         AuditAppendCommand command = json.treeToValue(event.payload(), AuditAppendCommand.class);
         inbox.consume(CONSUMER, event,
-            () -> append.append("roamly-identity-audit", event.eventId(), command));
+            () -> append.append(PRODUCER, event.eventId(), command));
     }
 
     private boolean validAdminId(String value) {

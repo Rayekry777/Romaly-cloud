@@ -20,8 +20,12 @@ class PlatformAuditEventConsumerTest {
     @Test
     void validIdentityAuditIsGivenToInboxAndAcknowledged() throws Exception {
         JdbcInbox inbox = mock(JdbcInbox.class);
-        when(inbox.consume(anyString(), any(), any())).thenReturn(true);
-        PlatformAuditEventConsumer consumer = new PlatformAuditEventConsumer(inbox, mock(AuditAppendService.class),
+        when(inbox.consume(anyString(), any(), any())).thenAnswer(invocation -> {
+            invocation.<Runnable>getArgument(2).run();
+            return true;
+        });
+        AuditAppendService append = mock(AuditAppendService.class);
+        PlatformAuditEventConsumer consumer = new PlatformAuditEventConsumer(inbox, append,
             mock(PlatformAuditDeadLetterPublisher.class), mock(AdminSessionInvalidationFanout.class));
         DomainEvent event = new DomainEvent("event-1234", "AdminAuditRecorded", "AUDIT_COMMAND", "audit-1234", 0,
             Instant.now(), "trace-1234", "roamly-identity",
@@ -35,6 +39,7 @@ class PlatformAuditEventConsumerTest {
         assertEquals(ConsumeConcurrentlyStatus.CONSUME_SUCCESS,
             consumer.consumeMessage(List.of(message), null));
         verify(inbox).consume(eq("roamly-platform-audit"), any(DomainEvent.class), any(Runnable.class));
+        verify(append).append(eq("roamly-identity"), eq("event-1234"), any());
     }
 
     @Test
