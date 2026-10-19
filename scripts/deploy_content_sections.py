@@ -23,6 +23,7 @@ SOURCES = ['roamly-content', 'roamly-api', 'roamly-infrastructure', 'roamly-clie
            'scripts/verify_content_sections.py', 'scripts/verify_content_follows.py', 'scripts/content_identity_env.py',
            'scripts/verify_content_likes.py',
            'scripts/verify_content_comments.py',
+           'scripts/verify_content_post_delete.py',
            'scripts/platform_consumer_identity_env.py', 'scripts/merchant_identity_env.py',
            'scripts/platform_service_env.py', 'scripts/internal_admin_env.py',
            'scripts/internal_service_env.py', 'scripts/service_identity_keys.py',
@@ -241,9 +242,10 @@ with connect() as ssh:
         'contentPostLikesImplemented': True,
         'contentCommentLikesImplemented': True,
         'contentCommentCoreImplemented': True,
+        'contentPostDeleteImplemented': True,
         'contentTracingConfigured': True, 'contentTracingVerified': False,
         'fullContentDomainImplemented': False,
-        'notImplemented': ['section posts', 'post publishing', 'post detail/list/feed and media']
+        'notImplemented': ['section posts', 'post publishing/update', 'post detail/list/feed and media']
     }
     identity.update({'release': release, 'contentTrustConfigGitSha': sha,
                      'contentConsumerIdentityTrusted': True})
@@ -258,4 +260,4 @@ with connect() as ssh:
         json.dumps(identity, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     (ROOT / 'docs/openapi/content-deployed.json').write_text(
         json.dumps(result['openApi'], ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-    print('PASS: content sections, follows, likes and comment core verified through Gateway, identity, MySQL and Nacos.')
+    print('PASS: content interactions and post deletion verified through Gateway, identity, MySQL and Nacos.')

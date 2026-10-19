@@ -14,6 +14,7 @@ from vm_tunnel import container_ip, forward
 from verify_content_follows import verify as verify_follows
 from verify_content_likes import verify as verify_likes
 from verify_content_comments import verify as verify_comments
+from verify_content_post_delete import verify as verify_post_delete
 
 
 EXPECTED = [
@@ -167,6 +168,7 @@ def verify(ssh):
         ('/v1/comments/{commentId}/replies', 'get', 'listCommentReplies'),
         ('/v1/comments/{commentId}/replies', 'post', 'createCommentReply'),
         ('/v1/comments/{commentId}', 'delete', 'deleteComment'),
+        ('/v1/posts/{postId}', 'delete', 'deletePost'),
     }
     actual_ops = {(path, method, operation['operationId']) for path, item in openapi['paths'].items()
                   for method, operation in item.items()}
@@ -231,6 +233,11 @@ def verify(ssh):
             or not {'204', '400', '401', '403', '404', '409', '500', '503'} \
             <= set(delete_comment['responses']):
         raise AssertionError('Comment deletion OpenAPI contract differs')
+    delete_post = paths['/v1/posts/{postId}']['delete']
+    if delete_post.get('security') != [{'BearerAuth': []}] \
+            or not {'204', '400', '401', '403', '404', '409', '500', '503'} \
+            <= set(delete_post['responses']):
+        raise AssertionError('Post deletion OpenAPI contract differs')
     schemas = openapi['components']['schemas']
     if schemas['CommentCreateDTO']['properties']['content'].get('maxLength') != 1000 \
             or 'content' not in schemas['CommentCreateDTO'].get('required', []):
@@ -258,5 +265,6 @@ def verify(ssh):
     checks.extend(verify_follows(ssh, request))
     checks.extend(verify_likes(ssh, request))
     checks.extend(verify_comments(ssh, request))
+    checks.extend(verify_post_delete(ssh, request))
     return {'checks': checks, 'flywayVersions': [version for version, _ in flyway],
             'openApi': openapi, 'consumerFixtureId': user_id}

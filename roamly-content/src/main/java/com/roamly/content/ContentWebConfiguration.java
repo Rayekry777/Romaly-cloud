@@ -115,6 +115,10 @@ public class ContentWebConfiguration implements WebMvcConfigurer {
                 if ("deleteComment".equals(operation.getOperationId())) {
                     operation.getResponses().put("403", error("当前用户不是评论作者"));
                 }
+                if ("deletePost".equals(operation.getOperationId())) {
+                    operation.getResponses().put("403", error("当前用户不是动态作者"));
+                    operation.getResponses().put("409", error("动态状态已变化"));
+                }
             }));
         };
     }

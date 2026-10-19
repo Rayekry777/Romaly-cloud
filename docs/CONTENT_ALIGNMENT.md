@@ -2,6 +2,8 @@
 
 本文记录阶段11的边界、业务基线和验收状态。运行时OpenAPI是HTTP契约真源，`roamly-content`的Flyway历史是数据结构真源。
 
+动态删除子项当前为“开发中”。该接口先从identity取得当前消费者，再在content短事务内锁定正常动态、校验作者并条件逻辑删除；点赞、评论、媒体关系和计数均按单体规则保留。此子项不依赖platform媒体或merchant门店接口，不改变表结构；完成实际OpenAPI、权限、状态、事务和VM回滚验收后才标记“已实现”。
+
 ## 服务边界
 
 - content唯一写入`content_section`、`section_follow`、`post`、`post_media`、`post_like`、`post_comment`、`post_comment_like`和`follow`。

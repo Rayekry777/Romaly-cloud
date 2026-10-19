@@ -147,7 +147,7 @@
 | POST | `/v1/merchant/voucher-products/{productId}/off-sale` | product | `MerchantVoucherProductController_offSale` | 未实现 |
 | POST | `/v1/merchant/voucher-products/{productId}/submission` | product | `MerchantVoucherProductController_submit` | 未实现 |
 | POST | `/v1/posts` | content | `PostController_createPost` | 未实现 |
-| DELETE | `/v1/posts/{postId}` | content | `PostController_deletePost` | 未实现 |
+| DELETE | `/v1/posts/{postId}` | content | `PostController_deletePost` | 开发中（作者逻辑删除本地实现与测试已加入，待VM验收） |
 | GET | `/v1/posts/{postId}` | content | `PostController_getPost` | 未实现 |
 | PUT | `/v1/posts/{postId}` | content | `PostController_updatePost` | 未实现 |
 | GET | `/v1/posts/{postId}/comments` | content | `PostCommentController_listComments` | 已实现（VM HOT/LATEST游标、预览、删除占位与故障通过） |

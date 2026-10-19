@@ -25,4 +25,8 @@ public interface ContentPostMapper extends BaseMapper<ContentPost> {
     @Update("UPDATE post SET comment_count = GREATEST(comment_count - 1, 0) "
             + "WHERE id = #{postId} AND status = 0")
     int decrementCommentCount(@Param("postId") Long postId);
+
+    /** Marks one visible post deleted while preserving all historical relations. */
+    @Update("UPDATE post SET status = 2 WHERE id = #{postId} AND status = 0")
+    int deleteVisiblePost(@Param("postId") Long postId);
 }
