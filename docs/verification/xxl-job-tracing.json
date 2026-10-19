@@ -1,0 +1,72 @@
+{
+  "sourceGitSha": "286c8b1891c454db0ee01305c758174658e7da76",
+  "verificationGitSha": "e62ceace4af926cf45538270a7eaceda266768ca",
+  "verifiedAt": "2026-10-19T09:37:07.342034+00:00",
+  "xxlJobVersion": "3.4.2",
+  "handlers": [
+    "identityAuditDelivery",
+    "merchantApplicationSubmissionRecovery",
+    "merchantRealtimeDelivery",
+    "merchantReviewMediaRecovery",
+    "platformMediaCleanup"
+  ],
+  "successfulRootSpanVerified": {
+    "identityAuditDelivery": true,
+    "platformMediaCleanup": true,
+    "merchantRealtimeDelivery": true,
+    "merchantReviewMediaRecovery": true,
+    "merchantApplicationSubmissionRecovery": true
+  },
+  "reportedFailureStatusVerified": true,
+  "failureHandler": "platformMediaCleanup",
+  "spanStatuses": {
+    "identityAuditDelivery": [
+      "STATUS_CODE_UNSET"
+    ],
+    "platformMediaCleanup": [
+      "STATUS_CODE_ERROR",
+      "STATUS_CODE_UNSET"
+    ],
+    "merchantRealtimeDelivery": [
+      "STATUS_CODE_UNSET"
+    ],
+    "merchantReviewMediaRecovery": [
+      "STATUS_CODE_UNSET"
+    ],
+    "merchantApplicationSubmissionRecovery": [
+      "STATUS_CODE_UNSET"
+    ]
+  },
+  "boundedAttributes": [
+    "job.system",
+    "job.name"
+  ],
+  "forbiddenAttributeKeys": [],
+  "fixtureOrCredentialCaptured": false,
+  "adminToExecutorPropagationVerified": false,
+  "handlerRootSpansVerified": true,
+  "businessSemanticsChanged": false,
+  "serviceGitShas": {
+    "identity": "286c8b1891c454db0ee01305c758174658e7da76",
+    "platform": "286c8b1891c454db0ee01305c758174658e7da76",
+    "merchant": "286c8b1891c454db0ee01305c758174658e7da76"
+  },
+  "prometheusTargets": {
+    "alertmanager": "up",
+    "roamly-gateway": "up",
+    "roamly-identity": "up",
+    "roamly-merchant": "up",
+    "roamly-platform": "up",
+    "roamly-trade": "up"
+  },
+  "runtimeErrorCounts": {
+    "identity": 0,
+    "platform": 0,
+    "merchant": 0,
+    "alloy": 0,
+    "tempo": 0
+  },
+  "publishedPorts": [
+    18080
+  ]
+}

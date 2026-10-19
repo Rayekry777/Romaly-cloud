@@ -1,6 +1,6 @@
 # 运行观测对齐
 
-阶段20整体开发中；当前五个运行服务的指标采集、Grafana内网仪表盘、Alertmanager内网路由、Loki/Alloy集中日志、Tempo/Alloy OTLP接收基础、HTTP、OpenFeign及identity审计RocketMQ链路均已实现。XXL-JOB任务Trace正在进行VM验收，尚未迁移服务的链路追踪和对外通知能力尚未完成。
+阶段20整体开发中；当前五个运行服务的指标采集、Grafana内网仪表盘、Alertmanager内网路由、Loki/Alloy集中日志、Tempo/Alloy OTLP接收基础、HTTP、OpenFeign、identity审计RocketMQ链路及五个XXL-JOB任务Trace均已实现。尚未迁移服务的链路追踪和对外通知能力尚未完成。
 
 ## 指标边界
 
@@ -107,15 +107,16 @@ VM最终验收已完成：五个服务镜像来自`845eebc`，Prometheus部署�
 
 identity在异步Outbox派发时创建publish roamly-domain-event PRODUCER Span，将配置的W3C文本上下文写入RocketMQ用户属性。platform从同一消息属性提取远程父上下文并创建process roamly-domain-event CONSUMER Span；Span只使用消息系统、固定物理Topic和固定操作类型三个低基数字段，不记录eventId、管理员ID、用户名、Token、消息正文或异常消息。
 
-该链路保留原Outbox、Broker确认、重试、死信、Inbox去重和审计事实事务。DomainEvent.traceId继续作为既有业务关联字段，不被重新解释为W3C上下文。由于原HTTP Span上下文没有持久化到Outbox，异步发布通常开启新的Trace；计划验收的是生产Span到消费Span的父子关系，不是HTTP→Outbox→RocketMQ的连续Trace。本地实现、测试以及VM真实消息与Tempo联合验收均已通过；merchant消息、XXL-JOB和trade传播未实现。
+该链路保留原Outbox、Broker确认、重试、死信、Inbox去重和审计事实事务。DomainEvent.traceId继续作为既有业务关联字段，不被重新解释为W3C上下文。由于原HTTP Span上下文没有持久化到Outbox，异步发布通常开启新的Trace；计划验收的是生产Span到消费Span的父子关系，不是HTTP→Outbox→RocketMQ的连续Trace。本地实现、测试以及VM真实消息与Tempo联合验收均已通过；merchant消息和trade传播未实现，XXL-JOB任务Trace见下一节。
 
 
 RocketMQ父子Span最终验收使用9a246c9的identity与platform镜像。真实管理员登录完成Outbox确认、Broker投递、platform Inbox和审计事实，并在Tempo形成identity生产Span到platform消费Span的直接父子边；Trace未包含受限属性、测试用户名、展示名、Token或eventId。Prometheus目标、近三分钟错误门禁和唯一Gateway 18080端口均通过。首次运行暴露的消费者身份白名单偏差已修复，8条故障窗口消息按原eventId恢复且重复投递去重通过。证据见verification/rocketmq-tracing.json和verification/platform-audit-recovery.json；HTTP到Outbox连续仍明确为false。
 
-## XXL-JOB任务Trace（开发中）
+## XXL-JOB任务Trace（已实现）
 
 - identity、platform和merchant现有五个Bean任务统一通过`XxlJobTrace`建立`execute <handler>`内部Span；任务业务处理、调度结果、重试和数据库事实保持不变。
 - XXL-JOB 3.4.2执行器协议没有传入W3C上下文，因此每次处理器调用显式使用新的根Span，不宣称与Admin调度请求构成父子链路。
 - Span只记录固定`job.system=xxl-job`和处理器名；不记录任务日志ID、业务ID、事件ID、用户、Token、请求正文、批次统计或凭据。
 - 处理器返回保留待重试或媒体删除失败时标记错误状态；未捕获异常同时记录异常并继续按原方式抛给XXL-JOB。
-- 本地基础设施32项（7项环境跳过）、clients 15项、identity 70项（23项环境跳过）、merchant 133项和platform 68项（17项环境跳过）均通过。VM还需验证五个真实任务Span、成功与失败状态、业务回归、敏感属性、Prometheus目标、日志和端口隔离，完成前保持“开发中”。
+- 本地基础设施32项（7项环境跳过）、clients 15项、identity 70项（23项环境跳过）、merchant 133项和platform 68项（17项环境跳过）均通过。VM运行`286c8b1`的三个服务，五个处理器均在Tempo返回独立根Span；platform媒体任务在SeaweedFS中断时为错误状态，恢复后同一业务流程成功，测试对象和数据库夹具已清理。
+- Trace属性只包含`job.system`与`job.name`，受限属性、夹具和凭据均未捕获；Prometheus六目标为`UP`，相关服务和观测组件运行错误为零，主机仍只发布Gateway 18080。本子项标记“已实现”，证据见`verification/xxl-job-tracing.json`。

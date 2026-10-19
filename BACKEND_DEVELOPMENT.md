@@ -123,7 +123,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 17 | 退款、租约与恢复 | 未实现 |
 | 18 | 账本、结算与导出 | 未实现 |
 | 19 | 客服与服务等级 | 未实现 |
-| 20 | 任务与观测 | 开发中（XXL-JOB Admin及当前恢复任务、指标、Prometheus、Grafana、Alertmanager内网路由、Loki/Alloy集中日志、Tempo/Alloy OTLP接收基础、Gateway→merchant HTTP、Gateway→platform→identity OpenFeign链路及identity审计RocketMQ生产到platform消费的W3C传播已实现；其他业务消息、XXL-JOB上下文传播与外部告警通知未实现） |
+| 20 | 任务与观测 | 开发中（XXL-JOB Admin、当前五个任务及其独立根Trace、指标、Prometheus、Grafana、Alertmanager内网路由、Loki/Alloy集中日志、Tempo/Alloy OTLP接收基础、Gateway→merchant HTTP、Gateway→platform→identity OpenFeign链路及identity审计RocketMQ生产到platform消费的W3C传播已实现；其他业务消息、尚未迁移服务追踪与外部告警通知未实现） |
 | 21 | 单体与微服务全量对齐验收 | 未实现 |
 | 22 | 部署、回滚、恢复与运维文档 | 未实现 |
 
@@ -710,6 +710,8 @@ identity审计Outbox发布器在事务外创建RocketMQ PRODUCER Span，并把�
 
 最终以9a246c9完成RocketMQ消息链路验收。首次验收暴露并修复消费者使用分组名代替权威事件生产者的问题；故障窗口8条有效审计事件使用现有最小权限工具按原eventId重放，全部收敛为一条Inbox和一条审计事实。随后真实管理员登录在Tempo形成identity发布到platform消费的父子边，敏感与高基数字段为空，Prometheus目标、运行日志和唯一18080端口门禁通过；强制重复投递仍只保留一条Inbox和事实。证据见docs/verification/rocketmq-tracing.json、platform-rocketmq.json和platform-audit-recovery.json。HTTP跨持久化Outbox连续、其他业务消息与XXL-JOB传播仍未实现。
 
-### 2026-10-19 XXL-JOB任务Trace（开发中）
+### 2026-10-19 XXL-JOB任务Trace（已实现）
 
-identity审计投递、platform媒体清理以及merchant实时投递、点评媒体恢复、入驻提交恢复五个处理器已统一接入OpenTelemetry根Span。调度协议没有传入W3C上下文，因此明确从新Trace开始；仅记录固定调度系统和处理器名，业务失败结果与异常标记错误，不写任务日志ID、业务ID、事件ID、批次统计或凭据。该改动不改变公开接口、业务任务、XXL-JOB调度定义、重试规则、Flyway或业务事实。本地基础设施32项（7项环境跳过）、clients 15项、identity 70项（23项环境跳过）、merchant 133项和platform 68项（17项环境跳过）均通过；待以当前Git SHA部署三服务并完成Tempo真实任务Span、失败状态与既有任务回归后才标记“已实现”。
+identity审计投递、platform媒体清理以及merchant实时投递、点评媒体恢复、入驻提交恢复五个处理器已统一接入OpenTelemetry根Span。调度协议没有传入W3C上下文，因此明确从新Trace开始；仅记录固定调度系统和处理器名，业务失败结果与异常标记错误，不写任务日志ID、业务ID、事件ID、批次统计或凭据。该改动不改变公开接口、业务任务、XXL-JOB调度定义、重试规则、Flyway或业务事实。本地基础设施32项（7项环境跳过）、clients 15项、identity 70项（23项环境跳过）、merchant 133项和platform 68项（17项环境跳过）均通过。
+
+VM已运行`286c8b1`的identity、platform与merchant并通过原业务回归。Tempo返回五个任务的成功独立根Span；SeaweedFS中断时platform媒体任务为错误状态，恢复后成功，测试对象与数据库夹具已清理。Trace受限属性为空，Prometheus六目标为`UP`，相关组件运行错误为零且仍只有Gateway公开18080。本子项标记“已实现”，证据见`docs/verification/xxl-job-tracing.json`；阶段20仍因其他业务消息、尚未迁移服务追踪和外部通知保持“开发中”。

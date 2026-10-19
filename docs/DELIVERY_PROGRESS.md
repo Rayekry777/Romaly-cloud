@@ -622,6 +622,8 @@ identity和platform接入与首批相同的Boot OpenTelemetry starter、内网OT
 
 最终以9a246c9部署identity与platform，完整原业务回归通过。故障窗口8条有效审计消息由受限死信重放工具按原eventId恢复，逐条验证一条Inbox和一条不可变事实；新事件和强制重复投递也保持去重。真实管理员登录在Tempo返回identity的publish roamly-domain-event与platform的process roamly-domain-event父子Span，敏感属性、测试夹具和凭据均未进入Trace，Prometheus目标全部UP、相关组件无运行错误且仍只有Gateway公开18080。本子项标记已实现；原HTTP请求跨持久化Outbox连续、其他业务消息、XXL-JOB和trade传播未实现。
 
-## 2026-10-19 XXL-JOB任务Trace（开发中）
+## 2026-10-19 XXL-JOB任务Trace（已实现）
 
-五个现有XXL-JOB处理器已接入统一OpenTelemetry根Span。任务成功、业务报告失败和异常路径由基础组件统一结束Span，且只写固定调度系统与处理器名。XXL-JOB 3.4.2没有向Bean处理器传入W3C上下文，所以当前设计不宣称Admin到执行器传播。受影响模块完整测试通过，未改业务、接口、调度定义、数据库或事件信封；等待当前提交部署三服务并执行真实成功/失败任务与Tempo联合验收。
+五个现有XXL-JOB处理器已接入统一OpenTelemetry根Span。任务成功、业务报告失败和异常路径由基础组件统一结束Span，且只写固定调度系统与处理器名。XXL-JOB 3.4.2没有向Bean处理器传入W3C上下文，所以当前设计不宣称Admin到执行器传播。受影响模块完整测试通过，未改业务、接口、调度定义、数据库或事件信封。
+
+identity、platform、merchant以`286c8b1`定向部署并通过既有业务回归。五个处理器的成功根Span均可从Tempo查询；SeaweedFS停止时platform媒体任务返回500并产生错误状态，存储恢复后任务返回200、媒体与对象状态收敛，测试夹具清理完成。受限属性与凭据为空，Prometheus六目标、五个相关组件运行错误和唯一18080端口通过。本子项标记“已实现”，证据见`docs/verification/xxl-job-tracing.json`。
