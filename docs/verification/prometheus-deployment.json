@@ -1,12 +1,13 @@
 {
-  "gitSha": "27760b1338665fdba687b7d0492dec0ee9a4ad23",
+  "gitSha": "e8c0c791ea89d4a00f9f678bb5d5a493a9f9677e",
   "version": "3.14.0",
   "image": "prom/prometheus@sha256:5ce7540c3c00ef4ab0c9d2c995c6a5b9c421f44b4a115d97a2c7af3b1c21cbb0",
   "imageUser": "nobody",
-  "release": "/home/ub001/roamly-cloud/releases/27760b1338665fdba687b7d0492dec0ee9a4ad23/prometheus",
-  "verifiedAt": "2026-10-19T06:58:26.663726+00:00",
+  "release": "/home/ub001/roamly-cloud/releases/e8c0c791ea89d4a00f9f678bb5d5a493a9f9677e/prometheus",
+  "verifiedAt": "2026-10-19T10:09:37.159804+00:00",
   "targets": {
     "alertmanager": "up",
+    "roamly-content": "up",
     "roamly-gateway": "up",
     "roamly-identity": "up",
     "roamly-merchant": "up",
@@ -14,18 +15,20 @@
     "roamly-trade": "up"
   },
   "serviceGitShas": {
-    "gateway": "845eebc37afc6e89939b8502fc6d1e7765240c0b",
-    "identity": "845eebc37afc6e89939b8502fc6d1e7765240c0b",
-    "merchant": "845eebc37afc6e89939b8502fc6d1e7765240c0b",
-    "platform": "845eebc37afc6e89939b8502fc6d1e7765240c0b",
-    "trade": "845eebc37afc6e89939b8502fc6d1e7765240c0b"
+    "gateway": "e278a40df435ae99c00a3994ddd119805900f832",
+    "identity": "286c8b1891c454db0ee01305c758174658e7da76",
+    "merchant": "5b87acb783748caf26dc87f2f16445cdf3d8cefc",
+    "platform": "5b87acb783748caf26dc87f2f16445cdf3d8cefc",
+    "trade": "6297da35ba99e104af8baa7b7eee1d49ead693e5",
+    "content": "8871033f1bcc0a05b04b7fedfd539b0106ea6c73"
   },
   "metricChecks": {
     "gateway": true,
     "identity": true,
     "merchant": true,
     "platform": true,
-    "trade": true
+    "trade": true,
+    "content": true
   },
   "publicActuatorStatus": 404,
   "publicPrometheusStatus": 404,
