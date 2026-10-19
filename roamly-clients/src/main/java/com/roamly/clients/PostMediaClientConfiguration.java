@@ -20,9 +20,9 @@ public class PostMediaClientConfiguration {
     @Bean Logger.Level postMediaLoggerLevel() { return Logger.Level.NONE; }
 
     @Bean RequestInterceptor postMediaSigner(
-            @Value("${ray.internal.post-media.caller:${ray.internal.caller}}") String caller,
-            @Value("${ray.internal.post-media.key-id:${ray.internal.key-id}}") String keyId,
-            @Value("${ray.internal.post-media.private-key:${ray.internal.private-key}}") String privateKey) {
+            @Value("${ray.internal.post-media.caller}") String caller,
+            @Value("${ray.internal.post-media.key-id}") String keyId,
+            @Value("${ray.internal.post-media.private-key}") String privateKey) {
         return template -> sign(template, caller, keyId, privateKey);
     }
 

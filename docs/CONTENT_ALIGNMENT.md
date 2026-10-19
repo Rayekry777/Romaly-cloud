@@ -2,14 +2,14 @@
 
 本文记录阶段11的边界、业务基线和验收状态。运行时OpenAPI是HTTP契约真源，`roamly-content`的Flyway历史是数据结构真源。
 
-动态删除子项当前为“已实现”。该接口先从identity取得当前消费者，再在content短事务内锁定正常动态、校验作者并条件逻辑删除；点赞、评论、媒体关系和计数均按单体规则保留。此子项不依赖platform媒体或merchant门店接口，不改变表结构。
+动态详情子项当前为“开发中”。该接口公开匿名读取正常动态，content组装自有事实，并通过identity、platform和merchant三个最小内部接口读取作者、媒体与门店摘要；不改变表结构，不在数据库事务内执行远程调用。
 
 ## 服务边界
 
 - content唯一写入`content_section`、`section_follow`、`post`、`post_media`、`post_like`、`post_comment`、`post_comment_like`和`follow`。
 - identity通过签名内部接口提供消费者会话与`id/nickName/icon`摘要；content不读取identity数据库，也不传播外部Bearer用于摘要查询。
-- merchant与platform依赖将在动态发布、探店和媒体切片中按最小内部接口接入；当前点赞切片不引入这些依赖。
-- 动态详情前置的platform媒体摘要和merchant门店摘要均已完成VM验收。两者都只返回content组装详情所需的最小字段，不提供跨库访问或缓存业务判断；动态详情组装本身仍未实现。
+- 动态详情通过专用签名身份调用platform媒体摘要和merchant门店摘要；两项前置能力均已完成VM验收，只返回详情所需最小字段。
+- identity提供当前消费者会话和作者摘要；外部Bearer不会传播给platform或merchant。
 - 远程调用不进入content本地事务。帖子可见状态、点赞关系和冗余计数由content数据库权威判断。
 
 ## 已实现能力
@@ -27,6 +27,7 @@
 | POST | `/v1/comments/{commentId}/replies` | 消费者Bearer | 201与`Result<CommentVO>` | 已实现 |
 | DELETE | `/v1/comments/{commentId}` | 消费者Bearer且仅作者 | 204 | 已实现 |
 | DELETE | `/v1/posts/{postId}` | 消费者Bearer且仅作者 | 204 | 已实现 |
+| GET | `/v1/posts/{postId}` | 公开；携带Bearer时必须有效 | `Result<PostDetailVO>` | 开发中 |
 
 ## 点赞规则
 
@@ -48,3 +49,5 @@
 本地实现包含5个接口、DTO/VO、Mapper条件更新和统一400请求体校验。根评论创建在一个content本地事务内写评论并增加动态评论数；回复创建锁定直接目标、根评论和动态后写入层级关系，并同步更新根回复数、动态评论数和作者参与标识；删除只允许作者且只追加逻辑状态变化，重复删除成功。公开查询保留HOT/LATEST游标、同分值偏移、两条升序回复预览、已删除根评论占位、当前用户点赞与可删除标识。content 38项测试和VM 49项检查通过，实际OpenAPI、真实MySQL、identity故障、回滚恢复、Trace、监控、日志与端口隔离均已验收，本子项标记“已实现”。
 
 动态删除以条件SQL把正常动态更新为`status=2`。identity会话读取位于本地事务之前，事务内以`FOR UPDATE`锁定动态并校验作者；未授权、不可见、重复删除和状态冲突保持单体错误语义。content 44项测试和VM 55项检查通过，实际OpenAPI、历史关系保留、identity故障无写入、回滚恢复、Trace、监控、日志与端口隔离均已验收，本子项标记“已实现”。
+
+动态详情只允许`status=0`，并返回完整正文、历史分区、按`sort,id`排序的有效媒体、可选门店、计数和当前用户标记。已注销作者使用`已注销用户`占位，缺失媒体跳过，缺失门店为空，停用分区和关闭门店仍显示历史摘要。作者本人不查询自关注且可编辑/删除；匿名全部当前用户标记为false。源码和本地测试已加入，VM、故障关闭和实际OpenAPI尚待验收，因此保持“开发中”。

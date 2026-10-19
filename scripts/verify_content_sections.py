@@ -15,6 +15,7 @@ from verify_content_follows import verify as verify_follows
 from verify_content_likes import verify as verify_likes
 from verify_content_comments import verify as verify_comments
 from verify_content_post_delete import verify as verify_post_delete
+from verify_content_post_detail import verify as verify_post_detail
 
 
 EXPECTED = [
@@ -169,6 +170,7 @@ def verify(ssh):
         ('/v1/comments/{commentId}/replies', 'post', 'createCommentReply'),
         ('/v1/comments/{commentId}', 'delete', 'deleteComment'),
         ('/v1/posts/{postId}', 'delete', 'deletePost'),
+        ('/v1/posts/{postId}', 'get', 'getPost'),
     }
     actual_ops = {(path, method, operation['operationId']) for path, item in openapi['paths'].items()
                   for method, operation in item.items()}
@@ -238,6 +240,10 @@ def verify(ssh):
             or not {'204', '400', '401', '403', '404', '409', '500', '503'} \
             <= set(delete_post['responses']):
         raise AssertionError('Post deletion OpenAPI contract differs')
+    get_post = paths['/v1/posts/{postId}']['get']
+    if get_post.get('security', []) != [] \
+            or not {'200', '400', '401', '404', '500', '503'} <= set(get_post['responses']):
+        raise AssertionError('Post detail OpenAPI contract differs')
     schemas = openapi['components']['schemas']
     if schemas['CommentCreateDTO']['properties']['content'].get('maxLength') != 1000 \
             or 'content' not in schemas['CommentCreateDTO'].get('required', []):
@@ -245,6 +251,20 @@ def verify(ssh):
     for field in ('id', 'rootId'):
         if schemas['CommentVO']['properties'][field].get('type') != 'string':
             raise AssertionError('Comment ID OpenAPI type differs')
+    detail = schemas['PostDetailVO']
+    expected_detail_fields = {
+        'id', 'author', 'section', 'title', 'content', 'media', 'shopVisit', 'shop',
+        'createdTime', 'likedCount', 'commentCount', 'likedByMe', 'followingAuthor',
+        'editable', 'deletable', 'defaultCommentSort'
+    }
+    if set(detail['properties']) != expected_detail_fields \
+            or detail['properties']['id'].get('type') != 'string' \
+            or detail['properties']['defaultCommentSort'].get('enum') != ['HOT', 'LATEST']:
+        raise AssertionError('Post detail OpenAPI schema differs')
+    if schemas['PostMediaVO']['properties']['id'].get('type') != 'string' \
+            or schemas['ShopSummaryVO']['properties']['id'].get('type') != 'string' \
+            or schemas['ShopSummaryVO']['properties']['typeId'].get('type') != 'string':
+        raise AssertionError('Post detail nested ID schema differs')
     checks.extend(['actual OpenAPI', 'Knife4j only'])
     with forward(ssh, container_ip(ssh, 'roamly-cloud-nacos-1'), 8848) as nacos_port:
         base = f'http://127.0.0.1:{nacos_port}/nacos'
@@ -266,5 +286,6 @@ def verify(ssh):
     checks.extend(verify_likes(ssh, request))
     checks.extend(verify_comments(ssh, request))
     checks.extend(verify_post_delete(ssh, request))
+    checks.extend(verify_post_detail(ssh, request))
     return {'checks': checks, 'flywayVersions': [version for version, _ in flyway],
             'openApi': openapi, 'consumerFixtureId': user_id}

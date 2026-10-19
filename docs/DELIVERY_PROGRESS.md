@@ -695,3 +695,7 @@ content已加入动态点赞、取消点赞和点赞用户分页3个公开接口
 为content动态详情增加`GET /internal/v1/shops/{shopId}/content-summary`最小查询契约。merchant直接读取自有`shop`并返回字符串ID、名称、分类ID、首张图片、地址和评分；不按门店状态过滤，缺失门店明确404。接口使用独立`merchant.shop.content-read`范围，不携带外部Bearer、Seata上下文或幂等命令头，不写业务数据。基础设施32项（7项按环境跳过）、clients 19项、merchant 137项及五模块干净构建通过。
 
 最终merchant镜像`23cc061`通过完整既有领域回归和8项门店摘要专项检查：独立content身份、关闭门店读取、最小字符串ID DTO、首图规则、缺失与溢出错误、无签名和跨范围拒绝、Gateway内部路径404及夹具清理均已验证；实际OpenAPI包含目标路径、`ServiceIdentity`和全部错误响应。回退至上一`5b87acb`镜像并恢复当前镜像后，业务行数、健康状态、V4数据库和仅Gateway公开18080均保持不变；恢复后8项专项检查再次通过，merchant到platform的RocketMQ父子追踪也已恢复。本子项标记“已实现”，content动态详情组装仍未实现。
+
+## 2026-10-19 content动态详情（开发中）
+
+已加入公开`GET /v1/posts/{postId}`及完整响应模型。content只读自有动态、历史分区、媒体关系、点赞和关注事实，再以三种独立身份读取identity作者摘要、platform媒体摘要和merchant门店摘要；所有远程读取均在本地事务外。实现保持正常状态可见、字符串ID、历史分区与关闭门店展示、缺失媒体跳过、缺失门店为空、注销作者占位、匿名/登录标记和作者编辑权限。当前本地编译与模块回归已通过，真实四库、下游中断、实际OpenAPI、旧镜像回退和跨四服务链路尚未验收，故仅标记“开发中”。

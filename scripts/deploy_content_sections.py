@@ -12,6 +12,8 @@ import yaml
 
 from artifact_integrity import require_embedded_dependencies
 from content_identity_env import ensure_content_identity_env
+from content_post_media_env import ensure_content_post_media_env
+from content_shop_env import ensure_content_shop_env
 from remote import connect, execute, HOST, REMOTE_ROOT
 from verify_content_sections import request, verify
 
@@ -24,6 +26,8 @@ SOURCES = ['roamly-content', 'roamly-api', 'roamly-infrastructure', 'roamly-clie
            'scripts/verify_content_likes.py',
            'scripts/verify_content_comments.py',
            'scripts/verify_content_post_delete.py',
+           'scripts/verify_content_post_detail.py', 'scripts/content_post_media_env.py',
+           'scripts/content_shop_env.py',
            'scripts/platform_consumer_identity_env.py', 'scripts/merchant_identity_env.py',
            'scripts/platform_service_env.py', 'scripts/internal_admin_env.py',
            'scripts/internal_service_env.py', 'scripts/service_identity_keys.py',
@@ -86,11 +90,20 @@ subprocess.run(['javac', '--release', '21', '-d', str(ROOT / '.runtime'),
 
 with connect() as ssh:
     identity_receiver, content_caller, _ = ensure_content_identity_env(ssh)
+    _, content_post_media_caller, _ = ensure_content_post_media_env(ssh)
+    _, content_shop_caller, _, _ = ensure_content_shop_env(ssh)
     with ssh.open_sftp() as sftp:
         with sftp.open(REMOTE_ROOT + '/gateway-verified.json') as stream:
             gateway = json.loads(stream.read())
         with sftp.open(REMOTE_ROOT + '/identity-verified.json') as stream:
             identity = json.loads(stream.read())
+        with sftp.open(REMOTE_ROOT + '/platform-verified.json') as stream:
+            platform = json.loads(stream.read())
+        with sftp.open(REMOTE_ROOT + '/merchant-verified.json') as stream:
+            merchant = json.loads(stream.read())
+        if not platform.get('postMediaSummaryImplemented') \
+                or not merchant.get('shopContentSummaryImplemented'):
+            raise RuntimeError('Post-detail prerequisite summaries are not verified')
         original_identity_release = identity['release']
         with sftp.open(original_identity_release + '/compose.yaml') as stream:
             compose = yaml.safe_load(stream.read())
@@ -126,7 +139,8 @@ with connect() as ssh:
     compose['services']['content'] = {
         'image': image_id,
         'pull_policy': 'never',
-        'env_file': [REMOTE_ROOT + '/nacos/client.env', content_caller],
+        'env_file': [REMOTE_ROOT + '/nacos/client.env', content_caller,
+                     content_post_media_caller, content_shop_caller],
         'mem_limit': '384m',
         'read_only': True,
         'tmpfs': ['/tmp:rw,noexec,nosuid,size=64m'],
@@ -189,7 +203,7 @@ with connect() as ssh:
             if execute(ssh, rollback_command + ' up -d --no-deps --wait --wait-timeout 180 content'):
                 raise RuntimeError('Previous content release rollback failed')
             wait_status('/v1/sections', 200)
-            rolled_back = request('DELETE', '/v1/posts/999999', expected=404)
+            rolled_back = request('GET', '/v1/posts/999999', expected=404)
             if rolled_back['code'] != 'RESOURCE_NOT_FOUND':
                 raise RuntimeError('Previous release rollback did not restore the prior route set')
         else:
@@ -199,9 +213,9 @@ with connect() as ssh:
         if execute(ssh, command + ' up -d --no-deps --wait --wait-timeout 180 content'):
             raise RuntimeError('Content restore failed')
         wait_status('/v1/sections', 200)
-        restored = request('DELETE', '/v1/posts/999999', expected=401)
-        if restored['code'] != 'UNAUTHORIZED':
-            raise RuntimeError('Current post-deletion route was not restored after rollback')
+        restored = request('GET', '/v1/posts/999999', expected=404)
+        if restored['code'] != 'POST_NOT_FOUND':
+            raise RuntimeError('Current post-detail route was not restored after rollback')
 
         host = json.loads(read_output(ssh, "docker inspect roamly-cloud-content-1 --format '{{json .HostConfig}}'"))
         if not host['ReadonlyRootfs'] or host['PortBindings']:
@@ -243,9 +257,11 @@ with connect() as ssh:
         'contentCommentLikesImplemented': True,
         'contentCommentCoreImplemented': True,
         'contentPostDeleteImplemented': True,
+        'contentPostDetailImplemented': True,
         'contentTracingConfigured': True, 'contentTracingVerified': False,
         'fullContentDomainImplemented': False,
-        'notImplemented': ['section posts', 'post publishing/update', 'post detail/list/feed and media']
+        'notImplemented': ['section posts', 'post publishing/update', 'post list/feed',
+                           'post media upload and mutation']
     }
     identity.update({'release': release, 'contentTrustConfigGitSha': sha,
                      'contentConsumerIdentityTrusted': True})
@@ -260,4 +276,4 @@ with connect() as ssh:
         json.dumps(identity, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     (ROOT / 'docs/openapi/content-deployed.json').write_text(
         json.dumps(result['openApi'], ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-    print('PASS: content interactions and post deletion verified through Gateway, identity, MySQL and Nacos.')
+    print('PASS: content interactions and post detail verified through Gateway and owned databases.')

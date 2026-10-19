@@ -20,9 +20,9 @@ public class ShopContentClientConfiguration {
     @Bean Logger.Level shopContentLoggerLevel() { return Logger.Level.NONE; }
 
     @Bean RequestInterceptor shopContentSigner(
-            @Value("${ray.internal.shop-content.caller:${ray.internal.caller}}") String caller,
-            @Value("${ray.internal.shop-content.key-id:${ray.internal.key-id}}") String keyId,
-            @Value("${ray.internal.shop-content.private-key:${ray.internal.private-key}}") String privateKey) {
+            @Value("${ray.internal.shop-content.caller}") String caller,
+            @Value("${ray.internal.shop-content.key-id}") String keyId,
+            @Value("${ray.internal.shop-content.private-key}") String privateKey) {
         return template -> sign(template, caller, keyId, privateKey);
     }
 

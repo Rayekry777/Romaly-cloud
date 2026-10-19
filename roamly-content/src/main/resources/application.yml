@@ -10,6 +10,14 @@ ray:
       caller: ${RAY_INTERNAL_CONSUMER_IDENTITY_CALLER:${RAY_INTERNAL_CALLER}}
       key-id: ${RAY_INTERNAL_CONSUMER_IDENTITY_KEY_ID:${RAY_INTERNAL_KEY_ID}}
       private-key: ${RAY_INTERNAL_CONSUMER_IDENTITY_PRIVATE_KEY:${INTERNAL_PRIVATE_KEY}}
+    post-media:
+      caller: ${RAY_INTERNAL_POST_MEDIA_CALLER}
+      key-id: ${RAY_INTERNAL_POST_MEDIA_KEY_ID}
+      private-key: ${RAY_INTERNAL_POST_MEDIA_PRIVATE_KEY}
+    shop-content:
+      caller: ${RAY_INTERNAL_SHOP_CONTENT_CALLER}
+      key-id: ${RAY_INTERNAL_SHOP_CONTENT_KEY_ID}
+      private-key: ${RAY_INTERNAL_SHOP_CONTENT_PRIVATE_KEY}
 spring:
   application:
     name: roamly-content
@@ -23,6 +31,14 @@ spring:
       client:
         config:
           consumerIdentityClient:
+            connectTimeout: 2000
+            readTimeout: 3000
+            loggerLevel: none
+          postMediaClient:
+            connectTimeout: 2000
+            readTimeout: 3000
+            loggerLevel: none
+          shopContentClient:
             connectTimeout: 2000
             readTimeout: 3000
             loggerLevel: none
