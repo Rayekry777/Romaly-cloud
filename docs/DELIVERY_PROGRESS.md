@@ -520,8 +520,10 @@ merchant新增`roamly-merchant`执行器、`merchantRealtimeDelivery`任务与�
 
 merchant镜像`dc3f0b0`已完成全部既有公开业务回归。验收脚本`0adf6f8`执行15项VM检查：停用任务后新治理事件保持`PENDING/attempts=0`且无任务日志；启用后原事件确认并由platform Inbox只消费一次；Broker中断时门店恢复仍提交，任务返回失败且同一Outbox行保留，恢复后attempts从1增至3并确认，原eventId可在Broker查询。任务保持启用，参与容器健康，受限日志无凭据，仍只有Gateway公开18080。本子项标记“已实现”；无公开OpenAPI、Flyway、业务表或事件契约变化，阶段20因其他恢复任务和完整观测栈继续“开发中”。证据见`docs/verification/merchant-xxl-job.json`。
 
-## 2026-10-19 merchant点评媒体后台恢复（开发中）
+## 2026-10-19 merchant点评媒体后台恢复（已实现）
 
 merchant新增`merchantReviewMediaRecovery`任务和有限恢复服务，只读取超过30秒且没有本地成功回执的每个点评最新`ShopReviewChanged`。任务查询platform权威操作状态：`PREPARED`使用原事件派生幂等键确认，`COMMITTED`补写本地回执；点评ID、operationId、媒体顺序或状态不一致时保留并向调度中心报告失败。旧事件不会覆盖更新操作，也不修改点评、媒体关系或门店聚合事实。
 
-9项定向测试通过，覆盖后台独立追踪上下文、准备状态向前确认、已确认状态补回执、依赖失败保留和快照不匹配拒绝。没有新增依赖、公开OpenAPI或Flyway；30秒任务定义初始停用，VM执行器注册、真实提交窗口和platform中断恢复待实现提交后验收。
+9项定向测试通过，覆盖后台独立追踪上下文、准备状态向前确认、已确认状态补回执、依赖失败保留和快照不匹配拒绝。没有新增依赖、公开OpenAPI或Flyway。
+
+镜像`90e1330`先通过全部既有merchant公开业务回归，再由提交`e05a38f`及修正`88ef525`执行15项VM检查：任务停用时准备状态不推进；启用后原eventId完成platform确认且本地只有一条回执；platform停机时任务返回失败、绑定保持`PREPARED`且无成功回执；恢复后同一事件推进为`COMMITTED`，旧媒体删除、新媒体绑定，公开点评查询一致。参与容器健康，受限日志无凭据，仍只有Gateway公开18080。当前镜像另复跑15项merchant实时Outbox Broker故障检查通过。本子项标记“已实现”，阶段20因入驻提交窗口自动恢复和完整观测栈尚未完成而继续“开发中”。证据见`docs/verification/merchant-review-media-xxl-job.json`与`docs/verification/merchant-xxl-job.json`。

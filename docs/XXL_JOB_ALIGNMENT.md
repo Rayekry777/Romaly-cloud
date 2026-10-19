@@ -1,7 +1,7 @@
 # XXL-JOB调度基础对齐
 
 updatedAt: 2026-10-19
-status: Admin基础设施、platform媒体清理、identity与merchant Outbox任务已实现；merchant点评媒体恢复开发中
+status: Admin基础设施、platform媒体清理、identity与merchant Outbox、merchant点评媒体恢复任务已实现
 
 ## 版本与运行边界
 
@@ -26,4 +26,4 @@ identity第二个执行器固定内网地址`http://identity:9998`，使用独�
 
 merchant第三个执行器固定内网地址`http://merchant:9997`，任务名`merchantRealtimeDelivery`，采用5秒CRON、首节点、串行、60秒超时和两次失败重试，单轮最多领取20条`MERCHANT_REVIEWED`。启用执行器时旧本地轮询不创建；发布器保持原Outbox租约、eventId、Topic、ACL和5秒失败重试。镜像`dc3f0b0`已注册执行器，15项VM检查覆盖停用门控、正常确认、platform Inbox单次消费、Broker中断失败、原事件保留和恢复后继续确认、日志凭据隔离及仅Gateway公开。本任务标记“已实现”，证据见`docs/verification/merchant-xxl-job.json`。
 
-同一merchant执行器增加`merchantReviewMediaRecovery`，按30秒CRON、首节点、串行、60秒超时和两次失败重试运行，单轮最多恢复20个超过30秒的最新点评媒体变更。任务只根据merchant已提交Outbox和platform权威状态向前确认，不回滚或重写点评事实。源码与9项定向测试已通过，任务定义初始停用，待VM注入提交窗口、依赖故障和恢复后再标记“已实现”。
+同一merchant执行器增加`merchantReviewMediaRecovery`，按30秒CRON、首节点、串行、60秒超时和两次失败重试运行，单轮最多恢复20个超过30秒的最新点评媒体变更。任务只根据merchant已提交Outbox和platform权威状态向前确认，不回滚或重写点评事实。源码与9项定向测试通过；镜像`90e1330`的15项VM检查验证任务停用不推进、启用后确认原事件、platform中断时任务失败且无成功回执、恢复后同一事件收敛，以及媒体终态、容器、凭据日志和端口隔离。本任务标记“已实现”，证据见`docs/verification/merchant-review-media-xxl-job.json`。

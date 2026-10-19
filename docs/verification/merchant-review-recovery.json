@@ -1,6 +1,6 @@
 {
-  "gitSha": "c93e98ab9308adb40d38271032c29c7a2315f0e2",
-  "verifiedAt": "2026-10-15T11:53:10.279247+00:00",
+  "gitSha": "90e1330d59750a2f600aed0977a8f0a79c32230a",
+  "verifiedAt": "2026-10-19T05:47:55.131860+00:00",
   "transport": "VM_GATEWAY_NACOS_OPENFEIGN",
   "checks": [
     "public create preserves one nonempty ordered media set",
@@ -16,6 +16,22 @@
   ],
   "nonemptyMediaPublicFlowVerified": true,
   "sameRequestForwardRecoveryVerified": true,
-  "backgroundRecoveryImplemented": false,
-  "secretsStored": false
+  "backgroundRecoveryImplemented": true,
+  "secretsStored": false,
+  "xxlJobExecutorRegistered": true,
+  "merchantRealtimeDeliveryJobVerified": true,
+  "legacyScheduledDeliveryDisabled": true,
+  "merchantRealtimeDeliveryVerifiedAt": "2026-10-19T05:54:53.653193+00:00",
+  "merchantReviewMediaRecoveryJobImplemented": true,
+  "merchantReviewMediaRecoveryJobVerified": true,
+  "merchantReviewMediaAutomaticRecoveryImplemented": true,
+  "merchantReviewMediaRecoveryVerifiedAt": "2026-10-19T05:53:10.540451+00:00",
+  "merchantReviewMediaRecoveryEvidence": "docs/verification/merchant-review-media-xxl-job.json",
+  "notImplemented": [
+    "phase 20 application crash-window automatic recovery",
+    "phase 10 other business realtime producers and cross-instance fanout"
+  ],
+  "backgroundAutomaticRecoveryImplemented": true,
+  "backgroundAutomaticRecoveryVerifiedAt": "2026-10-19T05:53:10.540451+00:00",
+  "backgroundAutomaticRecoveryEvidence": "docs/verification/merchant-review-media-xxl-job.json"
 }

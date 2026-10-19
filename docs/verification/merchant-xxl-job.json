@@ -1,10 +1,10 @@
 {
-  "verificationGitSha": "0adf6f8b96031019edd3ecdb807e4504a3707254",
-  "merchantGitSha": "dc3f0b04c0af06e10af4447590bd2359f22e71fc",
-  "merchantImageId": "sha256:6a7837c890ac066451c0af9d6f96f579c174fa09757208026b60a6d42aeaca58",
+  "verificationGitSha": "8191039ae6cb1a04630b570b9f9e88be7728dd3d",
+  "merchantGitSha": "90e1330d59750a2f600aed0977a8f0a79c32230a",
+  "merchantImageId": "sha256:e4349af2173ffc220e3e08a44586d71bd0f2625c326892f8051013574fe085d8",
   "xxlJobGitSha": "32e6e2b6895d0792ebb23fd483a8b1ce0a305d89",
   "xxlJobImageId": "sha256:85509a83329a47543b0dc035f6b5edd58d8dc8937b4c1126abeb081260a5ddb8",
-  "verifiedAt": "2026-10-19T05:40:00.972945+00:00",
+  "verifiedAt": "2026-10-19T05:54:53.653193+00:00",
   "jobHandler": "merchantRealtimeDelivery",
   "schedule": "0/5 * * * * ? *",
   "checks": [
