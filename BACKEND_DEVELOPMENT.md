@@ -28,7 +28,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 
 - 基线单体：Java 21、Spring Boot 3.5.15、MyBatis-Plus、Sa-Token、Redis、Redisson、MySQL、S3、WebSocket、SSE、Spring Scheduling。
 - 目标运行时：Java 21、Spring Boot 4.0.8、Spring Cloud 2025.1.3、Spring Cloud Alibaba 2025.1.0.0。
-- 目标中间件：Nacos、RocketMQ、Seata AT、XXL-JOB、MySQL 8.4、Redis 7.4、SeaweedFS S3、OpenTelemetry、Prometheus、Grafana、Loki、Tempo。原MinIO社区版因归档和后续安全修复中止改用持续维护的SeaweedFS 4.47；S3内网认证、对象读写删除与重建持久化，以及platform临时经营媒体接入均已验收。RocketMQ 5.3.1传输适配器已加入，Broker内网基础运行与持久化恢复已验收，ACL 2.0和Topic白名单映射已验收。XXL-JOB 3.4.2 Admin、platform媒体清理、identity审计Outbox和merchant实时Outbox任务均已在Java 21内网完成故障恢复验收；Loki 3.7.8与Alloy 1.20.1集中日志子项正在部署验收，其他服务任务及追踪组件继续开发。
+- 目标中间件：Nacos、RocketMQ、Seata AT、XXL-JOB、MySQL 8.4、Redis 7.4、SeaweedFS S3、OpenTelemetry、Prometheus、Grafana、Loki、Tempo。原MinIO社区版因归档和后续安全修复中止改用持续维护的SeaweedFS 4.47；S3内网认证、对象读写删除与重建持久化，以及platform临时经营媒体接入均已验收。RocketMQ 5.3.1传输适配器已加入，Broker内网基础运行与持久化恢复已验收，ACL 2.0和Topic白名单映射已验收。XXL-JOB 3.4.2 Admin、platform媒体清理、identity审计Outbox和merchant实时Outbox任务均已在Java 21内网完成故障恢复验收；Loki 3.7.8与Alloy 1.20.1集中日志子项已在VM验收，其他服务任务及追踪组件继续开发。
 - 单体 51 张业务表和全部 REST 行为为唯一业务基线。
 - 已建立17个聚合模块（10服务、3公共库、4个有限验证探针）、214项运行时OpenAPI基线、9库通用V1/V2及platform V3、事件持久化组件；网关与identity的消费者能力、管理员认证4项、私有资料3项、管理员查询2项和写治理5项已分项部署验收，Nacos3.1.1注册发现已实测。platform审计查询1项、临时经营媒体3项及消费者媒体上传/删除2项已部署验收（当前identity/platform公开操作累计33项），其余业务迁移未完成。
 
@@ -107,7 +107,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 1 | Git 仓库、开发契约、数据库归属文档 | 已实现 |
 | 2 | 单体 OpenAPI、接口与样例基线 | 开发中 |
 | 3 | Boot 4 依赖与最小应用验证 | 开发中 |
-| 4 | 中间件 Compose、数据库与账号 | 开发中（MySQL、Redis、Nacos、RocketMQ、Seata、SeaweedFS S3、XXL-JOB Admin、Prometheus、Grafana与Alertmanager基础运行已实现；Loki/Alloy正在部署验收，其他观测组件未实现） |
+| 4 | 中间件 Compose、数据库与账号 | 开发中（MySQL、Redis、Nacos、RocketMQ、Seata、SeaweedFS S3、XXL-JOB Admin、Prometheus、Grafana、Alertmanager及Loki/Alloy基础运行已实现；其他观测组件未实现） |
 | 5 | 虚拟机预检、公钥与部署基线 | 已实现 |
 | 6 | 事务、身份、事件与去重组件 | 开发中（本地Outbox、RocketMQ传输、identity审计发布/platform Inbox去重、固定死信及受限重放、Seata 2.5.0协调器、双资源AT提交/失败/超时探针和严格结果协调已实现；进程强杀恢复、调度接入和业务编排未实现） |
 | 7 | 精确路由网关与安全过滤 | 开发中 |
@@ -123,7 +123,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 17 | 退款、租约与恢复 | 未实现 |
 | 18 | 账本、结算与导出 | 未实现 |
 | 19 | 客服与服务等级 | 未实现 |
-| 20 | 任务与观测 | 开发中（XXL-JOB Admin及当前恢复任务、五个运行服务的Micrometer指标、内网Prometheus、基础规则、Grafana内网仪表盘与Alertmanager内网路由已实现；Loki/Alloy集中日志正在部署验收，外部告警通知、Tempo及OpenTelemetry未实现） |
+| 20 | 任务与观测 | 开发中（XXL-JOB Admin及当前恢复任务、五个运行服务的Micrometer指标、内网Prometheus、基础规则、Grafana内网仪表盘、Alertmanager内网路由及Loki/Alloy集中日志已实现；外部告警通知、Tempo及OpenTelemetry未实现） |
 | 21 | 单体与微服务全量对齐验收 | 未实现 |
 | 22 | 部署、回滚、恢复与运维文档 | 未实现 |
 
@@ -656,10 +656,10 @@ gateway、identity、merchant、platform和trade加入由Spring Boot 4.0.8 BOM�
 
 当前接收器只建立路由终点，不包含邮件、聊天或外部Webhook配置，文档和证据保持`notificationIntegrationConfigured=false`。VM使用固定摘要部署后，`amtool`配置、Prometheus活动连接、六个抓取目标、合成告警活动状态、验证静默跨强制重建持久化和告警恢复均通过。回滚到上一Prometheus版本并停止Alertmanager时五个应用目标保持健康；恢复当前两组件并等待完整抓取周期后六目标和一个活动Alertmanager恢复。最终两组件日志无错误，Alertmanager非root、只读、无主机端口且只有Gateway公开18080。本路由子项标记“已实现”，证据见`docs/verification/alertmanager-deployment.json`和`docs/verification/prometheus-deployment.json`；阶段20因外部通知、集中日志和分布式追踪未完成保持“开发中”。
 
-### 2026-10-19 Loki与Alloy集中日志（开发中）
+### 2026-10-19 Loki与Alloy集中日志（已实现）
 
 选用官方当前稳定Loki 3.7.8与Alloy 1.20.1。Loki采用单实例TSDB加文件系统存储和7天保留；Alloy使用官方`loki.source.docker`读取Compose日志，只保留`roamly-cloud`项目，排除Loki和Alloy自身以避免反馈循环。服务、容器和环境是固定低基数标签，Authorization、密码、Token、Secret和AccessKey类值在发送前替换。
 
 首次发现只接纳最近1小时Docker日志，避免历史缓存超出7天保留或当前流乱序窗口；此后从`alloy-data`中的位置连续读取。该限制只影响集中日志启用前的旧容器输出，不改变应用日志或任何业务事实。
 
-两组件仅加入Compose内网且不映射主机端口，配置只读，运行数据使用独立`loki-data`与`alloy-data`卷。Alloy以镜像非root用户运行，并只读挂载Docker socket、动态加入socket组；该读取面仍能枚举本机容器元数据，因此只允许在受控测试VM运行。当前源码和部署验收脚本已加入，待固定镜像摘要、配置校验、真实日志、脱敏、Loki中断恢复、强制重建持久化、Grafana数据源和端口隔离全部通过后才标记“已实现”。不新增业务接口、OpenAPI、Flyway或业务规则。
+两组件仅加入Compose内网且不映射主机端口，配置只读，运行数据使用独立`loki-data`与`alloy-data`卷。Alloy以显式非root用户运行，并只读挂载Docker socket、动态加入socket组；该读取面仍能枚举本机容器元数据，因此只允许在受控测试VM运行。固定镜像摘要、镜像配置校验、真实日志、合成敏感值脱敏、Loki中断恢复、强制重建持久化、Grafana数据源查询和端口隔离均已通过。本子项标记“已实现”，证据见`docs/verification/loki-deployment.json`与`grafana-deployment.json`。不新增业务接口、OpenAPI、Flyway或业务规则；生产高可用与对象存储未实现。

@@ -359,6 +359,12 @@ with connect() as ssh:
     with ssh.open_sftp() as sftp:
         with sftp.open(REMOTE_ROOT + '/grafana-verified.json', 'w') as stream:
             stream.write(json.dumps(evidence, indent=2) + '\n')
+        loki['grafanaDatasourceVerified'] = True
+        loki['grafanaGitSha'] = sha
+        with sftp.open(REMOTE_ROOT + '/loki-verified.json', 'w') as stream:
+            stream.write(json.dumps(loki, indent=2) + '\n')
     (ROOT / 'docs/verification/grafana-deployment.json').write_text(
         json.dumps(evidence, indent=2) + '\n', encoding='utf-8')
+    (ROOT / 'docs/verification/loki-deployment.json').write_text(
+        json.dumps(loki, indent=2) + '\n', encoding='utf-8')
     print('PASS: Grafana privately serves the provisioned dashboard and queries five healthy services.')

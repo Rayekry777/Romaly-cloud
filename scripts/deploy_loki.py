@@ -292,6 +292,23 @@ with connect() as ssh:
                 if re.search(r'(?i)(level=error|\berror\b|\bfatal\b)', line))
         if any(errors.values()):
             raise RuntimeError(f'Logging component errors remain after recovery: {errors}')
+
+        rollback_verified = False
+        if previous and previous.get('gitSha') != sha:
+            rollback = previous['release']
+            if not re.fullmatch(REMOTE_ROOT + r'/releases/[a-f0-9]{40}/logging', rollback):
+                raise RuntimeError('Invalid logging rollback release')
+            if execute(ssh, f'cd {rollback} && docker compose up -d --no-deps loki alloy'):
+                raise RuntimeError('Logging rollback deployment failed')
+            wait_ready(ssh, 'loki', 3100, '/loki/api/v1/status/buildinfo', LOKI_VERSION)
+            wait_ready(ssh, 'alloy', 12345, '/-/ready', 'ready')
+            wait_for_log(ssh, marker)
+            if execute(ssh, command + ' up -d --no-deps loki alloy'):
+                raise RuntimeError('Logging current deployment could not be restored')
+            wait_ready(ssh, 'loki', 3100, '/loki/api/v1/status/buildinfo', LOKI_VERSION)
+            wait_ready(ssh, 'alloy', 12345, '/-/ready', 'ready')
+            wait_for_log(ssh, marker)
+            rollback_verified = True
     except Exception:
         if previous:
             rollback = previous['release']
@@ -334,6 +351,7 @@ with connect() as ssh:
         'sensitiveValueRedaction': True,
         'lokiFailureRecovery': True,
         'persistenceAfterRecreate': True,
+        'crossVersionRollbackVerified': rollback_verified,
         'publishedPorts': [18080],
         'runtimeErrorCounts': errors,
         'grafanaDatasourceVerified': False,
