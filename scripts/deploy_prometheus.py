@@ -166,6 +166,19 @@ with connect() as ssh:
         if len(json.loads(query_json)['data']['result']) != len(SERVICES):
             raise RuntimeError('Prometheus query did not return every service')
 
+        rules_json = read_output(
+            ssh,
+            'docker exec roamly-cloud-prometheus-1 wget -qO- '
+            'http://127.0.0.1:9090/api/v1/rules?type=alert')
+        loaded_rules = sorted(
+            rule['name']
+            for group in json.loads(rules_json)['data']['groups']
+            for rule in group['rules']
+        )
+        expected_rules = ['RoamlyHighServerErrorRate', 'RoamlyServiceUnavailable']
+        if loaded_rules != expected_rules:
+            raise RuntimeError(f'Prometheus alert rules differ: {loaded_rules}')
+
         if public_status('/actuator/health/readiness') != 404:
             raise RuntimeError('Gateway management health endpoint is public')
         if public_status('/actuator/prometheus') != 404:
@@ -204,7 +217,7 @@ with connect() as ssh:
         'publishedPorts': [18080],
         'retention': '7d',
         'lifecycleApiEnabled': False,
-        'alertRulesValidated': ['RoamlyServiceUnavailable', 'RoamlyHighServerErrorRate'],
+        'alertRulesValidated': loaded_rules,
         'alertNotificationDeliveryImplemented': False,
         'grafanaImplemented': False,
         'logAggregationImplemented': False,
