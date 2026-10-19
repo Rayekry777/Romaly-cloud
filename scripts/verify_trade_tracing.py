@@ -1,6 +1,7 @@
 """Verify one real Gateway -> merchant -> trade trace with unchanged eligibility behavior."""
 from datetime import datetime, timezone
 import base64
+import ipaddress
 import json
 from pathlib import Path
 import re
@@ -46,6 +47,15 @@ def remote_json(ssh, url):
         'print(urllib.request.urlopen(url,timeout=15).read().decode())\n')
     return json.loads(read_output(
         ssh, "python3 - <<'ROAMLY_PY'\n" + program + 'ROAMLY_PY'))
+
+
+def tempo_ip(ssh):
+    value = read_output(
+        ssh,
+        "docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "
+        'roamly-cloud-tempo-1')
+    ipaddress.ip_address(value)
+    return value
 
 
 def request(method, path, body=None, token=None, traceparent=None, expected=200):
@@ -100,7 +110,7 @@ def flatten(trace):
 
 
 def wait_trace(ssh, trace_id, timeout=120):
-    address = f'http://{container_ip(ssh, "roamly-cloud-tempo-1")}:3200/api/traces/{trace_id}'
+    address = f'http://{tempo_ip(ssh)}:3200/api/traces/{trace_id}'
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         try:
