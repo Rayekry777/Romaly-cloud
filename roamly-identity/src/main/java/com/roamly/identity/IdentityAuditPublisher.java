@@ -65,7 +65,10 @@ public class IdentityAuditPublisher {
             int status=exception instanceof FeignException feign ? feign.status():-1;
             boolean rejected=status>=400 && status<500 && status!=429 && status!=404;
             outbox.retry(delivery,Duration.ofSeconds(rejected?3600:5));
-            log.warn("[管理审计] 投递保留待重试，eventId={}，status={}，requiresReview={}",delivery.event().eventId(),status,rejected);
+            Throwable cause=exception.getCause();
+            log.warn("[管理审计] 投递保留待重试，eventId={}，status={}，requiresReview={}，failureType={}，causeType={}",
+                    delivery.event().eventId(),status,rejected,exception.getClass().getSimpleName(),
+                    cause == null ? "none" : cause.getClass().getSimpleName());
             return PublishResult.RETAINED;
         }
     }
