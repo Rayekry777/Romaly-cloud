@@ -218,11 +218,24 @@ with connect() as ssh:
                    for panel in dashboard.get('panels', [])):
             raise RuntimeError('A dashboard panel does not use the provisioned datasource')
 
-        proxy = json.loads(read_output(
-            ssh, auth_prefix + authenticated_curl(
-                f'/api/datasources/proxy/uid/{DATASOURCE_UID}/api/v1/query?query=sum%28up%7Bjob%3D~%22roamly-.%2A%22%7D%29')))
-        result = proxy.get('data', {}).get('result', [])
-        if proxy.get('status') != 'success' or not result or float(result[0]['value'][1]) < 5:
+        now_millis = int(time.time() * 1000)
+        query_body = json.dumps({
+            'from': str(now_millis - 300_000),
+            'to': str(now_millis),
+            'queries': [{
+                'refId': 'A',
+                'datasource': {'uid': DATASOURCE_UID},
+                'expr': 'sum(up{job=~"roamly-.*"})',
+                'instant': True,
+                'range': False
+            }]
+        }, separators=(',', ':'))
+        query_response = json.loads(read_output(
+            ssh, auth_prefix + authenticated_curl('/api/ds/query', 'POST', query_body)))
+        frames = query_response.get('results', {}).get('A', {}).get('frames', [])
+        values = frames[0].get('data', {}).get('values', []) if frames else []
+        healthy_service_count = int(values[1][0]) if len(values) > 1 and values[1] else 0
+        if query_response.get('results', {}).get('A', {}).get('status') != 200 or healthy_service_count < 5:
             raise RuntimeError('Grafana datasource proxy query did not see five healthy services')
 
         marker = f'grafana-volume-{sha}'
@@ -290,7 +303,7 @@ with connect() as ssh:
             'panelTitles': sorted(panel_titles), 'queryCount': len(query_expressions),
             'provisioned': dashboard_response.get('meta', {}).get('provisioned', False)
         },
-        'prometheusQueryHealthyServiceCount': int(float(result[0]['value'][1])),
+        'prometheusQueryHealthyServiceCount': healthy_service_count,
         'prometheusTargets': target_health,
         'sqlitePersistenceAfterRecreate': True,
         'anonymousAccessEnabled': False,
