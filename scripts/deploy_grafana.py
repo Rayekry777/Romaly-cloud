@@ -1,0 +1,289 @@
+"""Deploy private Grafana and verify the provisioned Prometheus runtime dashboard."""
+from datetime import datetime, timezone
+import json
+from pathlib import Path
+import re
+import secrets
+import shlex
+import subprocess
+import time
+
+import yaml
+
+from remote import connect, execute, REMOTE_ROOT
+
+
+ROOT = Path(__file__).resolve().parents[1]
+VERSION = '13.2.2'
+IMAGE_TAG = f'grafana/grafana:{VERSION}'
+SOURCES = ['deploy/grafana', 'scripts/deploy_grafana.py']
+DASHBOARD_UID = 'roamly-runtime-overview'
+DATASOURCE_UID = 'roamly-prometheus'
+EXPECTED_PANELS = {
+    'Healthy services', 'Firing Roamly alerts', 'Scrape duration',
+    'HTTP request rate', 'HTTP 5xx ratio', 'HTTP p95 latency',
+    'JVM heap usage', 'Service target state'
+}
+
+
+def read_output(ssh, command, timeout=120):
+    _, out, err = ssh.exec_command(command, timeout=timeout)
+    value = out.read().decode().strip()
+    if out.channel.recv_exit_status():
+        raise RuntimeError(err.read().decode().strip()[-1200:] or 'Remote command failed')
+    return value
+
+
+def authenticated_curl(path, method='GET', body=None):
+    args = ['curl', '--fail', '--silent', '--show-error', '--user',
+            '"$GRAFANA_ADMIN_USER:$GRAFANA_ADMIN_PASSWORD"']
+    if method != 'GET':
+        args += ['--request', method]
+    if body is not None:
+        args += ['--header', "'Content-Type: application/json'", '--data', shlex.quote(body)]
+    args.append('"http://$grafana_ip:3000' + path + '"')
+    return ' '.join(args)
+
+
+sha = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+if subprocess.check_output(['git', 'status', '--porcelain', '--', *SOURCES], cwd=ROOT, text=True).strip():
+    raise SystemExit('Commit Grafana deployment sources before deployment')
+
+dashboard_path = ROOT / 'deploy/grafana/dashboards/roamly-runtime-overview.json'
+dashboard_source = json.loads(dashboard_path.read_text(encoding='utf-8'))
+if dashboard_source.get('uid') != DASHBOARD_UID:
+    raise RuntimeError('Dashboard UID differs from the deployment contract')
+if {panel.get('title') for panel in dashboard_source['panels']} != EXPECTED_PANELS:
+    raise RuntimeError('Dashboard panels differ from the deployment contract')
+
+with connect() as ssh:
+    with ssh.open_sftp() as sftp:
+        with sftp.open(REMOTE_ROOT + '/prometheus-verified.json') as stream:
+            prometheus = json.loads(stream.read())
+        if any(value != 'up' for value in prometheus.get('targets', {}).values()):
+            raise RuntimeError('The verified Prometheus deployment has unhealthy targets')
+        try:
+            with sftp.open(REMOTE_ROOT + '/grafana-verified.json') as stream:
+                previous = json.loads(stream.read())
+        except FileNotFoundError:
+            previous = None
+
+    if execute(ssh, f'docker pull --quiet {IMAGE_TAG}'):
+        raise RuntimeError('Grafana image pull failed')
+    digests = json.loads(read_output(ssh, f"docker image inspect {IMAGE_TAG} --format '{{{{json .RepoDigests}}}}'"))
+    image = next((item for item in digests if re.fullmatch(r'grafana/grafana@sha256:[a-f0-9]{64}', item)), None)
+    if image is None:
+        raise RuntimeError('Grafana immutable image digest was not available')
+    image_user = read_output(ssh, f"docker image inspect {image} --format '{{{{.Config.User}}}}'")
+    if not image_user or image_user in {'0', 'root', '0:0'}:
+        raise RuntimeError('Grafana image must define a non-root user')
+    health_tool = read_output(
+        ssh, f"docker run --rm --entrypoint sh {image} -c 'command -v wget || command -v curl'")
+    if not health_tool:
+        raise RuntimeError('Grafana image lacks an HTTP healthcheck client')
+
+    release = f'{REMOTE_ROOT}/releases/{sha}/grafana'
+    secret_directory = f'{REMOTE_ROOT}/grafana'
+    secret_file = secret_directory + '/admin.env'
+    with ssh.open_sftp() as sftp:
+        for directory, mode in (
+                (f'{REMOTE_ROOT}/releases/{sha}', 0o700),
+                (release, 0o755),
+                (release + '/provisioning', 0o755),
+                (release + '/provisioning/datasources', 0o755),
+                (release + '/provisioning/dashboards', 0o755),
+                (release + '/dashboards', 0o755),
+                (secret_directory, 0o700)):
+            try:
+                sftp.mkdir(directory, mode=mode)
+            except IOError:
+                sftp.stat(directory)
+            sftp.chmod(directory, mode)
+        try:
+            secret_stat = sftp.stat(secret_file)
+        except FileNotFoundError:
+            password = secrets.token_urlsafe(36)
+            with sftp.open(secret_file, 'w') as stream:
+                stream.write('GRAFANA_ADMIN_USER=roamly-admin\n')
+                stream.write(f'GRAFANA_ADMIN_PASSWORD={password}\n')
+            sftp.chmod(secret_file, 0o600)
+            secret_stat = sftp.stat(secret_file)
+        if secret_stat.st_mode & 0o077:
+            raise RuntimeError('Grafana admin environment file is not private')
+
+        copies = {
+            ROOT / 'deploy/grafana/provisioning/datasources/prometheus.yml': release + '/provisioning/datasources/prometheus.yml',
+            ROOT / 'deploy/grafana/provisioning/dashboards/roamly.yml': release + '/provisioning/dashboards/roamly.yml',
+            dashboard_path: release + '/dashboards/roamly-runtime-overview.json'
+        }
+        for local, remote in copies.items():
+            sftp.put(str(local), remote)
+            sftp.chmod(remote, 0o644)
+
+        healthcheck = (['CMD', 'wget', '-q', '--spider', 'http://127.0.0.1:3000/api/health']
+                       if health_tool.endswith('wget') else
+                       ['CMD', 'curl', '--fail', '--silent', 'http://127.0.0.1:3000/api/health'])
+        compose = {
+            'name': 'roamly-cloud',
+            'services': {
+                'grafana': {
+                    'image': image,
+                    'pull_policy': 'never',
+                    'env_file': [secret_file],
+                    'environment': {
+                        'GF_ANALYTICS_CHECK_FOR_UPDATES': 'false',
+                        'GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES': 'false',
+                        'GF_ANALYTICS_REPORTING_ENABLED': 'false',
+                        'GF_AUTH_ANONYMOUS_ENABLED': 'false',
+                        'GF_PATHS_LOGS': '/tmp/grafana-logs',
+                        'GF_SECURITY_DISABLE_GRAVATAR': 'true',
+                        'GF_USERS_ALLOW_SIGN_UP': 'false'
+                    },
+                    'mem_limit': '512m',
+                    'read_only': True,
+                    'tmpfs': ['/tmp:rw,noexec,nosuid,size=64m'],
+                    'cap_drop': ['ALL'],
+                    'security_opt': ['no-new-privileges:true'],
+                    'volumes': [
+                        f'{release}/provisioning/datasources/prometheus.yml:/etc/grafana/provisioning/datasources/prometheus.yml:ro',
+                        f'{release}/provisioning/dashboards/roamly.yml:/etc/grafana/provisioning/dashboards/roamly.yml:ro',
+                        f'{release}/dashboards:/etc/grafana/dashboards:ro',
+                        'grafana-data:/var/lib/grafana'
+                    ],
+                    'healthcheck': {
+                        'test': healthcheck,
+                        'interval': '5s', 'timeout': '3s', 'retries': 30, 'start_period': '15s'
+                    },
+                    'restart': 'unless-stopped'
+                }
+            },
+            'volumes': {'grafana-data': {}},
+            'networks': {'default': {'external': True, 'name': 'roamly-cloud_default'}}
+        }
+        with sftp.open(release + '/compose.yaml', 'w') as stream:
+            stream.write(yaml.safe_dump(compose, sort_keys=False))
+        sftp.chmod(release + '/compose.yaml', 0o644)
+
+    command = f'cd {release} && docker compose'
+    auth_prefix = (f"set -a; . {secret_file}; set +a; "
+                   "grafana_ip=$(docker inspect roamly-cloud-grafana-1 "
+                   "--format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}'); ")
+    try:
+        if execute(ssh, command + ' config --quiet && ' + command
+                   + ' up -d --no-deps --wait --wait-timeout 150 grafana'):
+            raise RuntimeError('Grafana failed readiness')
+        time.sleep(8)
+
+        health = json.loads(read_output(ssh, auth_prefix + authenticated_curl('/api/health')))
+        if health.get('database') != 'ok' or not health.get('version', '').startswith(VERSION):
+            raise RuntimeError('Grafana API health differs')
+        datasource = json.loads(read_output(
+            ssh, auth_prefix + authenticated_curl(f'/api/datasources/uid/{DATASOURCE_UID}')))
+        if (datasource.get('type'), datasource.get('url'), datasource.get('isDefault'), datasource.get('access')) != (
+                'prometheus', 'http://prometheus:9090', True, 'proxy'):
+            raise RuntimeError('Provisioned Grafana datasource differs')
+        datasource_health = json.loads(read_output(
+            ssh, auth_prefix + authenticated_curl(f'/api/datasources/uid/{DATASOURCE_UID}/health')))
+        if datasource_health.get('status') != 'OK':
+            raise RuntimeError('Grafana cannot query Prometheus')
+
+        dashboard_response = json.loads(read_output(
+            ssh, auth_prefix + authenticated_curl(f'/api/dashboards/uid/{DASHBOARD_UID}')))
+        dashboard = dashboard_response.get('dashboard', {})
+        panel_titles = {panel.get('title') for panel in dashboard.get('panels', [])}
+        query_expressions = [target.get('expr', '') for panel in dashboard.get('panels', [])
+                             for target in panel.get('targets', [])]
+        if dashboard.get('title') != 'Roamly Runtime Overview' or panel_titles != EXPECTED_PANELS:
+            raise RuntimeError('Provisioned Grafana dashboard differs')
+        if not all(DATASOURCE_UID == panel.get('datasource', {}).get('uid')
+                   for panel in dashboard.get('panels', [])):
+            raise RuntimeError('A dashboard panel does not use the provisioned datasource')
+
+        proxy = json.loads(read_output(
+            ssh, auth_prefix + authenticated_curl(
+                f'/api/datasources/proxy/uid/{DATASOURCE_UID}/api/v1/query?query=sum%28up%7Bjob%3D~%22roamly-.%2A%22%7D%29')))
+        result = proxy.get('data', {}).get('result', [])
+        if proxy.get('status') != 'success' or not result or float(result[0]['value'][1]) < 5:
+            raise RuntimeError('Grafana datasource proxy query did not see five healthy services')
+
+        marker = f'grafana-volume-{sha}'
+        annotation_body = json.dumps({
+            'dashboardUID': DASHBOARD_UID,
+            'panelId': 1,
+            'time': int(time.time() * 1000),
+            'tags': ['roamly-deployment-verification'],
+            'text': marker
+        }, separators=(',', ':'))
+        read_output(ssh, auth_prefix + authenticated_curl('/api/annotations', 'POST', annotation_body))
+        if execute(ssh, command + ' up -d --no-deps --force-recreate --wait --wait-timeout 150 grafana'):
+            raise RuntimeError('Grafana failed after container recreation')
+        time.sleep(5)
+        annotations = json.loads(read_output(
+            ssh, auth_prefix + authenticated_curl(
+                '/api/annotations?tags=roamly-deployment-verification&limit=100')))
+        if not any(item.get('text') == marker for item in annotations):
+            raise RuntimeError('Grafana SQLite data did not survive container recreation')
+
+        host_config = json.loads(read_output(
+            ssh, "docker inspect roamly-cloud-grafana-1 --format '{{json .HostConfig}}'"))
+        runtime_user = read_output(
+            ssh, "docker inspect roamly-cloud-grafana-1 --format '{{.Config.User}}'")
+        if (not host_config['ReadonlyRootfs'] or host_config['PortBindings']
+                or not runtime_user or runtime_user in {'0', 'root', '0:0'}):
+            raise RuntimeError('Grafana runtime isolation differs')
+        published = [line for line in read_output(
+            ssh, "docker ps --format '{{.Names}}|{{.Ports}}'").splitlines()
+            if '0.0.0.0:' in line or '[::]:' in line]
+        if len(published) != 1 or not published[0].startswith('roamly-cloud-gateway-1|') or '18080' not in published[0]:
+            raise RuntimeError('Published port isolation changed')
+        prometheus_targets = json.loads(read_output(
+            ssh, 'docker exec roamly-cloud-prometheus-1 wget -qO- '
+                 'http://127.0.0.1:9090/api/v1/targets?state=active'))['data']['activeTargets']
+        target_health = {item['labels']['job']: item['health'] for item in prometheus_targets}
+        if len(target_health) != 5 or any(value != 'up' for value in target_health.values()):
+            raise RuntimeError('Prometheus targets changed during Grafana deployment')
+    except Exception:
+        if previous:
+            rollback = previous['release']
+            if not re.fullmatch(REMOTE_ROOT + r'/releases/[a-f0-9]{40}/grafana', rollback):
+                raise RuntimeError('Invalid Grafana rollback release')
+            execute(ssh, f'cd {rollback} && docker compose up -d --no-deps --wait --wait-timeout 150 grafana')
+        else:
+            execute(ssh, command + ' stop grafana')
+        raise
+
+    evidence = {
+        'gitSha': sha,
+        'version': VERSION,
+        'image': image,
+        'imageUser': image_user,
+        'runtimeUser': runtime_user,
+        'release': release,
+        'verifiedAt': datetime.now(timezone.utc).isoformat(),
+        'health': {'database': health.get('database'), 'version': health.get('version')},
+        'datasource': {
+            'uid': DATASOURCE_UID, 'type': datasource.get('type'),
+            'url': datasource.get('url'), 'default': datasource.get('isDefault'),
+            'health': datasource_health.get('status')
+        },
+        'dashboard': {
+            'uid': DASHBOARD_UID, 'title': dashboard.get('title'),
+            'panelTitles': sorted(panel_titles), 'queryCount': len(query_expressions),
+            'provisioned': dashboard_response.get('meta', {}).get('provisioned', False)
+        },
+        'prometheusQueryHealthyServiceCount': int(float(result[0]['value'][1])),
+        'prometheusTargets': target_health,
+        'sqlitePersistenceAfterRecreate': True,
+        'anonymousAccessEnabled': False,
+        'signUpEnabled': False,
+        'publishedPorts': [18080],
+        'alertNotificationDeliveryImplemented': False,
+        'logAggregationImplemented': False,
+        'distributedTracingImplemented': False
+    }
+    with ssh.open_sftp() as sftp:
+        with sftp.open(REMOTE_ROOT + '/grafana-verified.json', 'w') as stream:
+            stream.write(json.dumps(evidence, indent=2) + '\n')
+    (ROOT / 'docs/verification/grafana-deployment.json').write_text(
+        json.dumps(evidence, indent=2) + '\n', encoding='utf-8')
+    print('PASS: Grafana privately serves the provisioned dashboard and queries five healthy services.')

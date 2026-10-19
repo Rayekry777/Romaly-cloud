@@ -1,6 +1,6 @@
 # 运行观测对齐
 
-阶段20整体开发中；当前五个运行服务的指标采集子项已实现。完整日志、追踪、仪表盘和通知能力尚未完成。
+阶段20整体开发中；当前五个运行服务的指标采集子项已实现，Grafana内网仪表盘子项开发中。完整日志、追踪和通知能力尚未完成。
 
 ## 指标边界
 
@@ -25,7 +25,18 @@
 | `RoamlyServiceUnavailable` | 任一Roamly抓取目标连续1分钟不可用 | 规则装载与状态计算 |
 | `RoamlyHighServerErrorRate` | 单服务5分钟请求窗口中5xx比例持续超过5%达5分钟 | 规则装载与状态计算 |
 
-当前没有Alertmanager或外部通知接收端，因此不能声称告警通知已实现。Grafana、Loki、Tempo、OpenTelemetry链路追踪、业务指标和正式告警路由仍属后续子阶段。
+当前没有Alertmanager或外部通知接收端，因此不能声称告警通知已实现。Loki、Tempo、OpenTelemetry链路追踪、业务指标和正式告警路由仍属后续子阶段。
+
+## Grafana边界
+
+- 采用官方Grafana OSS 13.2.2，容器仅加入Compose内部网络，不映射主机端口；外部用户不能绕过Gateway直接访问。
+- 匿名访问和自行注册关闭，首次管理密码只在VM生成并以0600环境文件保存，不进入Git、镜像、Compose或验收证据。
+- `Roamly Prometheus`数据源固定使用UID `roamly-prometheus`访问内部`http://prometheus:9090`，不可在界面编辑。
+- `Roamly Runtime Overview`由文件预置，包含服务健康数、活动告警、抓取耗时、HTTP请求率、5xx比例、P95延迟、JVM堆占用和目标状态八个面板。
+- 仪表盘不使用用户ID、订单ID、Token、幂等键或其他高基数/敏感标签；指标结果只用于观测，不参与业务判断。
+- Grafana内置SQLite使用独立`grafana-data`卷；配置和仪表盘只读挂载，容器使用非root用户、只读根文件系统并删除全部Linux capability。
+
+Grafana源码与部署脚本已加入，VM数据源查询、仪表盘运行时装载、容器重建持久化和端口隔离尚待真实验收，因此暂不标记“已实现”。
 
 ## 验收
 
