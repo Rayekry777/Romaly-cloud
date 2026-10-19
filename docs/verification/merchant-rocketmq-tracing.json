@@ -1,6 +1,6 @@
 {
-  "sourceGitSha": "ba2c610833fd92d446007ace0f9d397c095e9112",
-  "verifiedAt": "2026-10-19T11:16:31.222285+00:00",
+  "sourceGitSha": "7431600d09b66fdc54b5c7e7b9f7ff094796b8e7",
+  "verifiedAt": "2026-10-19T11:27:08.195786+00:00",
   "businessTrigger": "POST /api/v1/admin/merchant-applications/{applicationId}/rejection",
   "businessResult": {
     "status": "REJECTED",
@@ -34,7 +34,7 @@
   "forbiddenAttributeKeys": [],
   "fixtureOrCredentialCaptured": false,
   "serviceGitShas": {
-    "merchant": "5b87acb783748caf26dc87f2f16445cdf3d8cefc",
+    "merchant": "23cc061f8e438bab5629d3ee66846d6a5c5403e8",
     "platform": "c66257280ff1682c58eb03457be8e3149a83fd8e"
   },
   "prometheusTargets": {

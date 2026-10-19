@@ -251,9 +251,9 @@ merchant V4只把`shop_review.content`从`NOT NULL`调整为可空，以支持�
 
 门店治理复用V1的`shop`和`merchant_account`字段及现有检查约束。`shop`保存经营状态、停用时间/原因、管理员、命令类型、幂等键、64位请求指纹和版本；`merchant_account.disabled_source`区分`SHOP_SUSPENSION`、`ACCOUNT_GOVERNANCE`与`STAFF_MANAGEMENT`。本子项不新增表、列、索引、数据库账号或Flyway；只有merchant可写两表，platform审计仍通过内部命令写入platform自有数据库。
 
-### merchant动态门店摘要（无结构变化，开发中）
+### merchant动态门店摘要（无结构变化，已实现）
 
-动态详情的内部门店摘要只读`roamly_merchant.shop`，返回字符串门店ID、名称、分类ID、图片字段首项、地址与十分制评分。为保持单体历史展示，查询不按`status`过滤，停用或关闭门店仍可读取；缺失门店返回404，由content详情组装为空。本子项不写门店或技术表，不新增Flyway、列、索引、外键、数据库账号、跨库SQL或共享Entity，待真实服务身份、MySQL、OpenAPI和回滚验收。
+动态详情的内部门店摘要只读`roamly_merchant.shop`，返回字符串门店ID、名称、分类ID、图片字段首项、地址与十分制评分。为保持单体历史展示，查询不按`status`过滤，停用或关闭门店仍可读取；缺失门店返回404，由content详情组装为空。本子项不写门店或技术表，不新增Flyway、列、索引、外键、数据库账号、跨库SQL或共享Entity。VM已验证独立content服务身份、真实MySQL、关闭门店读取、首图规则、字符串ID、缺失和溢出错误、跨范围与无签名拒绝、Gateway隔离、夹具清理及旧镜像回退恢复，数据库保持V4。
 
 ### platform消费者媒体公开读取（无结构变化）
 

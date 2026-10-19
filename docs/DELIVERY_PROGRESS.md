@@ -13,7 +13,7 @@
 | 事件底座 | 5项真实MySQL测试；identity审计Outbox→Broker→platform Inbox与审计事实；Broker故障恢复和相同eventId强制重复投递去重；platform实时刷新消费与签名Redis双实例SSE投递已通过VM；merchant审核/治理生产及Broker故障恢复已通过VM；管理员会话失效Outbox→Broker→Inbox→签名Redis双实例SSE断连通过 | 其他业务域实时生产、版本防旧 |
 | 网关 | 214路由的真实HTTP转发测试、内部路径拒绝、清除伪造身份头、VM健康与失败状态 | CORS、限流、实时协议、文档聚合；注册发现和可信地址已通过 |
 | identity | 13项消费者认证/账号安全/摘要/签到、管理员认证会话4项、私有资料3项、注册Outbox、管理员查询2项、管理员治理5项及受控管理员摘要；RocketMQ审计生产、platform Inbox消费与重复投递去重、XXL-JOB投递；注销/改密/角色变化/停用/重置的跨platform实例SSE失效联动 | 完整资料、其他业务域事件 |
-| merchant | 阶段9全部范围已通过VM：公开字典、真实定位、认证、账号安全、头像、内部权威会话、公开入驻、审核、员工、门店治理及消费认证点评；审核/治理实时Outbox、RocketMQ发布、platform Inbox与本实例SSE链路已完成VM验收 | 其他业务实时生产、跨实例扇出、阶段20无人值守恢复 |
+| merchant | 阶段9全部范围已通过VM：公开字典、真实定位、认证、账号安全、头像、内部权威会话、动态门店摘要、公开入驻、审核、员工、门店治理及消费认证点评；审核/治理实时Outbox、RocketMQ发布、platform Inbox与本实例SSE链路已完成VM验收 | 其他业务实时生产、跨实例扇出、阶段20无人值守恢复 |
 | platform | 管理员审计查询/接收、商户申请与门店治理审计白名单、RocketMQ Inbox去重、有限死信与受限重放；媒体子项及XXL-JOB清理已通过VM；管理端票据/SSE建连13项、实时Topic到本实例SSE 9项、merchant真实业务事件链路14项、管理员会话本实例及双实例失效各14项、业务刷新双实例14项、merchant WebSocket 17项VM验收通过 | 其他业务实时生产、其他通用媒体 |
 | 运维 | SSH公钥、SHA标签和内容镜像ID、非root、仅18080、容器健康、真实回滚再恢复且账号保留 | 全组件部署、备份恢复、观测告警与阶段22交付 |
 | 观测 | 五个运行服务的Micrometer与应用Trace、Prometheus 3.14.0、Grafana 13.2.2、Alertmanager 0.34.1、Loki 3.7.8、Tempo 3.1.0/Alloy 1.20.1；HTTP、OpenFeign、identity与merchant RocketMQ、五个XXL-JOB任务Trace均已通过VM验收 | 其他业务消息生产与外部告警通知 |
@@ -688,8 +688,10 @@ content已加入动态点赞、取消点赞和点赞用户分页3个公开接口
 
 首次VM部署在platform业务断言前因虚拟机磁盘占用93%触发RocketMQ磁盘保护，5条identity审计事件保留待重试；只清理Docker构建缓存和未被容器引用的旧镜像，保留各服务最近三版和全部运行镜像，未触碰数据卷。磁盘降至45%后原eventId全部自动确认。第二次部署发现仓库OpenAPI快照尚未包含新内部接口，脚本恢复上一镜像；随后从候选镜像真实`/v3/api-docs`导出并确认只新增目标路径与两个Schema。
 
-最终platform镜像`c662572`通过原23项审计行为、完整既有媒体回归和动态媒体摘要8项专项检查。专用签名、真实MySQL、顺序、缺失引用跳过、字符串ID最小DTO、参数校验、无签名与跨范围拒绝、Gateway内部路径404和夹具清理均通过。上一`5b87acb`镜像回退及当前恢复保持1066条审计、159条媒体资产、82条点评恢复状态和幂等回执，数据库保持V4。恢复后merchant与独立发布的platform经RocketMQ形成3个父子Span，七个Prometheus目标UP、相关组件运行错误为零且仅Gateway公开18080。本子项标记“已实现”；content动态详情仍等待merchant门店摘要和详情组装。
+最终platform镜像`c662572`通过原23项审计行为、完整既有媒体回归和动态媒体摘要8项专项检查。专用签名、真实MySQL、顺序、缺失引用跳过、字符串ID最小DTO、参数校验、无签名与跨范围拒绝、Gateway内部路径404和夹具清理均通过。上一`5b87acb`镜像回退及当前恢复保持1066条审计、159条媒体资产、82条点评恢复状态和幂等回执，数据库保持V4。恢复后merchant与独立发布的platform经RocketMQ形成3个父子Span，七个Prometheus目标UP、相关组件运行错误为零且仅Gateway公开18080。本子项标记“已实现”；content动态详情当前只等待详情组装。
 
-## 2026-10-19 merchant动态门店摘要（开发中）
+## 2026-10-19 merchant动态门店摘要（已实现）
 
-为content动态详情增加`GET /internal/v1/shops/{shopId}/content-summary`最小查询契约。merchant直接读取自有`shop`并返回字符串ID、名称、分类ID、首张图片、地址和评分；不按门店状态过滤，缺失门店明确404。接口使用独立`merchant.shop.content-read`范围，不携带外部Bearer、Seata上下文或幂等命令头，不写业务数据。当前源码、签名客户端、单元测试和VM验收脚本已加入；基础设施32项（7项按环境跳过）、clients 19项、merchant 137项及五模块干净构建通过，待实际OpenAPI、真实MySQL、Gateway隔离与回滚恢复。
+为content动态详情增加`GET /internal/v1/shops/{shopId}/content-summary`最小查询契约。merchant直接读取自有`shop`并返回字符串ID、名称、分类ID、首张图片、地址和评分；不按门店状态过滤，缺失门店明确404。接口使用独立`merchant.shop.content-read`范围，不携带外部Bearer、Seata上下文或幂等命令头，不写业务数据。基础设施32项（7项按环境跳过）、clients 19项、merchant 137项及五模块干净构建通过。
+
+最终merchant镜像`23cc061`通过完整既有领域回归和8项门店摘要专项检查：独立content身份、关闭门店读取、最小字符串ID DTO、首图规则、缺失与溢出错误、无签名和跨范围拒绝、Gateway内部路径404及夹具清理均已验证；实际OpenAPI包含目标路径、`ServiceIdentity`和全部错误响应。回退至上一`5b87acb`镜像并恢复当前镜像后，业务行数、健康状态、V4数据库和仅Gateway公开18080均保持不变；恢复后8项专项检查再次通过，merchant到platform的RocketMQ父子追踪也已恢复。本子项标记“已实现”，content动态详情组装仍未实现。
