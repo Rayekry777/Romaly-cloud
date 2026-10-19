@@ -154,6 +154,7 @@ with connect() as ssh:
                         'GF_ANALYTICS_REPORTING_ENABLED': 'false',
                         'GF_AUTH_ANONYMOUS_ENABLED': 'false',
                         'GF_PATHS_LOGS': '/tmp/grafana-logs',
+                        'GF_PLUGINS_PREINSTALL_DISABLED': 'true',
                         'GF_SECURITY_DISABLE_GRAVATAR': 'true',
                         'GF_USERS_ALLOW_SIGN_UP': 'false'
                     },
