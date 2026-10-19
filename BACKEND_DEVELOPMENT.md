@@ -107,7 +107,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 1 | Git 仓库、开发契约、数据库归属文档 | 已实现 |
 | 2 | 单体 OpenAPI、接口与样例基线 | 开发中 |
 | 3 | Boot 4 依赖与最小应用验证 | 开发中 |
-| 4 | 中间件 Compose、数据库与账号 | 开发中（MySQL、Redis、Nacos、RocketMQ、Seata、SeaweedFS S3、XXL-JOB Admin、Prometheus、Grafana、Alertmanager及Loki/Alloy基础运行已实现；其他观测组件未实现） |
+| 4 | 中间件 Compose、数据库与账号 | 开发中（MySQL、Redis、Nacos、RocketMQ、Seata、SeaweedFS S3、XXL-JOB Admin、Prometheus、Grafana、Alertmanager及Loki/Alloy基础运行已实现；Tempo/OTLP基础正在部署验收） |
 | 5 | 虚拟机预检、公钥与部署基线 | 已实现 |
 | 6 | 事务、身份、事件与去重组件 | 开发中（本地Outbox、RocketMQ传输、identity审计发布/platform Inbox去重、固定死信及受限重放、Seata 2.5.0协调器、双资源AT提交/失败/超时探针和严格结果协调已实现；进程强杀恢复、调度接入和业务编排未实现） |
 | 7 | 精确路由网关与安全过滤 | 开发中 |
@@ -123,7 +123,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 17 | 退款、租约与恢复 | 未实现 |
 | 18 | 账本、结算与导出 | 未实现 |
 | 19 | 客服与服务等级 | 未实现 |
-| 20 | 任务与观测 | 开发中（XXL-JOB Admin及当前恢复任务、五个运行服务的Micrometer指标、内网Prometheus、基础规则、Grafana内网仪表盘、Alertmanager内网路由及Loki/Alloy集中日志已实现；外部告警通知、Tempo及OpenTelemetry未实现） |
+| 20 | 任务与观测 | 开发中（XXL-JOB Admin及当前恢复任务、指标、Prometheus、Grafana、Alertmanager内网路由及Loki/Alloy集中日志已实现；Tempo/Alloy OTLP基础正在部署验收，Java服务真实链路与外部告警通知未实现） |
 | 21 | 单体与微服务全量对齐验收 | 未实现 |
 | 22 | 部署、回滚、恢复与运维文档 | 未实现 |
 
@@ -663,3 +663,9 @@ gateway、identity、merchant、platform和trade加入由Spring Boot 4.0.8 BOM�
 首次发现只接纳最近1小时Docker日志，避免历史缓存超出7天保留或当前流乱序窗口；此后从`alloy-data`中的位置连续读取。该限制只影响集中日志启用前的旧容器输出，不改变应用日志或任何业务事实。
 
 两组件仅加入Compose内网且不映射主机端口，配置只读，运行数据使用独立`loki-data`与`alloy-data`卷。Alloy以显式非root用户运行，并只读挂载Docker socket、动态加入socket组；该读取面仍能枚举本机容器元数据，因此只允许在受控测试VM运行。固定镜像摘要、镜像配置校验、真实日志、合成敏感值脱敏、Loki中断恢复、强制重建持久化、Grafana数据源查询和端口隔离均已通过。本子项标记“已实现”，证据见`docs/verification/loki-deployment.json`与`grafana-deployment.json`。不新增业务接口、OpenAPI、Flyway或业务规则；生产高可用与对象存储未实现。
+
+### 2026-10-19 Tempo与OTLP接收基础（开发中）
+
+选用官方当前稳定Tempo 3.1.0单体模式，本期测试VM使用独立文件系统卷；Alloy 1.20.1增加内网OTLP gRPC 4317与HTTP 4318接收、批处理和到Tempo的OTLP gRPC导出。两个OTLP端口均不映射主机，合成Trace只用于验证接收、存储和查询，不能代替五个Java服务的真实HTTP、Feign、消息或任务链路。
+
+当前配置与部署脚本已加入，待固定摘要、官方配置校验、合成Trace、Tempo重建持久化和端口隔离通过后将该基础子项标记“已实现”。Java服务埋点、Trace上下文跨Gateway/Feign/RocketMQ传播、采样和敏感属性约束仍为“未实现”，阶段20继续“开发中”。

@@ -1,6 +1,6 @@
 # 运行观测对齐
 
-阶段20整体开发中；当前五个运行服务的指标采集、Grafana内网仪表盘、Alertmanager内网路由和Loki/Alloy集中日志子项已实现。分布式追踪和对外通知能力尚未完成。
+阶段20整体开发中；当前五个运行服务的指标采集、Grafana内网仪表盘、Alertmanager内网路由和Loki/Alloy集中日志子项已实现，Tempo/Alloy OTLP基础正在部署验收。Java服务真实链路追踪和对外通知能力尚未完成。
 
 ## 指标边界
 
@@ -64,6 +64,14 @@ Alertmanager已在VM使用固定镜像摘要运行。`amtool`配置校验、Prom
 - Grafana预置不可编辑的`Roamly Loki`数据源，通过内网`http://loki:3100`查询，管理凭据和日志内容不得写入验收证据。
 
 Loki与Alloy已在VM使用固定镜像摘要运行。官方配置校验、真实标记采集、合成敏感值替换、Loki停止期间的重试恢复、两容器强制重建后的日志保留、跨已验证Git SHA回滚与恢复、只读Docker socket、非root/只读根文件系统和唯一Gateway 18080均通过；稳定窗口没有运行错误。Grafana预置数据源经统一查询接口返回真实日志。本子项标记“已实现”，证据见`verification/loki-deployment.json`与`verification/grafana-deployment.json`。生产高可用、对象存储、断电恢复和异机备份尚未实现。
+
+## Trace接收基础边界
+
+- Tempo采用官方3.1.0单体模式和独立`tempo-data`文件系统卷，仅用于当前测试VM；生产对象存储、高可用和异机备份未实现。
+- Alloy增加OTLP gRPC 4317与HTTP 4318内网接收，经过批处理后用OTLP gRPC写入Tempo；这些端口不映射宿主机。
+- 合成Trace固定使用`roamly-verification`服务名，不包含用户、Token、请求正文、业务ID或密钥，只证明采集通道，不表示业务服务已经埋点。
+- Tempo配置只读挂载，容器必须非root、只读根文件系统、删除全部Linux capability并启用`no-new-privileges`。
+- 当前状态为“开发中”。基础验收完成后仍需为五个Java服务接入OpenTelemetry，验证Gateway、Feign、RocketMQ和XXL-JOB上下文传播，才能声明分布式追踪完成。
 
 ## 验收
 
