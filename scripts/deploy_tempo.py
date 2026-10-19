@@ -56,6 +56,18 @@ def wait_http(ssh, service, port, path, expected, timeout=120):
     raise RuntimeError(f'Component did not become operational: {service}{path}')
 
 
+def remote_http_status(ssh, address):
+    encoded = base64.b64encode(address.encode()).decode()
+    script = (
+        'import base64,urllib.error,urllib.request\n'
+        f'url=base64.b64decode("{encoded}").decode()\n'
+        'try:\n'
+        ' print(urllib.request.urlopen(url,timeout=15).status)\n'
+        'except urllib.error.HTTPError as error:\n'
+        ' print(error.code)\n')
+    return int(read_output(ssh, "python3 - <<'ROAMLY_PY'\n" + script + 'ROAMLY_PY'))
+
+
 def post_trace(ssh, trace_id, span_id):
     start = time.time_ns()
     payload = json.dumps({
@@ -233,6 +245,13 @@ with connect() as ssh:
                 or '18080' not in published[0]):
             raise RuntimeError('Published port isolation changed')
 
+        public_status = remote_http_status(
+            ssh, 'http://127.0.0.1:18080/api/v1/cities')
+        internal_status = remote_http_status(
+            ssh, 'http://127.0.0.1:18080/internal/v1/users/1')
+        if public_status != 200 or internal_status != 404:
+            raise RuntimeError('Gateway public or internal-path boundary changed')
+
         time.sleep(15)
         recent = read_output(ssh, 'docker logs --since 10s roamly-cloud-tempo-1 2>&1 || true')
         error_count = sum(
@@ -240,6 +259,29 @@ with connect() as ssh:
             if re.search(r'(?i)(level=error|\berror\b|\bfatal\b)', line))
         if error_count:
             raise RuntimeError('Tempo has settled runtime errors')
+
+        rollback_verified = False
+        if previous and previous.get('gitSha') != sha:
+            rollback = previous['release']
+            if not re.fullmatch(REMOTE_ROOT + r'/releases/[a-f0-9]{40}/tempo', rollback):
+                raise RuntimeError('Invalid Tempo rollback release')
+            if execute(ssh, f'cd {rollback} && docker compose up -d --no-deps tempo'):
+                raise RuntimeError('Tempo rollback deployment failed')
+            wait_http(ssh, 'tempo', 3200, '/ready', 'ready')
+            wait_trace(ssh, trace_id)
+            if execute(ssh, command + ' up -d --no-deps tempo'):
+                raise RuntimeError('Tempo current deployment could not be restored')
+            wait_http(ssh, 'tempo', 3200, '/ready', 'ready')
+            wait_trace(ssh, trace_id)
+            time.sleep(15)
+            restored_logs = read_output(
+                ssh, 'docker logs --since 10s roamly-cloud-tempo-1 2>&1 || true')
+            error_count = sum(
+                1 for line in restored_logs.splitlines()
+                if re.search(r'(?i)(level=error|\berror\b|\bfatal\b)', line))
+            if error_count:
+                raise RuntimeError('Tempo has settled runtime errors after rollback recovery')
+            rollback_verified = True
     except Exception:
         if previous:
             rollback = previous['release']
@@ -262,7 +304,10 @@ with connect() as ssh:
         'alloyOtlpGrpcReceiver': '4317/internal-only',
         'syntheticTraceStoredAndQueried': True,
         'tracePersistenceAfterRecreate': True,
+        'crossVersionRollbackVerified': rollback_verified,
         'runtimeErrorCount': error_count,
+        'gatewayPublicSmokeStatus': public_status,
+        'gatewayInternalBoundaryStatus': internal_status,
         'publishedPorts': [18080],
         'grafanaDatasourceVerified': False,
         'applicationInstrumentationImplemented': False,
