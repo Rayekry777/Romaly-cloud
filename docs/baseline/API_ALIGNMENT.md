@@ -148,7 +148,7 @@
 | POST | `/v1/merchant/voucher-products/{productId}/submission` | product | `MerchantVoucherProductController_submit` | 未实现 |
 | POST | `/v1/posts` | content | `PostController_createPost` | 未实现 |
 | DELETE | `/v1/posts/{postId}` | content | `PostController_deletePost` | 已实现（VM作者权限、status=2、历史关系保留、故障和回滚通过） |
-| GET | `/v1/posts/{postId}` | content | `PostController_getPost` | 开发中（本地详情组装完成，待VM四库与故障验收） |
+| GET | `/v1/posts/{postId}` | content | `PostController_getPost` | 已实现（VM四库、故障恢复、回滚及五服务Trace通过） |
 | PUT | `/v1/posts/{postId}` | content | `PostController_updatePost` | 未实现 |
 | GET | `/v1/posts/{postId}/comments` | content | `PostCommentController_listComments` | 已实现（VM HOT/LATEST游标、预览、删除占位与故障通过） |
 | POST | `/v1/posts/{postId}/comments` | content | `PostCommentController_createComment` | 已实现（VM校验、计数事务与identity故障无写入通过） |

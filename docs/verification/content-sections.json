@@ -95,12 +95,15 @@
   "contentPostDeleteImplemented": true,
   "contentPostDetailImplemented": true,
   "contentTracingConfigured": true,
-  "contentTracingVerified": false,
+  "contentTracingVerified": true,
   "fullContentDomainImplemented": false,
   "notImplemented": [
     "section posts",
     "post publishing/update",
     "post list/feed",
     "post media upload and mutation"
-  ]
+  ],
+  "contentPostDetailTracingVerified": true,
+  "contentPostDetailTracingVerifiedAt": "2026-10-19T11:45:40.652115+00:00",
+  "contentPostDetailTracingEvidence": "docs/verification/content-post-detail-tracing.json"
 }
