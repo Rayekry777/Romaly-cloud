@@ -172,10 +172,20 @@ with connect() as ssh:
         wait_container_healthy(ssh, 'roamly-cloud-identity-1')
         request('GET', '/v1/sections')
 
-        # First-release rollback is a service stop; no database or volume is changed.
-        if execute(ssh, command + ' stop content'):
-            raise RuntimeError('Content rollback stop failed')
-        wait_status('/v1/sections', 503)
+        # Reuse an earlier verified image when available; the first release falls back to a stop/start drill.
+        if previous:
+            rollback_release = previous['release']
+            if not re.fullmatch(REMOTE_ROOT + r'/releases/[a-f0-9]{40}/content', rollback_release):
+                raise RuntimeError('Invalid content rollback release')
+            rollback_command = (f'cd {rollback_release} && docker compose '
+                                f'--env-file {REMOTE_ROOT}/core/.env')
+            if execute(ssh, rollback_command + ' up -d --no-deps --wait --wait-timeout 180 content'):
+                raise RuntimeError('Previous content release rollback failed')
+            wait_status('/v1/sections', 200)
+        else:
+            if execute(ssh, command + ' stop content'):
+                raise RuntimeError('Content rollback stop failed')
+            wait_status('/v1/sections', 503)
         if execute(ssh, command + ' up -d --no-deps --wait --wait-timeout 180 content'):
             raise RuntimeError('Content restore failed')
         wait_status('/v1/sections', 200)
@@ -207,7 +217,8 @@ with connect() as ssh:
         'gitSha': sha, 'imageId': image_id, 'release': release,
         'verifiedAt': datetime.now(timezone.utc).isoformat(),
         'externalUrl': f'http://{HOST}:18080/api/v1/sections',
-        'checks': result['checks'] + ['identity outage fail-closed', 'first-release rollback and restore',
+        'checks': result['checks'] + ['identity outage fail-closed',
+                                      'previous release rollback and restore' if previous else 'first-release rollback and restore',
                                       'read-only root filesystem', 'only Gateway port published'],
         'allPassed': True, 'databaseMigration': 'V3',
         'flywayVersions': result['flywayVersions'], 'deployedOpenApiVerified': True,
