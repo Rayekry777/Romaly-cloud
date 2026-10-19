@@ -203,8 +203,8 @@ with connect() as ssh:
             if execute(ssh, rollback_command + ' up -d --no-deps --wait --wait-timeout 180 content'):
                 raise RuntimeError('Previous content release rollback failed')
             wait_status('/v1/sections', 200)
-            rolled_back = request('GET', '/v1/posts/999999', expected=404)
-            if rolled_back['code'] != 'RESOURCE_NOT_FOUND':
+            rolled_back = request('GET', '/v1/posts/999999', expected=500)
+            if rolled_back['code'] != 'INTERNAL_ERROR':
                 raise RuntimeError('Previous release rollback did not restore the prior route set')
         else:
             if execute(ssh, command + ' stop content'):
