@@ -56,6 +56,7 @@ Alertmanager已在VM使用固定镜像摘要运行。`amtool`配置校验、Prom
 - 采用官方Loki 3.7.8单实例和Alloy 1.20.1；该组合面向当前测试VM，生产高可用和对象存储尚未实现。
 - Loki使用TSDB v13与独立`loki-data`文件系统卷，Compactor按168小时执行保留；磁盘容量仍需外部监控，日志不得成为业务事实或业务判断来源。
 - Alloy使用`discovery.docker`与`loki.source.docker`，只采集Compose项目`roamly-cloud`，并排除Loki、Alloy自身日志，防止采集反馈循环。
+- 首次发现容器时只接纳最近1小时日志，丢弃Docker长期缓存中的旧记录；之后使用Alloy持久化位置继续采集，避免超出7天保留窗口或乱序窗口的旧记录造成写入失败。
 - Loki标签只包含固定环境、Compose服务和容器名，不把用户、订单、请求ID、Token、URL参数或正文提升为标签。
 - 写入前替换Authorization、密码、Token、Secret、AccessKey和API Key类值；验收使用一次性合成敏感值证明替换生效，但这不替代业务服务持续遵守SLF4J敏感信息规则。
 - Alloy以非root用户运行，只读挂载Docker socket并仅加入该socket的宿主机组。即便只读挂载，Docker API读取仍具有容器元数据可见性，因此该采集器只部署在受控测试VM，不能向外部网络开放。

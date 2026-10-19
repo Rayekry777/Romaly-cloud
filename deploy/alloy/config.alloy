@@ -47,6 +47,12 @@ loki.source.docker "roamly" {
 loki.process "redact" {
 	forward_to = [loki.write.roamly.receiver]
 
+	// Initial discovery can expose the complete Docker log buffer. Only adopt recent entries.
+	stage.drop {
+		older_than          = "1h"
+		drop_counter_reason = "before_alloy_adoption"
+	}
+
 	stage.replace {
 		expression = "(?i)(?:authorization[=: ]+(?:bearer[ ]+)?)([^\\s,;]+)"
 		replace    = "[REDACTED]"

@@ -48,10 +48,13 @@ def wait_for_log(ssh, marker, timeout=90):
     deadline = time.time() + timeout
     while time.time() < deadline:
         try:
+            loki_ip = read_output(
+                ssh, "docker inspect roamly-cloud-loki-1 --format "
+                "'{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}'")
             payload = json.loads(read_output(
                 ssh,
                 "docker exec roamly-cloud-prometheus-1 wget -qO- "
-                f"'http://loki:3100/loki/api/v1/query_range?query={query}&limit=100'",
+                f"'http://{loki_ip}:3100/loki/api/v1/query_range?query={query}&limit=100'",
                 timeout=20))
             result = payload.get('data', {}).get('result', [])
             lines = [value[1] for stream in result for value in stream.get('values', [])]
@@ -63,18 +66,23 @@ def wait_for_log(ssh, marker, timeout=90):
     raise RuntimeError('Loki did not return the verification log marker')
 
 
-def wait_ready(ssh, url, expected, timeout=120):
+def wait_ready(ssh, service, port, path, expected, timeout=120):
     deadline = time.time() + timeout
     while time.time() < deadline:
         try:
+            container = f'roamly-cloud-{service}-1'
+            service_ip = read_output(
+                ssh, f"docker inspect {container} --format "
+                "'{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}'")
             value = read_output(
-                ssh, f"docker exec roamly-cloud-prometheus-1 wget -qO- '{url}'", timeout=20)
+                ssh, "docker exec roamly-cloud-prometheus-1 wget -qO- "
+                f"'http://{service_ip}:{port}{path}'", timeout=20)
             if expected in value.lower():
                 return value
         except RuntimeError:
             pass
         time.sleep(3)
-    raise RuntimeError(f'Component did not become ready: {url}')
+    raise RuntimeError(f'Component did not become operational: {service}{path}')
 
 
 def marker_container(ssh, marker, suffix):
@@ -204,10 +212,11 @@ with connect() as ssh:
         if execute(ssh, command + ' config --quiet && ' + command
                    + ' up -d --no-deps loki alloy'):
             raise RuntimeError('Loki or Alloy failed readiness')
-        ready = wait_ready(ssh, 'http://loki:3100/ready', 'ready')
-        if ready.strip().lower() != 'ready':
-            raise RuntimeError('Loki readiness response differs')
-        alloy_ready = wait_ready(ssh, 'http://alloy:12345/-/ready', 'ready')
+        build_info = wait_ready(
+            ssh, 'loki', 3100, '/loki/api/v1/status/buildinfo', LOKI_VERSION)
+        if LOKI_VERSION not in build_info:
+            raise RuntimeError('Loki build information differs')
+        alloy_ready = wait_ready(ssh, 'alloy', 12345, '/-/ready', 'ready')
         if 'ready' not in alloy_ready.lower():
             raise RuntimeError('Alloy readiness response differs')
 
@@ -236,8 +245,8 @@ with connect() as ssh:
 
         if execute(ssh, command + ' up -d --no-deps --force-recreate loki alloy'):
             raise RuntimeError('Loki or Alloy failed after container recreation')
-        wait_ready(ssh, 'http://loki:3100/ready', 'ready')
-        wait_ready(ssh, 'http://alloy:12345/-/ready', 'ready')
+        wait_ready(ssh, 'loki', 3100, '/loki/api/v1/status/buildinfo', LOKI_VERSION)
+        wait_ready(ssh, 'alloy', 12345, '/-/ready', 'ready')
         wait_for_log(ssh, marker)
 
         host_configs = {}
@@ -314,6 +323,8 @@ with connect() as ssh:
             'selfLogFeedbackExcluded': True
         },
         'markerIngestion': True,
+        'lokiOperationalEndpoint': '/loki/api/v1/status/buildinfo',
+        'initialHistoryAdoptionWindow': '1h',
         'sensitiveValueRedaction': True,
         'lokiFailureRecovery': True,
         'persistenceAfterRecreate': True,

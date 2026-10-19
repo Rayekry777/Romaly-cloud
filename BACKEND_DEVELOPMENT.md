@@ -660,4 +660,6 @@ gateway、identity、merchant、platform和trade加入由Spring Boot 4.0.8 BOM�
 
 选用官方当前稳定Loki 3.7.8与Alloy 1.20.1。Loki采用单实例TSDB加文件系统存储和7天保留；Alloy使用官方`loki.source.docker`读取Compose日志，只保留`roamly-cloud`项目，排除Loki和Alloy自身以避免反馈循环。服务、容器和环境是固定低基数标签，Authorization、密码、Token、Secret和AccessKey类值在发送前替换。
 
+首次发现只接纳最近1小时Docker日志，避免历史缓存超出7天保留或当前流乱序窗口；此后从`alloy-data`中的位置连续读取。该限制只影响集中日志启用前的旧容器输出，不改变应用日志或任何业务事实。
+
 两组件仅加入Compose内网且不映射主机端口，配置只读，运行数据使用独立`loki-data`与`alloy-data`卷。Alloy以镜像非root用户运行，并只读挂载Docker socket、动态加入socket组；该读取面仍能枚举本机容器元数据，因此只允许在受控测试VM运行。当前源码和部署验收脚本已加入，待固定镜像摘要、配置校验、真实日志、脱敏、Loki中断恢复、强制重建持久化、Grafana数据源和端口隔离全部通过后才标记“已实现”。不新增业务接口、OpenAPI、Flyway或业务规则。
