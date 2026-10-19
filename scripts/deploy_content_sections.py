@@ -232,9 +232,10 @@ with connect() as ssh:
         'contentSectionCatalogImplemented': True, 'contentSectionFollowImplemented': True,
         'contentConsumerFollowImplemented': True,
         'contentPostLikesImplemented': True,
+        'contentCommentLikesImplemented': True,
         'contentTracingConfigured': True, 'contentTracingVerified': False,
         'fullContentDomainImplemented': False,
-        'notImplemented': ['section posts', 'post publishing', 'comments']
+        'notImplemented': ['section posts', 'post publishing', 'comment creation/list/replies/deletion']
     }
     identity.update({'release': release, 'contentTrustConfigGitSha': sha,
                      'contentConsumerIdentityTrusted': True})

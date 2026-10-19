@@ -89,8 +89,14 @@ public class ContentWebConfiguration implements WebMvcConfigurer {
                 if (path.contains("{postId}")) {
                     operation.getResponses().put("404", error("动态不存在或已不可见"));
                 }
+                if (path.contains("{commentId}")) {
+                    operation.getResponses().put("404", error("评论不存在或不可见"));
+                }
                 if (path.equals("/v1/posts/{postId}/like")) {
                     operation.getResponses().put("409", error("动态状态已变化"));
+                }
+                if (path.equals("/v1/comments/{commentId}/like")) {
+                    operation.getResponses().put("409", error("评论状态不允许点赞操作"));
                 }
             }));
         };

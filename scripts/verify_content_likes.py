@@ -20,6 +20,7 @@ def verify(ssh, request):
     ]
     user_ids = []
     post_id = None
+    comment_id = None
     token = None
     identity_paused = False
     mysql_ip = container_ip(ssh, 'roamly-cloud-mysql-1')
@@ -45,6 +46,11 @@ def verify(ssh, request):
                     VALUES(%s,1,0,'330100','点赞验收动态',0)
                     """, (liker_id,))
                 post_id = cursor.lastrowid
+                cursor.execute("""
+                    INSERT INTO post_comment(post_id,user_id,content,status)
+                    VALUES(%s,%s,'评论点赞验收',0)
+                    """, (post_id, liker_id))
+                comment_id = cursor.lastrowid
 
             token = request('POST', '/v1/auth/password-sessions', {
                 'phone': users[0][0], 'password': 'Roamly123'})['data']['accessToken']
@@ -61,6 +67,20 @@ def verify(ssh, request):
                 liked_count = cursor.fetchone()[0]
             if relation_count != 1 or liked_count != 1:
                 raise AssertionError('Concurrent likes did not converge to one relation and one count')
+
+            with concurrent.futures.ThreadPoolExecutor(max_workers=3) as executor:
+                comment_results = list(executor.map(lambda _: request(
+                    'PUT', f'/v1/comments/{comment_id}/like', token=token, expected=204), range(3)))
+            if comment_results != [None, None, None]:
+                raise AssertionError('Concurrent comment-like response differs')
+            with content_db.cursor() as cursor:
+                cursor.execute('SELECT COUNT(*) FROM post_comment_like WHERE comment_id=%s AND user_id=%s',
+                               (comment_id, liker_id))
+                comment_relation_count = cursor.fetchone()[0]
+                cursor.execute('SELECT liked_count FROM post_comment WHERE id=%s', (comment_id,))
+                comment_liked_count = cursor.fetchone()[0]
+            if comment_relation_count != 1 or comment_liked_count != 1:
+                raise AssertionError('Concurrent comment likes did not converge to one relation and one count')
 
             listed = request('GET', f'/v1/posts/{post_id}/likes')['data']
             if listed != {'items': [{'id': str(liker_id), 'nickName': users[0][1], 'icon': ''}],
@@ -92,6 +112,9 @@ def verify(ssh, request):
                 if request('PUT', f'/v1/posts/{post_id}/like', token=token, expected=503)['code'] \
                         != 'CONSUMER_AUTH_SERVICE_UNAVAILABLE':
                     raise AssertionError('Like command did not fail closed during identity outage')
+                if request('PUT', f'/v1/comments/{comment_id}/like', token=token, expected=503)['code'] \
+                        != 'CONSUMER_AUTH_SERVICE_UNAVAILABLE':
+                    raise AssertionError('Comment-like command did not fail closed during identity outage')
                 if request('GET', f'/v1/posts/{post_id}/likes', expected=503)['code'] \
                         != 'CONSUMER_AUTH_SERVICE_UNAVAILABLE':
                     raise AssertionError('Like summaries did not fail closed during identity outage')
@@ -119,6 +142,28 @@ def verify(ssh, request):
             if relation_count != 0 or liked_count != 1:
                 raise AssertionError('Repeated unlike removed another relation or decremented twice')
 
+            request('DELETE', f'/v1/comments/{comment_id}/like', token=token, expected=204)
+            request('DELETE', f'/v1/comments/{comment_id}/like', token=token, expected=204)
+            with content_db.cursor() as cursor:
+                cursor.execute('SELECT COUNT(*) FROM post_comment_like WHERE comment_id=%s', (comment_id,))
+                comment_relation_count = cursor.fetchone()[0]
+                cursor.execute('SELECT liked_count FROM post_comment WHERE id=%s', (comment_id,))
+                comment_liked_count = cursor.fetchone()[0]
+            if comment_relation_count != 0 or comment_liked_count != 0:
+                raise AssertionError('Repeated comment unlike did not converge to zero')
+            with content_db.cursor() as cursor:
+                cursor.execute('UPDATE post_comment SET status=1 WHERE id=%s', (comment_id,))
+            if request('PUT', f'/v1/comments/{comment_id}/like', token=token, expected=409)['code'] \
+                    != 'COMMENT_STATUS_CONFLICT':
+                raise AssertionError('Deleted comment conflict differs')
+            with content_db.cursor() as cursor:
+                cursor.execute('UPDATE post_comment SET status=2 WHERE id=%s', (comment_id,))
+            if request('DELETE', f'/v1/comments/{comment_id}/like', token=token, expected=404)['code'] \
+                    != 'COMMENT_NOT_FOUND':
+                raise AssertionError('Hidden comment error differs')
+            if request('PUT', '/v1/comments/0/like', token=token, expected=400)['code'] != 'INVALID_ID':
+                raise AssertionError('Invalid comment ID error differs')
+
             with content_db.cursor() as cursor:
                 cursor.execute('UPDATE post SET status=1 WHERE id=%s', (post_id,))
             for method, suffix_path, auth in (
@@ -138,6 +183,9 @@ def verify(ssh, request):
                     pass
             if post_id:
                 with content_db.cursor() as cursor:
+                    if comment_id:
+                        cursor.execute('DELETE FROM post_comment_like WHERE comment_id=%s', (comment_id,))
+                        cursor.execute('DELETE FROM post_comment WHERE id=%s', (comment_id,))
                     cursor.execute('DELETE FROM post_like WHERE post_id=%s', (post_id,))
                     cursor.execute('DELETE FROM post WHERE id=%s', (post_id,))
             if user_ids:
@@ -153,6 +201,9 @@ def verify(ssh, request):
             cursor.execute('SELECT COUNT(*) FROM post_like WHERE post_id=%s', (post_id,))
             if cursor.fetchone()[0] != 0:
                 raise AssertionError('Post-like relations were not cleaned')
+            cursor.execute('SELECT COUNT(*) FROM post_comment WHERE id=%s', (comment_id,))
+            if cursor.fetchone()[0] != 0:
+                raise AssertionError('Comment-like fixtures were not cleaned')
 
     return [
         'concurrent idempotent post like and count',
@@ -163,4 +214,8 @@ def verify(ssh, request):
         'idempotent unlike and count',
         'hidden and invalid post handling',
         'post-like fixture cleanup',
+        'concurrent idempotent comment like and count',
+        'comment-like identity outage fail-closed',
+        'idempotent comment unlike and statuses',
+        'comment-like fixture cleanup',
     ]

@@ -75,8 +75,8 @@
 | POST | `/v1/auth/sms-codes` | identity | `AuthController_sendCode` | 已实现 |
 | GET | `/v1/cities` | merchant | `CityController_listCities` | 未实现 |
 | DELETE | `/v1/comments/{commentId}` | content | `PostCommentController_delete` | 未实现 |
-| DELETE | `/v1/comments/{commentId}/like` | content | `PostCommentController_unlike` | 未实现 |
-| PUT | `/v1/comments/{commentId}/like` | content | `PostCommentController_like` | 未实现 |
+| DELETE | `/v1/comments/{commentId}/like` | content | `PostCommentController_unlike` | 开发中（本地实现与测试通过，等待VM验收） |
+| PUT | `/v1/comments/{commentId}/like` | content | `PostCommentController_like` | 开发中（本地实现与测试通过，等待VM验收） |
 | GET | `/v1/comments/{commentId}/replies` | content | `PostCommentController_listReplies` | 未实现 |
 | POST | `/v1/comments/{commentId}/replies` | content | `PostCommentController_createReply` | 未实现 |
 | GET | `/v1/feeds/following` | content | `FeedController_listFollowingFeed` | 未实现 |
