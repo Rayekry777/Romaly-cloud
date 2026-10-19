@@ -1,0 +1,44 @@
+{
+  "gitSha": "73525047d853695792f69a8ffb67a78e16493f37",
+  "version": "3.14.0",
+  "image": "prom/prometheus@sha256:5ce7540c3c00ef4ab0c9d2c995c6a5b9c421f44b4a115d97a2c7af3b1c21cbb0",
+  "imageUser": "nobody",
+  "release": "/home/ub001/roamly-cloud/releases/73525047d853695792f69a8ffb67a78e16493f37/prometheus",
+  "verifiedAt": "2026-10-19T06:29:56.400629+00:00",
+  "targets": {
+    "roamly-gateway": "up",
+    "roamly-identity": "up",
+    "roamly-merchant": "up",
+    "roamly-platform": "up",
+    "roamly-trade": "up"
+  },
+  "serviceGitShas": {
+    "gateway": "845eebc37afc6e89939b8502fc6d1e7765240c0b",
+    "identity": "845eebc37afc6e89939b8502fc6d1e7765240c0b",
+    "merchant": "845eebc37afc6e89939b8502fc6d1e7765240c0b",
+    "platform": "845eebc37afc6e89939b8502fc6d1e7765240c0b",
+    "trade": "845eebc37afc6e89939b8502fc6d1e7765240c0b"
+  },
+  "metricChecks": {
+    "gateway": true,
+    "identity": true,
+    "merchant": true,
+    "platform": true,
+    "trade": true
+  },
+  "publicActuatorStatus": 404,
+  "publicPrometheusStatus": 404,
+  "publishedPorts": [
+    18080
+  ],
+  "retention": "7d",
+  "lifecycleApiEnabled": false,
+  "alertRulesValidated": [
+    "RoamlyHighServerErrorRate",
+    "RoamlyServiceUnavailable"
+  ],
+  "alertNotificationDeliveryImplemented": false,
+  "grafanaImplemented": false,
+  "logAggregationImplemented": false,
+  "distributedTracingImplemented": false
+}

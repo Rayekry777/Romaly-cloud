@@ -1,6 +1,6 @@
 # 运行观测对齐
 
-阶段20开发中。本子项先建立当前可运行服务的指标采集底座，不提前声明完整日志、追踪、仪表盘或通知能力。
+阶段20整体开发中；当前五个运行服务的指标采集子项已实现。完整日志、追踪、仪表盘和通知能力尚未完成。
 
 ## 指标边界
 
@@ -30,3 +30,5 @@
 ## 验收
 
 本地必须通过五模块依赖树、相关模块测试与聚合打包，并检查Python部署脚本语法和Prometheus YAML。VM必须验证配置、五目标采集、JVM应用标签查询、告警规则运行时装载、外部Actuator隔离、只读根文件系统、无额外发布端口和现有业务健康。真实证据写入`docs/verification/prometheus-deployment.json`；只有该证据生成并与当前SHA一致后，指标子项才可标记“已实现”。
+
+VM最终验收已完成：五个服务镜像来自`845eebc`，Prometheus部署与规则验收来自`7352504`；五个目标全部`UP`，`jvm_info`包含五个正确应用标签，两条告警规则已由运行时API返回。`/actuator/health/readiness`与`/actuator/prometheus`从Gateway公网入口均为404；Prometheus容器无主机端口、使用非root用户`nobody`、只读根文件系统和独立7天TSDB卷。只有Gateway继续发布18080。本指标子项标记“已实现”，证据见`verification/prometheus-deployment.json`。

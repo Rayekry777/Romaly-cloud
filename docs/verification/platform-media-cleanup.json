@@ -1,10 +1,10 @@
 {
-  "verificationGitSha": "02ac3d92ad82c004c1cc249befd478a86c03de1e",
-  "platformGitSha": "02ac3d92ad82c004c1cc249befd478a86c03de1e",
-  "platformImageId": "sha256:bc49b309aaf627960da0892e94a0c2068af7fc853d8ea0ec17f5543d9816dff1",
+  "verificationGitSha": "845eebc37afc6e89939b8502fc6d1e7765240c0b",
+  "platformGitSha": "845eebc37afc6e89939b8502fc6d1e7765240c0b",
+  "platformImageId": "sha256:683f538b54d680e88d73ef0018e7fabb39923d869fbf45a5b3f13eaaa49ccfc9",
   "xxlJobGitSha": "32e6e2b6895d0792ebb23fd483a8b1ce0a305d89",
   "xxlJobImageId": "sha256:85509a83329a47543b0dc035f6b5edd58d8dc8937b4c1126abeb081260a5ddb8",
-  "verifiedAt": "2026-10-15T14:46:11.541360+00:00",
+  "verifiedAt": "2026-10-19T06:26:53.071555+00:00",
   "jobHandler": "platformMediaCleanup",
   "schedule": "0 0 * * * ? *",
   "checks": [

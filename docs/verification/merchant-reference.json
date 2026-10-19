@@ -1,8 +1,8 @@
 {
-  "gitSha": "40ee4d0ccc93c073ce45bd9828e20f5c2a942fa9",
-  "imageId": "sha256:ddd7e9d15a267ed657d4efd360c92832d389b425c0e4db8bcc7ad72567e5c0c3",
-  "release": "/home/ub001/roamly-cloud/releases/40ee4d0ccc93c073ce45bd9828e20f5c2a942fa9/merchant",
-  "verifiedAt": "2026-10-19T06:01:36.284003+00:00",
+  "gitSha": "845eebc37afc6e89939b8502fc6d1e7765240c0b",
+  "imageId": "sha256:796011ec47f722fbeaaaaedd48e14e355abaf58c10faa6e8a8d7de1578878dbf",
+  "release": "/home/ub001/roamly-cloud/releases/845eebc37afc6e89939b8502fc6d1e7765240c0b/merchant",
+  "verifiedAt": "2026-10-19T06:16:24.566184+00:00",
   "externalBaseUrl": "http://192.168.126.129:18080/api",
   "publishedService": "gateway",
   "publishedPorts": [
@@ -99,7 +99,7 @@
   "merchantReviewMediaPublicFlowVerified": true,
   "merchantReviewMediaSameRequestRecoveryVerified": true,
   "merchantReviewMediaPlatformOutageVerified": true,
-  "merchantReviewMediaRecoveryVerifiedAt": "2026-10-19T06:04:03.129352+00:00",
+  "merchantReviewMediaRecoveryVerifiedAt": "2026-10-19T06:28:42.977956+00:00",
   "merchantReviewMediaRecoveryEvidence": "docs/verification/merchant-review-media-xxl-job.json",
   "merchantReviewMediaAutomaticRecoveryImplemented": true,
   "merchantApplicationAutomaticCrashRecoveryImplemented": true,
@@ -113,7 +113,7 @@
   ],
   "separateMerchantLoginDomain": true,
   "trustedGatewayAddressVerified": true,
-  "platformGitSha": "02ac3d92ad82c004c1cc249befd478a86c03de1e",
+  "platformGitSha": "845eebc37afc6e89939b8502fc6d1e7765240c0b",
   "readOnlyRootFilesystem": true,
   "boundedRecentLogsChecked": true,
   "stage9Implemented": true,
@@ -139,8 +139,8 @@
   "notImplemented": [
     "phase 10 other business realtime producers and cross-instance fanout"
   ],
-  "merchantApplicationSubmissionRecoveryVerifiedAt": "2026-10-19T06:03:21.576120+00:00",
-  "merchantApplicationSubmissionRecoveryEvidence": "docs/verification/merchant-application-recovery-xxl-job.json",
   "legacyScheduledDeliveryDisabled": true,
-  "merchantRealtimeDeliveryVerifiedAt": "2026-10-19T06:05:02.804819+00:00"
+  "merchantRealtimeDeliveryVerifiedAt": "2026-10-19T06:27:55.427417+00:00",
+  "merchantApplicationSubmissionRecoveryVerifiedAt": "2026-10-19T06:29:22.238369+00:00",
+  "merchantApplicationSubmissionRecoveryEvidence": "docs/verification/merchant-application-recovery-xxl-job.json"
 }

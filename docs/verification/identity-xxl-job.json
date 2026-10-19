@@ -1,9 +1,9 @@
 {
-  "identityGitSha": "07931f0ca008c41d19cc233f20aa585d96b3ff1b",
-  "identityImageId": "sha256:366a68d2f3588c9b214b531424bb670614f3e561f93ce0511d126edc31b3c025",
+  "identityGitSha": "845eebc37afc6e89939b8502fc6d1e7765240c0b",
+  "identityImageId": "sha256:1098e4e04f5ca3840be0c53a68d7bd61211439710fb3d735d542e10f7a23053c",
   "xxlJobGitSha": "32e6e2b6895d0792ebb23fd483a8b1ce0a305d89",
   "xxlJobImageId": "sha256:85509a83329a47543b0dc035f6b5edd58d8dc8937b4c1126abeb081260a5ddb8",
-  "verifiedAt": "2026-10-15T14:57:37.685377+00:00",
+  "verifiedAt": "2026-10-19T06:26:08.096884+00:00",
   "jobHandler": "identityAuditDelivery",
   "schedule": "0/5 * * * * ? *",
   "checks": [

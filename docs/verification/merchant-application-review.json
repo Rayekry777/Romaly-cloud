@@ -1,7 +1,7 @@
 {
-  "gitSha": "40ee4d0ccc93c073ce45bd9828e20f5c2a942fa9",
-  "imageId": "sha256:ddd7e9d15a267ed657d4efd360c92832d389b425c0e4db8bcc7ad72567e5c0c3",
-  "verifiedAt": "2026-10-19T06:01:36.284003+00:00",
+  "gitSha": "845eebc37afc6e89939b8502fc6d1e7765240c0b",
+  "imageId": "sha256:796011ec47f722fbeaaaaedd48e14e355abaf58c10faa6e8a8d7de1578878dbf",
+  "verifiedAt": "2026-10-19T06:16:24.566184+00:00",
   "transport": "VM_GATEWAY_NACOS_OPENFEIGN",
   "baselineSourceCommit": "61530c8a4d9f3557f0c91f51f0f092d8ddeb4e36",
   "cases": [
@@ -129,22 +129,5 @@
   ],
   "readOnlyRootFilesystem": true,
   "boundedRecentLogsChecked": true,
-  "secretsStored": false,
-  "xxlJobExecutorRegistered": true,
-  "merchantRealtimeDeliveryJobVerified": true,
-  "legacyScheduledDeliveryDisabled": true,
-  "merchantRealtimeDeliveryVerifiedAt": "2026-10-19T06:05:02.804819+00:00",
-  "merchantReviewMediaRecoveryJobImplemented": true,
-  "merchantReviewMediaRecoveryJobVerified": true,
-  "merchantReviewMediaAutomaticRecoveryImplemented": true,
-  "merchantReviewMediaRecoveryVerifiedAt": "2026-10-19T06:04:03.129352+00:00",
-  "merchantReviewMediaRecoveryEvidence": "docs/verification/merchant-review-media-xxl-job.json",
-  "merchantApplicationSubmissionRecoveryJobImplemented": true,
-  "merchantApplicationSubmissionRecoveryJobVerified": true,
-  "merchantApplicationAutomaticCrashRecoveryImplemented": true,
-  "merchantApplicationSubmissionRecoveryVerifiedAt": "2026-10-19T06:03:21.576120+00:00",
-  "merchantApplicationSubmissionRecoveryEvidence": "docs/verification/merchant-application-recovery-xxl-job.json",
-  "notImplemented": [
-    "phase 10 other business realtime producers and cross-instance fanout"
-  ]
+  "secretsStored": false
 }

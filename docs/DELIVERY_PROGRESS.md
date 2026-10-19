@@ -536,7 +536,7 @@ merchant新增`merchantReviewMediaRecovery`任务和有限恢复服务，只读�
 
 镜像`40ee4d0`通过全部既有merchant公开回归后，提交`17a767d`执行14项VM检查：platform已绑定而merchant仍为`DRAFT`时，任务使用原稳定幂等键自动把申请与账号推进为`PENDING`并写一条回执；公开接口用相同幂等键重放仍返回原结果。platform停机时任务失败，草稿和回执保持不变；恢复后同一意图完成。当前镜像又复跑点评媒体15项与实时Outbox 15项故障检查，参与容器健康、受限日志无凭据且仅Gateway公开18080。本子项标记“已实现”；阶段20因完整观测栈尚未完成而继续“开发中”。证据见`docs/verification/merchant-application-recovery-xxl-job.json`。
 
-## 2026-10-19 Prometheus指标基础（开发中）
+## 2026-10-19 Prometheus指标基础（已实现）
 
 当前五个运行服务已加入Boot BOM管理的Micrometer Prometheus Registry 1.16.7，并把管理端点统一隔离到容器内9090；业务端和公开接口不变。Prometheus 3.14.0配置、两条基础规则和定向部署脚本已经加入，计划使用固定镜像摘要、非root、只读根文件系统、7天持久卷且不发布主机端口。本地Gateway 4项、identity 70项、merchant 131项（排除工作区既有未提交断言）、platform 68项、trade 2项、clients 15项与infrastructure 28项通过；聚合打包、依赖树、Java健康探针和Python/YAML检查通过。完整测试中唯一失败来自工作区既有未提交的`AdminShopGovernanceControllerTest`，其新断言期望400而当前实现返回200，本提交不修改或暂存该文件。VM五目标采集仍待执行，因此本子项和阶段20继续标记“开发中”。
 
@@ -545,3 +545,5 @@ merchant新增`merchantReviewMediaRecovery`任务和有限恢复服务，只读�
 配置校验随后通过，但Prometheus 3.14.0把`--web.enable-lifecycle`定义为无值布尔开关，不接受`=false`，进程以参数错误退出，脚本已停止失败容器。生命周期API默认关闭，因此部署参数删除该开关并在证据中显式记录`lifecycleApiEnabled=false`；此次失败没有启动监听、抓取业务服务或修改业务数据卷。
 
 参数修正后Prometheus健康启动，目标API已确认五个目标均为`UP`。附加证据步骤使用镜像内BusyBox `wget`直接读取完整指标正文时失败，脚本再次停止Prometheus；采集端没有失败。证据检查改为通过Prometheus查询API读取`count by (application) (jvm_info)`，同时证明时序已入库、JVM指标存在且应用标签正确，避免让验收依赖容器内简化下载工具处理大响应。
+
+最终以`7352504`部署Prometheus 3.14.0固定摘要，复用`845eebc`的五个已验收服务镜像。五目标全部`UP`，JVM应用标签和两条告警规则运行时装载均由查询API确认；外部健康与指标路径都是404，Prometheus没有主机端口，非root、只读根文件系统、7天持久卷和唯一Gateway 18080约束通过。五个服务原有真实业务回归也在指标镜像部署前完成；随后重新执行identity投递13项、platform媒体清理14项、merchant实时15项、点评恢复15项和入驻恢复14项，故障注入后的最终Prometheus复验仍为五目标`UP`。本指标子项标记“已实现”；Alertmanager通知、Grafana、Loki、Tempo、OpenTelemetry和其他尚未迁移服务的指标接入继续留在阶段20。
