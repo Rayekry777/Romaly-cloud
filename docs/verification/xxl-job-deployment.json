@@ -33,5 +33,8 @@
   "platformMediaCleanupVerifiedAt": "2026-10-15T14:46:11.541360+00:00",
   "identityExecutorRegistered": true,
   "identityAuditDeliveryVerified": true,
-  "identityAuditDeliveryVerifiedAt": "2026-10-15T14:57:37.685377+00:00"
+  "identityAuditDeliveryVerifiedAt": "2026-10-15T14:57:37.685377+00:00",
+  "merchantExecutorRegistered": true,
+  "merchantRealtimeDeliveryVerified": true,
+  "merchantRealtimeDeliveryVerifiedAt": "2026-10-19T05:40:00.972945+00:00"
 }

@@ -1,6 +1,6 @@
 # 实施进度与Git提交总结
 
-2026-10-15。用户批准的22阶段仍是完整目标，当前尚未完成全部迁移，不能切换单体流量或宣称严格业务零差异。
+2026-10-19。用户批准的22阶段仍是完整目标，当前尚未完成全部迁移，不能切换单体流量或宣称严格业务零差异。
 
 ## 已落地的范围
 
@@ -512,8 +512,10 @@ identity新增`roamly-identity`执行器、`identityAuditDelivery`任务和有�
 
 13项VM检查覆盖内网执行器注册、5秒串行任务、任务停用时事件保持`PENDING/attempts=0`且无新任务日志、任务启用后确认、Broker中断返回失败、原eventId保留、恢复后同事件确认及Broker查询、任务持续启用、容器健康、受限日志和仅Gateway 18080公开。该子项标记“已实现”；其他服务任务与完整观测仍使阶段20保持“开发中”。证据见`docs/verification/identity-xxl-job.json`。
 
-## 2026-10-19 merchant实时Outbox XXL-JOB任务（开发中）
+## 2026-10-19 merchant实时Outbox XXL-JOB任务（已实现）
 
 merchant新增`roamly-merchant`执行器、`merchantRealtimeDelivery`任务与有限批量服务。任务继续复用既有实时发布器及其Outbox租约、稳定eventId、RocketMQ确认和5秒失败重试；发布器新增空队列、已确认和保留待重试三种结果，调度中心可据此记录失败。启用XXL-JOB时旧本地`@Scheduled`不创建，避免双调度。
 
-本地10项定向测试通过，覆盖Broker接受后确认、发送失败与租约失效保留、20条批次上限，以及本地调度与XXL-JOB互斥装配。部署脚本将使用独立0600执行器环境、内网`9997`端口和停用状态的5秒任务定义；尚未完成VM注册、停用门控、Broker中断恢复和业务链路回归，因此该子项保持“开发中”。无公开OpenAPI、Flyway、业务表或事件契约变化。
+本地10项定向测试通过，覆盖Broker接受后确认、发送失败与租约失效保留、20条批次上限，以及本地调度与XXL-JOB互斥装配。除用户现有未提交的`AdminShopGovernanceControllerTest`新增断言外，其余merchant 117项测试通过；依赖树和打包通过。执行器使用独立0600环境文件和内网`9997`端口，无新增主机端口。
+
+merchant镜像`dc3f0b0`已完成全部既有公开业务回归。验收脚本`0adf6f8`执行15项VM检查：停用任务后新治理事件保持`PENDING/attempts=0`且无任务日志；启用后原事件确认并由platform Inbox只消费一次；Broker中断时门店恢复仍提交，任务返回失败且同一Outbox行保留，恢复后attempts从1增至3并确认，原eventId可在Broker查询。任务保持启用，参与容器健康，受限日志无凭据，仍只有Gateway公开18080。本子项标记“已实现”；无公开OpenAPI、Flyway、业务表或事件契约变化，阶段20因其他恢复任务和完整观测栈继续“开发中”。证据见`docs/verification/merchant-xxl-job.json`。

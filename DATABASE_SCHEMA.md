@@ -2,7 +2,7 @@
 
 结构基线为单体 ray-server/src/main/resources/schema-init.sql。本工程使用各服务独立 Flyway 迁移；9 个服务库已在隔离虚拟机执行并验证通用 V1、V2，platform与merchant均已在虚拟机前向执行并验证V4。
 
-updatedAt: 2026-10-15
+updatedAt: 2026-10-19
 baselineBusinessTables: 51
 migrationStrategy: independent-database-per-service
 physicalForeignKeys: false
@@ -283,4 +283,4 @@ platform媒体XXL-JOB清理子项已实现：V4为`business_media_asset`新增`i
 
 XXL-JOB使用独立系统库`roamly_xxl_job`和独立账号，官方3.4.2脚本定义8张`xxl_job_*`系统表；这些表不计入51张业务表和各服务技术表，不建立跨库外键，也不向platform账号授权。VM已验证系统库初始化、Admin读取、容器重建持久化、`roamly-platform`执行器注册和启用的媒体清理任务；调度事实只写XXL-JOB系统库，媒体事实仍只由platform写入自有库。
 
-merchant实时Outbox调度切换不新增或修改Flyway、业务表、技术表、索引、外键和数据库账号。`merchantRealtimeDelivery`只领取既有`roamly_merchant.event_outbox`中本服务的`MERCHANT_REVIEWED`，调度定义写入独立`roamly_xxl_job.xxl_job_info`；merchant账号不获得XXL-JOB系统库权限，调度任务也不写申请、门店或账号事实。
+merchant实时Outbox调度切换不新增或修改Flyway、业务表、技术表、索引、外键和数据库账号。`merchantRealtimeDelivery`只领取既有`roamly_merchant.event_outbox`中本服务的`MERCHANT_REVIEWED`，调度定义写入独立`roamly_xxl_job.xxl_job_info`；merchant账号不获得XXL-JOB系统库权限，调度任务也不写申请、门店或账号事实。VM已验证任务停用时新事件保持`PENDING/attempts=0`，启用后确认，Broker中断时保留同一行并在恢复后继续确认；platform Inbox对该事件仍只保存一条消费记录。

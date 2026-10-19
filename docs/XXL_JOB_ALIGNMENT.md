@@ -1,7 +1,7 @@
 # XXL-JOB调度基础对齐
 
-updatedAt: 2026-10-15
-status: Admin基础设施、platform媒体清理和identity Outbox任务已实现；merchant实时Outbox任务开发中
+updatedAt: 2026-10-19
+status: Admin基础设施、platform媒体清理、identity与merchant Outbox任务已实现
 
 ## 版本与运行边界
 
@@ -24,4 +24,4 @@ status: Admin基础设施、platform媒体清理和identity Outbox任务已实�
 
 identity第二个执行器固定内网地址`http://identity:9998`，使用独立0600执行器环境文件和同一Admin访问令牌。`identityAuditDelivery`按5秒CRON、首节点、串行、60秒超时和两次失败重试运行，单轮最多投递20条；启用后关闭原本地轮询。VM的13项检查已证明任务停用时旧轮询不领取、启用后正常确认、Broker中断失败与原事件保留、恢复后同eventId确认、日志凭据隔离和仅Gateway公开。本任务标记“已实现”，证据见`docs/verification/identity-xxl-job.json`。
 
-merchant第三个执行器固定内网地址`http://merchant:9997`，任务名`merchantRealtimeDelivery`，采用5秒CRON、首节点、串行、60秒超时和两次失败重试，单轮最多领取20条`MERCHANT_REVIEWED`。启用执行器时旧本地轮询不创建；发布器保持原Outbox租约、eventId、Topic、ACL和5秒失败重试。源码、配置、10项定向测试及部署脚本已完成，执行器注册、停用门控、Broker中断和恢复尚待VM验证，因此本任务仍标记“开发中”。
+merchant第三个执行器固定内网地址`http://merchant:9997`，任务名`merchantRealtimeDelivery`，采用5秒CRON、首节点、串行、60秒超时和两次失败重试，单轮最多领取20条`MERCHANT_REVIEWED`。启用执行器时旧本地轮询不创建；发布器保持原Outbox租约、eventId、Topic、ACL和5秒失败重试。镜像`dc3f0b0`已注册执行器，15项VM检查覆盖停用门控、正常确认、platform Inbox单次消费、Broker中断失败、原事件保留和恢复后继续确认、日志凭据隔离及仅Gateway公开。本任务标记“已实现”，证据见`docs/verification/merchant-xxl-job.json`。

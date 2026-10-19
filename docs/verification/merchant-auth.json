@@ -1,8 +1,8 @@
 {
-  "gitSha": "6888637b8e78b2799ac7adcf5d8908f0004f7770",
-  "imageId": "sha256:fb0c5ce7a8f6b41d318da9a775997e6ad8cafc21d616333a8da2f018adbdcc2a",
-  "release": "/home/ub001/roamly-cloud/releases/6888637b8e78b2799ac7adcf5d8908f0004f7770/merchant",
-  "verifiedAt": "2026-10-15T13:21:53.557185+00:00",
+  "gitSha": "dc3f0b04c0af06e10af4447590bd2359f22e71fc",
+  "imageId": "sha256:6a7837c890ac066451c0af9d6f96f579c174fa09757208026b60a6d42aeaca58",
+  "release": "/home/ub001/roamly-cloud/releases/dc3f0b04c0af06e10af4447590bd2359f22e71fc/merchant",
+  "verifiedAt": "2026-10-19T05:38:17.980768+00:00",
   "externalBaseUrl": "http://192.168.126.129:18080/api",
   "publishedService": "gateway",
   "publishedPorts": [
@@ -113,14 +113,26 @@
   ],
   "separateMerchantLoginDomain": true,
   "trustedGatewayAddressVerified": true,
-  "platformGitSha": "63763a82cd4fd742d155b5c6d483961602c1a266",
+  "platformGitSha": "02ac3d92ad82c004c1cc249befd478a86c03de1e",
   "readOnlyRootFilesystem": true,
   "boundedRecentLogsChecked": true,
   "stage9Implemented": true,
   "fullMerchantDomainImplemented": true,
+  "merchantRealtimeProducerConfigured": true,
+  "merchantRealtimeProducerImplemented": true,
+  "applicationReviewRealtimeRefreshImplemented": true,
+  "shopGovernanceRealtimeRefreshImplemented": true,
+  "realtimeBrokerRecoveryVerified": true,
+  "merchantRealtimeVerifiedAt": "2026-10-15T13:26:38.342365+00:00",
+  "xxlJobExecutorConfigured": true,
+  "xxlJobExecutorRegistered": false,
+  "merchantRealtimeDeliveryJobImplemented": true,
+  "merchantRealtimeDeliveryJobVerified": false,
+  "xxlJobGroupId": 5,
+  "xxlJobId": 7,
   "notImplemented": [
     "phase 20 application crash-window automatic recovery",
-    "phase 10 shop governance realtime refresh",
-    "phase 20 review media background automatic recovery"
+    "phase 20 review media background automatic recovery",
+    "phase 10 other business realtime producers and cross-instance fanout"
   ]
 }
