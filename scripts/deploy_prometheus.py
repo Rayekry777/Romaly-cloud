@@ -19,6 +19,10 @@ VERSION = '3.14.0'
 IMAGE_TAG = f'prom/prometheus:v{VERSION}'
 SERVICES = ('gateway', 'identity', 'merchant', 'platform', 'trade')
 SOURCES = ['deploy/prometheus', 'scripts/deploy_prometheus.py']
+SERVICE_SOURCES = [
+    'pom.xml', 'deploy/Healthcheck.java',
+    *[f'roamly-{service}' for service in SERVICES]
+]
 
 
 def read_output(ssh, command, timeout=120):
@@ -48,8 +52,13 @@ with connect() as ssh:
         for service in SERVICES:
             with sftp.open(f'{REMOTE_ROOT}/{service}-verified.json') as stream:
                 deployments[service] = json.loads(stream.read())
-            if deployments[service].get('gitSha') != sha:
-                raise RuntimeError(f'Deploy and verify {service} from the current Git SHA first')
+            service_sha = deployments[service].get('gitSha', '')
+            if not re.fullmatch(r'[a-f0-9]{40}', service_sha):
+                raise RuntimeError(f'{service} deployment has no valid Git SHA')
+            if subprocess.run(['git', 'merge-base', '--is-ancestor', service_sha, sha], cwd=ROOT).returncode:
+                raise RuntimeError(f'{service} deployment is not an ancestor of the current Git SHA')
+            if subprocess.run(['git', 'diff', '--quiet', service_sha, sha, '--', *SERVICE_SOURCES], cwd=ROOT).returncode:
+                raise RuntimeError(f'Deploy and verify {service} after the latest service source changes')
         try:
             with sftp.open(REMOTE_ROOT + '/prometheus-verified.json') as stream:
                 previous = json.loads(stream.read())
@@ -73,6 +82,7 @@ with connect() as ssh:
                 sftp.mkdir(directory, mode=0o700)
             except IOError:
                 sftp.stat(directory)
+        sftp.chmod(release, 0o755)
         for name in ('prometheus.yml', 'alert-rules.yml'):
             remote = f'{release}/{name}'
             sftp.put(str(ROOT / 'deploy/prometheus' / name), remote)
@@ -184,6 +194,7 @@ with connect() as ssh:
         'release': release,
         'verifiedAt': datetime.now(timezone.utc).isoformat(),
         'targets': target_health,
+        'serviceGitShas': {service: deployments[service]['gitSha'] for service in SERVICES},
         'metricChecks': metric_checks,
         'publicActuatorStatus': 404,
         'publicPrometheusStatus': 404,
