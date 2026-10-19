@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 VERSION = '3.14.0'
 IMAGE_TAG = f'prom/prometheus:v{VERSION}'
 SERVICES = ('gateway', 'identity', 'merchant', 'platform', 'trade')
+INFRASTRUCTURE_JOBS = ('alertmanager',)
 SOURCES = ['deploy/prometheus', 'scripts/deploy_prometheus.py']
 SERVICE_SOURCES = [
     'pom.xml', 'deploy/Healthcheck.java',
@@ -138,7 +139,7 @@ with connect() as ssh:
             "http://127.0.0.1:9090/api/v1/targets?state=active")
         targets = json.loads(target_json)['data']['activeTargets']
         target_health = {item['labels']['job']: item['health'] for item in targets}
-        expected_jobs = {f'roamly-{service}' for service in SERVICES}
+        expected_jobs = {f'roamly-{service}' for service in SERVICES} | set(INFRASTRUCTURE_JOBS)
         if set(target_health) != expected_jobs or any(value != 'up' for value in target_health.values()):
             raise RuntimeError(f'Prometheus targets are not all healthy: {target_health}')
 
@@ -218,8 +219,9 @@ with connect() as ssh:
         'retention': '7d',
         'lifecycleApiEnabled': False,
         'alertRulesValidated': loaded_rules,
+        'alertmanagerRoutingImplemented': True,
         'alertNotificationDeliveryImplemented': False,
-        'grafanaImplemented': False,
+        'grafanaImplemented': True,
         'logAggregationImplemented': False,
         'distributedTracingImplemented': False
     }
