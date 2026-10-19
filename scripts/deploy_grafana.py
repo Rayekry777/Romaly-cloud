@@ -20,6 +20,7 @@ SOURCES = ['deploy/grafana', 'scripts/deploy_grafana.py']
 DASHBOARD_UID = 'roamly-runtime-overview'
 DATASOURCE_UID = 'roamly-prometheus'
 LOKI_DATASOURCE_UID = 'roamly-loki'
+TEMPO_DATASOURCE_UID = 'roamly-tempo'
 EXPECTED_PANELS = {
     'Healthy services', 'Firing Roamly alerts', 'Scrape duration',
     'HTTP request rate', 'HTTP 5xx ratio', 'HTTP p95 latency',
@@ -67,6 +68,11 @@ with connect() as ssh:
             loki = json.loads(stream.read())
         if not loki.get('markerIngestion') or not loki.get('sensitiveValueRedaction'):
             raise RuntimeError('The verified logging deployment is incomplete')
+        with sftp.open(REMOTE_ROOT + '/tempo-verified.json') as stream:
+            tempo = json.loads(stream.read())
+        if (not tempo.get('syntheticTraceStoredAndQueried')
+                or not tempo.get('tracePersistenceAfterRecreate')):
+            raise RuntimeError('The verified tracing receiver deployment is incomplete')
         try:
             with sftp.open(REMOTE_ROOT + '/grafana-verified.json') as stream:
                 previous = json.loads(stream.read())
@@ -137,6 +143,7 @@ with connect() as ssh:
         copies = {
             ROOT / 'deploy/grafana/provisioning/datasources/prometheus.yml': release + '/provisioning/datasources/prometheus.yml',
             ROOT / 'deploy/grafana/provisioning/datasources/loki.yml': release + '/provisioning/datasources/loki.yml',
+            ROOT / 'deploy/grafana/provisioning/datasources/tempo.yml': release + '/provisioning/datasources/tempo.yml',
             ROOT / 'deploy/grafana/provisioning/dashboards/roamly.yml': release + '/provisioning/dashboards/roamly.yml',
             dashboard_path: release + '/dashboards/roamly-runtime-overview.json'
         }
@@ -172,6 +179,7 @@ with connect() as ssh:
                     'volumes': [
                         f'{release}/provisioning/datasources/prometheus.yml:/etc/grafana/provisioning/datasources/prometheus.yml:ro',
                         f'{release}/provisioning/datasources/loki.yml:/etc/grafana/provisioning/datasources/loki.yml:ro',
+                        f'{release}/provisioning/datasources/tempo.yml:/etc/grafana/provisioning/datasources/tempo.yml:ro',
                         f'{release}/provisioning/dashboards/roamly.yml:/etc/grafana/provisioning/dashboards/roamly.yml:ro',
                         f'{release}/dashboards:/etc/grafana/dashboards:ro',
                         'grafana-data:/var/lib/grafana'
@@ -226,6 +234,12 @@ with connect() as ssh:
                 loki_datasource.get('isDefault'), loki_datasource.get('access')) != (
                 'loki', 'http://loki:3100', False, 'proxy'):
             raise RuntimeError('Provisioned Loki datasource differs')
+        tempo_datasource = json.loads(read_output(
+            ssh, auth_prefix + authenticated_curl(f'/api/datasources/uid/{TEMPO_DATASOURCE_UID}')))
+        if (tempo_datasource.get('type'), tempo_datasource.get('url'),
+                tempo_datasource.get('isDefault'), tempo_datasource.get('access')) != (
+                'tempo', 'http://tempo:3200', False, 'proxy'):
+            raise RuntimeError('Provisioned Tempo datasource differs')
         dashboard_response = json.loads(read_output(
             ssh, auth_prefix + authenticated_curl(f'/api/dashboards/uid/{DASHBOARD_UID}')))
         dashboard = dashboard_response.get('dashboard', {})
@@ -275,6 +289,16 @@ with connect() as ssh:
         log_result = log_query_response.get('results', {}).get('L', {})
         if log_result.get('status') != 200 or not log_result.get('frames'):
             raise RuntimeError('Grafana Loki datasource query returned no log frames')
+
+        trace_search = json.loads(read_output(
+            ssh, auth_prefix + authenticated_curl(
+                f'/api/datasources/proxy/uid/{TEMPO_DATASOURCE_UID}'
+                '/api/search?tags=service.name%3Droamly-verification&limit=20')))
+        traces = trace_search.get('traces', [])
+        if not any(item.get('rootServiceName') == 'roamly-verification'
+                   and item.get('rootTraceName') == 'verify-tempo-pipeline'
+                   for item in traces):
+            raise RuntimeError('Grafana Tempo datasource proxy returned no synthetic trace')
 
         marker = f'grafana-volume-{sha}'
         annotation_body = json.dumps({
@@ -341,6 +365,11 @@ with connect() as ssh:
             'url': loki_datasource.get('url'), 'default': loki_datasource.get('isDefault'),
             'proxyQuery': 'SUCCESS'
         },
+        'tempoDatasource': {
+            'uid': TEMPO_DATASOURCE_UID, 'type': tempo_datasource.get('type'),
+            'url': tempo_datasource.get('url'), 'default': tempo_datasource.get('isDefault'),
+            'proxySearch': 'SUCCESS'
+        },
         'dashboard': {
             'uid': DASHBOARD_UID, 'title': dashboard.get('title'),
             'panelTitles': sorted(panel_titles), 'queryCount': len(query_expressions),
@@ -354,6 +383,7 @@ with connect() as ssh:
         'publishedPorts': [18080],
         'alertNotificationDeliveryImplemented': False,
         'logAggregationImplemented': True,
+        'traceReceiverImplemented': True,
         'distributedTracingImplemented': False
     }
     with ssh.open_sftp() as sftp:
@@ -363,8 +393,14 @@ with connect() as ssh:
         loki['grafanaGitSha'] = sha
         with sftp.open(REMOTE_ROOT + '/loki-verified.json', 'w') as stream:
             stream.write(json.dumps(loki, indent=2) + '\n')
+        tempo['grafanaDatasourceVerified'] = True
+        tempo['grafanaGitSha'] = sha
+        with sftp.open(REMOTE_ROOT + '/tempo-verified.json', 'w') as stream:
+            stream.write(json.dumps(tempo, indent=2) + '\n')
     (ROOT / 'docs/verification/grafana-deployment.json').write_text(
         json.dumps(evidence, indent=2) + '\n', encoding='utf-8')
     (ROOT / 'docs/verification/loki-deployment.json').write_text(
         json.dumps(loki, indent=2) + '\n', encoding='utf-8')
-    print('PASS: Grafana privately serves the provisioned dashboard and queries five healthy services.')
+    (ROOT / 'docs/verification/tempo-deployment.json').write_text(
+        json.dumps(tempo, indent=2) + '\n', encoding='utf-8')
+    print('PASS: Grafana serves the dashboard and queries metrics, logs, and traces privately.')
