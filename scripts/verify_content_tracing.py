@@ -191,7 +191,7 @@ def main():
                 token = login['data']['accessToken']
                 catalog = request('GET', '/v1/sections?followedOnly=true',
                                   token=token, traceparent=traceparent)
-                if catalog.get('code') != 'SUCCESS' or catalog.get('data') != []:
+                if catalog.get('code') != 'OK' or catalog.get('data') != []:
                     raise RuntimeError('Authenticated empty followed-section result changed')
                 trace, spans, attribute_keys = wait_trace(ssh, trace_id)
             finally:
@@ -262,7 +262,7 @@ def main():
         'contentDeploymentGitSha': content_sha,
         'verifiedAt': tracing_verified_at,
         'businessTrigger': 'GET /api/v1/sections?followedOnly=true',
-        'businessResult': {'status': 200, 'code': 'SUCCESS', 'data': []},
+        'businessResult': {'status': 200, 'code': 'OK', 'data': []},
         'businessFactWritten': False,
         'traceIdPreserved': True,
         'services': sorted({span['service'] for span in spans}),
