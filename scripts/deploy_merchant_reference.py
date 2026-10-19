@@ -27,7 +27,8 @@ from merchant_platform_media_env import ensure_merchant_platform_media_env
 from merchant_review_media_env import ensure_merchant_review_media_env
 from merchant_platform_audit_env import ensure_merchant_platform_audit_env
 from merchant_identity_env import ensure_merchant_identity_env, ensure_merchant_review_consumer_identity_env
-from merchant_service_env import ensure_merchant_service_env
+from content_shop_env import ensure_content_shop_env
+from verify_merchant_shop_content import verify_shop_content
 from merchant_trade_env import ensure_merchant_trade_env
 from rocketmq_security import ensure_security, SECURITY
 from merchant_xxl_job import ensure_merchant_xxl_job
@@ -56,6 +57,7 @@ SOURCES = [
     'scripts/merchant_review_scenarios.py', 'docs/baseline/merchant-review-samples.json',
     'scripts/merchant_review_media_env.py', 'scripts/merchant_trade_env.py',
     'scripts/merchant_service_env.py', 'scripts/platform_service_env.py', 'scripts/internal_admin_env.py',
+    'scripts/content_shop_env.py', 'scripts/verify_merchant_shop_content.py',
     'scripts/internal_service_env.py', 'scripts/service_identity_keys.py',
     'scripts/rocketmq_security.py', 'scripts/merchant_xxl_job.py', 'scripts/xxl_job_env.py',
     'scripts/artifact_integrity.py'
@@ -176,7 +178,8 @@ subprocess.run(['javac', '--release', '21', '-d', str(ROOT / '.runtime'),
 
 with connect() as ssh:
     forwarding_env = ensure_gateway_forwarding_env(ssh)
-    merchant_internal_env, _ = ensure_merchant_service_env(ssh)
+    merchant_internal_env, _, content_shop_credentials, platform_credentials = \
+        ensure_content_shop_env(ssh)
     _, merchant_media_caller_env, _ = ensure_merchant_platform_media_env(ssh)
     _, merchant_identity_caller_env = ensure_merchant_identity_env(ssh)
     _, merchant_review_identity_env, _ = \
@@ -288,6 +291,9 @@ with connect() as ssh:
     try:
         if execute(ssh, command + ' config --quiet && ' + command + ' up -d --no-deps --wait --wait-timeout 180 merchant'):
             raise RuntimeError('Merchant failed readiness')
+
+        shop_content = verify_shop_content(
+            ssh, content_shop_credentials, platform_credentials)
 
         expected_cities = [
             {'code': '330100', 'name': '杭州'},
@@ -553,6 +559,14 @@ with connect() as ssh:
         authority = api['components']['schemas']['MerchantAuthority']
         assert set(authority['properties']) == {'id', 'role', 'status', 'shopId', 'permissions'}
         assert set(authority['required']) == {'id', 'role', 'status', 'permissions'}
+        shop_content_operation = api['paths']['/internal/v1/shops/{shopId}/content-summary']['get']
+        assert shop_content_operation['operationId'] == 'InternalShopController_contentSummary'
+        assert shop_content_operation['security'] == [{'ServiceIdentity': []}]
+        assert {'200', '400', '401', '403', '404', '500', '503'} <= set(
+            shop_content_operation['responses'])
+        shop_summary_schema = api['components']['schemas']['ShopContentSummary']
+        assert set(shop_summary_schema['properties']) == {
+            'id', 'name', 'typeId', 'cover', 'address', 'score'}
 
         with forward(ssh, container_ip(ssh, 'roamly-cloud-mysql-1'), 3306) as port, pymysql.connect(
                 host='127.0.0.1', port=port, user='roamly_merchant', password=env['MERCHANT_DB_PASSWORD'],
@@ -615,7 +629,7 @@ with connect() as ssh:
             method.upper() + ' ' + path for method, path in expected_review_operations],
         'deployedOpenApiVerified': True,
         'nacosDiscoveryVerifiedThroughGateway': True,
-        'localTests': 103,
+        'localTests': 137,
         'merchantAuthParityCases': len(auth_cases),
         'merchantAccountParityCases': len(account_cases),
         'merchantAvatarParityCases': len(avatar_cases),
@@ -670,6 +684,9 @@ with connect() as ssh:
         'merchantApplicationAutomaticCrashRecoveryImplemented': False,
         'merchantInternalScope': 'merchant.session.verify',
         'merchantInternalAuthorityFields': ['id', 'role', 'status', 'shopId', 'permissions'],
+        'shopContentSummaryImplemented': True,
+        'shopContentSummaryChecks': len(shop_content['checks']),
+        'shopContentSummaryScope': 'merchant.shop.content-read',
         'separateMerchantLoginDomain': True,
         'trustedGatewayAddressVerified': True,
         'platformGitSha': platform['gitSha'],
@@ -712,6 +729,15 @@ with connect() as ssh:
         stream.write(json.dumps(evidence, ensure_ascii=False, indent=2))
     (ROOT / 'docs/verification/merchant-reference.json').write_text(
         json.dumps(evidence, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    shop_content_evidence = {
+        'gitSha': sha, 'imageId': image_id, 'verifiedAt': evidence['verifiedAt'],
+        'transport': 'SIGNED_HTTP_VM_NETWORK_MYSQL', 'checks': shop_content['checks'],
+        'allPassed': True, 'scope': 'merchant.shop.content-read',
+        'temporaryCredentialsStored': shop_content['temporaryCredentialsStored'],
+        'inactiveShopReadable': True, 'businessStateChanged': False
+    }
+    (ROOT / 'docs/verification/merchant-shop-content.json').write_text(
+        json.dumps(shop_content_evidence, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     (ROOT / 'docs/verification/merchant-auth.json').write_text(
         json.dumps(evidence, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     (ROOT / 'docs/verification/merchant-account.json').write_text(

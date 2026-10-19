@@ -1,0 +1,57 @@
+package com.roamly.merchant;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import com.ray.entity.Shop;
+import com.ray.exception.BusinessException;
+import com.ray.mapper.ShopMapper;
+import org.junit.jupiter.api.Test;
+
+class InternalShopQueryServiceTest {
+    private final ShopMapper shops = mock(ShopMapper.class);
+    private final InternalShopQueryService service = new InternalShopQueryService(shops);
+
+    @Test
+    void returnsInactiveShopAndPreservesMonolithSummaryRules() {
+        Shop shop = new Shop().setId(9L).setName("历史门店").setTypeId(3L)
+                .setImages("  /media/shop/a.png ,/media/shop/b.png")
+                .setAddress("西湖区一号").setScore(null).setStatus("CLOSED");
+        when(shops.selectById(9L)).thenReturn(shop);
+
+        var result = service.contentSummary("9");
+
+        assertEquals("9", result.id());
+        assertEquals("3", result.typeId());
+        assertEquals("/media/shop/a.png", result.cover());
+        assertEquals(0, result.score());
+    }
+
+    @Test
+    void returnsNullOptionalFieldsWithoutInventingValues() {
+        Shop shop = new Shop().setId(10L).setName("无分类门店")
+                .setImages(" ,/media/shop/b.png").setStatus("SUSPENDED").setScore(49);
+        when(shops.selectById(10L)).thenReturn(shop);
+
+        var result = service.contentSummary("10");
+
+        assertNull(result.typeId());
+        assertNull(result.cover());
+        assertNull(result.address());
+        assertEquals(49, result.score());
+    }
+
+    @Test
+    void distinguishesInvalidAndMissingShop() {
+        BusinessException invalid = assertThrows(BusinessException.class,
+                () -> service.contentSummary("9999999999999999999"));
+        assertEquals("INVALID_ID", invalid.code());
+        BusinessException missing = assertThrows(BusinessException.class,
+                () -> service.contentSummary("11"));
+        assertEquals("SHOP_NOT_FOUND", missing.code());
+        assertEquals(404, missing.status());
+    }
+}

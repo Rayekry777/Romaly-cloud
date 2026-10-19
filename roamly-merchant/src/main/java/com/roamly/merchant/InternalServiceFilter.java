@@ -15,6 +15,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
@@ -27,6 +28,9 @@ import tools.jackson.databind.json.JsonMapper;
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE + 10)
 public class InternalServiceFilter extends OncePerRequestFilter {
+    static final String SESSION_PATH = "/internal/v1/merchants/session";
+    static final Pattern SHOP_CONTENT_PATH = Pattern.compile(
+            "/internal/v1/shops/[1-9][0-9]*/content-summary");
     private record Trust(String caller, PublicKey key, Set<String> scopes) {}
     private final Map<String, Trust> keys;
     private final StringRedisTemplate redis;
@@ -44,7 +48,8 @@ public class InternalServiceFilter extends OncePerRequestFilter {
             value.path("scopes").forEach(scope -> scopes.add(scope.asString()));
             if (!entry.getKey().matches("[A-Za-z0-9_-]{1,48}")
                     || !caller.matches("roamly-[a-z-]{1,32}")
-                    || scopes.isEmpty() || !Set.of("merchant.session.verify").containsAll(scopes)) {
+                    || scopes.isEmpty() || !Set.of("merchant.session.verify", "merchant.shop.content-read")
+                            .containsAll(scopes)) {
                 throw new IllegalArgumentException("Invalid merchant service trust");
             }
             values.put(entry.getKey(), new Trust(caller,
@@ -82,8 +87,15 @@ public class InternalServiceFilter extends OncePerRequestFilter {
                 request.getHeader("TX_XID"), request.getHeader("Idempotency-Key"), null);
         String nonce = ServiceRequestProof.verify(token, trust.key(), signed, Clock.systemUTC());
         if (nonce == null) { reject(response, 401, "INVALID_SERVICE_IDENTITY"); return; }
-        if (!request.getRequestURI().equals("/internal/v1/merchants/session")
-                || !trust.scopes().contains("merchant.session.verify")) {
+        String path = request.getRequestURI();
+        boolean session = SESSION_PATH.equals(path);
+        boolean shopContent = SHOP_CONTENT_PATH.matcher(path).matches();
+        String requiredScope = session ? "merchant.session.verify"
+                : shopContent ? "merchant.shop.content-read" : null;
+        if (requiredScope == null || !trust.scopes().contains(requiredScope)
+                || (shopContent && (request.getHeader("Authorization") != null
+                        || request.getHeader("TX_XID") != null
+                        || request.getHeader("Idempotency-Key") != null))) {
             reject(response, 403, "SERVICE_SCOPE_DENIED"); return;
         }
         try {

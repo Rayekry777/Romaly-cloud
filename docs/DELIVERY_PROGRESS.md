@@ -689,3 +689,7 @@ content已加入动态点赞、取消点赞和点赞用户分页3个公开接口
 首次VM部署在platform业务断言前因虚拟机磁盘占用93%触发RocketMQ磁盘保护，5条identity审计事件保留待重试；只清理Docker构建缓存和未被容器引用的旧镜像，保留各服务最近三版和全部运行镜像，未触碰数据卷。磁盘降至45%后原eventId全部自动确认。第二次部署发现仓库OpenAPI快照尚未包含新内部接口，脚本恢复上一镜像；随后从候选镜像真实`/v3/api-docs`导出并确认只新增目标路径与两个Schema。
 
 最终platform镜像`c662572`通过原23项审计行为、完整既有媒体回归和动态媒体摘要8项专项检查。专用签名、真实MySQL、顺序、缺失引用跳过、字符串ID最小DTO、参数校验、无签名与跨范围拒绝、Gateway内部路径404和夹具清理均通过。上一`5b87acb`镜像回退及当前恢复保持1066条审计、159条媒体资产、82条点评恢复状态和幂等回执，数据库保持V4。恢复后merchant与独立发布的platform经RocketMQ形成3个父子Span，七个Prometheus目标UP、相关组件运行错误为零且仅Gateway公开18080。本子项标记“已实现”；content动态详情仍等待merchant门店摘要和详情组装。
+
+## 2026-10-19 merchant动态门店摘要（开发中）
+
+为content动态详情增加`GET /internal/v1/shops/{shopId}/content-summary`最小查询契约。merchant直接读取自有`shop`并返回字符串ID、名称、分类ID、首张图片、地址和评分；不按门店状态过滤，缺失门店明确404。接口使用独立`merchant.shop.content-read`范围，不携带外部Bearer、Seata上下文或幂等命令头，不写业务数据。当前源码、签名客户端、单元测试和VM验收脚本已加入；基础设施32项（7项按环境跳过）、clients 19项、merchant 137项及五模块干净构建通过，待实际OpenAPI、真实MySQL、Gateway隔离与回滚恢复。

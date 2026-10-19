@@ -1,0 +1,56 @@
+package com.roamly.merchant;
+
+import com.ray.result.ErrorResult;
+import com.roamly.api.merchant.ShopContentSummary;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.constraints.Pattern;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+/** 服务身份保护的门店内容摘要查询。 */
+@Validated
+@RestController
+@RequestMapping("/internal/v1/shops")
+@Tag(name = "内部门店查询")
+@SecurityRequirement(name = "ServiceIdentity")
+public class InternalShopController {
+    private final InternalShopQueryService service;
+
+    public InternalShopController(InternalShopQueryService service) {
+        this.service = service;
+    }
+
+    /** 返回动态详情需要的门店字段，停用和关闭门店仍可展示历史关联。 */
+    @GetMapping("/{shopId}/content-summary")
+    @Operation(summary = "查询动态关联门店摘要", operationId = "InternalShopController_contentSummary")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "门店摘要", useReturnTypeSchema = true),
+        @ApiResponse(responseCode = "400", description = "门店ID格式错误",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "401", description = "服务签名无效或重放",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "403", description = "缺少门店内容读取范围",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "404", description = "门店不存在",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "500", description = "服务器内部错误",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "503", description = "服务防重放存储不可用",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class)))
+    })
+    public ShopContentSummary contentSummary(
+            @Parameter(description = "门店ID", required = true)
+            @PathVariable @Pattern(regexp = "[1-9][0-9]*") String shopId) {
+        return service.contentSummary(shopId);
+    }
+}

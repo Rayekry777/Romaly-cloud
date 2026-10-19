@@ -88,6 +88,56 @@ class InternalServiceFilterTest {
         assertTrue(response.getContentAsString().contains("SERVICE_IDENTITY_UNAVAILABLE"));
     }
 
+    @SuppressWarnings("unchecked")
+    @Test
+    void acceptsDedicatedShopContentScopeWithoutExternalContext() throws Exception {
+        var pair = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
+        String config = JsonMapper.builder().build().writeValueAsString(Map.of("content-shop-v1", Map.of(
+                "caller", "roamly-content",
+                "publicKey", Base64.getEncoder().encodeToString(pair.getPublic().getEncoded()),
+                "scopes", List.of("merchant.shop.content-read"))));
+        var redis = mock(StringRedisTemplate.class);
+        ValueOperations<String, String> values = mock(ValueOperations.class);
+        when(redis.opsForValue()).thenReturn(values);
+        when(values.setIfAbsent(anyString(), eq("1"), any(Duration.class))).thenReturn(true);
+        var filter = new InternalServiceFilter(config, redis);
+        String path = "/internal/v1/shops/9/content-summary";
+        String trace = "00-22345678901234567890123456789012-2234567890123456-01";
+        String privateKey = Base64.getEncoder().encodeToString(pair.getPrivate().getEncoded());
+        var signed = new ServiceRequestProof.Request(
+                "roamly-merchant", "roamly-content", "GET", path, null, "request-shop", trace,
+                null, null, null, null);
+        String proof = ServiceRequestProof.sign(privateKey, "content-shop-v1", signed, Clock.systemUTC());
+        var request = new MockHttpServletRequest("GET", path);
+        request.addHeader(ServiceRequestProof.CALLER, "roamly-content");
+        request.addHeader(ServiceRequestProof.REQUEST_ID, "request-shop");
+        request.addHeader(ServiceRequestProof.TOKEN, proof);
+        request.addHeader("traceparent", trace);
+        var response = new MockHttpServletResponse();
+
+        filter.doFilter(request, response, (req, res) -> ((MockHttpServletResponse) res).setStatus(204));
+
+        assertEquals(204, response.getStatus());
+
+        var externalContext = new ServiceRequestProof.Request(
+                "roamly-merchant", "roamly-content", "GET", path, null, "request-shop-bearer", trace,
+                "Bearer external-user", null, null, null);
+        String externalProof = ServiceRequestProof.sign(
+                privateKey, "content-shop-v1", externalContext, Clock.systemUTC());
+        var externalRequest = new MockHttpServletRequest("GET", path);
+        externalRequest.addHeader(ServiceRequestProof.CALLER, "roamly-content");
+        externalRequest.addHeader(ServiceRequestProof.REQUEST_ID, "request-shop-bearer");
+        externalRequest.addHeader(ServiceRequestProof.TOKEN, externalProof);
+        externalRequest.addHeader("traceparent", trace);
+        externalRequest.addHeader("Authorization", "Bearer external-user");
+        var externalResponse = new MockHttpServletResponse();
+
+        filter.doFilter(externalRequest, externalResponse, (req, res) -> {});
+
+        assertEquals(403, externalResponse.getStatus());
+        assertTrue(externalResponse.getContentAsString().contains("SERVICE_SCOPE_DENIED"));
+    }
+
     private MockHttpServletRequest request(String path, String trace, String authorization, String proof) {
         var request = new MockHttpServletRequest("GET", path);
         request.addHeader(ServiceRequestProof.CALLER, "roamly-platform");

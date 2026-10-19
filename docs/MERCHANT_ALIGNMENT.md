@@ -1,7 +1,9 @@
 # Merchant 服务对齐
 
-updatedAt: 2026-10-15
+updatedAt: 2026-10-19
 status: 公开参考字典、真实定位、认证、账号资料安全与头像、内部权威会话、公开入驻、批准/驳回及员工域已通过VM验收；阶段9开发中
+
+动态详情前置的只读门店摘要当前为“开发中”。目标内部接口为`GET /internal/v1/shops/{shopId}/content-summary`，使用content独立服务身份和`merchant.shop.content-read`范围，从merchant自有`shop`返回`id/name/typeId/cover/address/score`。它不按经营状态过滤，以保留单体对历史探店动态的展示；不存在门店返回404，供content组装为空。
 
 ## 当前范围
 
