@@ -1,6 +1,7 @@
 package com.roamly.content;
 
 import com.ray.result.ErrorResult;
+import com.ray.result.PageResult;
 import com.ray.vo.FollowStatusVO;
 import com.ray.vo.SectionDetailVO;
 import com.ray.vo.SectionVO;
@@ -66,14 +67,15 @@ public class ContentWebConfiguration implements WebMvcConfigurer {
         return api -> {
             for (Class<?> schema : List.of(
                     ErrorResult.class, SectionVO.class, SectionDetailVO.class,
-                    FollowStatusVO.class, UserVO.class)) {
+                    FollowStatusVO.class, UserVO.class, PageResult.class)) {
                 ModelConverters.getInstance().resolveAsResolvedSchema(new AnnotatedType(schema))
                         .referencedSchemas.forEach(api.getComponents()::addSchemas);
             }
             api.getPaths().forEach((path, item) -> item.readOperations().forEach(operation -> {
                 for (String status : List.of("400", "500")) operation.getResponses().putIfAbsent(status,
                         error("请求参数或服务错误"));
-                if (path.equals("/v1/sections") || path.equals("/v1/sections/{sectionId}")) {
+                if (path.equals("/v1/sections") || path.equals("/v1/sections/{sectionId}")
+                        || path.equals("/v1/posts/{postId}/likes")) {
                     operation.setSecurity(List.of());
                     operation.getResponses().putIfAbsent("401", error("携带的消费者会话无效"));
                     operation.getResponses().putIfAbsent("503", error("消费者认证服务暂不可用"));
@@ -83,6 +85,12 @@ public class ContentWebConfiguration implements WebMvcConfigurer {
                 }
                 if (path.contains("{sectionId}")) {
                     operation.getResponses().put("404", error("分区不存在或已停用"));
+                }
+                if (path.contains("{postId}")) {
+                    operation.getResponses().put("404", error("动态不存在或已不可见"));
+                }
+                if (path.equals("/v1/posts/{postId}/like")) {
+                    operation.getResponses().put("409", error("动态状态已变化"));
                 }
             }));
         };

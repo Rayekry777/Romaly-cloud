@@ -1,0 +1,33 @@
+# Content服务对齐记录
+
+本文记录阶段11的边界、业务基线和验收状态。运行时OpenAPI是HTTP契约真源，`roamly-content`的Flyway历史是数据结构真源。
+
+## 服务边界
+
+- content唯一写入`content_section`、`section_follow`、`post`、`post_media`、`post_like`、`post_comment`、`post_comment_like`和`follow`。
+- identity通过签名内部接口提供消费者会话与`id/nickName/icon`摘要；content不读取identity数据库，也不传播外部Bearer用于摘要查询。
+- merchant与platform依赖将在动态发布、探店和媒体切片中按最小内部接口接入；当前点赞切片不引入这些依赖。
+- 远程调用不进入content本地事务。帖子可见状态、点赞关系和冗余计数由content数据库权威判断。
+
+## 已实现能力
+
+分区目录、分区关注和用户关注已完成本地及VM验收。动态点赞切片正在验收，公开契约为：
+
+| 方法 | 路径 | 认证 | 成功结果 | 当前状态 |
+|---|---|---|---|---|
+| PUT | `/v1/posts/{postId}/like` | 消费者Bearer | 204 | 开发中 |
+| DELETE | `/v1/posts/{postId}/like` | 消费者Bearer | 204 | 开发中 |
+| GET | `/v1/posts/{postId}/likes` | 公开；携带Bearer时必须有效 | `Result<PageResult<UserVO>>` | 开发中 |
+
+## 点赞规则
+
+1. 只有`status=0`的动态可操作或查询；缺失、隐藏和删除统一返回`POST_NOT_FOUND`。
+2. 点赞依靠`post_id,user_id`唯一键幂等；只有首次写入关系才增加`liked_count`。
+3. 取消点赞只有真实删除关系时才减少计数，计数不得为负；重复取消仍返回204。
+4. 关系和计数在同一个本地事务提交；动态并发变为不可见时返回`POST_STATUS_CONFLICT`并回滚关系变化。
+5. 点赞列表按`create_time,id`升序分页，`page>=1`且`1<=size<=100`。
+6. 用户摘要读取失败时明确失败；identity确认用户已不存在时保留单体的`已注销用户`占位。
+
+## 验收状态
+
+本地控制器和服务测试已覆盖命令响应、ID与分页校验、唯一关系幂等、计数冲突回滚、隐藏动态、列表顺序和已注销用户占位。VM验收将覆盖真实MySQL并发、Gateway、Nacos、实际OpenAPI、identity停机与恢复、数据库计数、夹具清理及上一镜像回退恢复。完成前本切片保持“开发中”。动态发布、详情、列表、评论、媒体和Feed仍未实现。

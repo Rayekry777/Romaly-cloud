@@ -12,6 +12,7 @@ from remote import HOST, REMOTE_ROOT
 from verify_nacos import call as nacos_call
 from vm_tunnel import container_ip, forward
 from verify_content_follows import verify as verify_follows
+from verify_content_likes import verify as verify_likes
 
 
 EXPECTED = [
@@ -155,6 +156,9 @@ def verify(ssh):
         ('/v1/users/me/following/{userId}', 'delete', 'unfollowUser'),
         ('/v1/users/me/following/{userId}', 'get', 'getFollowStatus'),
         ('/v1/users/{userId}/common-following', 'get', 'listCommonFollowing'),
+        ('/v1/posts/{postId}/like', 'put', 'likePost'),
+        ('/v1/posts/{postId}/like', 'delete', 'unlikePost'),
+        ('/v1/posts/{postId}/likes', 'get', 'listPostLikes'),
     }
     actual_ops = {(path, method, operation['operationId']) for path, item in openapi['paths'].items()
                   for method, operation in item.items()}
@@ -180,6 +184,17 @@ def verify(ssh):
                 raise AssertionError('Consumer follow OpenAPI security differs')
             if not {'400', '401', '500', '503'} <= set(operation['responses']):
                 raise AssertionError('Consumer follow OpenAPI responses are incomplete')
+    for method in ('put', 'delete'):
+        operation = paths['/v1/posts/{postId}/like'][method]
+        if operation.get('security') != [{'BearerAuth': []}]:
+            raise AssertionError('Post-like command OpenAPI security differs')
+        if not {'204', '400', '401', '404', '409', '500', '503'} <= set(operation['responses']):
+            raise AssertionError('Post-like command OpenAPI responses are incomplete')
+    like_list = paths['/v1/posts/{postId}/likes']['get']
+    if like_list.get('security', []) != []:
+        raise AssertionError('Post-like list must remain public')
+    if not {'200', '400', '401', '404', '500', '503'} <= set(like_list['responses']):
+        raise AssertionError('Post-like list OpenAPI responses are incomplete')
     checks.extend(['actual OpenAPI', 'Knife4j only'])
     with forward(ssh, container_ip(ssh, 'roamly-cloud-nacos-1'), 8848) as nacos_port:
         base = f'http://127.0.0.1:{nacos_port}/nacos'
@@ -198,5 +213,6 @@ def verify(ssh):
         raise AssertionError('Unimplemented section-post path is not explicit')
     checks.extend(['Gateway internal paths denied', 'section posts explicitly unimplemented'])
     checks.extend(verify_follows(ssh, request))
+    checks.extend(verify_likes(ssh, request))
     return {'checks': checks, 'flywayVersions': [version for version, _ in flyway],
             'openApi': openapi, 'consumerFixtureId': user_id}

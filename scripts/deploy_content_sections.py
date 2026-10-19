@@ -21,6 +21,7 @@ JAR = ROOT / 'roamly-content/target/roamly-content-1.0.0-SNAPSHOT.jar'
 SOURCES = ['roamly-content', 'roamly-api', 'roamly-infrastructure', 'roamly-clients', 'pom.xml',
            'deploy/Dockerfile.runtime', 'deploy/Healthcheck.java', 'scripts/deploy_content_sections.py',
            'scripts/verify_content_sections.py', 'scripts/verify_content_follows.py', 'scripts/content_identity_env.py',
+           'scripts/verify_content_likes.py',
            'scripts/platform_consumer_identity_env.py', 'scripts/merchant_identity_env.py',
            'scripts/platform_service_env.py', 'scripts/internal_admin_env.py',
            'scripts/internal_service_env.py', 'scripts/service_identity_keys.py',
@@ -230,9 +231,10 @@ with connect() as ssh:
         'publishedPorts': [18080], 'temporaryCredentialsStored': False,
         'contentSectionCatalogImplemented': True, 'contentSectionFollowImplemented': True,
         'contentConsumerFollowImplemented': True,
+        'contentPostLikesImplemented': True,
         'contentTracingConfigured': True, 'contentTracingVerified': False,
         'fullContentDomainImplemented': False,
-        'notImplemented': ['section posts', 'post publishing', 'comments', 'likes']
+        'notImplemented': ['section posts', 'post publishing', 'comments']
     }
     identity.update({'release': release, 'contentTrustConfigGitSha': sha,
                      'contentConsumerIdentityTrusted': True})

@@ -152,11 +152,11 @@
 | PUT | `/v1/posts/{postId}` | content | `PostController_updatePost` | 未实现 |
 | GET | `/v1/posts/{postId}/comments` | content | `PostCommentController_listComments` | 未实现 |
 | POST | `/v1/posts/{postId}/comments` | content | `PostCommentController_createComment` | 未实现 |
-| DELETE | `/v1/posts/{postId}/like` | content | `PostController_unlikePost` | 未实现 |
-| PUT | `/v1/posts/{postId}/like` | content | `PostController_likePost` | 未实现 |
-| GET | `/v1/posts/{postId}/likes` | content | `PostController_listPostLikes` | 未实现 |
-| GET | `/v1/sections` | content | `ContentSectionController_listSections` | 未实现 |
-| GET | `/v1/sections/{sectionId}` | content | `ContentSectionController_getSection` | 未实现 |
+| DELETE | `/v1/posts/{postId}/like` | content | `PostController_unlikePost` | 开发中（本地实现与测试通过，等待VM验收） |
+| PUT | `/v1/posts/{postId}/like` | content | `PostController_likePost` | 开发中（本地实现与测试通过，等待VM验收） |
+| GET | `/v1/posts/{postId}/likes` | content | `PostController_listPostLikes` | 开发中（本地实现与测试通过，等待VM验收） |
+| GET | `/v1/sections` | content | `ContentSectionController_listSections` | 已实现（VM真实Gateway、OpenAPI及回滚恢复通过） |
+| GET | `/v1/sections/{sectionId}` | content | `ContentSectionController_getSection` | 已实现（VM真实Gateway、OpenAPI及回滚恢复通过） |
 | GET | `/v1/sections/{sectionId}/posts` | content | `ContentSectionController_listSectionPosts` | 未实现 |
 | GET | `/v1/shop-types` | merchant | `ShopTypeController_list` | 未实现 |
 | GET | `/v1/shop-types/tree` | merchant | `ShopTypeController_tree` | 未实现 |
@@ -204,8 +204,8 @@
 | POST | `/v1/users/me/refunds` | finance | `VoucherRefundController_requestOrder` | 未实现 |
 | GET | `/v1/users/me/refunds/{id}` | finance | `VoucherRefundController_get` | 未实现 |
 | GET | `/v1/users/me/refunds/{id}/timeline` | finance | `VoucherRefundController_timeline` | 未实现 |
-| DELETE | `/v1/users/me/section-follows/{sectionId}` | content | `SectionFollowController_unfollowSection` | 未实现 |
-| PUT | `/v1/users/me/section-follows/{sectionId}` | content | `SectionFollowController_followSection` | 未实现 |
+| DELETE | `/v1/users/me/section-follows/{sectionId}` | content | `SectionFollowController_unfollowSection` | 已实现（VM幂等取消、权限、故障及回滚恢复通过） |
+| PUT | `/v1/users/me/section-follows/{sectionId}` | content | `SectionFollowController_followSection` | 已实现（VM并发幂等、权限、故障及回滚恢复通过） |
 | GET | `/v1/users/me/vouchers` | trade | `VoucherTradeController_listVouchers` | 未实现 |
 | GET | `/v1/users/me/vouchers/{userVoucherId}` | trade | `VoucherTradeController_getVoucher` | 未实现 |
 | POST | `/v1/users/me/vouchers/{voucherId}/qr-tokens` | trade | `RealtimeEventController_qr` | 未实现 |
