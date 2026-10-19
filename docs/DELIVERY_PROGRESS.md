@@ -642,4 +642,4 @@ VM运行`5b87acb`的merchant和platform并通过各自既有全量回归。真�
 
 ## 2026-10-19 content分区目录与关注（已实现）
 
-content由纯迁移占位模块进入首个可运行切片，目标为两条公开分区查询和两条消费者分区关注命令。实现复用V1表结构并通过identity最小会话接口取得当前用户，不访问其他服务数据库。分区动态等其余content路径继续未实现。本地聚合测试、依赖树和干净打包通过；`8871033`已完成真实V1至V3迁移、5条字典、Gateway/Nacos、实际OpenAPI、并发关注、重复取消、identity暂停故障、停用分区隐藏、回退`700d5fc`再恢复当前镜像、容器隔离及端口门禁。证据见`docs/verification/content-sections.json`。content指标尚未加入Prometheus固定抓取，Tempo父子链路尚未单独验收；分区动态等其余路径继续未实现。
+content由纯迁移占位模块进入首个可运行切片，目标为两条公开分区查询和两条消费者分区关注命令。实现复用V1表结构并通过identity最小会话接口取得当前用户，不访问其他服务数据库。分区动态等其余content路径继续未实现。本地聚合测试、依赖树和干净打包通过；`8871033`已完成真实V1至V3迁移、5条字典、Gateway/Nacos、实际OpenAPI、并发关注、重复取消、identity暂停故障、停用分区隐藏、回退`700d5fc`再恢复当前镜像、容器隔离及端口门禁。证据见`docs/verification/content-sections.json`。content已加入Prometheus固定抓取配置与部署校验，VM验收前保持“开发中”；Tempo父子链路尚未单独验收，分区动态等其余路径继续未实现。

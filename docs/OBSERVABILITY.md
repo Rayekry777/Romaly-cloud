@@ -15,7 +15,7 @@
 - 使用官方Prometheus 3.14.0镜像，并在真实部署时记录不可变摘要与镜像非root用户。
 - 配置与告警规则只读挂载；TSDB使用独立`prometheus-data`卷，保留7天。
 - 容器使用只读根文件系统、删除全部Linux capability、启用`no-new-privileges`，不映射任何主机端口。
-- 配置上线前必须通过`promtool check config`。部署后必须确认五个目标均为`UP`，且每个目标同时包含JVM指标和正确的应用标签。
+- 配置上线前必须通过`promtool check config`。当前变更把content加入固定抓取；只有VM验证六个应用目标和Alertmanager均为`UP`，且每个应用目标同时包含JVM指标和正确的应用标签后，才标记完成。
 - 本阶段禁止删除或重建业务数据卷；Prometheus失败只定向回滚Prometheus或相应服务到上一已验证镜像。
 
 ## 首批规则
@@ -139,4 +139,4 @@ RocketMQ父子Span最终验收使用9a246c9的identity与platform镜像。真实
 
 ## content观测状态
 
-`8871033`的content镜像已启用Boot OpenTelemetry starter、W3C传播、OTLP HTTP端点、Actuator健康与Prometheus指标端点。业务验收确认容器健康、只读根文件系统和受限日志无错误或凭据。当前Prometheus固定配置仍只抓取原六个目标，content未加入固定抓取；Gateway到content再到identity的Tempo父子关系也未形成独立证据，因此两项保持“未实现”，不能由配置存在推断为已验收。
+`8871033`的content镜像已启用Boot OpenTelemetry starter、W3C传播、OTLP HTTP端点、Actuator健康与Prometheus指标端点。Prometheus配置和部署校验已纳入content，但VM定向更新与真实指标查询尚未执行，因此指标接入保持“开发中”。Gateway到content再到identity的Tempo父子关系也尚未形成独立证据；两项均不能由配置存在推断为已验收。
