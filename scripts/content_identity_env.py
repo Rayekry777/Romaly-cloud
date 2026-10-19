@@ -28,22 +28,34 @@ def ensure_content_identity_env(client):
             if sftp.stat(path).st_mode & 0o077:
                 raise RuntimeError('Content identity files require mode 600')
 
-        credentials_path = directory + '/credentials.json'
+        legacy_credentials_path = directory + '/credentials.json'
+        credentials_path = directory + '/credentials-v2.json'
         try:
             with sftp.open(credentials_path) as stream:
                 credentials = json.loads(stream.read())
         except FileNotFoundError:
-            private, trust = generate('roamly-content', 'content-identity-consumer-v1',
-                                      ['identity.consumer.verify'])
+            private, trust = generate('roamly-content', 'content-identity-consumer-v2',
+                                      ['identity.consumer.verify', 'identity.consumer.summary'])
             credentials = dict(privateKey=private, trustedKeys=json.loads(trust))
             immutable(credentials_path, json.dumps(credentials, separators=(',', ':')))
-        key = credentials.get('trustedKeys', {}).get('content-identity-consumer-v1', {})
-        if key.get('caller') != 'roamly-content' or key.get('scopes') != ['identity.consumer.verify']:
+        key = credentials.get('trustedKeys', {}).get('content-identity-consumer-v2', {})
+        if key.get('caller') != 'roamly-content' or key.get('scopes') != [
+                'identity.consumer.verify', 'identity.consumer.summary']:
             raise RuntimeError('Content consumer identity scope differs')
 
         with sftp.open(previous) as stream:
             trusted = json.loads(stream.read().decode().split('=', 1)[1])
-        addition = credentials['trustedKeys']
+        addition = dict(credentials['trustedKeys'])
+        try:
+            with sftp.open(legacy_credentials_path) as stream:
+                legacy = json.loads(stream.read())
+            legacy_key = legacy.get('trustedKeys', {}).get('content-identity-consumer-v1', {})
+            if legacy_key.get('caller') != 'roamly-content' \
+                    or legacy_key.get('scopes') != ['identity.consumer.verify']:
+                raise RuntimeError('Legacy content consumer identity scope differs')
+            addition.update(legacy['trustedKeys'])
+        except FileNotFoundError:
+            pass
         if trusted.keys() & addition.keys():
             raise RuntimeError('Content identity key ID conflicts with existing trust')
         trusted.update(addition)
@@ -51,12 +63,12 @@ def ensure_content_identity_env(client):
             trusted, separators=(',', ':'), sort_keys=True) + '\n'
         receiver = directory + '/identity-' + hashlib.sha256(receiver_content.encode()).hexdigest()[:16] + '.env'
         immutable(receiver, receiver_content)
-        caller = directory + '/content-consumer.env'
+        caller = directory + '/content-consumer-v2.env'
         immutable(caller,
             'RAY_INTERNAL_CONSUMER_IDENTITY_PRIVATE_KEY=' + credentials['privateKey'] + '\n'
             'RAY_INTERNAL_CONSUMER_IDENTITY_CALLER=roamly-content\n'
-            'RAY_INTERNAL_CONSUMER_IDENTITY_KEY_ID=content-identity-consumer-v1\n'
+            'RAY_INTERNAL_CONSUMER_IDENTITY_KEY_ID=content-identity-consumer-v2\n'
             'RAY_INTERNAL_PRIVATE_KEY=' + credentials['privateKey'] + '\n'
             'RAY_INTERNAL_CALLER=roamly-content\n'
-            'RAY_INTERNAL_KEY_ID=content-identity-consumer-v1\n')
+            'RAY_INTERNAL_KEY_ID=content-identity-consumer-v2\n')
     return receiver, caller, credentials_path

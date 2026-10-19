@@ -318,3 +318,7 @@ merchant实时RocketMQ Trace不新增或修改业务数据库、Flyway、表、�
 content首个运行切片复用V1既有`content_section`与`section_follow`，没有新增表、列、索引或跨库外键。V3以前向迁移写入与单体开发基线相同的5条稳定官方分区字典，固定ID、编码、名称、说明、探店标志、启用状态和排序，不覆盖既有行。`content_section`仅返回`status=1`，按`sort,id`升序；`section_follow`以`user_id,section_id`唯一索引保证并发关注幂等。`user_id`只保存identity返回的权威消费者ID，content不读取identity数据库、不共享用户Entity或会话存储。
 
 VM以`8871033`在真实独立`roamly_content`库完成V1/V2/V3前向迁移，Flyway三版本均成功；实际共8张业务表、4张服务技术表和1张Flyway历史表。5条官方分区与单体基线逐项一致，并发关注后唯一关系为1、重复取消后为0；merchant数据库账号访问content库被拒绝。回退`700d5fc`再恢复`8871033`不修改迁移历史、业务行或数据卷。
+
+### content用户关注基线（无结构变化）
+
+用户关注切片复用V1既有`follow`表和`uk_follow_user_target(user_id,follow_user_id)`，不新增Flyway、表、列、索引或跨库外键。content是关注事实唯一写入方；当前用户ID由identity实时会话返回，共同关注仅在content库对两组关系求交，再用受控`identity.consumer.summary`逐项读取`id/nickName/icon`。外部Bearer不用于摘要读取，identity数据库不被content访问。关注与取消保持幂等，关系写入只进入本地短事务；VM验收前状态为“开发中”。

@@ -35,6 +35,21 @@ public class ContentConsumerAuthority {
         return session(bearer(true));
     }
 
+    /** Reads a controlled public summary without propagating the external Bearer credential. */
+    public ConsumerSummary summary(Long userId) {
+        Context context = context();
+        try {
+            return identity.summary(userId.toString(), context.requestId(), context.traceparent());
+        } catch (FeignException exception) {
+            String code = reviewedCode(exception);
+            if (exception.status() == 404 && "USER_NOT_FOUND".equals(code)) {
+                throw BusinessException.notFound("USER_NOT_FOUND", "用户不存在");
+            }
+            log.warn("[内容身份] identity摘要调用失败，status={}", exception.status());
+            throw new BusinessException(503, "CONSUMER_AUTH_SERVICE_UNAVAILABLE", "消费者认证服务暂不可用");
+        }
+    }
+
     private ConsumerSummary session(String bearer) {
         Context context = context();
         try {

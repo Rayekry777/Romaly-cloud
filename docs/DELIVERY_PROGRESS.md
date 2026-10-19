@@ -648,4 +648,8 @@ Prometheus首次定向更新在远程变更前被版本门禁停止：旧逻辑�
 
 content三服务Trace验收使用真实消费者会话请求空关注分区列表，不写content事实。VM以`a2d1809`验证原`200/OK`空列表、Gateway→content与content→identity父子边、三个服务10个Span、敏感属性空集、七个Prometheus目标、五个相关组件错误为零和唯一18080端口；测试账号已清理。证据见`docs/verification/content-tracing.json`，本链路标记“已实现”。
 
+## 2026-10-19 content用户关注（开发中）
+
+已迁移关注、取消关注、关注状态和共同关注4个接口。本地实现只写content的`follow`表，数据库关系作为权威事实；当前用户由identity会话确认，共同关注只向identity读取三字段摘要且不传播Bearer。关注和取消保持单体幂等结果，单体允许的自关注与未预校验目标行为不额外收紧。身份服务凭据升级为并列v2键，最小授权会话校验与摘要读取，并保留v1公钥供已验证镜像回退。infrastructure 32项（7项环境跳过）、clients 15项和content 13项测试通过；VM验收前不标记已实现。
+
 首次执行已取得真实200空列表，但脚本把项目统一成功码`OK`误写为`SUCCESS`，因此在查询Tempo前按失败停止并通过`finally`清理账号。断言已按实际公开契约修正，链路仍待重新执行。
