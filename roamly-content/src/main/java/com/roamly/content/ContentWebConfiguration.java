@@ -1,6 +1,10 @@
 package com.roamly.content;
 
 import com.ray.result.ErrorResult;
+import com.ray.vo.FollowStatusVO;
+import com.ray.vo.SectionDetailVO;
+import com.ray.vo.SectionVO;
+import com.ray.vo.UserVO;
 import io.swagger.v3.core.converter.AnnotatedType;
 import io.swagger.v3.core.converter.ModelConverters;
 import io.swagger.v3.oas.models.Components;
@@ -60,8 +64,12 @@ public class ContentWebConfiguration implements WebMvcConfigurer {
     @Bean
     public OpenApiCustomizer contentErrors() {
         return api -> {
-            ModelConverters.getInstance().resolveAsResolvedSchema(new AnnotatedType(ErrorResult.class))
-                    .referencedSchemas.forEach(api.getComponents()::addSchemas);
+            for (Class<?> schema : List.of(
+                    ErrorResult.class, SectionVO.class, SectionDetailVO.class,
+                    FollowStatusVO.class, UserVO.class)) {
+                ModelConverters.getInstance().resolveAsResolvedSchema(new AnnotatedType(schema))
+                        .referencedSchemas.forEach(api.getComponents()::addSchemas);
+            }
             api.getPaths().forEach((path, item) -> item.readOperations().forEach(operation -> {
                 for (String status : List.of("400", "500")) operation.getResponses().putIfAbsent(status,
                         error("请求参数或服务错误"));
