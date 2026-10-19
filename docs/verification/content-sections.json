@@ -1,8 +1,8 @@
 {
-  "gitSha": "3d5ed032ce750b2a2d1c59aa2c216f46f4c611c0",
-  "imageId": "sha256:6b47a5290cccbef212bc81e3293cf17851b46ef97a44292dc29048e234a663da",
-  "release": "/home/ub001/roamly-cloud/releases/3d5ed032ce750b2a2d1c59aa2c216f46f4c611c0/content",
-  "verifiedAt": "2026-10-19T10:56:45.093466+00:00",
+  "gitSha": "810653bc6b6ec6272042b8918938616a50e02b88",
+  "imageId": "sha256:a92e189b7ffeb1bf981f464e4abbc904593d7b28cf5264eb04783a9e787a3532",
+  "release": "/home/ub001/roamly-cloud/releases/810653bc6b6ec6272042b8918938616a50e02b88/content",
+  "verifiedAt": "2026-10-19T11:44:45.525737+00:00",
   "externalUrl": "http://192.168.126.129:18080/api/v1/sections",
   "checks": [
     "anonymous catalog and stable ordering",
@@ -56,6 +56,17 @@
     "media, like, comment and counter history retention",
     "identity outage fail-closed without post mutation",
     "post-deletion fixture cleanup",
+    "anonymous full post detail and string IDs",
+    "disabled historical section and closed shop summary",
+    "ordered media with missing-reference skip",
+    "viewer like and follow flags",
+    "author edit and delete permissions",
+    "deleted-author placeholder and missing-shop null",
+    "400, 401 and 404 detail errors",
+    "platform outage explicit 503 and recovery",
+    "merchant outage explicit 503 and recovery",
+    "identity outage explicit 503 and recovery",
+    "read-only facts and four-database fixture cleanup",
     "identity outage fail-closed",
     "previous release rollback and restore",
     "read-only root filesystem",
@@ -82,14 +93,14 @@
   "contentCommentLikesImplemented": true,
   "contentCommentCoreImplemented": true,
   "contentPostDeleteImplemented": true,
+  "contentPostDetailImplemented": true,
   "contentTracingConfigured": true,
-  "contentTracingVerified": true,
+  "contentTracingVerified": false,
   "fullContentDomainImplemented": false,
   "notImplemented": [
     "section posts",
     "post publishing/update",
-    "post detail/list/feed and media"
-  ],
-  "contentTracingVerifiedAt": "2026-10-19T10:56:57.608748+00:00",
-  "contentTracingEvidence": "docs/verification/content-tracing.json"
+    "post list/feed",
+    "post media upload and mutation"
+  ]
 }
