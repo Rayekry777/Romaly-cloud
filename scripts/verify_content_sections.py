@@ -1,0 +1,166 @@
+"""Verify the content section/follow slice through the real Gateway and private MySQL."""
+import json
+import secrets
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+import pymysql
+
+from remote import HOST, REMOTE_ROOT
+from verify_nacos import call as nacos_call
+from vm_tunnel import container_ip, forward
+
+
+EXPECTED = [
+    ('1', 'ROAM_DAILY', '漫游日常', False),
+    ('2', 'FOOD_DISCOVERY', '美食探店', True),
+    ('3', 'COFFEE_DESSERT', '咖啡甜品', True),
+    ('4', 'WEEKEND_ESCAPE', '周末去哪', True),
+    ('5', 'VALUE_DEALS', '省钱团购', True),
+]
+
+
+def request(method, path, body=None, token=None, expected=200):
+    headers = {'Content-Type': 'application/json'}
+    if token is not None:
+        headers['Authorization'] = token if token.startswith('Bearer ') else 'Bearer ' + token
+    request_value = urllib.request.Request(
+        f'http://{HOST}:18080/api{path}',
+        data=None if body is None else json.dumps(body).encode(), headers=headers, method=method)
+    try:
+        response = urllib.request.urlopen(request_value, timeout=20)
+    except urllib.error.HTTPError as error:
+        response = error
+    with response:
+        raw = response.read()
+        if response.status != expected:
+            raise AssertionError(f'{method} {path}: expected {expected}, got {response.status}')
+        return json.loads(raw) if raw else None
+
+
+def direct(base, path, expected=200):
+    try:
+        response = urllib.request.urlopen(base + path, timeout=20)
+    except urllib.error.HTTPError as error:
+        response = error
+    with response:
+        raw = response.read()
+        if response.status != expected:
+            raise AssertionError(f'{path}: expected {expected}, got {response.status}')
+        return json.loads(raw) if raw and response.headers.get_content_type() == 'application/json' else raw
+
+
+def verify(ssh):
+    checks = []
+    anonymous = request('GET', '/v1/sections')['data']
+    actual = [(item['id'], item['code'], item['name'], item['allowShopVisit']) for item in anonymous]
+    if actual != EXPECTED or any(item['followedByMe'] for item in anonymous):
+        raise AssertionError('Anonymous section catalog differs from the monolith baseline')
+    checks.append('anonymous catalog and stable ordering')
+
+    detail = request('GET', '/v1/sections/1')['data']
+    if (detail['id'], detail['code'], detail['description'], detail['followedByMe']) != (
+            '1', 'ROAM_DAILY', '记录日常生活与城市漫游', False):
+        raise AssertionError('Section detail differs')
+    checks.append('anonymous detail and string ID')
+    if request('GET', '/v1/sections/0', expected=400)['code'] != 'INVALID_ID':
+        raise AssertionError('Invalid section ID error differs')
+    if request('GET', '/v1/sections/999999', expected=404)['code'] != 'SECTION_NOT_FOUND':
+        raise AssertionError('Missing section error differs')
+    checks.append('400 invalid ID and 404 missing section')
+    if request('GET', '/v1/sections', token='Bearer invalid', expected=401)['code'] != 'UNAUTHORIZED':
+        raise AssertionError('Invalid optional Bearer was not rejected')
+    if request('GET', '/v1/sections?followedOnly=true', expected=401)['code'] != 'UNAUTHORIZED':
+        raise AssertionError('followedOnly did not require login')
+    checks.append('optional and required authentication semantics')
+
+    phone = '139' + str(time.time_ns())[-8:]
+    request('POST', '/v1/auth/sms-codes', {'phone': phone, 'scene': 'REGISTRATION'}, expected=204)
+    session = request('POST', '/v1/auth/registrations', {
+        'phone': phone, 'code': '123456', 'password': 'VmTest123', 'confirmPassword': 'VmTest123'})
+    token = session['data']['accessToken']
+    user_id = request('GET', '/v1/users/me', token=token)['data']['id']
+
+    import concurrent.futures
+    with concurrent.futures.ThreadPoolExecutor(max_workers=2) as executor:
+        results = list(executor.map(lambda _: request('PUT', '/v1/users/me/section-follows/2', token=token,
+                                                      expected=204), range(2)))
+    if results != [None, None]:
+        raise AssertionError('Concurrent follow response differs')
+    followed = request('GET', '/v1/sections?followedOnly=true', token=token)['data']
+    if len(followed) != 1 or followed[0]['id'] != '2' or not followed[0]['followedByMe']:
+        raise AssertionError('Followed-only catalog differs')
+    if not request('GET', '/v1/sections/2', token=token)['data']['followedByMe']:
+        raise AssertionError('Authenticated detail follow flag differs')
+    checks.append('concurrent idempotent follow and followed-only query')
+    request('DELETE', '/v1/users/me/section-follows/2', token=token, expected=204)
+    request('DELETE', '/v1/users/me/section-follows/2', token=token, expected=204)
+    if request('GET', '/v1/sections?followedOnly=true', token=token)['data'] != []:
+        raise AssertionError('Idempotent unfollow did not converge')
+    checks.append('idempotent unfollow')
+
+    with ssh.open_sftp() as sftp:
+        with sftp.open(REMOTE_ROOT + '/core/.env') as stream:
+            core = dict(line.split('=', 1) for line in stream.read().decode().splitlines() if '=' in line)
+        with sftp.open(REMOTE_ROOT + '/nacos/client.env') as stream:
+            nacos = dict(line.split('=', 1) for line in stream.read().decode().splitlines() if '=' in line)
+    with forward(ssh, container_ip(ssh, 'roamly-cloud-mysql-1'), 3306) as port:
+        with pymysql.connect(host='127.0.0.1', port=port, user='roamly_content',
+                password=core['CONTENT_DB_PASSWORD'], database='roamly_content', autocommit=True) as database:
+            with database.cursor() as cursor:
+                cursor.execute('SELECT version, success FROM flyway_schema_history ORDER BY installed_rank')
+                flyway = [(str(version), bool(success)) for version, success in cursor.fetchall()]
+                cursor.execute('SELECT COUNT(*) FROM content_section')
+                if cursor.fetchone()[0] != 5: raise AssertionError('Official section seed count differs')
+                cursor.execute('SELECT COUNT(*) FROM section_follow WHERE user_id=%s', (user_id,))
+                if cursor.fetchone()[0] != 0: raise AssertionError('Follow fixture was not cleaned')
+                cursor.execute("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='roamly_content'")
+                table_count = cursor.fetchone()[0]
+        try:
+            with pymysql.connect(host='127.0.0.1', port=port, user='roamly_merchant',
+                    password=core['MERCHANT_DB_PASSWORD'], database='roamly_content'):
+                raise AssertionError('Merchant account unexpectedly opened content database')
+        except pymysql.err.OperationalError:
+            pass
+    if flyway != [('1', True), ('2', True), ('3', True)] or table_count != 13:
+        raise AssertionError('Content Flyway history or owned table count differs')
+    checks.extend(['Flyway V1/V2/V3 successful', 'database account isolation'])
+
+    with forward(ssh, container_ip(ssh, 'roamly-cloud-content-1'), 8080) as port:
+        base = f'http://127.0.0.1:{port}'
+        openapi = direct(base, '/v3/api-docs')
+        direct(base, '/doc.html')
+        direct(base, '/swagger-ui.html', 404)
+    expected_ops = {
+        ('/v1/sections', 'get', 'listSections'),
+        ('/v1/sections/{sectionId}', 'get', 'getSection'),
+        ('/v1/users/me/section-follows/{sectionId}', 'put', 'followSection'),
+        ('/v1/users/me/section-follows/{sectionId}', 'delete', 'unfollowSection'),
+    }
+    actual_ops = {(path, method, operation['operationId']) for path, item in openapi['paths'].items()
+                  for method, operation in item.items()}
+    if actual_ops != expected_ops or openapi['servers'] != [{'url': '/api'}]:
+        raise AssertionError('Deployed content OpenAPI differs')
+    if openapi['components']['schemas']['SectionVO']['properties']['id']['type'] != 'string':
+        raise AssertionError('Section ID OpenAPI type differs')
+    checks.extend(['actual OpenAPI', 'Knife4j only'])
+    with forward(ssh, container_ip(ssh, 'roamly-cloud-nacos-1'), 8848) as nacos_port:
+        base = f'http://127.0.0.1:{nacos_port}/nacos'
+        _, login = nacos_call(base, 'POST', '/v3/auth/user/login',
+                              {'username': nacos['NACOS_USERNAME'], 'password': nacos['NACOS_PASSWORD']})
+        query = urllib.parse.urlencode({'serviceName': 'roamly-content', 'groupName': 'ROAMLY',
+                                        'namespaceId': 'roamly-dev', 'healthyOnly': 'true'})
+        _, instances = nacos_call(base, 'GET', '/v1/ns/instance/list?' + query,
+                                  token=login['accessToken'])
+        hosts = instances['hosts']
+        if len(hosts) != 1 or not hosts[0]['healthy'] or hosts[0]['port'] != 8080:
+            raise AssertionError('Content is not registered as one healthy Nacos instance')
+    checks.append('Nacos single healthy registration')
+    request('GET', '/internal/v1/content', expected=404)
+    if request('GET', '/v1/sections/1/posts', expected=404)['code'] != 'RESOURCE_NOT_FOUND':
+        raise AssertionError('Unimplemented section-post path is not explicit')
+    checks.extend(['Gateway internal paths denied', 'section posts explicitly unimplemented'])
+    return {'checks': checks, 'flywayVersions': [version for version, _ in flyway],
+            'openApi': openapi, 'consumerFixtureId': user_id}

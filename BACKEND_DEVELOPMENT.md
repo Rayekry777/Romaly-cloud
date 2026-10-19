@@ -726,4 +726,4 @@ merchant实时Outbox发布器复用基础组件的RocketMQ生产Span与W3C消息
 
 ## 2026-10-19 content分区目录与关注（开发中）
 
-首个content切片覆盖公开分区列表、公开分区详情及当前消费者幂等关注/取消关注。content只写`content_section`和`section_follow`，消费者会话始终通过identity受控内部接口实时校验；匿名请求不调用identity，携带Bearer时必须有效，`followedOnly=true`必须登录。字符串ID、`sort,id`顺序、停用分区404及204幂等结果保持单体语义。源码、OpenAPI、Flyway和本地测试完成后还需独立MySQL、Nacos、Gateway和真实会话VM验收，因此当前保持“开发中”；分区动态、帖子、评论、点赞和用户关注不在本子项。
+首个content切片覆盖公开分区列表、公开分区详情及当前消费者幂等关注/取消关注。content只写`content_section`和`section_follow`，消费者会话始终通过identity受控内部接口实时校验；匿名请求不调用identity，携带Bearer时必须有效，`followedOnly=true`必须登录。V3以前向迁移写入单体既有5条稳定官方分区，字符串ID、`sort,id`顺序、停用分区404及204幂等结果保持单体语义。源码、OpenAPI、Flyway和本地测试完成后还需独立MySQL、Nacos、Gateway和真实会话VM验收，因此当前保持“开发中”；分区动态、帖子、评论、点赞和用户关注不在本子项。

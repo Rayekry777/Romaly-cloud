@@ -315,4 +315,4 @@ merchant实时RocketMQ Trace不新增或修改业务数据库、Flyway、表、�
 
 ### content分区目录与关注基线（无结构变化）
 
-content首个运行切片复用V1既有`content_section`与`section_follow`，没有新增表、列、索引或跨库外键。`content_section`是平台级官方字典且仅返回`status=1`，按`sort,id`升序；`section_follow`以`user_id,section_id`唯一索引保证并发关注幂等。`user_id`只保存identity返回的权威消费者ID，content不读取identity数据库、不共享用户Entity或会话存储。
+content首个运行切片复用V1既有`content_section`与`section_follow`，没有新增表、列、索引或跨库外键。V3以前向迁移写入与单体开发基线相同的5条稳定官方分区字典，固定ID、编码、名称、说明、探店标志、启用状态和排序，不覆盖既有行。`content_section`仅返回`status=1`，按`sort,id`升序；`section_follow`以`user_id,section_id`唯一索引保证并发关注幂等。`user_id`只保存identity返回的权威消费者ID，content不读取identity数据库、不共享用户Entity或会话存储。

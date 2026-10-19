@@ -9,7 +9,7 @@ import urllib.error
 import yaml
 from remote import connect,execute,REMOTE_ROOT,HOST
 from gateway_forwarding_env import ensure_gateway_forwarding_env
-from platform_consumer_identity_env import ensure_platform_consumer_identity_env
+from content_identity_env import ensure_content_identity_env
 from identity_audit_env import ensure_identity_audit_env
 from audit_ingestion_env import ensure_audit_receiver_env
 from rocketmq_security import ensure_security, SECURITY
@@ -18,7 +18,7 @@ from artifact_integrity import require_embedded_dependencies
 
 ROOT=Path(__file__).resolve().parents[1]
 sha=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
-if subprocess.check_output(['git','status','--porcelain','--','roamly-identity','roamly-clients','roamly-api','roamly-infrastructure','pom.xml','deploy','scripts/deploy_identity_auth.py','scripts/identity_xxl_job.py','scripts/xxl_job_env.py','scripts/gateway_forwarding_env.py','scripts/identity_security_scenarios.py','scripts/internal_service_env.py','scripts/internal_admin_env.py','scripts/platform_service_env.py','scripts/merchant_identity_env.py','scripts/platform_consumer_identity_env.py','scripts/merchant_platform_audit_env.py','scripts/service_identity_keys.py','scripts/identity_audit_env.py','scripts/audit_ingestion_env.py','scripts/rocketmq_security.py','scripts/artifact_integrity.py'],cwd=ROOT,text=True).strip():
+if subprocess.check_output(['git','status','--porcelain','--','roamly-identity','roamly-clients','roamly-api','roamly-infrastructure','pom.xml','deploy','scripts/deploy_identity_auth.py','scripts/identity_xxl_job.py','scripts/xxl_job_env.py','scripts/gateway_forwarding_env.py','scripts/identity_security_scenarios.py','scripts/internal_service_env.py','scripts/internal_admin_env.py','scripts/platform_service_env.py','scripts/merchant_identity_env.py','scripts/platform_consumer_identity_env.py','scripts/content_identity_env.py','scripts/merchant_platform_audit_env.py','scripts/service_identity_keys.py','scripts/identity_audit_env.py','scripts/audit_ingestion_env.py','scripts/rocketmq_security.py','scripts/artifact_integrity.py'],cwd=ROOT,text=True).strip():
     raise SystemExit('Commit the service and deployment sources before deployment')
 jar=ROOT/'roamly-identity/target/roamly-identity-1.0.0-SNAPSHOT.jar'
 require_embedded_dependencies(jar, [
@@ -48,7 +48,7 @@ with connect() as client:
         with sftp.open(platform['release']+'/compose.yaml') as stream: platform_compose=yaml.safe_load(stream.read())
         assert audit_receiver in platform_compose['services']['platform']['env_file'], 'Deploy platform production trust before identity'
     forwarding_env=ensure_gateway_forwarding_env(client)
-    internal_env,_,_=ensure_platform_consumer_identity_env(client)
+    internal_env,_,_=ensure_content_identity_env(client)
     with client.open_sftp() as sftp:
         with sftp.open(REMOTE_ROOT+'/gateway-verified.json') as f: gateway=json.loads(f.read())
         try:

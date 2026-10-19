@@ -6,6 +6,7 @@ import re
 import subprocess
 import yaml
 from platform_service_env import ensure_platform_service_env
+from content_identity_env import ensure_content_identity_env
 from platform_consumer_identity_env import ensure_platform_consumer_identity_env
 from audit_ingestion_env import ensure_audit_receiver_env
 from verify_audit_ingestion import verify_ingestion
@@ -28,7 +29,7 @@ sha=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip
 sources=['roamly-platform','roamly-api','roamly-clients','roamly-infrastructure','pom.xml','deploy',
          'scripts/deploy_platform.py','scripts/platform_service_env.py','scripts/verify_platform_audit.py','scripts/platform_audit_scenarios.py','scripts/identity_audit_env.py','scripts/audit_ingestion_env.py','scripts/verify_audit_ingestion.py','scripts/rocketmq_security.py']
 sources += ['scripts/merchant_platform_audit_env.py','scripts/merchant_identity_env.py',
-            'scripts/platform_consumer_identity_env.py']
+            'scripts/platform_consumer_identity_env.py','scripts/content_identity_env.py']
 sources += ['scripts/verify_merchant_audit_ingestion.py']
 sources += ['scripts/service_request_trace.py']
 sources += ['scripts/artifact_integrity.py']
@@ -48,7 +49,8 @@ require_embedded_dependencies(platform_jar, [
 with connect() as ssh:
     ensure_security(ssh)
     _,caller=ensure_platform_service_env(ssh)
-    identity_receiver,consumer_identity_caller,_=ensure_platform_consumer_identity_env(ssh)
+    identity_receiver,_,_=ensure_content_identity_env(ssh)
+    _,consumer_identity_caller,_=ensure_platform_consumer_identity_env(ssh)
     audit_receiver,_=ensure_audit_receiver_env(ssh)
     _,_,media_credentials=ensure_merchant_platform_media_env(ssh)
     media_receiver,_,review_media_credentials=ensure_merchant_review_media_env(ssh)
