@@ -28,7 +28,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 
 - 基线单体：Java 21、Spring Boot 3.5.15、MyBatis-Plus、Sa-Token、Redis、Redisson、MySQL、S3、WebSocket、SSE、Spring Scheduling。
 - 目标运行时：Java 21、Spring Boot 4.0.8、Spring Cloud 2025.1.3、Spring Cloud Alibaba 2025.1.0.0。
-- 目标中间件：Nacos、RocketMQ、Seata AT、XXL-JOB、MySQL 8.4、Redis 7.4、SeaweedFS S3、OpenTelemetry、Prometheus、Grafana、Loki、Tempo。原MinIO社区版因归档和后续安全修复中止改用持续维护的SeaweedFS 4.47；S3内网认证、对象读写删除与重建持久化，以及platform临时经营媒体接入均已验收。RocketMQ 5.3.1传输适配器已加入，Broker内网基础运行与持久化恢复已验收，ACL 2.0和Topic白名单映射已验收。XXL-JOB 3.4.2 Admin、platform媒体清理、identity审计Outbox和merchant实时Outbox任务均已在Java 21内网完成故障恢复验收；Loki 3.7.8集中日志及Tempo 3.1.0/Alloy 1.20.1 OTLP接收基础已在VM验收，其他服务任务和Java链路埋点继续开发。
+- 目标中间件：Nacos、RocketMQ、Seata AT、XXL-JOB、MySQL 8.4、Redis 7.4、SeaweedFS S3、OpenTelemetry、Prometheus、Grafana、Loki、Tempo。原MinIO社区版因归档和后续安全修复中止改用持续维护的SeaweedFS 4.47；S3内网认证、对象读写删除与重建持久化，以及platform临时经营媒体接入均已验收。RocketMQ 5.3.1传输适配器已加入，Broker内网基础运行与持久化恢复已验收，ACL 2.0和Topic白名单映射已验收。XXL-JOB 3.4.2 Admin、platform媒体清理、identity审计Outbox和merchant实时Outbox任务均已在Java 21内网完成故障恢复验收；Loki 3.7.8集中日志、Tempo 3.1.0/Alloy 1.20.1 OTLP接收基础及Gateway到merchant首条真实HTTP Trace已在VM验收，其他服务和跨组件链路继续开发。
 - 单体 51 张业务表和全部 REST 行为为唯一业务基线。
 - 已建立17个聚合模块（10服务、3公共库、4个有限验证探针）、214项运行时OpenAPI基线、9库通用V1/V2及platform V3、事件持久化组件；网关与identity的消费者能力、管理员认证4项、私有资料3项、管理员查询2项和写治理5项已分项部署验收，Nacos3.1.1注册发现已实测。platform审计查询1项、临时经营媒体3项及消费者媒体上传/删除2项已部署验收（当前identity/platform公开操作累计33项），其余业务迁移未完成。
 
@@ -123,7 +123,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 17 | 退款、租约与恢复 | 未实现 |
 | 18 | 账本、结算与导出 | 未实现 |
 | 19 | 客服与服务等级 | 未实现 |
-| 20 | 任务与观测 | 开发中（XXL-JOB Admin及当前恢复任务、指标、Prometheus、Grafana、Alertmanager内网路由、Loki/Alloy集中日志及Tempo/Alloy OTLP接收基础已实现；Java服务真实链路与外部告警通知未实现） |
+| 20 | 任务与观测 | 开发中（XXL-JOB Admin及当前恢复任务、指标、Prometheus、Grafana、Alertmanager内网路由、Loki/Alloy集中日志、Tempo/Alloy OTLP接收基础及Gateway→merchant HTTP链路已实现；其他服务、Feign/RocketMQ/XXL-JOB上下文传播与外部告警通知未实现） |
 | 21 | 单体与微服务全量对齐验收 | 未实现 |
 | 22 | 部署、回滚、恢复与运维文档 | 未实现 |
 
@@ -672,10 +672,12 @@ gateway、identity、merchant、platform和trade加入由Spring Boot 4.0.8 BOM�
 
 提交`dae4361`最终通过固定镜像摘要、官方配置校验、合成Trace经Alloy写入查询、Tempo强制重建持久化、跨已验证Git SHA回滚恢复、恢复后稳定日志零错误和唯一Gateway 18080隔离。Gateway公开城市接口返回200、internal路径返回404；Grafana预置Tempo数据源并通过代理搜索返回该合成Trace，原Prometheus六目标和Loki查询保持正常。本接收基础标记“已实现”，证据见`docs/verification/tempo-deployment.json`与`grafana-deployment.json`。Java服务埋点、Trace上下文跨Gateway/Feign/RocketMQ/XXL-JOB传播、采样和敏感属性约束仍为“未实现”，阶段20继续“开发中”。
 
-### 2026-10-19 Gateway到merchant HTTP链路（开发中）
+### 2026-10-19 Gateway到merchant HTTP链路（已实现）
 
 Gateway与merchant开始接入Boot 4官方OpenTelemetry starter，测试VM通过内网OTLP HTTP向Alloy发送Trace，固定使用W3C传播和100%测试采样。资源属性仅包含服务名与测试环境；OTLP指标和日志导出关闭，继续使用现有Prometheus与Loki通道。公开接口、OpenAPI、Flyway、权限和业务逻辑均不改变。依赖树解析Micrometer Tracing 1.6.7和OpenTelemetry SDK 1.55.0；infrastructure 28项（7项环境跳过）、clients 15项、Gateway 4项、merchant 133项测试以及两模块聚合打包通过。待两服务部署、公开城市基线及同一Trace ID双服务Span通过后再标记“已实现”；其他三个运行服务及Feign、RocketMQ、XXL-JOB传播仍未实现。
 
 首次以`0a38d0b`部署时，Gateway和merchant全部既有业务回归通过，但指定Trace ID未进入Tempo，脚本保持失败且没有生成证据。部署端点改用Boot 4原生`management.opentelemetry.tracing.export.otlp.endpoint`环境映射，并显式启用全局及OTLP Trace导出，待重新部署验证。
 
 第二次以`4766736`部署时，Gateway通过，merchant在业务场景全部通过后由日志门禁发现OTLP exporter的OkHttp 5.2.1与RocketMQ传递的Okio 3.4.0不兼容，抛出`NoSuchMethodError`；部署脚本已自动回滚merchant到`0a38d0b`。父POM显式将Okio对齐到OkHttp要求的3.16.1；依赖树已确认所有相关模块选择3.16.1，infrastructure 28项（7项环境跳过，其中RocketMQ transport 6项全通过）、clients 15项、Gateway 4项、merchant 133项测试和聚合打包通过。远程链路仍须重新部署验收。
+
+最终以`e278a40`重新部署Gateway和merchant，全部既有部署回归、健康检查和严格日志门禁通过。公开`GET /api/v1/cities`保持既有响应，调用方提供的W3C Trace ID在Tempo中保持不变，并同时包含`roamly-gateway`与`roamly-merchant`共4个Span；业务响应正文未进入Trace，受限属性检查、Prometheus六目标、四组件运行错误和唯一18080主机端口均通过。本HTTP链路子项标记“已实现”，证据见`docs/verification/http-tracing.json`；identity、platform、trade及Feign、RocketMQ、XXL-JOB上下文传播仍未实现。

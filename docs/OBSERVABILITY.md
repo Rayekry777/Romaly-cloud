@@ -1,6 +1,6 @@
 # 运行观测对齐
 
-阶段20整体开发中；当前五个运行服务的指标采集、Grafana内网仪表盘、Alertmanager内网路由、Loki/Alloy集中日志和Tempo/Alloy OTLP接收基础均已实现。Java服务真实链路追踪和对外通知能力尚未完成。
+阶段20整体开发中；当前五个运行服务的指标采集、Grafana内网仪表盘、Alertmanager内网路由、Loki/Alloy集中日志、Tempo/Alloy OTLP接收基础及Gateway到merchant首条真实HTTP链路均已实现。其他服务与跨组件链路追踪和对外通知能力尚未完成。
 
 ## 指标边界
 
@@ -25,7 +25,7 @@
 | `RoamlyServiceUnavailable` | 任一Roamly抓取目标连续1分钟不可用 | 规则装载与状态计算 |
 | `RoamlyHighServerErrorRate` | 单服务5分钟请求窗口中5xx比例持续超过5%达5分钟 | 规则装载与状态计算 |
 
-当前Alertmanager内网路由已实现，但没有外部通知接收端，因此不能声称人工通知已送达。Loki/Alloy集中日志及Tempo/Alloy OTLP接收基础已实现；Java服务OpenTelemetry链路追踪和业务指标仍属后续子阶段。
+当前Alertmanager内网路由已实现，但没有外部通知接收端，因此不能声称人工通知已送达。Loki/Alloy集中日志、Tempo/Alloy OTLP接收基础及Gateway到merchant首条真实HTTP链路已实现；其他服务和跨组件OpenTelemetry链路与业务指标仍属后续子阶段。
 
 ## Grafana边界
 
@@ -77,14 +77,15 @@ Loki与Alloy已在VM使用固定镜像摘要运行。官方配置校验、真实
 
 Tempo与Alloy已在VM使用固定镜像摘要运行。官方配置校验、无敏感属性合成Trace经Alloy写入并由Tempo查询、Tempo强制重建后保留、回退上一已验证SHA再恢复当前SHA、稳定日志零错误、Gateway公开接口200与internal路径404、非root/只读根文件系统和唯一Gateway 18080均通过。Grafana预置不可编辑的`Roamly Tempo`数据源，并经代理搜索返回该合成Trace。本子项标记“已实现”，证据见`verification/tempo-deployment.json`与`verification/grafana-deployment.json`；应用埋点、生产高可用、对象存储、断电恢复和异机备份尚未实现。
 
-## HTTP应用链路（开发中）
+## HTTP应用链路（首批已实现）
 
 - 首批只接入Gateway与merchant，使用Spring Boot 4.0.8官方`spring-boot-starter-opentelemetry`、Micrometer Observation和OTLP HTTP；不引入OpenTelemetry Java Agent。
 - 测试VM采样率固定为100%，仅用于当前验收流量；后续生产配置必须按容量和错误保留策略调整。
 - W3C `traceparent`是唯一主动产生的传播格式；资源属性只包含固定服务名与`deployment.environment=test`，禁止用户、Token、手机号、请求正文、订单号和幂等键进入资源属性。
 - Boot starter附带的OTLP指标与日志导出显式关闭，指标继续只进入Prometheus，日志继续只由Alloy采集容器标准输出，避免重复采集或默认连接本机4318。
 - 真实验收使用公开`GET /api/v1/cities`，要求同一外部Trace ID中同时存在Gateway与merchant服务Span，且公开响应仍与既有基线一致。
-- 本子项当前为“开发中”；identity、platform、trade、OpenFeign、RocketMQ和XXL-JOB传播尚未接入或验收。
+- VM使用`e278a40`完成Gateway与merchant全量既有部署回归和严格日志门禁。公开城市接口保持原响应，指定W3C Trace ID在Tempo中保持不变，并包含两个服务共4个Span；业务响应正文未被捕获，受限属性检查为空，Prometheus六目标和唯一18080主机端口保持正常。
+- 本首批子项状态为“已实现”，证据见`verification/http-tracing.json`；identity、platform、trade、OpenFeign、RocketMQ和XXL-JOB传播尚未接入或验收。
 
 ## 验收
 
