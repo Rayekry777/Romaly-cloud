@@ -134,7 +134,9 @@ with connect() as ssh:
     expected_environment = {
         'OTEL_SERVICE_NAME': None,
         'OTEL_RESOURCE_ATTRIBUTES': 'deployment.environment=test',
-        'OTEL_EXPORTER_OTLP_TRACES_ENDPOINT': 'http://alloy:4318/v1/traces',
+        'MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT': 'http://alloy:4318/v1/traces',
+        'MANAGEMENT_TRACING_EXPORT_ENABLED': 'true',
+        'MANAGEMENT_TRACING_EXPORT_OTLP_ENABLED': 'true',
         'MANAGEMENT_TRACING_SAMPLING_PROBABILITY': '1.0',
         'MANAGEMENT_TRACING_PROPAGATION_TYPE': 'W3C'
     }

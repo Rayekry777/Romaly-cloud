@@ -590,3 +590,5 @@ merchant新增`merchantReviewMediaRecovery`任务和有限恢复服务，只读�
 ## 2026-10-19 Gateway到merchant HTTP链路（开发中）
 
 Gateway与merchant新增Boot 4官方OpenTelemetry starter，部署配置固定服务名、测试环境、Alloy内网OTLP HTTP端点、W3C传播和100%测试采样；starter附带的OTLP指标及日志导出显式关闭。依赖树解析Micrometer Tracing 1.6.7和OpenTelemetry SDK 1.55.0；infrastructure 28项（7项环境跳过）、clients 15项、Gateway 4项、merchant 133项测试与两模块聚合打包通过。目标VM验收是在不改变公开城市响应的前提下，由调用方提供一个采样Trace ID，并在Tempo中同时看到Gateway和merchant资源Span；identity、platform、trade、Feign、RocketMQ和XXL-JOB传播不在本子项完成范围。
+
+首次以`0a38d0b`部署后，两服务全部原业务回归通过，但指定Trace ID在90秒内没有写入Tempo，验证脚本按失败处理且未生成证据。运行配置和Alloy/Tempo均健康；修正部署配置为Boot 4原生`management.opentelemetry.tracing.export.otlp.endpoint`环境映射，并显式启用全局及OTLP Trace导出，避免依赖通用OTEL环境变量映射的启动时序。该修正仍需重新部署验证。

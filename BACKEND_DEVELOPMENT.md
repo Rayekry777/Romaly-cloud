@@ -675,3 +675,5 @@ gateway、identity、merchant、platform和trade加入由Spring Boot 4.0.8 BOM�
 ### 2026-10-19 Gateway到merchant HTTP链路（开发中）
 
 Gateway与merchant开始接入Boot 4官方OpenTelemetry starter，测试VM通过内网OTLP HTTP向Alloy发送Trace，固定使用W3C传播和100%测试采样。资源属性仅包含服务名与测试环境；OTLP指标和日志导出关闭，继续使用现有Prometheus与Loki通道。公开接口、OpenAPI、Flyway、权限和业务逻辑均不改变。依赖树解析Micrometer Tracing 1.6.7和OpenTelemetry SDK 1.55.0；infrastructure 28项（7项环境跳过）、clients 15项、Gateway 4项、merchant 133项测试以及两模块聚合打包通过。待两服务部署、公开城市基线及同一Trace ID双服务Span通过后再标记“已实现”；其他三个运行服务及Feign、RocketMQ、XXL-JOB传播仍未实现。
+
+首次以`0a38d0b`部署时，Gateway和merchant全部既有业务回归通过，但指定Trace ID未进入Tempo，脚本保持失败且没有生成证据。部署端点改用Boot 4原生`management.opentelemetry.tracing.export.otlp.endpoint`环境映射，并显式启用全局及OTLP Trace导出，待重新部署验证。
