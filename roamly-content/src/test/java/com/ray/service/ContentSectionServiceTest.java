@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -21,14 +22,23 @@ import com.roamly.content.ContentConsumerAuthority;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.InOrder;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.SimpleTransactionStatus;
+import org.springframework.transaction.support.TransactionTemplate;
 
 class ContentSectionServiceTest {
     private final ContentSectionMapper sections = mock(ContentSectionMapper.class);
     private final SectionFollowMapper follows = mock(SectionFollowMapper.class);
     private final ContentConsumerAuthority authority = mock(ContentConsumerAuthority.class);
+    private final PlatformTransactionManager transactionManager = mock(PlatformTransactionManager.class);
     private ContentSectionServiceImpl service;
 
-    @BeforeEach void setUp() { service = new ContentSectionServiceImpl(sections, follows, authority); }
+    @BeforeEach void setUp() {
+        when(transactionManager.getTransaction(any())).thenReturn(new SimpleTransactionStatus());
+        service = new ContentSectionServiceImpl(
+                sections, follows, authority, new TransactionTemplate(transactionManager));
+    }
 
     @Test void anonymousListDoesNotReadFollowRelations() {
         when(authority.optional()).thenReturn(null);
@@ -58,6 +68,11 @@ class ContentSectionServiceTest {
         when(follows.selectCount(any())).thenReturn(1L);
         service.follow(1L);
         verify(follows, never()).insert(any(SectionFollow.class));
+        InOrder order = inOrder(sections, authority, transactionManager);
+        order.verify(sections).selectById(1L);
+        order.verify(authority).require();
+        order.verify(transactionManager).getTransaction(any());
+        order.verify(sections).selectById(1L);
     }
 
     private ContentSection section(long id, int status) {

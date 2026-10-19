@@ -114,6 +114,17 @@ def verify(ssh):
                 flyway = [(str(version), bool(success)) for version, success in cursor.fetchall()]
                 cursor.execute('SELECT COUNT(*) FROM content_section')
                 if cursor.fetchone()[0] != 5: raise AssertionError('Official section seed count differs')
+                cursor.execute('UPDATE content_section SET status=0 WHERE id=5')
+                try:
+                    if request('GET', '/v1/sections/5', expected=404)['code'] != 'SECTION_NOT_FOUND':
+                        raise AssertionError('Disabled section detail error differs')
+                    active = request('GET', '/v1/sections')['data']
+                    if len(active) != 4 or any(item['id'] == '5' for item in active):
+                        raise AssertionError('Disabled section remained visible')
+                finally:
+                    cursor.execute('UPDATE content_section SET status=1 WHERE id=5')
+                if len(request('GET', '/v1/sections')['data']) != 5:
+                    raise AssertionError('Section fixture status was not restored')
                 cursor.execute('SELECT COUNT(*) FROM section_follow WHERE user_id=%s', (user_id,))
                 if cursor.fetchone()[0] != 0: raise AssertionError('Follow fixture was not cleaned')
                 cursor.execute("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='roamly_content'")
@@ -126,7 +137,8 @@ def verify(ssh):
             pass
     if flyway != [('1', True), ('2', True), ('3', True)] or table_count != 13:
         raise AssertionError('Content Flyway history or owned table count differs')
-    checks.extend(['Flyway V1/V2/V3 successful', 'database account isolation'])
+    checks.extend(['Flyway V1/V2/V3 successful', 'disabled section hidden and restored',
+                   'database account isolation'])
 
     with forward(ssh, container_ip(ssh, 'roamly-cloud-content-1'), 8080) as port:
         base = f'http://127.0.0.1:{port}'
@@ -145,6 +157,15 @@ def verify(ssh):
         raise AssertionError('Deployed content OpenAPI differs')
     if openapi['components']['schemas']['SectionVO']['properties']['id']['type'] != 'string':
         raise AssertionError('Section ID OpenAPI type differs')
+    paths = openapi['paths']
+    if paths['/v1/sections']['get'].get('security', []) != []:
+        raise AssertionError('Public section list OpenAPI security differs')
+    for method in ('put', 'delete'):
+        operation = paths['/v1/users/me/section-follows/{sectionId}'][method]
+        if operation.get('security') != [{'BearerAuth': []}]:
+            raise AssertionError('Follow command OpenAPI security differs')
+        if not {'204', '400', '401', '404', '500', '503'} <= set(operation['responses']):
+            raise AssertionError('Follow command OpenAPI responses are incomplete')
     checks.extend(['actual OpenAPI', 'Knife4j only'])
     with forward(ssh, container_ip(ssh, 'roamly-cloud-nacos-1'), 8848) as nacos_port:
         base = f'http://127.0.0.1:{nacos_port}/nacos'

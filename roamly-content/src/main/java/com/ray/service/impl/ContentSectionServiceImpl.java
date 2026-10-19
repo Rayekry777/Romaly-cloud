@@ -17,7 +17,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /** Uses only content-owned section and follow tables while identity remains the session authority. */
 @Service
@@ -25,17 +25,18 @@ public class ContentSectionServiceImpl implements ContentSectionService {
     private final ContentSectionMapper sectionMapper;
     private final SectionFollowMapper followMapper;
     private final ContentConsumerAuthority authority;
+    private final TransactionTemplate transactions;
 
     public ContentSectionServiceImpl(ContentSectionMapper sectionMapper, SectionFollowMapper followMapper,
-            ContentConsumerAuthority authority) {
+            ContentConsumerAuthority authority, TransactionTemplate transactions) {
         this.sectionMapper = sectionMapper;
         this.followMapper = followMapper;
         this.authority = authority;
+        this.transactions = transactions;
     }
 
     /** Preserves sort then ID ordering and validates a supplied token even for public reads. */
     @Override
-    @Transactional(readOnly = true)
     public List<SectionVO> listEnabledSections(boolean followedOnly) {
         ConsumerSummary consumer = followedOnly ? authority.require() : authority.optional();
         Long userId = consumer == null ? null : Long.valueOf(consumer.id());
@@ -50,7 +51,6 @@ public class ContentSectionServiceImpl implements ContentSectionService {
 
     /** Hides disabled sections with the same stable 404 result as a missing section. */
     @Override
-    @Transactional(readOnly = true)
     public SectionDetailVO getEnabledSection(Long sectionId) {
         ContentSection section = requireEnabled(sectionId);
         ConsumerSummary consumer = authority.optional();
@@ -60,26 +60,30 @@ public class ContentSectionServiceImpl implements ContentSectionService {
 
     /** Relies on the unique user/section key to converge concurrent follow requests. */
     @Override
-    @Transactional
     public void follow(Long sectionId) {
         requireEnabled(sectionId);
         Long userId = Long.valueOf(authority.require().id());
-        if (hasFollow(userId, sectionId)) return;
-        SectionFollow relation = new SectionFollow();
-        relation.setUserId(userId);
-        relation.setSectionId(sectionId);
-        try { followMapper.insert(relation); }
-        catch (DuplicateKeyException ignored) { /* Concurrent follows share the same final state. */ }
+        transactions.executeWithoutResult(status -> {
+            requireEnabled(sectionId);
+            if (hasFollow(userId, sectionId)) return;
+            SectionFollow relation = new SectionFollow();
+            relation.setUserId(userId);
+            relation.setSectionId(sectionId);
+            try { followMapper.insert(relation); }
+            catch (DuplicateKeyException ignored) { /* Concurrent follows share the same final state. */ }
+        });
     }
 
     /** Missing follow relations remain a successful no-op. */
     @Override
-    @Transactional
     public void unfollow(Long sectionId) {
         requireEnabled(sectionId);
         Long userId = Long.valueOf(authority.require().id());
-        followMapper.delete(new QueryWrapper<SectionFollow>()
-                .eq("user_id", userId).eq("section_id", sectionId));
+        transactions.executeWithoutResult(status -> {
+            requireEnabled(sectionId);
+            followMapper.delete(new QueryWrapper<SectionFollow>()
+                    .eq("user_id", userId).eq("section_id", sectionId));
+        });
     }
 
     private ContentSection requireEnabled(Long sectionId) {
