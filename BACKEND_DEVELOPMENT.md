@@ -684,6 +684,8 @@ Gateway与merchant开始接入Boot 4官方OpenTelemetry starter，测试VM通过
 
 ### 2026-10-19 Gateway到platform再到identity的Feign链路（开发中）
 
-identity与platform接入同一Boot OpenTelemetry starter和OTLP/W3C运行约束；`roamly-clients`增加由Cloud BOM管理的Feign Micrometer 13.6.1适配器，使存在ObservationRegistry的调用方自动创建客户端Span并传播上下文，不改变内部签名、服务身份、超时、DTO或错误语义。依赖树确认OpenTelemetry 1.55.0、Okio 3.16.1与Feign Micrometer 13.6.1；infrastructure 28项（7项环境跳过）、clients 15项、identity 70项（23项环境跳过）、platform 68项（17项环境跳过）及聚合打包通过。目标VM将以公开管理员审计查询验证Gateway→platform HTTP与platform→identity OpenFeign父子边，并继续检查业务响应、敏感属性、运行错误和端口隔离；在真实部署证据生成前保持“开发中”。
+identity与platform接入同一Boot OpenTelemetry starter和OTLP/W3C运行约束；`roamly-clients`增加由Cloud BOM管理的Feign Micrometer 13.6.1适配器，使存在ObservationRegistry的调用方自动创建客户端Span并传播上下文，不改变内部签名、服务身份、超时、DTO或错误语义。依赖树确认OpenTelemetry 1.55.0、Okio 3.16.1与Feign Micrometer 13.6.1；infrastructure 29项（7项环境跳过）、clients 15项、identity 70项（23项环境跳过）、platform 68项（17项环境跳过）及聚合打包通过。目标VM将以公开管理员审计查询验证Gateway→platform HTTP与platform→identity OpenFeign父子边，并继续检查业务响应、敏感属性、运行错误和端口隔离；在真实部署证据生成前保持“开发中”。
 
 首次部署中identity自身注册、会话撤销和错误码回归通过，但platform回归等待identity审计Outbox清空时超时并自动恢复上一已验证镜像。Broker、NameServer和网络均健康，identity保留原eventId重试且未丢业务事实；受限日志确认直接原因为`MQClientException`，仍不足以区分客户端响应码和更深层类型。重试日志继续补充根原因类与RocketMQ响应码，不记录异常消息、事件载荷或凭据，待定向重部署诊断后再判断是否为追踪依赖兼容问题。
+
+受限诊断确认RocketMQ响应码14由VM磁盘93%触发Broker写保护，并非追踪依赖冲突。仅清理Docker构建缓存与非活动发布中的可重建JAR副本，保留全部镜像、Compose、当前/最近发布和数据卷；磁盘降至75%后5条原事件自动恢复为`CONFIRMED`。重试platform时，Feign观测层在签名拦截器之后生成客户端Span并替换父Span ID，导致接收方按新`traceparent`校验旧签名而拒绝。服务证明现固定签名Trace ID和采样标志，允许观测层在同一Trace内重建父Span ID；trace ID、采样标志、身份、路径、Token、事务、幂等键和正文仍受签名保护，待全套本地与VM回归验证。

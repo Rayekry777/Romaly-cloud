@@ -61,10 +61,18 @@ public final class ServiceRequestProof {
         try {
             String digest=HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(r.body()));
             String text=java.util.stream.Stream.of("roamly-service-request-v1",prefix,r.audience(),r.caller(),r.method(),
-                    r.path(),r.query(),r.requestId(),r.traceparent(),r.authorization(),r.xid(),r.idempotencyKey(),digest)
+                    r.path(),r.query(),r.requestId(),signedTraceContext(r.traceparent()),r.authorization(),r.xid(),r.idempotencyKey(),digest)
                 .map(value->Base64.getUrlEncoder().withoutPadding().encodeToString((value==null ? "":value).getBytes(StandardCharsets.UTF_8)))
                 .collect(java.util.stream.Collectors.joining("."));
             return text.getBytes(StandardCharsets.UTF_8);
         } catch(NoSuchAlgorithmException exception) { throw new IllegalStateException(exception); }
+    }
+
+    /** Feign observation creates a child span after request interceptors; bind trace identity and flags, not its mutable parent span ID. */
+    private static String signedTraceContext(String traceparent) {
+        if(traceparent==null || !traceparent.matches("00-(?!0{32}-)[a-f0-9]{32}-(?!0{16}-)[a-f0-9]{16}-0[01]"))
+            return traceparent;
+        String[] fields=traceparent.split("-",-1);
+        return fields[0]+"-"+fields[1]+"-"+fields[3];
     }
 }

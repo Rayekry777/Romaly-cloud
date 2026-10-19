@@ -91,6 +91,7 @@ Tempo与Alloy已在VM使用固定镜像摘要运行。官方配置校验、无�
 
 - identity与platform使用和Gateway、merchant相同的Boot OpenTelemetry starter、OTLP HTTP端点、W3C传播及测试100%采样；OTLP指标和日志导出继续关闭。
 - `roamly-clients`加入Cloud BOM管理的Feign Micrometer 13.6.1。它只在调用服务提供ObservationRegistry时创建客户端观测，不改变签名拦截器、服务身份、超时、负载均衡或业务错误处理。
+- Feign观测层在请求拦截器之后生成客户端Span，因此服务证明固定签名W3C Trace ID与采样标志，允许同一Trace内父Span ID由观测层重建；调用身份、路径、查询、请求ID、外部Authorization、事务XID、幂等键和正文摘要继续全部受签名保护。
 - 目标验收路径是公开管理员审计查询：Gateway进入platform，platform用现有签名OpenFeign权威查询identity；同一Trace必须存在三服务及Gateway→platform、platform→identity父子边。
 - 本子项当前为“开发中”；本地依赖树、identity/platform及公共模块测试和聚合打包已通过，VM部署、业务回归和Trace查询尚未完成。
 
