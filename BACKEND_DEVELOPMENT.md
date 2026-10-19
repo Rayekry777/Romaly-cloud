@@ -123,7 +123,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 17 | 退款、租约与恢复 | 未实现 |
 | 18 | 账本、结算与导出 | 未实现 |
 | 19 | 客服与服务等级 | 未实现 |
-| 20 | 任务与观测 | 开发中（XXL-JOB Admin及当前恢复任务、五个运行服务的Micrometer指标、内网Prometheus、基础规则与Grafana内网仪表盘已实现；Alertmanager内网路由开发中，外部告警通知、Loki、Tempo及OpenTelemetry未实现） |
+| 20 | 任务与观测 | 开发中（XXL-JOB Admin及当前恢复任务、五个运行服务的Micrometer指标、内网Prometheus、基础规则、Grafana内网仪表盘与Alertmanager内网路由已实现；外部告警通知、Loki、Tempo及OpenTelemetry未实现） |
 | 21 | 单体与微服务全量对齐验收 | 未实现 |
 | 22 | 部署、回滚、恢复与运维文档 | 未实现 |
 
@@ -650,8 +650,8 @@ gateway、identity、merchant、platform和trade加入由Spring Boot 4.0.8 BOM�
 
 部署使用官方镜像不可变摘要`ac461fb3…`、非root用户472、只读根文件系统、独立`grafana-data`卷和Compose内网3000端口。匿名访问与注册关闭，管理密码只在VM以0600文件保存；后台插件更新关闭，使用镜像内置的固定Prometheus插件。VM API确认数据库健康、预置数据源、八个面板及八条查询，Grafana执行PromQL返回五个健康服务；强制重建后SQLite验证注释保留。回滚前一SHA和恢复当前SHA时健康与仪表盘均为200，最终无错误日志且只有Gateway公开18080。本子项标记“已实现”，证据见`docs/verification/grafana-deployment.json`；阶段20仍因告警通知、集中日志和分布式追踪未完成而保持“开发中”。
 
-### 2026-10-19 Alertmanager内网路由（开发中）
+### 2026-10-19 Alertmanager内网路由（已实现）
 
 采用官方当前稳定Alertmanager 0.34.1，单实例关闭集群监听，使用120小时独立持久卷、非root用户、只读根文件系统和内网9093。Prometheus新增固定Alertmanager目标及自身指标抓取；路由按`alertname + job`分组，等待10秒、组间隔5分钟、重复间隔4小时。
 
-当前接收器只建立路由终点，不包含邮件、聊天或外部Webhook配置，任何文档和证据均保持`notificationIntegrationConfigured=false`。部署脚本将用合成告警验证活动路由，用验证静默跨强制重建证明卷持久化，并检查Prometheus活动Alertmanager、配置、隔离和唯一Gateway 18080。源码和本地Python/YAML检查完成后提交；VM尚未验收，因此本子项及阶段20保持“开发中”。
+当前接收器只建立路由终点，不包含邮件、聊天或外部Webhook配置，文档和证据保持`notificationIntegrationConfigured=false`。VM使用固定摘要部署后，`amtool`配置、Prometheus活动连接、六个抓取目标、合成告警活动状态、验证静默跨强制重建持久化和告警恢复均通过。回滚到上一Prometheus版本并停止Alertmanager时五个应用目标保持健康；恢复当前两组件并等待完整抓取周期后六目标和一个活动Alertmanager恢复。最终两组件日志无错误，Alertmanager非root、只读、无主机端口且只有Gateway公开18080。本路由子项标记“已实现”，证据见`docs/verification/alertmanager-deployment.json`和`docs/verification/prometheus-deployment.json`；阶段20因外部通知、集中日志和分布式追踪未完成保持“开发中”。

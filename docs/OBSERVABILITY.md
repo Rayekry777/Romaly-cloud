@@ -1,6 +1,6 @@
 # 运行观测对齐
 
-阶段20整体开发中；当前五个运行服务的指标采集和Grafana内网仪表盘子项已实现，Alertmanager内网路由子项开发中。完整日志、追踪和对外通知能力尚未完成。
+阶段20整体开发中；当前五个运行服务的指标采集、Grafana内网仪表盘和Alertmanager内网路由子项已实现。完整日志、追踪和对外通知能力尚未完成。
 
 ## 指标边界
 
@@ -49,7 +49,7 @@ Grafana已在VM使用固定镜像摘要运行。运行时API确认数据库健�
 - 验收使用明确命名的合成告警，不写业务库、不携带用户、订单、Token或请求正文；测试结束后主动恢复告警并使验证静默过期。
 - 配置只读挂载，运行用户必须非root，根文件系统只读，持久状态只进入独立卷。失败只定向停止或回滚Alertmanager，不删除数据卷或重启业务服务。
 
-Alertmanager配置、Prometheus连接和部署脚本已加入；VM活动目标、合成告警路由、静默重建持久化和端口隔离尚待真实验收，因此暂不标记“已实现”。
+Alertmanager已在VM使用固定镜像摘要运行。`amtool`配置校验、Prometheus活动目标、六个抓取目标、合成告警活动路由、验证静默跨强制重建持久化、告警恢复、只读/非root和端口隔离均通过。回滚到未配置Alertmanager的上一Prometheus版本时仍有五个应用目标且零活动Alertmanager，恢复后六目标和一个活动Alertmanager恢复；全程未删除卷。最终日志无错误，只有Gateway公开18080。本路由子项标记“已实现”，对外通知仍未实现，证据见`verification/alertmanager-deployment.json`与`verification/prometheus-deployment.json`。
 
 ## 验收
 

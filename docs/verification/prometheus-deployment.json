@@ -1,11 +1,12 @@
 {
-  "gitSha": "73525047d853695792f69a8ffb67a78e16493f37",
+  "gitSha": "27760b1338665fdba687b7d0492dec0ee9a4ad23",
   "version": "3.14.0",
   "image": "prom/prometheus@sha256:5ce7540c3c00ef4ab0c9d2c995c6a5b9c421f44b4a115d97a2c7af3b1c21cbb0",
   "imageUser": "nobody",
-  "release": "/home/ub001/roamly-cloud/releases/73525047d853695792f69a8ffb67a78e16493f37/prometheus",
-  "verifiedAt": "2026-10-19T06:29:56.400629+00:00",
+  "release": "/home/ub001/roamly-cloud/releases/27760b1338665fdba687b7d0492dec0ee9a4ad23/prometheus",
+  "verifiedAt": "2026-10-19T06:58:26.663726+00:00",
   "targets": {
+    "alertmanager": "up",
     "roamly-gateway": "up",
     "roamly-identity": "up",
     "roamly-merchant": "up",
@@ -37,8 +38,9 @@
     "RoamlyHighServerErrorRate",
     "RoamlyServiceUnavailable"
   ],
+  "alertmanagerRoutingImplemented": true,
   "alertNotificationDeliveryImplemented": false,
-  "grafanaImplemented": false,
+  "grafanaImplemented": true,
   "logAggregationImplemented": false,
   "distributedTracingImplemented": false
 }

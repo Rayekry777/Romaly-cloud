@@ -293,4 +293,4 @@ Prometheus指标基础不新增或修改任何MySQL/Redis/RocketMQ业务数据�
 
 Grafana内网仪表盘不新增或修改任何业务数据库、Flyway、表、列、索引、账号、Redis数据或消息。其内置SQLite只保存Grafana自身配置与注释，独占Compose卷`grafana-data`，不属于51张业务表；预置数据源只读查询Prometheus，不能反向写入业务服务。VM已通过写入验证注释、强制重建容器、回滚前一SHA并恢复当前SHA证明该卷持续保留，本子项标记“已实现”。
 
-Alertmanager内网路由不新增或修改业务数据库、Flyway、表、列、索引、账号、Redis或消息。告警和静默状态只进入独立`alertmanager-data`卷，不属于51张业务表，也不得作为业务判断依据。当前没有外部通知渠道或其凭据；真实卷持久化与运行隔离待VM验收。
+Alertmanager内网路由不新增或修改业务数据库、Flyway、表、列、索引、账号、Redis或消息。告警和静默状态只进入独立`alertmanager-data`卷，不属于51张业务表，也不得作为业务判断依据。VM已验证静默跨容器强制重建、组件回滚和恢复时卷不删除，本路由子项标记“已实现”；当前仍没有外部通知渠道或其凭据。
