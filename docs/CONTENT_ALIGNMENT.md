@@ -18,11 +18,11 @@
 | PUT | `/v1/posts/{postId}/like` | 消费者Bearer | 204 | 已实现 |
 | DELETE | `/v1/posts/{postId}/like` | 消费者Bearer | 204 | 已实现 |
 | GET | `/v1/posts/{postId}/likes` | 公开；携带Bearer时必须有效 | `Result<PageResult<UserVO>>` | 已实现 |
-| GET | `/v1/posts/{postId}/comments` | 公开；携带Bearer时必须有效 | `Result<CursorPageResult<CommentThreadVO>>` | 开发中 |
-| POST | `/v1/posts/{postId}/comments` | 消费者Bearer | 201与`Result<CommentVO>` | 开发中 |
-| GET | `/v1/comments/{commentId}/replies` | 公开；携带Bearer时必须有效 | `Result<CursorPageResult<CommentVO>>` | 开发中 |
-| POST | `/v1/comments/{commentId}/replies` | 消费者Bearer | 201与`Result<CommentVO>` | 开发中 |
-| DELETE | `/v1/comments/{commentId}` | 消费者Bearer且仅作者 | 204 | 开发中 |
+| GET | `/v1/posts/{postId}/comments` | 公开；携带Bearer时必须有效 | `Result<CursorPageResult<CommentThreadVO>>` | 已实现 |
+| POST | `/v1/posts/{postId}/comments` | 消费者Bearer | 201与`Result<CommentVO>` | 已实现 |
+| GET | `/v1/comments/{commentId}/replies` | 公开；携带Bearer时必须有效 | `Result<CursorPageResult<CommentVO>>` | 已实现 |
+| POST | `/v1/comments/{commentId}/replies` | 消费者Bearer | 201与`Result<CommentVO>` | 已实现 |
+| DELETE | `/v1/comments/{commentId}` | 消费者Bearer且仅作者 | 204 | 已实现 |
 
 ## 点赞规则
 
@@ -37,8 +37,8 @@
 
 ## 验收状态
 
-本地控制器和服务测试覆盖两类点赞的命令响应、ID与分页校验、唯一关系幂等、计数失败回滚、状态、列表顺序和已注销用户占位。VM最新`97ef766`验证真实MySQL并发、Gateway与Nacos、13项实际OpenAPI、identity停机与恢复、关系和计数、夹具清理及上一`d9dd1a4`镜像回退恢复；content容器保持只读根文件系统，仅Gateway发布18080。恢复后Gateway→content→identity链路包含3个服务和10个Span，七个Prometheus目标全部UP，敏感追踪属性和五个相关组件运行错误均为零。两类点赞均标记“已实现”；评论创建、列表、回复与删除5接口正在开发，动态发布、详情、列表、媒体和Feed仍未实现。
+本地控制器和服务测试覆盖两类点赞及评论主流程的命令响应、ID与分页校验、唯一关系幂等、计数失败回滚、状态、列表顺序、层级、删除占位和已注销用户占位。VM最新`3061e7f`验证真实MySQL、Gateway与Nacos、18项实际OpenAPI、identity停机与恢复、关系和计数、评论游标、夹具清理及上一`97ef766`镜像回退恢复；content容器保持只读根文件系统，仅Gateway发布18080。恢复后Gateway→content→identity链路包含3个服务和10个Span，七个Prometheus目标全部UP，敏感追踪属性和五个相关组件运行错误均为零。两类点赞和评论主流程均标记“已实现”；动态发布、详情、列表、媒体和Feed仍未实现。
 
-评论主流程当前状态为“开发中”。目标保持单体的HOT/LATEST游标、根评论前两条回复预览、删除根评论占位、回复升序分页、作者删除权限以及`post.comment_count`、根评论`reply_count/author_replied`原子更新；identity会话和受控摘要读取必须位于content本地事务之外。本子项不新增表或迁移，完成本地测试、实际OpenAPI和VM故障/回滚验证前不标记“已实现”。
+评论主流程当前状态为“已实现”。实现保持单体的HOT/LATEST游标、根评论前两条回复预览、删除根评论占位、回复升序分页、作者删除权限以及`post.comment_count`、根评论`reply_count/author_replied`原子更新；identity会话和受控摘要读取位于content本地事务之外。本子项不新增表或迁移。
 
-本地实现已完成5个接口、DTO/VO、Mapper条件更新和统一400请求体校验。根评论创建在一个content本地事务内写评论并增加动态评论数；回复创建锁定直接目标、根评论和动态后写入层级关系，并同步更新根回复数、动态评论数和作者参与标识；删除只允许作者且只追加逻辑状态变化，重复删除成功。公开查询保留HOT/LATEST游标、同分值偏移、两条升序回复预览、已删除根评论占位、当前用户点赞与可删除标识。content 38项测试通过，实际VM OpenAPI、真实MySQL并发与故障恢复仍待执行，因此状态保持“开发中”。
+本地实现包含5个接口、DTO/VO、Mapper条件更新和统一400请求体校验。根评论创建在一个content本地事务内写评论并增加动态评论数；回复创建锁定直接目标、根评论和动态后写入层级关系，并同步更新根回复数、动态评论数和作者参与标识；删除只允许作者且只追加逻辑状态变化，重复删除成功。公开查询保留HOT/LATEST游标、同分值偏移、两条升序回复预览、已删除根评论占位、当前用户点赞与可删除标识。content 38项测试和VM 49项检查通过，实际OpenAPI、真实MySQL、identity故障、回滚恢复、Trace、监控、日志与端口隔离均已验收，本子项标记“已实现”。

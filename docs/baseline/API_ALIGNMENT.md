@@ -74,11 +74,11 @@
 | POST | `/v1/auth/sessions` | identity | `AuthController_login` | 已实现 |
 | POST | `/v1/auth/sms-codes` | identity | `AuthController_sendCode` | 已实现 |
 | GET | `/v1/cities` | merchant | `CityController_listCities` | 未实现 |
-| DELETE | `/v1/comments/{commentId}` | content | `PostCommentController_delete` | 开发中（本地权限、幂等删除与计数回滚测试通过；待VM验收） |
+| DELETE | `/v1/comments/{commentId}` | content | `PostCommentController_delete` | 已实现（VM作者权限、幂等删除、计数与占位通过） |
 | DELETE | `/v1/comments/{commentId}/like` | content | `PostCommentController_unlike` | 已实现（VM重复取消、状态、故障及回滚恢复通过） |
 | PUT | `/v1/comments/{commentId}/like` | content | `PostCommentController_like` | 已实现（VM三个并发请求唯一关系与单次计数通过） |
-| GET | `/v1/comments/{commentId}/replies` | content | `PostCommentController_listReplies` | 开发中（本地升序游标与公开认证测试通过；待VM验收） |
-| POST | `/v1/comments/{commentId}/replies` | content | `PostCommentController_createReply` | 开发中（本地回复层级与计数事务测试通过；待VM验收） |
+| GET | `/v1/comments/{commentId}/replies` | content | `PostCommentController_listReplies` | 已实现（VM升序游标、嵌套目标和公开认证通过） |
+| POST | `/v1/comments/{commentId}/replies` | content | `PostCommentController_createReply` | 已实现（VM回复层级、计数事务与作者参与通过） |
 | GET | `/v1/feeds/following` | content | `FeedController_listFollowingFeed` | 未实现 |
 | GET | `/v1/feeds/recommended` | content | `FeedController_listRecommendedFeed` | 未实现 |
 | POST | `/v1/location/context` | merchant | `LocationController_resolve` | 未实现 |
@@ -150,8 +150,8 @@
 | DELETE | `/v1/posts/{postId}` | content | `PostController_deletePost` | 未实现 |
 | GET | `/v1/posts/{postId}` | content | `PostController_getPost` | 未实现 |
 | PUT | `/v1/posts/{postId}` | content | `PostController_updatePost` | 未实现 |
-| GET | `/v1/posts/{postId}/comments` | content | `PostCommentController_listComments` | 开发中（本地HOT/LATEST游标、预览与删除占位测试通过；待VM验收） |
-| POST | `/v1/posts/{postId}/comments` | content | `PostCommentController_createComment` | 开发中（本地校验、计数事务与回滚测试通过；待VM验收） |
+| GET | `/v1/posts/{postId}/comments` | content | `PostCommentController_listComments` | 已实现（VM HOT/LATEST游标、预览、删除占位与故障通过） |
+| POST | `/v1/posts/{postId}/comments` | content | `PostCommentController_createComment` | 已实现（VM校验、计数事务与identity故障无写入通过） |
 | DELETE | `/v1/posts/{postId}/like` | content | `PostController_unlikePost` | 已实现（VM重复取消、计数、故障及回滚恢复通过） |
 | PUT | `/v1/posts/{postId}/like` | content | `PostController_likePost` | 已实现（VM三个并发请求唯一关系与单次计数通过） |
 | GET | `/v1/posts/{postId}/likes` | content | `PostController_listPostLikes` | 已实现（VM匿名分页、用户摘要、注销占位及身份故障通过） |

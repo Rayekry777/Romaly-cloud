@@ -654,7 +654,7 @@ content三服务Trace验收使用真实消费者会话请求空关注分区列�
 
 VM最终运行`6865a59`，并发唯一关系、共同关注摘要、单体目标行为、重复取消、400/401、identity中断503、8项实际OpenAPI与完整夹具清理通过；上一`8871033`镜像回退和当前恢复均成功，没有删除或重建数据卷。恢复后新镜像三服务Trace、七个Prometheus目标、相关日志和唯一18080端口复验通过。本子项标记“已实现”，证据见`docs/verification/content-sections.json`、`content-tracing.json`和`docs/openapi/content-deployed.json`。
 
-首次部署已完成新镜像构建与定向启动，随后在实际OpenAPI组件检查处停止：新增泛型响应后Springdoc未自动注册`SectionVO`。脚本按设计恢复上一已验证`8871033`镜像，identity和content健康且公开5分区不变。OpenAPI配置改为显式注册全部公开DTO Schema，业务接口、数据库和权限规则未改变，等待重新验收。
+首次部署已完成新镜像构建与定向启动，随后在实际OpenAPI组件检查处停止：新增泛型响应后Springdoc未自动注册`SectionVO`。脚本按设计恢复上一已验证`8871033`镜像，identity和content健康且公开5分区不变。OpenAPI配置改为显式注册全部公开DTO Schema，业务接口、数据库和权限规则未改变，后续重新验收通过。
 
 ## 2026-10-19 content动态点赞（已实现）
 
@@ -664,10 +664,12 @@ content已加入动态点赞、取消点赞和点赞用户分页3个公开接口
 
 评论点赞与取消点赞2接口复用V1评论事实表和唯一关系键。远程会话校验位于本地事务外，评论行锁、关系写入与冗余计数更新在同一本地事务执行；重复操作不重复计数，隐藏和已删除状态保持单体错误语义。本地content测试增至26项；VM镜像`97ef766`通过真实并发、identity停机恢复、13项实际OpenAPI、数据库关系与计数、状态错误、夹具清理及上一镜像回退恢复。恢复后的Trace、七个监控目标和日志复验通过，本子项标记“已实现”。
 
-## 2026-10-19 content评论主流程（开发中）
+## 2026-10-19 content评论主流程（已实现）
 
-根评论创建/列表、回复创建/列表和作者删除5接口已完成本地实现。content以本地事务维护`post.comment_count`和根评论`reply_count/author_replied`，identity会话与摘要调用不占用数据库事务；HOT/LATEST游标、同值偏移、回复预览、删除占位、作者权限和原错误状态保持单体规则。统一异常处理补齐请求体校验400，避免空白或超长正文误报500。content 38项、infrastructure 32项（7项环境跳过）和clients 15项测试通过；无Flyway和依赖变化。VM实际OpenAPI、真实数据库行为、identity故障、回滚恢复和观测门禁尚未执行，本子项保持“开发中”。
+根评论创建/列表、回复创建/列表和作者删除5接口已完成。content以本地事务维护`post.comment_count`和根评论`reply_count/author_replied`，identity会话与摘要调用不占用数据库事务；HOT/LATEST游标、同值偏移、回复预览、删除占位、作者权限和原错误状态保持单体规则。统一异常处理补齐请求体校验400，避免空白或超长正文误报500。content 38项、infrastructure 32项（7项环境跳过）和clients 15项测试通过；无Flyway和依赖变化。
 
-首次VM执行在删除动态作者回复时发现MySQL 8.4错误1093，脚本清理夹具并恢复上一已验证content镜像。根因是单体的`UPDATE post_comment`语句同时从该表子查询；处理调整为在同一事务、根评论计数更新已取得写锁后执行统计与条件更新，保持作者参与结果和失败回滚不变，待重新验收。
+首次VM执行在删除动态作者回复时发现MySQL 8.4错误1093，脚本清理夹具并恢复上一已验证content镜像。根因是单体的`UPDATE post_comment`语句同时从该表子查询；处理调整为在同一事务、根评论计数更新已取得写锁后执行统计与条件更新，保持作者参与结果和失败回滚不变，后续完整复验通过。
+
+修复后以`3061e7f`完成49项VM检查，18个实际OpenAPI操作、真实层级和计数、HOT/LATEST与回复游标、两条预览、作者权限、删除占位、错误状态、identity故障无写入、夹具清理、上一镜像回滚和当前恢复全部通过。恢复后3服务10个Span、七个Prometheus目标、五个相关组件零运行错误、只读根和唯一18080端口通过。本子项标记“已实现”，证据见`content-sections.json`、`content-tracing.json`和`content-deployed.json`；完整content域仍因动态发布、详情、列表、媒体与Feed未实现而保持“开发中”。
 
 首次执行已取得真实200空列表，但脚本把项目统一成功码`OK`误写为`SUCCESS`，因此在查询Tempo前按失败停止并通过`finally`清理账号。断言已按实际公开契约修正，链路仍待重新执行。

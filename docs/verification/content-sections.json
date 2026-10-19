@@ -1,8 +1,8 @@
 {
-  "gitSha": "97ef7660dc24a5629b7f0f4bba29ce60e044fe24",
-  "imageId": "sha256:c65ec311c145c49763c1e92447bc2f79109a3b4c38ddd21380efe2196de06b8c",
-  "release": "/home/ub001/roamly-cloud/releases/97ef7660dc24a5629b7f0f4bba29ce60e044fe24/content",
-  "verifiedAt": "2026-10-19T10:33:31.611185+00:00",
+  "gitSha": "3061e7fa411770ff7e735f90c4411a12d11adf5b",
+  "imageId": "sha256:449eb7c777401062df86bca53391057178fff91cf365a616450e1b5ab1f2456c",
+  "release": "/home/ub001/roamly-cloud/releases/3061e7fa411770ff7e735f90c4411a12d11adf5b/content",
+  "verifiedAt": "2026-10-19T10:47:21.286175+00:00",
   "externalUrl": "http://192.168.126.129:18080/api/v1/sections",
   "checks": [
     "anonymous catalog and stable ordering",
@@ -38,6 +38,18 @@
     "comment-like identity outage fail-closed",
     "idempotent comment unlike and statuses",
     "comment-like fixture cleanup",
+    "anonymous root list and optional authentication",
+    "root creation and post count",
+    "comment body, ID and cursor validation",
+    "nested replies and direct-target summaries",
+    "root reply count and author participation",
+    "HOT/LATEST root cursor and two-reply preview",
+    "ascending reply cursor continuation",
+    "author-only and idempotent logical deletion",
+    "deleted-root placeholder and reply conflict",
+    "hidden comment handling",
+    "identity outage fail-closed without writes",
+    "comment-core fixture cleanup",
     "identity outage fail-closed",
     "previous release rollback and restore",
     "read-only root filesystem",
@@ -62,14 +74,15 @@
   "contentConsumerFollowImplemented": true,
   "contentPostLikesImplemented": true,
   "contentCommentLikesImplemented": true,
+  "contentCommentCoreImplemented": true,
   "contentTracingConfigured": true,
   "contentTracingVerified": true,
   "fullContentDomainImplemented": false,
   "notImplemented": [
     "section posts",
     "post publishing",
-    "comment creation/list/replies/deletion"
+    "post detail/list/feed and media"
   ],
-  "contentTracingVerifiedAt": "2026-10-19T10:33:43.891216+00:00",
+  "contentTracingVerifiedAt": "2026-10-19T10:47:33.324291+00:00",
   "contentTracingEvidence": "docs/verification/content-tracing.json"
 }
