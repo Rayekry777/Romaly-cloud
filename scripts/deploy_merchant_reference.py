@@ -60,11 +60,6 @@ SOURCES = [
     'scripts/rocketmq_security.py', 'scripts/merchant_xxl_job.py', 'scripts/xxl_job_env.py',
     'scripts/artifact_integrity.py'
 ]
-PRESERVED_LOCAL_CHANGES = {
-    'roamly-merchant/src/test/java/com/ray/controller/AdminShopGovernanceControllerTest.java'
-}
-
-
 def gateway_request(method, path, body=None, token=None, expected=200, headers=None):
     headers = dict(headers or {})
     headers.setdefault('Content-Type', 'application/json')
@@ -167,11 +162,8 @@ def ensure_merchant_invitation_env(ssh):
 
 
 sha = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
-dirty_lines = subprocess.check_output(
-    ['git', 'status', '--porcelain', '--', *SOURCES], cwd=ROOT, text=True).splitlines()
-blocking_dirty = [line for line in dirty_lines
-                  if line[3:].replace('\\', '/') not in PRESERVED_LOCAL_CHANGES]
-if blocking_dirty:
+if subprocess.check_output(
+        ['git', 'status', '--porcelain', '--', *SOURCES], cwd=ROOT, text=True).strip():
     raise SystemExit('Commit merchant service and deployment sources before deployment')
 if not JAR.is_file():
     raise SystemExit('Package roamly-merchant before deployment')
