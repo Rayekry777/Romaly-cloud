@@ -852,6 +852,135 @@
         ]
       }
     },
+    "/internal/v1/post-media/summaries": {
+      "post": {
+        "tags": [
+          "内部经营媒体"
+        ],
+        "summary": "查询动态媒体摘要",
+        "operationId": "InternalMediaController_postMediaSummaries",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostMediaQuery"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PostMediaSummary"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "媒体命令参数或幂等键无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "服务签名无效或重放",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "缺少媒体服务范围或媒体不属于商户",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "经营媒体不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "媒体已绑定、过期或幂等冲突",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "请求体过大",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "需要JSON正文",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "服务防重放存储不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ServiceIdentity": []
+          }
+        ]
+      }
+    },
     "/internal/v1/business-media/merchant-avatar-releases": {
       "post": {
         "tags": [
@@ -2504,6 +2633,57 @@
           "operationId",
           "ownerUserId",
           "reviewId"
+        ]
+      },
+      "PostMediaQuery": {
+        "type": "object",
+        "description": "动态媒体摘要批量查询",
+        "properties": {
+          "mediaIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "[1-9][0-9]*"
+            },
+            "maxItems": 9,
+            "minItems": 0
+          }
+        },
+        "required": [
+          "mediaIds"
+        ]
+      },
+      "PostMediaSummary": {
+        "type": "object",
+        "description": "动态媒体摘要",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string",
+            "description": "兼容单体的相对资源地址"
+          },
+          "mimeType": {
+            "type": "string"
+          },
+          "width": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1
+          },
+          "height": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "height",
+          "id",
+          "mimeType",
+          "path",
+          "width"
         ]
       },
       "MerchantAvatarBindingCommand": {

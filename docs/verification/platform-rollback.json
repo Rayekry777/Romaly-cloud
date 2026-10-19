@@ -1,17 +1,17 @@
 {
-  "gitSha": "555d1ad5127a59aaff7c2499d1af42ebb3bcaae5",
-  "previousGitSha": "1ab903dd49237e49c9302b7bde0970023d1061f6",
-  "previousEvidenceCommit": "8b6b64e",
-  "verifiedAt": "2026-10-15T10:53:32.644434+00:00",
+  "gitSha": "c66257280ff1682c58eb03457be8e3149a83fd8e",
+  "previousGitSha": "5b87acb783748caf26dc87f2f16445cdf3d8cefc",
+  "previousEvidenceCommit": "96b3449",
+  "verifiedAt": "2026-10-19T11:15:16.298661+00:00",
   "oldImageAndActualOpenApiVerified": true,
-  "auditRowsPreservedAcrossBothVersions": 716,
+  "auditRowsPreservedAcrossBothVersions": 1066,
   "idempotentReceiptPreserved": true,
   "postRecoveryQueryParityCases": 23,
-  "mediaAssetRowsPreservedAcrossBothVersions": 23,
-  "reviewRecoveryRowsPreservedAcrossBothVersions": 10,
-  "oldReviewRoutesAbsent": true,
-  "currentReviewRoutesRecovered": true,
-  "databaseMigration": "V3",
+  "mediaAssetRowsPreservedAcrossBothVersions": 159,
+  "reviewRecoveryRowsPreservedAcrossBothVersions": 82,
+  "oldPostMediaRouteAbsent": true,
+  "currentPostMediaRouteRecovered": true,
+  "databaseMigration": "V4",
   "healthyServices": [
     "mysql",
     "redis",
@@ -27,5 +27,5 @@
   },
   "boundedRecentLogsChecked": true,
   "databaseDowngraded": false,
-  "limitation": "Rollback target predates review-media routes; rollback preserves V3 data but cannot serve those routes until current image is restored."
+  "limitation": "Rollback target predates post-media summary route; rollback preserves V4 data but cannot serve that route until current image is restored."
 }

@@ -1,0 +1,21 @@
+{
+  "gitSha": "c66257280ff1682c58eb03457be8e3149a83fd8e",
+  "imageId": "sha256:650763645d7af333cf231be46732b785796294d554e6f2b907c5306d1b94c617",
+  "verifiedAt": "2026-10-19T11:13:55.717937+00:00",
+  "transport": "SIGNED_HTTP_VM_NETWORK_MYSQL",
+  "checks": [
+    "dedicated content service identity",
+    "requested order and missing reference skip",
+    "minimum string-ID media summary",
+    "invalid and duplicate ID validation",
+    "unsigned request denied",
+    "cross-scope caller denied",
+    "Gateway internal route isolation",
+    "platform fixture cleanup"
+  ],
+  "allPassed": true,
+  "scope": "platform.media.post-read",
+  "temporaryCredentialsStored": false,
+  "objectContentRead": false,
+  "mediaStateChanged": false
+}

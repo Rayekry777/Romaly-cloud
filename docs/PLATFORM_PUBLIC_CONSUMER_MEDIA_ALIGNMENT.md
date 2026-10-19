@@ -1,7 +1,7 @@
 # Platform消费者公开媒体对齐
 
 updatedAt: 2026-10-19
-status: 公开内容读取已完成VM Gateway验收；动态媒体摘要开发中
+status: 公开内容读取与动态媒体摘要均已完成VM验收
 
 ## 对齐范围
 
@@ -28,7 +28,7 @@ GET /media/user/{purpose}/{ownerUserId}/{year}/{month}/{filename}
 
 公开读取是只读操作，不写业务表、Outbox或命令回执，不加入Seata事务。上传和删除仍使用既有`POST/DELETE /v1/media/images`；删除先提交`DELETED`状态，再清理对象，因此公开读取以数据库状态失败关闭。
 
-动态详情另通过content专用的`POST /internal/v1/post-media/summaries`批量读取元数据。该接口使用独立`platform.media.post-read`服务范围，只接受最多9个正整数字符串ID，按请求顺序返回字符串ID、相对路径、MIME与尺寸，并跳过已不存在的历史引用。它不读取对象字节、不改变媒体状态、不携带外部Bearer、Seata上下文或命令幂等键；Gateway继续拒绝所有`/internal/**`路径。当前源码和本地测试已完成，VM验收前保持“开发中”。
+动态详情另通过content专用的`POST /internal/v1/post-media/summaries`批量读取元数据。该接口使用独立`platform.media.post-read`服务范围，只接受最多9个正整数字符串ID，按请求顺序返回字符串ID、相对路径、MIME与尺寸，并跳过已不存在的历史引用。它不读取对象字节、不改变媒体状态、不携带外部Bearer、Seata上下文或命令幂等键；Gateway继续拒绝所有`/internal/**`路径。
 
 ## 验证结果
 
@@ -38,6 +38,8 @@ GET /media/user/{purpose}/{ownerUserId}/{year}/{month}/{filename}
 - platform镜像`3c41528`完成现有审计、经营媒体、点评媒体、签名、MySQL和SeaweedFS全套回归；真实内容直连验证通过。
 - Gateway镜像`74cd64e`完成健康、内部路径404、已迁移merchant路由200、未迁移product上游503和未知路径404检查。
 - 真实`18080`端到端上传后，根路径匿名GET返回相同字节、MIME、长度、七天公开缓存和`nosniff`；`/api`变体、额外路径段和POST被拒绝，删除后与未知路径均为404。
+- platform镜像`c662572`完成动态媒体摘要8项VM检查：专用content身份、顺序保持、缺失引用跳过、最小字符串ID DTO、非法/重复ID、无签名、跨范围、Gateway隔离和夹具清理均通过；实际OpenAPI路径为20个。
+- 上一`5b87acb`镜像回退和当前镜像恢复均成功；1066条审计、159条媒体资产、82条点评恢复状态及幂等回执保持，数据库未从V4降级。恢复后merchant→RocketMQ→platform形成真实父子Span，七个Prometheus目标UP且相关运行日志无错误。
 - VM只有Gateway公开18080；platform无主机端口，数据库与对象存储卷未删除。
 
 ## 尚未实现

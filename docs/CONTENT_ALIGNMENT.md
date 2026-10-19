@@ -9,7 +9,7 @@
 - content唯一写入`content_section`、`section_follow`、`post`、`post_media`、`post_like`、`post_comment`、`post_comment_like`和`follow`。
 - identity通过签名内部接口提供消费者会话与`id/nickName/icon`摘要；content不读取identity数据库，也不传播外部Bearer用于摘要查询。
 - merchant与platform依赖将在动态发布、探店和媒体切片中按最小内部接口接入；当前点赞切片不引入这些依赖。
-- 动态详情前置的platform媒体摘要接口正在开发；只返回content已持有媒体ID对应的路径、MIME与尺寸，不返回对象凭据或修改媒体状态。
+- 动态详情前置的platform媒体摘要接口已完成VM验收；只返回content已持有媒体ID对应的路径、MIME与尺寸，不返回对象凭据或修改媒体状态。merchant门店摘要仍是动态详情的未实现前置依赖。
 - 远程调用不进入content本地事务。帖子可见状态、点赞关系和冗余计数由content数据库权威判断。
 
 ## 已实现能力
@@ -41,7 +41,7 @@
 
 ## 验收状态
 
-本地控制器和服务测试覆盖两类点赞、评论主流程与动态删除的响应、ID与分页校验、唯一关系幂等、计数失败回滚、状态、作者权限、列表顺序、层级、删除占位和已注销用户占位。VM最新`3d5ed03`验证真实MySQL、Gateway与Nacos、19项实际OpenAPI、identity停机与恢复、动态删除状态、历史关系和计数、评论游标、夹具清理及上一`3061e7f`镜像回退恢复；content容器保持只读根文件系统，仅Gateway发布18080。恢复后Gateway→content→identity链路包含3个服务和10个Span，七个Prometheus目标全部UP，敏感追踪属性和五个相关组件运行错误均为零。两类点赞、评论主流程和动态删除均标记“已实现”；动态发布、更新、详情、列表、媒体和Feed仍未实现。
+本地控制器和服务测试覆盖两类点赞、评论主流程与动态删除的响应、ID与分页校验、唯一关系幂等、计数失败回滚、状态、作者权限、列表顺序、层级、删除占位和已注销用户占位。VM最新`3d5ed03`验证真实MySQL、Gateway与Nacos、19项实际OpenAPI、identity停机与恢复、动态删除状态、历史关系和计数、评论游标、夹具清理及上一`3061e7f`镜像回退恢复；content容器保持只读根文件系统，仅Gateway发布18080。恢复后Gateway→content→identity链路包含3个服务和10个Span，七个Prometheus目标全部UP，敏感追踪属性和五个相关组件运行错误均为零。platform动态媒体摘要前置也已单独完成VM验收。两类点赞、评论主流程和动态删除均标记“已实现”；动态发布、更新、详情、列表、媒体和Feed仍未实现。
 
 评论主流程当前状态为“已实现”。实现保持单体的HOT/LATEST游标、根评论前两条回复预览、删除根评论占位、回复升序分页、作者删除权限以及`post.comment_count`、根评论`reply_count/author_replied`原子更新；identity会话和受控摘要读取位于content本地事务之外。本子项不新增表或迁移。
 

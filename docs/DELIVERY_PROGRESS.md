@@ -682,6 +682,10 @@ content已加入动态点赞、取消点赞和点赞用户分页3个公开接口
 
 修正后以`3d5ed03`完成55项VM检查：19个实际OpenAPI操作、作者与非作者权限、`status=2`、重复删除、媒体/点赞/评论和计数保留、identity停机无写入、夹具清理、上一`3061e7f`镜像回滚和当前恢复均通过。恢复后Gateway→content→identity共10个Span，七个Prometheus目标UP、五个相关组件运行错误为零、只读根和唯一18080端口通过。本子项标记“已实现”，完整content域仍因动态发布、更新、详情、列表、媒体与Feed未实现而保持“开发中”。
 
-## 2026-10-19 platform动态媒体摘要（开发中）
+## 2026-10-19 platform动态媒体摘要（已实现）
 
-为动态详情增加content专用的`POST /internal/v1/post-media/summaries`最小查询契约。platform按请求ID顺序读取`media_asset`并只返回字符串ID、相对路径、MIME和宽高；缺失历史引用按单体组装规则跳过。接口使用独立`platform.media.post-read`范围，禁止外部Bearer、全局事务和幂等命令头，不读取对象内容或改变媒体状态。当前源码与单元测试已加入，待专用凭据、真实签名、MySQL、外部隔离、OpenAPI与VM恢复验收。
+为动态详情增加content专用的`POST /internal/v1/post-media/summaries`最小查询契约。platform按请求ID顺序读取`media_asset`并只返回字符串ID、相对路径、MIME和宽高；缺失历史引用按单体组装规则跳过。接口使用独立`platform.media.post-read`范围，禁止外部Bearer、全局事务和幂等命令头，不读取对象内容或改变媒体状态。本地infrastructure 32项（7项环境跳过）、clients 17项、platform 70项（17项环境跳过）及五模块clean package通过。
+
+首次VM部署在platform业务断言前因虚拟机磁盘占用93%触发RocketMQ磁盘保护，5条identity审计事件保留待重试；只清理Docker构建缓存和未被容器引用的旧镜像，保留各服务最近三版和全部运行镜像，未触碰数据卷。磁盘降至45%后原eventId全部自动确认。第二次部署发现仓库OpenAPI快照尚未包含新内部接口，脚本恢复上一镜像；随后从候选镜像真实`/v3/api-docs`导出并确认只新增目标路径与两个Schema。
+
+最终platform镜像`c662572`通过原23项审计行为、完整既有媒体回归和动态媒体摘要8项专项检查。专用签名、真实MySQL、顺序、缺失引用跳过、字符串ID最小DTO、参数校验、无签名与跨范围拒绝、Gateway内部路径404和夹具清理均通过。上一`5b87acb`镜像回退及当前恢复保持1066条审计、159条媒体资产、82条点评恢复状态和幂等回执，数据库保持V4。恢复后merchant与独立发布的platform经RocketMQ形成3个父子Span，七个Prometheus目标UP、相关组件运行错误为零且仅Gateway公开18080。本子项标记“已实现”；content动态详情仍等待merchant门店摘要和详情组装。

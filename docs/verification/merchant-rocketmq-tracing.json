@@ -1,6 +1,6 @@
 {
-  "sourceGitSha": "5b87acb783748caf26dc87f2f16445cdf3d8cefc",
-  "verifiedAt": "2026-10-19T09:50:27.422907+00:00",
+  "sourceGitSha": "ba2c610833fd92d446007ace0f9d397c095e9112",
+  "verifiedAt": "2026-10-19T11:16:31.222285+00:00",
   "businessTrigger": "POST /api/v1/admin/merchant-applications/{applicationId}/rejection",
   "businessResult": {
     "status": "REJECTED",
@@ -19,7 +19,7 @@
     "roamly-merchant",
     "roamly-platform"
   ],
-  "spanCount": 5,
+  "spanCount": 3,
   "spanNames": [
     "execute merchantRealtimeDelivery",
     "process roamly-realtime-event",
@@ -35,10 +35,11 @@
   "fixtureOrCredentialCaptured": false,
   "serviceGitShas": {
     "merchant": "5b87acb783748caf26dc87f2f16445cdf3d8cefc",
-    "platform": "5b87acb783748caf26dc87f2f16445cdf3d8cefc"
+    "platform": "c66257280ff1682c58eb03457be8e3149a83fd8e"
   },
   "prometheusTargets": {
     "alertmanager": "up",
+    "roamly-content": "up",
     "roamly-gateway": "up",
     "roamly-identity": "up",
     "roamly-merchant": "up",
