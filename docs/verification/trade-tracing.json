@@ -1,0 +1,70 @@
+{
+  "sourceGitSha": "6297da35ba99e104af8baa7b7eee1d49ead693e5",
+  "verifiedAt": "2026-10-19T09:43:27.524964+00:00",
+  "businessTrigger": "POST /api/v1/shops/{shopId}/reviews",
+  "businessResult": {
+    "status": 403,
+    "code": "REVIEW_REQUIRES_REDEEMED_VOUCHER"
+  },
+  "businessFactWritten": false,
+  "traceIdPreserved": true,
+  "services": [
+    "roamly-gateway",
+    "roamly-identity",
+    "roamly-merchant",
+    "roamly-trade"
+  ],
+  "spanCount": 14,
+  "spanNames": [
+    "HTTP GET",
+    "HTTP POST",
+    "get",
+    "http get /internal/v1/consumers/session",
+    "http get /internal/v1/consumption-eligibility/users/{userId}/shops/{shopId}",
+    "http post",
+    "http post /v1/shops/{shopId}/reviews",
+    "set"
+  ],
+  "serviceEdges": [
+    [
+      "roamly-gateway",
+      "roamly-merchant"
+    ],
+    [
+      "roamly-merchant",
+      "roamly-identity"
+    ],
+    [
+      "roamly-merchant",
+      "roamly-trade"
+    ]
+  ],
+  "merchantToTradePropagationVerified": true,
+  "forbiddenAttributeKeys": [],
+  "credentialProfileOrBodyCaptured": false,
+  "serviceGitShas": {
+    "gateway": "e278a40df435ae99c00a3994ddd119805900f832",
+    "identity": "286c8b1891c454db0ee01305c758174658e7da76",
+    "merchant": "286c8b1891c454db0ee01305c758174658e7da76",
+    "trade": "6297da35ba99e104af8baa7b7eee1d49ead693e5"
+  },
+  "prometheusTargets": {
+    "alertmanager": "up",
+    "roamly-gateway": "up",
+    "roamly-identity": "up",
+    "roamly-merchant": "up",
+    "roamly-platform": "up",
+    "roamly-trade": "up"
+  },
+  "runtimeErrorCounts": {
+    "gateway": 0,
+    "identity": 0,
+    "merchant": 0,
+    "trade": 0,
+    "alloy": 0,
+    "tempo": 0
+  },
+  "publishedPorts": [
+    18080
+  ]
+}

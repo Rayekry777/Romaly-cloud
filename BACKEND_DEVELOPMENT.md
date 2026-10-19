@@ -716,6 +716,6 @@ identity审计投递、platform媒体清理以及merchant实时投递、点评�
 
 VM已运行`286c8b1`的identity、platform与merchant并通过原业务回归。Tempo返回五个任务的成功独立根Span；SeaweedFS中断时platform媒体任务为错误状态，恢复后成功，测试对象与数据库夹具已清理。Trace受限属性为空，Prometheus六目标为`UP`，相关组件运行错误为零且仍只有Gateway公开18080。本子项标记“已实现”，证据见`docs/verification/xxl-job-tracing.json`；阶段20仍因其他业务消息、尚未迁移服务追踪和外部通知保持“开发中”。
 
-### 2026-10-19 merchant到trade内部HTTP链路（开发中）
+### 2026-10-19 merchant到trade内部HTTP链路（已实现）
 
-trade新增Boot 4官方OpenTelemetry starter，部署配置沿用内网Alloy OTLP HTTP、W3C和测试100%采样，不改消费资格业务、签名、接口、OpenAPI、Flyway或数据归属。目标验收使用真实消费者点评的无核销资格403路径，要求同一Trace形成Gateway→merchant及merchant→trade父子边，不捕获手机号、昵称、Token或正文；框架标准URL属性可能包含路径业务ID，不追加自定义业务ID属性。依赖树确认Boot 4.0.8、Micrometer Tracing 1.6.7和OpenTelemetry 1.55.0，基础设施32项（7项环境跳过）及trade 2项测试通过，干净聚合打包和内嵌模块完整性通过；VM验收完成前不标记“已实现”。
+trade新增Boot 4官方OpenTelemetry starter，部署配置沿用内网Alloy OTLP HTTP、W3C和测试100%采样，不改消费资格业务、签名、接口、OpenAPI、Flyway或数据归属。真实消费者点评的无核销资格请求仍返回403且未写点评事实，同一Trace包含Gateway→merchant、merchant→identity及merchant→trade父子边；手机号、昵称、Token、正文和受限属性键未进入Trace。框架标准URL属性可能包含路径业务ID，本实现不追加自定义业务ID属性。依赖树确认Boot 4.0.8、Micrometer Tracing 1.6.7和OpenTelemetry 1.55.0，基础设施32项（7项环境跳过）及trade 2项测试、干净聚合打包和内嵌模块完整性通过。VM运行`6297da3`的trade镜像，原消费资格18项回归、六个监控目标、相关日志和唯一18080端口均通过；证据见`docs/verification/trade-tracing.json`与`docs/verification/trade-consumption-eligibility.json`。本子项标记“已实现”，阶段20仍因其他业务消息与外部通知保持“开发中”。

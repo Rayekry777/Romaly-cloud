@@ -1,8 +1,8 @@
 {
-  "gitSha": "d0215f84daf53718c43563951eddcf79855c67dd",
-  "imageId": "sha256:73b32c5af20a135e48b6090723367ef77b87027a1a8c6114b720c0d61d63a910",
-  "release": "/home/ub001/roamly-cloud/releases/d0215f84daf53718c43563951eddcf79855c67dd/trade",
-  "verifiedAt": "2026-10-19T08:37:06.177880+00:00",
+  "gitSha": "6297da35ba99e104af8baa7b7eee1d49ead693e5",
+  "imageId": "sha256:fd382cc52f98233bb5c7b79c9c78d3b2a5dceb03f7d84992b6dcd9d8405f138e",
+  "release": "/home/ub001/roamly-cloud/releases/6297da35ba99e104af8baa7b7eee1d49ead693e5/trade",
+  "verifiedAt": "2026-10-19T09:43:12.510315+00:00",
   "transport": "SIGNED_HTTP_VM_NETWORK_MYSQL_REDIS_NACOS",
   "scope": "trade.consumption-eligibility.read",
   "checks": [
@@ -38,6 +38,8 @@
     18080
   ],
   "temporaryCredentialsStored": false,
+  "openTelemetryConfigured": true,
+  "tradeTracingVerified": true,
   "consumptionEligibilityImplemented": true,
   "fullTradeDomainImplemented": false,
   "notImplemented": [
@@ -46,5 +48,7 @@
     "voucher issuance",
     "redemption",
     "reversal"
-  ]
+  ],
+  "tradeTracingVerifiedAt": "2026-10-19T09:43:27.524964+00:00",
+  "tradeTracingEvidence": "docs/verification/trade-tracing.json"
 }
