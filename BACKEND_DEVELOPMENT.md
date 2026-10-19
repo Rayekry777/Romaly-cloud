@@ -123,7 +123,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 17 | 退款、租约与恢复 | 未实现 |
 | 18 | 账本、结算与导出 | 未实现 |
 | 19 | 客服与服务等级 | 未实现 |
-| 20 | 任务与观测 | 开发中（XXL-JOB Admin及当前恢复任务、指标、Prometheus、Grafana、Alertmanager内网路由、Loki/Alloy集中日志、Tempo/Alloy OTLP接收基础及Gateway→merchant HTTP链路已实现；其他服务、Feign/RocketMQ/XXL-JOB上下文传播与外部告警通知未实现） |
+| 20 | 任务与观测 | 开发中（XXL-JOB Admin及当前恢复任务、指标、Prometheus、Grafana、Alertmanager内网路由、Loki/Alloy集中日志、Tempo/Alloy OTLP接收基础、Gateway→merchant HTTP及Gateway→platform→identity OpenFeign链路已实现；其他服务、RocketMQ/XXL-JOB上下文传播与外部告警通知未实现） |
 | 21 | 单体与微服务全量对齐验收 | 未实现 |
 | 22 | 部署、回滚、恢复与运维文档 | 未实现 |
 
@@ -682,12 +682,16 @@ Gateway与merchant开始接入Boot 4官方OpenTelemetry starter，测试VM通过
 
 最终以`e278a40`重新部署Gateway和merchant，全部既有部署回归、健康检查和严格日志门禁通过。公开`GET /api/v1/cities`保持既有响应，调用方提供的W3C Trace ID在Tempo中保持不变，并同时包含`roamly-gateway`与`roamly-merchant`共4个Span；业务响应正文未进入Trace，受限属性检查、Prometheus六目标、四组件运行错误和唯一18080主机端口均通过。本HTTP链路子项标记“已实现”，证据见`docs/verification/http-tracing.json`；identity、platform、trade及Feign、RocketMQ、XXL-JOB上下文传播仍未实现。
 
-### 2026-10-19 Gateway到platform再到identity的Feign链路（开发中）
+### 2026-10-19 Gateway到platform再到identity的Feign链路（已实现）
 
-identity与platform接入同一Boot OpenTelemetry starter和OTLP/W3C运行约束；`roamly-clients`增加由Cloud BOM管理的Feign Micrometer 13.6.1适配器，使存在ObservationRegistry的调用方自动创建客户端Span并传播上下文，不改变内部签名、服务身份、超时、DTO或错误语义。依赖树确认OpenTelemetry 1.55.0、Okio 3.16.1与Feign Micrometer 13.6.1；infrastructure 29项（7项环境跳过）、clients 15项、identity 70项（23项环境跳过）、platform 68项（17项环境跳过）及聚合打包通过。目标VM将以公开管理员审计查询验证Gateway→platform HTTP与platform→identity OpenFeign父子边，并继续检查业务响应、敏感属性、运行错误和端口隔离；在真实部署证据生成前保持“开发中”。
+identity与platform接入同一Boot OpenTelemetry starter和OTLP/W3C运行约束；`roamly-clients`增加由Cloud BOM管理的Feign Micrometer 13.6.1适配器，使存在ObservationRegistry的调用方自动创建客户端Span并传播上下文，不改变内部签名、服务身份、超时、DTO或错误语义。依赖树确认OpenTelemetry 1.55.0、Okio 3.16.1与Feign Micrometer 13.6.1；infrastructure 29项（7项环境跳过）、clients 15项、identity 70项（23项环境跳过）、platform 68项（17项环境跳过）及聚合打包通过。VM使用公开管理员审计查询验证Gateway→platform HTTP与platform→identity OpenFeign父子边，并继续检查业务响应、敏感属性、运行错误和端口隔离。
 
 首次部署中identity自身注册、会话撤销和错误码回归通过，但platform回归等待identity审计Outbox清空时超时并自动恢复上一已验证镜像。Broker、NameServer和网络均健康，identity保留原eventId重试且未丢业务事实；受限日志确认直接原因为`MQClientException`，仍不足以区分客户端响应码和更深层类型。重试日志继续补充根原因类与RocketMQ响应码，不记录异常消息、事件载荷或凭据，待定向重部署诊断后再判断是否为追踪依赖兼容问题。
 
-受限诊断确认RocketMQ响应码14由VM磁盘93%触发Broker写保护，并非追踪依赖冲突。仅清理Docker构建缓存与非活动发布中的可重建JAR副本，保留全部镜像、Compose、当前/最近发布和数据卷；磁盘降至75%后5条原事件自动恢复为`CONFIRMED`。重试platform时，Feign观测层在签名拦截器之后生成客户端Span并替换父Span ID，导致接收方按新`traceparent`校验旧签名而拒绝。服务证明现固定签名Trace ID和采样标志，允许观测层在同一Trace内重建父Span ID；trace ID、采样标志、身份、路径、Token、事务、幂等键和正文仍受签名保护，待全套本地与VM回归验证。
+受限诊断确认RocketMQ响应码14由VM磁盘93%触发Broker写保护，并非追踪依赖冲突。仅清理Docker构建缓存与非活动发布中的可重建JAR副本，保留全部镜像、Compose、当前/最近发布和数据卷；磁盘降至75%后5条原事件自动恢复为`CONFIRMED`。重试platform时，Feign观测层在签名拦截器之后生成客户端Span并替换父Span ID，导致接收方按新`traceparent`校验旧签名而拒绝。服务证明现固定签名Trace ID和采样标志，允许观测层在同一Trace内重建父Span ID；trace ID、采样标志、身份、路径、Token、事务、幂等键和正文仍受签名保护，并已通过本地及VM回归。
 
 Java服务证明与Python部署探针统一使用相同Trace规范化，避免真实服务已接受新证明而审计、媒体和trade部署探针仍按旧的完整`traceparent`签名产生误报。该变更只更新测试签名字节，不改变探针发出的Header、业务请求或预期响应。
+
+首次协调部署还发现merchant和trade的外层应用JAR仍嵌入旧版共享基础包；相同Git SHA的镜像因此形成混合协议并在媒体、点评资格调用处明确返回503。完成依赖模块测试后执行干净打包，逐一更新trade、merchant、platform并重跑原业务回归；identity注册/会话、trade资格、merchant全域和platform审计/媒体均通过，未改业务结果、数据库或公开协议。
+
+最终以`d0215f8`完成真实公开管理员审计查询。调用方指定的W3C Trace ID在Tempo中保持一致，`roamly-gateway`、`roamly-platform`和`roamly-identity`共10个Span形成Gateway→platform及platform→identity父子边；原分页响应保持一致，Trace不含受限属性、测试用户名、Token或测试展示名。Prometheus六目标为`UP`、相关组件近两分钟运行错误为零且仍只有Gateway公开18080。本OpenFeign链路子项标记“已实现”，证据见`docs/verification/feign-tracing.json`；RocketMQ、XXL-JOB、trade追踪及生产采样策略仍未实现。

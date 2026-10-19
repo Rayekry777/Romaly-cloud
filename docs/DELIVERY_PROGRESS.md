@@ -16,7 +16,7 @@
 | merchant | 阶段9全部范围已通过VM：公开字典、真实定位、认证、账号安全、头像、内部权威会话、公开入驻、审核、员工、门店治理及消费认证点评；审核/治理实时Outbox、RocketMQ发布、platform Inbox与本实例SSE链路已完成VM验收 | 其他业务实时生产、跨实例扇出、阶段20无人值守恢复 |
 | platform | 管理员审计查询/接收、商户申请与门店治理审计白名单、RocketMQ Inbox去重、有限死信与受限重放；媒体子项及XXL-JOB清理已通过VM；管理端票据/SSE建连13项、实时Topic到本实例SSE 9项、merchant真实业务事件链路14项、管理员会话本实例及双实例失效各14项、业务刷新双实例14项、merchant WebSocket 17项VM验收通过 | 其他业务实时生产、其他通用媒体 |
 | 运维 | SSH公钥、SHA标签和内容镜像ID、非root、仅18080、容器健康、真实回滚再恢复且账号保留 | 全组件部署、备份恢复、观测告警与阶段22交付 |
-| 观测 | 五个运行服务的Micrometer、内网Prometheus 3.14.0、基础规则、Grafana 13.2.2八面板总览、Alertmanager 0.34.1内网路由、Loki 3.7.8集中日志、Tempo 3.1.0/Alloy 1.20.1 OTLP接收基础及Gateway→merchant HTTP Trace均已通过VM验收 | 其余服务、Feign/RocketMQ/XXL-JOB上下文传播与外部告警通知 |
+| 观测 | 五个运行服务的Micrometer、内网Prometheus 3.14.0、基础规则、Grafana 13.2.2八面板总览、Alertmanager 0.34.1内网路由、Loki 3.7.8集中日志、Tempo 3.1.0/Alloy 1.20.1 OTLP接收基础、Gateway→merchant HTTP Trace及Gateway→platform→identity OpenFeign Trace均已通过VM验收 | 其余服务、RocketMQ/XXL-JOB上下文传播与外部告警通知 |
 
 阶段1、5、9完成；2、3、4、6、7、8、10、20为开发中；11至19、21、22未实现。基础数据迁移和共用技术子项提前实现是依赖准备，不表示对应业务服务已经可用。
 
@@ -597,12 +597,14 @@ Gateway与merchant新增Boot 4官方OpenTelemetry starter，部署配置固定�
 
 最终以`e278a40`重新部署Gateway与merchant，全部既有部署回归、健康检查和严格日志门禁通过。公开城市接口响应与原基线一致，指定W3C Trace ID在Tempo中保持不变，并同时查询到两个服务共4个Span；未捕获业务响应正文，受限属性为空，Prometheus六目标正常，Gateway、merchant、Alloy和Tempo运行错误为零，主机仍只发布18080。本子项标记“已实现”，证据见`docs/verification/http-tracing.json`；其他服务与Feign、RocketMQ、XXL-JOB上下文传播不在本子项范围。
 
-## 2026-10-19 Gateway到platform再到identity的Feign链路（开发中）
+## 2026-10-19 Gateway到platform再到identity的Feign链路（已实现）
 
-identity和platform接入与首批相同的Boot OpenTelemetry starter、内网OTLP HTTP、W3C和测试100%采样；公共内部客户端加入Cloud BOM管理的Feign Micrometer 13.6.1，仅在服务具备ObservationRegistry时启用。依赖树确认OpenTelemetry 1.55.0、Okio 3.16.1和Feign Micrometer 13.6.1；infrastructure 29项（7项环境跳过）、clients 15项、identity 70项（23项环境跳过）、platform 68项（17项环境跳过）及聚合打包通过。VM尚未重新部署，公开管理员审计查询的三服务同Trace及OpenFeign父子关系仍待验收。
+identity和platform接入与首批相同的Boot OpenTelemetry starter、内网OTLP HTTP、W3C和测试100%采样；公共内部客户端加入Cloud BOM管理的Feign Micrometer 13.6.1，仅在服务具备ObservationRegistry时启用。依赖树确认OpenTelemetry 1.55.0、Okio 3.16.1和Feign Micrometer 13.6.1；infrastructure 29项（7项环境跳过）、clients 15项、identity 70项（23项环境跳过）、platform 68项（17项环境跳过）及聚合打包通过。VM公开管理员审计查询已验证三服务同Trace及Gateway→platform、platform→identity父子关系。
 
 首次VM部署时identity业务回归通过，platform在等待identity审计Outbox清空时超时并按脚本自动恢复上一已验证镜像。RocketMQ容器和服务网络健康，Outbox仍保留原eventId持续重试；受限日志确认直接原因为`MQClientException`。identity重试日志继续补充根原因类和RocketMQ响应码，不输出异常消息、载荷或凭据，用于定向诊断后继续部署。
 
 响应码14最终确认是VM磁盘93%触发Broker写保护。只清理Docker构建缓存和非活动发布的可重建JAR副本，全部镜像、Compose、当前/最近发布和数据卷保留；磁盘降至75%，5条保留事件按原eventId自动确认。第二次platform部署暴露Feign观测层会在签名拦截器之后重建父Span ID，接收方因此拒绝旧签名。服务证明调整为绑定Trace ID与采样标志并允许同一Trace内父Span变化；其他身份、路径、Token、事务、幂等键和正文仍完整签名，需完成本地与VM回归后才能标记实现。
 
-审计、商户审计、经营媒体、点评媒体和trade内部查询的Python部署探针已同步相同Trace规范化；发出的`traceparent`和全部业务断言保持不变。脚本语法及Trace ID、采样标志篡改拒绝断言通过，待重新部署platform。
+审计、商户审计、经营媒体、点评媒体和trade内部查询的Python部署探针已同步相同Trace规范化；发出的`traceparent`和全部业务断言保持不变。脚本语法及Trace ID、采样标志篡改拒绝断言通过，platform重新部署和完整回归已完成。
+
+协调部署时发现merchant与trade应用JAR仍嵌入旧版共享基础包；干净打包并更新四个运行服务后，identity注册/会话、trade消费资格、merchant全部公开域和platform审计/媒体回归均通过。最终`d0215f8`的公开审计查询在Tempo返回Gateway、platform、identity共10个Span和两条服务父子边；响应基线、敏感属性空集、Prometheus六目标、运行错误门禁和唯一18080端口均通过。证据见`docs/verification/feign-tracing.json`；RocketMQ、XXL-JOB和trade Trace仍未实现。

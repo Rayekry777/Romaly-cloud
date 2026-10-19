@@ -1,5 +1,5 @@
 {
-  "gitSha": "5060518a8730e2a3cd0197f520f6239fff554474",
+  "gitSha": "d0215f84daf53718c43563951eddcf79855c67dd",
   "baselineCommit": "61530c8a4d9f3557f0c91f51f0f092d8ddeb4e36",
   "transport": "VM_GATEWAY_HTTP",
   "cases": [

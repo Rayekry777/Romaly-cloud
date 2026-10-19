@@ -1,8 +1,8 @@
 {
-  "gitSha": "845eebc37afc6e89939b8502fc6d1e7765240c0b",
-  "imageId": "sha256:76f07f7c948f02637d075c38918ed571da35334c866ec4f012ed708f288b9b74",
-  "release": "/home/ub001/roamly-cloud/releases/845eebc37afc6e89939b8502fc6d1e7765240c0b/trade",
-  "verifiedAt": "2026-10-19T06:17:00.619322+00:00",
+  "gitSha": "d0215f84daf53718c43563951eddcf79855c67dd",
+  "imageId": "sha256:73b32c5af20a135e48b6090723367ef77b87027a1a8c6114b720c0d61d63a910",
+  "release": "/home/ub001/roamly-cloud/releases/d0215f84daf53718c43563951eddcf79855c67dd/trade",
+  "verifiedAt": "2026-10-19T08:37:06.177880+00:00",
   "transport": "SIGNED_HTTP_VM_NETWORK_MYSQL_REDIS_NACOS",
   "scope": "trade.consumption-eligibility.read",
   "checks": [

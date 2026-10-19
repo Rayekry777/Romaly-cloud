@@ -5,7 +5,7 @@
 | 组件 | 选择 | 验证范围 |
 |---|---|---|
 | Spring Boot / Framework | 4.0.8 / 7.0.9 | 实际 Tomcat 启动与 HTTP 测试通过 |
-| Spring Cloud | 2025.1.3 | 官方 BOM 解析通过；Feign 运行验证待完成 |
+| Spring Cloud | 2025.1.3 | 官方 BOM 解析通过；Nacos负载均衡、签名OpenFeign业务调用与W3C父子Span已真实运行验证 |
 | Spring Cloud Alibaba | 2025.1.0.0 | Nacos真实注册、鉴权、Gateway LB及重启恢复通过；BOM解析Seata Client 2.5.0，匹配服务端Java21/DB/Nacos运行及双资源AT提交/回滚通过；业务事务和Sentinel待完成 |
 | Jackson | Boot 管理的 Jackson 3，兼容依赖保留 Jackson 2 | 请求 record 反序列化、校验错误及 OpenAPI 序列化通过 |
 | Sa-Token | 1.46.0，Boot 4 starter | identity真实Redis会话、注册签发、注销和非法Bearer通过；完整三域集成待验证 |
@@ -19,8 +19,8 @@
 | 告警路由 | Alertmanager 0.34.1 | 采用官方当前稳定版本；内网单实例、Prometheus活动连接、分组路由、合成告警、静默持久化和回滚恢复已通过VM；外部通知渠道未配置 |
 | 集中日志 | Loki 3.7.8 / Alloy 1.20.1 | 采用官方当前稳定版本；单实例TSDB文件系统、7天保留、Docker发现过滤、低基数标签、写入前脱敏、故障恢复、重建持久化和Grafana统一查询已在VM通过；生产高可用未实现 |
 | Trace接收基础 | Tempo 3.1.0 / Alloy 1.20.1 | 采用官方当前稳定版本；Tempo单体文件系统、Alloy OTLP接收/导出、合成Trace查询、重建持久化、跨SHA回滚及Grafana代理搜索已在VM通过；Gateway/merchant首条应用Trace也已接入 |
-| Java Trace桥接 | Spring Boot 4.0.8 OpenTelemetry starter / Micrometer Tracing 1.6.7 / OpenTelemetry SDK 1.55.0 | 使用Boot BOM管理的Micrometer Tracing、OpenTelemetry SDK与OTLP HTTP exporter；Gateway→merchant真实HTTP链路已验收，不使用额外Java Agent；其余服务和跨组件传播未实现 |
-| OpenFeign Trace桥接 | OpenFeign Micrometer 13.6.1 | 使用Spring Cloud BOM版本，为具备ObservationRegistry的内部Feign调用创建客户端Span并传播W3C上下文；Gateway→platform→identity真实链路待VM验收 |
+| Java Trace桥接 | Spring Boot 4.0.8 OpenTelemetry starter / Micrometer Tracing 1.6.7 / OpenTelemetry SDK 1.55.0 | 使用Boot BOM管理的Micrometer Tracing、OpenTelemetry SDK与OTLP HTTP exporter；Gateway→merchant HTTP及Gateway→platform→identity链路已验收，不使用额外Java Agent；RocketMQ、XXL-JOB与其余服务传播未实现 |
+| OpenFeign Trace桥接 | OpenFeign Micrometer 13.6.1 | 使用Spring Cloud BOM版本，为具备ObservationRegistry的内部Feign调用创建客户端Span并传播W3C上下文；Gateway→platform→identity真实链路及服务签名兼容已在VM验收 |
 | OTLP HTTP运行时 | OkHttp 5.2.1 / Okio 3.16.1 | OTel 1.55 exporter解析OkHttp 5.2.1；显式对齐其要求的Okio 3.16.1，覆盖RocketMQ 5.3.1传递的3.4.0；消息测试及真实Trace导出均已通过 |
 
 ## 依据与取舍

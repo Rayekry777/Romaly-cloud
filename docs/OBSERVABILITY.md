@@ -1,6 +1,6 @@
 # 运行观测对齐
 
-阶段20整体开发中；当前五个运行服务的指标采集、Grafana内网仪表盘、Alertmanager内网路由、Loki/Alloy集中日志、Tempo/Alloy OTLP接收基础及Gateway到merchant首条真实HTTP链路均已实现。其他服务与跨组件链路追踪和对外通知能力尚未完成。
+阶段20整体开发中；当前五个运行服务的指标采集、Grafana内网仪表盘、Alertmanager内网路由、Loki/Alloy集中日志、Tempo/Alloy OTLP接收基础、Gateway到merchant HTTP链路及Gateway到platform再到identity的OpenFeign链路均已实现。RocketMQ、XXL-JOB及尚未迁移服务的链路追踪和对外通知能力尚未完成。
 
 ## 指标边界
 
@@ -25,7 +25,7 @@
 | `RoamlyServiceUnavailable` | 任一Roamly抓取目标连续1分钟不可用 | 规则装载与状态计算 |
 | `RoamlyHighServerErrorRate` | 单服务5分钟请求窗口中5xx比例持续超过5%达5分钟 | 规则装载与状态计算 |
 
-当前Alertmanager内网路由已实现，但没有外部通知接收端，因此不能声称人工通知已送达。Loki/Alloy集中日志、Tempo/Alloy OTLP接收基础及Gateway到merchant首条真实HTTP链路已实现；其他服务和跨组件OpenTelemetry链路与业务指标仍属后续子阶段。
+当前Alertmanager内网路由已实现，但没有外部通知接收端，因此不能声称人工通知已送达。Loki/Alloy集中日志、Tempo/Alloy OTLP接收基础、Gateway到merchant HTTP链路及Gateway到platform再到identity的OpenFeign链路已实现；消息、任务和其他服务的OpenTelemetry链路与业务指标仍属后续子阶段。
 
 ## Grafana边界
 
@@ -85,15 +85,17 @@ Tempo与Alloy已在VM使用固定镜像摘要运行。官方配置校验、无�
 - Boot starter附带的OTLP指标与日志导出显式关闭，指标继续只进入Prometheus，日志继续只由Alloy采集容器标准输出，避免重复采集或默认连接本机4318。
 - 真实验收使用公开`GET /api/v1/cities`，要求同一外部Trace ID中同时存在Gateway与merchant服务Span，且公开响应仍与既有基线一致。
 - VM使用`e278a40`完成Gateway与merchant全量既有部署回归和严格日志门禁。公开城市接口保持原响应，指定W3C Trace ID在Tempo中保持不变，并包含两个服务共4个Span；业务响应正文未被捕获，受限属性检查为空，Prometheus六目标和唯一18080主机端口保持正常。
-- 本首批子项状态为“已实现”，证据见`verification/http-tracing.json`；identity、platform、trade、OpenFeign、RocketMQ和XXL-JOB传播尚未接入或验收。
+- 本首批子项状态为“已实现”，证据见`verification/http-tracing.json`；identity与platform的OpenFeign传播已在后续子项验收，trade、RocketMQ和XXL-JOB传播尚未接入或验收。
 
-## OpenFeign应用链路（开发中）
+## OpenFeign应用链路（已实现）
 
 - identity与platform使用和Gateway、merchant相同的Boot OpenTelemetry starter、OTLP HTTP端点、W3C传播及测试100%采样；OTLP指标和日志导出继续关闭。
 - `roamly-clients`加入Cloud BOM管理的Feign Micrometer 13.6.1。它只在调用服务提供ObservationRegistry时创建客户端观测，不改变签名拦截器、服务身份、超时、负载均衡或业务错误处理。
 - Feign观测层在请求拦截器之后生成客户端Span，因此服务证明固定签名W3C Trace ID与采样标志，允许同一Trace内父Span ID由观测层重建；调用身份、路径、查询、请求ID、外部Authorization、事务XID、幂等键和正文摘要继续全部受签名保护。
-- 目标验收路径是公开管理员审计查询：Gateway进入platform，platform用现有签名OpenFeign权威查询identity；同一Trace必须存在三服务及Gateway→platform、platform→identity父子边。
-- 本子项当前为“开发中”；本地依赖树、identity/platform及公共模块测试和聚合打包已通过，VM部署、业务回归和Trace查询尚未完成。
+- 验收路径使用公开管理员审计查询：Gateway进入platform，platform用现有签名OpenFeign权威查询identity；同一Trace必须存在三服务及Gateway→platform、platform→identity父子边。
+- VM以`d0215f8`完成identity、platform、merchant与trade共享服务证明协议对齐。identity注册、会话和错误码，platform审计/媒体，merchant全域以及trade消费资格回归均通过；公开审计查询继续返回原分页响应。
+- 指定W3C Trace ID在Tempo中包含三服务共10个Span，并存在Gateway→platform与platform→identity两条父子边。受限属性、测试用户名、Token和测试展示名均未进入Trace；Prometheus六目标为`UP`，相关组件近两分钟无导出错误，主机仍只发布Gateway 18080。
+- 本子项标记“已实现”，证据见`verification/feign-tracing.json`。RocketMQ与XXL-JOB上下文传播、生产采样策略及其他服务接入仍未实现。
 
 ## 验收
 
