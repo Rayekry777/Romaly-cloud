@@ -677,3 +677,5 @@ gateway、identity、merchant、platform和trade加入由Spring Boot 4.0.8 BOM�
 Gateway与merchant开始接入Boot 4官方OpenTelemetry starter，测试VM通过内网OTLP HTTP向Alloy发送Trace，固定使用W3C传播和100%测试采样。资源属性仅包含服务名与测试环境；OTLP指标和日志导出关闭，继续使用现有Prometheus与Loki通道。公开接口、OpenAPI、Flyway、权限和业务逻辑均不改变。依赖树解析Micrometer Tracing 1.6.7和OpenTelemetry SDK 1.55.0；infrastructure 28项（7项环境跳过）、clients 15项、Gateway 4项、merchant 133项测试以及两模块聚合打包通过。待两服务部署、公开城市基线及同一Trace ID双服务Span通过后再标记“已实现”；其他三个运行服务及Feign、RocketMQ、XXL-JOB传播仍未实现。
 
 首次以`0a38d0b`部署时，Gateway和merchant全部既有业务回归通过，但指定Trace ID未进入Tempo，脚本保持失败且没有生成证据。部署端点改用Boot 4原生`management.opentelemetry.tracing.export.otlp.endpoint`环境映射，并显式启用全局及OTLP Trace导出，待重新部署验证。
+
+第二次以`4766736`部署时，Gateway通过，merchant在业务场景全部通过后由日志门禁发现OTLP exporter的OkHttp 5.2.1与RocketMQ传递的Okio 3.4.0不兼容，抛出`NoSuchMethodError`；部署脚本已自动回滚merchant到`0a38d0b`。父POM显式将Okio对齐到OkHttp要求的3.16.1；依赖树已确认所有相关模块选择3.16.1，infrastructure 28项（7项环境跳过，其中RocketMQ transport 6项全通过）、clients 15项、Gateway 4项、merchant 133项测试和聚合打包通过。远程链路仍须重新部署验收。

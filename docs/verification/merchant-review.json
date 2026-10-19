@@ -1,7 +1,7 @@
 {
-  "gitSha": "845eebc37afc6e89939b8502fc6d1e7765240c0b",
-  "imageId": "sha256:796011ec47f722fbeaaaaedd48e14e355abaf58c10faa6e8a8d7de1578878dbf",
-  "verifiedAt": "2026-10-19T06:16:24.566184+00:00",
+  "gitSha": "0a38d0b29bc73db7df4909f3f342e27b4316b975",
+  "imageId": "sha256:ab1a5bf0d49881d44df70b2cb983006f3ac2060ca9608eb8e51fe194fd911838",
+  "verifiedAt": "2026-10-19T07:53:42.253888+00:00",
   "transport": "VM_GATEWAY_NACOS_OPENFEIGN",
   "baselineSourceCommit": "61530c8a4d9f3557f0c91f51f0f092d8ddeb4e36",
   "cases": [
@@ -166,13 +166,11 @@
   "identityAuthoritativeSessionAndSummary": true,
   "tradeAuthoritativeEligibility": true,
   "platformRecoverableMediaProtocol": true,
-  "backgroundAutomaticRecoveryImplemented": true,
+  "backgroundAutomaticRecoveryImplemented": false,
   "publishedPorts": [
     18080
   ],
   "readOnlyRootFilesystem": true,
   "boundedRecentLogsChecked": true,
-  "secretsStored": false,
-  "backgroundAutomaticRecoveryVerifiedAt": "2026-10-19T06:28:42.977956+00:00",
-  "backgroundAutomaticRecoveryEvidence": "docs/verification/merchant-review-media-xxl-job.json"
+  "secretsStored": false
 }

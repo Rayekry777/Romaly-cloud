@@ -1,8 +1,8 @@
 {
-  "gitSha": "845eebc37afc6e89939b8502fc6d1e7765240c0b",
-  "imageId": "sha256:796011ec47f722fbeaaaaedd48e14e355abaf58c10faa6e8a8d7de1578878dbf",
-  "release": "/home/ub001/roamly-cloud/releases/845eebc37afc6e89939b8502fc6d1e7765240c0b/merchant",
-  "verifiedAt": "2026-10-19T06:16:24.566184+00:00",
+  "gitSha": "0a38d0b29bc73db7df4909f3f342e27b4316b975",
+  "imageId": "sha256:ab1a5bf0d49881d44df70b2cb983006f3ac2060ca9608eb8e51fe194fd911838",
+  "release": "/home/ub001/roamly-cloud/releases/0a38d0b29bc73db7df4909f3f342e27b4316b975/merchant",
+  "verifiedAt": "2026-10-19T07:53:42.253888+00:00",
   "externalBaseUrl": "http://192.168.126.129:18080/api",
   "publishedService": "gateway",
   "publishedPorts": [
@@ -101,8 +101,8 @@
   "merchantReviewMediaPlatformOutageVerified": true,
   "merchantReviewMediaRecoveryVerifiedAt": "2026-10-19T06:28:42.977956+00:00",
   "merchantReviewMediaRecoveryEvidence": "docs/verification/merchant-review-media-xxl-job.json",
-  "merchantReviewMediaAutomaticRecoveryImplemented": true,
-  "merchantApplicationAutomaticCrashRecoveryImplemented": true,
+  "merchantReviewMediaAutomaticRecoveryImplemented": false,
+  "merchantApplicationAutomaticCrashRecoveryImplemented": false,
   "merchantInternalScope": "merchant.session.verify",
   "merchantInternalAuthorityFields": [
     "id",
@@ -125,22 +125,20 @@
   "realtimeBrokerRecoveryVerified": true,
   "merchantRealtimeVerifiedAt": "2026-10-15T13:26:38.342365+00:00",
   "xxlJobExecutorConfigured": true,
-  "xxlJobExecutorRegistered": true,
+  "xxlJobExecutorRegistered": false,
   "merchantRealtimeDeliveryJobImplemented": true,
-  "merchantRealtimeDeliveryJobVerified": true,
+  "merchantRealtimeDeliveryJobVerified": false,
   "xxlJobGroupId": 5,
   "xxlJobId": 7,
   "merchantReviewMediaRecoveryJobImplemented": true,
-  "merchantReviewMediaRecoveryJobVerified": true,
+  "merchantReviewMediaRecoveryJobVerified": false,
   "merchantReviewMediaRecoveryJobId": 8,
   "merchantApplicationSubmissionRecoveryJobImplemented": true,
-  "merchantApplicationSubmissionRecoveryJobVerified": true,
+  "merchantApplicationSubmissionRecoveryJobVerified": false,
   "merchantApplicationSubmissionRecoveryJobId": 9,
   "notImplemented": [
+    "phase 20 application crash-window automatic recovery",
+    "phase 20 review media background automatic recovery",
     "phase 10 other business realtime producers and cross-instance fanout"
-  ],
-  "legacyScheduledDeliveryDisabled": true,
-  "merchantRealtimeDeliveryVerifiedAt": "2026-10-19T06:27:55.427417+00:00",
-  "merchantApplicationSubmissionRecoveryVerifiedAt": "2026-10-19T06:29:22.238369+00:00",
-  "merchantApplicationSubmissionRecoveryEvidence": "docs/verification/merchant-application-recovery-xxl-job.json"
+  ]
 }
