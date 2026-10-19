@@ -633,3 +633,7 @@ identity、platform、merchant以`286c8b1`定向部署并通过既有业务回�
 trade加入Boot官方OpenTelemetry starter和与其他运行服务一致的测试环境OTLP/W3C配置。消费资格接口、签名、Redis防重放、MySQL查询、OpenAPI和Flyway保持不变。依赖树确认Boot 4.0.8、Micrometer Tracing 1.6.7和OpenTelemetry 1.55.0，基础设施32项（7项环境跳过）及trade 2项测试、干净聚合打包和内嵌模块完整性通过。
 
 VM运行`6297da3`的trade镜像并通过原消费资格18项回归。真实无核销资格点评仍返回`REVIEW_REQUIRES_REDEEMED_VOUCHER` 403且未写点评事实；Tempo返回14个Span及Gateway→merchant、merchant→identity、merchant→trade父子边。受限属性和凭据未捕获，Prometheus六目标为`UP`，相关组件运行错误为零且仍只有Gateway公开18080。本子项标记“已实现”，证据见`docs/verification/trade-tracing.json`。
+
+## 2026-10-19 merchant实时RocketMQ链路（开发中）
+
+merchant实时发布器接入既有Trace感知RocketMQ传输，platform实时消费者按消息W3C属性创建消费Span。业务审核、Outbox、Broker确认、Inbox、Redis扇出、SSE、重试和死信语义保持不变。基础设施32项（7项环境跳过）、clients 15项、merchant 133项和platform 68项（17项环境跳过）通过，干净聚合打包与应用JAR内嵌模块完整性通过；VM真实消息父子Span尚待验收。

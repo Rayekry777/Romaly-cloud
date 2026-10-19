@@ -131,6 +131,7 @@ with connect() as ssh:
         adminSessionInvalidationRedisFanoutConfigured=True)
     evidence.setdefault('adminSessionInvalidationVerified',False)
     evidence.setdefault('rocketmqRealtimeConsumerImplemented',False)
+    evidence['merchantRealtimeTracingVerified']=False
     evidence.setdefault('localAdminSseBroadcastImplemented',False)
     evidence.setdefault('businessRealtimeProducersImplemented',False)
     evidence.setdefault('crossInstanceRealtimeDeliveryImplemented',False)

@@ -3,6 +3,7 @@ package com.roamly.merchant;
 import com.ray.service.impl.MerchantRealtimeEventStore;
 import com.roamly.infrastructure.event.JdbcOutbox;
 import com.roamly.infrastructure.event.RocketMqEventTransport;
+import io.opentelemetry.api.OpenTelemetry;
 import java.time.Duration;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.rocketmq.client.producer.DefaultMQProducer;
@@ -10,6 +11,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
+import tools.jackson.databind.json.JsonMapper;
 
 /** 在业务事务外领取已提交的商户实时事件，Broker确认后再确认Outbox。 */
 @Slf4j
@@ -21,9 +23,11 @@ public class MerchantRealtimePublisher {
 
     @org.springframework.beans.factory.annotation.Autowired
     public MerchantRealtimePublisher(JdbcTemplate jdbc, PlatformTransactionManager transactions,
-            DefaultMQProducer merchantRealtimeProducer) {
+            DefaultMQProducer merchantRealtimeProducer,
+            org.springframework.beans.factory.ObjectProvider<OpenTelemetry> telemetry) {
         this.outbox = new JdbcOutbox(jdbc, transactions);
-        this.transport = new RocketMqEventTransport(merchantRealtimeProducer);
+        this.transport = new RocketMqEventTransport(merchantRealtimeProducer,
+            JsonMapper.builder().build(), telemetry.getIfAvailable(OpenTelemetry::noop));
     }
 
     MerchantRealtimePublisher(JdbcOutbox outbox, RocketMqEventTransport transport) {

@@ -688,6 +688,7 @@ with connect() as ssh:
         'realtimeBrokerRecoveryVerified': bool(
             previous and previous.get('realtimeBrokerRecoveryVerified')),
         'merchantRealtimeVerifiedAt': previous.get('merchantRealtimeVerifiedAt') if previous else None,
+        'merchantRealtimeTracingVerified': False,
         'xxlJobExecutorConfigured': True,
         'xxlJobExecutorRegistered': False,
         'merchantRealtimeDeliveryJobImplemented': True,

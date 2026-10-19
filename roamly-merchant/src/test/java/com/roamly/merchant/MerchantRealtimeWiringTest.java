@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.Mockito.mock;
 
 import com.ray.service.impl.MerchantRealtimeEventStore;
+import io.opentelemetry.api.OpenTelemetry;
 import java.util.Map;
 import org.apache.rocketmq.client.producer.DefaultMQProducer;
 import org.junit.jupiter.api.Test;
@@ -20,6 +21,7 @@ class MerchantRealtimeWiringTest {
             context.registerBean(JdbcTemplate.class, () -> mock(JdbcTemplate.class));
             context.registerBean(PlatformTransactionManager.class, () -> mock(PlatformTransactionManager.class));
             context.registerBean(DefaultMQProducer.class, () -> mock(DefaultMQProducer.class));
+            context.registerBean(OpenTelemetry.class, OpenTelemetry::noop);
             context.register(MerchantRealtimeEventStore.class, MerchantRealtimePublisher.class);
             context.refresh();
 

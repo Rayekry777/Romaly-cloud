@@ -2,6 +2,11 @@ package com.roamly.platform;
 
 import com.roamly.api.event.DomainEvent;
 import com.roamly.infrastructure.event.JdbcInbox;
+import com.roamly.infrastructure.event.RocketMqTraceContext;
+import io.opentelemetry.api.OpenTelemetry;
+import io.opentelemetry.api.trace.SpanKind;
+import io.opentelemetry.api.trace.StatusCode;
+import io.opentelemetry.context.Scope;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
@@ -35,19 +40,27 @@ public final class PlatformRealtimeEventConsumer implements MessageListenerConcu
     private final JdbcInbox inbox;
     private final RealtimeRefreshFanout fanout;
     private final PlatformRealtimeDeadLetterPublisher deadLetters;
+    private final OpenTelemetry telemetry;
     private final JsonMapper json = JsonMapper.builder().build();
 
+    @org.springframework.beans.factory.annotation.Autowired
     public PlatformRealtimeEventConsumer(JdbcInbox inbox, RealtimeRefreshFanout fanout,
-            PlatformRealtimeDeadLetterPublisher deadLetters) {
+            PlatformRealtimeDeadLetterPublisher deadLetters, OpenTelemetry telemetry) {
         this.inbox = inbox;
         this.fanout = fanout;
         this.deadLetters = deadLetters;
+        this.telemetry = telemetry;
+    }
+
+    PlatformRealtimeEventConsumer(JdbcInbox inbox, RealtimeRefreshFanout fanout,
+            PlatformRealtimeDeadLetterPublisher deadLetters) {
+        this(inbox, fanout, deadLetters, OpenTelemetry.noop());
     }
 
     @Override
     public ConsumeConcurrentlyStatus consumeMessage(List<MessageExt> messages, ConsumeConcurrentlyContext context) {
         try {
-            for (MessageExt message : messages) consume(message);
+            for (MessageExt message : messages) consumeTraced(message);
             return ConsumeConcurrentlyStatus.CONSUME_SUCCESS;
         } catch (Exception exception) {
             if (messages.size() == 1 && messages.getFirst().getReconsumeTimes() >= MAX_RECONSUME_TIMES) {
@@ -62,6 +75,27 @@ public final class PlatformRealtimeEventConsumer implements MessageListenerConcu
                 }
             }
             return ConsumeConcurrentlyStatus.RECONSUME_LATER;
+        }
+    }
+
+    private void consumeTraced(MessageExt message) throws Exception {
+        String topic = message.getTopic() == null ? "roamly-realtime-event" : message.getTopic();
+        var parent = RocketMqTraceContext.extract(telemetry, message);
+        var span = telemetry.getTracer("com.roamly.platform")
+            .spanBuilder("process " + topic)
+            .setParent(parent)
+            .setSpanKind(SpanKind.CONSUMER)
+            .setAttribute("messaging.system", "rocketmq")
+            .setAttribute("messaging.destination.name", topic)
+            .setAttribute("messaging.operation.type", "process")
+            .startSpan();
+        try (Scope ignored = span.makeCurrent()) {
+            consume(message);
+        } catch (Exception exception) {
+            span.recordException(exception).setStatus(StatusCode.ERROR);
+            throw exception;
+        } finally {
+            span.end();
         }
     }
 

@@ -310,3 +310,5 @@ identity审计RocketMQ Trace传播不新增或修改业务数据库、Flyway、�
 XXL-JOB任务Trace不新增或修改业务数据库、Flyway、表、列、索引、账号、调度表或事件信封。五个现有处理器只在执行线程创建新的OpenTelemetry根Span，Trace存储仅进入`tempo-data`，调度结果仍由原`xxl_job_log`记录，业务事实仍由各服务自有数据库写入。VM已验证五个成功根Span、platform媒体失败状态和恢复成功；验收夹具已删除，本子项标记“已实现”。
 
 trade应用Trace不新增或修改业务数据库、Flyway、表、列、索引、账号、Redis键规则或服务身份。消费资格仍只读取`roamly_trade.user_voucher`，Span只写`tempo-data`且不参与资格判断；真实无资格点评保持403且未写`shop_review`，merchant→trade父子Span已在VM验收，本子项标记“已实现”。
+
+merchant实时RocketMQ Trace不新增或修改业务数据库、Flyway、表、列、索引、账号、事件信封或Redis扇出键。W3C上下文只进入RocketMQ消息用户属性，既有`event_outbox`确认与platform `event_consumption`去重继续作为业务可靠性事实；VM联合验收前状态为“开发中”。
