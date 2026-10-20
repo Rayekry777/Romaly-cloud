@@ -148,7 +148,7 @@ def verify_post_media(ssh, credentials_path, other_credentials_path):
                     cursor.execute("""
                         INSERT INTO media_asset(owner_user_id,storage_path,mime_type,file_size,
                                                 width,height,status,expire_time)
-                        VALUES(%s,%s,'image/png',12,320,240,0,DATE_ADD(NOW(6),INTERVAL 1 HOUR))
+                        VALUES(%s,%s,'image/png',12,320,240,0,DATE_ADD(NOW(6),INTERVAL 7 DAY))
                         """, (bound_id, f'/media/user/post/{bound_id}/{name}.png'))
                     temporary_ids.append(cursor.lastrowid)
             missing = max(ids) + 900000000
