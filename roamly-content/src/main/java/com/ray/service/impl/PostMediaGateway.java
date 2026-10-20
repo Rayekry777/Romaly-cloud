@@ -49,24 +49,28 @@ public class PostMediaGateway {
         this.request = request;
     }
 
+    /** 请求platform锁定动态的完整目标媒体集合。 */
     public PostMediaBindingSnapshot prepare(String key, PostMediaBindingCommand command) {
         Context context = context();
         try { return require(client.prepare(key, command, context.requestId(), context.traceparent())); }
         catch (FeignException exception) { throw translate(exception); }
     }
 
+    /** content本地提交后确认platform媒体集合。 */
     public PostMediaBindingSnapshot commit(String key, PostMediaOperationCommand command) {
         Context context = context();
         try { return require(client.commit(key, command, context.requestId(), context.traceparent())); }
         catch (FeignException exception) { throw translate(exception); }
     }
 
+    /** content本地失败后释放本次新增的platform媒体。 */
     public PostMediaBindingSnapshot rollback(String key, PostMediaOperationCommand command) {
         Context context = context();
         try { return require(client.rollback(key, command, context.requestId(), context.traceparent())); }
         catch (FeignException exception) { throw translate(exception); }
     }
 
+    /** 查询platform保存的动态媒体恢复状态。 */
     public PostMediaBindingSnapshot snapshot(PostMediaOperationCommand command) {
         Context context = context();
         try { return require(client.snapshot(command, context.requestId(), context.traceparent())); }
