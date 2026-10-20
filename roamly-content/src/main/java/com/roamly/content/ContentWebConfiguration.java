@@ -124,6 +124,10 @@ public class ContentWebConfiguration implements WebMvcConfigurer {
                     operation.getResponses().put("403", error("当前用户不是动态作者"));
                     operation.getResponses().put("409", error("动态状态已变化"));
                 }
+                if ("updatePost".equals(operation.getOperationId())) {
+                    operation.getResponses().put("403", error("当前用户不是动态作者"));
+                    operation.getResponses().put("409", error("动态或媒体状态已变化"));
+                }
             }));
         };
     }
