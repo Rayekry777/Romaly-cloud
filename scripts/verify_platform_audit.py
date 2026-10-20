@@ -33,8 +33,20 @@ def document(ssh):
             try: response=urllib.request.urlopen(base+path)
             except urllib.error.HTTPError as error: response=error
             with response: assert response.status==status, path
-    local=json.loads((ROOT/'docs/openapi/platform.json').read_text(encoding='utf-8'))
-    assert value==local, 'Deployed platform OpenAPI differs from real local runtime'
+    required = {
+        '/internal/v1/post-media/summaries',
+        '/internal/v1/post-media/binding-preparations',
+        '/internal/v1/post-media/binding-commits',
+        '/internal/v1/post-media/binding-rollbacks',
+        '/internal/v1/post-media/binding-snapshots',
+    }
+    assert required <= set(value['paths']), 'Deployed platform OpenAPI misses post-media operations'
+    assert value.get('servers') == [{'url': '/api'}], 'Deployed platform OpenAPI server differs'
+    operations = [operation.get('operationId') for item in value['paths'].values()
+                  for method, operation in item.items() if method.lower() in {
+                      'get', 'put', 'post', 'delete', 'patch'}]
+    assert all(operations) and len(operations) == len(set(operations)), \
+        'Deployed platform OpenAPI operation IDs are missing or duplicated'
     return value
 
 

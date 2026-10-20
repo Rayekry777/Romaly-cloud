@@ -35,7 +35,7 @@ public class InternalServiceFilter extends OncePerRequestFilter {
                 throw new IllegalArgumentException("Invalid trusted service identity");
             var scopes=new HashSet<String>();value.path("scopes").forEach(scope->scopes.add(scope.asString()));
             if(scopes.isEmpty() || !Set.of("identity.consumer.verify","identity.consumer.summary",
-                    "identity.admin.verify","identity.admin.summary").containsAll(scopes))
+                    "identity.consumer.content-profile","identity.admin.verify","identity.admin.summary").containsAll(scopes))
                 throw new IllegalArgumentException("Invalid internal scope");
             map.put(entry.getKey(),new Trust(caller,ServiceRequestProof.publicKey(value.path("publicKey").asString()),Set.copyOf(scopes)));
         }
@@ -74,9 +74,12 @@ public class InternalServiceFilter extends OncePerRequestFilter {
             path.equals("/internal/v1/admins/session") ? "identity.admin.verify":
             path.matches("/internal/v1/admins/[1-9][0-9]*/authority") ? "identity.admin.verify":
             path.matches("/internal/v1/admins/[1-9][0-9]*") ? "identity.admin.summary":
+            path.matches("/internal/v1/consumers/[1-9][0-9]*/content-profile")
+                    ? "identity.consumer.content-profile":
             path.matches("/internal/v1/consumers/[1-9][0-9]*") ? "identity.consumer.summary":null;
         if(scope==null || !trust.scopes().contains(scope)) { reject(response,403,"SERVICE_SCOPE_DENIED");return; }
-        if((scope.equals("identity.admin.summary") || path.endsWith("/authority"))
+        if((scope.equals("identity.admin.summary") || scope.equals("identity.consumer.content-profile")
+                || path.endsWith("/authority"))
                 && request.getHeader("Authorization")!=null) {
             reject(response,403,"SERVICE_SCOPE_DENIED");return;
         }

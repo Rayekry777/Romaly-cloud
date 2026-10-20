@@ -15,6 +15,7 @@ import org.springframework.context.annotation.Bean;
 /** 限定门店内容摘要客户端的只读路径、签名和脱敏行为。 */
 public class ShopContentClientConfiguration {
     static final String PATH = "/internal/v1/shops/[1-9][0-9]*/content-summary";
+    static final String PLACEMENT_PATH = "/internal/v1/content/post-placement";
 
     @Bean Retryer shopContentRetryer() { return Retryer.NEVER_RETRY; }
     @Bean Logger.Level shopContentLoggerLevel() { return Logger.Level.NONE; }
@@ -28,8 +29,11 @@ public class ShopContentClientConfiguration {
 
     private void sign(RequestTemplate template, String caller, String keyId, String privateKey) {
         URI uri = URI.create(template.url());
-        if (!"GET".equals(template.method()) || !uri.getRawPath().matches(PATH)
-                || uri.getRawQuery() != null || template.body() != null
+        boolean summary = uri.getRawPath().matches(PATH);
+        boolean placement = PLACEMENT_PATH.equals(uri.getRawPath());
+        if (!"GET".equals(template.method()) || (!summary && !placement)
+                || (summary && uri.getRawQuery() != null) || (placement && uri.getRawQuery() == null)
+                || template.body() != null
                 || header(template, "Authorization") != null || header(template, "TX_XID") != null
                 || header(template, "Idempotency-Key") != null) {
             throw new IllegalArgumentException("Shop content client request not allowed");
@@ -40,7 +44,7 @@ public class ShopContentClientConfiguration {
             throw new IllegalArgumentException("Shop content request context invalid");
         }
         var request = new ServiceRequestProof.Request("roamly-merchant", caller, template.method(),
-                uri.getRawPath(), null, requestId, trace, null, null, null, null);
+                uri.getRawPath(), uri.getRawQuery(), requestId, trace, null, null, null, null);
         template.removeHeader(ServiceRequestProof.CALLER);
         template.removeHeader(ServiceRequestProof.TOKEN);
         template.header(ServiceRequestProof.CALLER, caller);

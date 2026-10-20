@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.roamly.api.platform.PostMediaQuery;
+import com.roamly.api.platform.PostMediaBindingCommand;
 import com.roamly.infrastructure.security.ServiceRequestProof;
 import com.sun.net.httpserver.HttpServer;
 import feign.FeignException;
@@ -63,16 +64,23 @@ class PostMediaClientRuntimeTest {
                             headers.getFirst(ServiceRequestProof.REQUEST_ID), headers.getFirst("traceparent"),
                             headers.getFirst("Authorization"), headers.getFirst("TX_XID"),
                             headers.getFirst("Idempotency-Key"), body);
-                    boolean valid = PostMediaClientConfiguration.PATH.equals(exchange.getRequestURI().getRawPath())
+                    String path = exchange.getRequestURI().getRawPath();
+                    boolean summary = PostMediaClientConfiguration.SUMMARY_PATH.equals(path);
+                    boolean command = PostMediaClientConfiguration.COMMAND_PATHS.contains(path);
+                    boolean snapshot = PostMediaClientConfiguration.SNAPSHOT_PATH.equals(path);
+                    boolean valid = (summary || command || snapshot)
                             && "POST".equals(exchange.getRequestMethod())
                             && ServiceRequestProof.verify(headers.getFirst(ServiceRequestProof.TOKEN),
                                     KEYS.getPublic(), signed, Clock.systemUTC()) != null
                             && headers.getFirst("Authorization") == null
                             && headers.getFirst("TX_XID") == null
-                            && headers.getFirst("Idempotency-Key") == null;
+                            && (command == (headers.getFirst("Idempotency-Key") != null));
                     int status = valid && !new String(body).contains("503") ? 200 : valid ? 503 : 401;
-                    byte[] response = (status == 200
+                    String success = summary
                             ? "[{\"id\":\"9007199254740993\",\"path\":\"/media/user/post/7/a.png\",\"mimeType\":\"image/png\",\"width\":320,\"height\":240}]"
+                            : "{\"postId\":\"8\",\"operationId\":\"post:8:test\",\"state\":\"PREPARED\",\"media\":[]}";
+                    byte[] response = (status == 200
+                            ? success
                             : "{\"code\":\"SERVICE_UNAVAILABLE\",\"message\":\"暂不可用\",\"fieldErrors\":[]}")
                             .getBytes(java.nio.charset.StandardCharsets.UTF_8);
                     exchange.getResponseHeaders().set("Content-Type", "application/json");
@@ -114,5 +122,14 @@ class PostMediaClientRuntimeTest {
         assertEquals(503, assertThrows(FeignException.class,
                 () -> client.summaries(new PostMediaQuery(List.of("503")), "request-failure", TRACE)).status());
         assertEquals(before + 1, CALLS.get());
+    }
+
+    @Test
+    void prepareCommandBindsIdempotencyKeyAndBodyIntoSignature() {
+        var result = client.prepare("post-prepare-event-1",
+                new PostMediaBindingCommand("8", "7", List.of(), "post:8:test"),
+                "request-post-prepare", TRACE);
+        assertEquals("8", result.postId());
+        assertEquals("PREPARED", result.state());
     }
 }

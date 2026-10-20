@@ -1,6 +1,6 @@
 # Merchant 服务对齐
 
-updatedAt: 2026-10-19
+updatedAt: 2026-10-20
 status: 公开参考字典、真实定位、认证、账号资料安全与头像、内部权威会话、动态门店摘要、公开入驻、批准/驳回及员工域已通过VM验收；阶段9开发中
 
 动态详情前置的只读门店摘要已完成VM验收。`GET /internal/v1/shops/{shopId}/content-summary`使用content独立服务身份和`merchant.shop.content-read`范围，从merchant自有`shop`返回`id/name/typeId/cover/address/score`。它不按经营状态过滤，以保留单体对历史探店动态的展示；不存在门店返回404，供content组装为空。实际服务身份、MySQL、OpenAPI、跨范围拒绝、Gateway隔离及跨版本回退恢复均已通过。
@@ -74,3 +74,8 @@ Gateway客户端地址只有在HMAC证明、请求绑定、时间窗和Redis重�
 - VM只公开Gateway 18080，通过Gateway逐字段比对三个接口；
 - 实际`/v3/api-docs`、`/doc.html`、operationId、200/400/500响应声明与公开无鉴权语义正确；
 - 既有identity、platform与基础设施容器保持健康。
+
+
+## content 动态位置解析前置（开发中）
+
+新增 `GET /internal/v1/content/post-placement`，范围固定为 `merchant.post.placement`。普通动态使用启用城市字典校验用户城市，坐标完整时复用现有定位解析；探店动态只接受 `ACTIVE` 门店，并返回门店权威城市、区县和地址。content 不复制城市、区县或门店事实，也不在本地重算状态。源码、签名客户端和单元测试已完成；VM 真实更新链路尚待验收，状态保持“开发中”。\n

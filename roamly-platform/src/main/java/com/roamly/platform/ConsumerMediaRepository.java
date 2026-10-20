@@ -12,7 +12,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.stereotype.Repository;
 
-/** media_asset与点评媒体恢复状态的唯一持久化入口。 */
+/** media_asset与消费者内容媒体恢复状态的唯一持久化入口。 */
 @Repository
 public class ConsumerMediaRepository {
     private final JdbcTemplate jdbc;
@@ -65,6 +65,15 @@ public class ConsumerMediaRepository {
         return jdbc.query(sql, (rs, row) -> map(rs), reviewId);
     }
 
+    /** 查询动态当前已绑定媒体。 */
+    public List<ConsumerMediaAsset> findBoundToPost(Long postId, boolean lock) {
+        String sql = """
+                SELECT id,owner_user_id,storage_path,mime_type,file_size,width,height,status,bound_type,bound_id,expire_time
+                FROM media_asset WHERE status=1 AND bound_type=1 AND bound_id=? ORDER BY id
+                """ + (lock ? " FOR UPDATE" : "");
+        return jdbc.query(sql, (rs, row) -> map(rs), postId);
+    }
+
     /** 读取单个媒体。 */
     public Optional<ConsumerMediaAsset> find(Long mediaId) {
         return jdbc.query("""
@@ -90,6 +99,15 @@ public class ConsumerMediaRepository {
         if (affected != 1) throw BusinessException.conflict("MEDIA_ALREADY_BOUND", "媒体资产状态已变化，请重新上传");
     }
 
+    /** 把仍有效的POST临时媒体锁定到动态。 */
+    public void bindTemporaryToPost(Long mediaId, Long ownerUserId, Long postId, LocalDateTime now) {
+        int affected = jdbc.update("""
+                UPDATE media_asset SET status=1,bound_type=1,bound_id=?,expire_time=NULL
+                WHERE id=? AND owner_user_id=? AND status=0 AND bound_type IS NULL AND bound_id IS NULL AND expire_time>?
+                """, postId, mediaId, ownerUserId, Timestamp.valueOf(now));
+        if (affected != 1) throw BusinessException.conflict("MEDIA_ALREADY_BOUND", "媒体资产状态已变化，请重新上传");
+    }
+
     /** 回滚准备时，只释放仍属于该点评的本次新增媒体。 */
     public void restoreTemporary(Long mediaId, Long ownerUserId, Long reviewId, LocalDateTime expiresAt) {
         int affected = jdbc.update("""
@@ -99,6 +117,15 @@ public class ConsumerMediaRepository {
         if (affected != 1) throw BusinessException.conflict("MEDIA_BINDING_CHANGED", "点评媒体状态已变化");
     }
 
+    /** 回滚动态媒体准备时释放本次新增媒体。 */
+    public void restoreTemporaryFromPost(Long mediaId, Long ownerUserId, Long postId, LocalDateTime expiresAt) {
+        int affected = jdbc.update("""
+                UPDATE media_asset SET status=0,bound_type=NULL,bound_id=NULL,expire_time=?
+                WHERE id=? AND owner_user_id=? AND status=1 AND bound_type=1 AND bound_id=?
+                """, Timestamp.valueOf(expiresAt), mediaId, ownerUserId, postId);
+        if (affected != 1) throw BusinessException.conflict("MEDIA_BINDING_CHANGED", "动态媒体状态已变化");
+    }
+
     /** 提交替换时保留绑定审计字段并进入对象清理重试状态。 */
     public void markDeleted(Long mediaId, Long reviewId, LocalDateTime now) {
         int affected = jdbc.update("""
@@ -106,6 +133,15 @@ public class ConsumerMediaRepository {
                 WHERE id=? AND status=1 AND bound_type=2 AND bound_id=?
                 """, Timestamp.valueOf(now), mediaId, reviewId);
         if (affected != 1) throw BusinessException.conflict("MEDIA_BINDING_CHANGED", "点评媒体状态已变化");
+    }
+
+    /** 提交动态媒体替换时进入对象清理重试状态。 */
+    public void markPostMediaDeleted(Long mediaId, Long postId, LocalDateTime now) {
+        int affected = jdbc.update("""
+                UPDATE media_asset SET status=2,expire_time=?
+                WHERE id=? AND status=1 AND bound_type=1 AND bound_id=?
+                """, Timestamp.valueOf(now), mediaId, postId);
+        if (affected != 1) throw BusinessException.conflict("MEDIA_BINDING_CHANGED", "动态媒体状态已变化");
     }
 
     /** 删除临时媒体；已删除幂等，已绑定保持冲突语义。 */
@@ -203,6 +239,53 @@ public class ConsumerMediaRepository {
                 WHERE review_id=? AND operation_id=? AND state=?
                 """, to, reviewId, operationId, from);
         if (affected != 1) throw BusinessException.conflict("MEDIA_BINDING_CHANGED", "点评媒体操作状态已变化");
+    }
+
+    /** 锁定动态媒体恢复状态。 */
+    public Optional<BindingState> lockPostBinding(Long postId) {
+        return jdbc.query("""
+                SELECT post_id,operation_id,owner_user_id,previous_media_ids,target_media_ids,state
+                FROM media_post_binding_state WHERE post_id=? FOR UPDATE
+                """, (rs, row) -> new BindingState(rs.getLong(1), rs.getString(2), rs.getLong(3),
+                        rs.getString(4), rs.getString(5), rs.getString(6)), postId).stream().findFirst();
+    }
+
+    /** 首次动态媒体准备时原子创建串行化占位。 */
+    public void claimPostBinding(Long postId, String operationId, Long ownerUserId) {
+        jdbc.update("""
+                INSERT IGNORE INTO media_post_binding_state(
+                  post_id,operation_id,owner_user_id,previous_media_ids,target_media_ids,state)
+                VALUES (?,?,?,'[]','[]','PREPARED')
+                """, postId, operationId, ownerUserId);
+    }
+
+    /** 保存动态媒体准备状态。 */
+    public void savePostPrepared(Long postId, String operationId, Long ownerUserId,
+            String previousJson, String targetJson) {
+        jdbc.update("""
+                INSERT INTO media_post_binding_state(post_id,operation_id,owner_user_id,previous_media_ids,target_media_ids,state)
+                VALUES (?,?,?,?,?,'PREPARED')
+                ON DUPLICATE KEY UPDATE operation_id=VALUES(operation_id),owner_user_id=VALUES(owner_user_id),
+                  previous_media_ids=VALUES(previous_media_ids),target_media_ids=VALUES(target_media_ids),state='PREPARED'
+                """, postId, operationId, ownerUserId, previousJson, targetJson);
+    }
+
+    /** 无锁读取动态媒体恢复状态。 */
+    public Optional<BindingState> findPostBinding(Long postId) {
+        return jdbc.query("""
+                SELECT post_id,operation_id,owner_user_id,previous_media_ids,target_media_ids,state
+                FROM media_post_binding_state WHERE post_id=?
+                """, (rs, row) -> new BindingState(rs.getLong(1), rs.getString(2), rs.getLong(3),
+                        rs.getString(4), rs.getString(5), rs.getString(6)), postId).stream().findFirst();
+    }
+
+    /** 只允许预期动态媒体操作推进状态。 */
+    public void updatePostBindingState(Long postId, String operationId, String from, String to) {
+        int affected = jdbc.update("""
+                UPDATE media_post_binding_state SET state=?
+                WHERE post_id=? AND operation_id=? AND state=?
+                """, to, postId, operationId, from);
+        if (affected != 1) throw BusinessException.conflict("MEDIA_BINDING_CHANGED", "动态媒体操作状态已变化");
     }
 
     private ConsumerMediaAsset map(java.sql.ResultSet rs) throws java.sql.SQLException {

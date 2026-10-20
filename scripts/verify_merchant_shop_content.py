@@ -87,17 +87,17 @@ def verify_shop_content(ssh, credentials_path, other_credentials_path):
                            JSON_OBJECT('MONDAY',JSON_ARRAY()),0)
                     """, (source_id,))
                 shop_id = cursor.lastrowid
-            result = _send(base, shop_id, content_key, 'content-shop-v1', 'roamly-content', 200)
+            result = _send(base, shop_id, content_key, 'content-shop-v2', 'roamly-content', 200)
             expected = {'id': str(shop_id), 'name': '动态摘要停用门店', 'typeId': '1',
                         'cover': '/media/shop/a.png', 'address': '西湖区一号', 'score': 49}
             if result != expected:
                 raise AssertionError('Shop content summary differs from monolith')
             missing = _send(base, shop_id + 900000000, content_key,
-                            'content-shop-v1', 'roamly-content', 404)
+                            'content-shop-v2', 'roamly-content', 404)
             if missing.get('code') != 'SHOP_NOT_FOUND':
                 raise AssertionError('Missing shop error differs')
             invalid = _send(base, '9999999999999999999', content_key,
-                            'content-shop-v1', 'roamly-content', 400)
+                            'content-shop-v2', 'roamly-content', 400)
             if invalid.get('code') != 'INVALID_ID':
                 raise AssertionError('Overflow shop ID error differs')
             denied = _send(base, shop_id, platform_key,

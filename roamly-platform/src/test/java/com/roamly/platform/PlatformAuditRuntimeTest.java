@@ -151,7 +151,7 @@ class PlatformAuditRuntimeTest {
         assertEquals(jdbc.queryForObject("SELECT COUNT(*) FROM operation_audit_log",Long.class),data.path("total").asLong());
         var empty=call("/v1/admin/audit-logs?page=2147483647&size=100","root",200).path("data");
         assertEquals(0,empty.path("items").size());assertEquals(2147483647,empty.path("page").asInt());
-        assertEquals("3",jdbc.queryForObject("SELECT version FROM flyway_schema_history WHERE success=1 ORDER BY installed_rank DESC LIMIT 1",String.class));
+        assertEquals("5",jdbc.queryForObject("SELECT version FROM flyway_schema_history WHERE success=1 ORDER BY installed_rank DESC LIMIT 1",String.class));
         assertThrows(org.springframework.dao.DataAccessException.class,()->jdbc.queryForObject("SELECT COUNT(*) FROM roamly_identity.admin_user",Long.class));
     }
 
@@ -186,6 +186,45 @@ class PlatformAuditRuntimeTest {
                 Long.class, first, second, review));
         assertEquals("COMMITTED", jdbc.queryForObject(
                 "SELECT state FROM media_review_binding_state WHERE review_id=?", String.class, review));
+    }
+
+    @Test void postMediaPrepareRollbackReplacementAndCommitAreRecoverable() {
+        long owner = 8_500_000_000_000_000_000L + Math.abs(UUID.randomUUID().getLeastSignificantBits() % 100_000);
+        long post = 8_600_000_000_000_000_000L + Math.abs(UUID.randomUUID().getLeastSignificantBits() % 100_000);
+        long first = insertPostMedia(owner, "first");
+        long second = insertPostMedia(owner, "second");
+        String rollbackOperation = "post-rollback-" + UUID.randomUUID();
+        var prepared = consumerMedia.preparePost("roamly-content", "prepare-" + UUID.randomUUID(),
+                new com.roamly.api.platform.PostMediaBindingCommand(Long.toString(post), Long.toString(owner),
+                        List.of(Long.toString(first)), rollbackOperation));
+        assertEquals("PREPARED", prepared.state());
+        assertEquals(1, jdbc.queryForObject("SELECT status FROM media_asset WHERE id=?", Integer.class, first));
+        var rolledBack = consumerMedia.rollbackPost("roamly-content", "rollback-" + UUID.randomUUID(),
+                new com.roamly.api.platform.PostMediaOperationCommand(Long.toString(post), rollbackOperation));
+        assertEquals("ROLLED_BACK", rolledBack.state());
+        assertEquals(0, jdbc.queryForObject("SELECT status FROM media_asset WHERE id=?", Integer.class, first));
+
+        String initialOperation = "post-initial-" + UUID.randomUUID();
+        consumerMedia.preparePost("roamly-content", "prepare-" + UUID.randomUUID(),
+                new com.roamly.api.platform.PostMediaBindingCommand(Long.toString(post), Long.toString(owner),
+                        List.of(Long.toString(first)), initialOperation));
+        consumerMedia.commitPost("roamly-content", "commit-" + UUID.randomUUID(),
+                new com.roamly.api.platform.PostMediaOperationCommand(Long.toString(post), initialOperation));
+
+        String replacementOperation = "post-replace-" + UUID.randomUUID();
+        var replacement = consumerMedia.preparePost("roamly-content", "prepare-" + UUID.randomUUID(),
+                new com.roamly.api.platform.PostMediaBindingCommand(Long.toString(post), Long.toString(owner),
+                        List.of(Long.toString(second)), replacementOperation));
+        assertEquals("PREPARED", replacement.state());
+        var committed = consumerMedia.commitPost("roamly-content", "commit-" + UUID.randomUUID(),
+                new com.roamly.api.platform.PostMediaOperationCommand(Long.toString(post), replacementOperation));
+        assertEquals("COMMITTED", committed.state());
+        assertEquals(List.of(Long.toString(second)),
+                committed.media().stream().map(com.roamly.api.platform.PostMediaSummary::id).toList());
+        assertEquals(2, jdbc.queryForObject("SELECT status FROM media_asset WHERE id=?", Integer.class, first));
+        assertEquals(1, jdbc.queryForObject("SELECT status FROM media_asset WHERE id=?", Integer.class, second));
+        assertEquals("COMMITTED", jdbc.queryForObject(
+                "SELECT state FROM media_post_binding_state WHERE post_id=?", String.class, post));
     }
 
     @Test void firstConcurrentReviewMediaPrepareHasSingleWinner() throws Exception {
@@ -233,6 +272,15 @@ class PlatformAuditRuntimeTest {
         return jdbc.queryForObject("SELECT id FROM media_asset WHERE storage_path=?", Long.class, path);
     }
 
+    private long insertPostMedia(long owner, String suffix) {
+        String path = "/media/user/post/" + owner + "/2030/12/" + UUID.randomUUID() + "-" + suffix + ".png";
+        jdbc.update("""
+                INSERT INTO media_asset(owner_user_id,storage_path,mime_type,file_size,width,height,status,expire_time)
+                VALUES (?,?,'image/png',8,1,1,0,'2037-12-31 23:59:59')
+                """, owner, path);
+        return jdbc.queryForObject("SELECT id FROM media_asset WHERE storage_path=?", Long.class, path);
+    }
+
     @Test void adminEventTicketIsSingleUseAndRechecksCurrentIdentity() throws Exception {
         code(post("/v1/admin/event-tickets",null,401),"UNAUTHORIZED");
         var issued=post("/v1/admin/event-tickets","root",200).path("data");
@@ -270,7 +318,9 @@ class PlatformAuditRuntimeTest {
                 InternalMediaFilter.AVATAR_BIND_PATH, InternalMediaFilter.AVATAR_RELEASE_PATH,
                 InternalMediaFilter.REVIEW_PREPARE_PATH, InternalMediaFilter.REVIEW_COMMIT_PATH,
                 InternalMediaFilter.REVIEW_ROLLBACK_PATH, InternalMediaFilter.REVIEW_SNAPSHOT_PATH,
-                InternalMediaFilter.POST_SUMMARY_PATH,
+                InternalMediaFilter.POST_SUMMARY_PATH, InternalMediaFilter.POST_PREPARE_PATH,
+                InternalMediaFilter.POST_COMMIT_PATH, InternalMediaFilter.POST_ROLLBACK_PATH,
+                InternalMediaFilter.POST_SNAPSHOT_PATH,
                 InternalMediaFilter.CONTENT_PATH,
                 "/v1/media/images", "/v1/media/images/{mediaId}",
                 "/v1/admin/event-tickets", "/v1/admin/events",
@@ -317,7 +367,9 @@ class PlatformAuditRuntimeTest {
                 InternalMediaFilter.SNAPSHOT_PATH, InternalMediaFilter.AVATAR_BIND_PATH,
                 InternalMediaFilter.AVATAR_RELEASE_PATH, InternalMediaFilter.REVIEW_PREPARE_PATH,
                 InternalMediaFilter.REVIEW_COMMIT_PATH, InternalMediaFilter.REVIEW_ROLLBACK_PATH,
-                InternalMediaFilter.REVIEW_SNAPSHOT_PATH, InternalMediaFilter.POST_SUMMARY_PATH)) {
+                InternalMediaFilter.REVIEW_SNAPSHOT_PATH, InternalMediaFilter.POST_SUMMARY_PATH,
+                InternalMediaFilter.POST_PREPARE_PATH, InternalMediaFilter.POST_COMMIT_PATH,
+                InternalMediaFilter.POST_ROLLBACK_PATH, InternalMediaFilter.POST_SNAPSHOT_PATH)) {
             var operation = doc.path("paths").path(path).path("post");
             assertEquals(JSON.readTree("[{\"ServiceIdentity\":[]}]") ,operation.path("security"));
             assertEquals(Set.of("200","400","401","403","404","409","413","415","500","503"),

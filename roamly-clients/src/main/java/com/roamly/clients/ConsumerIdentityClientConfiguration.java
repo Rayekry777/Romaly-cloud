@@ -28,10 +28,12 @@ public class ConsumerIdentityClientConfiguration {
         URI uri = URI.create(template.url());
         boolean session = "/internal/v1/consumers/session".equals(uri.getRawPath());
         boolean summary = uri.getRawPath().matches("/internal/v1/consumers/[1-9][0-9]*");
+        boolean contentProfile = uri.getRawPath().matches(
+                "/internal/v1/consumers/[1-9][0-9]*/content-profile");
         String authorization = header(template, "Authorization");
-        if (!"GET".equals(template.method()) || (!session && !summary)
+        if (!"GET".equals(template.method()) || (!session && !summary && !contentProfile)
                 || uri.getRawQuery() != null || template.body() != null
-                || (session && authorization == null) || (summary && authorization != null)
+                || (session && authorization == null) || ((summary || contentProfile) && authorization != null)
                 || header(template, "TX_XID") != null || header(template, "Idempotency-Key") != null) {
             throw new IllegalArgumentException("Consumer identity client path not allowed");
         }

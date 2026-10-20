@@ -61,7 +61,10 @@ class ShopContentClientRuntimeTest {
                             headers.getFirst(ServiceRequestProof.REQUEST_ID), headers.getFirst("traceparent"),
                             headers.getFirst("Authorization"), headers.getFirst("TX_XID"),
                             headers.getFirst("Idempotency-Key"), null);
-                    boolean valid = exchange.getRequestURI().getRawPath().matches(ShopContentClientConfiguration.PATH)
+                    String path = exchange.getRequestURI().getRawPath();
+                    boolean summary = path.matches(ShopContentClientConfiguration.PATH);
+                    boolean placement = ShopContentClientConfiguration.PLACEMENT_PATH.equals(path);
+                    boolean valid = (summary || placement)
                             && "GET".equals(exchange.getRequestMethod()) && body.length == 0
                             && ServiceRequestProof.verify(headers.getFirst(ServiceRequestProof.TOKEN),
                                     KEYS.getPublic(), signed, Clock.systemUTC()) != null
@@ -70,8 +73,11 @@ class ShopContentClientRuntimeTest {
                             && headers.getFirst("Idempotency-Key") == null;
                     int status = valid && !exchange.getRequestURI().getRawPath().contains("503")
                             ? 200 : valid ? 503 : 401;
+                    String success = placement
+                            ? "{\"shopId\":\"9\",\"cityCode\":\"310100\",\"districtCode\":\"310101\",\"locationLabel\":\"地址\"}"
+                            : "{\"id\":\"9007199254740993\",\"name\":\"门店\",\"typeId\":\"3\",\"cover\":\"/a.png\",\"address\":\"地址\",\"score\":49}";
                     byte[] response = (status == 200
-                            ? "{\"id\":\"9007199254740993\",\"name\":\"门店\",\"typeId\":\"3\",\"cover\":\"/a.png\",\"address\":\"地址\",\"score\":49}"
+                            ? success
                             : "{\"code\":\"SERVICE_UNAVAILABLE\",\"message\":\"暂不可用\",\"fieldErrors\":[]}")
                             .getBytes(java.nio.charset.StandardCharsets.UTF_8);
                     exchange.getResponseHeaders().set("Content-Type", "application/json");
@@ -113,5 +119,13 @@ class ShopContentClientRuntimeTest {
         assertEquals(503, assertThrows(FeignException.class,
                 () -> client.summary("503", "request-failure", TRACE)).status());
         assertEquals(before + 1, CALLS.get());
+    }
+
+    @Test
+    void placementQueryBindsExactQueryIntoSignature() {
+        var result = client.placement(true, null, "9", null, null, null,
+                "request-post-placement", TRACE);
+        assertEquals("9", result.shopId());
+        assertEquals("310101", result.districtCode());
     }
 }

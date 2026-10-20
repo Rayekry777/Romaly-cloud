@@ -4,15 +4,18 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.ray.handler.GlobalExceptionHandler;
+import com.ray.dto.PostUpdateDTO;
 import com.ray.service.PostService;
 import com.ray.vo.PostDetailVO;
 import com.ray.vo.UserVO;
 import java.time.LocalDateTime;
 import java.util.List;
+import org.springframework.http.MediaType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.MockMvc;
@@ -53,5 +56,25 @@ class PostControllerTest {
                 .andExpect(jsonPath("$.code").value("OK"))
                 .andExpect(jsonPath("$.data.id").value("9007199254740993"))
                 .andExpect(jsonPath("$.data.defaultCommentSort").value("HOT"));
+    }
+
+    @Test
+    void updatePreservesEnvelopeAndValidatesCompleteReplacement() throws Exception {
+        var detail = new PostDetailVO("8", new UserVO("7", "作者", ""), null,
+                null, "更新正文", List.of(), false, null,
+                LocalDateTime.of(2026, 10, 20, 12, 0), 0, 0,
+                false, false, true, true, "HOT");
+        when(service.update(org.mockito.ArgumentMatchers.eq(8L), org.mockito.ArgumentMatchers.any(PostUpdateDTO.class)))
+                .thenReturn(detail);
+
+        mvc.perform(put("/v1/posts/8").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\" \",\"content\":\"更新正文\",\"mediaIds\":[],\"shopVisit\":false}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.id").value("8"))
+                .andExpect(jsonPath("$.data.content").value("更新正文"));
+
+        mvc.perform(put("/v1/posts/8").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"content\":\" \",\"shopVisit\":false}"))
+                .andExpect(status().isBadRequest());
     }
 }

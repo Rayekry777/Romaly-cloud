@@ -45,6 +45,10 @@ public class InternalMediaFilter extends OncePerRequestFilter {
     static final String REVIEW_ROLLBACK_PATH = "/internal/v1/review-media/binding-rollbacks";
     static final String REVIEW_SNAPSHOT_PATH = "/internal/v1/review-media/binding-snapshots";
     static final String POST_SUMMARY_PATH = "/internal/v1/post-media/summaries";
+    static final String POST_PREPARE_PATH = "/internal/v1/post-media/binding-preparations";
+    static final String POST_COMMIT_PATH = "/internal/v1/post-media/binding-commits";
+    static final String POST_ROLLBACK_PATH = "/internal/v1/post-media/binding-rollbacks";
+    static final String POST_SNAPSHOT_PATH = "/internal/v1/post-media/binding-snapshots";
     static final String CONTENT_PATH =
             "/internal/v1/business-media/applications/{applicationId}/media/{mediaId}/content";
     private static final Pattern CONTENT_REQUEST = Pattern.compile(
@@ -52,10 +56,11 @@ public class InternalMediaFilter extends OncePerRequestFilter {
     private static final Set<String> PATHS = Set.of(
             RENEW_PATH, BIND_PATH, SNAPSHOT_PATH, AVATAR_BIND_PATH, AVATAR_RELEASE_PATH,
             REVIEW_PREPARE_PATH, REVIEW_COMMIT_PATH, REVIEW_ROLLBACK_PATH, REVIEW_SNAPSHOT_PATH,
-            POST_SUMMARY_PATH);
+            POST_SUMMARY_PATH, POST_PREPARE_PATH, POST_COMMIT_PATH, POST_ROLLBACK_PATH, POST_SNAPSHOT_PATH);
     private static final Set<String> COMMAND_PATHS = Set.of(
             RENEW_PATH, BIND_PATH, AVATAR_BIND_PATH, AVATAR_RELEASE_PATH,
-            REVIEW_PREPARE_PATH, REVIEW_COMMIT_PATH, REVIEW_ROLLBACK_PATH);
+            REVIEW_PREPARE_PATH, REVIEW_COMMIT_PATH, REVIEW_ROLLBACK_PATH,
+            POST_PREPARE_PATH, POST_COMMIT_PATH, POST_ROLLBACK_PATH);
     private record Trust(String caller, PublicKey key, Set<String> scopes) {}
 
     private final Map<String, Trust> keys;
@@ -75,7 +80,8 @@ public class InternalMediaFilter extends OncePerRequestFilter {
             if (!entry.getKey().matches("[A-Za-z0-9_-]{1,48}")
                     || !caller.matches("roamly-[a-z-]{1,32}")
                     || !Set.of("platform.media.application", "platform.media.merchant-avatar",
-                            "platform.media.review", "platform.media.post-read").containsAll(scopes)) {
+                            "platform.media.review", "platform.media.post-read",
+                            "platform.media.post-write").containsAll(scopes)) {
                 throw new IllegalArgumentException("Invalid media service trust");
             }
             values.put(entry.getKey(), new Trust(caller,
@@ -125,6 +131,9 @@ public class InternalMediaFilter extends OncePerRequestFilter {
         if (nonce == null) { reject(response, 401, "INVALID_SERVICE_IDENTITY"); return; }
         String requiredScope = POST_SUMMARY_PATH.equals(path)
                 ? "platform.media.post-read"
+                : Set.of(POST_PREPARE_PATH, POST_COMMIT_PATH, POST_ROLLBACK_PATH,
+                        POST_SNAPSHOT_PATH).contains(path)
+                ? "platform.media.post-write"
                 : Set.of(AVATAR_BIND_PATH, AVATAR_RELEASE_PATH).contains(path)
                 ? "platform.media.merchant-avatar"
                 : Set.of(REVIEW_PREPARE_PATH, REVIEW_COMMIT_PATH, REVIEW_ROLLBACK_PATH,

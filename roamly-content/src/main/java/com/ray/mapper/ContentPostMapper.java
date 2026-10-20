@@ -29,4 +29,17 @@ public interface ContentPostMapper extends BaseMapper<ContentPost> {
     /** Marks one visible post deleted while preserving all historical relations. */
     @Update("UPDATE post SET status = 2 WHERE id = #{postId} AND status = 0")
     int deleteVisiblePost(@Param("postId") Long postId);
+
+    /** 完整替换正常动态的可编辑字段。 */
+    @Update("""
+            UPDATE post SET section_id=#{sectionId},shop_visit=#{shopVisit},shop_id=#{shopId},
+              city_code=#{cityCode},district_code=#{districtCode},location_label=#{locationLabel},
+              title=#{title},content=#{content}
+            WHERE id=#{postId} AND status=0
+            """)
+    int updateVisiblePost(@Param("postId") Long postId, @Param("sectionId") Long sectionId,
+            @Param("shopVisit") int shopVisit, @Param("shopId") Long shopId,
+            @Param("cityCode") String cityCode, @Param("districtCode") String districtCode,
+            @Param("locationLabel") String locationLabel, @Param("title") String title,
+            @Param("content") String content);
 }

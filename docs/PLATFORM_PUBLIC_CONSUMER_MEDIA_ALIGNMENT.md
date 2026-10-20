@@ -49,3 +49,8 @@ GET /media/user/{purpose}/{ownerUserId}/{year}/{month}/{filename}
 - CDN、条件请求和多副本对象存储；这些不属于当前单体行为对齐的前置条件。
 
 证据：`docs/verification/platform-public-consumer-media.json`、`platform-review-media.json`、`platform-deployment.json`与`gateway-deployment.json`。
+
+
+## 动态媒体写入前置（开发中）
+
+platform V5增加独立`media_post_binding_state`，并为content提供动态媒体准备、提交、回滚和状态查询。调用身份在既有`platform.media.post-read`之外新增`platform.media.post-write`，命令要求幂等键且签名绑定正文；查询禁止幂等键。准备只接受owner名下、用途为POST、未过期且未绑定的临时媒体，并保留当前绑定；content本地提交后才删除目标集合之外的旧媒体。源码与本地测试已通过，VM真实S3与恢复窗口待验收，状态为“开发中”。

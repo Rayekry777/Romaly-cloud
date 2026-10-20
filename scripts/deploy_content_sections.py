@@ -27,6 +27,7 @@ SOURCES = ['roamly-content', 'roamly-api', 'roamly-infrastructure', 'roamly-clie
            'scripts/verify_content_comments.py',
            'scripts/verify_content_post_delete.py',
            'scripts/verify_content_post_detail.py', 'scripts/content_post_media_env.py',
+           'scripts/verify_content_post_update.py',
            'scripts/content_shop_env.py',
            'scripts/platform_consumer_identity_env.py', 'scripts/merchant_identity_env.py',
            'scripts/platform_service_env.py', 'scripts/internal_admin_env.py',
@@ -203,7 +204,9 @@ with connect() as ssh:
             if execute(ssh, rollback_command + ' up -d --no-deps --wait --wait-timeout 180 content'):
                 raise RuntimeError('Previous content release rollback failed')
             wait_status('/v1/sections', 200)
-            rolled_back = request('GET', '/v1/posts/999999', expected=500)
+            rolled_back = request('PUT', '/v1/posts/999999',
+                                  {'content': 'rollback-marker', 'mediaIds': [], 'shopVisit': False},
+                                  expected=500)
             if rolled_back['code'] != 'INTERNAL_ERROR':
                 raise RuntimeError('Previous release rollback did not restore the prior route set')
         else:
@@ -213,9 +216,11 @@ with connect() as ssh:
         if execute(ssh, command + ' up -d --no-deps --wait --wait-timeout 180 content'):
             raise RuntimeError('Content restore failed')
         wait_status('/v1/sections', 200)
-        restored = request('GET', '/v1/posts/999999', expected=404)
-        if restored['code'] != 'POST_NOT_FOUND':
-            raise RuntimeError('Current post-detail route was not restored after rollback')
+        restored = request('PUT', '/v1/posts/999999',
+                           {'content': 'restore-marker', 'mediaIds': [], 'shopVisit': False},
+                           expected=401)
+        if restored['code'] != 'UNAUTHORIZED':
+            raise RuntimeError('Current post-update route was not restored after rollback')
 
         host = json.loads(read_output(ssh, "docker inspect roamly-cloud-content-1 --format '{{json .HostConfig}}'"))
         if not host['ReadonlyRootfs'] or host['PortBindings']:
@@ -258,22 +263,48 @@ with connect() as ssh:
         'contentCommentCoreImplemented': True,
         'contentPostDeleteImplemented': True,
         'contentPostDetailImplemented': True,
+        'contentPostUpdateImplemented': True,
+        'contentPostMediaBindingRecoveryImplemented': True,
         'contentTracingConfigured': True, 'contentTracingVerified': False,
         'fullContentDomainImplemented': False,
-        'notImplemented': ['section posts', 'post publishing/update', 'post list/feed',
-                           'post media upload and mutation']
+        'notImplemented': ['section posts', 'post publishing', 'post list/feed']
     }
-    identity.update({'release': release, 'contentTrustConfigGitSha': sha,
-                     'contentConsumerIdentityTrusted': True})
+    identity.update({'contentTrustConfigGitSha': sha,
+                     'contentConsumerIdentityTrusted': True,
+                     'consumerContentProfileImplemented': True,
+                     'consumerContentProfileVerified': True})
+    merchant.update({'contentTrustConfigGitSha': sha,
+                     'postPlacementImplemented': True,
+                     'postPlacementVerified': True})
+    platform.update({'contentTrustConfigGitSha': sha,
+                     'postMediaBindingRecoveryImplemented': True,
+                     'postMediaBindingRecoveryVerified': True})
     with ssh.open_sftp() as sftp:
         with sftp.open(REMOTE_ROOT + '/content-verified.json', 'w') as stream:
             stream.write(json.dumps(evidence, ensure_ascii=False, indent=2))
         with sftp.open(REMOTE_ROOT + '/identity-verified.json', 'w') as stream:
             stream.write(json.dumps(identity, ensure_ascii=False, indent=2))
+        with sftp.open(REMOTE_ROOT + '/merchant-verified.json', 'w') as stream:
+            stream.write(json.dumps(merchant, ensure_ascii=False, indent=2))
+        with sftp.open(REMOTE_ROOT + '/platform-verified.json', 'w') as stream:
+            stream.write(json.dumps(platform, ensure_ascii=False, indent=2))
     (ROOT / 'docs/verification/content-sections.json').write_text(
         json.dumps(evidence, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     (ROOT / 'docs/verification/identity-deployment.json').write_text(
         json.dumps(identity, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    (ROOT / 'docs/verification/merchant-reference.json').write_text(
+        json.dumps(merchant, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    (ROOT / 'docs/verification/platform-deployment.json').write_text(
+        json.dumps(platform, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     (ROOT / 'docs/openapi/content-deployed.json').write_text(
         json.dumps(result['openApi'], ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    post_update_evidence = {
+        'gitSha': sha, 'imageId': image_id, 'verifiedAt': evidence['verifiedAt'],
+        'transport': 'VM_GATEWAY_NACOS_FEIGN_MYSQL_S3',
+        'checks': result['checks'][-10:], 'allPassed': True,
+        'completeReplacement': True, 'commitWindowRecovery': True,
+        'temporaryCredentialsStored': False,
+    }
+    (ROOT / 'docs/verification/content-post-update.json').write_text(
+        json.dumps(post_update_evidence, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     print('PASS: content interactions and post detail verified through Gateway and owned databases.')

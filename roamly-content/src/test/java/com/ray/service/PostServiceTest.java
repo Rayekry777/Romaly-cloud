@@ -9,6 +9,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.ray.entity.ContentPost;
+import com.ray.dto.PostUpdateDTO;
 import com.ray.entity.ContentSection;
 import com.ray.entity.PostMedia;
 import com.ray.exception.BusinessException;
@@ -18,9 +19,15 @@ import com.ray.mapper.ContentPostMapper;
 import com.ray.mapper.PostLikeMapper;
 import com.ray.mapper.PostMediaMapper;
 import com.ray.service.impl.PostServiceImpl;
+import com.ray.service.impl.PostMediaGateway;
+import com.ray.service.impl.PostMediaChangeStore;
+import com.ray.service.impl.PostUpdateTransaction;
 import com.roamly.api.merchant.ShopContentSummary;
 import com.roamly.api.platform.PostMediaSummary;
 import com.roamly.api.identity.ConsumerSummary;
+import com.roamly.api.identity.ConsumerContentProfile;
+import com.roamly.api.merchant.PostPlacementSnapshot;
+import com.roamly.api.platform.PostMediaBindingSnapshot;
 import com.roamly.clients.PostMediaClient;
 import com.roamly.clients.ShopContentClient;
 import com.roamly.content.ContentConsumerAuthority;
@@ -43,6 +50,9 @@ class PostServiceTest {
     private final ContentConsumerAuthority authority = org.mockito.Mockito.mock(ContentConsumerAuthority.class);
     private final PostMediaClient platform = org.mockito.Mockito.mock(PostMediaClient.class);
     private final ShopContentClient merchant = org.mockito.Mockito.mock(ShopContentClient.class);
+    private final PostMediaGateway mediaGateway = org.mockito.Mockito.mock(PostMediaGateway.class);
+    private final PostMediaChangeStore mediaChanges = org.mockito.Mockito.mock(PostMediaChangeStore.class);
+    private final PostUpdateTransaction postUpdates = org.mockito.Mockito.mock(PostUpdateTransaction.class);
     private final HttpServletRequest request = org.mockito.Mockito.mock(HttpServletRequest.class);
     private final PlatformTransactionManager transactionManager =
             org.mockito.Mockito.mock(PlatformTransactionManager.class);
@@ -55,8 +65,10 @@ class PostServiceTest {
         when(request.getHeader("X-Roamly-Request-Id")).thenReturn("post-detail-request");
         when(request.getHeader("traceparent"))
                 .thenReturn("00-62345678901234567890123456789012-6234567890123456-01");
+        when(mediaGateway.traceId()).thenReturn("post-update-request");
         service = new PostServiceImpl(posts, sections, media, likes, follows, authority,
-                platform, merchant, request, new TransactionTemplate(transactionManager));
+                platform, merchant, request, new TransactionTemplate(transactionManager),
+                mediaGateway, mediaChanges, postUpdates);
     }
 
     @Test
@@ -198,6 +210,44 @@ class PostServiceTest {
         assertEquals(409, error.status());
         assertEquals("POST_STATUS_CONFLICT", error.code());
         verify(transactionManager).rollback(any());
+    }
+
+    @Test
+    void updatePreparesThenCommitsMediaAroundLocalTransaction() {
+        ContentPost before = post(7L, 0);
+        before.setSectionId(1L); before.setShopVisit(0); before.setCityCode("310100");
+        before.setContent("旧正文");
+        ContentPost after = post(7L, 0);
+        after.setSectionId(1L); after.setShopVisit(0); after.setCityCode("310100");
+        after.setContent("更新正文"); after.setLikedCount(0); after.setCommentCount(0);
+        after.setCreateTime(LocalDateTime.of(2026, 10, 20, 12, 0));
+        when(posts.selectById(8L)).thenReturn(before, after);
+        ContentSection daily = new ContentSection();
+        daily.setId(1L); daily.setCode("ROAM_DAILY"); daily.setStatus(1); daily.setAllowShopVisit(0);
+        when(sections.selectOne(any())).thenReturn(daily);
+        when(authority.contentProfile(7L)).thenReturn(new ConsumerContentProfile("7", "310100"));
+        when(merchant.placement(false, "310100", null, null, null, null,
+                "post-detail-request", "00-62345678901234567890123456789012-6234567890123456-01"))
+                .thenReturn(new PostPlacementSnapshot(null, "310100", null, null));
+        when(mediaGateway.prepare(any(), any())).thenReturn(
+                new PostMediaBindingSnapshot("8", "post:8:e3b0c44298fc1c149afbf4c8996fb924", "PREPARED", List.of()));
+        when(mediaGateway.commit(any(), any())).thenReturn(
+                new PostMediaBindingSnapshot("8", "post:8:e3b0c44298fc1c149afbf4c8996fb924", "COMMITTED", List.of()));
+        when(postUpdates.update(any(), any(), any(), any(), any(), any(), any(), any(), any(), any()))
+                .thenReturn(after);
+        when(authority.optional()).thenReturn(new ConsumerSummary("7", "作者", null));
+        when(authority.summary(7L)).thenReturn(new ConsumerSummary("7", "作者", null));
+        when(media.selectList(any())).thenReturn(List.of());
+
+        var result = service.update(8L, new PostUpdateDTO(" ", " 更新正文 ", List.of(), false,
+                null, null, null, null, null));
+
+        assertEquals("更新正文", result.content());
+        InOrder order = inOrder(mediaGateway, postUpdates, mediaChanges);
+        order.verify(mediaGateway).prepare(any(), any());
+        order.verify(postUpdates).update(any(), any(), any(), any(), any(), any(), any(), any(), any(), any());
+        order.verify(mediaGateway).commit(any(), any());
+        order.verify(mediaChanges).confirm(any(), any());
     }
 
     private ContentPost post(Long userId, int status) {

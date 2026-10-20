@@ -2,6 +2,7 @@ package com.roamly.content;
 
 import com.ray.exception.BusinessException;
 import com.roamly.api.identity.ConsumerSummary;
+import com.roamly.api.identity.ConsumerContentProfile;
 import com.roamly.clients.ConsumerIdentityClient;
 import feign.FeignException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -46,6 +47,21 @@ public class ContentConsumerAuthority {
                 throw BusinessException.notFound("USER_NOT_FOUND", "用户不存在");
             }
             log.warn("[内容身份] identity摘要调用失败，status={}", exception.status());
+            throw new BusinessException(503, "CONSUMER_AUTH_SERVICE_UNAVAILABLE", "消费者认证服务暂不可用");
+        }
+    }
+
+    /** 读取动态发布位置所需的当前城市，不传播入口Bearer。 */
+    public ConsumerContentProfile contentProfile(Long userId) {
+        Context context = context();
+        try {
+            return identity.contentProfile(userId.toString(), context.requestId(), context.traceparent());
+        } catch (FeignException exception) {
+            String code = reviewedCode(exception);
+            if (exception.status() == 404 && "USER_NOT_FOUND".equals(code)) {
+                throw BusinessException.notFound("USER_NOT_FOUND", "用户不存在");
+            }
+            log.warn("[内容身份] identity发布资料调用失败，status={}", exception.status());
             throw new BusinessException(503, "CONSUMER_AUTH_SERVICE_UNAVAILABLE", "消费者认证服务暂不可用");
         }
     }

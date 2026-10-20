@@ -115,3 +115,7 @@ b9e0c3c已部署。`verification/identity-admin-security.json`记录21项与隔�
 在既有消费者会话与最小摘要接口上为merchant新增独立Ed25519密钥，范围严格为`identity.consumer.verify`和`identity.consumer.summary`。该密钥不包含管理员校验或管理员摘要权限，也不复用入驻审核的管理员范围私钥。接收端只保存公钥，调用端私钥仅存在虚拟机0600受限文件；没有新增HTTP路径、Flyway、数据库账号或跨库查询。
 
 `94a1628` identity镜像部署后，既有注册与22项账号安全基线通过。一次性只读探针经真实Nacos/OpenFeign完成8项检查：注册消费者、Bearer会话校验、`id/nickName/icon`最小摘要、管理员范围拒绝、Gateway两种internal路径拒绝、注销即时失效和缺失用户404。探针未发布端口，证据不保存Token或私钥；这只完成点评的identity前置，不代表merchant点评公开接口已经实现。证据见`docs/verification/identity-review-consumer.json`。
+
+## 2026-10-20 content 城市资料前置（开发中）
+
+新增 `GET /internal/v1/consumers/{userId}/content-profile`，仅向 `roamly-content` 返回字符串 `userId` 与 `currentCityCode`，范围固定为 `identity.consumer.content-profile`。接口不暴露手机号、生日、账号安全字段或 Entity；用户不存在保持 `USER_NOT_FOUND`。本地实现与最小 DTO 测试已通过，VM 的真实服务身份、Nacos/Feign 及动态更新链路尚待验收，因此状态保持“开发中”。\n

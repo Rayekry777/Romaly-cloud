@@ -2,6 +2,7 @@ package com.roamly.identity;
 
 import com.ray.result.ErrorResult;
 import com.roamly.api.identity.ConsumerSummary;
+import com.roamly.api.identity.ConsumerContentProfile;
 import io.swagger.v3.oas.annotations.*;
 import io.swagger.v3.oas.annotations.media.*;
 import io.swagger.v3.oas.annotations.responses.*;
@@ -40,5 +41,15 @@ public class InternalConsumerController {
     public ConsumerSummary summary(@Parameter(description="正整数用户ID") @PathVariable Long userId) {
         log.debug("[内部身份] 读取消费者摘要，userId={}",userId);
         return service.summary(userId);
+    }
+
+    /** 返回动态发布位置判断所需的当前城市，不返回其他私有资料。 */
+    @GetMapping("/{userId}/content-profile")
+    @Operation(summary="读取内容发布资料",operationId="getConsumerContentProfile")
+    @SecurityRequirement(name="ServiceIdentity")
+    public ConsumerContentProfile contentProfile(
+            @Parameter(description="正整数用户ID") @PathVariable Long userId) {
+        log.debug("[内部身份] 读取内容发布资料，userId={}",userId);
+        return service.contentProfile(userId);
     }
 }

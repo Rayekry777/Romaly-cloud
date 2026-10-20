@@ -16,6 +16,7 @@ from verify_content_likes import verify as verify_likes
 from verify_content_comments import verify as verify_comments
 from verify_content_post_delete import verify as verify_post_delete
 from verify_content_post_detail import verify as verify_post_detail
+from verify_content_post_update import verify as verify_post_update
 
 
 EXPECTED = [
@@ -171,6 +172,7 @@ def verify(ssh):
         ('/v1/comments/{commentId}', 'delete', 'deleteComment'),
         ('/v1/posts/{postId}', 'delete', 'deletePost'),
         ('/v1/posts/{postId}', 'get', 'getPost'),
+        ('/v1/posts/{postId}', 'put', 'updatePost'),
     }
     actual_ops = {(path, method, operation['operationId']) for path, item in openapi['paths'].items()
                   for method, operation in item.items()}
@@ -244,6 +246,11 @@ def verify(ssh):
     if get_post.get('security', []) != [] \
             or not {'200', '400', '401', '404', '500', '503'} <= set(get_post['responses']):
         raise AssertionError('Post detail OpenAPI contract differs')
+    update_post = paths['/v1/posts/{postId}']['put']
+    if update_post.get('security') != [{'BearerAuth': []}] \
+            or not {'200', '400', '401', '403', '404', '409', '500', '503'} \
+            <= set(update_post['responses']):
+        raise AssertionError('Post update OpenAPI contract differs')
     schemas = openapi['components']['schemas']
     if schemas['CommentCreateDTO']['properties']['content'].get('maxLength') != 1000 \
             or 'content' not in schemas['CommentCreateDTO'].get('required', []):
@@ -265,6 +272,12 @@ def verify(ssh):
             or schemas['ShopSummaryVO']['properties']['id'].get('type') != 'string' \
             or schemas['ShopSummaryVO']['properties']['typeId'].get('type') != 'string':
         raise AssertionError('Post detail nested ID schema differs')
+    update_schema = schemas['PostUpdateDTO']
+    if not {'content', 'shopVisit'} <= set(update_schema.get('required', [])) \
+            or update_schema['properties']['content'].get('maxLength') != 5000 \
+            or update_schema['properties']['mediaIds'].get('maxItems') != 9 \
+            or not update_schema['properties']['mediaIds'].get('uniqueItems'):
+        raise AssertionError('Post update OpenAPI validation differs')
     checks.extend(['actual OpenAPI', 'Knife4j only'])
     with forward(ssh, container_ip(ssh, 'roamly-cloud-nacos-1'), 8848) as nacos_port:
         base = f'http://127.0.0.1:{nacos_port}/nacos'
@@ -287,5 +300,6 @@ def verify(ssh):
     checks.extend(verify_comments(ssh, request))
     checks.extend(verify_post_delete(ssh, request))
     checks.extend(verify_post_detail(ssh, request))
+    checks.extend(verify_post_update(ssh, request))
     return {'checks': checks, 'flywayVersions': [version for version, _ in flyway],
             'openApi': openapi, 'consumerFixtureId': user_id}

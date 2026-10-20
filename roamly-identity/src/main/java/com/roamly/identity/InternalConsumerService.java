@@ -1,6 +1,7 @@
 package com.roamly.identity;
 
 import com.roamly.api.identity.ConsumerSummary;
+import com.roamly.api.identity.ConsumerContentProfile;
 
 /** 为持有授权服务身份的调用方提供消费者权威只读能力。 */
 public interface InternalConsumerService {
@@ -8,4 +9,6 @@ public interface InternalConsumerService {
     ConsumerSummary session();
     /** 读取最小消费者摘要，不泄露账号安全字段。 */
     ConsumerSummary summary(Long userId);
+    /** 读取内容发布位置判断所需的当前城市，缺失资料使用既有默认城市。 */
+    ConsumerContentProfile contentProfile(Long userId);
 }

@@ -6,6 +6,9 @@ import com.roamly.api.platform.MerchantAvatarBindingCommand;
 import com.roamly.api.platform.MerchantAvatarBindingSnapshot;
 import com.roamly.api.platform.PostMediaQuery;
 import com.roamly.api.platform.PostMediaSummary;
+import com.roamly.api.platform.PostMediaBindingCommand;
+import com.roamly.api.platform.PostMediaBindingSnapshot;
+import com.roamly.api.platform.PostMediaOperationCommand;
 import com.roamly.api.platform.ReviewMediaBindingCommand;
 import com.roamly.api.platform.ReviewMediaBindingSnapshot;
 import com.roamly.api.platform.ReviewMediaOperationCommand;
@@ -51,6 +54,43 @@ public class InternalMediaController {
     @Operation(operationId = "InternalMediaController_postMediaSummaries", summary = "查询动态媒体摘要")
     public List<PostMediaSummary> postMediaSummaries(@Valid @RequestBody PostMediaQuery query) {
         return consumerMedia.postSummaries(query);
+    }
+
+    /** content写本地事实前锁定完整动态媒体目标集合。 */
+    @PostMapping(value = InternalMediaFilter.POST_PREPARE_PATH, consumes = "application/json", produces = "application/json")
+    @Operation(operationId = "InternalMediaController_preparePostMedia", summary = "幂等准备动态媒体")
+    public PostMediaBindingSnapshot preparePostMedia(
+            @RequestAttribute("roamly.service.caller") String caller,
+            @RequestHeader("Idempotency-Key") String idempotencyKey,
+            @Valid @RequestBody PostMediaBindingCommand command) {
+        return consumerMedia.preparePost(caller, idempotencyKey, command);
+    }
+
+    /** content本地事务提交后确认动态媒体并清理旧对象。 */
+    @PostMapping(value = InternalMediaFilter.POST_COMMIT_PATH, consumes = "application/json", produces = "application/json")
+    @Operation(operationId = "InternalMediaController_commitPostMedia", summary = "幂等提交动态媒体")
+    public PostMediaBindingSnapshot commitPostMedia(
+            @RequestAttribute("roamly.service.caller") String caller,
+            @RequestHeader("Idempotency-Key") String idempotencyKey,
+            @Valid @RequestBody PostMediaOperationCommand command) {
+        return consumerMedia.commitPost(caller, idempotencyKey, command);
+    }
+
+    /** content本地事务失败后释放本次新增动态媒体。 */
+    @PostMapping(value = InternalMediaFilter.POST_ROLLBACK_PATH, consumes = "application/json", produces = "application/json")
+    @Operation(operationId = "InternalMediaController_rollbackPostMedia", summary = "幂等回滚动态媒体")
+    public PostMediaBindingSnapshot rollbackPostMedia(
+            @RequestAttribute("roamly.service.caller") String caller,
+            @RequestHeader("Idempotency-Key") String idempotencyKey,
+            @Valid @RequestBody PostMediaOperationCommand command) {
+        return consumerMedia.rollbackPost(caller, idempotencyKey, command);
+    }
+
+    /** 返回指定动态媒体操作的权威恢复状态。 */
+    @PostMapping(value = InternalMediaFilter.POST_SNAPSHOT_PATH, consumes = "application/json", produces = "application/json")
+    @Operation(operationId = "InternalMediaController_postMediaSnapshot", summary = "查询动态媒体操作状态")
+    public PostMediaBindingSnapshot postMediaSnapshot(@Valid @RequestBody PostMediaOperationCommand command) {
+        return consumerMedia.snapshotPost(command);
     }
 
     /** 准备点评目标媒体并保留旧绑定，等待merchant本地事务结果。 */

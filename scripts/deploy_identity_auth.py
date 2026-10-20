@@ -125,6 +125,9 @@ with connect() as client:
         'adminSessionInvalidationProducerConfigured':True,
         'xxlJobExecutorConfigured':True,'xxlJobExecutorRegistered':False,
         'identityAuditDeliveryJobImplemented':True,'identityAuditDeliveryJobVerified':False,
+        'consumerContentProfileImplemented':True,
+        'consumerContentProfileScope':'identity.consumer.content-profile',
+        'consumerContentProfileVerified':False,
         'xxlJobGroupId':xxl_group_id,'xxlJobId':xxl_job_id})
     evidence.setdefault('adminSessionInvalidationVerified',False)
     with client.open_sftp() as sftp:

@@ -25,7 +25,7 @@ rate: basis points
 |---|---|---|
 | roamly_identity | identity | user、user_profile、admin_user |
 | roamly_merchant | merchant | merchant_account、merchant_application、merchant_staff_invitation、city、district、shop、shop_type、shop_review、shop_review_media |
-| roamly_platform | platform | media_asset、business_media_asset、operation_audit_log；V3增加点评媒体恢复状态表，V4增加经营媒体全局清理索引 |
+| roamly_platform | platform | media_asset、business_media_asset、operation_audit_log；V3增加点评媒体恢复状态表，V4增加经营媒体全局清理索引，V5增加动态媒体恢复状态表 |
 | roamly_content | content | content_section、section_follow、post、post_media、post_like、post_comment、post_comment_like、follow |
 | roamly_product | product | voucher_product、voucher_package_item、voucher_product_detail、voucher_product_tag、voucher_product_cash_rule、voucher_product_discount_rule、voucher_product_multi_use_rule |
 | roamly_trade | trade | voucher_order、user_voucher、user_voucher_qr_code、voucher_redemption |
@@ -55,7 +55,7 @@ rate: basis points
 | event_consumption | 消息消费去重 | event_id 与 consumer_name 唯一 |
 | command_deduplication | 内部命令幂等 | caller_service、命令类型、幂等键唯一 |
 
-platform自V3起另有`media_review_binding_state`，仅保存点评媒体跨服务操作的恢复状态；它不是点评事实表，不由merchant写入。
+platform自V3起另有`media_review_binding_state`，仅保存点评媒体跨服务操作的恢复状态；V5增加`media_post_binding_state`，仅保存动态媒体准备、提交与回滚快照。两表都不是业务事实表，分别由platform独占写入。
 
 ## 演进状态
 
@@ -352,3 +352,10 @@ VM以`6865a59`验证三个并发关注只形成一条关系、共同关注由con
 ### content动态详情基线（无结构变化，已实现）
 
 动态详情只读`roamly_content.post`、`post_media`、`post_like`、`follow`和`content_section`。作者、媒体与门店分别由identity、platform和merchant的最小权威查询提供；content不读取其他服务数据库，不写投影，也不建立跨库外键。历史媒体缺失时跳过，历史门店缺失时展示为空，停用分区和非营业门店不覆盖已发布动态的历史展示。本子项不新增Flyway、表、列、索引、数据库账号或跨库事务。VM已验证四个独立数据库只读组装、三类下游故障、事实不变、夹具清理和镜像回退恢复，本子项标记“已实现”。
+
+
+### content动态更新与platform V5（开发中）
+
+content继续只写既有`post`、`post_media`、`event_outbox`和`command_deduplication`，没有新增content表、跨库外键或跨库SQL。更新在一条本地事务中以`FOR UPDATE`锁定正常动态，条件替换可编辑列与有序媒体关系，并追加`PostChanged` Outbox；platform确认回执写入content既有命令去重表。
+
+platform V5新增`media_post_binding_state`技术表：`post_id`为主键，`operation_id`唯一，保存owner、前一媒体ID JSON、目标媒体ID JSON和`PREPARED/COMMITTED/ROLLED_BACK`状态。`media_asset.bound_type=1`继续表示动态，准备只绑定新增临时POST媒体，提交才把移除项推进为已删除，回滚只释放本次新增项。该表不保存content动态正文或关系事实，不建立跨库外键。源码迁移和本地测试已通过，VM前向迁移、真实对象与回退保持性尚未验证，因此状态为“开发中”。

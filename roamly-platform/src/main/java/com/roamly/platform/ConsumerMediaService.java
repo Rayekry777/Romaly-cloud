@@ -7,6 +7,9 @@ import com.roamly.api.platform.ReviewMediaOperationCommand;
 import com.roamly.api.platform.ReviewMediaSummary;
 import com.roamly.api.platform.PostMediaQuery;
 import com.roamly.api.platform.PostMediaSummary;
+import com.roamly.api.platform.PostMediaBindingCommand;
+import com.roamly.api.platform.PostMediaBindingSnapshot;
+import com.roamly.api.platform.PostMediaOperationCommand;
 import com.roamly.infrastructure.event.JdbcCommandDeduplication;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -39,6 +42,7 @@ import tools.jackson.databind.json.JsonMapper;
 @Service
 @ConditionalOnProperty(prefix = "ray.storage", name = "enabled", havingValue = "true")
 public class ConsumerMediaService {
+    private static final int POST_BOUND_TYPE = 1;
     private static final int REVIEW_BOUND_TYPE = 2;
     private final ConsumerMediaRepository repository;
     private final ConsumerImageInspector inspector;
@@ -227,9 +231,119 @@ public class ConsumerMediaService {
         return snapshot(reviewId, command.operationId(), state.state(), ids);
     }
 
+    /** 锁定完整动态媒体目标集合并保存恢复快照，不提前删除旧媒体。 */
+    public PostMediaBindingSnapshot preparePost(String caller, String idempotencyKey,
+            PostMediaBindingCommand command) {
+        return executePost(caller, "MEDIA_POST_PREPARE", idempotencyKey, command, () -> {
+            Long postId = parseId(command.postId(), "postId");
+            Long ownerUserId = parseId(command.ownerUserId(), "ownerUserId");
+            List<Long> target = parsePostIds(command.mediaIds());
+            repository.claimPostBinding(postId, command.operationId(), ownerUserId);
+            var existing = repository.lockPostBinding(postId);
+            if (existing.isPresent() && !existing.get().ownerUserId().equals(ownerUserId)) {
+                throw BusinessException.forbidden("MEDIA_NOT_OWNED", "无权修改该动态的媒体资产");
+            }
+            if (existing.isPresent() && existing.get().state().equals("PREPARED")) {
+                var state = existing.get();
+                boolean ownPlaceholder = state.operationId().equals(command.operationId())
+                        && state.ownerUserId().equals(ownerUserId)
+                        && parseJsonIds(state.previousMediaIds()).isEmpty()
+                        && parseJsonIds(state.targetMediaIds()).isEmpty();
+                if (!ownPlaceholder && (!state.operationId().equals(command.operationId())
+                        || !state.ownerUserId().equals(ownerUserId)
+                        || !parseJsonIds(state.targetMediaIds()).equals(target))) {
+                    throw BusinessException.conflict("MEDIA_BINDING_IN_PROGRESS", "该动态已有未完成的媒体操作");
+                }
+                if (!ownPlaceholder) return postSnapshot(postId, command.operationId(), "PREPARED", target);
+            }
+            List<Long> previous = repository.findBoundToPost(postId, true).stream()
+                    .map(ConsumerMediaAsset::id).toList();
+            Map<Long, ConsumerMediaAsset> assets = repository.findAll(target, true);
+            LocalDateTime now = LocalDateTime.now(clock);
+            for (Long mediaId : target) validatePostTarget(assets.get(mediaId), ownerUserId, postId, now);
+            Set<Long> previousSet = Set.copyOf(previous);
+            for (Long mediaId : target) {
+                if (!previousSet.contains(mediaId)) repository.bindTemporaryToPost(mediaId, ownerUserId, postId, now);
+            }
+            repository.savePostPrepared(postId, command.operationId(), ownerUserId,
+                    json.writeValueAsString(previous), json.writeValueAsString(target));
+            return postSnapshot(postId, command.operationId(), "PREPARED", target);
+        });
+    }
+
+    /** content本地事务提交后确认动态媒体目标集合并清理被替换对象。 */
+    public PostMediaBindingSnapshot commitPost(String caller, String idempotencyKey,
+            PostMediaOperationCommand command) {
+        PostMediaBindingSnapshot result = executePost(caller, "MEDIA_POST_COMMIT", idempotencyKey, command, () -> {
+            Long postId = parseId(command.postId(), "postId");
+            var state = requirePostOperation(repository.lockPostBinding(postId), command.operationId());
+            List<Long> target = parseJsonIds(state.targetMediaIds());
+            if (state.state().equals("COMMITTED")) return postSnapshot(postId, command.operationId(), "COMMITTED", target);
+            if (!state.state().equals("PREPARED")) {
+                throw BusinessException.conflict("MEDIA_BINDING_ROLLED_BACK", "动态媒体操作已回滚");
+            }
+            List<Long> previous = parseJsonIds(state.previousMediaIds());
+            Set<Long> targets = Set.copyOf(target);
+            LocalDateTime now = LocalDateTime.now(clock);
+            for (Long mediaId : previous) {
+                if (!targets.contains(mediaId)) repository.markPostMediaDeleted(mediaId, postId, now);
+            }
+            repository.updatePostBindingState(postId, command.operationId(), "PREPARED", "COMMITTED");
+            return postSnapshot(postId, command.operationId(), "COMMITTED", target);
+        });
+        cleanupRemovedPost(command);
+        return result;
+    }
+
+    /** content本地事务失败时释放动态本次新增媒体并保留旧集合。 */
+    public PostMediaBindingSnapshot rollbackPost(String caller, String idempotencyKey,
+            PostMediaOperationCommand command) {
+        return executePost(caller, "MEDIA_POST_ROLLBACK", idempotencyKey, command, () -> {
+            Long postId = parseId(command.postId(), "postId");
+            var state = requirePostOperation(repository.lockPostBinding(postId), command.operationId());
+            List<Long> previous = parseJsonIds(state.previousMediaIds());
+            if (state.state().equals("ROLLED_BACK")) {
+                return postSnapshot(postId, command.operationId(), "ROLLED_BACK", previous);
+            }
+            if (!state.state().equals("PREPARED")) {
+                throw BusinessException.conflict("MEDIA_BINDING_COMMITTED", "动态媒体操作已提交");
+            }
+            Set<Long> previousSet = Set.copyOf(previous);
+            LocalDateTime expiresAt = LocalDateTime.now(clock).plusHours(retentionHours);
+            for (Long mediaId : parseJsonIds(state.targetMediaIds())) {
+                if (!previousSet.contains(mediaId)) {
+                    repository.restoreTemporaryFromPost(mediaId, state.ownerUserId(), postId, expiresAt);
+                }
+            }
+            repository.updatePostBindingState(postId, command.operationId(), "PREPARED", "ROLLED_BACK");
+            return postSnapshot(postId, command.operationId(), "ROLLED_BACK", previous);
+        });
+    }
+
+    /** 查询指定动态媒体操作的权威恢复状态。 */
+    public PostMediaBindingSnapshot snapshotPost(PostMediaOperationCommand command) {
+        Long postId = parseId(command.postId(), "postId");
+        var state = requirePostOperation(repository.lockPostBinding(postId), command.operationId());
+        List<Long> ids = state.state().equals("ROLLED_BACK")
+                ? parseJsonIds(state.previousMediaIds()) : parseJsonIds(state.targetMediaIds());
+        return postSnapshot(postId, command.operationId(), state.state(), ids);
+    }
+
     private void cleanupRemoved(ReviewMediaOperationCommand command) {
         Long reviewId = parseId(command.reviewId(), "reviewId");
         var state = repository.findBinding(reviewId).orElse(null);
+        if (state == null || !state.operationId().equals(command.operationId()) || !state.state().equals("COMMITTED")) return;
+        Set<Long> target = Set.copyOf(parseJsonIds(state.targetMediaIds()));
+        for (Long mediaId : parseJsonIds(state.previousMediaIds())) {
+            if (target.contains(mediaId)) continue;
+            repository.find(mediaId).filter(asset -> asset.status() == 2)
+                    .ifPresent(asset -> deleteObjectQuietly(objectKey(asset.storagePath()), mediaId));
+        }
+    }
+
+    private void cleanupRemovedPost(PostMediaOperationCommand command) {
+        Long postId = parseId(command.postId(), "postId");
+        var state = repository.findPostBinding(postId).orElse(null);
         if (state == null || !state.operationId().equals(command.operationId()) || !state.state().equals("COMMITTED")) return;
         Set<Long> target = Set.copyOf(parseJsonIds(state.targetMediaIds()));
         for (Long mediaId : parseJsonIds(state.previousMediaIds())) {
@@ -257,6 +371,24 @@ public class ConsumerMediaService {
         }
     }
 
+    private void validatePostTarget(ConsumerMediaAsset asset, Long ownerUserId, Long postId, LocalDateTime now) {
+        if (asset == null) throw BusinessException.notFound("MEDIA_NOT_FOUND", "媒体资产不存在");
+        if (!ownerUserId.equals(asset.ownerUserId())) {
+            throw BusinessException.forbidden("MEDIA_NOT_OWNED", "无权使用该媒体资产");
+        }
+        if (!asset.storagePath().startsWith("/media/user/post/" + ownerUserId + "/")) {
+            throw BusinessException.conflict("MEDIA_PURPOSE_MISMATCH", "图片用途与当前业务不一致，请重新上传");
+        }
+        if (asset.status() == 1 && Integer.valueOf(POST_BOUND_TYPE).equals(asset.boundType())
+                && postId.equals(asset.boundId())) return;
+        if (asset.status() == 1 || asset.boundType() != null || asset.boundId() != null) {
+            throw BusinessException.conflict("MEDIA_ALREADY_BOUND", "媒体资产已绑定其他业务");
+        }
+        if (asset.status() != 0 || asset.expireTime() == null || !asset.expireTime().isAfter(now)) {
+            throw BusinessException.conflict("MEDIA_EXPIRED", "临时媒体已过期或删除");
+        }
+    }
+
     private ReviewMediaBindingSnapshot snapshot(Long reviewId, String operationId, String state, List<Long> ids) {
         Map<Long, ConsumerMediaAsset> assets = repository.findAll(ids, false);
         List<ReviewMediaSummary> media = new ArrayList<>();
@@ -269,10 +401,30 @@ public class ConsumerMediaService {
         return new ReviewMediaBindingSnapshot(Long.toString(reviewId), operationId, state, media);
     }
 
+    private PostMediaBindingSnapshot postSnapshot(Long postId, String operationId, String state, List<Long> ids) {
+        Map<Long, ConsumerMediaAsset> assets = repository.findAll(ids, false);
+        List<PostMediaSummary> media = new ArrayList<>();
+        for (Long id : ids) {
+            ConsumerMediaAsset asset = assets.get(id);
+            if (asset == null) throw BusinessException.notFound("MEDIA_NOT_FOUND", "媒体资产不存在");
+            media.add(new PostMediaSummary(Long.toString(asset.id()), asset.storagePath(), asset.mimeType(),
+                    asset.width(), asset.height()));
+        }
+        return new PostMediaBindingSnapshot(Long.toString(postId), operationId, state, media);
+    }
+
     private ConsumerMediaRepository.BindingState requireOperation(
             java.util.Optional<ConsumerMediaRepository.BindingState> state, String operationId) {
         if (state.isEmpty() || !state.get().operationId().equals(operationId)) {
             throw BusinessException.conflict("MEDIA_BINDING_NOT_FOUND", "点评媒体操作不存在或已被替换");
+        }
+        return state.get();
+    }
+
+    private ConsumerMediaRepository.BindingState requirePostOperation(
+            java.util.Optional<ConsumerMediaRepository.BindingState> state, String operationId) {
+        if (state.isEmpty() || !state.get().operationId().equals(operationId)) {
+            throw BusinessException.conflict("MEDIA_BINDING_NOT_FOUND", "动态媒体操作不存在或已被替换");
         }
         return state.get();
     }
@@ -290,10 +442,31 @@ public class ConsumerMediaService {
         }
     }
 
+    private <T> PostMediaBindingSnapshot executePost(String caller, String type, String key, T value,
+            java.util.function.Supplier<PostMediaBindingSnapshot> action) {
+        try {
+            String canonical = json.writeValueAsString(value);
+            String fingerprint = sha256(canonical);
+            var node = commands.execute(caller, type, key, fingerprint,
+                    () -> json.valueToTree(action.get()));
+            return json.treeToValue(node, PostMediaBindingSnapshot.class);
+        } catch (JdbcCommandDeduplication.FingerprintConflict exception) {
+            throw BusinessException.conflict("IDEMPOTENCY_KEY_REUSED", "幂等键已用于不同请求");
+        }
+    }
+
     private List<Long> parseIds(List<String> values) {
         List<Long> ids = values.stream().map(value -> parseId(value, "mediaId")).toList();
         if (ids.size() > 9 || new HashSet<>(ids).size() != ids.size()) {
             throw BusinessException.badRequest("INVALID_ARGUMENT", "点评媒体最多9个且不能重复");
+        }
+        return ids;
+    }
+
+    private List<Long> parsePostIds(List<String> values) {
+        List<Long> ids = values.stream().map(value -> parseId(value, "mediaId")).toList();
+        if (ids.size() > 9 || new HashSet<>(ids).size() != ids.size()) {
+            throw BusinessException.badRequest("INVALID_ARGUMENT", "动态媒体最多9个且不能重复");
         }
         return ids;
     }

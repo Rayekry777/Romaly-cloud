@@ -684,7 +684,7 @@ content已加入动态点赞、取消点赞和点赞用户分页3个公开接口
 
 ## 2026-10-19 platform动态媒体摘要（已实现）
 
-为动态详情增加content专用的`POST /internal/v1/post-media/summaries`最小查询契约。platform按请求ID顺序读取`media_asset`并只返回字符串ID、相对路径、MIME和宽高；缺失历史引用按单体组装规则跳过。接口使用独立`platform.media.post-read`范围，禁止外部Bearer、全局事务和幂等命令头，不读取对象内容或改变媒体状态。本地infrastructure 32项（7项环境跳过）、clients 17项、platform 70项（17项环境跳过）及五模块clean package通过。
+为动态详情增加content专用的`POST /internal/v1/post-media/summaries`最小查询契约。platform按请求ID顺序读取`media_asset`并只返回字符串ID、相对路径、MIME和宽高；缺失历史引用按单体组装规则跳过。接口使用独立`platform.media.post-read`范围，禁止外部Bearer、全局事务和幂等命令头，不读取对象内容或改变媒体状态。本地infrastructure 32项（7项环境跳过）、clients 17项、platform 71项（18项环境跳过）及五模块clean package通过。
 
 首次VM部署在platform业务断言前因虚拟机磁盘占用93%触发RocketMQ磁盘保护，5条identity审计事件保留待重试；只清理Docker构建缓存和未被容器引用的旧镜像，保留各服务最近三版和全部运行镜像，未触碰数据卷。磁盘降至45%后原eventId全部自动确认。第二次部署发现仓库OpenAPI快照尚未包含新内部接口，脚本恢复上一镜像；随后从候选镜像真实`/v3/api-docs`导出并确认只新增目标路径与两个Schema。
 
@@ -705,3 +705,8 @@ content已加入动态点赞、取消点赞和点赞用户分页3个公开接口
 修复镜像已通过启动、既有content回归、动态详情四库行为和三类下游中断恢复检查，随后在旧镜像回滚识别处停止：上一版对尚未实现的GET动态详情路径返回统一500，而脚本沿用了404假设。部署异常处理已恢复上一验证镜像；回滚断言现按隔离VM实际基线校正，不放宽新接口的业务或错误验收。
 
 最终`810653b`镜像完成66项真实检查：20项实际OpenAPI、Knife4j、V1/V2/V3、匿名和两类登录视角、停用历史分区、关闭及缺失门店、有序媒体与缺失引用、注销作者占位、400/401/404/503、identity/platform/merchant中断恢复、只读事实、四库夹具清理、上一`3d5ed03`镜像回退和当前恢复均通过。随后真实详情请求形成五服务11个Span，包含Gateway→content和content→identity/platform/merchant四条父子边，敏感属性为空。本子项标记“已实现”，完整content域仍因动态发布、更新、列表、媒体上传与Feed未实现而保持“开发中”。
+
+
+## 2026-10-20 content动态更新（开发中）
+
+已从单体固化完整更新规则并完成本地实现：identity最小城市资料、merchant权威位置解析、platform动态媒体四段式恢复协议、content本地短事务与Outbox、公开PUT DTO和OpenAPI注解均已接入。干净聚合测试通过32/22/71/139/70/51项，其中基础设施7项、identity 23项、platform 17项按环境跳过。VM部署、实际OpenAPI、真实媒体对象、三类提交窗口、下游故障、数据库清理、回滚与Trace待执行，因此尚未标记已实现。\n

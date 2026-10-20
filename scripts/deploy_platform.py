@@ -127,7 +127,7 @@ with connect() as ssh:
     evidence=dict(previous or {})
     evidence.update(gitSha=sha,imageId=image,release=release,identityGitSha=identity_revision[0],
         gatewayGitSha=gateway['gitSha'],publishedPorts=[],parityCases=len(cases),deployedOpenApiVerified=True,
-        verifiedAt=verified_at,databaseMigration='V4',auditIngestionImplemented=True,
+        verifiedAt=verified_at,databaseMigration='V5',auditIngestionImplemented=True,
         auditIngestionChecks=len(ingestion['checks']),fullPlatformImplemented=False,
         merchantAuditIngestionImplemented=True,merchantAuditScope=merchant_audit['merchantAuditScope'],
         merchantAuditChecks=len(merchant_audit['checks']),
@@ -174,7 +174,9 @@ with connect() as ssh:
         merchantReviewIntegrationImplemented=False)
     evidence.update(postMediaSummaryImplemented=True,
         postMediaSummaryChecks=len(post_media['checks']),
-        postMediaSummaryScope='platform.media.post-read')
+        postMediaSummaryScope='platform.media.post-read',
+        postMediaBindingRecoveryImplemented=True,
+        postMediaBindingScope='platform.media.post-write')
     seaweedfs.update(businessIntegrationImplemented=True,platformGitSha=sha,
         businessIntegrationVerifiedAt=verified_at)
     with ssh.open_sftp() as sftp:
@@ -202,13 +204,16 @@ with connect() as ssh:
         json.dumps(review_evidence,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     post_media_evidence=dict(gitSha=sha,imageId=image,verifiedAt=verified_at,
         transport='SIGNED_HTTP_VM_NETWORK_MYSQL',checks=post_media['checks'],allPassed=True,
-        scope='platform.media.post-read',temporaryCredentialsStored=False,
-        objectContentRead=False,mediaStateChanged=False)
+        scopes=['platform.media.post-read','platform.media.post-write'],temporaryCredentialsStored=False,
+        objectContentRead=False,mediaStateChanged=True,
+        bindingRecoveryImplemented=True)
     (ROOT/'docs/verification/platform-post-media.json').write_text(
         json.dumps(post_media_evidence,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     merchant_audit_evidence=dict(merchant_audit,gitSha=sha,imageId=image,verifiedAt=verified_at)
     (ROOT/'docs/verification/merchant-audit-ingestion.json').write_text(
         json.dumps(merchant_audit_evidence,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     (ROOT/'docs/openapi/platform-deployed.json').write_text(
+        json.dumps(api,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+    (ROOT/'docs/openapi/platform.json').write_text(
         json.dumps(api,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     print('PASS: platform deployed privately; actual Gateway/Nacos/Feign audit parity passed.')

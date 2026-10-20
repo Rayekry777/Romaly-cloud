@@ -1,5 +1,6 @@
 package com.ray.controller;
 
+import com.ray.dto.PostUpdateDTO;
 import com.ray.service.PostService;
 import com.ray.utils.converter.IdUtils;
 import com.ray.result.Result;
@@ -16,8 +17,11 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import jakarta.validation.Valid;
 
 /** 提供动态详情查询和作者维护接口。 */
 @Slf4j
@@ -39,6 +43,18 @@ public class PostController {
     public Result<PostDetailVO> getPost(
             @Parameter(description = "动态 ID", required = true) @PathVariable String postId) {
         return Result.ok(service.get(IdUtils.parse(postId, "postId")));
+    }
+
+    /** 完整替换当前消费者发布的动态内容、位置和媒体顺序。 */
+    @PutMapping("/{postId}")
+    @SecurityRequirement(name = "BearerAuth")
+    @Operation(summary = "更新动态", operationId = "updatePost")
+    @ApiResponses(@ApiResponse(responseCode = "200", description = "更新成功", useReturnTypeSchema = true))
+    public Result<PostDetailVO> updatePost(
+            @Parameter(description = "动态 ID", required = true) @PathVariable String postId,
+            @Valid @RequestBody PostUpdateDTO request) {
+        log.info("[动态维护] 更新请求，postId={}", postId);
+        return Result.ok(service.update(IdUtils.parse(postId, "postId"), request));
     }
 
     /** 逻辑删除当前消费者发布的可见动态。 */

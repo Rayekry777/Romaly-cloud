@@ -69,14 +69,19 @@ class ConsumerIdentityClientRuntimeTest {
                             && headers.getFirst("TX_XID") == null && headers.getFirst("Idempotency-Key") == null;
                     boolean session = path.equals("/internal/v1/consumers/session");
                     boolean summary = path.matches("/internal/v1/consumers/[1-9][0-9]*");
+                    boolean contentProfile = path.matches(
+                            "/internal/v1/consumers/[1-9][0-9]*/content-profile");
                     valid &= (session && "Bearer opaque-consumer".equals(authorization))
-                            || (summary && authorization == null);
+                            || ((summary || contentProfile) && authorization == null);
                     int status = valid ? 200 : 401;
                     if (path.endsWith("/503")) {
                         UNAVAILABLE.incrementAndGet();
                         status = 503;
                     }
-                    byte[] response = "{\"id\":\"9007199254740993\",\"nickName\":\"旅人\",\"icon\":null}"
+                    String payload = contentProfile
+                            ? "{\"id\":\"9007199254740993\",\"currentCityCode\":\"310100\"}"
+                            : "{\"id\":\"9007199254740993\",\"nickName\":\"旅人\",\"icon\":null}";
+                    byte[] response = payload
                             .getBytes(java.nio.charset.StandardCharsets.UTF_8);
                     exchange.getResponseHeaders().set("Content-Type", "application/json");
                     exchange.sendResponseHeaders(status, response.length);
@@ -124,5 +129,12 @@ class ConsumerIdentityClientRuntimeTest {
         assertEquals(503, assertThrows(FeignException.class,
                 () -> client.summary("503", "request-failure", TRACE)).status());
         assertEquals(before + 1, UNAVAILABLE.get());
+    }
+
+    @Test
+    void contentProfileDoesNotForwardBearerOrPrivateProfileFields() {
+        var result = client.contentProfile("9007199254740993", "request-profile", TRACE);
+        assertEquals("9007199254740993", result.id());
+        assertEquals("310100", result.currentCityCode());
     }
 }
