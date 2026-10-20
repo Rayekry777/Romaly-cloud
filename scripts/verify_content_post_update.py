@@ -68,9 +68,10 @@ def verify(ssh, request):
             with merchant_db.cursor() as cursor:
                 cursor.execute("""
                     INSERT INTO shop(name,type_id,city_code,district_code,images,address,x,y,sold,
-                                     comments,score,status,source_application_id,business_hours_json)
+                                     comments,score,status,source_application_id,business_hours_json,
+                                     activated_at)
                     VALUES(%s,1,'330100','330106','/update-shop.jpg','动态更新门店地址',
-                           120.1,30.2,0,0,50,'ACTIVE',%s,'{}')
+                           120.1,30.2,0,0,50,'ACTIVE',%s,'{}',CURRENT_TIMESTAMP)
                     """, ('动态更新门店' + secrets.token_hex(3), source_id))
                 shop_id = cursor.lastrowid
             with content_db.cursor() as cursor:
