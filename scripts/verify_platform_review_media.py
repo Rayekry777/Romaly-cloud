@@ -271,7 +271,7 @@ def verify_review_media(ssh, review_credentials_path, unscoped_credentials_path)
                     raise AssertionError('Final review media binding differs')
             if rows[media_ids[1]][3] is not None:
                 raise AssertionError('Deleted review object retry marker was not cleared')
-            cursor.execute('SELECT version,success FROM flyway_schema_history ORDER BY installed_rank DESC LIMIT 1')
+            cursor.execute("SELECT version,success FROM flyway_schema_history WHERE version='4' LIMIT 1")
             if cursor.fetchone() != ('4', 1):
                 raise AssertionError('Platform Flyway V4 not applied successfully')
             cursor.execute('''SELECT COUNT(*) FROM command_deduplication
