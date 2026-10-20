@@ -101,7 +101,13 @@ def _command(base, private_key, key_id, caller, path, value, expected, key=None)
     with response:
         raw = response.read()
         if response.status != expected:
-            raise AssertionError(f'Post-media command {path} expected {expected}, got {response.status}')
+            try:
+                error_code = json.loads(raw).get('code')
+            except (json.JSONDecodeError, AttributeError):
+                error_code = None
+            suffix = f' ({error_code})' if error_code else ''
+            raise AssertionError(
+                f'Post-media command {path} expected {expected}, got {response.status}{suffix}')
         return json.loads(raw) if raw else None
 
 
@@ -117,7 +123,7 @@ def verify_post_media(ssh, credentials_path, other_credentials_path):
         merchant_key = _credentials(sftp, other_credentials_path)
         with sftp.open(REMOTE_ROOT + '/core/.env') as stream:
             environment = dict(line.split('=', 1) for line in stream.read().decode().splitlines() if '=' in line)
-    suffix = secrets.randbelow(10**8)
+    suffix = secrets.randbelow(10**12)
     bound_id = 660000000000000000 + suffix
     ids = []
     temporary_ids = []
@@ -125,7 +131,8 @@ def verify_post_media(ssh, credentials_path, other_credentials_path):
             forward(ssh, container_ip(ssh, 'roamly-cloud-mysql-1'), 3306) as mysql_port, \
             pymysql.connect(host='127.0.0.1', port=mysql_port, user='roamly_platform',
                 password=environment['PLATFORM_DB_PASSWORD'], database='roamly_platform',
-                charset='utf8mb4', autocommit=True) as database:
+                charset='utf8mb4', autocommit=True,
+                init_command="SET time_zone = '+08:00'") as database:
         base = f'http://127.0.0.1:{platform_port}'
         try:
             with database.cursor() as cursor:
@@ -221,9 +228,9 @@ def verify_post_media(ssh, credentials_path, other_credentials_path):
                     cursor.execute('DELETE FROM media_post_binding_state WHERE post_id=%s', (bound_id + 1,))
                     cursor.execute("""
                         DELETE FROM command_deduplication
-                        WHERE caller_service='roamly-content' AND command_type LIKE 'MEDIA_POST_%'
+                        WHERE caller_service='roamly-content' AND command_type LIKE %s
                           AND JSON_UNQUOTE(JSON_EXTRACT(response_json,'$.postId'))=%s
-                        """, (str(bound_id + 1),))
+                        """, ('MEDIA_POST_%', str(bound_id + 1)))
                     placeholders = ','.join(['%s'] * len(all_ids))
                     cursor.execute(f'DELETE FROM media_asset WHERE id IN ({placeholders})', all_ids)
         if ids or temporary_ids:

@@ -263,9 +263,9 @@ def verify(ssh, request):
                     cursor.execute('DELETE FROM media_post_binding_state WHERE post_id=%s', (post_id,))
                     cursor.execute("""
                         DELETE FROM command_deduplication
-                        WHERE caller_service='roamly-content' AND command_type LIKE 'MEDIA_POST_%'
+                        WHERE caller_service='roamly-content' AND command_type LIKE %s
                           AND JSON_UNQUOTE(JSON_EXTRACT(response_json,'$.postId'))=%s
-                        """, (str(post_id),))
+                        """, ('MEDIA_POST_%', str(post_id)))
                     if uploaded:
                         media_ids = [int(media['id']) for media in uploaded]
                         placeholders = ','.join(['%s'] * len(media_ids))
