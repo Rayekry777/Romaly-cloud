@@ -212,9 +212,10 @@ with connect() as ssh:
             if execute(ssh, rollback_command + ' up -d --no-deps --wait --wait-timeout 180 content'):
                 raise RuntimeError('Previous content release rollback failed')
             wait_status('/v1/sections', 200)
-            rolled_back_openapi = content_openapi(ssh)
-            if 'post' in rolled_back_openapi['paths'].get('/v1/posts', {}):
-                raise RuntimeError('Previous release rollback did not restore the prior OpenAPI contract')
+            rolled_back_image = read_output(
+                ssh, "docker inspect roamly-cloud-content-1 --format '{{.Image}}'")
+            if rolled_back_image != previous['imageId']:
+                raise RuntimeError('Previous release rollback did not restore the prior content image')
         else:
             if execute(ssh, command + ' stop content'):
                 raise RuntimeError('Content rollback stop failed')
@@ -232,6 +233,10 @@ with connect() as ssh:
             raise RuntimeError('Current post-update OpenAPI was not restored after rollback')
         if content_openapi(ssh)['paths'].get('/v1/posts', {}).get('post', {}).get('operationId') != 'createPost':
             raise RuntimeError('Current post-publishing OpenAPI was not restored after rollback')
+        restored_image = read_output(
+            ssh, "docker inspect roamly-cloud-content-1 --format '{{.Image}}'")
+        if restored_image != image_id:
+            raise RuntimeError('Current content image was not restored after rollback')
 
         host = json.loads(read_output(ssh, "docker inspect roamly-cloud-content-1 --format '{{json .HostConfig}}'"))
         if not host['ReadonlyRootfs'] or host['PortBindings']:
