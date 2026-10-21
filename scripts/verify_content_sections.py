@@ -21,6 +21,7 @@ from verify_content_post_create import verify as verify_post_create
 from verify_content_section_posts import verify as verify_section_posts
 from verify_content_user_posts import verify as verify_user_posts
 from verify_content_shop_posts import verify as verify_shop_posts
+from verify_content_feeds import verify as verify_feeds
 
 
 EXPECTED = [
@@ -182,6 +183,8 @@ def verify(ssh):
         ('/v1/users/me/posts', 'get', 'listMyPosts'),
         ('/v1/users/{userId}/posts', 'get', 'listUserPosts'),
         ('/v1/shops/{shopId}/posts', 'get', 'listShopPosts'),
+        ('/v1/feeds/recommended', 'get', 'listRecommendedFeed'),
+        ('/v1/feeds/following', 'get', 'listFollowingFeed'),
     }
     actual_ops = {(path, method, operation['operationId']) for path, item in openapi['paths'].items()
                   for method, operation in item.items()}
@@ -309,6 +312,17 @@ def verify(ssh):
             or shop_posts.get('security', []) != [] \
             or not {'200', '400', '401', '404', '500', '503'} <= set(shop_posts['responses']):
         raise AssertionError('Shop post list OpenAPI contract differs')
+    recommended_feed = paths['/v1/feeds/recommended']['get']
+    if recommended_feed.get('operationId') != 'listRecommendedFeed' \
+            or recommended_feed.get('security', []) != [] \
+            or not {'200', '400', '401', '404', '500', '503'} \
+            <= set(recommended_feed['responses']):
+        raise AssertionError('Recommended feed OpenAPI contract differs')
+    following_feed = paths['/v1/feeds/following']['get']
+    if following_feed.get('operationId') != 'listFollowingFeed' \
+            or following_feed.get('security') != [{'BearerAuth': []}] \
+            or not {'200', '400', '401', '500', '503'} <= set(following_feed['responses']):
+        raise AssertionError('Following feed OpenAPI contract differs')
     post_card = schemas['PostCardVO']
     if post_card['properties']['id'].get('type') != 'string' \
             or schemas['HighlightCommentVO']['properties']['id'].get('type') != 'string':
@@ -343,8 +357,10 @@ def verify(ssh):
     checks.extend(user_post_checks)
     shop_post_checks = verify_shop_posts(ssh, request)
     checks.extend(shop_post_checks)
+    feed_checks = verify_feeds(ssh, request)
+    checks.extend(feed_checks)
     return {'checks': checks, 'flywayVersions': [version for version, _ in flyway],
             'openApi': openapi, 'consumerFixtureId': user_id,
             'postUpdateChecks': post_update_checks, 'postCreateChecks': post_create_checks,
             'sectionPostChecks': section_post_checks, 'userPostChecks': user_post_checks,
-            'shopPostChecks': shop_post_checks}
+            'shopPostChecks': shop_post_checks, 'feedChecks': feed_checks}

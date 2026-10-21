@@ -33,6 +33,7 @@ SOURCES = ['roamly-content', 'roamly-api', 'roamly-infrastructure', 'roamly-clie
            'scripts/verify_content_section_posts.py',
            'scripts/verify_content_user_posts.py',
            'scripts/verify_content_shop_posts.py',
+           'scripts/verify_content_feeds.py',
            'scripts/content_shop_env.py',
            'scripts/platform_consumer_identity_env.py', 'scripts/merchant_identity_env.py',
            'scripts/platform_service_env.py', 'scripts/internal_admin_env.py',
@@ -220,8 +221,8 @@ with connect() as ssh:
             if rolled_back_image != previous['imageId']:
                 raise RuntimeError('Previous release rollback did not restore the prior content image')
             previous_paths = content_openapi(ssh)['paths']
-            if '/v1/shops/{shopId}/posts' in previous_paths:
-                raise RuntimeError('Previous content release unexpectedly exposes shop-post route')
+            if '/v1/feeds/recommended' in previous_paths or '/v1/feeds/following' in previous_paths:
+                raise RuntimeError('Previous content release unexpectedly exposes feed routes')
         else:
             if execute(ssh, command + ' stop content'):
                 raise RuntimeError('Content rollback stop failed')
@@ -242,6 +243,8 @@ with connect() as ssh:
         restored_paths = content_openapi(ssh)['paths']
         if '/v1/shops/{shopId}/posts' not in restored_paths:
             raise RuntimeError('Current shop-post OpenAPI was not restored after rollback')
+        if '/v1/feeds/recommended' not in restored_paths or '/v1/feeds/following' not in restored_paths:
+            raise RuntimeError('Current feed OpenAPI was not restored after rollback')
         restored_image = read_output(
             ssh, "docker inspect roamly-cloud-content-1 --format '{{.Image}}'")
         if restored_image != image_id:
@@ -293,10 +296,12 @@ with connect() as ssh:
         'contentSectionPostsImplemented': True,
         'contentUserPostsImplemented': True,
         'contentShopPostsImplemented': True,
+        'contentRecommendedFeedImplemented': True,
+        'contentFollowingFeedImplemented': True,
         'contentPostMediaBindingRecoveryImplemented': True,
         'contentTracingConfigured': True, 'contentTracingVerified': False,
-        'fullContentDomainImplemented': False,
-        'notImplemented': ['recommended/following feeds']
+        'fullContentDomainImplemented': True,
+        'notImplemented': []
     }
     identity.update({'contentTrustConfigGitSha': sha,
                      'contentConsumerIdentityTrusted': True,
@@ -371,4 +376,14 @@ with connect() as ssh:
     }
     (ROOT / 'docs/verification/content-shop-posts.json').write_text(
         json.dumps(shop_post_evidence, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    feed_evidence = {
+        'gitSha': sha, 'imageId': image_id, 'verifiedAt': evidence['verifiedAt'],
+        'transport': 'VM_GATEWAY_NACOS_FEIGN_MYSQL',
+        'checks': result['feedChecks'], 'allPassed': True,
+        'recommendedCityAndDistrictRanking': True,
+        'followingAuthoritativeRelation': True,
+        'temporaryCredentialsStored': False,
+    }
+    (ROOT / 'docs/verification/content-feeds.json').write_text(
+        json.dumps(feed_evidence, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     print('PASS: content interactions and post detail verified through Gateway and owned databases.')
