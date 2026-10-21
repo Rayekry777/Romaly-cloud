@@ -17,6 +17,7 @@ from verify_content_comments import verify as verify_comments
 from verify_content_post_delete import verify as verify_post_delete
 from verify_content_post_detail import verify as verify_post_detail
 from verify_content_post_update import verify as verify_post_update
+from verify_content_post_create import verify as verify_post_create
 
 
 EXPECTED = [
@@ -173,6 +174,7 @@ def verify(ssh):
         ('/v1/posts/{postId}', 'delete', 'deletePost'),
         ('/v1/posts/{postId}', 'get', 'getPost'),
         ('/v1/posts/{postId}', 'put', 'updatePost'),
+        ('/v1/posts', 'post', 'createPost'),
     }
     actual_ops = {(path, method, operation['operationId']) for path, item in openapi['paths'].items()
                   for method, operation in item.items()}
@@ -279,6 +281,19 @@ def verify(ssh):
             or update_schema['properties']['mediaIds'].get('maxItems') != 9 \
             or not update_schema['properties']['mediaIds'].get('uniqueItems'):
         raise AssertionError('Post update OpenAPI validation differs')
+    create_post = paths['/v1/posts']['post']
+    if create_post.get('security') != [{'BearerAuth': []}] \
+            or not {'201', '400', '401', '403', '404', '409', '500', '503'} \
+            <= set(create_post['responses']):
+        raise AssertionError('Post publishing OpenAPI contract differs')
+    create_schema = schemas['PostCreateDTO']
+    if not {'content', 'shopVisit'} <= set(create_schema.get('required', [])) \
+            or create_schema['properties']['content'].get('minLength') != 1 \
+            or create_schema['properties']['content'].get('maxLength') != 5000 \
+            or create_schema['properties']['mediaIds'].get('maxItems') != 9 \
+            or not create_schema['properties']['mediaIds'].get('uniqueItems') \
+            or schemas['IdVO']['properties']['id'].get('type') != 'string':
+        raise AssertionError('Post publishing OpenAPI validation differs')
     checks.extend(['actual OpenAPI', 'Knife4j only'])
     with forward(ssh, container_ip(ssh, 'roamly-cloud-nacos-1'), 8848) as nacos_port:
         base = f'http://127.0.0.1:{nacos_port}/nacos'
@@ -302,5 +317,6 @@ def verify(ssh):
     checks.extend(verify_post_delete(ssh, request))
     checks.extend(verify_post_detail(ssh, request))
     checks.extend(verify_post_update(ssh, request))
+    checks.extend(verify_post_create(ssh, request))
     return {'checks': checks, 'flywayVersions': [version for version, _ in flyway],
             'openApi': openapi, 'consumerFixtureId': user_id}

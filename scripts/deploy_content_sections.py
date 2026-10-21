@@ -29,6 +29,7 @@ SOURCES = ['roamly-content', 'roamly-api', 'roamly-infrastructure', 'roamly-clie
            'scripts/verify_content_post_delete.py',
            'scripts/verify_content_post_detail.py', 'scripts/content_post_media_env.py',
            'scripts/verify_content_post_update.py',
+           'scripts/verify_content_post_create.py',
            'scripts/content_shop_env.py',
            'scripts/platform_consumer_identity_env.py', 'scripts/merchant_identity_env.py',
            'scripts/platform_service_env.py', 'scripts/internal_admin_env.py',
@@ -211,8 +212,8 @@ with connect() as ssh:
             if execute(ssh, rollback_command + ' up -d --no-deps --wait --wait-timeout 180 content'):
                 raise RuntimeError('Previous content release rollback failed')
             wait_status('/v1/sections', 200)
-            rolled_back_schema = content_openapi(ssh)['components']['schemas']['PostUpdateDTO']
-            if rolled_back_schema['properties']['content'].get('minLength') != 0:
+            rolled_back_openapi = content_openapi(ssh)
+            if 'post' in rolled_back_openapi['paths'].get('/v1/posts', {}):
                 raise RuntimeError('Previous release rollback did not restore the prior OpenAPI contract')
         else:
             if execute(ssh, command + ' stop content'):
@@ -229,6 +230,8 @@ with connect() as ssh:
         restored_schema = content_openapi(ssh)['components']['schemas']['PostUpdateDTO']
         if restored_schema['properties']['content'].get('minLength') != 1:
             raise RuntimeError('Current post-update OpenAPI was not restored after rollback')
+        if content_openapi(ssh)['paths'].get('/v1/posts', {}).get('post', {}).get('operationId') != 'createPost':
+            raise RuntimeError('Current post-publishing OpenAPI was not restored after rollback')
 
         host = json.loads(read_output(ssh, "docker inspect roamly-cloud-content-1 --format '{{json .HostConfig}}'"))
         if not host['ReadonlyRootfs'] or host['PortBindings']:
@@ -272,10 +275,11 @@ with connect() as ssh:
         'contentPostDeleteImplemented': True,
         'contentPostDetailImplemented': True,
         'contentPostUpdateImplemented': True,
+        'contentPostPublishingImplemented': True,
         'contentPostMediaBindingRecoveryImplemented': True,
         'contentTracingConfigured': True, 'contentTracingVerified': False,
         'fullContentDomainImplemented': False,
-        'notImplemented': ['section posts', 'post publishing', 'post list/feed']
+        'notImplemented': ['section posts', 'post list/feed']
     }
     identity.update({'contentTrustConfigGitSha': sha,
                      'contentConsumerIdentityTrusted': True,
@@ -315,4 +319,13 @@ with connect() as ssh:
     }
     (ROOT / 'docs/verification/content-post-update.json').write_text(
         json.dumps(post_update_evidence, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    post_create_evidence = {
+        'gitSha': sha, 'imageId': image_id, 'verifiedAt': evidence['verifiedAt'],
+        'transport': 'VM_GATEWAY_NACOS_FEIGN_MYSQL_S3',
+        'checks': result['checks'][-8:], 'allPassed': True,
+        'globalLongId': True, 'localTransactionOutbox': True,
+        'platformMediaCommit': True, 'temporaryCredentialsStored': False,
+    }
+    (ROOT / 'docs/verification/content-post-create.json').write_text(
+        json.dumps(post_create_evidence, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     print('PASS: content interactions and post detail verified through Gateway and owned databases.')
