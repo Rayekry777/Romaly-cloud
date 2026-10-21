@@ -1,10 +1,12 @@
 package com.ray.controller;
 
+import com.ray.dto.PostCreateDTO;
 import com.ray.dto.PostUpdateDTO;
 import com.ray.service.PostService;
 import com.ray.utils.converter.IdUtils;
 import com.ray.result.Result;
 import com.ray.vo.PostDetailVO;
+import com.ray.vo.IdVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -14,9 +16,11 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -33,6 +37,26 @@ public class PostController {
 
     public PostController(PostService service) {
         this.service = service;
+    }
+
+    /** 发布普通或探店动态，并返回字符串资源ID。 */
+    @PostMapping
+    @SecurityRequirement(name = "BearerAuth")
+    @Operation(summary = "发布动态", operationId = "createPost")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "创建成功", useReturnTypeSchema = true),
+            @ApiResponse(responseCode = "400", description = "参数或业务规则错误"),
+            @ApiResponse(responseCode = "401", description = "消费者未登录或会话无效"),
+            @ApiResponse(responseCode = "403", description = "媒体不属于当前消费者"),
+            @ApiResponse(responseCode = "404", description = "分区、门店或媒体不存在"),
+            @ApiResponse(responseCode = "409", description = "媒体状态冲突"),
+            @ApiResponse(responseCode = "500", description = "发布配置或持久化失败")
+    })
+    public ResponseEntity<Result<IdVO>> createPost(@Valid @RequestBody PostCreateDTO value) {
+        log.info("[动态发布] 创建请求，shopVisit={}，mediaCount={}",
+                value.shopVisit(), value.mediaIds().size());
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(Result.ok(new IdVO(service.create(value).toString())));
     }
 
     /** 返回可见动态详情；匿名可读，携带的消费者会话必须有效。 */

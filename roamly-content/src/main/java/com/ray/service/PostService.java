@@ -1,10 +1,14 @@
 package com.ray.service;
 
+import com.ray.dto.PostCreateDTO;
 import com.ray.dto.PostUpdateDTO;
 import com.ray.vo.PostDetailVO;
 
 /** 维护动态主体及其作者权限。 */
 public interface PostService {
+    /** 发布普通或探店动态，并在返回前确认全部媒体绑定。 */
+    Long create(PostCreateDTO request);
+
     /** 查询一条可见动态，并组装权威作者、媒体、门店和当前用户状态。 */
     PostDetailVO get(Long postId);
 

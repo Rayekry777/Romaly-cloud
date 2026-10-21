@@ -1,7 +1,9 @@
 package com.ray.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.incrementer.IdentifierGenerator;
 import com.ray.entity.ContentPost;
+import com.ray.dto.PostCreateDTO;
 import com.ray.dto.PostUpdateDTO;
 import com.ray.entity.ContentSection;
 import com.ray.entity.Follow;
@@ -64,6 +66,8 @@ public class PostServiceImpl implements PostService {
     private final PostMediaGateway mediaGateway;
     private final PostMediaChangeStore mediaChanges;
     private final PostUpdateTransaction postUpdates;
+    private final PostCreateTransaction postCreates;
+    private final IdentifierGenerator identifiers;
     private final HttpServletRequest request;
     private final TransactionTemplate transactions;
     private final JsonMapper json = JsonMapper.builder().build();
@@ -72,7 +76,8 @@ public class PostServiceImpl implements PostService {
             PostMediaMapper postMedia, PostLikeMapper likes, FollowMapper follows,
             ContentConsumerAuthority authority, PostMediaClient platform, ShopContentClient merchant,
             HttpServletRequest request, TransactionTemplate transactions, PostMediaGateway mediaGateway,
-            PostMediaChangeStore mediaChanges, PostUpdateTransaction postUpdates) {
+            PostMediaChangeStore mediaChanges, PostUpdateTransaction postUpdates,
+            PostCreateTransaction postCreates, IdentifierGenerator identifiers) {
         this.posts = posts;
         this.sections = sections;
         this.postMedia = postMedia;
@@ -84,8 +89,58 @@ public class PostServiceImpl implements PostService {
         this.mediaGateway = mediaGateway;
         this.mediaChanges = mediaChanges;
         this.postUpdates = postUpdates;
+        this.postCreates = postCreates;
+        this.identifiers = identifiers;
         this.request = request;
         this.transactions = transactions;
+    }
+
+    /** 预分配动态ID后在远程媒体准备与本地创建事务之间编排发布。 */
+    @Override
+    public Long create(PostCreateDTO value) {
+        Long userId = Long.valueOf(authority.require().id());
+        PostUpdateTransaction.Placement placement = resolvePlacement(new PostUpdateDTO(
+                value.title(), value.content(), value.mediaIds(), value.shopVisit(),
+                value.sectionId(), value.shopId(), value.longitude(), value.latitude(), value.locationLabel()), userId);
+        List<Long> target = parseMediaIds(value.mediaIds());
+        String title = normalizeTitle(value.title());
+        String content = value.content().trim();
+        Long postId = identifiers.nextId(new ContentPost()).longValue();
+        if (postId <= 0) throw new IllegalStateException("动态ID生成失败");
+        String operationId = operationId(postId, target);
+        String requestFingerprint = requestFingerprint(placement, title, content, target);
+        String eventId = UUID.randomUUID().toString();
+        PostMediaBindingSnapshot prepared = prepare(postId, userId, target, operationId, eventId);
+        try {
+            postCreates.create(postId, userId, placement, title, content, target,
+                    operationId, requestFingerprint, eventId, mediaGateway.traceId());
+        } catch (RuntimeException exception) {
+            if ("PREPARED".equals(prepared.state())) {
+                try {
+                    mediaGateway.rollback("post-create-rollback-" + eventId,
+                            new PostMediaOperationCommand(postId.toString(), operationId));
+                } catch (RuntimeException recoveryFailure) {
+                    log.warn("[动态发布] 本地事务失败后的媒体回滚未完成，postId={}，type={}",
+                            postId, recoveryFailure.getClass().getSimpleName());
+                }
+            }
+            throw exception;
+        }
+        confirmCreated(postId, target, operationId, eventId);
+        log.info("[动态发布] 创建成功，postId={}，userId={}", postId, userId);
+        return postId;
+    }
+
+    private void confirmCreated(Long postId, List<Long> target, String operationId, String eventId) {
+        try {
+            commit(postId, target, operationId, eventId);
+        } catch (BusinessException failure) {
+            PostMediaBindingSnapshot snapshot = mediaGateway.snapshot(
+                    new PostMediaOperationCommand(postId.toString(), operationId));
+            requireMedia(snapshot, postId, target);
+            if (!"COMMITTED".equals(snapshot.state())) throw failure;
+        }
+        mediaChanges.confirm(eventId, operationId);
     }
 
     /** 在远程媒体准备和本地短事务之间编排完整更新，并支持提交后重试恢复。 */

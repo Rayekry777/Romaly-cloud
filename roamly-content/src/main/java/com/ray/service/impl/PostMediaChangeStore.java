@@ -10,7 +10,7 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.PlatformTransactionManager;
 import tools.jackson.databind.json.JsonMapper;
 
-/** 保存动态更新事实及platform媒体提交回执，支持原请求恢复提交窗口。 */
+/** 保存动态创建/更新事实及platform媒体提交回执，支持提交窗口恢复。 */
 @Repository
 public class PostMediaChangeStore {
     private static final String EVENT_TYPE = "PostChanged";
@@ -32,8 +32,21 @@ public class PostMediaChangeStore {
     /** 与动态及媒体关系共享本地事务追加已提交事实。 */
     public void append(String eventId, Long postId, Long userId, String operationId,
             String requestFingerprint, List<Long> mediaIds, String traceId) {
+        append("UPDATED", eventId, postId, userId, operationId,
+                requestFingerprint, mediaIds, traceId);
+    }
+
+    /** 与新动态共享本地事务追加创建事实，供关注流等消费者异步处理。 */
+    public void appendCreated(String eventId, Long postId, Long userId, String operationId,
+            String requestFingerprint, List<Long> mediaIds, String traceId) {
+        append("CREATED", eventId, postId, userId, operationId,
+                requestFingerprint, mediaIds, traceId);
+    }
+
+    private void append(String action, String eventId, Long postId, Long userId, String operationId,
+            String requestFingerprint, List<Long> mediaIds, String traceId) {
         var payload = json.createObjectNode();
-        payload.put("action", "UPDATED");
+        payload.put("action", action);
         payload.put("userId", userId.toString());
         payload.put("operationId", operationId);
         payload.put("requestFingerprint", requestFingerprint);

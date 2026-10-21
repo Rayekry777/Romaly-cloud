@@ -10,7 +10,7 @@ import lombok.Data;
 @Data
 @TableName("post")
 public class ContentPost {
-    @TableId(value = "id", type = IdType.AUTO)
+    @TableId(value = "id", type = IdType.INPUT)
     private Long id;
     private Long userId;
     private Long sectionId;

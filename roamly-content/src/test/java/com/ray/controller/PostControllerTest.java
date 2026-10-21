@@ -4,12 +4,14 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.ray.handler.GlobalExceptionHandler;
 import com.ray.dto.PostUpdateDTO;
+import com.ray.dto.PostCreateDTO;
 import com.ray.service.PostService;
 import com.ray.vo.PostDetailVO;
 import com.ray.vo.UserVO;
@@ -76,5 +78,22 @@ class PostControllerTest {
         mvc.perform(put("/v1/posts/8").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"content\":\" \",\"shopVisit\":false}"))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void createPreservesCreatedEnvelopeStringIdAndValidation() throws Exception {
+        when(service.create(org.mockito.ArgumentMatchers.any(PostCreateDTO.class)))
+                .thenReturn(9_007_199_254_740_993L);
+
+        mvc.perform(post("/v1/posts").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"content\":\"今天散步\",\"mediaIds\":[],\"shopVisit\":false}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.code").value("OK"))
+                .andExpect(jsonPath("$.data.id").value("9007199254740993"));
+
+        mvc.perform(post("/v1/posts").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"content\":\" \",\"shopVisit\":false}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
     }
 }

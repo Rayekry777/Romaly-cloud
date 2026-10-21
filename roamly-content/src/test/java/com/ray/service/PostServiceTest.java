@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 
 import com.ray.entity.ContentPost;
 import com.ray.dto.PostUpdateDTO;
+import com.ray.dto.PostCreateDTO;
 import com.ray.entity.ContentSection;
 import com.ray.entity.PostMedia;
 import com.ray.exception.BusinessException;
@@ -22,6 +23,8 @@ import com.ray.service.impl.PostServiceImpl;
 import com.ray.service.impl.PostMediaGateway;
 import com.ray.service.impl.PostMediaChangeStore;
 import com.ray.service.impl.PostUpdateTransaction;
+import com.ray.service.impl.PostCreateTransaction;
+import com.baomidou.mybatisplus.core.incrementer.IdentifierGenerator;
 import com.roamly.api.merchant.ShopContentSummary;
 import com.roamly.api.platform.PostMediaSummary;
 import com.roamly.api.identity.ConsumerSummary;
@@ -53,6 +56,8 @@ class PostServiceTest {
     private final PostMediaGateway mediaGateway = org.mockito.Mockito.mock(PostMediaGateway.class);
     private final PostMediaChangeStore mediaChanges = org.mockito.Mockito.mock(PostMediaChangeStore.class);
     private final PostUpdateTransaction postUpdates = org.mockito.Mockito.mock(PostUpdateTransaction.class);
+    private final PostCreateTransaction postCreates = org.mockito.Mockito.mock(PostCreateTransaction.class);
+    private final IdentifierGenerator identifiers = org.mockito.Mockito.mock(IdentifierGenerator.class);
     private final HttpServletRequest request = org.mockito.Mockito.mock(HttpServletRequest.class);
     private final PlatformTransactionManager transactionManager =
             org.mockito.Mockito.mock(PlatformTransactionManager.class);
@@ -68,7 +73,7 @@ class PostServiceTest {
         when(mediaGateway.traceId()).thenReturn("post-update-request");
         service = new PostServiceImpl(posts, sections, media, likes, follows, authority,
                 platform, merchant, request, new TransactionTemplate(transactionManager),
-                mediaGateway, mediaChanges, postUpdates);
+                mediaGateway, mediaChanges, postUpdates, postCreates, identifiers);
     }
 
     @Test
@@ -248,6 +253,62 @@ class PostServiceTest {
         order.verify(postUpdates).update(any(), any(), any(), any(), any(), any(), any(), any(), any(), any());
         order.verify(mediaGateway).commit(any(), any());
         order.verify(mediaChanges).confirm(any(), any());
+    }
+
+    @Test
+    void createAllocatesIdAndCommitsMediaAroundLocalTransaction() {
+        ContentSection daily = new ContentSection();
+        daily.setId(1L); daily.setCode("ROAM_DAILY"); daily.setStatus(1); daily.setAllowShopVisit(0);
+        when(sections.selectOne(any())).thenReturn(daily);
+        when(authority.contentProfile(7L)).thenReturn(new ConsumerContentProfile("7", "310100"));
+        when(merchant.placement(false, "310100", null, null, null, null,
+                "post-detail-request", "00-62345678901234567890123456789012-6234567890123456-01"))
+                .thenReturn(new PostPlacementSnapshot(null, "310100", null, null));
+        when(identifiers.nextId(any())).thenReturn(88L);
+        String operationId = "post:88:e3b0c44298fc1c149afbf4c8996fb924";
+        when(mediaGateway.prepare(any(), any())).thenReturn(
+                new PostMediaBindingSnapshot("88", operationId, "PREPARED", List.of()));
+        when(mediaGateway.commit(any(), any())).thenReturn(
+                new PostMediaBindingSnapshot("88", operationId, "COMMITTED", List.of()));
+
+        Long id = service.create(new PostCreateDTO(" 标题 ", " 正文 ", List.of(), false,
+                null, null, null, null, null));
+
+        assertEquals(88L, id);
+        InOrder order = inOrder(mediaGateway, postCreates, mediaChanges);
+        order.verify(mediaGateway).prepare(any(), any());
+        order.verify(postCreates).create(org.mockito.ArgumentMatchers.eq(88L),
+                org.mockito.ArgumentMatchers.eq(7L), any(), org.mockito.ArgumentMatchers.eq("标题"),
+                org.mockito.ArgumentMatchers.eq("正文"), org.mockito.ArgumentMatchers.eq(List.of()),
+                org.mockito.ArgumentMatchers.eq(operationId), any(), any(), any());
+        order.verify(mediaGateway).commit(any(), any());
+        order.verify(mediaChanges).confirm(any(), org.mockito.ArgumentMatchers.eq(operationId));
+    }
+
+    @Test
+    void createRollsBackPreparedMediaWhenLocalTransactionFails() {
+        ContentSection daily = new ContentSection();
+        daily.setId(1L); daily.setCode("ROAM_DAILY"); daily.setStatus(1); daily.setAllowShopVisit(0);
+        when(sections.selectOne(any())).thenReturn(daily);
+        when(authority.contentProfile(7L)).thenReturn(new ConsumerContentProfile("7", "310100"));
+        when(merchant.placement(false, "310100", null, null, null, null,
+                "post-detail-request", "00-62345678901234567890123456789012-6234567890123456-01"))
+                .thenReturn(new PostPlacementSnapshot(null, "310100", null, null));
+        when(identifiers.nextId(any())).thenReturn(88L);
+        String operationId = "post:88:e3b0c44298fc1c149afbf4c8996fb924";
+        when(mediaGateway.prepare(any(), any())).thenReturn(
+                new PostMediaBindingSnapshot("88", operationId, "PREPARED", List.of()));
+        org.mockito.Mockito.doThrow(new IllegalStateException("write failed"))
+                .when(postCreates).create(any(), any(), any(), any(), any(), any(), any(), any(), any(), any());
+        when(mediaGateway.rollback(any(), any())).thenReturn(
+                new PostMediaBindingSnapshot("88", operationId, "ROLLED_BACK", List.of()));
+
+        assertThrows(IllegalStateException.class, () -> service.create(
+                new PostCreateDTO(null, "正文", List.of(), false, null, null, null, null, null)));
+
+        verify(mediaGateway).rollback(any(), any());
+        verify(mediaGateway, never()).commit(any(), any());
+        verify(mediaChanges, never()).confirm(any(), any());
     }
 
     private ContentPost post(Long userId, int status) {
