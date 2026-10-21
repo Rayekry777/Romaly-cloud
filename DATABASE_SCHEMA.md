@@ -71,7 +71,7 @@ platform自V3起另有`media_review_binding_state`，仅保存点评媒体跨服
 
 VM提交`bb48e9b`已确认content仍为V1/V2/V3、merchant仍为V1至V4，列表专项前后四库夹具全部清理。content与merchant跨版本镜像回退未执行数据库降级，merchant业务行数保持，未删除或重建数据卷。
 
-2026-10-21用户动态列表仅按`roamly_content.post.user_id/status/create_time/id`查询并读取既有卡片关系表；用户存在性和摘要通过identity最小接口获得。源码不新增DDL、索引、Flyway版本、跨库SQL或投影写入，VM验收前保持“开发中”。
+2026-10-21用户动态列表仅按`roamly_content.post.user_id/status/create_time/id`查询并读取既有卡片关系表；用户存在性和摘要通过identity最小接口获得。源码不新增DDL、索引、Flyway版本、跨库SQL或投影写入。VM提交`27b2d7a`已确认V1/V2/V3不变，专项前后三库夹具清理及跨版本回滚未执行数据库降级，本子项数据边界标记“已实现”。
 
 Seata 事务协调器使用独立基础设施库 `roamly_seata`，仅包含官方 2.5.0 的 `global_table`、`branch_table`、`lock_table`、`distributed_lock` 和 `vgroup_table`。该库不属于51张业务表，不授予任一业务服务账号访问权限；各服务仍只在自己的数据库保存 `undo_log`。协调器部署与双分支事务验收完成前，不把任何业务编排标记为已实现。
 

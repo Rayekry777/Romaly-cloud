@@ -197,7 +197,7 @@
 | POST | `/v1/users/me/password-change/sms-codes` | identity | `UserController_sendPasswordChangeCode` | 已实现 |
 | PUT | `/v1/users/me/phone` | identity | `UserController_changePhone` | 已实现 |
 | POST | `/v1/users/me/phone-change/sms-codes` | identity | `UserController_sendPhoneChangeCode` | 已实现 |
-| GET | `/v1/users/me/posts` | content | `listMyPosts` | 开发中（源码与本地测试通过，待VM/OpenAPI/回滚验收） |
+| GET | `/v1/users/me/posts` | content | `listMyPosts` | 已实现（VM本人页、权限、分页及跨版本回滚通过） |
 | GET | `/v1/users/me/profile` | identity | `UserController_currentProfile` | 已实现 |
 | PUT | `/v1/users/me/profile` | identity | `UserController_updateProfile` | 已实现 |
 | GET | `/v1/users/me/refunds` | finance | `VoucherRefundController_list` | 未实现 |
@@ -212,7 +212,7 @@
 | POST | `/v1/users/me/vouchers/{voucherId}/refunds` | finance | `VoucherRefundController_request` | 未实现 |
 | GET | `/v1/users/{userId}` | identity | `UserController_user` | 已实现 |
 | GET | `/v1/users/{userId}/common-following` | content | `FollowController_common` | 已实现 |
-| GET | `/v1/users/{userId}/posts` | content | `listUserPosts` | 开发中（源码与本地测试通过，待VM/OpenAPI/回滚验收） |
+| GET | `/v1/users/{userId}/posts` | content | `listUserPosts` | 已实现（VM公开/登录视角、三库卡片、故障关闭及回滚通过） |
 | GET | `/v1/users/{userId}/profile` | identity | `UserController_profile` | 未实现 |
 | GET | `/v1/voucher-products/{productId}` | product | `VoucherProductController_get` | 未实现 |
 | GET | `/v1/voucher-products/{productId}/media/{mediaId}/content` | product | `VoucherProductController_content` | 未实现 |

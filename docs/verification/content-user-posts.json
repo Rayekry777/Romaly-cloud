@@ -1,0 +1,21 @@
+{
+  "gitSha": "27b2d7a7f4de4def58bd7b225890635ed1f83f9e",
+  "imageId": "sha256:b9bd71ff1cd4dca95891358d38cd8b3da81255ab5d6de2466d70e9ab63bb112b",
+  "verifiedAt": "2026-10-21T14:42:47.694394+00:00",
+  "transport": "VM_GATEWAY_NACOS_FEIGN_MYSQL",
+  "checks": [
+    "public user post page and normal-status filtering",
+    "stable create-time and ID page ordering",
+    "cross-section cards and ordered media summary",
+    "viewer like, author-follow and section-follow flags",
+    "current-user authenticated post page",
+    "user ID, existence and pagination errors",
+    "optional and required authentication errors",
+    "identity outage and recovery",
+    "platform outage and recovery",
+    "read-only facts and three-database fixture cleanup"
+  ],
+  "allPassed": true,
+  "publicAndCurrentUserPages": true,
+  "temporaryCredentialsStored": false
+}
