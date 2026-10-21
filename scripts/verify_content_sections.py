@@ -181,6 +181,7 @@ def verify(ssh):
         ('/v1/sections/{sectionId}/posts', 'get', 'listSectionPosts'),
         ('/v1/users/me/posts', 'get', 'listMyPosts'),
         ('/v1/users/{userId}/posts', 'get', 'listUserPosts'),
+        ('/v1/shops/{shopId}/posts', 'get', 'listShopPosts'),
     }
     actual_ops = {(path, method, operation['operationId']) for path, item in openapi['paths'].items()
                   for method, operation in item.items()}
