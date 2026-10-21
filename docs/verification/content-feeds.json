@@ -1,0 +1,22 @@
+{
+  "gitSha": "561421f70cc7ca67babc2fbfa3ae8e332e669db8",
+  "imageId": "sha256:150ba62cf1010ab16e2a7ae1dd6616d0d745043a0286862c4a10472421ad817f",
+  "verifiedAt": "2026-10-21T15:56:29.816915+00:00",
+  "transport": "VM_GATEWAY_NACOS_FEIGN_MYSQL",
+  "checks": [
+    "recommended city hard filter and normal-status filter",
+    "recommended hot score and equal-score cursor",
+    "resolved city and district soft weighting",
+    "partial-coordinate compatibility",
+    "following authoritative relation and equal-time cursor",
+    "media and viewer card flags",
+    "public, required and invalid authentication",
+    "validation and missing-city errors",
+    "merchant, identity and platform outage recovery",
+    "read-only facts and three-database fixture cleanup"
+  ],
+  "allPassed": true,
+  "recommendedCityAndDistrictRanking": true,
+  "followingAuthoritativeRelation": true,
+  "temporaryCredentialsStored": false
+}

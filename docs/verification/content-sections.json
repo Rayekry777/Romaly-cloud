@@ -1,8 +1,8 @@
 {
-  "gitSha": "711b045c94798fe6a2639f4db52ec481bfdce14f",
-  "imageId": "sha256:2c524959de792ca2352eaef8fd55c7f13c6b008587661b2d8890bb13bb4d0429",
-  "release": "/home/ub001/roamly-cloud/releases/711b045c94798fe6a2639f4db52ec481bfdce14f/content",
-  "verifiedAt": "2026-10-21T15:29:01.709453+00:00",
+  "gitSha": "561421f70cc7ca67babc2fbfa3ae8e332e669db8",
+  "imageId": "sha256:150ba62cf1010ab16e2a7ae1dd6616d0d745043a0286862c4a10472421ad817f",
+  "release": "/home/ub001/roamly-cloud/releases/561421f70cc7ca67babc2fbfa3ae8e332e669db8/content",
+  "verifiedAt": "2026-10-21T15:56:29.816915+00:00",
   "externalUrl": "http://192.168.126.129:18080/api/v1/sections",
   "checks": [
     "anonymous catalog and stable ordering",
@@ -115,6 +115,16 @@
     "identity outage and recovery",
     "platform outage and recovery",
     "read-only facts and four-database fixture cleanup",
+    "recommended city hard filter and normal-status filter",
+    "recommended hot score and equal-score cursor",
+    "resolved city and district soft weighting",
+    "partial-coordinate compatibility",
+    "following authoritative relation and equal-time cursor",
+    "media and viewer card flags",
+    "public, required and invalid authentication",
+    "validation and missing-city errors",
+    "merchant, identity and platform outage recovery",
+    "read-only facts and three-database fixture cleanup",
     "identity outage fail-closed",
     "previous release rollback and restore",
     "read-only root filesystem",
@@ -147,11 +157,11 @@
   "contentSectionPostsImplemented": true,
   "contentUserPostsImplemented": true,
   "contentShopPostsImplemented": true,
+  "contentRecommendedFeedImplemented": true,
+  "contentFollowingFeedImplemented": true,
   "contentPostMediaBindingRecoveryImplemented": true,
   "contentTracingConfigured": true,
   "contentTracingVerified": false,
-  "fullContentDomainImplemented": false,
-  "notImplemented": [
-    "recommended/following feeds"
-  ]
+  "fullContentDomainImplemented": true,
+  "notImplemented": []
 }
