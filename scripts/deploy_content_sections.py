@@ -16,6 +16,7 @@ from content_post_media_env import ensure_content_post_media_env
 from content_shop_env import ensure_content_shop_env
 from remote import connect, execute, HOST, REMOTE_ROOT
 from verify_content_sections import request, verify
+from vm_tunnel import container_ip, forward
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -41,6 +42,12 @@ def read_output(ssh, command):
     if out.channel.recv_exit_status():
         raise RuntimeError(err.read().decode().strip()[-1200:] or 'Remote command failed')
     return value
+
+
+def content_openapi(ssh):
+    with forward(ssh, container_ip(ssh, 'roamly-cloud-content-1'), 8080) as port:
+        with urllib.request.urlopen(f'http://127.0.0.1:{port}/v3/api-docs', timeout=20) as response:
+            return json.loads(response.read())
 
 
 def wait_status(path, expected, timeout=75):
@@ -204,11 +211,9 @@ with connect() as ssh:
             if execute(ssh, rollback_command + ' up -d --no-deps --wait --wait-timeout 180 content'):
                 raise RuntimeError('Previous content release rollback failed')
             wait_status('/v1/sections', 200)
-            rolled_back = request('PUT', '/v1/posts/999999',
-                                  {'content': 'rollback-marker', 'mediaIds': [], 'shopVisit': False},
-                                  expected=500)
-            if rolled_back['code'] != 'INTERNAL_ERROR':
-                raise RuntimeError('Previous release rollback did not restore the prior route set')
+            rolled_back_schema = content_openapi(ssh)['components']['schemas']['PostUpdateDTO']
+            if rolled_back_schema['properties']['content'].get('minLength') != 0:
+                raise RuntimeError('Previous release rollback did not restore the prior OpenAPI contract')
         else:
             if execute(ssh, command + ' stop content'):
                 raise RuntimeError('Content rollback stop failed')
@@ -221,6 +226,9 @@ with connect() as ssh:
                            expected=401)
         if restored['code'] != 'UNAUTHORIZED':
             raise RuntimeError('Current post-update route was not restored after rollback')
+        restored_schema = content_openapi(ssh)['components']['schemas']['PostUpdateDTO']
+        if restored_schema['properties']['content'].get('minLength') != 1:
+            raise RuntimeError('Current post-update OpenAPI was not restored after rollback')
 
         host = json.loads(read_output(ssh, "docker inspect roamly-cloud-content-1 --format '{{json .HostConfig}}'"))
         if not host['ReadonlyRootfs'] or host['PortBindings']:
