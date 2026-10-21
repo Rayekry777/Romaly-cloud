@@ -50,7 +50,8 @@ public class PostController {
             @ApiResponse(responseCode = "403", description = "媒体不属于当前消费者"),
             @ApiResponse(responseCode = "404", description = "分区、门店或媒体不存在"),
             @ApiResponse(responseCode = "409", description = "媒体状态冲突"),
-            @ApiResponse(responseCode = "500", description = "发布配置或持久化失败")
+            @ApiResponse(responseCode = "500", description = "发布配置或持久化失败"),
+            @ApiResponse(responseCode = "503", description = "身份、门店或媒体服务暂不可用")
     })
     public ResponseEntity<Result<IdVO>> createPost(@Valid @RequestBody PostCreateDTO value) {
         log.info("[动态发布] 创建请求，shopVisit={}，mediaCount={}",
