@@ -718,3 +718,7 @@ VM先后定向部署identity、merchant、platform V5和content。platform完成
 已从单体控制器、DTO、服务和测试固化并实现`POST /v1/posts`：消费者认证、201字符串ID、无公开幂等键，普通/探店位置规则、标题和正文归一、最多9个有序唯一媒体均保持。实现复用identity内容资料、merchant发布位置及platform V5媒体协议，content显式分配全局Long ID后以本地短事务写动态、媒体关系与创建Outbox，提交后确认platform；关注流由已提交事件异步承载。
 
 本地相关聚合109项和控制器专项5项通过。VM最终`8511388`镜像完成84项整体检查，其中8项发布专项覆盖真实四库、创建Outbox、确认回执、有序媒体、权限、故障关闭和清理；实际OpenAPI为22项，503说明与运行时依赖一致。上一`31eb7f6`镜像回滚、当前恢复、容器隔离与唯一18080端口通过。本子项标记“已实现”，证据见`content-post-create.json`、`content-sections.json`与`content-deployed.json`。
+
+## 2026-10-21 content分区动态列表（开发中）
+
+已实现公开`GET /v1/sections/{sectionId}/posts`的LATEST/HOT游标、城市隔离、可选消费者会话、媒体批量摘要、点赞/关注状态和热门评论卡片。content只读自有八张业务表；作者摘要、媒体摘要和城市有效性分别由identity、platform和merchant权威接口提供，远程读取不进入数据库事务。新增4项列表相关测试并更新控制器契约后，content共60项测试零失败；无依赖和Flyway变化。真实VM四库、实际OpenAPI、相同游标offset、下游中断和跨版本回滚尚未执行，故本子项仍为“开发中”。

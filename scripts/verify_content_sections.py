@@ -18,6 +18,7 @@ from verify_content_post_delete import verify as verify_post_delete
 from verify_content_post_detail import verify as verify_post_detail
 from verify_content_post_update import verify as verify_post_update
 from verify_content_post_create import verify as verify_post_create
+from verify_content_section_posts import verify as verify_section_posts
 
 
 EXPECTED = [
@@ -175,6 +176,7 @@ def verify(ssh):
         ('/v1/posts/{postId}', 'get', 'getPost'),
         ('/v1/posts/{postId}', 'put', 'updatePost'),
         ('/v1/posts', 'post', 'createPost'),
+        ('/v1/sections/{sectionId}/posts', 'get', 'listSectionPosts'),
     }
     actual_ops = {(path, method, operation['operationId']) for path, item in openapi['paths'].items()
                   for method, operation in item.items()}
@@ -293,6 +295,14 @@ def verify(ssh):
             or create_schema['properties']['mediaIds'].get('maxItems') != 9 \
             or not create_schema['properties']['mediaIds'].get('uniqueItems'):
         raise AssertionError('Post publishing OpenAPI validation differs')
+    section_posts = paths['/v1/sections/{sectionId}/posts']['get']
+    if section_posts.get('security', []) != [] \
+            or not {'200', '400', '401', '404', '500', '503'} <= set(section_posts['responses']):
+        raise AssertionError('Section post list OpenAPI contract differs')
+    post_card = schemas['PostCardVO']
+    if post_card['properties']['id'].get('type') != 'string' \
+            or schemas['HighlightCommentVO']['properties']['id'].get('type') != 'string':
+        raise AssertionError('Section post card ID schema differs')
     checks.extend(['actual OpenAPI', 'Knife4j only'])
     with forward(ssh, container_ip(ssh, 'roamly-cloud-nacos-1'), 8848) as nacos_port:
         base = f'http://127.0.0.1:{nacos_port}/nacos'
@@ -307,9 +317,7 @@ def verify(ssh):
             raise AssertionError('Content is not registered as one healthy Nacos instance')
     checks.append('Nacos single healthy registration')
     request('GET', '/internal/v1/content', expected=404)
-    if request('GET', '/v1/sections/1/posts', expected=404)['code'] != 'RESOURCE_NOT_FOUND':
-        raise AssertionError('Unimplemented section-post path is not explicit')
-    checks.extend(['Gateway internal paths denied', 'section posts explicitly unimplemented'])
+    checks.append('Gateway internal paths denied')
     checks.extend(verify_follows(ssh, request))
     checks.extend(verify_likes(ssh, request))
     checks.extend(verify_comments(ssh, request))
@@ -317,5 +325,6 @@ def verify(ssh):
     checks.extend(verify_post_detail(ssh, request))
     checks.extend(verify_post_update(ssh, request))
     checks.extend(verify_post_create(ssh, request))
+    checks.extend(verify_section_posts(ssh, request))
     return {'checks': checks, 'flywayVersions': [version for version, _ in flyway],
             'openApi': openapi, 'consumerFixtureId': user_id}

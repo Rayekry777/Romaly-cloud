@@ -12,6 +12,7 @@ import com.ray.result.CursorPageResult;
 import com.ray.service.PostCommentService;
 import com.ray.vo.CommentThreadVO;
 import com.ray.vo.CommentVO;
+import com.ray.vo.HighlightCommentVO;
 import com.ray.vo.UserVO;
 import com.roamly.api.identity.ConsumerSummary;
 import com.roamly.content.ContentConsumerAuthority;
@@ -169,6 +170,25 @@ public class PostCommentServiceImpl implements PostCommentService {
         });
     }
 
+    /** 批量计算热门根评论；列表读取不依赖缓存，也不改变评论事实。 */
+    @Override
+    public Map<Long, HighlightCommentVO> findHighlights(List<Long> postIds) {
+        if (postIds == null || postIds.isEmpty()) return Map.of();
+        List<PostComment> values = comments.selectList(new QueryWrapper<PostComment>()
+                .in("post_id", postIds).isNull("root_id").eq("status", NORMAL)
+                .and(value -> value.ge("liked_count", 3).or().ge("reply_count", 2)
+                        .or().eq("author_replied", 1))
+                .orderByDesc("liked_count", "reply_count", "author_replied", "create_time", "id"));
+        Map<Long, PostComment> selected = new LinkedHashMap<>();
+        values.forEach(value -> selected.putIfAbsent(value.getPostId(), value));
+        Map<Long, HighlightCommentVO> result = new LinkedHashMap<>();
+        selected.forEach((postId, comment) -> result.put(postId, new HighlightCommentVO(
+                comment.getId().toString(), summary(comment.getUserId()),
+                abbreviate(comment.getContent(), 120), value(comment.getLikedCount()),
+                value(comment.getReplyCount()))));
+        return Map.copyOf(result);
+    }
+
     private ContentPost requireVisiblePost(Long postId, boolean lock) {
         QueryWrapper<ContentPost> query = new QueryWrapper<ContentPost>()
                 .eq("id", postId).eq("status", NORMAL);
@@ -286,6 +306,11 @@ public class PostCommentServiceImpl implements PostCommentService {
     }
     private LocalDateTime cursorTime(Long cursor) { return LocalDateTime.ofInstant(Instant.ofEpochMilli(cursor), ZONE); }
     private int value(Integer value) { return value == null ? 0 : value; }
+    private String abbreviate(String content, int limit) {
+        if (content == null) return null;
+        int count = content.codePointCount(0, content.length());
+        return count <= limit ? content : content.substring(0, content.offsetByCodePoints(0, limit)) + "…";
+    }
     private record Created(PostComment comment, ContentPost post) {}
     private record ViewContext(Map<Long, UserVO> users, Set<Long> liked,
                                Map<Long, Long> postAuthors, Long currentUserId) {}

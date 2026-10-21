@@ -1,0 +1,252 @@
+package com.ray.service.impl;
+
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.ray.entity.ContentPost;
+import com.ray.entity.ContentSection;
+import com.ray.entity.Follow;
+import com.ray.entity.PostLike;
+import com.ray.entity.PostMedia;
+import com.ray.entity.SectionFollow;
+import com.ray.enums.PostFeedSort;
+import com.ray.exception.BusinessException;
+import com.ray.mapper.ContentPostMapper;
+import com.ray.mapper.ContentSectionMapper;
+import com.ray.mapper.FollowMapper;
+import com.ray.mapper.PostLikeMapper;
+import com.ray.mapper.PostMediaMapper;
+import com.ray.mapper.SectionFollowMapper;
+import com.ray.result.CursorPageResult;
+import com.ray.service.PostCommentService;
+import com.ray.service.PostFeedService;
+import com.ray.vo.HighlightCommentVO;
+import com.ray.vo.PostCardVO;
+import com.ray.vo.PostMediaVO;
+import com.ray.vo.SectionVO;
+import com.ray.vo.UserVO;
+import com.roamly.api.identity.ConsumerSummary;
+import com.roamly.api.platform.PostMediaQuery;
+import com.roamly.api.platform.PostMediaSummary;
+import com.roamly.clients.PostMediaClient;
+import com.roamly.clients.ShopContentClient;
+import com.roamly.content.ContentConsumerAuthority;
+import feign.FeignException;
+import jakarta.servlet.http.HttpServletRequest;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.ToLongFunction;
+import java.util.stream.Collectors;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
+import tools.jackson.databind.json.JsonMapper;
+
+/** 从content权威事实构建卡片，并在本地事务之外读取跨服务摘要。 */
+@Slf4j
+@Service
+public class PostFeedServiceImpl implements PostFeedService {
+    private static final ZoneId ZONE = ZoneId.of("Asia/Shanghai");
+    private static final String DEFAULT_SECTION_CODE = "ROAM_DAILY";
+    private static final int CONTENT_PREVIEW_LIMIT = 240;
+    private final ContentPostMapper posts;
+    private final ContentSectionMapper sections;
+    private final PostMediaMapper media;
+    private final PostLikeMapper likes;
+    private final FollowMapper follows;
+    private final SectionFollowMapper sectionFollows;
+    private final ContentConsumerAuthority authority;
+    private final PostMediaClient platform;
+    private final ShopContentClient merchant;
+    private final PostCommentService comments;
+    private final HttpServletRequest request;
+    private final JsonMapper json = JsonMapper.builder().build();
+
+    public PostFeedServiceImpl(ContentPostMapper posts, ContentSectionMapper sections,
+            PostMediaMapper media, PostLikeMapper likes, FollowMapper follows,
+            SectionFollowMapper sectionFollows, ContentConsumerAuthority authority,
+            PostMediaClient platform, ShopContentClient merchant, PostCommentService comments,
+            HttpServletRequest request) {
+        this.posts = posts;
+        this.sections = sections;
+        this.media = media;
+        this.likes = likes;
+        this.follows = follows;
+        this.sectionFollows = sectionFollows;
+        this.authority = authority;
+        this.platform = platform;
+        this.merchant = merchant;
+        this.comments = comments;
+        this.request = request;
+    }
+
+    /** 校验分区和城市后，按最新或热门游标组装一页动态卡片。 */
+    @Override
+    public CursorPageResult<PostCardVO> listSectionPosts(Long sectionId, String cityCode,
+            PostFeedSort sort, Long cursor, int offset, int size) {
+        if (cursor == null && offset != 0) {
+            throw BusinessException.badRequest("INVALID_ARGUMENT", "首次请求不能提交 offset");
+        }
+        ConsumerSummary current = authority.optional();
+        Long currentUserId = current == null ? null : Long.valueOf(current.id());
+        ContentSection section = sections.selectById(sectionId);
+        if (section == null || !Integer.valueOf(1).equals(section.getStatus())) {
+            throw BusinessException.notFound("SECTION_NOT_FOUND", "分区不存在或已停用");
+        }
+        String normalizedCity = StringUtils.hasText(cityCode) ? cityCode.trim() : null;
+        if (DEFAULT_SECTION_CODE.equals(section.getCode()) && normalizedCity == null) {
+            throw BusinessException.badRequest("INVALID_ARGUMENT", "漫游日常分区必须选择城市");
+        }
+        if (normalizedCity != null) validateCity(normalizedCity);
+        if (sort == null) throw BusinessException.badRequest("INVALID_ARGUMENT", "分区排序方式不能为空");
+
+        List<ContentPost> fetched;
+        ToLongFunction<ContentPost> score;
+        if (sort == PostFeedSort.HOT) {
+            fetched = posts.selectSectionHot(sectionId, normalizedCity, cursor, offset, size + 1);
+            score = this::hotScore;
+        } else {
+            LocalDateTime cursorTime = cursor == null ? null
+                    : LocalDateTime.ofInstant(Instant.ofEpochMilli(cursor), ZONE);
+            fetched = posts.selectSectionLatest(sectionId, normalizedCity, cursorTime, offset, size + 1);
+            score = this::createdTime;
+        }
+        if (fetched.isEmpty()) return new CursorPageResult<>(List.of(), 0, 0, false);
+        boolean hasMore = fetched.size() > size;
+        List<ContentPost> page = List.copyOf(fetched.subList(0, Math.min(size, fetched.size())));
+        ViewContext context = context(page, section, currentUserId);
+        List<PostCardVO> items = page.stream().map(value -> card(value, context)).toList();
+        long nextCursor = score.applyAsLong(page.getLast());
+        int same = (int) page.stream().filter(value -> score.applyAsLong(value) == nextCursor).count();
+        int nextOffset = cursor != null && cursor == nextCursor ? offset + same : same;
+        return new CursorPageResult<>(items, nextCursor, nextOffset, hasMore);
+    }
+
+    private void validateCity(String cityCode) {
+        Context context = context();
+        try {
+            merchant.placement(false, cityCode, null, null, null, null,
+                    context.requestId(), context.traceparent());
+        } catch (FeignException exception) {
+            String code = reviewedCode(exception);
+            String message = reviewedMessage(exception);
+            if (exception.status() == 404 && "CITY_NOT_FOUND".equals(code)) {
+                throw BusinessException.notFound(code, message);
+            }
+            log.warn("[分区动态] merchant城市校验失败，status={}", exception.status());
+            throw new BusinessException(503, "SHOP_SERVICE_UNAVAILABLE", "门店服务暂不可用");
+        }
+    }
+
+    private ViewContext context(List<ContentPost> values, ContentSection section, Long currentUserId) {
+        List<Long> postIds = values.stream().map(ContentPost::getId).toList();
+        Set<Long> authorIds = values.stream().map(ContentPost::getUserId).collect(Collectors.toSet());
+        Map<Long, UserVO> authors = new HashMap<>();
+        authorIds.forEach(id -> authors.put(id, author(id)));
+
+        List<PostMedia> relations = media.selectList(new QueryWrapper<PostMedia>()
+                .in("post_id", postIds).orderByAsc("post_id", "sort", "id"));
+        List<String> mediaIds = relations.stream().map(value -> value.getMediaAssetId().toString())
+                .distinct().toList();
+        Map<String, PostMediaSummary> summaries = new HashMap<>();
+        if (!mediaIds.isEmpty()) {
+            Context call = context();
+            try {
+                platform.summaries(new PostMediaQuery(mediaIds), call.requestId(), call.traceparent())
+                        .forEach(value -> summaries.put(value.id(), value));
+            } catch (FeignException exception) {
+                log.warn("[分区动态] platform媒体摘要调用失败，status={}", exception.status());
+                throw new BusinessException(503, "POST_MEDIA_SERVICE_UNAVAILABLE", "动态媒体服务暂不可用");
+            }
+        }
+        Map<Long, List<PostMediaVO>> mediaByPost = new LinkedHashMap<>();
+        relations.forEach(relation -> {
+            PostMediaSummary value = summaries.get(relation.getMediaAssetId().toString());
+            if (value != null) mediaByPost.computeIfAbsent(relation.getPostId(), ignored -> new ArrayList<>())
+                    .add(new PostMediaVO(value.id(), value.path(), value.mimeType(), value.width(), value.height()));
+        });
+
+        Set<Long> liked = new HashSet<>();
+        Set<Long> followed = new HashSet<>();
+        boolean sectionFollowed = false;
+        if (currentUserId != null) {
+            likes.selectList(new QueryWrapper<PostLike>().select("post_id").eq("user_id", currentUserId)
+                    .in("post_id", postIds)).forEach(value -> liked.add(value.getPostId()));
+            follows.selectList(new QueryWrapper<Follow>().select("follow_user_id").eq("user_id", currentUserId)
+                    .in("follow_user_id", authorIds)).forEach(value -> followed.add(value.getFollowUserId()));
+            followed.remove(currentUserId);
+            sectionFollowed = sectionFollows.selectCount(new QueryWrapper<SectionFollow>()
+                    .eq("user_id", currentUserId).eq("section_id", section.getId())) > 0;
+        }
+        SectionVO sectionView = new SectionVO(section.getId().toString(), section.getCode(), section.getName(),
+                section.getIcon(), Integer.valueOf(1).equals(section.getAllowShopVisit()), sectionFollowed);
+        Map<Long, HighlightCommentVO> highlights = comments.findHighlights(postIds);
+        return new ViewContext(authors, mediaByPost, liked, followed, sectionView, highlights);
+    }
+
+    private UserVO author(Long userId) {
+        try {
+            ConsumerSummary value = authority.summary(userId);
+            return new UserVO(value.id(), value.nickName(), value.icon());
+        } catch (BusinessException exception) {
+            if (exception.status() == 404 && "USER_NOT_FOUND".equals(exception.code())) {
+                return new UserVO(userId.toString(), "已注销用户", "");
+            }
+            throw exception;
+        }
+    }
+
+    private PostCardVO card(ContentPost post, ViewContext context) {
+        return new PostCardVO(post.getId().toString(), context.authors().get(post.getUserId()),
+                context.section(), post.getTitle(), abbreviate(post.getContent(), CONTENT_PREVIEW_LIMIT),
+                context.media().getOrDefault(post.getId(), List.of()),
+                Integer.valueOf(1).equals(post.getShopVisit()), post.getCreateTime(),
+                zero(post.getLikedCount()), zero(post.getCommentCount()),
+                context.liked().contains(post.getId()), context.followed().contains(post.getUserId()),
+                context.highlights().get(post.getId()));
+    }
+
+    private long createdTime(ContentPost value) {
+        return value.getCreateTime().atZone(ZONE).toInstant().toEpochMilli();
+    }
+    private long hotScore(ContentPost value) {
+        return value.getCreateTime().atZone(ZONE).toInstant().getEpochSecond() / 3600
+                + (long) zero(value.getLikedCount()) * 1000
+                + (long) zero(value.getCommentCount()) * 2000;
+    }
+    private int zero(Integer value) { return value == null ? 0 : value; }
+    private String abbreviate(String value, int limit) {
+        int count = value.codePointCount(0, value.length());
+        return count <= limit ? value : value.substring(0, value.offsetByCodePoints(0, limit)) + "…";
+    }
+    private Context context() {
+        String requestId = request.getHeader("X-Roamly-Request-Id");
+        if (requestId == null || !requestId.matches("[A-Za-z0-9._:-]{1,128}")) requestId = UUID.randomUUID().toString();
+        String trace = request.getHeader("traceparent");
+        if (trace == null || !trace.matches("00-(?!0{32}-)[a-f0-9]{32}-(?!0{16}-)[a-f0-9]{16}-0[01]")) {
+            trace = "00-" + UUID.randomUUID().toString().replace("-", "") + "-1234567890123456-01";
+        }
+        return new Context(requestId, trace);
+    }
+    private String reviewedCode(FeignException exception) {
+        try { return json.readTree(exception.contentUTF8()).path("code").asString(); }
+        catch (RuntimeException ignored) { return ""; }
+    }
+    private String reviewedMessage(FeignException exception) {
+        try {
+            String value = json.readTree(exception.contentUTF8()).path("message").asString();
+            return value.isBlank() ? "请求参数错误" : value;
+        } catch (RuntimeException ignored) { return "请求参数错误"; }
+    }
+    private record Context(String requestId, String traceparent) {}
+    private record ViewContext(Map<Long, UserVO> authors, Map<Long, List<PostMediaVO>> media,
+            Set<Long> liked, Set<Long> followed, SectionVO section,
+            Map<Long, HighlightCommentVO> highlights) {}
+}

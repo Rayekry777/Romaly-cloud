@@ -8,6 +8,8 @@ import com.ray.vo.CommentThreadVO;
 import com.ray.vo.CommentVO;
 import com.ray.vo.FollowStatusVO;
 import com.ray.vo.PostDetailVO;
+import com.ray.vo.PostCardVO;
+import com.ray.vo.HighlightCommentVO;
 import com.ray.vo.PostMediaVO;
 import com.ray.vo.SectionDetailVO;
 import com.ray.vo.SectionVO;
@@ -77,6 +79,7 @@ public class ContentWebConfiguration implements WebMvcConfigurer {
                     FollowStatusVO.class, UserVO.class, PageResult.class,
                     CommentCreateDTO.class, CursorPageResult.class,
                     CommentVO.class, CommentThreadVO.class, PostDetailVO.class,
+                    PostCardVO.class, HighlightCommentVO.class,
                     PostMediaVO.class, ShopSummaryVO.class)) {
                 ModelConverters.getInstance().resolveAsResolvedSchema(new AnnotatedType(schema))
                         .referencedSchemas.forEach(api.getComponents()::addSchemas);
@@ -86,6 +89,7 @@ public class ContentWebConfiguration implements WebMvcConfigurer {
                         error("请求参数或服务错误"));
                 boolean publicOperation = path.equals("/v1/sections")
                         || path.equals("/v1/sections/{sectionId}")
+                        || path.equals("/v1/sections/{sectionId}/posts")
                         || path.equals("/v1/posts/{postId}/likes")
                         || "getPost".equals(operation.getOperationId())
                         || "listPostComments".equals(operation.getOperationId())

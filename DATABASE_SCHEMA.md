@@ -2,7 +2,7 @@
 
 结构基线为单体 ray-server/src/main/resources/schema-init.sql。本工程使用各服务独立 Flyway 迁移；9 个服务库已在隔离虚拟机执行并验证通用 V1、V2，platform与merchant均已在虚拟机前向执行并验证V4。
 
-updatedAt: 2026-10-19
+updatedAt: 2026-10-21
 baselineBusinessTables: 51
 migrationStrategy: independent-database-per-service
 physicalForeignKeys: false
@@ -66,6 +66,8 @@ platform自V3起另有`media_review_binding_state`，仅保存点评媒体跨服
 | 6 | Seata undo与事件技术表V2迁移；全局事务与Broker适配另验收 | 已实现 |
 | 8-19 | 服务数据演进及独立开发种子 | 开发中（阶段9 merchant的V3/V4及点评业务已在VM验收；其他领域演进未完成） |
 | 21 | 结构、索引、逻辑关系和资金不变量全量对齐 | 未实现 |
+
+2026-10-21分区动态列表复用`roamly_content.post`的`section_id/city_code/status/create_time/id`字段和既有互动计数，媒体、点赞、关注及热门评论继续读取content自有关系表；城市有效性只通过merchant权威接口判断。当前源码不新增DDL、索引、Flyway版本、跨库访问或投影表，VM执行计划仍核对V1至V3及13张既有表。
 
 Seata 事务协调器使用独立基础设施库 `roamly_seata`，仅包含官方 2.5.0 的 `global_table`、`branch_table`、`lock_table`、`distributed_lock` 和 `vgroup_table`。该库不属于51张业务表，不授予任一业务服务账号访问权限；各服务仍只在自己的数据库保存 `undo_log`。协调器部署与双分支事务验收完成前，不把任何业务编排标记为已实现。
 

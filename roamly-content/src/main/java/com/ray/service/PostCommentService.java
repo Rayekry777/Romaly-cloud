@@ -3,6 +3,9 @@ package com.ray.service;
 import com.ray.result.CursorPageResult;
 import com.ray.vo.CommentThreadVO;
 import com.ray.vo.CommentVO;
+import com.ray.vo.HighlightCommentVO;
+import java.util.List;
+import java.util.Map;
 
 /** Provides root comments, replies and author-owned logical deletion. */
 public interface PostCommentService {
@@ -20,4 +23,7 @@ public interface PostCommentService {
 
     /** Logically deletes a comment owned by the current consumer. */
     void delete(Long commentId);
+
+    /** 批量返回每条动态满足门槛且排序最高的根评论摘要。 */
+    Map<Long, HighlightCommentVO> findHighlights(List<Long> postIds);
 }

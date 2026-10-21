@@ -186,6 +186,24 @@ class PostCommentServiceTest {
         verify(comments, never()).selectRoots(any(), any(), any(), any(), anyInt(), anyInt());
     }
 
+    @Test void selectsOneQualifiedHighlightPerPostAndTruncatesByCodePoint() {
+        PostComment selected = comment(201L, 9L, 7L, null, 0);
+        selected.setContent("评".repeat(121));
+        selected.setLikedCount(3);
+        selected.setReplyCount(2);
+        PostComment lower = comment(202L, 9L, 8L, null, 0);
+        lower.setLikedCount(3);
+        when(comments.selectList(any())).thenReturn(List.of(selected, lower));
+
+        var result = service.findHighlights(List.of(9L));
+
+        assertEquals(1, result.size());
+        assertEquals("201", result.get(9L).id());
+        assertEquals(121, result.get(9L).contentPreview().length());
+        assertTrue(result.get(9L).contentPreview().endsWith("…"));
+        assertEquals("当前用户", result.get(9L).author().nickName());
+    }
+
     private ContentPost post() {
         ContentPost value = new ContentPost();
         value.setId(9L);

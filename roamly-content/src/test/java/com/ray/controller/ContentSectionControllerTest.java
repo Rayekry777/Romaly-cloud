@@ -9,6 +9,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.ray.handler.GlobalExceptionHandler;
 import com.ray.service.ContentSectionService;
+import com.ray.service.PostFeedService;
+import com.ray.enums.PostFeedSort;
+import com.ray.result.CursorPageResult;
 import com.ray.vo.SectionDetailVO;
 import com.ray.vo.SectionVO;
 import java.util.List;
@@ -19,9 +22,10 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 class ContentSectionControllerTest {
     private final ContentSectionService service = org.mockito.Mockito.mock(ContentSectionService.class);
+    private final PostFeedService feeds = org.mockito.Mockito.mock(PostFeedService.class);
     private MockMvc mvc;
     @BeforeEach void setUp() {
-        mvc = MockMvcBuilders.standaloneSetup(new ContentSectionController(service), new SectionFollowController(service))
+        mvc = MockMvcBuilders.standaloneSetup(new ContentSectionController(service, feeds), new SectionFollowController(service))
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
     }
 
@@ -46,5 +50,12 @@ class ContentSectionControllerTest {
     @Test void followCommandsPreserveNoContentContract() throws Exception {
         mvc.perform(put("/v1/users/me/section-follows/1")).andExpect(status().isNoContent());
         mvc.perform(delete("/v1/users/me/section-follows/1")).andExpect(status().isNoContent());
+    }
+
+    @Test void sectionPostQueryPreservesCursorParameters() throws Exception {
+        when(feeds.listSectionPosts(1L, "330100", PostFeedSort.HOT, 9000L, 2, 5))
+                .thenReturn(new CursorPageResult<>(List.of(), 0, 0, false));
+        mvc.perform(get("/v1/sections/1/posts?cityCode=330100&sort=HOT&cursor=9000&offset=2&size=5"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.hasMore").value(false));
     }
 }

@@ -2,13 +2,21 @@ package com.ray.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.ray.entity.ContentPost;
+import java.time.LocalDateTime;
+import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
 import org.apache.ibatis.annotations.Update;
 
 /** Provides atomic counter updates for content-owned posts. */
 @Mapper
 public interface ContentPostMapper extends BaseMapper<ContentPost> {
+    /** 分区热门流使用的可复算整数分值。 */
+    String HOT_SCORE_SQL = "(CAST(p.liked_count AS SIGNED) * 1000 "
+            + "+ CAST(p.comment_count AS SIGNED) * 2000 "
+            + "+ FLOOR(UNIX_TIMESTAMP(p.create_time) / 3600))";
+
     /** Increments the redundant count only while the post remains visible. */
     @Update("UPDATE post SET liked_count = liked_count + 1 WHERE id = #{postId} AND status = 0")
     int incrementLikedCount(@Param("postId") Long postId);
@@ -42,4 +50,23 @@ public interface ContentPostMapper extends BaseMapper<ContentPost> {
             @Param("cityCode") String cityCode, @Param("districtCode") String districtCode,
             @Param("locationLabel") String locationLabel, @Param("title") String title,
             @Param("content") String content);
+
+    /** 按发布时间查询分区中的正常动态，并可按城市隔离。 */
+    @Select("<script>SELECT p.* FROM post p WHERE p.status=0 AND p.section_id=#{sectionId} "
+            + "<if test='cityCode != null'>AND p.city_code=#{cityCode} </if>"
+            + "AND (#{cursorTime} IS NULL OR p.create_time &lt;= #{cursorTime}) "
+            + "ORDER BY p.create_time DESC,p.id DESC LIMIT #{offset},#{limit}</script>")
+    List<ContentPost> selectSectionLatest(@Param("sectionId") Long sectionId,
+            @Param("cityCode") String cityCode, @Param("cursorTime") LocalDateTime cursorTime,
+            @Param("offset") int offset, @Param("limit") int limit);
+
+    /** 按固定热度分值查询分区中的正常动态，并可按城市隔离。 */
+    @Select("<script>SELECT p.* FROM post p WHERE p.status=0 AND p.section_id=#{sectionId} "
+            + "<if test='cityCode != null'>AND p.city_code=#{cityCode} </if>"
+            + "AND (#{cursor} IS NULL OR " + HOT_SCORE_SQL + " &lt;= #{cursor}) "
+            + "ORDER BY " + HOT_SCORE_SQL + " DESC,p.create_time DESC,p.id DESC "
+            + "LIMIT #{offset},#{limit}</script>")
+    List<ContentPost> selectSectionHot(@Param("sectionId") Long sectionId,
+            @Param("cityCode") String cityCode, @Param("cursor") Long cursor,
+            @Param("offset") int offset, @Param("limit") int limit);
 }

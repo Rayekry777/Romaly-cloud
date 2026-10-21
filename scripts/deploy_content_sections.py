@@ -30,6 +30,7 @@ SOURCES = ['roamly-content', 'roamly-api', 'roamly-infrastructure', 'roamly-clie
            'scripts/verify_content_post_detail.py', 'scripts/content_post_media_env.py',
            'scripts/verify_content_post_update.py',
            'scripts/verify_content_post_create.py',
+           'scripts/verify_content_section_posts.py',
            'scripts/content_shop_env.py',
            'scripts/platform_consumer_identity_env.py', 'scripts/merchant_identity_env.py',
            'scripts/platform_service_env.py', 'scripts/internal_admin_env.py',
@@ -281,10 +282,11 @@ with connect() as ssh:
         'contentPostDetailImplemented': True,
         'contentPostUpdateImplemented': True,
         'contentPostPublishingImplemented': True,
+        'contentSectionPostsImplemented': True,
         'contentPostMediaBindingRecoveryImplemented': True,
         'contentTracingConfigured': True, 'contentTracingVerified': False,
         'fullContentDomainImplemented': False,
-        'notImplemented': ['section posts', 'post list/feed']
+        'notImplemented': ['user/shop post lists', 'recommended/following feeds']
     }
     identity.update({'contentTrustConfigGitSha': sha,
                      'contentConsumerIdentityTrusted': True,
@@ -333,4 +335,13 @@ with connect() as ssh:
     }
     (ROOT / 'docs/verification/content-post-create.json').write_text(
         json.dumps(post_create_evidence, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    section_post_evidence = {
+        'gitSha': sha, 'imageId': image_id, 'verifiedAt': evidence['verifiedAt'],
+        'transport': 'VM_GATEWAY_NACOS_FEIGN_MYSQL',
+        'checks': result['checks'][-11:], 'allPassed': True,
+        'latestAndHotCursor': True, 'optionalAuthentication': True,
+        'temporaryCredentialsStored': False,
+    }
+    (ROOT / 'docs/verification/content-section-posts.json').write_text(
+        json.dumps(section_post_evidence, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     print('PASS: content interactions and post detail verified through Gateway and owned databases.')
