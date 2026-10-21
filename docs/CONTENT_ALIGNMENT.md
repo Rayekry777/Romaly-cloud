@@ -60,3 +60,9 @@
 跨服务媒体不进入content事务。platform先以稳定operationId准备目标集合，content再在单库短事务内锁定动态、替换`post`和`post_media`、追加`PostChanged` Outbox，最后确认platform并记录回执。本地事务失败会回滚准备；本地提交后响应中断时，相同请求读取原eventId和operationId继续确认，不重复写动态事实。identity当前城市、merchant位置与platform媒体各使用独立最小范围，外部Bearer只用于identity会话。
 
 VM最终镜像`cda9180`通过实际21项OpenAPI和76项整体检查；本切片10项覆盖作者权限、参数校验、普通与探店完整替换、权威城市区县、真实POST媒体绑定、准备后本地已提交窗口恢复、旧媒体删除、platform停机503且content事实不变、业务错误和四库清理。上一`c586b52`镜像回退及当前恢复通过，重启后四个参与服务健康且仅Gateway公开18080。本子项标记“已实现”；后台无人值守恢复仍属于阶段20。
+
+## 动态发布（开发中）
+
+`POST /v1/posts`保持单体公开契约：消费者认证，成功返回201和字符串`IdVO`，请求不新增幂等键。普通动态必须使用启用的`ROAM_DAILY`分区和identity当前城市；探店动态必须提交允许探店的启用分区及merchant权威活动门店。标题去除首尾空白并把空白归一为`null`，正文去除首尾空白，媒体ID最多9个、保持顺序且不得重复。
+
+目标编排为：content先生成全局Long动态ID，再调用platform准备临时POST媒体；content本地短事务写`post`、有序`post_media`和`PostChanged(action=CREATED)` Outbox；本地提交后确认platform媒体。位置和媒体准备失败时不创建动态，本地事务失败时回滚platform准备。关注流投递改由已提交事件承担，仍不得反向影响发布成功结果。本子项只有在源码、测试、实际OpenAPI、四服务VM链路、回滚和恢复证据完成后才改为“已实现”。

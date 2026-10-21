@@ -712,3 +712,7 @@ content已加入动态点赞、取消点赞和点赞用户分页3个公开接口
 已从单体固化完整更新规则并完成实现：identity最小城市资料、merchant权威位置解析、platform动态媒体四段式恢复协议、content本地短事务与Outbox、公开PUT DTO和OpenAPI均已接入。干净聚合测试通过32/22/71/139/71/51项，其中基础设施7项、identity 23项、platform 18项按环境跳过。
 
 VM先后定向部署identity、merchant、platform V5和content。platform完成11项动态媒体专项检查；content最终镜像`cda9180`完成76项整体检查，其中10项动态更新检查覆盖普通与探店完整替换、真实媒体、提交窗口恢复、旧媒体删除、故障关闭和四库清理。实际OpenAPI为21个公开操作，正文最小长度与运行时校验一致。上一`c586b52`镜像回退及当前恢复通过，dev02重启后参与服务恢复健康且仅Gateway公开18080。本子项标记“已实现”；自动后台恢复和专项Trace归阶段20。证据见`docs/verification/content-post-update.json`、`content-sections.json`、`platform-post-media.json`及四服务部署证据。
+
+## 2026-10-21 content动态发布（开发中）
+
+已从单体控制器、DTO、服务和测试固化`POST /v1/posts`基线：消费者认证、201字符串ID、无公开幂等键，普通/探店位置规则、标题和正文归一、最多9个有序唯一媒体、提交后关注流投递均保持。目标实现复用identity内容资料、merchant发布位置及platform V5媒体协议，content显式分配全局Long ID后以本地短事务写动态、媒体关系与创建Outbox。当前仅完成基线和设计，尚未标记实现。
