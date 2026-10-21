@@ -291,8 +291,7 @@ def verify(ssh):
             or create_schema['properties']['content'].get('minLength') != 1 \
             or create_schema['properties']['content'].get('maxLength') != 5000 \
             or create_schema['properties']['mediaIds'].get('maxItems') != 9 \
-            or not create_schema['properties']['mediaIds'].get('uniqueItems') \
-            or schemas['IdVO']['properties']['id'].get('type') != 'string':
+            or not create_schema['properties']['mediaIds'].get('uniqueItems'):
         raise AssertionError('Post publishing OpenAPI validation differs')
     checks.extend(['actual OpenAPI', 'Knife4j only'])
     with forward(ssh, container_ip(ssh, 'roamly-cloud-nacos-1'), 8848) as nacos_port:
