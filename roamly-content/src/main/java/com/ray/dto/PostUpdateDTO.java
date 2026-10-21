@@ -16,7 +16,7 @@ public record PostUpdateDTO(
         @Size(max = 120)
         @Schema(description = "可选标题，空白值按未填写处理", maxLength = 120, example = "周末探店")
         String title,
-        @NotBlank @Size(max = 5000)
+        @NotBlank @Size(min = 1, max = 5000)
         @Schema(description = "动态正文", minLength = 1, maxLength = 5000,
                 requiredMode = Schema.RequiredMode.REQUIRED)
         String content,

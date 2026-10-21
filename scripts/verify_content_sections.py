@@ -274,6 +274,7 @@ def verify(ssh):
         raise AssertionError('Post detail nested ID schema differs')
     update_schema = schemas['PostUpdateDTO']
     if not {'content', 'shopVisit'} <= set(update_schema.get('required', [])) \
+            or update_schema['properties']['content'].get('minLength') != 1 \
             or update_schema['properties']['content'].get('maxLength') != 5000 \
             or update_schema['properties']['mediaIds'].get('maxItems') != 9 \
             or not update_schema['properties']['mediaIds'].get('uniqueItems'):
