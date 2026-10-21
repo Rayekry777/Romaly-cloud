@@ -1,7 +1,7 @@
 {
-  "gitSha": "23cc061f8e438bab5629d3ee66846d6a5c5403e8",
-  "imageId": "sha256:707cdeefd5afa07f9ed3875b15e5bea085b977a877c44f166eb659f3070c77a6",
-  "verifiedAt": "2026-10-19T11:25:29.796557+00:00",
+  "gitSha": "3cf503f1110df3519dc1f9c6ce1f199b11f8c7ec",
+  "imageId": "sha256:c6061a9ddb94bb34ce4a8d49f2431bf43b3739a42cf01d2aff31d0215575fb88",
+  "verifiedAt": "2026-10-20T07:27:53.777435+00:00",
   "transport": "VM_GATEWAY_NACOS",
   "baselineSourceCommit": "61530c8a4d9f3557f0c91f51f0f092d8ddeb4e36",
   "cases": 33,

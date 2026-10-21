@@ -51,6 +51,8 @@ GET /media/user/{purpose}/{ownerUserId}/{year}/{month}/{filename}
 证据：`docs/verification/platform-public-consumer-media.json`、`platform-review-media.json`、`platform-deployment.json`与`gateway-deployment.json`。
 
 
-## 动态媒体写入前置（开发中）
+## 动态媒体写入前置（已实现）
 
-platform V5增加独立`media_post_binding_state`，并为content提供动态媒体准备、提交、回滚和状态查询。调用身份在既有`platform.media.post-read`之外新增`platform.media.post-write`，命令要求幂等键且签名绑定正文；查询禁止幂等键。准备只接受owner名下、用途为POST、未过期且未绑定的临时媒体，并保留当前绑定；content本地提交后才删除目标集合之外的旧媒体。源码与本地测试已通过，VM真实S3与恢复窗口待验收，状态为“开发中”。
+platform V5增加独立`media_post_binding_state`，并为content提供动态媒体准备、提交、回滚和状态查询。调用身份在既有`platform.media.post-read`之外新增`platform.media.post-write`，命令要求幂等键且签名绑定正文；查询禁止幂等键。准备只接受owner名下、用途为POST、未过期且未绑定的临时媒体，并保留当前绑定；content本地提交后才删除目标集合之外的旧媒体。
+
+VM已执行V5并完成11项专项检查：专用身份、最小摘要、顺序与缺失引用、参数校验、无签名及跨范围拒绝、准备/回滚/提交/权威快照、幂等重放与指纹冲突、绑定归属、Gateway隔离和夹具清理。content真实更新又验证提交窗口恢复与旧媒体删除；platform镜像为`4c30a7e`，无主机端口，状态为“已实现”。无人值守扫描恢复仍归阶段20。

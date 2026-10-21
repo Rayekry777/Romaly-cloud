@@ -772,8 +772,8 @@ VM以`6865a59`完成三个并发关注只形成一条关系、共同关注三字
 本地infrastructure 32项（7项环境跳过）、clients 19项、content 49项及五模块干净打包通过。VM最终运行`810653b`并完成66项检查：20个实际OpenAPI操作、真实四库摘要、当前用户标记、400/401/404/503、三类下游中断恢复、只读事实与夹具清理、上一`3d5ed03`镜像回退和当前恢复全部通过。恢复后一次真实详情请求形成Gateway→content及content→identity/platform/merchant的五服务11个Span，未捕获敏感属性；仅Gateway发布18080。本子项标记“已实现”，证据见`content-sections.json`、`content-post-detail-tracing.json`和`content-deployed.json`。阶段11仍因动态发布、更新、列表与Feed未实现而保持“开发中”。
 
 
-## 2026-10-20 content动态更新（开发中）
+## 2026-10-20 content动态更新（已实现）
 
 `PUT /v1/posts/{postId}`已完成本地实现。公开DTO保持完整替换标题、正文、媒体顺序、探店标记、分区、门店和可选坐标/位置标签；作者、正常状态、默认分区、探店分区、活动门店、城市区县与媒体归属规则均沿用单体。identity新增仅返回当前城市的最小资料，merchant新增只读位置解析，platform V5新增`media_post_binding_state`并提供准备、提交、回滚和状态查询；content在远程准备后以本地短事务更新`post`、`post_media`和`PostChanged` Outbox，提交后再确认platform媒体。外部Bearer仅传给identity会话校验，其他内部调用使用独立服务身份。
 
-本地干净测试已通过：infrastructure 32项（7项环境跳过）、clients 22项、identity 71项（23项环境跳过）、merchant 139项、platform 71项（18项环境跳过）、content 51项。实际VM Flyway V5、四服务部署、真实OpenAPI、媒体对象、故障窗口、数据库事实、镜像回退与链路追踪尚未验收，因此接口和本子项保持“开发中”。\n
+本地干净测试已通过：infrastructure 32项（7项环境跳过）、clients 22项、identity 71项（23项环境跳过）、merchant 139项、platform 71项（18项环境跳过）、content 51项。VM上identity、merchant、platform和content均已定向部署；platform V5及动态媒体协议完成11项专项检查，content最终镜像`cda9180`完成76项整体检查，其中动态更新10项覆盖鉴权、校验、普通与探店完整替换、权威位置、媒体顺序、提交窗口同请求恢复、旧媒体删除、platform故障无本地写入及四库夹具清理。实际OpenAPI共21个公开操作，`PostUpdateDTO`长度、唯一媒体与错误响应一致；上一`c586b52`镜像回退和当前恢复、dev02重启后健康、只读容器及仅Gateway公开18080均通过。本子项标记“已实现”；自动后台媒体恢复和动态更新专项Trace仍归阶段20，不扩张本接口业务结果。

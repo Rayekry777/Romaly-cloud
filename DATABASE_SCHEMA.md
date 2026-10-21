@@ -354,8 +354,8 @@ VM以`6865a59`验证三个并发关注只形成一条关系、共同关注由con
 动态详情只读`roamly_content.post`、`post_media`、`post_like`、`follow`和`content_section`。作者、媒体与门店分别由identity、platform和merchant的最小权威查询提供；content不读取其他服务数据库，不写投影，也不建立跨库外键。历史媒体缺失时跳过，历史门店缺失时展示为空，停用分区和非营业门店不覆盖已发布动态的历史展示。本子项不新增Flyway、表、列、索引、数据库账号或跨库事务。VM已验证四个独立数据库只读组装、三类下游故障、事实不变、夹具清理和镜像回退恢复，本子项标记“已实现”。
 
 
-### content动态更新与platform V5（开发中）
+### content动态更新与platform V5（已实现）
 
 content继续只写既有`post`、`post_media`、`event_outbox`和`command_deduplication`，没有新增content表、跨库外键或跨库SQL。更新在一条本地事务中以`FOR UPDATE`锁定正常动态，条件替换可编辑列与有序媒体关系，并追加`PostChanged` Outbox；platform确认回执写入content既有命令去重表。
 
-platform V5新增`media_post_binding_state`技术表：`post_id`为主键，`operation_id`唯一，保存owner、前一媒体ID JSON、目标媒体ID JSON和`PREPARED/COMMITTED/ROLLED_BACK`状态。`media_asset.bound_type=1`继续表示动态，准备只绑定新增临时POST媒体，提交才把移除项推进为已删除，回滚只释放本次新增项。该表不保存content动态正文或关系事实，不建立跨库外键。源码迁移和本地测试已通过，VM前向迁移、真实对象与回退保持性尚未验证，因此状态为“开发中”。
+platform V5新增`media_post_binding_state`技术表：`post_id`为主键，`operation_id`唯一，保存owner、前一媒体ID JSON、目标媒体ID JSON和`PREPARED/COMMITTED/ROLLED_BACK`状态。`media_asset.bound_type=1`继续表示动态，准备只绑定新增临时POST媒体，提交才把移除项推进为已删除，回滚只释放本次新增项。该表不保存content动态正文或关系事实，不建立跨库外键。VM已前向执行V5，并以真实MySQL和对象存储验证准备、回滚、提交、幂等冲突、权威快照、旧媒体删除、提交窗口恢复与夹具清理；content跨版本回退期间V5不降级且platform保持健康，因此状态为“已实现”。

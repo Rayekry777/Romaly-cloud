@@ -707,6 +707,8 @@ content已加入动态点赞、取消点赞和点赞用户分页3个公开接口
 最终`810653b`镜像完成66项真实检查：20项实际OpenAPI、Knife4j、V1/V2/V3、匿名和两类登录视角、停用历史分区、关闭及缺失门店、有序媒体与缺失引用、注销作者占位、400/401/404/503、identity/platform/merchant中断恢复、只读事实、四库夹具清理、上一`3d5ed03`镜像回退和当前恢复均通过。随后真实详情请求形成五服务11个Span，包含Gateway→content和content→identity/platform/merchant四条父子边，敏感属性为空。本子项标记“已实现”，完整content域仍因动态发布、更新、列表、媒体上传与Feed未实现而保持“开发中”。
 
 
-## 2026-10-20 content动态更新（开发中）
+## 2026-10-20 content动态更新（已实现）
 
-已从单体固化完整更新规则并完成本地实现：identity最小城市资料、merchant权威位置解析、platform动态媒体四段式恢复协议、content本地短事务与Outbox、公开PUT DTO和OpenAPI注解均已接入。干净聚合测试通过32/22/71/139/70/51项，其中基础设施7项、identity 23项、platform 17项按环境跳过。VM部署、实际OpenAPI、真实媒体对象、三类提交窗口、下游故障、数据库清理、回滚与Trace待执行，因此尚未标记已实现。\n
+已从单体固化完整更新规则并完成实现：identity最小城市资料、merchant权威位置解析、platform动态媒体四段式恢复协议、content本地短事务与Outbox、公开PUT DTO和OpenAPI均已接入。干净聚合测试通过32/22/71/139/71/51项，其中基础设施7项、identity 23项、platform 18项按环境跳过。
+
+VM先后定向部署identity、merchant、platform V5和content。platform完成11项动态媒体专项检查；content最终镜像`cda9180`完成76项整体检查，其中10项动态更新检查覆盖普通与探店完整替换、真实媒体、提交窗口恢复、旧媒体删除、故障关闭和四库清理。实际OpenAPI为21个公开操作，正文最小长度与运行时校验一致。上一`c586b52`镜像回退及当前恢复通过，dev02重启后参与服务恢复健康且仅Gateway公开18080。本子项标记“已实现”；自动后台恢复和专项Trace归阶段20。证据见`docs/verification/content-post-update.json`、`content-sections.json`、`platform-post-media.json`及四服务部署证据。

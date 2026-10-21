@@ -76,6 +76,6 @@ Gateway客户端地址只有在HMAC证明、请求绑定、时间窗和Redis重�
 - 既有identity、platform与基础设施容器保持健康。
 
 
-## content 动态位置解析前置（开发中）
+## content 动态位置解析前置（已实现）
 
-新增 `GET /internal/v1/content/post-placement`，范围固定为 `merchant.post.placement`。普通动态使用启用城市字典校验用户城市，坐标完整时复用现有定位解析；探店动态只接受 `ACTIVE` 门店，并返回门店权威城市、区县和地址。content 不复制城市、区县或门店事实，也不在本地重算状态。源码、签名客户端和单元测试已完成；VM 真实更新链路尚待验收，状态保持“开发中”。\n
+新增 `GET /internal/v1/content/post-placement`，范围固定为 `merchant.post.placement`。普通动态使用启用城市字典校验用户城市，坐标完整时复用现有定位解析；探店动态只接受 `ACTIVE` 门店，并返回门店权威城市、区县和地址。content 不复制城市、区县或门店事实，也不在本地重算状态。源码、签名客户端和单元测试通过；VM已验证普通城市、活动门店、权威城市区县与地址、错误分区、Nacos/Feign和完整更新链路，状态为“已实现”。

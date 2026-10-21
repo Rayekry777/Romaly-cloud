@@ -1,8 +1,8 @@
 {
-  "gitSha": "810653bc6b6ec6272042b8918938616a50e02b88",
-  "imageId": "sha256:a92e189b7ffeb1bf981f464e4abbc904593d7b28cf5264eb04783a9e787a3532",
-  "release": "/home/ub001/roamly-cloud/releases/810653bc6b6ec6272042b8918938616a50e02b88/content",
-  "verifiedAt": "2026-10-19T11:44:45.525737+00:00",
+  "gitSha": "cda9180665b768b906e22cb6efa46440e4e85128",
+  "imageId": "sha256:535accbda772c9b15727e11223d0772be3991c2b111c8774f2cc063d89cd20c7",
+  "release": "/home/ub001/roamly-cloud/releases/cda9180665b768b906e22cb6efa46440e4e85128/content",
+  "verifiedAt": "2026-10-21T12:43:31.181273+00:00",
   "externalUrl": "http://192.168.126.129:18080/api/v1/sections",
   "checks": [
     "anonymous catalog and stable ordering",
@@ -67,6 +67,16 @@
     "merchant outage explicit 503 and recovery",
     "identity outage explicit 503 and recovery",
     "read-only facts and four-database fixture cleanup",
+    "update authentication, validation and author ownership",
+    "ordinary complete replacement and title normalization",
+    "identity city preference and merchant city validation",
+    "shop section, active shop and authoritative placement",
+    "ordered platform POST media binding",
+    "prepared commit-window retry and confirmation receipt",
+    "replaced media deletion state",
+    "platform outage fail-closed without content mutation",
+    "ordinary and shop section business errors",
+    "four-database fixture and session cleanup",
     "identity outage fail-closed",
     "previous release rollback and restore",
     "read-only root filesystem",
@@ -94,16 +104,14 @@
   "contentCommentCoreImplemented": true,
   "contentPostDeleteImplemented": true,
   "contentPostDetailImplemented": true,
+  "contentPostUpdateImplemented": true,
+  "contentPostMediaBindingRecoveryImplemented": true,
   "contentTracingConfigured": true,
-  "contentTracingVerified": true,
+  "contentTracingVerified": false,
   "fullContentDomainImplemented": false,
   "notImplemented": [
     "section posts",
-    "post publishing/update",
-    "post list/feed",
-    "post media upload and mutation"
-  ],
-  "contentPostDetailTracingVerified": true,
-  "contentPostDetailTracingVerifiedAt": "2026-10-19T11:45:40.652115+00:00",
-  "contentPostDetailTracingEvidence": "docs/verification/content-post-detail-tracing.json"
+    "post publishing",
+    "post list/feed"
+  ]
 }

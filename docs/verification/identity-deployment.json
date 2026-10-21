@@ -1,8 +1,8 @@
 {
-  "gitSha": "286c8b1891c454db0ee01305c758174658e7da76",
-  "imageId": "sha256:8eb2bbc429a13d60d6889f016557a8153e5144f2351ef9b38e02b616cde64f06",
+  "gitSha": "3cf503f1110df3519dc1f9c6ce1f199b11f8c7ec",
+  "imageId": "sha256:67c16bb7c95c896cc681e690cd616cc39f7d12ce94af9c612f0c3230c9906db9",
   "gatewayGitSha": "e278a40df435ae99c00a3994ddd119805900f832",
-  "release": "/home/ub001/roamly-cloud/releases/810653bc6b6ec6272042b8918938616a50e02b88/content",
+  "release": "/home/ub001/roamly-cloud/releases/3cf503f1110df3519dc1f9c6ce1f199b11f8c7ec/identity",
   "externalUrl": "http://192.168.126.129:18080/api/v1/auth",
   "publishedService": "gateway",
   "verified": [
@@ -40,6 +40,9 @@
   "rocketmqTracingProducerImplemented": true,
   "messageProducerConsumerPropagationVerified": true,
   "httpToOutboxContinuationVerified": false,
-  "contentTrustConfigGitSha": "810653bc6b6ec6272042b8918938616a50e02b88",
-  "contentConsumerIdentityTrusted": true
+  "contentTrustConfigGitSha": "cda9180665b768b906e22cb6efa46440e4e85128",
+  "contentConsumerIdentityTrusted": true,
+  "consumerContentProfileImplemented": true,
+  "consumerContentProfileScope": "identity.consumer.content-profile",
+  "consumerContentProfileVerified": true
 }

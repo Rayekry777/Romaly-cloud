@@ -60,6 +60,6 @@ IDEA：identity必须显式注入INTERNAL_TRUSTED_KEYS_JSON；测试脚本自动
 - 返回仍为字符串`id`、当前`role`与固定`permissions`；账号不存在或已停用返回401。角色变更立即反映，强制改密状态不阻断已签发票据的复验，这与单体`currentAdminById`保持一致；强制改密账号在票据签发入口已被拒绝。
 - 本地真实数据库集成测试已覆盖角色变更、停用、错误scope、Bearer拒绝和OpenAPI。identity与platform镜像`1e83907`已通过真实签名、Nacos/OpenFeign、角色和停用状态复验；证据见`docs/verification/admin-sse.json`。
 
-## content 动态更新专用范围（开发中）
+## content 动态更新专用范围（已实现）
 
-动态更新新增三组最小权限：`identity.consumer.content-profile` 读取作者当前城市，`merchant.post.placement` 解析普通/探店位置，`platform.media.post-write` 执行媒体准备、提交、回滚与状态查询。三组调用分别使用独立轮换后的密钥 ID，并保留旧只读公钥供已部署版本回滚；调用端私钥继续只存在 VM 的 0600 文件。代码与配置生成器已完成，待 VM 真实链路验收后标记“已实现”。\n
+动态更新新增三组最小权限：`identity.consumer.content-profile` 读取作者当前城市，`merchant.post.placement` 解析普通/探店位置，`platform.media.post-write` 执行媒体准备、提交、回滚与状态查询。三组调用分别使用独立轮换后的密钥 ID，并保留旧只读公钥供已部署版本回滚；调用端私钥继续只存在 VM 的 0600 文件。VM已验证三组独立身份、范围拒绝、Nacos/Feign、Gateway内部路径隔离和完整更新链路，凭据未写入仓库或证据，状态为“已实现”。
