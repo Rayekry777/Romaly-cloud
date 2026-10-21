@@ -1,8 +1,8 @@
 {
-  "gitSha": "bb48e9be11c59d3b6b67c1b389ca197f8049b852",
-  "imageId": "sha256:0f8862dfb57a8b0b1cabf2fc8804466618a1057e0576d13f59c4983dfe68a6ab",
-  "release": "/home/ub001/roamly-cloud/releases/bb48e9be11c59d3b6b67c1b389ca197f8049b852/merchant",
-  "verifiedAt": "2026-10-21T14:09:47.649157+00:00",
+  "gitSha": "05938844266fe954c8fb28a55b88cf33dbf58e8c",
+  "imageId": "sha256:b62dafb28a493b43bbf6733b4fdc00dce2390a8e94cd8071dd1c26a502afa0bf",
+  "release": "/home/ub001/roamly-cloud/releases/05938844266fe954c8fb28a55b88cf33dbf58e8c/merchant",
+  "verifiedAt": "2026-10-21T15:09:46.957504+00:00",
   "externalBaseUrl": "http://192.168.126.129:18080/api",
   "publishedService": "gateway",
   "publishedPorts": [
@@ -112,7 +112,8 @@
     "permissions"
   ],
   "shopContentSummaryImplemented": true,
-  "shopContentSummaryChecks": 10,
+  "shopContentAvailabilityImplemented": true,
+  "shopContentSummaryChecks": 11,
   "shopContentSummaryScope": "merchant.shop.content-read",
   "contentCityAuthorityImplemented": true,
   "contentCityAuthorityScope": "merchant.city.content-read",
@@ -150,5 +151,5 @@
     "phase 20 review media background automatic recovery",
     "phase 10 other business realtime producers and cross-instance fanout"
   ],
-  "contentTrustConfigGitSha": "27b2d7a7f4de4def58bd7b225890635ed1f83f9e"
+  "contentTrustConfigGitSha": "711b045c94798fe6a2639f4db52ec481bfdce14f"
 }

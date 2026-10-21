@@ -1,8 +1,8 @@
 {
-  "gitSha": "27b2d7a7f4de4def58bd7b225890635ed1f83f9e",
-  "imageId": "sha256:b9bd71ff1cd4dca95891358d38cd8b3da81255ab5d6de2466d70e9ab63bb112b",
-  "release": "/home/ub001/roamly-cloud/releases/27b2d7a7f4de4def58bd7b225890635ed1f83f9e/content",
-  "verifiedAt": "2026-10-21T14:42:47.694394+00:00",
+  "gitSha": "711b045c94798fe6a2639f4db52ec481bfdce14f",
+  "imageId": "sha256:2c524959de792ca2352eaef8fd55c7f13c6b008587661b2d8890bb13bb4d0429",
+  "release": "/home/ub001/roamly-cloud/releases/711b045c94798fe6a2639f4db52ec481bfdce14f/content",
+  "verifiedAt": "2026-10-21T15:29:01.709453+00:00",
   "externalUrl": "http://192.168.126.129:18080/api/v1/sections",
   "checks": [
     "anonymous catalog and stable ordering",
@@ -105,6 +105,16 @@
     "identity outage and recovery",
     "platform outage and recovery",
     "read-only facts and three-database fixture cleanup",
+    "active shop authority and public timeline",
+    "shop-visit and normal-status filtering",
+    "stable time cursor and equal-time offset",
+    "media and viewer card flags",
+    "shop ID, status and pagination errors",
+    "invalid optional bearer rejected",
+    "merchant outage and recovery",
+    "identity outage and recovery",
+    "platform outage and recovery",
+    "read-only facts and four-database fixture cleanup",
     "identity outage fail-closed",
     "previous release rollback and restore",
     "read-only root filesystem",
@@ -136,12 +146,12 @@
   "contentPostPublishingImplemented": true,
   "contentSectionPostsImplemented": true,
   "contentUserPostsImplemented": true,
+  "contentShopPostsImplemented": true,
   "contentPostMediaBindingRecoveryImplemented": true,
   "contentTracingConfigured": true,
   "contentTracingVerified": false,
   "fullContentDomainImplemented": false,
   "notImplemented": [
-    "shop post list",
     "recommended/following feeds"
   ]
 }

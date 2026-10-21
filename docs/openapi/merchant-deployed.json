@@ -3584,6 +3584,104 @@
         ]
       }
     },
+    "/internal/v1/shops/{shopId}/content-availability": {
+      "get": {
+        "tags": [
+          "内部门店查询"
+        ],
+        "summary": "校验门店动态列表可用性",
+        "operationId": "InternalShopController_contentAvailability",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "description": "门店ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "[1-9][0-9]*"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "门店处于营业状态",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopContentAvailability"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "门店ID格式错误",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "服务签名无效或重放",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "缺少门店内容读取范围",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "门店不存在或已停用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "服务防重放存储不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ServiceIdentity": []
+          }
+        ]
+      }
+    },
     "/internal/v1/merchants/session": {
       "get": {
         "tags": [
@@ -4641,6 +4739,18 @@
           "id",
           "name",
           "score"
+        ]
+      },
+      "ShopContentAvailability": {
+        "type": "object",
+        "description": "活动门店确认结果",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
         ]
       },
       "MerchantAuthority": {

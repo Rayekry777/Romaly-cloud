@@ -163,7 +163,7 @@
 | GET | `/v1/shops` | merchant | `ShopController_list` | 未实现 |
 | GET | `/v1/shops/discovery` | discovery | `ShopDiscoveryController_discover` | 未实现 |
 | GET | `/v1/shops/{shopId}` | merchant | `ShopController_get` | 未实现 |
-| GET | `/v1/shops/{shopId}/posts` | content | `listShopPosts` | 开发中（源码与本地测试通过，待VM/OpenAPI/回滚验收） |
+| GET | `/v1/shops/{shopId}/posts` | content | `listShopPosts` | 已实现（VM活动状态、探店过滤、游标、故障与回滚通过） |
 | GET | `/v1/shops/{shopId}/reviews` | merchant | `ShopReviewController_list` | 开发中（24项隔离单体真实基线） |
 | POST | `/v1/shops/{shopId}/reviews` | merchant | `ShopReviewController_create` | 开发中（24项隔离单体真实基线） |
 | DELETE | `/v1/shops/{shopId}/reviews/me` | merchant | `ShopReviewController_delete` | 开发中（24项隔离单体真实基线） |

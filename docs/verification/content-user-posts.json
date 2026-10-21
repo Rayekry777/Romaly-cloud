@@ -1,7 +1,7 @@
 {
-  "gitSha": "27b2d7a7f4de4def58bd7b225890635ed1f83f9e",
-  "imageId": "sha256:b9bd71ff1cd4dca95891358d38cd8b3da81255ab5d6de2466d70e9ab63bb112b",
-  "verifiedAt": "2026-10-21T14:42:47.694394+00:00",
+  "gitSha": "711b045c94798fe6a2639f4db52ec481bfdce14f",
+  "imageId": "sha256:2c524959de792ca2352eaef8fd55c7f13c6b008587661b2d8890bb13bb4d0429",
+  "verifiedAt": "2026-10-21T15:29:01.709453+00:00",
   "transport": "VM_GATEWAY_NACOS_FEIGN_MYSQL",
   "checks": [
     "public user post page and normal-status filtering",

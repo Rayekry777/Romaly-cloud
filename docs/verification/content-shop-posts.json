@@ -1,0 +1,22 @@
+{
+  "gitSha": "711b045c94798fe6a2639f4db52ec481bfdce14f",
+  "imageId": "sha256:2c524959de792ca2352eaef8fd55c7f13c6b008587661b2d8890bb13bb4d0429",
+  "verifiedAt": "2026-10-21T15:29:01.709453+00:00",
+  "transport": "VM_GATEWAY_NACOS_FEIGN_MYSQL",
+  "checks": [
+    "active shop authority and public timeline",
+    "shop-visit and normal-status filtering",
+    "stable time cursor and equal-time offset",
+    "media and viewer card flags",
+    "shop ID, status and pagination errors",
+    "invalid optional bearer rejected",
+    "merchant outage and recovery",
+    "identity outage and recovery",
+    "platform outage and recovery",
+    "read-only facts and four-database fixture cleanup"
+  ],
+  "allPassed": true,
+  "activeShopAuthority": true,
+  "optionalAuthentication": true,
+  "temporaryCredentialsStored": false
+}
