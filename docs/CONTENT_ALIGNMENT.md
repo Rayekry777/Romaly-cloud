@@ -2,7 +2,7 @@
 
 本文记录阶段11的边界、业务基线和验收状态。运行时OpenAPI是HTTP契约真源，`roamly-content`的Flyway历史是数据结构真源。
 
-动态详情子项当前为“已实现”。分区动态列表子项当前为“开发中”：源码、本地OpenAPI模型和60项content测试已通过，城市校验已拆为merchant专用只读权威接口；真实VM、故障注入与回滚恢复尚未完成。
+动态详情与分区动态列表子项当前均为“已实现”。列表保持单体排序、游标、城市和卡片规则，并已通过真实VM、故障注入与跨版本回滚恢复。
 
 ## 服务边界
 
@@ -42,17 +42,19 @@
 
 ## 验收状态
 
-本地控制器和服务测试已覆盖两类关注与点赞、评论主流程以及动态发布、删除、详情和完整更新。VM最新`8511388`完成84项检查，覆盖22项实际OpenAPI、真实四库、跨服务故障关闭、媒体恢复、夹具清理及上一镜像回滚恢复；content容器保持只读根文件系统，仅Gateway发布18080。详情链路已验证Gateway、content、identity、platform和merchant五服务Trace。上述子项均标记“已实现”；分区、用户、门店动态列表及推荐/关注Feed仍未实现，阶段11继续“开发中”。
+本地控制器和服务测试已覆盖两类关注与点赞、评论主流程、动态发布、删除、详情、完整更新和分区动态列表。VM最新`bb48e9b`完成94项检查，覆盖23项实际OpenAPI、真实四库、跨服务故障关闭、媒体恢复、夹具清理及content和merchant跨版本回滚恢复；content容器保持只读根文件系统，仅Gateway发布18080。详情链路已验证Gateway、content、identity、platform和merchant五服务Trace。上述子项均标记“已实现”；用户、门店动态列表及推荐/关注Feed仍未实现，阶段11继续“开发中”。
 
 评论主流程当前状态为“已实现”。实现保持单体的HOT/LATEST游标、根评论前两条回复预览、删除根评论占位、回复升序分页、作者删除权限以及`post.comment_count`、根评论`reply_count/author_replied`原子更新；identity会话和受控摘要读取位于content本地事务之外。本子项不新增表或迁移。
 
 本地实现包含5个接口、DTO/VO、Mapper条件更新和统一400请求体校验。根评论创建在一个content本地事务内写评论并增加动态评论数；回复创建锁定直接目标、根评论和动态后写入层级关系，并同步更新根回复数、动态评论数和作者参与标识；删除只允许作者且只追加逻辑状态变化，重复删除成功。公开查询保留HOT/LATEST游标、同分值偏移、两条升序回复预览、已删除根评论占位、当前用户点赞与可删除标识。content 38项测试和VM 49项检查通过，实际OpenAPI、真实MySQL、identity故障、回滚恢复、Trace、监控、日志与端口隔离均已验收，本子项标记“已实现”。
 
-## 分区动态列表（开发中）
+## 分区动态列表（已实现）
 
 `GET /v1/sections/{sectionId}/posts`保持单体的公开可选认证契约。`ROAM_DAILY`必须提交有效城市，其他分区城市可选；候选集只含正常动态。`LATEST`按上海时区发布时间倒序，`HOT`使用发布时间小时、点赞数和评论数的固定整数分值，两种排序都以同分值offset避免游标边界重复或遗漏。
 
-卡片在content事务外组装：identity提供作者摘要，platform一次读取本页媒体摘要，content自有表提供点赞、用户关注、分区关注和热门根评论；缺失作者使用注销占位，缺失媒体跳过。城市由merchant专用`content-availability`接口校验，使用`merchant.city.content-read`最小范围，未知或停用城市保持`404/CITY_NOT_FOUND`，不复用具有默认城市回退语义的发帖位置接口。源码不新增迁移或依赖，本地infrastructure 32项（7项环境跳过）、clients 23项、merchant 141项、content 60项测试零失败；VM实际OpenAPI、四库卡片、两类游标、三种下游中断和旧镜像回滚待验收，因此保持“开发中”。
+卡片在content事务外组装：identity提供作者摘要，platform一次读取本页媒体摘要，content自有表提供点赞、用户关注、分区关注和热门根评论；缺失作者使用注销占位，缺失媒体跳过。城市由merchant专用`content-availability`接口校验，使用`merchant.city.content-read`最小范围，未知或停用城市保持`404/CITY_NOT_FOUND`，不复用具有默认城市回退语义的发帖位置接口。源码不新增迁移或依赖，本地infrastructure 32项（7项环境跳过）、clients 23项、merchant 141项、content 60项测试零失败。
+
+VM以`bb48e9b`完成94项content整体检查，其中列表专项11项覆盖实际OpenAPI、四库卡片、LATEST/HOT、同值游标offset、Unicode预览、有序媒体、热门评论、登录视角、400/404、merchant/identity/platform中断恢复和夹具清理。content回退`8511388`并恢复当前镜像、merchant回退`3cf503f`并恢复当前镜像均通过，恢复后列表继续返回200；仅Gateway发布18080。本子项标记“已实现”。
 
 动态删除以条件SQL把正常动态更新为`status=2`。identity会话读取位于本地事务之前，事务内以`FOR UPDATE`锁定动态并校验作者；未授权、不可见、重复删除和状态冲突保持单体错误语义。content 44项测试和VM 55项检查通过，实际OpenAPI、历史关系保留、identity故障无写入、回滚恢复、Trace、监控、日志与端口隔离均已验收，本子项标记“已实现”。
 

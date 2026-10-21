@@ -157,7 +157,7 @@
 | GET | `/v1/posts/{postId}/likes` | content | `PostController_listPostLikes` | 已实现（VM匿名分页、用户摘要、注销占位及身份故障通过） |
 | GET | `/v1/sections` | content | `ContentSectionController_listSections` | 已实现（VM真实Gateway、OpenAPI及回滚恢复通过） |
 | GET | `/v1/sections/{sectionId}` | content | `ContentSectionController_getSection` | 已实现（VM真实Gateway、OpenAPI及回滚恢复通过） |
-| GET | `/v1/sections/{sectionId}/posts` | content | `ContentSectionController_listSectionPosts` | 开发中（源码与本地测试通过，待VM/OpenAPI/回滚验收） |
+| GET | `/v1/sections/{sectionId}/posts` | content | `listSectionPosts` | 已实现（VM四库、游标、故障关闭及content/merchant跨版本回滚通过） |
 | GET | `/v1/shop-types` | merchant | `ShopTypeController_list` | 未实现 |
 | GET | `/v1/shop-types/tree` | merchant | `ShopTypeController_tree` | 未实现 |
 | GET | `/v1/shops` | merchant | `ShopController_list` | 未实现 |

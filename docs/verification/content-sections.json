@@ -1,8 +1,8 @@
 {
-  "gitSha": "8511388128cf21ed9a8943e574723e79187767f3",
-  "imageId": "sha256:a83fbc85907185d0a1b095196ac80147273139782e16facf868bb7b6eec16efc",
-  "release": "/home/ub001/roamly-cloud/releases/8511388128cf21ed9a8943e574723e79187767f3/content",
-  "verifiedAt": "2026-10-21T13:15:02.405897+00:00",
+  "gitSha": "bb48e9be11c59d3b6b67c1b389ca197f8049b852",
+  "imageId": "sha256:eebf5b0f02c485a483195e4092c8a509a8f17e9a67fc1b6037b0728474070d68",
+  "release": "/home/ub001/roamly-cloud/releases/bb48e9be11c59d3b6b67c1b389ca197f8049b852/content",
+  "verifiedAt": "2026-10-21T14:13:24.203671+00:00",
   "externalUrl": "http://192.168.126.129:18080/api/v1/sections",
   "checks": [
     "anonymous catalog and stable ordering",
@@ -18,7 +18,6 @@
     "Knife4j only",
     "Nacos single healthy registration",
     "Gateway internal paths denied",
-    "section posts explicitly unimplemented",
     "consumer follow status",
     "concurrent idempotent consumer follow",
     "identity-backed common following",
@@ -85,6 +84,17 @@
     "ordered media relations and committed platform bindings",
     "platform outage fail-closed without content facts",
     "four-database publishing fixture cleanup",
+    "section latest and hot ordering",
+    "equal-score cursor offset pagination",
+    "Unicode preview and ordered media summaries",
+    "highlight comment card",
+    "viewer like, author-follow and section-follow flags",
+    "section, city, sort and pagination errors",
+    "invalid optional bearer rejected",
+    "merchant city authority outage and recovery",
+    "identity outage and recovery",
+    "platform media outage and recovery",
+    "read-only facts and four-database fixture cleanup",
     "identity outage fail-closed",
     "previous release rollback and restore",
     "read-only root filesystem",
@@ -114,12 +124,13 @@
   "contentPostDetailImplemented": true,
   "contentPostUpdateImplemented": true,
   "contentPostPublishingImplemented": true,
+  "contentSectionPostsImplemented": true,
   "contentPostMediaBindingRecoveryImplemented": true,
   "contentTracingConfigured": true,
   "contentTracingVerified": false,
   "fullContentDomainImplemented": false,
   "notImplemented": [
-    "section posts",
-    "post list/feed"
+    "user/shop post lists",
+    "recommended/following feeds"
   ]
 }

@@ -1,8 +1,8 @@
 {
-  "gitSha": "3cf503f1110df3519dc1f9c6ce1f199b11f8c7ec",
-  "imageId": "sha256:c6061a9ddb94bb34ce4a8d49f2431bf43b3739a42cf01d2aff31d0215575fb88",
-  "release": "/home/ub001/roamly-cloud/releases/3cf503f1110df3519dc1f9c6ce1f199b11f8c7ec/merchant",
-  "verifiedAt": "2026-10-20T07:27:53.777435+00:00",
+  "gitSha": "bb48e9be11c59d3b6b67c1b389ca197f8049b852",
+  "imageId": "sha256:0f8862dfb57a8b0b1cabf2fc8804466618a1057e0576d13f59c4983dfe68a6ab",
+  "release": "/home/ub001/roamly-cloud/releases/bb48e9be11c59d3b6b67c1b389ca197f8049b852/merchant",
+  "verifiedAt": "2026-10-21T14:09:47.649157+00:00",
   "externalBaseUrl": "http://192.168.126.129:18080/api",
   "publishedService": "gateway",
   "publishedPorts": [
@@ -59,7 +59,7 @@
   ],
   "deployedOpenApiVerified": true,
   "nacosDiscoveryVerifiedThroughGateway": true,
-  "localTests": 137,
+  "localTests": 141,
   "merchantAuthParityCases": 28,
   "merchantAccountParityCases": 28,
   "merchantAvatarParityCases": 22,
@@ -112,14 +112,16 @@
     "permissions"
   ],
   "shopContentSummaryImplemented": true,
-  "shopContentSummaryChecks": 8,
+  "shopContentSummaryChecks": 10,
   "shopContentSummaryScope": "merchant.shop.content-read",
+  "contentCityAuthorityImplemented": true,
+  "contentCityAuthorityScope": "merchant.city.content-read",
   "postPlacementImplemented": true,
   "postPlacementScope": "merchant.post.placement",
   "postPlacementVerified": true,
   "separateMerchantLoginDomain": true,
   "trustedGatewayAddressVerified": true,
-  "platformGitSha": "c66257280ff1682c58eb03457be8e3149a83fd8e",
+  "platformGitSha": "4c30a7edab44a99b303b640a837b17887bc81691",
   "readOnlyRootFilesystem": true,
   "boundedRecentLogsChecked": true,
   "stage9Implemented": true,
@@ -148,5 +150,5 @@
     "phase 20 review media background automatic recovery",
     "phase 10 other business realtime producers and cross-instance fanout"
   ],
-  "contentTrustConfigGitSha": "8511388128cf21ed9a8943e574723e79187767f3"
+  "contentTrustConfigGitSha": "bb48e9be11c59d3b6b67c1b389ca197f8049b852"
 }

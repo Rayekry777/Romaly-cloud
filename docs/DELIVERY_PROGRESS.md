@@ -18,7 +18,7 @@
 | 运维 | SSH公钥、SHA标签和内容镜像ID、非root、仅18080、容器健康、真实回滚再恢复且账号保留 | 全组件部署、备份恢复、观测告警与阶段22交付 |
 | 观测 | 五个运行服务的Micrometer与应用Trace、Prometheus 3.14.0、Grafana 13.2.2、Alertmanager 0.34.1、Loki 3.7.8、Tempo 3.1.0/Alloy 1.20.1；HTTP、OpenFeign、identity与merchant RocketMQ、五个XXL-JOB任务Trace均已通过VM验收 | 其他业务消息生产与外部告警通知 |
 
-阶段1、5、9完成；2、3、4、6、7、8、10、20为开发中；11至19、21、22未实现。基础数据迁移和共用技术子项提前实现是依赖准备，不表示对应业务服务已经可用。
+阶段1、5、9完成；2、3、4、6、7、8、10、11、20为开发中；12至19、21、22未实现。基础数据迁移和共用技术子项提前实现是依赖准备，不表示对应业务服务已经可用。
 
 Gateway构建兼容补充：项目不使用JSON转gRPC过滤器，已显式关闭Spring Cloud Gateway 5.0.3的对应可选自动配置。该过滤器会引用未引入的非shaded gRPC Netty类，而RocketMQ传递的是shaded实现；关闭后不改变现有HTTP路由和业务协议。
 
@@ -719,8 +719,10 @@ VM先后定向部署identity、merchant、platform V5和content。platform完成
 
 本地相关聚合109项和控制器专项5项通过。VM最终`8511388`镜像完成84项整体检查，其中8项发布专项覆盖真实四库、创建Outbox、确认回执、有序媒体、权限、故障关闭和清理；实际OpenAPI为22项，503说明与运行时依赖一致。上一`31eb7f6`镜像回滚、当前恢复、容器隔离与唯一18080端口通过。本子项标记“已实现”，证据见`content-post-create.json`、`content-sections.json`与`content-deployed.json`。
 
-## 2026-10-21 content分区动态列表（开发中）
+## 2026-10-21 content分区动态列表（已实现）
 
-已实现公开`GET /v1/sections/{sectionId}/posts`的LATEST/HOT游标、城市隔离、可选消费者会话、媒体批量摘要、点赞/关注状态和热门评论卡片。content只读自有八张业务表；作者摘要、媒体摘要和城市有效性分别由identity、platform和merchant权威接口提供，远程读取不进入数据库事务。新增4项列表相关测试并更新控制器契约后，content共60项测试零失败；无依赖和Flyway变化。真实VM四库、实际OpenAPI、相同游标offset、下游中断和跨版本回滚尚未执行，故本子项仍为“开发中”。
+已实现公开`GET /v1/sections/{sectionId}/posts`的LATEST/HOT游标、城市隔离、可选消费者会话、媒体批量摘要、点赞/关注状态和热门评论卡片。content只读自有八张业务表；作者摘要、媒体摘要和城市有效性分别由identity、platform和merchant权威接口提供，远程读取不进入数据库事务。新增4项列表相关测试并更新控制器契约后，content共60项测试零失败；无依赖和Flyway变化。
 
-首次VM验证在未知城市场景严格失败并自动恢复上一content镜像。根因是发帖位置查询会按单体规则回退默认城市，不适合作为列表筛选权威判断。merchant已增加专用只读城市接口和`merchant.city.content-read`范围，content改为调用该接口；旧服务身份继续受信以支持回滚。本地infrastructure 32项（7项环境跳过）、clients 23项、merchant 141项和content 60项通过，VM复验待新提交后执行。
+首次VM验证在未知城市场景严格失败并自动恢复上一content镜像。根因是发帖位置查询会按单体规则回退默认城市，不适合作为列表筛选权威判断。merchant已增加专用只读城市接口和`merchant.city.content-read`范围，content改为调用该接口；旧服务身份继续受信以支持回滚。本地infrastructure 32项（7项环境跳过）、clients 23项、merchant 141项和content 60项通过。
+
+最终`bb48e9b`的merchant与content镜像完成真实验收。content共94项检查，列表专项11项覆盖两类排序与游标、四库卡片、可选认证、错误契约、三类下游中断恢复和只读清理；实际OpenAPI为23项。content回退`8511388`及merchant回退`3cf503f`后均恢复当前镜像，业务数据、健康状态、受保护内部路径和唯一18080端口保持。本子项标记“已实现”，阶段11仍因用户/门店列表及推荐/关注Feed保持“开发中”。

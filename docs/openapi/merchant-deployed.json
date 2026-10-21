@@ -3786,6 +3786,83 @@
           }
         ]
       }
+    },
+    "/internal/v1/cities/{cityCode}/content-availability": {
+      "get": {
+        "tags": [
+          "内部内容位置"
+        ],
+        "summary": "查询内容筛选城市",
+        "operationId": "InternalContentPlacementController_city",
+        "parameters": [
+          {
+            "name": "cityCode",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "[0-9]{6}"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "启用城市快照",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CityContentSnapshot"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "城市不存在或已停用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数或服务错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "请求参数或服务错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "商户登录无效或已过期",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ServiceIdentity": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -4621,6 +4698,15 @@
         "required": [
           "cityCode"
         ]
+      },
+      "CityContentSnapshot": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 16
+          }
+        }
       }
     },
     "securitySchemes": {

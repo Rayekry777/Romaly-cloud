@@ -80,6 +80,6 @@ Gateway客户端地址只有在HMAC证明、请求绑定、时间窗和Redis重�
 
 新增 `GET /internal/v1/content/post-placement`，范围固定为 `merchant.post.placement`。普通动态使用启用城市字典校验用户城市，坐标完整时复用现有定位解析；探店动态只接受 `ACTIVE` 门店，并返回门店权威城市、区县和地址。content 不复制城市、区县或门店事实，也不在本地重算状态。源码、签名客户端和单元测试通过；VM已验证普通城市、活动门店、权威城市区县与地址、错误分区、Nacos/Feign和完整更新链路，状态为“已实现”。
 
-## content 城市筛选权威查询（开发中）
+## content 城市筛选权威查询（已实现）
 
-新增`GET /internal/v1/cities/{cityCode}/content-availability`，只返回启用城市代码并使用独立`merchant.city.content-read`范围。未知或停用城市返回`404/CITY_NOT_FOUND`，不使用发帖位置接口的默认城市回退规则。接口只读merchant自有`city`，不接收外部Bearer、Seata上下文或幂等命令头。v3 content服务身份同时保留v1/v2受信公钥以支持旧镜像回滚；本地clients 23项和merchant 141项通过，真实VM、OpenAPI、跨范围拒绝与回滚恢复待验收。
+新增`GET /internal/v1/cities/{cityCode}/content-availability`，只返回启用城市代码并使用独立`merchant.city.content-read`范围。未知或停用城市返回`404/CITY_NOT_FOUND`，不使用发帖位置接口的默认城市回退规则。接口只读merchant自有`city`，不接收外部Bearer、Seata上下文或幂等命令头。v3 content服务身份同时保留v1/v2受信公钥以支持旧镜像回滚；本地clients 23项和merchant 141项通过。VM镜像`bb48e9b`已验证实际OpenAPI、启用/缺失城市、跨范围拒绝、Gateway隔离和既有领域回归；回退`3cf503f`确认新路径不存在，恢复后路径重新受签名保护且业务行数、健康状态和端口隔离不变。本子项标记“已实现”。

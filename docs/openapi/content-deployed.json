@@ -1836,6 +1836,151 @@
         "security": []
       }
     },
+    "/v1/sections/{sectionId}/posts": {
+      "get": {
+        "tags": [
+          "内容分区"
+        ],
+        "summary": "查询分区动态",
+        "operationId": "listSectionPosts",
+        "parameters": [
+          {
+            "name": "sectionId",
+            "in": "path",
+            "description": "分区 ID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cityCode",
+            "in": "query",
+            "description": "城市编码；漫游日常分区必填",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 16,
+              "minLength": 0
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "排序方式",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "LATEST",
+              "enum": [
+                "LATEST",
+                "HOT"
+              ]
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "上一页返回的不透明游标",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "description": "同排序值偏移量",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0,
+              "maximum": 1000,
+              "minimum": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "description": "每次条数，1 到 20",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 10,
+              "maximum": 20,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "查询成功",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "分区不存在或已停用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数或服务错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "请求参数或服务错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "携带的消费者会话无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "消费者认证服务暂不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
     "/v1/posts/{postId}/likes": {
       "get": {
         "tags": [
@@ -2629,6 +2774,98 @@
             "format": "int32",
             "description": "评分放大 10 倍后的整数",
             "example": 49
+          }
+        }
+      },
+      "HighlightCommentVO": {
+        "description": "热门评论摘要",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "评论 ID",
+            "example": "501"
+          },
+          "author": {
+            "$ref": "#/components/schemas/UserVO"
+          },
+          "contentPreview": {
+            "type": "string",
+            "description": "评论内容摘要"
+          },
+          "likedCount": {
+            "type": "integer",
+            "format": "int32",
+            "description": "点赞数",
+            "minimum": 0
+          },
+          "replyCount": {
+            "type": "integer",
+            "format": "int32",
+            "description": "回复数",
+            "minimum": 0
+          }
+        }
+      },
+      "PostCardVO": {
+        "description": "动态卡片",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "动态 ID",
+            "example": "4"
+          },
+          "author": {
+            "$ref": "#/components/schemas/UserVO"
+          },
+          "section": {
+            "$ref": "#/components/schemas/SectionVO"
+          },
+          "title": {
+            "type": "string",
+            "description": "可选标题"
+          },
+          "contentPreview": {
+            "type": "string",
+            "description": "正文摘要"
+          },
+          "media": {
+            "type": "array",
+            "description": "图片列表",
+            "items": {
+              "$ref": "#/components/schemas/PostMediaVO"
+            }
+          },
+          "shopVisit": {
+            "type": "boolean",
+            "description": "是否为探店动态"
+          },
+          "createdTime": {
+            "type": "string",
+            "format": "date-time",
+            "description": "发布时间"
+          },
+          "likedCount": {
+            "type": "integer",
+            "format": "int32",
+            "description": "点赞数",
+            "minimum": 0
+          },
+          "commentCount": {
+            "type": "integer",
+            "format": "int32",
+            "description": "评论数",
+            "minimum": 0
+          },
+          "likedByMe": {
+            "type": "boolean",
+            "description": "当前用户是否已点赞；匿名时为 false"
+          },
+          "followingAuthor": {
+            "type": "boolean",
+            "description": "当前用户是否关注作者；匿名和本人动态时为 false"
+          },
+          "highlightComment": {
+            "$ref": "#/components/schemas/HighlightCommentVO"
           }
         }
       }

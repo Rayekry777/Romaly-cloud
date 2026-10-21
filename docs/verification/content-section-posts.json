@@ -1,0 +1,23 @@
+{
+  "gitSha": "bb48e9be11c59d3b6b67c1b389ca197f8049b852",
+  "imageId": "sha256:eebf5b0f02c485a483195e4092c8a509a8f17e9a67fc1b6037b0728474070d68",
+  "verifiedAt": "2026-10-21T14:13:24.203671+00:00",
+  "transport": "VM_GATEWAY_NACOS_FEIGN_MYSQL",
+  "checks": [
+    "section latest and hot ordering",
+    "equal-score cursor offset pagination",
+    "Unicode preview and ordered media summaries",
+    "highlight comment card",
+    "viewer like, author-follow and section-follow flags",
+    "section, city, sort and pagination errors",
+    "invalid optional bearer rejected",
+    "merchant city authority outage and recovery",
+    "identity outage and recovery",
+    "platform media outage and recovery",
+    "read-only facts and four-database fixture cleanup"
+  ],
+  "allPassed": true,
+  "latestAndHotCursor": true,
+  "optionalAuthentication": true,
+  "temporaryCredentialsStored": false
+}

@@ -115,6 +115,6 @@
   "postMediaSummaryScope": "platform.media.post-read",
   "postMediaBindingRecoveryImplemented": true,
   "postMediaBindingScope": "platform.media.post-write",
-  "contentTrustConfigGitSha": "8511388128cf21ed9a8943e574723e79187767f3",
+  "contentTrustConfigGitSha": "bb48e9be11c59d3b6b67c1b389ca197f8049b852",
   "postMediaBindingRecoveryVerified": true
 }
