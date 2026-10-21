@@ -1,0 +1,17 @@
+package com.roamly.product;
+
+import com.roamly.clients.ShopProductClient;
+import org.mybatis.spring.annotation.MapperScan;
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.cloud.openfeign.EnableFeignClients;
+
+/** Owns voucher product facts, rules, review state and stock. */
+@SpringBootApplication(scanBasePackages = {"com.roamly.product", "com.ray"})
+@MapperScan("com.ray.mapper")
+@EnableFeignClients(clients = ShopProductClient.class)
+public class ProductApplication {
+    public static void main(String[] args) {
+        SpringApplication.run(ProductApplication.class, args);
+    }
+}

@@ -3,6 +3,7 @@ package com.roamly.merchant;
 import com.ray.result.ErrorResult;
 import com.roamly.api.merchant.ShopContentSummary;
 import com.roamly.api.merchant.ShopContentAvailability;
+import com.roamly.api.merchant.ShopProductSnapshot;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -77,5 +78,27 @@ public class InternalShopController {
             @Parameter(description = "门店ID", required = true)
             @PathVariable @Pattern(regexp = "[1-9][0-9]*") String shopId) {
         return service.contentAvailability(shopId);
+    }
+
+    /** 返回商品公开资格判断所需的门店权威快照。 */
+    @GetMapping("/{shopId}/product-snapshot")
+    @Operation(summary = "查询商品关联门店快照", operationId = "InternalShopController_productSnapshot")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "门店商品快照", useReturnTypeSchema = true),
+        @ApiResponse(responseCode = "400", description = "门店ID格式错误",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "401", description = "服务签名无效或重放",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "403", description = "缺少商品门店读取范围",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "404", description = "门店不存在",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "503", description = "服务防重放存储不可用",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class)))
+    })
+    public ShopProductSnapshot productSnapshot(
+            @Parameter(description = "门店ID", required = true)
+            @PathVariable @Pattern(regexp = "[1-9][0-9]*") String shopId) {
+        return service.productSnapshot(shopId);
     }
 }

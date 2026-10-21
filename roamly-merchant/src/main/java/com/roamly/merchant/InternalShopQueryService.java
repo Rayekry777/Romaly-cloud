@@ -6,6 +6,7 @@ import com.ray.mapper.ShopMapper;
 import com.ray.enums.ShopStatus;
 import com.roamly.api.merchant.ShopContentAvailability;
 import com.roamly.api.merchant.ShopContentSummary;
+import com.roamly.api.merchant.ShopProductSnapshot;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -36,6 +37,16 @@ public class InternalShopQueryService {
             throw BusinessException.notFound("SHOP_NOT_FOUND", "商户不存在或已停用");
         }
         return new ShopContentAvailability(shopId.toString());
+    }
+
+    /** 返回product执行公开资格判断和详情展示所需的门店权威事实。 */
+    public ShopProductSnapshot productSnapshot(String value) {
+        Long shopId = parseId(value);
+        Shop shop = shops.selectById(shopId);
+        if (shop == null) throw BusinessException.notFound("SHOP_NOT_FOUND", "商户不存在");
+        return new ShopProductSnapshot(shop.getId().toString(), shop.getName(),
+                shop.getTypeId() == null ? null : shop.getTypeId().toString(), firstImage(shop.getImages()),
+                shop.getAddress(), shop.getScore() == null ? 0 : shop.getScore(), shop.getStatus());
     }
 
     private Long parseId(String value) {

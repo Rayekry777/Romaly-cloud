@@ -1,0 +1,14 @@
+spring:
+  config:
+    activate:
+      on-profile: discovery
+  cloud:
+    nacos:
+      discovery:
+        enabled: true
+        server-addr: ${NACOS_SERVER_ADDR}
+        namespace: roamly-dev
+        group: ROAMLY
+        username: ${NACOS_USERNAME}
+        password: ${NACOS_PASSWORD}
+        fail-fast: true

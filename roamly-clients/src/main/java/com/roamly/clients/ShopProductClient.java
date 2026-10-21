@@ -1,0 +1,19 @@
+package com.roamly.clients;
+
+import com.roamly.api.merchant.ShopProductSnapshot;
+import org.springframework.cloud.openfeign.FeignClient;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestHeader;
+
+/** product专用的merchant门店权威快照客户端。 */
+@FeignClient(name = "roamly-merchant", contextId = "shopProductClient",
+        url = "${ray.merchant.shop-product-url:}", configuration = ShopProductClientConfiguration.class)
+public interface ShopProductClient {
+    /** 查询商品公开资格和详情展示所需的最小门店事实。 */
+    @GetMapping("/internal/v1/shops/{shopId}/product-snapshot")
+    ShopProductSnapshot snapshot(
+            @PathVariable("shopId") String shopId,
+            @RequestHeader("X-Roamly-Request-Id") String requestId,
+            @RequestHeader("traceparent") String traceparent);
+}

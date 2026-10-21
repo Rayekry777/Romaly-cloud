@@ -69,4 +69,20 @@ class InternalShopQueryServiceTest {
                 () -> service.contentAvailability("14"));
         assertEquals("SHOP_NOT_FOUND", missing.code());
     }
+
+    @Test
+    void productSnapshotPreservesStatusAndDisplayFields() {
+        Shop shop = new Shop().setId(15L).setName("商品门店").setTypeId(8L)
+                .setImages("/cover.png,/second.png").setAddress("测试路 15 号")
+                .setScore(47).setStatus("SUSPENDED");
+        when(shops.selectById(15L)).thenReturn(shop);
+
+        var result = service.productSnapshot("15");
+
+        assertEquals("15", result.id());
+        assertEquals("8", result.typeId());
+        assertEquals("/cover.png", result.cover());
+        assertEquals(47, result.score());
+        assertEquals("SUSPENDED", result.status());
+    }
 }
