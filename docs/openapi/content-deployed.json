@@ -1045,6 +1045,112 @@
         ]
       }
     },
+    "/v1/posts": {
+      "post": {
+        "tags": [
+          "动态"
+        ],
+        "summary": "发布动态",
+        "operationId": "createPost",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostCreateDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "创建成功",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数或业务规则错误",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "消费者未登录或会话无效",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "媒体不属于当前消费者",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "分区、门店或媒体不存在",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "媒体状态冲突",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "发布配置或持久化失败",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "身份、门店或媒体服务暂不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
     "/v1/posts/{postId}/comments": {
       "get": {
         "tags": [
@@ -1974,6 +2080,69 @@
           "mediaIds": {
             "type": "array",
             "description": "完整媒体 ID 列表，按展示顺序排列",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^[1-9]\\d*$"
+            },
+            "maxItems": 9,
+            "minItems": 0,
+            "uniqueItems": true
+          },
+          "shopVisit": {
+            "type": "boolean"
+          },
+          "sectionId": {
+            "type": "string",
+            "pattern": "^[1-9]\\d*$"
+          },
+          "shopId": {
+            "type": "string",
+            "pattern": "^[1-9]\\d*$"
+          },
+          "longitude": {
+            "type": "number",
+            "format": "double",
+            "maximum": 180.0,
+            "minimum": -180.0
+          },
+          "latitude": {
+            "type": "number",
+            "format": "double",
+            "maximum": 90.0,
+            "minimum": -90.0
+          },
+          "locationLabel": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "content",
+          "shopVisit"
+        ]
+      },
+      "PostCreateDTO": {
+        "type": "object",
+        "description": "创建普通动态或探店动态",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "可选标题，空白值按未填写处理",
+            "example": "周末探店",
+            "maxLength": 120,
+            "minLength": 0
+          },
+          "content": {
+            "type": "string",
+            "description": "动态正文",
+            "maxLength": 5000,
+            "minLength": 1
+          },
+          "mediaIds": {
+            "type": "array",
+            "description": "按展示顺序排列的临时POST媒体ID",
             "items": {
               "type": "string",
               "minLength": 1,

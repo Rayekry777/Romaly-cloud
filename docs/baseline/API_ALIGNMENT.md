@@ -146,7 +146,7 @@
 | POST | `/v1/merchant/voucher-products/{productId}/copies` | product | `MerchantVoucherProductController_copy` | 未实现 |
 | POST | `/v1/merchant/voucher-products/{productId}/off-sale` | product | `MerchantVoucherProductController_offSale` | 未实现 |
 | POST | `/v1/merchant/voucher-products/{productId}/submission` | product | `MerchantVoucherProductController_submit` | 未实现 |
-| POST | `/v1/posts` | content | `PostController_createPost` | 开发中 |
+| POST | `/v1/posts` | content | `PostController_createPost` | 已实现（VM四服务、媒体事务、故障关闭与回滚通过） |
 | DELETE | `/v1/posts/{postId}` | content | `PostController_deletePost` | 已实现（VM作者权限、status=2、历史关系保留、故障和回滚通过） |
 | GET | `/v1/posts/{postId}` | content | `PostController_getPost` | 已实现（VM四库、故障恢复、回滚及五服务Trace通过） |
 | PUT | `/v1/posts/{postId}` | content | `PostController_updatePost` | 已实现（VM四服务、完整替换、媒体恢复、故障关闭与回滚通过） |

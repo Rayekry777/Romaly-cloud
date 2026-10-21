@@ -1,0 +1,21 @@
+{
+  "gitSha": "8511388128cf21ed9a8943e574723e79187767f3",
+  "imageId": "sha256:a83fbc85907185d0a1b095196ac80147273139782e16facf868bb7b6eec16efc",
+  "verifiedAt": "2026-10-21T13:15:02.405897+00:00",
+  "transport": "VM_GATEWAY_NACOS_FEIGN_MYSQL_S3",
+  "checks": [
+    "publishing authentication and validation",
+    "ordinary publishing, global Long ID and normalized facts",
+    "PostChanged CREATED outbox and platform confirmation receipt",
+    "duplicate and foreign media rejection",
+    "shop publishing and authoritative placement",
+    "ordered media relations and committed platform bindings",
+    "platform outage fail-closed without content facts",
+    "four-database publishing fixture cleanup"
+  ],
+  "allPassed": true,
+  "globalLongId": true,
+  "localTransactionOutbox": true,
+  "platformMediaCommit": true,
+  "temporaryCredentialsStored": false
+}

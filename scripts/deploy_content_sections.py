@@ -318,7 +318,7 @@ with connect() as ssh:
     post_update_evidence = {
         'gitSha': sha, 'imageId': image_id, 'verifiedAt': evidence['verifiedAt'],
         'transport': 'VM_GATEWAY_NACOS_FEIGN_MYSQL_S3',
-        'checks': result['checks'][-10:], 'allPassed': True,
+        'checks': result['checks'][-18:-8], 'allPassed': True,
         'completeReplacement': True, 'commitWindowRecovery': True,
         'temporaryCredentialsStored': False,
     }

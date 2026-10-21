@@ -360,6 +360,6 @@ content继续只写既有`post`、`post_media`、`event_outbox`和`command_dedup
 
 platform V5新增`media_post_binding_state`技术表：`post_id`为主键，`operation_id`唯一，保存owner、前一媒体ID JSON、目标媒体ID JSON和`PREPARED/COMMITTED/ROLLED_BACK`状态。`media_asset.bound_type=1`继续表示动态，准备只绑定新增临时POST媒体，提交才把移除项推进为已删除，回滚只释放本次新增项。该表不保存content动态正文或关系事实，不建立跨库外键。VM已前向执行V5，并以真实MySQL和对象存储验证准备、回滚、提交、幂等冲突、权威快照、旧媒体删除、提交窗口恢复与夹具清理；content跨版本回退期间V5不降级且platform保持健康，因此状态为“已实现”。
 
-### content动态发布（开发中）
+### content动态发布（已实现）
 
-本子项复用`post`、`post_media`、`event_outbox`和`command_deduplication`，不新增表或迁移。动态ID由content在远程媒体准备前生成并显式写入`post.id`；`post_media`保持`post_id + media_asset_id`唯一约束和有序`sort`。创建事实与`PostChanged(action=CREATED)` Outbox必须处于同一content本地事务，platform仅持有媒体绑定状态，不写content事实。
+本子项复用`post`、`post_media`、`event_outbox`和`command_deduplication`，不新增表或迁移。动态ID由content在远程媒体准备前生成并显式写入`post.id`；`post_media`保持媒体唯一约束和有序`sort`。创建事实与`PostChanged(action=CREATED)` Outbox处于同一content本地事务，platform仅持有媒体绑定状态，不写content事实。VM已用真实四库验证普通与探店创建、媒体顺序、Outbox、确认回执、故障无脏写及夹具清理，因此状态为“已实现”。
