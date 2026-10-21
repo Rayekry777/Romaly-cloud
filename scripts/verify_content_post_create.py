@@ -84,10 +84,11 @@ def verify(ssh, request):
                            location_label,title,content,liked_count,comment_count,status
                     FROM post WHERE id=%s
                     """, (ordinary_id,))
-                expected = (author_id, 1, 0, None, city_code, None,
+                expected = (int(author_id), 1, 0, None, city_code, None,
                             '用户选择位置', None, '普通动态发布', 0, 0, 0)
-                if cursor.fetchone() != expected:
-                    raise AssertionError('Ordinary publishing facts differ')
+                actual = cursor.fetchone()
+                if actual != expected:
+                    raise AssertionError(f'Ordinary publishing facts differ: actual={actual!r}, expected={expected!r}')
                 cursor.execute("""
                     SELECT event_id,payload FROM event_outbox
                     WHERE event_type='PostChanged' AND aggregate_type='Post' AND aggregate_id=%s
