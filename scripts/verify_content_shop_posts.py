@@ -43,11 +43,14 @@ def verify(ssh, request):
                         ('门店动态停用门店' + suffix, 'SUSPENDED', source_ids[1])):
                     cursor.execute("""
                         INSERT INTO shop(name,type_id,city_code,address,x,y,sold,comments,score,
-                                         status,activated_at,source_application_id,business_hours_json,version)
+                                         status,activated_at,suspended_at,suspension_reason,
+                                         source_application_id,business_hours_json,version)
                         VALUES(%s,1,'330100','西湖区二号',120.1,30.2,0,0,49,%s,
-                               CASE WHEN %s='ACTIVE' THEN CURRENT_TIMESTAMP ELSE NULL END,%s,
+                               CASE WHEN %s='ACTIVE' THEN CURRENT_TIMESTAMP ELSE NULL END,
+                               CASE WHEN %s='SUSPENDED' THEN CURRENT_TIMESTAMP ELSE NULL END,
+                               CASE WHEN %s='SUSPENDED' THEN '专项验收' ELSE NULL END,%s,
                                JSON_OBJECT('MONDAY',JSON_ARRAY()),0)
-                        """, (name, status, status, source_id))
+                        """, (name, status, status, status, status, source_id))
                     shop_ids.append(cursor.lastrowid)
             with identity_db.cursor() as cursor:
                 cursor.execute('UPDATE user SET nick_name=%s,icon=%s WHERE id=%s',
@@ -141,8 +144,8 @@ def verify(ssh, request):
                     cursor.execute('DELETE FROM media_asset WHERE id=%s', (media_ids[0],))
             if shop_ids:
                 with merchant_db.cursor() as cursor:
-                    cursor.execute('DELETE FROM shop WHERE id IN (%s,%s) AND source_application_id IN (%s,%s)',
-                                   (shop_ids[0], shop_ids[1], source_ids[0], source_ids[1]))
+                    placeholders = ','.join(['%s'] * len(shop_ids))
+                    cursor.execute(f'DELETE FROM shop WHERE id IN ({placeholders})', shop_ids)
             for token in (author_token, viewer_token):
                 try:
                     request('DELETE', '/v1/auth/session', token=token, expected=204)
