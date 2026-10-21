@@ -31,6 +31,7 @@ SOURCES = ['roamly-content', 'roamly-api', 'roamly-infrastructure', 'roamly-clie
            'scripts/verify_content_post_update.py',
            'scripts/verify_content_post_create.py',
            'scripts/verify_content_section_posts.py',
+           'scripts/verify_content_user_posts.py',
            'scripts/content_shop_env.py',
            'scripts/platform_consumer_identity_env.py', 'scripts/merchant_identity_env.py',
            'scripts/platform_service_env.py', 'scripts/internal_admin_env.py',
@@ -217,6 +218,9 @@ with connect() as ssh:
                 ssh, "docker inspect roamly-cloud-content-1 --format '{{.Image}}'")
             if rolled_back_image != previous['imageId']:
                 raise RuntimeError('Previous release rollback did not restore the prior content image')
+            previous_paths = content_openapi(ssh)['paths']
+            if '/v1/users/me/posts' in previous_paths or '/v1/users/{userId}/posts' in previous_paths:
+                raise RuntimeError('Previous content release unexpectedly exposes user-post routes')
         else:
             if execute(ssh, command + ' stop content'):
                 raise RuntimeError('Content rollback stop failed')
@@ -234,6 +238,9 @@ with connect() as ssh:
             raise RuntimeError('Current post-update OpenAPI was not restored after rollback')
         if content_openapi(ssh)['paths'].get('/v1/posts', {}).get('post', {}).get('operationId') != 'createPost':
             raise RuntimeError('Current post-publishing OpenAPI was not restored after rollback')
+        restored_paths = content_openapi(ssh)['paths']
+        if not {'/v1/users/me/posts', '/v1/users/{userId}/posts'} <= set(restored_paths):
+            raise RuntimeError('Current user-post OpenAPI was not restored after rollback')
         restored_image = read_output(
             ssh, "docker inspect roamly-cloud-content-1 --format '{{.Image}}'")
         if restored_image != image_id:
@@ -283,10 +290,11 @@ with connect() as ssh:
         'contentPostUpdateImplemented': True,
         'contentPostPublishingImplemented': True,
         'contentSectionPostsImplemented': True,
+        'contentUserPostsImplemented': True,
         'contentPostMediaBindingRecoveryImplemented': True,
         'contentTracingConfigured': True, 'contentTracingVerified': False,
         'fullContentDomainImplemented': False,
-        'notImplemented': ['user/shop post lists', 'recommended/following feeds']
+        'notImplemented': ['shop post list', 'recommended/following feeds']
     }
     identity.update({'contentTrustConfigGitSha': sha,
                      'contentConsumerIdentityTrusted': True,
@@ -320,7 +328,7 @@ with connect() as ssh:
     post_update_evidence = {
         'gitSha': sha, 'imageId': image_id, 'verifiedAt': evidence['verifiedAt'],
         'transport': 'VM_GATEWAY_NACOS_FEIGN_MYSQL_S3',
-        'checks': result['checks'][-29:-19], 'allPassed': True,
+        'checks': result['postUpdateChecks'], 'allPassed': True,
         'completeReplacement': True, 'commitWindowRecovery': True,
         'temporaryCredentialsStored': False,
     }
@@ -329,7 +337,7 @@ with connect() as ssh:
     post_create_evidence = {
         'gitSha': sha, 'imageId': image_id, 'verifiedAt': evidence['verifiedAt'],
         'transport': 'VM_GATEWAY_NACOS_FEIGN_MYSQL_S3',
-        'checks': result['checks'][-19:-11], 'allPassed': True,
+        'checks': result['postCreateChecks'], 'allPassed': True,
         'globalLongId': True, 'localTransactionOutbox': True,
         'platformMediaCommit': True, 'temporaryCredentialsStored': False,
     }
@@ -338,10 +346,18 @@ with connect() as ssh:
     section_post_evidence = {
         'gitSha': sha, 'imageId': image_id, 'verifiedAt': evidence['verifiedAt'],
         'transport': 'VM_GATEWAY_NACOS_FEIGN_MYSQL',
-        'checks': result['checks'][-11:], 'allPassed': True,
+        'checks': result['sectionPostChecks'], 'allPassed': True,
         'latestAndHotCursor': True, 'optionalAuthentication': True,
         'temporaryCredentialsStored': False,
     }
     (ROOT / 'docs/verification/content-section-posts.json').write_text(
         json.dumps(section_post_evidence, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    user_post_evidence = {
+        'gitSha': sha, 'imageId': image_id, 'verifiedAt': evidence['verifiedAt'],
+        'transport': 'VM_GATEWAY_NACOS_FEIGN_MYSQL',
+        'checks': result['userPostChecks'], 'allPassed': True,
+        'publicAndCurrentUserPages': True, 'temporaryCredentialsStored': False,
+    }
+    (ROOT / 'docs/verification/content-user-posts.json').write_text(
+        json.dumps(user_post_evidence, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     print('PASS: content interactions and post detail verified through Gateway and owned databases.')

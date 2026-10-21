@@ -16,6 +16,7 @@ import com.ray.mapper.PostLikeMapper;
 import com.ray.mapper.PostMediaMapper;
 import com.ray.mapper.SectionFollowMapper;
 import com.ray.result.CursorPageResult;
+import com.ray.result.PageResult;
 import com.ray.service.PostCommentService;
 import com.ray.service.PostFeedService;
 import com.ray.vo.HighlightCommentVO;
@@ -121,12 +122,43 @@ public class PostFeedServiceImpl implements PostFeedService {
         if (fetched.isEmpty()) return new CursorPageResult<>(List.of(), 0, 0, false);
         boolean hasMore = fetched.size() > size;
         List<ContentPost> page = List.copyOf(fetched.subList(0, Math.min(size, fetched.size())));
-        ViewContext context = context(page, section, currentUserId);
+        ViewContext context = context(page, currentUserId, Map.of());
         List<PostCardVO> items = page.stream().map(value -> card(value, context)).toList();
         long nextCursor = score.applyAsLong(page.getLast());
         int same = (int) page.stream().filter(value -> score.applyAsLong(value) == nextCursor).count();
         int nextOffset = cursor != null && cursor == nextCursor ? offset + same : same;
         return new CursorPageResult<>(items, nextCursor, nextOffset, hasMore);
+    }
+
+    /** 先校验可选会话和目标用户，再按页码读取正常动态。 */
+    @Override
+    public PageResult<PostCardVO> listUserPosts(Long userId, int page, int size) {
+        ConsumerSummary current = authority.optional();
+        ConsumerSummary target = authority.summary(userId);
+        return userPage(userId, page, size, current,
+                Map.of(userId, new UserVO(target.id(), target.nickName(), target.icon())));
+    }
+
+    /** 当前用户由权威会话确定，不接受客户端提交用户ID。 */
+    @Override
+    public PageResult<PostCardVO> listMyPosts(int page, int size) {
+        ConsumerSummary current = authority.require();
+        Long userId = Long.valueOf(current.id());
+        return userPage(userId, page, size, current,
+                Map.of(userId, new UserVO(current.id(), current.nickName(), current.icon())));
+    }
+
+    private PageResult<PostCardVO> userPage(Long userId, int page, int size,
+            ConsumerSummary current, Map<Long, UserVO> knownAuthors) {
+        long total = posts.selectCount(new QueryWrapper<ContentPost>()
+                .eq("user_id", userId).eq("status", 0));
+        long offset = (long) (page - 1) * size;
+        List<ContentPost> values = posts.selectUserPage(userId, offset, size);
+        if (values.isEmpty()) return new PageResult<>(List.of(), page, size, total);
+        Long currentUserId = current == null ? null : Long.valueOf(current.id());
+        ViewContext context = context(values, currentUserId, knownAuthors);
+        return new PageResult<>(values.stream().map(value -> card(value, context)).toList(),
+                page, size, total);
     }
 
     private void validateCity(String cityCode) {
@@ -144,11 +176,17 @@ public class PostFeedServiceImpl implements PostFeedService {
         }
     }
 
-    private ViewContext context(List<ContentPost> values, ContentSection section, Long currentUserId) {
+    private ViewContext context(List<ContentPost> values, Long currentUserId,
+            Map<Long, UserVO> knownAuthors) {
         List<Long> postIds = values.stream().map(ContentPost::getId).toList();
         Set<Long> authorIds = values.stream().map(ContentPost::getUserId).collect(Collectors.toSet());
-        Map<Long, UserVO> authors = new HashMap<>();
-        authorIds.forEach(id -> authors.put(id, author(id)));
+        Map<Long, UserVO> authors = new HashMap<>(knownAuthors);
+        authorIds.stream().filter(id -> !authors.containsKey(id))
+                .forEach(id -> authors.put(id, author(id)));
+
+        Set<Long> sectionIds = values.stream().map(ContentPost::getSectionId).collect(Collectors.toSet());
+        Map<Long, ContentSection> sectionEntities = sections.selectList(new QueryWrapper<ContentSection>()
+                .in("id", sectionIds)).stream().collect(Collectors.toMap(ContentSection::getId, value -> value));
 
         List<PostMedia> relations = media.selectList(new QueryWrapper<PostMedia>()
                 .in("post_id", postIds).orderByAsc("post_id", "sort", "id"));
@@ -174,20 +212,23 @@ public class PostFeedServiceImpl implements PostFeedService {
 
         Set<Long> liked = new HashSet<>();
         Set<Long> followed = new HashSet<>();
-        boolean sectionFollowed = false;
+        Set<Long> followedSections = new HashSet<>();
         if (currentUserId != null) {
             likes.selectList(new QueryWrapper<PostLike>().select("post_id").eq("user_id", currentUserId)
                     .in("post_id", postIds)).forEach(value -> liked.add(value.getPostId()));
             follows.selectList(new QueryWrapper<Follow>().select("follow_user_id").eq("user_id", currentUserId)
                     .in("follow_user_id", authorIds)).forEach(value -> followed.add(value.getFollowUserId()));
             followed.remove(currentUserId);
-            sectionFollowed = sectionFollows.selectCount(new QueryWrapper<SectionFollow>()
-                    .eq("user_id", currentUserId).eq("section_id", section.getId())) > 0;
+            sectionFollows.selectList(new QueryWrapper<SectionFollow>().select("section_id")
+                    .eq("user_id", currentUserId).in("section_id", sectionIds))
+                    .forEach(value -> followedSections.add(value.getSectionId()));
         }
-        SectionVO sectionView = new SectionVO(section.getId().toString(), section.getCode(), section.getName(),
-                section.getIcon(), Integer.valueOf(1).equals(section.getAllowShopVisit()), sectionFollowed);
+        Map<Long, SectionVO> sectionViews = new HashMap<>();
+        sectionEntities.forEach((id, section) -> sectionViews.put(id,
+                new SectionVO(id.toString(), section.getCode(), section.getName(), section.getIcon(),
+                        Integer.valueOf(1).equals(section.getAllowShopVisit()), followedSections.contains(id))));
         Map<Long, HighlightCommentVO> highlights = comments.findHighlights(postIds);
-        return new ViewContext(authors, mediaByPost, liked, followed, sectionView, highlights);
+        return new ViewContext(authors, mediaByPost, liked, followed, sectionViews, highlights);
     }
 
     private UserVO author(Long userId) {
@@ -204,7 +245,8 @@ public class PostFeedServiceImpl implements PostFeedService {
 
     private PostCardVO card(ContentPost post, ViewContext context) {
         return new PostCardVO(post.getId().toString(), context.authors().get(post.getUserId()),
-                context.section(), post.getTitle(), abbreviate(post.getContent(), CONTENT_PREVIEW_LIMIT),
+                context.sections().get(post.getSectionId()), post.getTitle(),
+                abbreviate(post.getContent(), CONTENT_PREVIEW_LIMIT),
                 context.media().getOrDefault(post.getId(), List.of()),
                 Integer.valueOf(1).equals(post.getShopVisit()), post.getCreateTime(),
                 zero(post.getLikedCount()), zero(post.getCommentCount()),
@@ -246,6 +288,6 @@ public class PostFeedServiceImpl implements PostFeedService {
     }
     private record Context(String requestId, String traceparent) {}
     private record ViewContext(Map<Long, UserVO> authors, Map<Long, List<PostMediaVO>> media,
-            Set<Long> liked, Set<Long> followed, SectionVO section,
+            Set<Long> liked, Set<Long> followed, Map<Long, SectionVO> sections,
             Map<Long, HighlightCommentVO> highlights) {}
 }

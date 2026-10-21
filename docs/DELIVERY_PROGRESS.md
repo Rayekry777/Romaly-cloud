@@ -726,3 +726,7 @@ VM先后定向部署identity、merchant、platform V5和content。platform完成
 首次VM验证在未知城市场景严格失败并自动恢复上一content镜像。根因是发帖位置查询会按单体规则回退默认城市，不适合作为列表筛选权威判断。merchant已增加专用只读城市接口和`merchant.city.content-read`范围，content改为调用该接口；旧服务身份继续受信以支持回滚。本地infrastructure 32项（7项环境跳过）、clients 23项、merchant 141项和content 60项通过。
 
 最终`bb48e9b`的merchant与content镜像完成真实验收。content共94项检查，列表专项11项覆盖两类排序与游标、四库卡片、可选认证、错误契约、三类下游中断恢复和只读清理；实际OpenAPI为23项。content回退`8511388`及merchant回退`3cf503f`后均恢复当前镜像，业务数据、健康状态、受保护内部路径和唯一18080端口保持。本子项标记“已实现”，阶段11仍因用户/门店列表及推荐/关注Feed保持“开发中”。
+
+## 2026-10-21 content用户动态列表（开发中）
+
+已实现公开用户动态页和当前用户动态页源码，保持单体页码、正常状态过滤、稳定倒序和卡片字段。identity负责用户存在性和会话，content只读自身事实，platform只提供媒体摘要；跨分区卡片按本页分区批量组装。无DDL、依赖或消息变化，本地infrastructure 32项（7项环境跳过）、clients 23项、content 63项通过。VM、实际OpenAPI、故障关闭和回滚尚未执行。

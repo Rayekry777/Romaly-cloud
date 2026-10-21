@@ -19,6 +19,7 @@ from verify_content_post_detail import verify as verify_post_detail
 from verify_content_post_update import verify as verify_post_update
 from verify_content_post_create import verify as verify_post_create
 from verify_content_section_posts import verify as verify_section_posts
+from verify_content_user_posts import verify as verify_user_posts
 
 
 EXPECTED = [
@@ -177,6 +178,8 @@ def verify(ssh):
         ('/v1/posts/{postId}', 'put', 'updatePost'),
         ('/v1/posts', 'post', 'createPost'),
         ('/v1/sections/{sectionId}/posts', 'get', 'listSectionPosts'),
+        ('/v1/users/me/posts', 'get', 'listMyPosts'),
+        ('/v1/users/{userId}/posts', 'get', 'listUserPosts'),
     }
     actual_ops = {(path, method, operation['operationId']) for path, item in openapi['paths'].items()
                   for method, operation in item.items()}
@@ -323,8 +326,15 @@ def verify(ssh):
     checks.extend(verify_comments(ssh, request))
     checks.extend(verify_post_delete(ssh, request))
     checks.extend(verify_post_detail(ssh, request))
-    checks.extend(verify_post_update(ssh, request))
-    checks.extend(verify_post_create(ssh, request))
-    checks.extend(verify_section_posts(ssh, request))
+    post_update_checks = verify_post_update(ssh, request)
+    checks.extend(post_update_checks)
+    post_create_checks = verify_post_create(ssh, request)
+    checks.extend(post_create_checks)
+    section_post_checks = verify_section_posts(ssh, request)
+    checks.extend(section_post_checks)
+    user_post_checks = verify_user_posts(ssh, request)
+    checks.extend(user_post_checks)
     return {'checks': checks, 'flywayVersions': [version for version, _ in flyway],
-            'openApi': openapi, 'consumerFixtureId': user_id}
+            'openApi': openapi, 'consumerFixtureId': user_id,
+            'postUpdateChecks': post_update_checks, 'postCreateChecks': post_create_checks,
+            'sectionPostChecks': section_post_checks, 'userPostChecks': user_post_checks}

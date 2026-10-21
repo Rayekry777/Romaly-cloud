@@ -69,6 +69,7 @@ class PostFeedServiceTest {
     void latestSectionPageUsesCityAuthorityAndStableCursor() {
         ContentSection section = section(1L, "ROAM_DAILY");
         when(sections.selectById(1L)).thenReturn(section);
+        when(sections.selectList(any())).thenReturn(List.of(section));
         when(merchant.city(eq("330100"), anyString(), anyString()))
                 .thenReturn(new CityContentSnapshot("330100"));
         ContentPost first = post(11L, 7L, LocalDateTime.of(2026, 10, 21, 12, 0));
@@ -106,6 +107,34 @@ class PostFeedServiceTest {
                 () -> service.listSectionPosts(1L, "330100", PostFeedSort.HOT, null, 1, 10));
         assertEquals("INVALID_ARGUMENT", error.code());
         verify(sections, never()).selectById(anyLong());
+    }
+
+    @Test
+    void userPageRequiresIdentityAndUsesStablePageOrder() {
+        when(authority.summary(7L)).thenReturn(new ConsumerSummary("7", "目标用户", "/avatar.png"));
+        when(posts.selectCount(any())).thenReturn(2L);
+        when(posts.selectUserPage(7L, 0L, 10)).thenReturn(List.of(
+                post(12L, 7L, LocalDateTime.of(2026, 10, 21, 12, 0)),
+                post(11L, 7L, LocalDateTime.of(2026, 10, 21, 11, 0))));
+        when(sections.selectList(any())).thenReturn(List.of(section(1L, "ROAM_DAILY")));
+
+        var page = service.listUserPosts(7L, 1, 10);
+
+        assertEquals(2, page.total());
+        assertEquals(List.of("12", "11"), page.items().stream().map(value -> value.id()).toList());
+        assertEquals("目标用户", page.items().getFirst().author().nickName());
+        assertEquals("ROAM_DAILY", page.items().getFirst().section().code());
+    }
+
+    @Test
+    void missingUserStopsBeforeContentQuery() {
+        when(authority.summary(99L)).thenThrow(BusinessException.notFound("USER_NOT_FOUND", "用户不存在"));
+
+        BusinessException error = assertThrows(BusinessException.class,
+                () -> service.listUserPosts(99L, 1, 10));
+
+        assertEquals("USER_NOT_FOUND", error.code());
+        verify(posts, never()).selectCount(any());
     }
 
     private ContentSection section(Long id, String code) {

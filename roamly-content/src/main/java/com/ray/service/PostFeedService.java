@@ -2,6 +2,7 @@ package com.ray.service;
 
 import com.ray.enums.PostFeedSort;
 import com.ray.result.CursorPageResult;
+import com.ray.result.PageResult;
 import com.ray.vo.PostCardVO;
 
 /** 查询分区、用户、门店及推荐流中的动态卡片。 */
@@ -9,4 +10,10 @@ public interface PostFeedService {
     /** 按分区、可选城市和稳定排序游标查询可见动态。 */
     CursorPageResult<PostCardVO> listSectionPosts(
             Long sectionId, String cityCode, PostFeedSort sort, Long cursor, int offset, int size);
+
+    /** 查询存在用户的公开正常动态。 */
+    PageResult<PostCardVO> listUserPosts(Long userId, int page, int size);
+
+    /** 查询当前消费者自己的正常动态。 */
+    PageResult<PostCardVO> listMyPosts(int page, int size);
 }

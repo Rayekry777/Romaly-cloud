@@ -69,4 +69,10 @@ public interface ContentPostMapper extends BaseMapper<ContentPost> {
     List<ContentPost> selectSectionHot(@Param("sectionId") Long sectionId,
             @Param("cityCode") String cityCode, @Param("cursor") Long cursor,
             @Param("offset") int offset, @Param("limit") int limit);
+
+    /** 按单体稳定顺序查询一个用户的正常动态页。 */
+    @Select("SELECT * FROM post WHERE user_id=#{userId} AND status=0 "
+            + "ORDER BY create_time DESC,id DESC LIMIT #{offset},#{limit}")
+    List<ContentPost> selectUserPage(@Param("userId") Long userId,
+            @Param("offset") long offset, @Param("limit") int limit);
 }

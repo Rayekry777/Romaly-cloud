@@ -791,3 +791,9 @@ VM以`6865a59`完成三个并发关注只形成一条关系、共同关注三字
 merchant新增`GET /internal/v1/cities/{cityCode}/content-availability`最小只读权威查询，未知或停用城市明确返回`404/CITY_NOT_FOUND`。content改用独立`merchant.city.content-read`范围；服务身份升级为v3并保留v1/v2受信公钥供旧镜像回滚。修复后本地infrastructure 32项（7项环境跳过）、clients 23项、merchant 141项和content 60项全部通过，无依赖和Flyway变化。
 
 VM最终运行`bb48e9b`的merchant和content镜像。merchant城市接口完成启用/缺失城市、专用范围、跨范围拒绝、Gateway隔离、实际OpenAPI和完整既有领域回归；content完成94项整体检查，其中11项列表专项覆盖LATEST/HOT、同值offset、Unicode预览、有序媒体、热门评论、三类关注标记、可选认证、400/404、三类下游中断恢复和四库清理。实际OpenAPI为23项操作；content上一`8511388`镜像以及merchant上一`3cf503f`镜像均完成回退和恢复，业务行数与唯一18080端口保持不变。证据见`docs/verification/content-section-posts.json`、`content-sections.json`、`merchant-shop-content.json`和`merchant-rollback.json`。本子项标记“已实现”；用户/门店动态列表和推荐/关注Feed仍未实现，阶段11继续“开发中”。
+
+## 2026-10-21 content用户动态列表（开发中）
+
+新增公开可选认证`GET /v1/users/{userId}/posts`和需消费者会话的`GET /v1/users/me/posts`。目标用户存在性与当前会话由identity权威确认，content只按`user_id/status/create_time/id`读取自身动态，按页码返回正常状态卡片；作者、跨分区、媒体、点赞、关注、分区关注和热门评论继续复用既有最小摘要组装。查询不写业务事实，不把远程调用放入本地事务，也不引入新的数据库、缓存或消息语义。
+
+卡片上下文已从单分区改为按本页分区ID批量组装，使用户跨分区动态保留各自历史分区和关注标记，原分区列表结果不变。本地infrastructure 32项（7项环境跳过）、clients 23项和content 63项通过。实际VM、OpenAPI、三库分页、identity/platform中断、夹具清理和上一镜像回滚待验收，因此保持“开发中”。
