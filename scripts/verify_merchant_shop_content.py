@@ -140,7 +140,8 @@ def verify_shop_content(ssh, credentials_path, other_credentials_path):
             if unavailable.get('code') != 'SHOP_NOT_FOUND':
                 raise AssertionError('Inactive shop availability error differs')
             with database.cursor() as cursor:
-                cursor.execute("UPDATE shop SET status='ACTIVE' WHERE id=%s", (shop_id,))
+                cursor.execute("UPDATE shop SET status='ACTIVE',activated_at=CURRENT_TIMESTAMP WHERE id=%s",
+                               (shop_id,))
             available = _send(base, shop_id, content_key, content_key_id,
                               'roamly-content', 200, 'content-availability')
             if available != {'id': str(shop_id)}:

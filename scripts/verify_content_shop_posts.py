@@ -43,10 +43,11 @@ def verify(ssh, request):
                         ('门店动态停用门店' + suffix, 'SUSPENDED', source_ids[1])):
                     cursor.execute("""
                         INSERT INTO shop(name,type_id,city_code,address,x,y,sold,comments,score,
-                                         status,source_application_id,business_hours_json,version)
-                        VALUES(%s,1,'330100','西湖区二号',120.1,30.2,0,0,49,%s,%s,
+                                         status,activated_at,source_application_id,business_hours_json,version)
+                        VALUES(%s,1,'330100','西湖区二号',120.1,30.2,0,0,49,%s,
+                               CASE WHEN %s='ACTIVE' THEN CURRENT_TIMESTAMP ELSE NULL END,%s,
                                JSON_OBJECT('MONDAY',JSON_ARRAY()),0)
-                        """, (name, status, source_id))
+                        """, (name, status, status, source_id))
                     shop_ids.append(cursor.lastrowid)
             with identity_db.cursor() as cursor:
                 cursor.execute('UPDATE user SET nick_name=%s,icon=%s WHERE id=%s',
