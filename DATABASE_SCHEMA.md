@@ -75,6 +75,8 @@ VM提交`bb48e9b`已确认content仍为V1/V2/V3、merchant仍为V1至V4，列表
 
 2026-10-21门店动态列表按`roamly_content.post.shop_id/shop_visit/status/create_time/id`查询既有事实，活动状态由merchant权威接口即时确认；content不缓存或写入门店状态。源码不新增DDL、索引、Flyway版本、跨库SQL或投影写入。VM已确认content V1/V2/V3及merchant V1至V4不变，四库夹具清理和content跨版本回滚均未执行数据库降级，本子项数据边界标记“已实现”。
 
+2026-10-21推荐与关注Feed复用`post`的`idx_post_city_district_status_time`、`follow`的`uk_follow_user_target`和`idx_follow_target_user`。推荐查询只以`post.city_code/status`限定候选集，`district_code`仅进入整数热度排序；关注查询以`follow`存在关系筛选作者并按`post.create_time,id`倒序。两者均为content单库只读查询，不新增Flyway、表、列、索引、跨库外键、Redis事实或消息投影；当前源码和本地测试已完成，真实MySQL执行与VM验收前标记“开发中”。
+
 Seata 事务协调器使用独立基础设施库 `roamly_seata`，仅包含官方 2.5.0 的 `global_table`、`branch_table`、`lock_table`、`distributed_lock` 和 `vgroup_table`。该库不属于51张业务表，不授予任一业务服务账号访问权限；各服务仍只在自己的数据库保存 `undo_log`。协调器部署与双分支事务验收完成前，不把任何业务编排标记为已实现。
 
 2026-10-14 VM验收确认上述五张系统表、官方锁种子和Seata运行时追加的内部锁行可在容器重启后恢复；`roamly_seata`账号不能读取`roamly_identity`，`roamly_identity`账号也不能读取`roamly_seata`。协调器部署已实现；业务库仍未接入，因此业务库`undo_log`尚无真实全局分支证据。

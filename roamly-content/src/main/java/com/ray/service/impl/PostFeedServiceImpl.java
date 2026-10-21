@@ -25,6 +25,7 @@ import com.ray.vo.PostMediaVO;
 import com.ray.vo.SectionVO;
 import com.ray.vo.UserVO;
 import com.roamly.api.identity.ConsumerSummary;
+import com.roamly.api.merchant.PostPlacementSnapshot;
 import com.roamly.api.platform.PostMediaQuery;
 import com.roamly.api.platform.PostMediaSummary;
 import com.roamly.clients.PostMediaClient;
@@ -171,6 +172,73 @@ public class PostFeedServiceImpl implements PostFeedService {
         return new CursorPageResult<>(items, nextCursor, nextOffset, hasMore);
     }
 
+    /** 校验可选会话与城市后，按热度和真实定位区县软加权返回推荐流。 */
+    @Override
+    public CursorPageResult<PostCardVO> listRecommendedFeed(String cityCode, Double longitude,
+            Double latitude, Long cursor, int offset, int size) {
+        requireCursorOffset(cursor, offset);
+        ConsumerSummary current = authority.optional();
+        FeedLocation location = recommendedLocation(cityCode, longitude, latitude);
+        List<ContentPost> fetched = posts.selectRecommended(location.cityCode(),
+                location.districtCode(), cursor, offset, size + 1);
+        Long currentUserId = current == null ? null : Long.valueOf(current.id());
+        return cursorPage(fetched, cursor, offset, size, currentUserId,
+                value -> recommendedScore(value, location.districtCode()));
+    }
+
+    /** 以content数据库中的关注事实查询当前消费者时间线。 */
+    @Override
+    public CursorPageResult<PostCardVO> listFollowingFeed(Long cursor, int offset, int size) {
+        requireCursorOffset(cursor, offset);
+        ConsumerSummary current = authority.require();
+        Long currentUserId = Long.valueOf(current.id());
+        LocalDateTime cursorTime = cursor == null ? null
+                : LocalDateTime.ofInstant(Instant.ofEpochMilli(cursor), ZONE);
+        List<ContentPost> fetched = posts.selectFollowing(
+                currentUserId, cursorTime, offset, size + 1);
+        return cursorPage(fetched, cursor, offset, size, currentUserId, this::createdTime);
+    }
+
+    private CursorPageResult<PostCardVO> cursorPage(List<ContentPost> fetched, Long cursor,
+            int offset, int size, Long currentUserId, ToLongFunction<ContentPost> score) {
+        if (fetched.isEmpty()) return new CursorPageResult<>(List.of(), 0, 0, false);
+        boolean hasMore = fetched.size() > size;
+        List<ContentPost> page = List.copyOf(fetched.subList(0, Math.min(size, fetched.size())));
+        ViewContext context = context(page, currentUserId, Map.of());
+        List<PostCardVO> items = page.stream().map(value -> card(value, context)).toList();
+        long nextCursor = score.applyAsLong(page.getLast());
+        int same = (int) page.stream().filter(value -> score.applyAsLong(value) == nextCursor).count();
+        int nextOffset = cursor != null && cursor == nextCursor ? offset + same : same;
+        return new CursorPageResult<>(items, nextCursor, nextOffset, hasMore);
+    }
+
+    private void requireCursorOffset(Long cursor, int offset) {
+        if (cursor == null && offset != 0) {
+            throw BusinessException.badRequest("INVALID_ARGUMENT", "首次请求不能提交 offset");
+        }
+    }
+
+    private FeedLocation recommendedLocation(String cityCode, Double longitude, Double latitude) {
+        String normalizedCity = cityCode.trim();
+        Context context = context();
+        if (longitude != null && latitude != null) {
+            try {
+                PostPlacementSnapshot snapshot = merchant.placement(false, normalizedCity, null,
+                        longitude, latitude, null, context.requestId(), context.traceparent());
+                return new FeedLocation(snapshot.cityCode(), snapshot.districtCode());
+            } catch (FeignException exception) {
+                String code = reviewedCode(exception);
+                String message = reviewedMessage(exception);
+                if (exception.status() == 400) throw BusinessException.badRequest(code, message);
+                if (exception.status() == 404) throw BusinessException.notFound(code, message);
+                log.warn("[推荐动态] merchant位置解析失败，status={}", exception.status());
+                throw new BusinessException(503, "SHOP_SERVICE_UNAVAILABLE", "门店服务暂不可用");
+            }
+        }
+        validateCity(normalizedCity);
+        return new FeedLocation(normalizedCity, null);
+    }
+
     private PageResult<PostCardVO> userPage(Long userId, int page, int size,
             ConsumerSummary current, Map<Long, UserVO> knownAuthors) {
         long total = posts.selectCount(new QueryWrapper<ContentPost>()
@@ -300,6 +368,10 @@ public class PostFeedServiceImpl implements PostFeedService {
                 + (long) zero(value.getLikedCount()) * 1000
                 + (long) zero(value.getCommentCount()) * 2000;
     }
+    private long recommendedScore(ContentPost value, String districtCode) {
+        long base = hotScore(value);
+        return base * (districtCode != null && districtCode.equals(value.getDistrictCode()) ? 120L : 100L);
+    }
     private int zero(Integer value) { return value == null ? 0 : value; }
     private String abbreviate(String value, int limit) {
         int count = value.codePointCount(0, value.length());
@@ -325,6 +397,7 @@ public class PostFeedServiceImpl implements PostFeedService {
         } catch (RuntimeException ignored) { return "请求参数错误"; }
     }
     private record Context(String requestId, String traceparent) {}
+    private record FeedLocation(String cityCode, String districtCode) {}
     private record ViewContext(Map<Long, UserVO> authors, Map<Long, List<PostMediaVO>> media,
             Set<Long> liked, Set<Long> followed, Map<Long, SectionVO> sections,
             Map<Long, HighlightCommentVO> highlights) {}

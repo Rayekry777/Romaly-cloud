@@ -79,8 +79,8 @@
 | PUT | `/v1/comments/{commentId}/like` | content | `PostCommentController_like` | 已实现（VM三个并发请求唯一关系与单次计数通过） |
 | GET | `/v1/comments/{commentId}/replies` | content | `PostCommentController_listReplies` | 已实现（VM升序游标、嵌套目标和公开认证通过） |
 | POST | `/v1/comments/{commentId}/replies` | content | `PostCommentController_createReply` | 已实现（VM回复层级、计数事务与作者参与通过） |
-| GET | `/v1/feeds/following` | content | `FeedController_listFollowingFeed` | 未实现 |
-| GET | `/v1/feeds/recommended` | content | `FeedController_listRecommendedFeed` | 未实现 |
+| GET | `/v1/feeds/following` | content | `FeedController_listFollowingFeed` | 开发中（本地鉴权、关注事实、时间游标测试通过，待VM验收） |
+| GET | `/v1/feeds/recommended` | content | `FeedController_listRecommendedFeed` | 开发中（本地城市排序、区县软加权测试通过，待VM验收） |
 | POST | `/v1/location/context` | merchant | `LocationController_resolve` | 未实现 |
 | POST | `/v1/media/images` | platform | `MediaAssetController_uploadImage` | 未实现 |
 | DELETE | `/v1/media/images/{mediaId}` | platform | `MediaAssetController_deleteTemporaryImage` | 未实现 |

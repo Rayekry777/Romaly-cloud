@@ -26,6 +26,7 @@ import com.ray.mapper.SectionFollowMapper;
 import com.ray.service.impl.PostFeedServiceImpl;
 import com.roamly.api.identity.ConsumerSummary;
 import com.roamly.api.merchant.CityContentSnapshot;
+import com.roamly.api.merchant.PostPlacementSnapshot;
 import com.roamly.api.merchant.ShopContentAvailability;
 import com.roamly.clients.PostMediaClient;
 import com.roamly.clients.ShopContentClient;
@@ -166,6 +167,75 @@ class PostFeedServiceTest {
 
         assertEquals("INVALID_ARGUMENT", error.code());
         verify(merchant, never()).availability(anyString(), anyString(), anyString());
+    }
+
+    @Test
+    void recommendedFeedUsesCityAuthorityAndHotCursor() {
+        when(merchant.city(eq("330100"), anyString(), anyString()))
+                .thenReturn(new CityContentSnapshot("330100"));
+        ContentPost first = post(21L, 7L, LocalDateTime.of(2026, 10, 21, 12, 0));
+        first.setLikedCount(5);
+        ContentPost second = post(20L, 8L, LocalDateTime.of(2026, 10, 21, 11, 0));
+        second.setLikedCount(3);
+        ContentPost extra = post(19L, 9L, LocalDateTime.of(2026, 10, 21, 10, 0));
+        when(posts.selectRecommended("330100", null, null, 0, 3))
+                .thenReturn(List.of(first, second, extra));
+        when(sections.selectList(any())).thenReturn(List.of(section(1L, "ROAM_DAILY")));
+
+        var page = service.listRecommendedFeed(" 330100 ", null, null, null, 0, 2);
+
+        assertEquals(List.of("21", "20"), page.items().stream().map(value -> value.id()).toList());
+        assertTrue(page.hasMore());
+        assertEquals(1, page.nextOffset());
+        verify(merchant).city(eq("330100"), anyString(), anyString());
+        verify(posts).selectRecommended("330100", null, null, 0, 3);
+    }
+
+    @Test
+    void recommendedFeedUsesResolvedDistrictAsSoftWeight() {
+        when(merchant.placement(eq(false), eq("330100"), eq(null), eq(101.749746),
+                eq(36.742782), eq(null), anyString(), anyString()))
+                .thenReturn(new PostPlacementSnapshot(null, "630100", "630105", "西宁 · 城北区"));
+        ContentPost district = post(22L, 7L, LocalDateTime.of(2026, 10, 21, 12, 0));
+        district.setDistrictCode("630105");
+        ContentPost other = post(23L, 8L, LocalDateTime.of(2026, 10, 21, 13, 0));
+        other.setDistrictCode("630106");
+        when(posts.selectRecommended("630100", "630105", null, 0, 3))
+                .thenReturn(List.of(district, other));
+        when(sections.selectList(any())).thenReturn(List.of(section(1L, "ROAM_DAILY")));
+
+        var page = service.listRecommendedFeed(
+                "330100", 101.749746, 36.742782, null, 0, 2);
+
+        assertEquals(List.of("22", "23"), page.items().stream().map(value -> value.id()).toList());
+        verify(posts).selectRecommended("630100", "630105", null, 0, 3);
+    }
+
+    @Test
+    void followingFeedRequiresConsumerAndAccumulatesEqualTimestampOffset() {
+        LocalDateTime time = LocalDateTime.of(2026, 10, 21, 12, 0);
+        long cursor = time.atZone(ZoneId.of("Asia/Shanghai")).toInstant().toEpochMilli();
+        when(authority.require()).thenReturn(new ConsumerSummary("7", "当前用户", null));
+        when(posts.selectFollowing(eq(7L), any(), eq(2), eq(3)))
+                .thenReturn(List.of(post(24L, 8L, time), post(23L, 9L, time)));
+        when(sections.selectList(any())).thenReturn(List.of(section(1L, "ROAM_DAILY")));
+
+        var page = service.listFollowingFeed(cursor, 2, 2);
+
+        assertEquals(cursor, page.nextCursor());
+        assertEquals(4, page.nextOffset());
+        assertFalse(page.hasMore());
+        verify(authority).require();
+    }
+
+    @Test
+    void feedFirstPageRejectsOffsetBeforeRemoteCalls() {
+        BusinessException error = assertThrows(BusinessException.class,
+                () -> service.listRecommendedFeed("330100", null, null, null, 1, 10));
+
+        assertEquals("INVALID_ARGUMENT", error.code());
+        verify(authority, never()).optional();
+        verify(merchant, never()).city(anyString(), anyString(), anyString());
     }
 
     private ContentSection section(Long id, String code) {

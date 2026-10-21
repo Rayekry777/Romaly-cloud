@@ -17,6 +17,11 @@ public interface ContentPostMapper extends BaseMapper<ContentPost> {
             + "+ CAST(p.comment_count AS SIGNED) * 2000 "
             + "+ FLOOR(UNIX_TIMESTAMP(p.create_time) / 3600))";
 
+    /** 推荐流在热度分值上对真实定位命中的区县做整数软加权。 */
+    String RECOMMENDED_SCORE_SQL = "(" + HOT_SCORE_SQL
+            + " * CASE WHEN #{districtCode} IS NOT NULL "
+            + "AND p.district_code=#{districtCode} THEN 120 ELSE 100 END)";
+
     /** Increments the redundant count only while the post remains visible. */
     @Update("UPDATE post SET liked_count = liked_count + 1 WHERE id = #{postId} AND status = 0")
     int incrementLikedCount(@Param("postId") Long postId);
@@ -81,6 +86,25 @@ public interface ContentPostMapper extends BaseMapper<ContentPost> {
             + "AND (#{cursorTime} IS NULL OR p.create_time <= #{cursorTime}) "
             + "ORDER BY p.create_time DESC,p.id DESC LIMIT #{offset},#{limit}")
     List<ContentPost> selectShopPosts(@Param("shopId") Long shopId,
+            @Param("cursorTime") LocalDateTime cursorTime, @Param("offset") int offset,
+            @Param("limit") int limit);
+
+    /** 按城市查询正常动态，并只用区县上下文调整排序权重。 */
+    @Select("<script>SELECT p.* FROM post p WHERE p.status=0 AND p.city_code=#{cityCode} "
+            + "AND (#{cursor} IS NULL OR " + RECOMMENDED_SCORE_SQL + " &lt;= #{cursor}) "
+            + "ORDER BY " + RECOMMENDED_SCORE_SQL + " DESC,p.create_time DESC,p.id DESC "
+            + "LIMIT #{offset},#{limit}</script>")
+    List<ContentPost> selectRecommended(@Param("cityCode") String cityCode,
+            @Param("districtCode") String districtCode, @Param("cursor") Long cursor,
+            @Param("offset") int offset, @Param("limit") int limit);
+
+    /** 按发布时间查询当前消费者所关注作者的正常动态。 */
+    @Select("SELECT p.* FROM post p WHERE p.status=0 "
+            + "AND EXISTS (SELECT 1 FROM follow f WHERE f.user_id=#{userId} "
+            + "AND f.follow_user_id=p.user_id) "
+            + "AND (#{cursorTime} IS NULL OR p.create_time <= #{cursorTime}) "
+            + "ORDER BY p.create_time DESC,p.id DESC LIMIT #{offset},#{limit}")
+    List<ContentPost> selectFollowing(@Param("userId") Long userId,
             @Param("cursorTime") LocalDateTime cursorTime, @Param("offset") int offset,
             @Param("limit") int limit);
 }

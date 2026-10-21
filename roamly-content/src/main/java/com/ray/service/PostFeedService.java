@@ -19,4 +19,11 @@ public interface PostFeedService {
 
     /** 按发布时间游标查询活动门店关联的正常探店动态。 */
     CursorPageResult<PostCardVO> listShopPosts(Long shopId, Long cursor, int offset, int size);
+
+    /** 按城市热度和可选真实定位区县软加权查询推荐动态。 */
+    CursorPageResult<PostCardVO> listRecommendedFeed(
+            String cityCode, Double longitude, Double latitude, Long cursor, int offset, int size);
+
+    /** 按发布时间查询当前消费者关注作者的正常动态。 */
+    CursorPageResult<PostCardVO> listFollowingFeed(Long cursor, int offset, int size);
 }

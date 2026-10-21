@@ -92,6 +92,7 @@ public class ContentWebConfiguration implements WebMvcConfigurer {
                         || path.equals("/v1/sections/{sectionId}/posts")
                         || path.equals("/v1/users/{userId}/posts")
                         || path.equals("/v1/shops/{shopId}/posts")
+                        || path.equals("/v1/feeds/recommended")
                         || path.equals("/v1/posts/{postId}/likes")
                         || "getPost".equals(operation.getOperationId())
                         || "listPostComments".equals(operation.getOperationId())
