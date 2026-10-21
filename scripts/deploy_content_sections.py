@@ -320,7 +320,7 @@ with connect() as ssh:
     post_update_evidence = {
         'gitSha': sha, 'imageId': image_id, 'verifiedAt': evidence['verifiedAt'],
         'transport': 'VM_GATEWAY_NACOS_FEIGN_MYSQL_S3',
-        'checks': result['checks'][-18:-8], 'allPassed': True,
+        'checks': result['checks'][-29:-19], 'allPassed': True,
         'completeReplacement': True, 'commitWindowRecovery': True,
         'temporaryCredentialsStored': False,
     }
@@ -329,7 +329,7 @@ with connect() as ssh:
     post_create_evidence = {
         'gitSha': sha, 'imageId': image_id, 'verifiedAt': evidence['verifiedAt'],
         'transport': 'VM_GATEWAY_NACOS_FEIGN_MYSQL_S3',
-        'checks': result['checks'][-8:], 'allPassed': True,
+        'checks': result['checks'][-19:-11], 'allPassed': True,
         'globalLongId': True, 'localTransactionOutbox': True,
         'platformMediaCommit': True, 'temporaryCredentialsStored': False,
     }
