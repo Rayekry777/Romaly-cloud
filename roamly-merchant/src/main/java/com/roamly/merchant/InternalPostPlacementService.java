@@ -9,6 +9,7 @@ import com.ray.mapper.CityMapper;
 import com.ray.mapper.ShopMapper;
 import com.ray.service.LocationService;
 import com.roamly.api.merchant.PostPlacementSnapshot;
+import com.roamly.api.merchant.CityContentSnapshot;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -41,6 +42,14 @@ public class InternalPostPlacementService {
             throw new BusinessException(500, "DEFAULT_CITY_MISSING", "默认城市未正确配置");
         }
         return new PostPlacementSnapshot(null, cityCode, null, locationLabel);
+    }
+
+    /** 返回启用城市的最小权威快照，未知或停用城市保持单体的404语义。 */
+    public CityContentSnapshot requireEnabledCity(String cityCode) {
+        if (!enabled(cityCode)) {
+            throw BusinessException.notFound("CITY_NOT_FOUND", "城市不存在或已停用");
+        }
+        return new CityContentSnapshot(cityCode);
     }
 
     private PostPlacementSnapshot shop(String value) {

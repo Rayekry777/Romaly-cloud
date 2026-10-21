@@ -138,6 +138,38 @@ class InternalServiceFilterTest {
         assertTrue(externalResponse.getContentAsString().contains("SERVICE_SCOPE_DENIED"));
     }
 
+    @SuppressWarnings("unchecked")
+    @Test
+    void requiresDedicatedCityContentScope() throws Exception {
+        var pair = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
+        String config = JsonMapper.builder().build().writeValueAsString(Map.of("content-shop-v3", Map.of(
+                "caller", "roamly-content",
+                "publicKey", Base64.getEncoder().encodeToString(pair.getPublic().getEncoded()),
+                "scopes", List.of("merchant.city.content-read"))));
+        var redis = mock(StringRedisTemplate.class);
+        ValueOperations<String, String> values = mock(ValueOperations.class);
+        when(redis.opsForValue()).thenReturn(values);
+        when(values.setIfAbsent(anyString(), eq("1"), any(Duration.class))).thenReturn(true);
+        var filter = new InternalServiceFilter(config, redis);
+        String path = "/internal/v1/cities/310100/content-availability";
+        String trace = "00-32345678901234567890123456789012-3234567890123456-01";
+        String privateKey = Base64.getEncoder().encodeToString(pair.getPrivate().getEncoded());
+        var signed = new ServiceRequestProof.Request(
+                "roamly-merchant", "roamly-content", "GET", path, null, "request-city", trace,
+                null, null, null, null);
+        String proof = ServiceRequestProof.sign(privateKey, "content-shop-v3", signed, Clock.systemUTC());
+        var request = new MockHttpServletRequest("GET", path);
+        request.addHeader(ServiceRequestProof.CALLER, "roamly-content");
+        request.addHeader(ServiceRequestProof.REQUEST_ID, "request-city");
+        request.addHeader(ServiceRequestProof.TOKEN, proof);
+        request.addHeader("traceparent", trace);
+        var response = new MockHttpServletResponse();
+
+        filter.doFilter(request, response, (req, res) -> ((MockHttpServletResponse) res).setStatus(204));
+
+        assertEquals(204, response.getStatus());
+    }
+
     private MockHttpServletRequest request(String path, String trace, String authorization, String proof) {
         var request = new MockHttpServletRequest("GET", path);
         request.addHeader(ServiceRequestProof.CALLER, "roamly-platform");

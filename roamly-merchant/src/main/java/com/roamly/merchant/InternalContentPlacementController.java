@@ -2,6 +2,7 @@ package com.roamly.merchant;
 
 import com.ray.result.ErrorResult;
 import com.roamly.api.merchant.PostPlacementSnapshot;
+import com.roamly.api.merchant.CityContentSnapshot;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -15,6 +16,7 @@ import jakarta.validation.constraints.Size;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 
 /** content专用的动态发布位置权威查询。 */
@@ -49,5 +51,18 @@ public class InternalContentPlacementController {
             @RequestParam(required = false) @DecimalMin("-90.0") @DecimalMax("90.0") Double latitude,
             @RequestParam(required = false) @Size(max = 128) String locationLabel) {
         return service.resolve(shopVisit, userCityCode, shopId, longitude, latitude, locationLabel);
+    }
+
+    /** 校验content列表筛选使用的城市仍然存在且启用。 */
+    @GetMapping(InternalServiceFilter.CITY_CONTENT_PATH)
+    @Operation(summary = "查询内容筛选城市", operationId = "InternalContentPlacementController_city")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "启用城市快照", useReturnTypeSchema = true),
+        @ApiResponse(responseCode = "404", description = "城市不存在或已停用",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class)))
+    })
+    public CityContentSnapshot city(
+            @PathVariable @jakarta.validation.constraints.Pattern(regexp = "[0-9]{6}") String cityCode) {
+        return service.requireEnabledCity(cityCode);
     }
 }

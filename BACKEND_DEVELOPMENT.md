@@ -783,3 +783,9 @@ VM以`6865a59`完成三个并发关注只形成一条关系、共同关注三字
 `POST /v1/posts`保持消费者认证、201字符串ID和无公开幂等键契约。content使用MyBatis-Plus默认全局Long生成器在远程准备前分配动态ID；identity提供当前城市，merchant解析普通或探店权威位置，platform准备并确认临时POST媒体；content本地短事务原子写`post`、有序`post_media`和`PostChanged(action=CREATED)` Outbox。位置或媒体准备失败不写动态，本地事务失败回滚platform准备；关注流由已提交创建事件承载，不影响发布成功结果。
 
 本地聚合测试共109项通过，其中infrastructure 32项（7项环境跳过）、clients 22项、content 55项；另有PostController专项5项通过。VM最终镜像`8511388`完成84项整体检查，其中发布8项覆盖鉴权校验、普通与探店事实、全局Long ID、创建Outbox、确认回执、重复与越权媒体、有序媒体、platform故障无脏写和四库清理。实际OpenAPI共22项操作，上一`31eb7f6`镜像回滚和当前恢复、只读根及唯一18080端口均通过。本子项标记“已实现”；无人值守媒体确认恢复和发布专项Trace仍归阶段20。
+
+## 2026-10-21 content分区动态列表（开发中）
+
+已实现公开`GET /v1/sections/{sectionId}/posts`的LATEST/HOT游标、城市隔离、可选消费者会话、媒体批量摘要、点赞/关注状态和热门评论卡片。content只读自有业务表；作者摘要、媒体摘要和城市有效性分别由identity、platform和merchant权威接口提供，远程读取不进入数据库事务。首次VM验证发现未知城市被通用发帖位置接口按其原规则回退为默认城市，导致列表筛选错误返回503；部署脚本已自动恢复上一content镜像。
+
+merchant新增`GET /internal/v1/cities/{cityCode}/content-availability`最小只读权威查询，未知或停用城市明确返回`404/CITY_NOT_FOUND`。content改用独立`merchant.city.content-read`范围；服务身份升级为v3并保留v1/v2受信公钥供旧镜像回滚。修复后本地infrastructure 32项（7项环境跳过）、clients 23项、merchant 141项和content 60项全部通过，无依赖和Flyway变化；真实VM、OpenAPI、故障与回滚复验仍待执行，因此保持“开发中”。

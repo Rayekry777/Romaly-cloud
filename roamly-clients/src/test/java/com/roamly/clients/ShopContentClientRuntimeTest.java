@@ -64,7 +64,8 @@ class ShopContentClientRuntimeTest {
                     String path = exchange.getRequestURI().getRawPath();
                     boolean summary = path.matches(ShopContentClientConfiguration.PATH);
                     boolean placement = ShopContentClientConfiguration.PLACEMENT_PATH.equals(path);
-                    boolean valid = (summary || placement)
+                    boolean city = path.matches(ShopContentClientConfiguration.CITY_PATH);
+                    boolean valid = (summary || placement || city)
                             && "GET".equals(exchange.getRequestMethod()) && body.length == 0
                             && ServiceRequestProof.verify(headers.getFirst(ServiceRequestProof.TOKEN),
                                     KEYS.getPublic(), signed, Clock.systemUTC()) != null
@@ -75,6 +76,7 @@ class ShopContentClientRuntimeTest {
                             ? 200 : valid ? 503 : 401;
                     String success = placement
                             ? "{\"shopId\":\"9\",\"cityCode\":\"310100\",\"districtCode\":\"310101\",\"locationLabel\":\"地址\"}"
+                            : city ? "{\"code\":\"310100\"}"
                             : "{\"id\":\"9007199254740993\",\"name\":\"门店\",\"typeId\":\"3\",\"cover\":\"/a.png\",\"address\":\"地址\",\"score\":49}";
                     byte[] response = (status == 200
                             ? success
@@ -127,5 +129,11 @@ class ShopContentClientRuntimeTest {
                 "request-post-placement", TRACE);
         assertEquals("9", result.shopId());
         assertEquals("310101", result.districtCode());
+    }
+
+    @Test
+    void cityQueryUsesExactReadOnlyPath() {
+        var result = client.city("310100", "request-content-city", TRACE);
+        assertEquals("310100", result.code());
     }
 }

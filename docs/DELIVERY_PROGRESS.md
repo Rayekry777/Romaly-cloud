@@ -722,3 +722,5 @@ VM先后定向部署identity、merchant、platform V5和content。platform完成
 ## 2026-10-21 content分区动态列表（开发中）
 
 已实现公开`GET /v1/sections/{sectionId}/posts`的LATEST/HOT游标、城市隔离、可选消费者会话、媒体批量摘要、点赞/关注状态和热门评论卡片。content只读自有八张业务表；作者摘要、媒体摘要和城市有效性分别由identity、platform和merchant权威接口提供，远程读取不进入数据库事务。新增4项列表相关测试并更新控制器契约后，content共60项测试零失败；无依赖和Flyway变化。真实VM四库、实际OpenAPI、相同游标offset、下游中断和跨版本回滚尚未执行，故本子项仍为“开发中”。
+
+首次VM验证在未知城市场景严格失败并自动恢复上一content镜像。根因是发帖位置查询会按单体规则回退默认城市，不适合作为列表筛选权威判断。merchant已增加专用只读城市接口和`merchant.city.content-read`范围，content改为调用该接口；旧服务身份继续受信以支持回滚。本地infrastructure 32项（7项环境跳过）、clients 23项、merchant 141项和content 60项通过，VM复验待新提交后执行。

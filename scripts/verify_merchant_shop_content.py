@@ -36,7 +36,11 @@ def _token(private_key, key_id, caller, request_id, path):
 def _credentials(sftp, path):
     with sftp.open(path) as stream:
         value = json.loads(stream.read())
-    return serialization.load_der_private_key(base64.b64decode(value['privateKey']), password=None)
+    key_ids = list(value.get('trustedKeys', {}))
+    if len(key_ids) != 1:
+        raise RuntimeError('Content shop credential must contain exactly one key')
+    return (serialization.load_der_private_key(base64.b64decode(value['privateKey']), password=None),
+            key_ids[0])
 
 
 def _send(base, shop_id, private_key=None, key_id=None, caller=None, expected=200):
@@ -62,10 +66,33 @@ def _send(base, shop_id, private_key=None, key_id=None, caller=None, expected=20
         return json.loads(raw) if raw else None
 
 
+def _send_city(base, city_code, private_key=None, key_id=None, caller=None, expected=200):
+    path = f'/internal/v1/cities/{city_code}/content-availability'
+    headers = {}
+    if private_key:
+        request_id = str(uuid.uuid4())
+        headers = {
+            'X-Roamly-Caller': caller,
+            'X-Roamly-Request-Id': request_id,
+            'traceparent': TRACE,
+            'X-Roamly-Service-Token': _token(private_key, key_id, caller, request_id, path),
+        }
+    try:
+        response = urllib.request.urlopen(
+            urllib.request.Request(base + path, headers=headers, method='GET'), timeout=20)
+    except urllib.error.HTTPError as error:
+        response = error
+    with response:
+        raw = response.read()
+        if response.status != expected:
+            raise AssertionError(f'City content query expected {expected}, got {response.status}')
+        return json.loads(raw) if raw else None
+
+
 def verify_shop_content(ssh, credentials_path, other_credentials_path):
     with ssh.open_sftp() as sftp:
-        content_key = _credentials(sftp, credentials_path)
-        platform_key = _credentials(sftp, other_credentials_path)
+        content_key, content_key_id = _credentials(sftp, credentials_path)
+        platform_key, platform_key_id = _credentials(sftp, other_credentials_path)
         with sftp.open(REMOTE_ROOT + '/core/.env') as stream:
             environment = dict(line.split('=', 1) for line in stream.read().decode().splitlines() if '=' in line)
     suffix = secrets.randbelow(10**8)
@@ -87,26 +114,38 @@ def verify_shop_content(ssh, credentials_path, other_credentials_path):
                            JSON_OBJECT('MONDAY',JSON_ARRAY()),0)
                     """, (source_id,))
                 shop_id = cursor.lastrowid
-            result = _send(base, shop_id, content_key, 'content-shop-v2', 'roamly-content', 200)
+            result = _send(base, shop_id, content_key, content_key_id, 'roamly-content', 200)
             expected = {'id': str(shop_id), 'name': '动态摘要停用门店', 'typeId': '1',
                         'cover': '/media/shop/a.png', 'address': '西湖区一号', 'score': 49}
             if result != expected:
                 raise AssertionError('Shop content summary differs from monolith')
             missing = _send(base, shop_id + 900000000, content_key,
-                            'content-shop-v2', 'roamly-content', 404)
+                            content_key_id, 'roamly-content', 404)
             if missing.get('code') != 'SHOP_NOT_FOUND':
                 raise AssertionError('Missing shop error differs')
             invalid = _send(base, '9999999999999999999', content_key,
-                            'content-shop-v2', 'roamly-content', 400)
+                            content_key_id, 'roamly-content', 400)
             if invalid.get('code') != 'INVALID_ID':
                 raise AssertionError('Overflow shop ID error differs')
             denied = _send(base, shop_id, platform_key,
-                           'platform-v1', 'roamly-platform', 403)
+                           platform_key_id, 'roamly-platform', 403)
             if denied.get('code') != 'SERVICE_SCOPE_DENIED':
                 raise AssertionError('Cross-scope shop query was not denied')
             unsigned = _send(base, shop_id, expected=401)
             if unsigned.get('code') != 'INVALID_SERVICE_IDENTITY':
                 raise AssertionError('Unsigned shop query was not denied')
+            city = _send_city(base, '310100', content_key, content_key_id,
+                              'roamly-content', 200)
+            if city != {'code': '310100'}:
+                raise AssertionError('Enabled city snapshot differs')
+            missing_city = _send_city(base, '999999', content_key, content_key_id,
+                                      'roamly-content', 404)
+            if missing_city.get('code') != 'CITY_NOT_FOUND':
+                raise AssertionError('Missing city error differs')
+            city_denied = _send_city(base, '310100', platform_key, platform_key_id,
+                                     'roamly-platform', 403)
+            if city_denied.get('code') != 'SERVICE_SCOPE_DENIED':
+                raise AssertionError('Cross-scope city query was not denied')
         finally:
             if shop_id:
                 with database.cursor() as cursor:
@@ -128,6 +167,16 @@ def verify_shop_content(ssh, credentials_path, other_credentials_path):
             response.read()
             if response.status != 404:
                 raise AssertionError('Gateway exposed internal shop summary')
+    city_path = '/internal/v1/cities/310100/content-availability'
+    for url in (f'http://{HOST}:18080{city_path}', f'http://{HOST}:18080/api{city_path}'):
+        try:
+            response = urllib.request.urlopen(url, timeout=20)
+        except urllib.error.HTTPError as error:
+            response = error
+        with response:
+            response.read()
+            if response.status != 404:
+                raise AssertionError('Gateway exposed internal city authority')
     return {'checks': [
         'dedicated content service identity',
         'closed shop remains readable',
@@ -136,5 +185,7 @@ def verify_shop_content(ssh, credentials_path, other_credentials_path):
         'unsigned request denied',
         'cross-scope caller denied',
         'Gateway internal route isolation',
+        'enabled and missing city authority semantics',
+        'dedicated city scope and Gateway isolation',
         'merchant fixture cleanup',
     ], 'temporaryCredentialsStored': False}

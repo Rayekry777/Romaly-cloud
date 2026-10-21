@@ -2,7 +2,7 @@
 
 本文记录阶段11的边界、业务基线和验收状态。运行时OpenAPI是HTTP契约真源，`roamly-content`的Flyway历史是数据结构真源。
 
-动态详情子项当前为“已实现”。分区动态列表子项当前为“开发中”：源码、本地OpenAPI模型和60项content测试已通过，真实VM、故障注入与回滚恢复尚未完成。
+动态详情子项当前为“已实现”。分区动态列表子项当前为“开发中”：源码、本地OpenAPI模型和60项content测试已通过，城市校验已拆为merchant专用只读权威接口；真实VM、故障注入与回滚恢复尚未完成。
 
 ## 服务边界
 
@@ -52,7 +52,7 @@
 
 `GET /v1/sections/{sectionId}/posts`保持单体的公开可选认证契约。`ROAM_DAILY`必须提交有效城市，其他分区城市可选；候选集只含正常动态。`LATEST`按上海时区发布时间倒序，`HOT`使用发布时间小时、点赞数和评论数的固定整数分值，两种排序都以同分值offset避免游标边界重复或遗漏。
 
-卡片在content事务外组装：identity提供作者摘要，platform一次读取本页媒体摘要，content自有表提供点赞、用户关注、分区关注和热门根评论；缺失作者使用注销占位，缺失媒体跳过。城市由merchant权威接口校验，不把展示投影用于业务判断。源码不新增迁移或依赖，本地content 60项测试零失败；VM实际OpenAPI、四库卡片、两类游标、三种下游中断和旧镜像回滚待验收，因此保持“开发中”。
+卡片在content事务外组装：identity提供作者摘要，platform一次读取本页媒体摘要，content自有表提供点赞、用户关注、分区关注和热门根评论；缺失作者使用注销占位，缺失媒体跳过。城市由merchant专用`content-availability`接口校验，使用`merchant.city.content-read`最小范围，未知或停用城市保持`404/CITY_NOT_FOUND`，不复用具有默认城市回退语义的发帖位置接口。源码不新增迁移或依赖，本地infrastructure 32项（7项环境跳过）、clients 23项、merchant 141项、content 60项测试零失败；VM实际OpenAPI、四库卡片、两类游标、三种下游中断和旧镜像回滚待验收，因此保持“开发中”。
 
 动态删除以条件SQL把正常动态更新为`status=2`。identity会话读取位于本地事务之前，事务内以`FOR UPDATE`锁定动态并校验作者；未授权、不可见、重复删除和状态冲突保持单体错误语义。content 44项测试和VM 55项检查通过，实际OpenAPI、历史关系保留、identity故障无写入、回滚恢复、Trace、监控、日志与端口隔离均已验收，本子项标记“已实现”。
 

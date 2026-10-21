@@ -132,8 +132,7 @@ public class PostFeedServiceImpl implements PostFeedService {
     private void validateCity(String cityCode) {
         Context context = context();
         try {
-            merchant.placement(false, cityCode, null, null, null, null,
-                    context.requestId(), context.traceparent());
+            merchant.city(cityCode, context.requestId(), context.traceparent());
         } catch (FeignException exception) {
             String code = reviewedCode(exception);
             String message = reviewedMessage(exception);

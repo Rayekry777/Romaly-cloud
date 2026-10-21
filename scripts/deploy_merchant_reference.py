@@ -567,6 +567,13 @@ with connect() as ssh:
         shop_summary_schema = api['components']['schemas']['ShopContentSummary']
         assert set(shop_summary_schema['properties']) == {
             'id', 'name', 'typeId', 'cover', 'address', 'score'}
+        city_content_operation = api['paths'][
+            '/internal/v1/cities/{cityCode}/content-availability']['get']
+        assert city_content_operation['operationId'] == 'InternalContentPlacementController_city'
+        assert city_content_operation['security'] == [{'ServiceIdentity': []}]
+        assert {'200', '404'} <= set(city_content_operation['responses'])
+        city_content_schema = api['components']['schemas']['CityContentSnapshot']
+        assert set(city_content_schema['properties']) == {'code'}
 
         with forward(ssh, container_ip(ssh, 'roamly-cloud-mysql-1'), 3306) as port, pymysql.connect(
                 host='127.0.0.1', port=port, user='roamly_merchant', password=env['MERCHANT_DB_PASSWORD'],
@@ -629,7 +636,7 @@ with connect() as ssh:
             method.upper() + ' ' + path for method, path in expected_review_operations],
         'deployedOpenApiVerified': True,
         'nacosDiscoveryVerifiedThroughGateway': True,
-        'localTests': 137,
+        'localTests': 141,
         'merchantAuthParityCases': len(auth_cases),
         'merchantAccountParityCases': len(account_cases),
         'merchantAvatarParityCases': len(avatar_cases),
@@ -687,6 +694,8 @@ with connect() as ssh:
         'shopContentSummaryImplemented': True,
         'shopContentSummaryChecks': len(shop_content['checks']),
         'shopContentSummaryScope': 'merchant.shop.content-read',
+        'contentCityAuthorityImplemented': True,
+        'contentCityAuthorityScope': 'merchant.city.content-read',
         'postPlacementImplemented': True,
         'postPlacementScope': 'merchant.post.placement',
         'postPlacementVerified': False,
@@ -736,6 +745,7 @@ with connect() as ssh:
         'gitSha': sha, 'imageId': image_id, 'verifiedAt': evidence['verifiedAt'],
         'transport': 'SIGNED_HTTP_VM_NETWORK_MYSQL', 'checks': shop_content['checks'],
         'allPassed': True, 'scope': 'merchant.shop.content-read',
+        'cityScope': 'merchant.city.content-read',
         'temporaryCredentialsStored': shop_content['temporaryCredentialsStored'],
         'inactiveShopReadable': True, 'businessStateChanged': False
     }

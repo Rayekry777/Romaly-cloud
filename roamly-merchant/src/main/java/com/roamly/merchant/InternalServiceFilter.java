@@ -32,6 +32,9 @@ public class InternalServiceFilter extends OncePerRequestFilter {
     static final Pattern SHOP_CONTENT_PATH = Pattern.compile(
             "/internal/v1/shops/[1-9][0-9]*/content-summary");
     static final String POST_PLACEMENT_PATH = "/internal/v1/content/post-placement";
+    static final String CITY_CONTENT_PATH = "/internal/v1/cities/{cityCode}/content-availability";
+    static final Pattern CITY_CONTENT_REQUEST_PATH = Pattern.compile(
+            "/internal/v1/cities/[0-9]{6}/content-availability");
     private record Trust(String caller, PublicKey key, Set<String> scopes) {}
     private final Map<String, Trust> keys;
     private final StringRedisTemplate redis;
@@ -50,7 +53,7 @@ public class InternalServiceFilter extends OncePerRequestFilter {
             if (!entry.getKey().matches("[A-Za-z0-9_-]{1,48}")
                     || !caller.matches("roamly-[a-z-]{1,32}")
                     || scopes.isEmpty() || !Set.of("merchant.session.verify", "merchant.shop.content-read",
-                            "merchant.post.placement")
+                            "merchant.post.placement", "merchant.city.content-read")
                             .containsAll(scopes)) {
                 throw new IllegalArgumentException("Invalid merchant service trust");
             }
@@ -93,11 +96,13 @@ public class InternalServiceFilter extends OncePerRequestFilter {
         boolean session = SESSION_PATH.equals(path);
         boolean shopContent = SHOP_CONTENT_PATH.matcher(path).matches();
         boolean postPlacement = POST_PLACEMENT_PATH.equals(path);
+        boolean cityContent = CITY_CONTENT_REQUEST_PATH.matcher(path).matches();
         String requiredScope = session ? "merchant.session.verify"
                 : shopContent ? "merchant.shop.content-read"
-                : postPlacement ? "merchant.post.placement" : null;
+                : postPlacement ? "merchant.post.placement"
+                : cityContent ? "merchant.city.content-read" : null;
         if (requiredScope == null || !trust.scopes().contains(requiredScope)
-                || ((shopContent || postPlacement) && (request.getHeader("Authorization") != null
+                || ((shopContent || postPlacement || cityContent) && (request.getHeader("Authorization") != null
                         || request.getHeader("TX_XID") != null
                         || request.getHeader("Idempotency-Key") != null))) {
             reject(response, 403, "SERVICE_SCOPE_DENIED"); return;

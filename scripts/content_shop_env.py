@@ -29,23 +29,37 @@ def ensure_content_shop_env(client):
                 raise RuntimeError('Content shop identity files require mode 600')
 
         legacy_credentials_path = directory + '/credentials.json'
-        credentials_path = directory + '/credentials-v2.json'
+        previous_credentials_path = directory + '/credentials-v2.json'
+        credentials_path = directory + '/credentials-v3.json'
         try:
             with sftp.open(credentials_path) as stream:
                 credentials = json.loads(stream.read())
         except FileNotFoundError:
-            private, trust = generate('roamly-content', 'content-shop-v2',
-                                      ['merchant.shop.content-read', 'merchant.post.placement'])
+            private, trust = generate('roamly-content', 'content-shop-v3',
+                                      ['merchant.shop.content-read', 'merchant.post.placement',
+                                       'merchant.city.content-read'])
             credentials = dict(privateKey=private, trustedKeys=json.loads(trust))
             immutable(credentials_path, json.dumps(credentials, separators=(',', ':')))
-        key = credentials.get('trustedKeys', {}).get('content-shop-v2', {})
+        key = credentials.get('trustedKeys', {}).get('content-shop-v3', {})
         if (key.get('caller') != 'roamly-content'
-                or key.get('scopes') != ['merchant.shop.content-read', 'merchant.post.placement']):
+                or key.get('scopes') != ['merchant.shop.content-read', 'merchant.post.placement',
+                                         'merchant.city.content-read']):
             raise RuntimeError('Content shop identity scope differs')
 
         with sftp.open(previous) as stream:
             trusted = json.loads(stream.read().decode().split('=', 1)[1])
         addition = dict(credentials['trustedKeys'])
+        try:
+            with sftp.open(previous_credentials_path) as stream:
+                previous_credentials = json.loads(stream.read())
+            previous_key = previous_credentials.get('trustedKeys', {}).get('content-shop-v2', {})
+            if (previous_key.get('caller') != 'roamly-content'
+                    or previous_key.get('scopes') != [
+                        'merchant.shop.content-read', 'merchant.post.placement']):
+                raise RuntimeError('Previous content shop scope differs')
+            addition.update(previous_credentials['trustedKeys'])
+        except FileNotFoundError:
+            pass
         try:
             with sftp.open(legacy_credentials_path) as stream:
                 legacy = json.loads(stream.read())
@@ -64,9 +78,9 @@ def ensure_content_shop_env(client):
         receiver = directory + '/merchant-' + hashlib.sha256(
             receiver_content.encode()).hexdigest()[:16] + '.env'
         immutable(receiver, receiver_content)
-        caller = directory + '/content-shop-v2.env'
+        caller = directory + '/content-shop-v3.env'
         immutable(caller,
             'RAY_INTERNAL_SHOP_CONTENT_PRIVATE_KEY=' + credentials['privateKey'] + '\n'
             'RAY_INTERNAL_SHOP_CONTENT_CALLER=roamly-content\n'
-            'RAY_INTERNAL_SHOP_CONTENT_KEY_ID=content-shop-v2\n')
+            'RAY_INTERNAL_SHOP_CONTENT_KEY_ID=content-shop-v3\n')
     return receiver, caller, credentials_path, REMOTE_ROOT + '/platform-identity/credentials.json'

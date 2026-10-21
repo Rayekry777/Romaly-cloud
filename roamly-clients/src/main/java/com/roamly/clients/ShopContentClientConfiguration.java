@@ -16,6 +16,7 @@ import org.springframework.context.annotation.Bean;
 public class ShopContentClientConfiguration {
     static final String PATH = "/internal/v1/shops/[1-9][0-9]*/content-summary";
     static final String PLACEMENT_PATH = "/internal/v1/content/post-placement";
+    static final String CITY_PATH = "/internal/v1/cities/[0-9]{6}/content-availability";
 
     @Bean Retryer shopContentRetryer() { return Retryer.NEVER_RETRY; }
     @Bean Logger.Level shopContentLoggerLevel() { return Logger.Level.NONE; }
@@ -31,8 +32,9 @@ public class ShopContentClientConfiguration {
         URI uri = URI.create(template.url());
         boolean summary = uri.getRawPath().matches(PATH);
         boolean placement = PLACEMENT_PATH.equals(uri.getRawPath());
-        if (!"GET".equals(template.method()) || (!summary && !placement)
-                || (summary && uri.getRawQuery() != null) || (placement && uri.getRawQuery() == null)
+        boolean city = uri.getRawPath().matches(CITY_PATH);
+        if (!"GET".equals(template.method()) || (!summary && !placement && !city)
+                || ((summary || city) && uri.getRawQuery() != null) || (placement && uri.getRawQuery() == null)
                 || template.body() != null
                 || header(template, "Authorization") != null || header(template, "TX_XID") != null
                 || header(template, "Idempotency-Key") != null) {

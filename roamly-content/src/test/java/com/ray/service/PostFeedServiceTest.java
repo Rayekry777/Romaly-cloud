@@ -25,7 +25,7 @@ import com.ray.mapper.PostMediaMapper;
 import com.ray.mapper.SectionFollowMapper;
 import com.ray.service.impl.PostFeedServiceImpl;
 import com.roamly.api.identity.ConsumerSummary;
-import com.roamly.api.merchant.PostPlacementSnapshot;
+import com.roamly.api.merchant.CityContentSnapshot;
 import com.roamly.clients.PostMediaClient;
 import com.roamly.clients.ShopContentClient;
 import com.roamly.content.ContentConsumerAuthority;
@@ -69,8 +69,8 @@ class PostFeedServiceTest {
     void latestSectionPageUsesCityAuthorityAndStableCursor() {
         ContentSection section = section(1L, "ROAM_DAILY");
         when(sections.selectById(1L)).thenReturn(section);
-        when(merchant.placement(eq(false), eq("330100"), eq(null), eq(null), eq(null), eq(null),
-                anyString(), anyString())).thenReturn(new PostPlacementSnapshot(null, "330100", null, null));
+        when(merchant.city(eq("330100"), anyString(), anyString()))
+                .thenReturn(new CityContentSnapshot("330100"));
         ContentPost first = post(11L, 7L, LocalDateTime.of(2026, 10, 21, 12, 0));
         ContentPost second = post(10L, 8L, LocalDateTime.of(2026, 10, 21, 11, 0));
         ContentPost extra = post(9L, 9L, LocalDateTime.of(2026, 10, 21, 10, 0));

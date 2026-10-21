@@ -53,4 +53,14 @@ class InternalPostPlacementServiceTest {
                 () -> service.resolve(true, null, "9", null, null, null));
         assertEquals("SHOP_NOT_FOUND", error.code());
     }
+
+    @Test
+    void contentCityRequiresEnabledAuthorityFact() {
+        when(cities.selectCount(any())).thenReturn(1L, 0L);
+        assertEquals("310100", service.requireEnabledCity("310100").code());
+        BusinessException error = assertThrows(BusinessException.class,
+                () -> service.requireEnabledCity("999999"));
+        assertEquals(404, error.status());
+        assertEquals("CITY_NOT_FOUND", error.code());
+    }
 }

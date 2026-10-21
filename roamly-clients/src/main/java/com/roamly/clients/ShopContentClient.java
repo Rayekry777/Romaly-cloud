@@ -2,6 +2,7 @@ package com.roamly.clients;
 
 import com.roamly.api.merchant.ShopContentSummary;
 import com.roamly.api.merchant.PostPlacementSnapshot;
+import com.roamly.api.merchant.CityContentSnapshot;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -28,6 +29,13 @@ public interface ShopContentClient {
             @RequestParam(value = "longitude", required = false) Double longitude,
             @RequestParam(value = "latitude", required = false) Double latitude,
             @RequestParam(value = "locationLabel", required = false) String locationLabel,
+            @RequestHeader("X-Roamly-Request-Id") String requestId,
+            @RequestHeader("traceparent") String traceparent);
+
+    /** 校验列表筛选城市存在且启用。 */
+    @GetMapping("/internal/v1/cities/{cityCode}/content-availability")
+    CityContentSnapshot city(
+            @PathVariable("cityCode") String cityCode,
             @RequestHeader("X-Roamly-Request-Id") String requestId,
             @RequestHeader("traceparent") String traceparent);
 }
