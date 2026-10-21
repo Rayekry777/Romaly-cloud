@@ -91,6 +91,7 @@ public class ContentWebConfiguration implements WebMvcConfigurer {
                         || path.equals("/v1/sections/{sectionId}")
                         || path.equals("/v1/sections/{sectionId}/posts")
                         || path.equals("/v1/users/{userId}/posts")
+                        || path.equals("/v1/shops/{shopId}/posts")
                         || path.equals("/v1/posts/{postId}/likes")
                         || "getPost".equals(operation.getOperationId())
                         || "listPostComments".equals(operation.getOperationId())
@@ -108,6 +109,9 @@ public class ContentWebConfiguration implements WebMvcConfigurer {
                 }
                 if (path.contains("{postId}")) {
                     operation.getResponses().put("404", error("动态不存在或已不可见"));
+                }
+                if (path.equals("/v1/shops/{shopId}/posts")) {
+                    operation.getResponses().put("404", error("门店不存在或已停用"));
                 }
                 if (path.contains("{commentId}")) {
                     operation.getResponses().put("404", error("评论不存在或不可见"));

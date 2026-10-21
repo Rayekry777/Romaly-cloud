@@ -54,4 +54,19 @@ class InternalShopQueryServiceTest {
         assertEquals("SHOP_NOT_FOUND", missing.code());
         assertEquals(404, missing.status());
     }
+
+    @Test
+    void availabilityRequiresActiveShop() {
+        when(shops.selectById(12L)).thenReturn(new Shop().setId(12L).setStatus("ACTIVE"));
+        when(shops.selectById(13L)).thenReturn(new Shop().setId(13L).setStatus("SUSPENDED"));
+
+        assertEquals("12", service.contentAvailability("12").id());
+        BusinessException inactive = assertThrows(BusinessException.class,
+                () -> service.contentAvailability("13"));
+        assertEquals(404, inactive.status());
+        assertEquals("SHOP_NOT_FOUND", inactive.code());
+        BusinessException missing = assertThrows(BusinessException.class,
+                () -> service.contentAvailability("14"));
+        assertEquals("SHOP_NOT_FOUND", missing.code());
+    }
 }

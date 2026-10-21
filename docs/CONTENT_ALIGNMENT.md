@@ -42,7 +42,7 @@
 
 ## 验收状态
 
-本地控制器和服务测试已覆盖两类关注与点赞、评论主流程、动态发布、删除、详情、完整更新、分区及用户动态列表。VM最新`27b2d7a`完成104项检查，覆盖25项实际OpenAPI、真实四库、跨服务故障关闭、媒体恢复、夹具清理及跨版本回滚恢复；content容器保持只读根文件系统，仅Gateway发布18080。详情链路已验证Gateway、content、identity、platform和merchant五服务Trace。上述子项均标记“已实现”；门店动态列表及推荐/关注Feed仍未实现，阶段11继续“开发中”。
+本地控制器和服务测试已覆盖两类关注与点赞、评论主流程、动态发布、删除、详情、完整更新、分区、用户及门店动态列表。VM最新`27b2d7a`完成104项检查，覆盖25项实际OpenAPI、真实四库、跨服务故障关闭、媒体恢复、夹具清理及跨版本回滚恢复；content容器保持只读根文件系统，仅Gateway发布18080。详情链路已验证Gateway、content、identity、platform和merchant五服务Trace。已部署子项均标记“已实现”；门店动态列表保持“开发中”，推荐/关注Feed未实现，阶段11继续“开发中”。
 
 评论主流程当前状态为“已实现”。实现保持单体的HOT/LATEST游标、根评论前两条回复预览、删除根评论占位、回复升序分页、作者删除权限以及`post.comment_count`、根评论`reply_count/author_replied`原子更新；identity会话和受控摘要读取位于content本地事务之外。本子项不新增表或迁移。
 
@@ -61,6 +61,12 @@ VM以`bb48e9b`完成94项content整体检查，其中列表专项11项覆盖实�
 `GET /v1/users/{userId}/posts`公开可选认证，`GET /v1/users/me/posts`要求消费者登录；两者均保持单体的页码分页、`create_time,id`倒序、只显示正常动态、字符串ID和完整卡片。identity权威校验目标用户与会话，content批量读取本页跨分区、媒体、点赞、关注、分区关注和热门评论事实，platform提供媒体摘要。无远程调用进入本地事务，无新增Flyway或依赖。本地content 63项通过。
 
 VM镜像`27b2d7a`完成104项整体及10项用户列表专项检查，实际OpenAPI为25项。匿名、登录访客和当前用户视角、两页稳定顺序、删除状态过滤、跨分区卡片、媒体与关注标记、参数及用户错误、identity/platform故障恢复和三库清理均通过；回退`bb48e9b`确认新路由不存在，恢复当前镜像后健康与端口隔离通过。本子项标记“已实现”。
+
+## 门店动态列表（开发中）
+
+`GET /v1/shops/{shopId}/posts`公开可选认证，保持单体的活动门店校验、探店标记和正常状态过滤、时间游标、同值offset、字符串ID及完整卡片。content调用merchant新增的`content-availability`最小接口执行权威状态判断，接口只返回门店ID；原`content-summary`继续允许停用门店用于历史详情。外部Bearer不进入内部调用，merchant故障不降级为成功。
+
+本地infrastructure 32项（7项环境跳过）、clients 24项、merchant 143项及content 66项通过。无DDL、依赖和消息变化；VM、实际OpenAPI、四库夹具、故障恢复和回滚尚未执行，保持“开发中”。
 
 动态删除以条件SQL把正常动态更新为`status=2`。identity会话读取位于本地事务之前，事务内以`FOR UPDATE`锁定动态并校验作者；未授权、不可见、重复删除和状态冲突保持单体错误语义。content 44项测试和VM 55项检查通过，实际OpenAPI、历史关系保留、identity故障无写入、回滚恢复、Trace、监控、日志与端口隔离均已验收，本子项标记“已实现”。
 

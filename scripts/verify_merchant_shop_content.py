@@ -43,8 +43,9 @@ def _credentials(sftp, path):
             key_ids[0])
 
 
-def _send(base, shop_id, private_key=None, key_id=None, caller=None, expected=200):
-    path = f'/internal/v1/shops/{shop_id}/content-summary'
+def _send(base, shop_id, private_key=None, key_id=None, caller=None, expected=200,
+          operation='content-summary'):
+    path = f'/internal/v1/shops/{shop_id}/{operation}'
     headers = {}
     if private_key:
         request_id = str(uuid.uuid4())
@@ -134,6 +135,16 @@ def verify_shop_content(ssh, credentials_path, other_credentials_path):
             unsigned = _send(base, shop_id, expected=401)
             if unsigned.get('code') != 'INVALID_SERVICE_IDENTITY':
                 raise AssertionError('Unsigned shop query was not denied')
+            unavailable = _send(base, shop_id, content_key, content_key_id,
+                                'roamly-content', 404, 'content-availability')
+            if unavailable.get('code') != 'SHOP_NOT_FOUND':
+                raise AssertionError('Inactive shop availability error differs')
+            with database.cursor() as cursor:
+                cursor.execute("UPDATE shop SET status='ACTIVE' WHERE id=%s", (shop_id,))
+            available = _send(base, shop_id, content_key, content_key_id,
+                              'roamly-content', 200, 'content-availability')
+            if available != {'id': str(shop_id)}:
+                raise AssertionError('Active shop availability snapshot differs')
             city = _send_city(base, '330100', content_key, content_key_id,
                               'roamly-content', 200)
             if city != {'code': '330100'}:
@@ -158,15 +169,16 @@ def verify_shop_content(ssh, credentials_path, other_credentials_path):
                     raise AssertionError('Shop summary fixture was not cleaned')
 
     path = f'/internal/v1/shops/{shop_id}/content-summary'
-    for url in (f'http://{HOST}:18080{path}', f'http://{HOST}:18080/api{path}'):
-        try:
-            response = urllib.request.urlopen(url, timeout=20)
-        except urllib.error.HTTPError as error:
-            response = error
-        with response:
-            response.read()
-            if response.status != 404:
-                raise AssertionError('Gateway exposed internal shop summary')
+    for internal_path in (path, f'/internal/v1/shops/{shop_id}/content-availability'):
+        for url in (f'http://{HOST}:18080{internal_path}', f'http://{HOST}:18080/api{internal_path}'):
+            try:
+                response = urllib.request.urlopen(url, timeout=20)
+            except urllib.error.HTTPError as error:
+                response = error
+            with response:
+                response.read()
+                if response.status != 404:
+                    raise AssertionError('Gateway exposed internal shop content authority')
     city_path = '/internal/v1/cities/330100/content-availability'
     for url in (f'http://{HOST}:18080{city_path}', f'http://{HOST}:18080/api{city_path}'):
         try:
@@ -180,6 +192,7 @@ def verify_shop_content(ssh, credentials_path, other_credentials_path):
     return {'checks': [
         'dedicated content service identity',
         'closed shop remains readable',
+        'active-only shop list availability authority',
         'minimum string-ID shop summary and first image rule',
         'missing shop and overflow ID errors',
         'unsigned request denied',

@@ -2,6 +2,7 @@ package com.roamly.merchant;
 
 import com.ray.result.ErrorResult;
 import com.roamly.api.merchant.ShopContentSummary;
+import com.roamly.api.merchant.ShopContentAvailability;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -52,5 +53,29 @@ public class InternalShopController {
             @Parameter(description = "门店ID", required = true)
             @PathVariable @Pattern(regexp = "[1-9][0-9]*") String shopId) {
         return service.contentSummary(shopId);
+    }
+
+    /** 确认门店存在且营业，供content执行门店列表业务判断。 */
+    @GetMapping("/{shopId}/content-availability")
+    @Operation(summary = "校验门店动态列表可用性", operationId = "InternalShopController_contentAvailability")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "门店处于营业状态", useReturnTypeSchema = true),
+        @ApiResponse(responseCode = "400", description = "门店ID格式错误",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "401", description = "服务签名无效或重放",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "403", description = "缺少门店内容读取范围",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "404", description = "门店不存在或已停用",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "500", description = "服务器内部错误",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "503", description = "服务防重放存储不可用",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class)))
+    })
+    public ShopContentAvailability contentAvailability(
+            @Parameter(description = "门店ID", required = true)
+            @PathVariable @Pattern(regexp = "[1-9][0-9]*") String shopId) {
+        return service.contentAvailability(shopId);
     }
 }

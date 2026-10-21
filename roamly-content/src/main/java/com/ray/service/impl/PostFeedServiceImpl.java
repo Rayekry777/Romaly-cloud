@@ -148,6 +148,29 @@ public class PostFeedServiceImpl implements PostFeedService {
                 Map.of(userId, new UserVO(current.id(), current.nickName(), current.icon())));
     }
 
+    /** 校验可选会话和活动门店后，按发布时间游标读取正常探店动态。 */
+    @Override
+    public CursorPageResult<PostCardVO> listShopPosts(Long shopId, Long cursor, int offset, int size) {
+        if (cursor == null && offset != 0) {
+            throw BusinessException.badRequest("INVALID_ARGUMENT", "首次请求不能提交 offset");
+        }
+        ConsumerSummary current = authority.optional();
+        validateShop(shopId);
+        LocalDateTime cursorTime = cursor == null ? null
+                : LocalDateTime.ofInstant(Instant.ofEpochMilli(cursor), ZONE);
+        List<ContentPost> fetched = posts.selectShopPosts(shopId, cursorTime, offset, size + 1);
+        if (fetched.isEmpty()) return new CursorPageResult<>(List.of(), 0, 0, false);
+        boolean hasMore = fetched.size() > size;
+        List<ContentPost> page = List.copyOf(fetched.subList(0, Math.min(size, fetched.size())));
+        Long currentUserId = current == null ? null : Long.valueOf(current.id());
+        ViewContext context = context(page, currentUserId, Map.of());
+        List<PostCardVO> items = page.stream().map(value -> card(value, context)).toList();
+        long nextCursor = createdTime(page.getLast());
+        int same = (int) page.stream().filter(value -> createdTime(value) == nextCursor).count();
+        int nextOffset = cursor != null && cursor == nextCursor ? offset + same : same;
+        return new CursorPageResult<>(items, nextCursor, nextOffset, hasMore);
+    }
+
     private PageResult<PostCardVO> userPage(Long userId, int page, int size,
             ConsumerSummary current, Map<Long, UserVO> knownAuthors) {
         long total = posts.selectCount(new QueryWrapper<ContentPost>()
@@ -172,6 +195,21 @@ public class PostFeedServiceImpl implements PostFeedService {
                 throw BusinessException.notFound(code, message);
             }
             log.warn("[分区动态] merchant城市校验失败，status={}", exception.status());
+            throw new BusinessException(503, "SHOP_SERVICE_UNAVAILABLE", "门店服务暂不可用");
+        }
+    }
+
+    private void validateShop(Long shopId) {
+        Context context = context();
+        try {
+            merchant.availability(shopId.toString(), context.requestId(), context.traceparent());
+        } catch (FeignException exception) {
+            String code = reviewedCode(exception);
+            String message = reviewedMessage(exception);
+            if (exception.status() == 404 && "SHOP_NOT_FOUND".equals(code)) {
+                throw BusinessException.notFound(code, message);
+            }
+            log.warn("[门店动态] merchant门店校验失败，status={}", exception.status());
             throw new BusinessException(503, "SHOP_SERVICE_UNAVAILABLE", "门店服务暂不可用");
         }
     }

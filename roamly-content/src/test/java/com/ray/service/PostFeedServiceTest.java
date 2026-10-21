@@ -26,6 +26,7 @@ import com.ray.mapper.SectionFollowMapper;
 import com.ray.service.impl.PostFeedServiceImpl;
 import com.roamly.api.identity.ConsumerSummary;
 import com.roamly.api.merchant.CityContentSnapshot;
+import com.roamly.api.merchant.ShopContentAvailability;
 import com.roamly.clients.PostMediaClient;
 import com.roamly.clients.ShopContentClient;
 import com.roamly.content.ContentConsumerAuthority;
@@ -137,6 +138,36 @@ class PostFeedServiceTest {
         verify(posts, never()).selectCount(any());
     }
 
+    @Test
+    void shopPageRequiresActiveAuthorityAndUsesStableCursor() {
+        when(merchant.availability(eq("4"), anyString(), anyString()))
+                .thenReturn(new ShopContentAvailability("4"));
+        ContentPost first = shopPost(15L, 7L, LocalDateTime.of(2026, 10, 21, 12, 0));
+        ContentPost second = shopPost(14L, 8L, LocalDateTime.of(2026, 10, 21, 11, 0));
+        ContentPost extra = shopPost(13L, 9L, LocalDateTime.of(2026, 10, 21, 10, 0));
+        when(posts.selectShopPosts(eq(4L), eq(null), eq(0), eq(3)))
+                .thenReturn(List.of(first, second, extra));
+        when(sections.selectList(any())).thenReturn(List.of(section(1L, "ROAM_DAILY")));
+
+        var page = service.listShopPosts(4L, null, 0, 2);
+
+        assertEquals(List.of("15", "14"), page.items().stream().map(value -> value.id()).toList());
+        assertTrue(page.hasMore());
+        assertEquals(LocalDateTime.of(2026, 10, 21, 11, 0).atZone(ZoneId.of("Asia/Shanghai"))
+                .toInstant().toEpochMilli(), page.nextCursor());
+        assertEquals(1, page.nextOffset());
+        verify(merchant).availability(eq("4"), anyString(), anyString());
+    }
+
+    @Test
+    void shopFirstPageRejectsOffsetBeforeAuthorityCall() {
+        BusinessException error = assertThrows(BusinessException.class,
+                () -> service.listShopPosts(4L, null, 1, 10));
+
+        assertEquals("INVALID_ARGUMENT", error.code());
+        verify(merchant, never()).availability(anyString(), anyString(), anyString());
+    }
+
     private ContentSection section(Long id, String code) {
         ContentSection value = new ContentSection();
         value.setId(id); value.setCode(code); value.setName("分区"); value.setStatus(1);
@@ -149,6 +180,13 @@ class PostFeedServiceTest {
         value.setId(id); value.setUserId(authorId); value.setSectionId(1L); value.setShopVisit(0);
         value.setContent("正文"); value.setLikedCount(0); value.setCommentCount(0);
         value.setStatus(0); value.setCreateTime(created);
+        return value;
+    }
+
+    private ContentPost shopPost(Long id, Long authorId, LocalDateTime created) {
+        ContentPost value = post(id, authorId, created);
+        value.setShopVisit(1);
+        value.setShopId(4L);
         return value;
     }
 }

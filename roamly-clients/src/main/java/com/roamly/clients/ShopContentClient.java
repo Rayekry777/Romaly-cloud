@@ -1,6 +1,7 @@
 package com.roamly.clients;
 
 import com.roamly.api.merchant.ShopContentSummary;
+import com.roamly.api.merchant.ShopContentAvailability;
 import com.roamly.api.merchant.PostPlacementSnapshot;
 import com.roamly.api.merchant.CityContentSnapshot;
 import org.springframework.cloud.openfeign.FeignClient;
@@ -16,6 +17,13 @@ public interface ShopContentClient {
     /** 读取动态详情所需的门店权威字段，不按营业状态过滤。 */
     @GetMapping("/internal/v1/shops/{shopId}/content-summary")
     ShopContentSummary summary(
+            @PathVariable("shopId") String shopId,
+            @RequestHeader("X-Roamly-Request-Id") String requestId,
+            @RequestHeader("traceparent") String traceparent);
+
+    /** 校验门店存在且处于营业状态，供门店动态列表执行权威判断。 */
+    @GetMapping("/internal/v1/shops/{shopId}/content-availability")
+    ShopContentAvailability availability(
             @PathVariable("shopId") String shopId,
             @RequestHeader("X-Roamly-Request-Id") String requestId,
             @RequestHeader("traceparent") String traceparent);

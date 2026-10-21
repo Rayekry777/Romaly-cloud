@@ -16,4 +16,7 @@ public interface PostFeedService {
 
     /** 查询当前消费者自己的正常动态。 */
     PageResult<PostCardVO> listMyPosts(int page, int size);
+
+    /** 按发布时间游标查询活动门店关联的正常探店动态。 */
+    CursorPageResult<PostCardVO> listShopPosts(Long shopId, Long cursor, int offset, int size);
 }

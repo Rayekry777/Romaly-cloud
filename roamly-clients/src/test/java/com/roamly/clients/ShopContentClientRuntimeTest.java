@@ -63,9 +63,10 @@ class ShopContentClientRuntimeTest {
                             headers.getFirst("Idempotency-Key"), null);
                     String path = exchange.getRequestURI().getRawPath();
                     boolean summary = path.matches(ShopContentClientConfiguration.PATH);
+                    boolean availability = path.matches(ShopContentClientConfiguration.AVAILABILITY_PATH);
                     boolean placement = ShopContentClientConfiguration.PLACEMENT_PATH.equals(path);
                     boolean city = path.matches(ShopContentClientConfiguration.CITY_PATH);
-                    boolean valid = (summary || placement || city)
+                    boolean valid = (summary || availability || placement || city)
                             && "GET".equals(exchange.getRequestMethod()) && body.length == 0
                             && ServiceRequestProof.verify(headers.getFirst(ServiceRequestProof.TOKEN),
                                     KEYS.getPublic(), signed, Clock.systemUTC()) != null
@@ -76,6 +77,7 @@ class ShopContentClientRuntimeTest {
                             ? 200 : valid ? 503 : 401;
                     String success = placement
                             ? "{\"shopId\":\"9\",\"cityCode\":\"310100\",\"districtCode\":\"310101\",\"locationLabel\":\"地址\"}"
+                            : availability ? "{\"id\":\"9007199254740993\"}"
                             : city ? "{\"code\":\"310100\"}"
                             : "{\"id\":\"9007199254740993\",\"name\":\"门店\",\"typeId\":\"3\",\"cover\":\"/a.png\",\"address\":\"地址\",\"score\":49}";
                     byte[] response = (status == 200
@@ -135,5 +137,11 @@ class ShopContentClientRuntimeTest {
     void cityQueryUsesExactReadOnlyPath() {
         var result = client.city("310100", "request-content-city", TRACE);
         assertEquals("310100", result.code());
+    }
+
+    @Test
+    void availabilityQueryUsesExactReadOnlyPath() {
+        var result = client.availability("9007199254740993", "request-content-shop", TRACE);
+        assertEquals("9007199254740993", result.id());
     }
 }

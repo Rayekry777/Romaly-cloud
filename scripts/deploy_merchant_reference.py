@@ -567,6 +567,14 @@ with connect() as ssh:
         shop_summary_schema = api['components']['schemas']['ShopContentSummary']
         assert set(shop_summary_schema['properties']) == {
             'id', 'name', 'typeId', 'cover', 'address', 'score'}
+        shop_availability_operation = api['paths'][
+            '/internal/v1/shops/{shopId}/content-availability']['get']
+        assert shop_availability_operation['operationId'] == 'InternalShopController_contentAvailability'
+        assert shop_availability_operation['security'] == [{'ServiceIdentity': []}]
+        assert {'200', '400', '401', '403', '404', '500', '503'} <= set(
+            shop_availability_operation['responses'])
+        shop_availability_schema = api['components']['schemas']['ShopContentAvailability']
+        assert set(shop_availability_schema['properties']) == {'id'}
         city_content_operation = api['paths'][
             '/internal/v1/cities/{cityCode}/content-availability']['get']
         assert city_content_operation['operationId'] == 'InternalContentPlacementController_city'
@@ -692,6 +700,7 @@ with connect() as ssh:
         'merchantInternalScope': 'merchant.session.verify',
         'merchantInternalAuthorityFields': ['id', 'role', 'status', 'shopId', 'permissions'],
         'shopContentSummaryImplemented': True,
+        'shopContentAvailabilityImplemented': True,
         'shopContentSummaryChecks': len(shop_content['checks']),
         'shopContentSummaryScope': 'merchant.shop.content-read',
         'contentCityAuthorityImplemented': True,
@@ -747,7 +756,8 @@ with connect() as ssh:
         'allPassed': True, 'scope': 'merchant.shop.content-read',
         'cityScope': 'merchant.city.content-read',
         'temporaryCredentialsStored': shop_content['temporaryCredentialsStored'],
-        'inactiveShopReadable': True, 'businessStateChanged': False
+        'inactiveShopReadable': True, 'activeShopAvailabilityVerified': True,
+        'businessStateChanged': False
     }
     (ROOT / 'docs/verification/merchant-shop-content.json').write_text(
         json.dumps(shop_content_evidence, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')

@@ -20,6 +20,7 @@ from verify_content_post_update import verify as verify_post_update
 from verify_content_post_create import verify as verify_post_create
 from verify_content_section_posts import verify as verify_section_posts
 from verify_content_user_posts import verify as verify_user_posts
+from verify_content_shop_posts import verify as verify_shop_posts
 
 
 EXPECTED = [
@@ -302,6 +303,11 @@ def verify(ssh):
     if section_posts.get('security', []) != [] \
             or not {'200', '400', '401', '404', '500', '503'} <= set(section_posts['responses']):
         raise AssertionError('Section post list OpenAPI contract differs')
+    shop_posts = paths['/v1/shops/{shopId}/posts']['get']
+    if shop_posts.get('operationId') != 'listShopPosts' \
+            or shop_posts.get('security', []) != [] \
+            or not {'200', '400', '401', '404', '500', '503'} <= set(shop_posts['responses']):
+        raise AssertionError('Shop post list OpenAPI contract differs')
     post_card = schemas['PostCardVO']
     if post_card['properties']['id'].get('type') != 'string' \
             or schemas['HighlightCommentVO']['properties']['id'].get('type') != 'string':
@@ -334,7 +340,10 @@ def verify(ssh):
     checks.extend(section_post_checks)
     user_post_checks = verify_user_posts(ssh, request)
     checks.extend(user_post_checks)
+    shop_post_checks = verify_shop_posts(ssh, request)
+    checks.extend(shop_post_checks)
     return {'checks': checks, 'flywayVersions': [version for version, _ in flyway],
             'openApi': openapi, 'consumerFixtureId': user_id,
             'postUpdateChecks': post_update_checks, 'postCreateChecks': post_create_checks,
-            'sectionPostChecks': section_post_checks, 'userPostChecks': user_post_checks}
+            'sectionPostChecks': section_post_checks, 'userPostChecks': user_post_checks,
+            'shopPostChecks': shop_post_checks}
