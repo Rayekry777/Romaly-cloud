@@ -134,15 +134,15 @@ def verify_shop_content(ssh, credentials_path, other_credentials_path):
             unsigned = _send(base, shop_id, expected=401)
             if unsigned.get('code') != 'INVALID_SERVICE_IDENTITY':
                 raise AssertionError('Unsigned shop query was not denied')
-            city = _send_city(base, '310100', content_key, content_key_id,
+            city = _send_city(base, '330100', content_key, content_key_id,
                               'roamly-content', 200)
-            if city != {'code': '310100'}:
+            if city != {'code': '330100'}:
                 raise AssertionError('Enabled city snapshot differs')
             missing_city = _send_city(base, '999999', content_key, content_key_id,
                                       'roamly-content', 404)
             if missing_city.get('code') != 'CITY_NOT_FOUND':
                 raise AssertionError('Missing city error differs')
-            city_denied = _send_city(base, '310100', platform_key, platform_key_id,
+            city_denied = _send_city(base, '330100', platform_key, platform_key_id,
                                      'roamly-platform', 403)
             if city_denied.get('code') != 'SERVICE_SCOPE_DENIED':
                 raise AssertionError('Cross-scope city query was not denied')
@@ -167,7 +167,7 @@ def verify_shop_content(ssh, credentials_path, other_credentials_path):
             response.read()
             if response.status != 404:
                 raise AssertionError('Gateway exposed internal shop summary')
-    city_path = '/internal/v1/cities/310100/content-availability'
+    city_path = '/internal/v1/cities/330100/content-availability'
     for url in (f'http://{HOST}:18080{city_path}', f'http://{HOST}:18080/api{city_path}'):
         try:
             response = urllib.request.urlopen(url, timeout=20)
