@@ -107,7 +107,7 @@ def verify(ssh, request):
                 raise AssertionError('Following feed did not require authentication')
 
             errors = [
-                ('/v1/feeds/recommended', 400, 'VALIDATION_FAILED'),
+                ('/v1/feeds/recommended', 400, 'INVALID_PARAMETER'),
                 ('/v1/feeds/recommended?cityCode=999999', 404, 'CITY_NOT_FOUND'),
                 ('/v1/feeds/recommended?cityCode=330100&offset=1', 400, 'INVALID_ARGUMENT'),
                 ('/v1/feeds/recommended?cityCode=330100&size=21', 400, 'VALIDATION_FAILED'),
