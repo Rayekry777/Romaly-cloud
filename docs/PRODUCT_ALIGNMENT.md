@@ -64,4 +64,4 @@ product 只读写 `roamly_product` 的七张商品事实表。门店名称、分
 
 商品和`OperationAuditRecorded` Outbox在product同一本地事务提交，载荷只含商户账号ID、固定动作、商品ID、结果和请求追踪ID。事务外发布器只领取`roamly-product`的该事件，Broker确认后才确认Outbox；失败保留原eventId。platform审计消费者继续兼容identity的`AdminAuditRecorded`，并新增product生产者与`MERCHANT / VOUCHER_PRODUCT / MERCHANT_VOUCHER_DRAFT_CREATED`固定白名单，其他生产者、动作和对象组合拒绝。
 
-本地14项商品测试、7项platform消费测试及相关模块编译已通过。非法券型JSON已补齐单体的`400 INVALID_REQUEST_BODY`映射。真实MySQL原子性、专用ACL账号、Broker中断恢复、platform Inbox与审计事实、实际OpenAPI、镜像回滚和容器隔离尚未验收，因此接口保持“开发中”。无新增DDL，product和platform继续使用V1/V2。
+本地14项商品测试、7项platform消费测试及相关模块编译已通过。非法券型JSON已补齐单体的`400 INVALID_REQUEST_BODY`映射。专用`roamly-product-audit`账号的真实发送、跨权限拒绝和Broker保留卷重建复验已通过；product应用的真实MySQL原子性、Broker中断恢复、platform Inbox与审计事实、实际OpenAPI、镜像回滚和容器隔离尚未验收，因此接口保持“开发中”。无新增DDL，product和platform继续使用V1/V2。

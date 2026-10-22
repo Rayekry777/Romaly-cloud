@@ -40,7 +40,7 @@
 | roamly-mq-internal | Super，官方Broker内部客户端 | Broker |
 | roamly-verification-producer | 仅Topic:roamly-domain-event的Pub | 发送验收探针 |
 | roamly-identity-audit | 仅Topic:roamly-domain-event的Pub | identity管理员审计生产器 |
-| roamly-product-audit | 仅Topic:roamly-domain-event的Pub | product操作审计生产器（待VM注册验收） |
+| roamly-product-audit | 仅Topic:roamly-domain-event的Pub | product操作审计生产器 |
 | roamly-verification-consumer | 仅Topic:roamly-domain-event及Group:roamly-verification-consumer的Sub | 消费验收探针 |
 | roamly-platform-audit | 仅Topic:roamly-domain-event及Group:roamly-platform-audit的Sub | platform管理员审计消费者 |
 | roamly-platform-dead-letter | 仅Topic:roamly-dead-letter的Pub | platform审计失败死信生产器 |
@@ -90,6 +90,6 @@ identity审计生产端在roamly-domain-event消息用户属性注入当前W3C�
 
 9a246c9的W3C消息验收使用真实identity审计事件，Tempo确认publish roamly-domain-event到process roamly-domain-event的直接父子关系，同时Outbox、Inbox和审计事实成立。首次运行暴露的审计调用方白名单偏差已修复，8条失败窗口事件按原eventId从死信恢复，重复投递去重再次通过。主机端口、ACL、Topic映射和数据卷均未改变；其他消息生产者仍未接入追踪。
 
-## 2026-10-22 product审计生产账号（开发中）
+## 2026-10-22 product审计生产账号（已实现）
 
-已加入只写`roamly-domain-event`的`roamly-product-audit`账号生成、只读容器环境文件和增量bootstrap逻辑。现有密钥一律保留，脚本只创建缺失角色，任何既有字段漂移继续拒绝覆盖。有限探针新增该账号真实发布、跨Topic、消费和管理拒绝检查，并在Broker重建后复验。Python语法检查和探针聚合打包已通过；账号注册、ACL持久化和真实应用发布仍待VM执行，因此保持“开发中”。
+已加入只写`roamly-domain-event`的`roamly-product-audit`账号生成、只读容器环境文件和增量bootstrap逻辑。现有密钥一律保留，脚本只创建缺失角色，任何既有字段漂移继续拒绝覆盖。有限探针已验证该账号真实发布成功，跨Topic、消费和管理操作均拒绝；保留数据卷重建NameServer与Broker后再次通过，既有业务和验收账号同时保持。凭据未进入探针输出、受限日志、镜像或Git，只有Gateway继续发布18080。本账号与ACL子项标记“已实现”；product应用Outbox真实发布仍待后续验收。
