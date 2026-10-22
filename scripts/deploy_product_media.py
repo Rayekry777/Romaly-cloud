@@ -153,10 +153,18 @@ with connect() as ssh:
         if execute(ssh, old_product_command + ' up -d --no-deps --wait --wait-timeout 180 product'):
             raise RuntimeError('Previous product rollback failed')
         product_paths = openapi(ssh, 'roamly-cloud-product-1')['paths']
-        platform_paths = openapi(ssh, 'roamly-cloud-platform-1')['paths']
-        if '/v1/voucher-products/{productId}/media/{mediaId}/content' in product_paths \
-                or '/internal/v1/business-media/voucher-products/{productId}/media/{mediaId}/content' in platform_paths:
-            raise RuntimeError('Previous release unexpectedly contains product media route')
+        for service, evidence in (('platform', platform_evidence), ('product', product_evidence)):
+            actual = read_output(ssh, f"docker inspect roamly-cloud-{service}-1 --format '{{{{.Image}}}}'")
+            if actual != evidence['imageId']:
+                raise RuntimeError(f'Previous {service} image was not restored')
+        old_operation = product_paths.get(
+            '/v1/voucher-products/{productId}/media/{mediaId}/content', {}).get('get')
+        if old_operation is not None:
+            corrected = all(old_operation['responses'].get(status, {}).get('content', {})
+                    .get('application/json', {}).get('schema', {}).get('$ref')
+                    == '#/components/schemas/ErrorResult' for status in ('400', '404', '500', '503'))
+            if corrected:
+                raise RuntimeError('Previous release unexpectedly contains corrected media error schemas')
 
         if execute(ssh, command + ' up -d --no-deps --wait --wait-timeout 180 platform product'):
             raise RuntimeError('Current platform/product restore failed')
