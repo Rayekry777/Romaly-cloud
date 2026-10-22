@@ -7,7 +7,7 @@
 - `GET /v1/shops/{shopId}/voucher-products`
 - `GET /v1/voucher-products/{productId}`
 
-商品媒体内容、商户商品只读列表与详情、空草稿创建、完整快照编辑、提交审核、管理端查询及补贴均已完成虚拟机验收。管理端通过/驳回正在开发；删除/复制/上下架、库存命令、销量事件和交易可购快照仍未实现，不能据此标记阶段 12 完成。
+商品媒体内容、商户商品只读列表与详情、空草稿创建、完整快照编辑、提交审核、管理端查询/决策及补贴均已完成虚拟机验收。删除/复制/上下架、库存命令、销量事件和交易可购快照仍未实现，不能据此标记阶段 12 完成。
 
 ## 数据与服务边界
 
@@ -106,8 +106,10 @@ VM提交`a58d346`完成12组检查，覆盖权限、校验、金额边界、设�
 
 内部请求只允许签名GET，查询字符串按实际传输编码纳入签名，最多100个正整数门店ID；不传外部Bearer、XID或幂等键。本地完整聚合回归通过32（7项环境跳过）/30/147/65项。VM提交`b365938`完成14组检查，覆盖管理员权限、四类筛选、稳定分页、销售状态、完整详情和媒体顺序、单体固定空字段、400/401/403/404/503、三类下游中断恢复、GET只读、实际双服务OpenAPI/Knife4j、非目标UI关闭、内部路由隔离、V2/V4/V6、夹具清理、旧镜像回滚和当前恢复。merchant/product均为只读根且无主机端口，仅Gateway发布18080。两条接口标记“已实现”，阶段12继续“开发中”；无数据库结构、依赖和消息变化。证据见`docs/verification/product-admin-review-read.json`。
 
-## 管理端商品审核通过与驳回（开发中）
+## 管理端商品审核通过与驳回（已实现）
 
 两条公开POST已完成本地实现。每次请求先由identity实时校验管理员会话与`VOUCHER_REVIEW`，product本地事务再锁定商品、核对PENDING和精确版本、保存8至128位幂等键及SHA-256请求指纹，并将审核事实与`OperationAuditRecorded` Outbox原子提交。同键同指纹返回首次结果，异键、异指纹或相反决策返回单体原409；原因先trim，空白原因按400拒绝。审核通过保留单体实际的空`sale_status`结果，不自动上架。
 
-返回结果中的历史审核人显示名使用identity最小管理员摘要，已停用管理员仍可展示，已删除管理员返回空。product v2身份范围限定为`identity.admin.verify`和`identity.admin.summary`；platform只接受ADMIN/VOUCHER_PRODUCT下的`VOUCHER_APPROVED`、`VOUCHER_REJECTED`固定动作。本地聚合测试通过；虚拟机、实际OpenAPI、RocketMQ审计恰好一次和回滚尚未完成，因此接口仍为“开发中”。
+返回结果中的历史审核人显示名使用identity最小管理员摘要，已停用管理员仍可展示，已删除管理员返回空。product v2身份范围限定为`identity.admin.verify`和`identity.admin.summary`；platform只接受ADMIN/VOUCHER_PRODUCT下的`VOUCHER_APPROVED`、`VOUCHER_REJECTED`固定动作。本地聚合测试通过。
+
+VM提交`c0453a5`完成13组检查：权限、幂等头和DTO校验、陈旧版本、通过与驳回事实、原审核人重放、确定性冲突、相反决策并发单写、identity故障关闭、RocketMQ Inbox和审计恰好一次、实际OpenAPI/Knife4j、Gateway隔离、V2/V6迁移、夹具清理、旧版本回滚、当前恢复和端口隔离均通过。两个接口标记“已实现”，阶段12继续“开发中”。证据见`docs/verification/product-review-decision.json`。

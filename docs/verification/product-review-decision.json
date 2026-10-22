@@ -1,0 +1,45 @@
+{
+  "gitSha": "c0453a58e4e404622f364c1a1fdf0ed11e2c6e13",
+  "verifiedAt": "2026-10-22T14:17:21.267537+00:00",
+  "checks": [
+    "administrator authentication and VOUCHER_REVIEW permission enforced",
+    "ID, idempotency key, DTO and rejection reason validation enforced",
+    "stale version rejected without product write",
+    "approval facts, null sale status, deterministic replay and conflicts aligned",
+    "rejection reason normalization, facts and historical reviewer aligned",
+    "opposite-decision concurrency yields one state transition and one audit fact",
+    "identity outage fails closed before product write",
+    "RocketMQ audit reaches platform Inbox and log exactly once",
+    "deployed OpenAPI, Knife4j and Gateway internal-path isolation verified",
+    "product V1/V2 and platform V6 remain unchanged",
+    "identity, product and platform fixtures cleaned",
+    "previous release rollback and current release restore",
+    "read-only roots, bounded logs and only Gateway port published"
+  ],
+  "allPassed": true,
+  "productImageId": "sha256:ce019be854192b08c30badfb43cb57340d19f02247ab6c0e4d14a695eb135912",
+  "platformImageId": "sha256:1970b67c2c7a1afcf715c46382cb1d4588861138a76a92c8f146697c495310f5",
+  "productRelease": "/home/ub001/roamly-cloud/releases/c0453a58e4e404622f364c1a1fdf0ed11e2c6e13/product",
+  "platformRelease": "/home/ub001/roamly-cloud/releases/c0453a58e4e404622f364c1a1fdf0ed11e2c6e13/platform",
+  "identityImageId": "sha256:67c16bb7c95c896cc681e690cd616cc39f7d12ce94af9c612f0c3230c9906db9",
+  "databaseMigration": {
+    "product": "V2",
+    "platform": "V6"
+  },
+  "createdProductFixtureCount": 5,
+  "auditEventCount": 3,
+  "deployedOpenApiVerified": true,
+  "identityFailClosedVerified": true,
+  "platformInboxVerified": true,
+  "oppositeDecisionConcurrencyVerified": true,
+  "rollbackVerified": true,
+  "credentialsExposed": false,
+  "publishedPorts": [
+    18080
+  ],
+  "notVerified": [
+    "power failure",
+    "multi-broker failover",
+    "TLS"
+  ]
+}
