@@ -756,4 +756,4 @@ VM最终镜像`561421f`完成124项整体及10项Feed专项检查，实际OpenAP
 
 已本地实现`GET /v1/merchant/voucher-products`和`GET /v1/merchant/voucher-products/{productId}`。product通过merchant权威会话实时校验ACTIVE门店及TENANT/MANAGER角色，保持门店隔离、状态/券型/关键词筛选、更新时间与ID倒序分页、跨店隐藏和字符串ID；七张商品事实表仍只由product读取。商品媒体摘要改由platform使用现有`platform.media.product-read`专用身份校验绑定、商品归属和用途，并按商品历史引用顺序返回。
 
-本地infrastructure 32项（7项环境跳过）、clients 28项、platform 75项（18项环境跳过）和product 25项通过，相关编译通过；未新增DDL或Flyway。真实商户会话、三库夹具、Gateway与部署OpenAPI、merchant/platform中断恢复、跨版本回滚及容器隔离尚未执行，因此本子项和两个接口保持“开发中”。
+本地infrastructure 32项（7项环境跳过）、clients 28项、platform 75项（18项环境跳过）和product 26项通过，相关编译通过；未新增DDL或Flyway。首次VM真实查询发现product缺少MyBatis-Plus分页拦截器，导致`size`未下推数据库；已补入3.5.17同版本JSqlParser分页模块和MySQL分页拦截器，依赖树确认JSqlParser 5.2且无同库多版本，待重新执行真实接口、故障与回滚验收。本子项和两个接口继续保持“开发中”。

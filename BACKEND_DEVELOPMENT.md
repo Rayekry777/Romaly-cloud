@@ -63,7 +63,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 |---|---|---|
 | 兼容验证探针 | compatibility、v3/api-docs、doc.html | HTTP 验证通过，基础设施运行验证待完成；不是业务接口 |
 | 单体兼容网关 | api/v1、v1 | 214项精确路由、可信地址、Nacos和identity真实转发通过；限流、跨域、实时连接及其他业务上游待完成 |
-| 商户商品只读管理 | GET merchant/voucher-products、GET merchant/voucher-products/{productId} | 本地权限、门店隔离、筛选分页、完整商品事实、媒体摘要及OpenAPI已通过；VM真实会话、三库事实、依赖故障和回滚待验收 |
+| 商户商品只读管理 | GET merchant/voucher-products、GET merchant/voucher-products/{productId} | 首次VM真实SQL发现缺失分页拦截器且已补齐MySQL分页插件；权限、门店隔离、筛选分页、完整商品事实、媒体摘要及OpenAPI待重新验收 |
 
 ### 未实现或未确认
 
