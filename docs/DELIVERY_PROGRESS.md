@@ -762,4 +762,4 @@ VM最终镜像`561421f`完成124项整体及10项Feed专项检查，实际OpenAP
 
 ## 2026-10-22 product商户空草稿创建（开发中）
 
-已完成公开POST、四类券型DTO、merchant权威门店与角色校验、product本地事务写草稿和审计Outbox、受限RocketMQ发布器及platform通用审计消费适配。本地商品14项、platform消息7项和聚合编译通过，非法券型保持单体400。VM专用ACL、真实两库事实、故障恢复、OpenAPI与回滚未完成前不标记“已实现”。
+已完成公开POST、四类券型DTO、merchant权威门店与角色校验、product本地事务写草稿和审计Outbox、受限RocketMQ发布器及platform通用审计消费适配。空草稿响应不调用platform媒体服务，远程调用不会进入或尾随本地写事务。本地商品14项、platform消息7项和聚合编译通过，非法券型保持单体400；专用ACL已在VM通过。真实两库事实、业务故障恢复、OpenAPI与回滚未完成前不标记“已实现”。

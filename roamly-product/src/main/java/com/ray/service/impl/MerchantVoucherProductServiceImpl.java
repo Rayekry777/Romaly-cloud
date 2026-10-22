@@ -36,6 +36,7 @@ import com.ray.vo.VoucherProductSectionVO;
 import com.ray.vo.VoucherProductTagVO;
 import com.roamly.api.merchant.MerchantAuthority;
 import com.roamly.api.platform.BusinessMediaSummary;
+import com.roamly.api.platform.VoucherMediaSnapshot;
 import com.roamly.product.ProductMediaGateway;
 import com.roamly.product.ProductMerchantAuthorityService;
 import java.time.LocalDate;
@@ -136,8 +137,10 @@ public class MerchantVoucherProductServiceImpl implements MerchantVoucherProduct
         VoucherValidityType validity = product.getValidityType() == null
                 ? null : VoucherValidityType.valueOf(product.getValidityType());
         List<Long> detailMediaIds = read(product.getDetailMediaIdsJson(), IDS_TYPE);
-        var mediaSnapshot = media.summaries(product.getId(), id(product.getCoverMediaId()),
-                detailMediaIds.stream().map(String::valueOf).toList());
+        VoucherMediaSnapshot mediaSnapshot = product.getCoverMediaId() == null && detailMediaIds.isEmpty()
+                ? new VoucherMediaSnapshot(null, List.of())
+                : media.summaries(product.getId(), id(product.getCoverMediaId()),
+                        detailMediaIds.stream().map(String::valueOf).toList());
         List<MerchantVoucherPackageItemVO> itemValues = items.selectList(
                         new QueryWrapper<VoucherPackageItem>().eq("product_id", product.getId())
                                 .orderByAsc("sort_order", "id")).stream()

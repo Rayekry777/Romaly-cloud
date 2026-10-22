@@ -83,6 +83,7 @@ class MerchantVoucherProductServiceImplTest {
         assertEquals(VoucherReviewStatus.DRAFT, result.reviewStatus());
         verify(draftTransaction).create(authority, 10L, VoucherProductType.DISCOUNT,
                 "request-create-draft");
+        verifyNoInteractions(media);
     }
 
     @Test
