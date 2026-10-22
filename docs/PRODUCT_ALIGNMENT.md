@@ -94,6 +94,8 @@ VM提交`a229c5d`完成11组检查：权限和跨店隐藏、REJECTED恢复DRAFT
 
 VM镜像`80282de`完成12组检查：实际Gateway权限和跨店隐藏、资料不完整与陈旧版本无写入、短幂等键校验、同键并发只产生一份PENDING事实和一条提交Outbox、同请求重放、异键与异指纹冲突、platform在本地提交后的响应故障及恢复、RocketMQ审计恰好一次落platform Inbox、实际OpenAPI、Gateway内部路径隔离、product V1/V2与platform V6、夹具清理、上一版本回滚、当前恢复、只读根和唯一Gateway 18080均通过。本接口标记“已实现”，证据见`docs/verification/product-submission.json`。删除草稿暂缓：在trade下单编排迁移前，仅做“先查订单再删除”存在并发下单窗口，不能满足单体的原子业务结果。
 
-## 2026-10-22 product平台补贴治理（开发中）
+## 2026-10-22 product平台补贴治理（已实现）
 
-正在迁移`PUT /v1/admin/voucher-reviews/{productId}/platform-subsidy`。该命令使用identity权威管理员会话和`VOUCHER_REVIEW`权限，只在product本地事务更新平台补贴与版本，并以Outbox异步记录管理员审计。金额上限、精确版本、合计优惠不超过售价、0取消以及不改历史订单的结果保持单体规则。本地32/29/79/58项聚合测试通过，其中基础设施7项、platform 19项按环境跳过；实际OpenAPI和VM证据未完成前保持“开发中”。
+`PUT /v1/admin/voucher-reviews/{productId}/platform-subsidy`已迁移。该命令使用identity权威管理员会话和`VOUCHER_REVIEW`权限，只在product本地事务更新平台补贴与版本，并以Outbox异步记录管理员审计。金额上限、精确版本、合计优惠不超过售价、0取消以及不改历史订单的结果保持单体规则。本地32/29/79/58项聚合测试通过，其中基础设施7项、platform 19项按环境跳过。
+
+VM提交`a58d346`完成12组检查，覆盖权限、校验、金额边界、设置与取消、不限审核/销售状态、同版本并发单写、identity停机无写入、RocketMQ审计恰好一次、实际OpenAPI、Flyway、夹具清理、上一版本回滚与当前恢复、只读根和端口隔离。该接口标记“已实现”；阶段12整体仍为“开发中”。证据见`docs/verification/product-platform-subsidy.json`。

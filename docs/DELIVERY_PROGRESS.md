@@ -782,6 +782,8 @@ VM提交`a229c5d`完成11组真实检查，覆盖权限、跨店隐藏、REJECTE
 
 VM镜像`80282de`完成12组检查，覆盖真实权限和门店隔离、完整性与版本无写入、同键并发、确定性重放和冲突、事务提交后的platform响应故障恢复、RocketMQ Inbox与审计恰好一次、实际OpenAPI、内部路径隔离、迁移历史、夹具清理、跨版本回滚恢复和容器边界。本接口标记“已实现”，阶段12因删除/复制/上下架、管理员审核、补贴、库存、销量和交易快照仍未完成而继续“开发中”。删除接口需等待trade下单互斥机制，避免跨库先查后删的并发订单窗口。证据见`docs/verification/product-submission.json`。
 
-## 2026-10-22 product平台补贴治理（开发中）
+## 2026-10-22 product平台补贴治理（已实现）
 
-开始迁移管理端平台补贴命令：identity权威权限校验、product行锁与版本条件更新、商家和平台补贴合计约束、管理员审计Outbox均纳入本切片。没有DDL、跨库SQL或历史订单回写。本地infrastructure 32项（7项环境跳过）、clients 29项、platform 79项（19项环境跳过）和product 58项通过；VM验收完成前保持“开发中”。
+管理端平台补贴命令已完成：identity权威权限校验、product行锁与版本条件更新、商家和平台补贴合计约束、管理员审计Outbox均纳入本切片。没有DDL、跨库SQL或历史订单回写。本地infrastructure 32项（7项环境跳过）、clients 29项、platform 79项（19项环境跳过）和product 58项通过。
+
+`a58d346`已定向部署identity、product和platform，12组VM检查验证权限、校验、补贴边界、设置与取消、并发、identity故障关闭、RocketMQ Inbox与审计恰好一次、实际OpenAPI、V1/V2和V6、夹具清理、回滚恢复、只读根及唯一Gateway 18080。该接口标记“已实现”，阶段12继续“开发中”。

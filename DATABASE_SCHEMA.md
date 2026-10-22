@@ -398,6 +398,6 @@ product更新只写既有七张商品事实表、`event_outbox`和`command_dedup
 
 提交审核只在既有`voucher_product`中写`review_status`、`sale_status`、`available_stock`、`submission_idempotency_key`、`submission_request_fingerprint`、`submitted_at`和`version`，并在同一product本地事务追加`event_outbox`。套餐完整性只读`voucher_package_item`，不复制媒体、商户或订单事实，不新增表、列、索引或Flyway。VM已核对DRAFT到PENDING事实、可用库存重置、同键并发单写、提交Outbox、platform Inbox与审计单写、故障恢复和夹具清理；product仍为V1/V2，platform仍为V6，回滚期间未执行数据库降级或删除数据卷。本子项标记“已实现”。
 
-### product平台补贴治理（开发中，无结构变化）
+### product平台补贴治理（已实现，无结构变化）
 
-平台补贴命令只按`id + version`更新既有`voucher_product.platform_discount_amount`与`version`，并在同一product本地事务追加`event_outbox`。管理员身份和权限来自identity权威接口；历史订单、用户券和财务快照不回写。不新增表、列、索引、外键或Flyway，源码与真实数据库验收完成前保持“开发中”。
+平台补贴命令只按`id + version`更新既有`voucher_product.platform_discount_amount`与`version`，并在同一product本地事务追加`event_outbox`。管理员身份和权限来自identity权威接口；历史订单、用户券和财务快照不回写。不新增表、列、索引、外键或Flyway。VM真实MySQL已验证设置、取消、并发和identity故障均只产生允许的事实，product仍为V1/V2、platform仍为V6，回滚与恢复未执行结构降级或删除数据卷。

@@ -856,6 +856,8 @@ VM提交`a229c5d`完成11组检查：真实Gateway权限和跨店隐藏、REJECT
 
 定向24项测试通过；完整聚合回归通过infrastructure 32项（7项环境跳过）、clients 29项、platform 78项（19项环境跳过）和product 50项，platform审计白名单已接收提交动作。VM镜像`80282de`完成12组检查：资料不完整无状态变化，角色、账号和门店隔离，幂等头与版本校验，同键并发只写一份PENDING事实和一条提交Outbox，同请求重放与异键/异指纹冲突，事务已提交但platform响应中断后的同键恢复，RocketMQ事件只进入一次platform Inbox和审计表，实际OpenAPI、Gateway内部路径隔离、V1/V2与V6迁移历史、夹具清理、上一镜像回滚、当前镜像恢复、只读根及唯一Gateway 18080均通过。本接口标记“已实现”，阶段12仍为“开发中”。删除草稿未在本切片实现：trade下单尚未迁移时，跨服务先查后删无法排除并发订单，必须在后续用Seata短全局事务或trade删除栅栏与下单互斥后再对齐。证据见`docs/verification/product-submission.json`。
 
-## 2026-10-22 product平台补贴治理（开发中）
+## 2026-10-22 product平台补贴治理（已实现）
 
-目标接口为`PUT /v1/admin/voucher-reviews/{productId}/platform-subsidy`。product实时向identity校验管理员`VOUCHER_REVIEW`权限，在本地短事务锁定自有商品，保持单体的精确版本、0至100000000分、商家补贴与平台补贴合计不超过售价、0取消补贴及不限审核状态规则。成功只更新`platform_discount_amount`和`version`，同时追加`VOUCHER_PLATFORM_SUBSIDY_UPDATED`管理员审计Outbox；历史订单和用户券快照不回写。本地聚合回归通过infrastructure 32项（7项环境跳过）、clients 29项、platform 79项（19项环境跳过）和product 58项。当前尚未完成实际OpenAPI、VM identity信任、真实MySQL、RocketMQ Inbox和回滚验收，保持“开发中”。
+目标接口为`PUT /v1/admin/voucher-reviews/{productId}/platform-subsidy`。product实时向identity校验管理员`VOUCHER_REVIEW`权限，在本地短事务锁定自有商品，保持单体的精确版本、0至100000000分、商家补贴与平台补贴合计不超过售价、0取消补贴及不限审核状态规则。成功只更新`platform_discount_amount`和`version`，同时追加`VOUCHER_PLATFORM_SUBSIDY_UPDATED`管理员审计Outbox；历史订单和用户券快照不回写。本地聚合回归通过infrastructure 32项（7项环境跳过）、clients 29项、platform 79项（19项环境跳过）和product 58项。
+
+VM提交`a58d346`完成12组检查：管理员认证和`VOUCHER_REVIEW`权限、参数与不存在商品、售价与补贴合计、精确版本、成功设置与0取消、同版本并发单写、identity停机前置失败且商品无写入、3条Outbox经RocketMQ恰好一次进入platform Inbox和审计表、实际OpenAPI、Gateway内部路径隔离、product V1/V2与platform V6不变、夹具清理、上一`80282de`版本回滚及当前恢复、只读根和唯一Gateway 18080均通过。本接口标记“已实现”，阶段12仍因管理员审核列表、详情、通过、驳回、上下架、库存、销量及交易快照未完成而保持“开发中”。证据见`docs/verification/product-platform-subsidy.json`。

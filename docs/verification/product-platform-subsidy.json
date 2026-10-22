@@ -1,0 +1,44 @@
+{
+  "gitSha": "a58d34648f55dd69a5e48376f92de9f58067abe1",
+  "verifiedAt": "2026-10-22T13:39:55.526634+00:00",
+  "checks": [
+    "administrator authentication and VOUCHER_REVIEW permission enforced",
+    "malformed ID, invalid body and missing product rejected",
+    "price, combined-subsidy and exact-version constraints enforced",
+    "success and zero cancellation update only platform subsidy and version",
+    "same-version concurrency yields one update and one audit fact",
+    "identity outage fails closed before product write",
+    "RocketMQ audit reaches platform Inbox and log exactly once",
+    "deployed OpenAPI and Gateway internal-path isolation verified",
+    "product V1/V2 and platform V6 remain unchanged",
+    "identity, product and platform fixtures cleaned",
+    "previous release rollback and current release restore",
+    "read-only roots, bounded logs and only Gateway port published"
+  ],
+  "allPassed": true,
+  "productImageId": "sha256:98d4d808744d87097d63c053612b2e19f5fd287403e6abe3e8d9896cb74369cc",
+  "platformImageId": "sha256:ac3f326b3bc8f152fa0f7b50fbce15a10b47aa3c5d0f5e9c7c1525e8b78e99f9",
+  "productRelease": "/home/ub001/roamly-cloud/releases/a58d34648f55dd69a5e48376f92de9f58067abe1/product",
+  "platformRelease": "/home/ub001/roamly-cloud/releases/a58d34648f55dd69a5e48376f92de9f58067abe1/platform",
+  "identityImageId": "sha256:67c16bb7c95c896cc681e690cd616cc39f7d12ce94af9c612f0c3230c9906db9",
+  "databaseMigration": {
+    "product": "V2",
+    "platform": "V6"
+  },
+  "createdFixtureCount": 5,
+  "auditEventCount": 3,
+  "deployedOpenApiVerified": true,
+  "identityFailClosedVerified": true,
+  "platformInboxVerified": true,
+  "sameVersionConcurrencyVerified": true,
+  "rollbackVerified": true,
+  "credentialsExposed": false,
+  "publishedPorts": [
+    18080
+  ],
+  "notVerified": [
+    "power failure",
+    "multi-broker failover",
+    "TLS"
+  ]
+}

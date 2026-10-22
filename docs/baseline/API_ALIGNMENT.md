@@ -65,7 +65,7 @@
 | GET | `/v1/admin/voucher-reviews` | product | `AdminVoucherReviewController_list` | 未实现 |
 | GET | `/v1/admin/voucher-reviews/{productId}` | product | `AdminVoucherReviewController_get` | 未实现 |
 | POST | `/v1/admin/voucher-reviews/{productId}/approval` | product | `AdminVoucherReviewController_approve` | 未实现 |
-| PUT | `/v1/admin/voucher-reviews/{productId}/platform-subsidy` | product | `updateAdminVoucherPlatformSubsidy` | 开发中（管理员权威鉴权、本地补贴事务与审计Outbox编码中；VM待验收） |
+| PUT | `/v1/admin/voucher-reviews/{productId}/platform-subsidy` | product | `updateAdminVoucherPlatformSubsidy` | 已实现（identity权威鉴权、product本地版本事务、RocketMQ管理员审计与VM回滚验收通过） |
 | POST | `/v1/admin/voucher-reviews/{productId}/rejection` | product | `AdminVoucherReviewController_reject` | 未实现 |
 | POST | `/v1/admin/{resource}/export` | platform | `SettlementController_export` | 未实现 |
 | POST | `/v1/auth/password-sessions` | identity | `AuthController_passwordLogin` | 已实现 |
