@@ -1,8 +1,8 @@
 {
-  "gitSha": "a229c5d25548c2b52081ec546a5505612f142f77",
-  "imageId": "sha256:5a31b378bc89f7d012e228caa213cf82b4c2d23dc714e3d4f477b0f329df8813",
-  "release": "/home/ub001/roamly-cloud/releases/a229c5d25548c2b52081ec546a5505612f142f77/product",
-  "verifiedAt": "2026-10-22T12:58:49.926684+00:00",
+  "gitSha": "80282defd20605d8a3179eac6481a1ea3f8de3b2",
+  "imageId": "sha256:d97825177f116ff145e4e8120f73cfe6d293254b62a31518f2e07919de33b9d0",
+  "release": "/home/ub001/roamly-cloud/releases/80282defd20605d8a3179eac6481a1ea3f8de3b2/product",
+  "verifiedAt": "2026-10-22T13:25:52.027977+00:00",
   "externalUrl": "http://192.168.126.129:18080/api/v1/shops/{shopId}/voucher-products",
   "checks": [
     "shop list visibility, status filter and ID ordering",
@@ -37,8 +37,8 @@
   "salesEventsImplemented": false,
   "fullProductDomainImplemented": false,
   "notImplemented": [
-    "merchant product delete, copy, submission and off-sale",
-    "admin product review",
+    "merchant product delete, copy and off-sale",
+    "admin product review and subsidy governance",
     "stock commands",
     "sales events",
     "trade purchase snapshot"
@@ -53,6 +53,11 @@
   "productAuditTransport": "ROCKETMQ_OUTBOX",
   "merchantProductDraftUpdateImplemented": true,
   "merchantProductDraftUpdateVerified": true,
+  "productMediaIdentityVersion": "product-media-v2",
+  "merchantProductSubmissionImplemented": true,
+  "merchantProductSubmissionVerified": true,
+  "merchantProductSubmissionChecks": 12,
+  "merchantProductSubmissionEvidence": "docs/verification/product-submission.json",
   "merchantProductDraftUpdateChecks": 11,
   "merchantProductDraftUpdateEvidence": "docs/verification/product-draft-update.json",
   "voucherMediaRecoveryVerified": true,
