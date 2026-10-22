@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 
 import com.ray.exception.BusinessException;
 import com.roamly.api.identity.AdminAuthority;
+import com.roamly.api.identity.AdminSummary;
 import com.roamly.clients.IdentityClient;
 import feign.FeignException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -73,5 +74,23 @@ class ProductAdminAuthorityServiceTest {
 
         assertEquals(403, forbidden.status());
         assertEquals("ADMIN_FORBIDDEN", forbidden.code());
+    }
+
+    @Test
+    void resolvesHistoricalReviewerSummaryAndFailsClosedOnDependencyFailure() {
+        when(request.getHeader("X-Roamly-Request-Id")).thenReturn("request-product-admin");
+        when(request.getHeader("traceparent")).thenReturn(TRACE);
+        when(identity.adminSummary("9", "request-product-admin", TRACE))
+                .thenReturn(new AdminSummary("9", "历史审核员", "PLATFORM_ADMIN", "DISABLED"));
+        ProductAdminAuthorityService service = new ProductAdminAuthorityService(identity, request);
+
+        assertEquals("历史审核员", service.reviewerDisplayName(9L));
+
+        FeignException failure = mock(FeignException.class);
+        when(failure.status()).thenReturn(503);
+        when(identity.adminSummary("10", "request-product-admin", TRACE)).thenThrow(failure);
+        BusinessException unavailable = assertThrows(
+                BusinessException.class, () -> service.reviewerDisplayName(10L));
+        assertEquals("ADMIN_SUMMARY_SERVICE_UNAVAILABLE", unavailable.code());
     }
 }

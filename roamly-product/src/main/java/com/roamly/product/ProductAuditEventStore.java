@@ -1,6 +1,7 @@
 package com.roamly.product;
 
 import com.ray.entity.VoucherProduct;
+import com.ray.enums.VoucherReviewStatus;
 import com.roamly.api.event.DomainEvent;
 import com.roamly.api.identity.AdminAuthority;
 import com.roamly.api.merchant.MerchantAuthority;
@@ -53,6 +54,21 @@ public class ProductAuditEventStore {
         var command = new AuditAppendCommand("ADMIN", authority.id(),
                 "VOUCHER_PLATFORM_SUBSIDY_UPDATED", "VOUCHER_PRODUCT", product.getId().toString(),
                 "SUCCEEDED", "每份平台补贴(分): " + previousAmount + " -> " + amount, stableTraceId);
+        outbox.append(new DomainEvent(eventId, EVENT_TYPE, "VoucherProduct", product.getId().toString(),
+                product.getVersion(), Instant.now(), stableTraceId, "roamly-product",
+                json.valueToTree(command)), TOPIC, null);
+    }
+
+    /** 追加管理员通过或驳回商品审核的成功事实。 */
+    public void appendReviewDecided(AdminAuthority authority, VoucherProduct product,
+            String traceId, String rejectionReason) {
+        String eventId = UUID.randomUUID().toString();
+        String stableTraceId = traceId == null || traceId.isBlank() ? eventId : traceId;
+        String action = VoucherReviewStatus.REJECTED.name().equals(product.getReviewStatus())
+                ? "VOUCHER_REJECTED" : "VOUCHER_APPROVED";
+        var command = new AuditAppendCommand("ADMIN", authority.id(), action,
+                "VOUCHER_PRODUCT", product.getId().toString(), "SUCCEEDED",
+                rejectionReason, stableTraceId);
         outbox.append(new DomainEvent(eventId, EVENT_TYPE, "VoucherProduct", product.getId().toString(),
                 product.getVersion(), Instant.now(), stableTraceId, "roamly-product",
                 json.valueToTree(command)), TOPIC, null);

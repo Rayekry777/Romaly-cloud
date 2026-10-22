@@ -1,6 +1,8 @@
 package com.ray.controller;
 
 import com.ray.dto.PlatformSubsidyUpdateDTO;
+import com.ray.dto.VoucherReviewApprovalDTO;
+import com.ray.dto.VoucherReviewRejectionDTO;
 import com.ray.enums.VoucherProductType;
 import com.ray.enums.VoucherReviewStatus;
 import com.ray.result.ErrorResult;
@@ -10,6 +12,7 @@ import com.ray.service.AdminVoucherReviewService;
 import com.ray.utils.converter.IdUtils;
 import com.ray.vo.AdminVoucherReviewDetailVO;
 import com.ray.vo.AdminVoucherReviewListItemVO;
+import com.ray.vo.AdminVoucherReviewResultVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -21,11 +24,14 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Pattern;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -111,5 +117,63 @@ public class AdminVoucherReviewController {
             @Valid @RequestBody PlatformSubsidyUpdateDTO request) {
         service.updatePlatformSubsidy(IdUtils.parse(productId, "productId"), request);
         return Result.ok(null);
+    }
+
+    /** 幂等审核通过待审商品。 */
+    @PostMapping("/{productId}/approval")
+    @Operation(summary = "审核通过团购券", operationId = "approveAdminVoucherReview")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "审核通过", useReturnTypeSchema = true),
+        @ApiResponse(responseCode = "400", description = "商品ID、幂等键或版本无效",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "401", description = "未登录",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "403", description = "无团购券审核权限",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "404", description = "团购券不存在",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "409", description = "版本、状态或幂等冲突",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "503", description = "管理员认证或摘要服务暂不可用",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class)))
+    })
+    public Result<AdminVoucherReviewResultVO> approve(
+            @Parameter(description = "商品ID") @PathVariable String productId,
+            @Parameter(description = "8至128位审核幂等键", required = true)
+            @RequestHeader("Idempotency-Key")
+            @Pattern(regexp = "[A-Za-z0-9._:-]{8,128}", message = "Idempotency-Key 格式无效")
+            String idempotencyKey,
+            @Valid @RequestBody VoucherReviewApprovalDTO request) {
+        return Result.ok(service.approve(
+                IdUtils.parse(productId, "productId"), idempotencyKey, request));
+    }
+
+    /** 幂等驳回待审商品。 */
+    @PostMapping("/{productId}/rejection")
+    @Operation(summary = "驳回团购券", operationId = "rejectAdminVoucherReview")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "审核驳回", useReturnTypeSchema = true),
+        @ApiResponse(responseCode = "400", description = "商品ID、幂等键、版本或原因无效",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "401", description = "未登录",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "403", description = "无团购券审核权限",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "404", description = "团购券不存在",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "409", description = "版本、状态或幂等冲突",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "503", description = "管理员认证或摘要服务暂不可用",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class)))
+    })
+    public Result<AdminVoucherReviewResultVO> reject(
+            @Parameter(description = "商品ID") @PathVariable String productId,
+            @Parameter(description = "8至128位审核幂等键", required = true)
+            @RequestHeader("Idempotency-Key")
+            @Pattern(regexp = "[A-Za-z0-9._:-]{8,128}", message = "Idempotency-Key 格式无效")
+            String idempotencyKey,
+            @Valid @RequestBody VoucherReviewRejectionDTO request) {
+        return Result.ok(service.reject(
+                IdUtils.parse(productId, "productId"), idempotencyKey, request));
     }
 }

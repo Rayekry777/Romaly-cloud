@@ -2,6 +2,7 @@ package com.roamly.product;
 
 import com.ray.exception.BusinessException;
 import com.roamly.api.identity.AdminAuthority;
+import com.roamly.api.identity.AdminSummary;
 import com.roamly.clients.IdentityClient;
 import feign.FeignException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -64,6 +65,23 @@ public class ProductAdminAuthorityService {
         String value = request.getHeader("X-Roamly-Request-Id");
         return value != null && value.matches("[A-Za-z0-9._:-]{1,128}")
                 ? value : UUID.randomUUID().toString();
+    }
+
+    /** 读取已提交审核记录中的历史管理员显示名；账号已删除时与单体一样返回空。 */
+    public String reviewerDisplayName(long reviewerId) {
+        try {
+            AdminSummary summary = identity.adminSummary(
+                    Long.toString(reviewerId), requestId(), traceparent());
+            return summary == null ? null : summary.displayName();
+        } catch (FeignException exception) {
+            String code = downstreamCode(exception);
+            if (exception.status() == 404 && "ADMIN_NOT_FOUND".equals(code)) {
+                return null;
+            }
+            log.warn("[商品审核] identity管理员摘要调用失败，status={}", exception.status());
+            throw new BusinessException(
+                    503, "ADMIN_SUMMARY_SERVICE_UNAVAILABLE", "管理员摘要服务暂不可用");
+        }
     }
 
     private String traceparent() {

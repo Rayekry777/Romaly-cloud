@@ -64,9 +64,9 @@
 | POST | `/v1/admin/users/{adminUserId}/password-reset` | identity | `AdminUserController_resetPassword` | 已实现 |
 | GET | `/v1/admin/voucher-reviews` | product | `listAdminVoucherReviews` | 已实现（权限、筛选、稳定分页、批量门店快照和VM回滚验收通过） |
 | GET | `/v1/admin/voucher-reviews/{productId}` | product | `getAdminVoucherReview` | 已实现（权威商品、门店、主账号、媒体详情及VM故障验收通过） |
-| POST | `/v1/admin/voucher-reviews/{productId}/approval` | product | `AdminVoucherReviewController_approve` | 未实现 |
+| POST | `/v1/admin/voucher-reviews/{productId}/approval` | product | `AdminVoucherReviewController_approve` | 开发中 |
 | PUT | `/v1/admin/voucher-reviews/{productId}/platform-subsidy` | product | `updateAdminVoucherPlatformSubsidy` | 已实现（identity权威鉴权、product本地版本事务、RocketMQ管理员审计与VM回滚验收通过） |
-| POST | `/v1/admin/voucher-reviews/{productId}/rejection` | product | `AdminVoucherReviewController_reject` | 未实现 |
+| POST | `/v1/admin/voucher-reviews/{productId}/rejection` | product | `AdminVoucherReviewController_reject` | 开发中 |
 | POST | `/v1/admin/{resource}/export` | platform | `SettlementController_export` | 未实现 |
 | POST | `/v1/auth/password-sessions` | identity | `AuthController_passwordLogin` | 已实现 |
 | POST | `/v1/auth/registrations` | identity | `AuthController_register` | 已实现 |

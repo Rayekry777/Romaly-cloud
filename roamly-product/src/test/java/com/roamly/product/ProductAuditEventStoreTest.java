@@ -72,4 +72,21 @@ class ProductAuditEventStoreTest {
                 event.getValue().payload().path("reason").asString());
         assertEquals(4, event.getValue().aggregateVersion());
     }
+
+    @Test
+    void appendsAdministratorReviewDecisionAudit() {
+        JdbcOutbox outbox = mock(JdbcOutbox.class);
+        ProductAuditEventStore store = new ProductAuditEventStore(outbox);
+        var authority = new AdminAuthority("9", "PLATFORM_ADMIN", List.of("VOUCHER_REVIEW"));
+        var product = new VoucherProduct().setId(41L).setReviewStatus("REJECTED").setVersion(5);
+
+        store.appendReviewDecided(authority, product, "request-review", "资料不完整");
+
+        ArgumentCaptor<DomainEvent> event = ArgumentCaptor.forClass(DomainEvent.class);
+        verify(outbox).append(event.capture(), eq("roamly.domain-event"), eq(null));
+        assertEquals("ADMIN", event.getValue().payload().path("actorType").asString());
+        assertEquals("VOUCHER_REJECTED", event.getValue().payload().path("action").asString());
+        assertEquals("资料不完整", event.getValue().payload().path("reason").asString());
+        assertEquals(5, event.getValue().aggregateVersion());
+    }
 }

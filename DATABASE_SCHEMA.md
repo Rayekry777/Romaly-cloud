@@ -405,3 +405,7 @@ product更新只写既有七张商品事实表、`event_outbox`和`command_dedup
 ## 2026-10-22 管理端商品审核查询（已实现，无结构变化）
 
 本切片只读 `roamly_product.voucher_product` 及其既有子表，由merchant权威批量返回 `shop` 与每店 `role=TENANT` 的 `merchant_account` 最小摘要，并由platform返回既有商品媒体摘要。未新增或修改表、字段、索引、外键、初始化数据与Flyway版本；product仍禁止读取merchant或platform数据库。VM已验证GET前后product、merchant和platform目标事实不变，Flyway保持product V2、merchant V4、platform V6。
+
+### product管理端审核决策（开发中，无结构变化）
+
+审核通过与驳回只更新既有`voucher_product.review_status`、`sale_status`、`rejection_reason`、`review_decision`、`review_idempotency_key`、`review_request_fingerprint`、`reviewed_at`、`reviewer_admin_id`和`version`，并在同一product本地事务追加`event_outbox`。未新增表、字段、索引、外键或Flyway；历史审核人名称由identity权威摘要即时读取，不复制到product。当前已通过本地事务、幂等和审计测试，VM Flyway及真实MySQL事实尚待验收。

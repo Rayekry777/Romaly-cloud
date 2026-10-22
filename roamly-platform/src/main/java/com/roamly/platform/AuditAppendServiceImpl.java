@@ -22,7 +22,8 @@ public class AuditAppendServiceImpl implements AuditAppendService {
     private static final Set<String> MERCHANT_SHOP_ACTIONS=Set.of("SHOP_SUSPENDED","SHOP_ACTIVATED");
     private static final Set<String> PRODUCT_MERCHANT_ACTIONS = Set.of(
             "MERCHANT_VOUCHER_DRAFT_CREATED", "MERCHANT_VOUCHER_DRAFT_UPDATED", "MERCHANT_VOUCHER_SUBMITTED");
-    private static final Set<String> PRODUCT_ADMIN_ACTIONS = Set.of("VOUCHER_PLATFORM_SUBSIDY_UPDATED");
+    private static final Set<String> PRODUCT_ADMIN_ACTIONS = Set.of(
+            "VOUCHER_PLATFORM_SUBSIDY_UPDATED", "VOUCHER_APPROVED", "VOUCHER_REJECTED");
     private final JdbcCommandDeduplication dedup;
     private final AuditAppendRepository repository;
     private final JsonMapper json=JsonMapper.builder().build();

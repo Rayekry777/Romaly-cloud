@@ -28,18 +28,19 @@ def ensure_product_identity_env(client):
             if sftp.stat(path).st_mode & 0o077:
                 raise RuntimeError('Product identity files require mode 600')
 
-        credentials_path = directory + '/admin-credentials.json'
+        credentials_path = directory + '/admin-summary-credentials-v2.json'
         try:
             with sftp.open(credentials_path) as stream:
                 credentials = json.loads(stream.read())
         except FileNotFoundError:
             private, trust = generate(
-                'roamly-product', 'product-identity-admin-v1', ['identity.admin.verify'])
+                'roamly-product', 'product-identity-admin-v2',
+                ['identity.admin.summary', 'identity.admin.verify'])
             credentials = {'privateKey': private, 'trustedKeys': json.loads(trust)}
             immutable(credentials_path, json.dumps(credentials, separators=(',', ':')))
-        key = credentials.get('trustedKeys', {}).get('product-identity-admin-v1', {})
+        key = credentials.get('trustedKeys', {}).get('product-identity-admin-v2', {})
         if key.get('caller') != 'roamly-product' \
-                or key.get('scopes') != ['identity.admin.verify']:
+                or key.get('scopes') != ['identity.admin.summary', 'identity.admin.verify']:
             raise RuntimeError('Product administrator identity scope differs')
 
         with sftp.open(previous) as stream:
@@ -52,9 +53,9 @@ def ensure_product_identity_env(client):
         receiver = directory + '/identity-' + hashlib.sha256(
             receiver_content.encode()).hexdigest()[:16] + '.env'
         immutable(receiver, receiver_content)
-        caller = directory + '/product-admin-v1.env'
+        caller = directory + '/product-admin-v2.env'
         immutable(caller,
             'RAY_INTERNAL_IDENTITY_PRIVATE_KEY=' + credentials['privateKey'] + '\n'
             'RAY_INTERNAL_IDENTITY_CALLER=roamly-product\n'
-            'RAY_INTERNAL_IDENTITY_KEY_ID=product-identity-admin-v1\n')
+            'RAY_INTERNAL_IDENTITY_KEY_ID=product-identity-admin-v2\n')
     return receiver, caller

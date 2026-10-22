@@ -6,6 +6,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -65,5 +66,27 @@ class AdminVoucherReviewControllerTest {
         mvc.perform(get("/v1/admin/voucher-reviews/not-a-number"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_ID"));
+    }
+
+    @Test
+    void validatesAndDelegatesApprovalAndRejection() throws Exception {
+        mvc.perform(post("/v1/admin/voucher-reviews/9007199254740993/approval")
+                        .header("Idempotency-Key", "approval-key-0001")
+                        .contentType("application/json").content("{\"version\":3}"))
+                .andExpect(status().isOk());
+        verify(service).approve(eq(9007199254740993L), eq("approval-key-0001"), any());
+
+        mvc.perform(post("/v1/admin/voucher-reviews/31/rejection")
+                        .header("Idempotency-Key", "rejection-key-001")
+                        .contentType("application/json")
+                        .content("{\"version\":3,\"reason\":\"资料不完整\"}"))
+                .andExpect(status().isOk());
+        verify(service).reject(eq(31L), eq("rejection-key-001"), any());
+
+        mvc.perform(post("/v1/admin/voucher-reviews/31/rejection")
+                        .header("Idempotency-Key", "rejection-key-002")
+                        .contentType("application/json").content("{\"version\":3,\"reason\":\" \"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
     }
 }

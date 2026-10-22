@@ -74,7 +74,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | platform | 审计查询、受限接收、管理员认证审计及商户申请/门店治理审计白名单已实现；经营媒体、商户头像与点评/动态媒体恢复协议、动态媒体摘要、管理SSE、merchant WebSocket、跨实例实时扇出及两类媒体XXL-JOB清理已完成VM验收；团购商品媒体恢复协议已完成VM验收，其他领域媒体待迁移 | 开发中 |
 | content | 分区、Feed、动态发布/更新/删除/详情、用户与门店列表、关注、点赞及评论共28项公开操作已完成VM验收 | 已实现 |
 | merchant | 商户认证、入驻、员工、门店治理、地域分类、点评、媒体恢复及content专用门店摘要已完成VM验收 | 开发中 |
-| product | 公开店铺商品、媒体内容、商户只读管理、空草稿、完整快照编辑及提交审核已部署验收；删除/复制/上下架、管理员审核、补贴、库存、销量与内部交易能力待迁移 | 开发中 |
+| product | 公开店铺商品、媒体内容、商户只读管理、空草稿、完整快照编辑、提交审核、补贴及管理端审核查询已部署验收；审核通过/驳回开发中，删除/复制/上下架、库存、销量与内部交易能力待迁移 | 开发中 |
 | trade | 点评所需最近核销券权威查询已实现；订单、用户券命令、核销和撤销未实现 | 开发中 |
 | finance | 支付、退款、账本、结算 | 未实现 |
 | support | 客服工单与附件 | 未实现 |
@@ -867,3 +867,9 @@ VM提交`a58d346`完成12组检查：管理员认证和`VOUCHER_REVIEW`权限、
 目标迁移 `GET /v1/admin/voucher-reviews` 与 `GET /v1/admin/voucher-reviews/{productId}`。product继续通过identity实时校验管理员 `VOUCHER_REVIEW` 权限，只读自身商品七表；merchant新增同一 `merchant.shop.product-read` 范围下的批量门店与TENANT主账号最小快照，列表单次批量读取，避免逐商品跨服务调用；详情媒体继续由platform权威返回。筛选、关键词归一、`submitted_at,id`倒序、页码范围、字符串ID、销售状态重算、缺失门店兼容和单体三类专属规则字段为空的响应均保持基线。
 
 内部批量GET将实际查询字符串纳入Ed25519签名，固定最多100个正整数门店ID，不携带外部Bearer、Seata XID或幂等键。本地完整聚合回归通过infrastructure 32项（7项环境跳过）、clients 30项、merchant 147项和product 65项。VM提交`b365938`完成14组检查：管理员权限、筛选、稳定排序分页、有效销售状态、完整三库详情与有序媒体、单体空字段、参数和缺失错误、identity/merchant/platform停机失败关闭与恢复、GET无事实写入、实际OpenAPI/Knife4j、非目标UI关闭、Gateway内部路径隔离、V2/V4/V6迁移、夹具清理、上一merchant/product镜像回滚和当前恢复、只读根及唯一Gateway 18080均通过。两条公开接口标记“已实现”，阶段12仍因管理员通过/驳回、删除/复制/上下架、库存、销量和交易快照未完成而保持“开发中”。无DDL、Flyway、依赖、消息或写事务变化；证据见`docs/verification/product-admin-review-read.json`。
+
+## 2026-10-22 product管理端商品审核决策（开发中）
+
+已本地接入`POST /v1/admin/voucher-reviews/{productId}/approval`与`POST /v1/admin/voucher-reviews/{productId}/rejection`。product实时校验identity管理员会话和`VOUCHER_REVIEW`权限，在本地短事务锁定PENDING商品，以`productId|version|decision|reason`的SHA-256指纹保持单体幂等语义；状态、版本、审核人、时间、原因和审计Outbox原子提交。审核通过仍按单体既有执行顺序把`sale_status`写为空，不擅自改为自动上架；驳回原因在写入和指纹计算前去除首尾空白。
+
+历史审核人显示名通过identity的`identity.admin.summary`最小摘要读取，product专用v2服务身份只持有`identity.admin.verify`与`identity.admin.summary`，不传播外部Bearer。若商品事务已提交而摘要响应失败，同幂等键可重放已提交结果，不会重复状态推进或审计。platform审计白名单已加入`VOUCHER_APPROVED`与`VOUCHER_REJECTED`。本地product 74项、platform 79项（19项环境跳过）、clients 30项及infrastructure 32项（7项环境跳过）通过；VM真实接口、OpenAPI、消息落库、故障和回滚尚未验收，因此两条接口继续标记“开发中”，无DDL或Flyway变化。
