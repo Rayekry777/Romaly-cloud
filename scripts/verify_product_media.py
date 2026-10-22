@@ -96,6 +96,8 @@ def verify(ssh, credentials_path, unscoped_credentials_path):
     approved, pending = fixture, fixture + 1
     cover, wrong_owner, wrong_purpose = fixture + 10, fixture + 11, fixture + 12
     object_key = f'voucher/cover/product-media-{fixture}.png'
+    wrong_owner_key = f'voucher/detail/product-media-owner-{fixture}.png'
+    wrong_purpose_key = f'onboarding/gallery/product-media-purpose-{fixture}.png'
     checks = []
     gateway = f'http://{HOST}:18080/api'
 
@@ -123,9 +125,9 @@ def verify(ssh, credentials_path, unscoped_credentials_path):
                     VALUES(%s,1,%s,'BOUND','roamly-business',%s,%s,'image/png',%s,320,320,
                     'VOUCHER_PRODUCT',%s,0,NOW(6))'''
                 cursor.execute(sql, (cover, 'VOUCHER_COVER', object_key, '券封面.png', len(BYTES), approved))
-                cursor.execute(sql, (wrong_owner, 'VOUCHER_DETAIL', object_key,
+                cursor.execute(sql, (wrong_owner, 'VOUCHER_DETAIL', wrong_owner_key,
                                      '其他券.png', len(BYTES), approved + 99))
-                cursor.execute(sql, (wrong_purpose, 'GALLERY', object_key,
+                cursor.execute(sql, (wrong_purpose, 'GALLERY', wrong_purpose_key,
                                      '错误用途.png', len(BYTES), approved))
             object_command(ssh, storage, object_key, 'put')
 
