@@ -94,9 +94,7 @@ def verify(ssh, release):
     checks, product_openapi, platform_openapi = [], None, None
     platform_stopped = False
     command = f'cd {release} && docker compose --env-file {REMOTE_ROOT}/core/.env'
-    with forward(ssh, container_ip(ssh, 'roamly-cloud-mysql-1'), 3306) as mysql_port, \
-            forward(ssh, container_ip(ssh, 'roamly-cloud-product-1'), 8080) as product_port, \
-            forward(ssh, container_ip(ssh, 'roamly-cloud-platform-1'), 8080) as platform_port:
+    with forward(ssh, container_ip(ssh, 'roamly-cloud-mysql-1'), 3306) as mysql_port:
         merchant_db = pymysql.connect(host='127.0.0.1', port=mysql_port, user='roamly_merchant',
             password=environment['MERCHANT_DB_PASSWORD'], database='roamly_merchant', autocommit=True)
         product_db = pymysql.connect(host='127.0.0.1', port=mysql_port, user='roamly_product',
@@ -240,10 +238,14 @@ def verify(ssh, release):
                      'Updated audit event did not reach platform')
             checks.append('RocketMQ update audit reaches platform Inbox exactly once')
 
-            with urllib.request.urlopen(f'http://127.0.0.1:{product_port}/v3/api-docs', timeout=20) as response:
-                product_openapi = json.loads(response.read())
-            with urllib.request.urlopen(f'http://127.0.0.1:{platform_port}/v3/api-docs', timeout=20) as response:
-                platform_openapi = json.loads(response.read())
+            with forward(ssh, container_ip(ssh, 'roamly-cloud-product-1'), 8080) as product_port:
+                with urllib.request.urlopen(
+                        f'http://127.0.0.1:{product_port}/v3/api-docs', timeout=20) as response:
+                    product_openapi = json.loads(response.read())
+            with forward(ssh, container_ip(ssh, 'roamly-cloud-platform-1'), 8080) as platform_port:
+                with urllib.request.urlopen(
+                        f'http://127.0.0.1:{platform_port}/v3/api-docs', timeout=20) as response:
+                    platform_openapi = json.loads(response.read())
             operation = product_openapi['paths']['/v1/merchant/voucher-products/{productId}']['put']
             if operation['operationId'] != 'updateMerchantVoucherProduct' \
                     or operation.get('security') != [{'BearerAuth': []}]:
