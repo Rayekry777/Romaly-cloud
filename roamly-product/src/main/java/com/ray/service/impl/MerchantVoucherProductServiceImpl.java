@@ -198,14 +198,12 @@ public class MerchantVoucherProductServiceImpl implements MerchantVoucherProduct
 
     private MerchantVoucherProductVO recoverExisting(MerchantAuthority authority, VoucherProduct current,
             Integer sourceVersion, String fingerprint, ProductMediaChangeStore.RecoveryRecord recovery) {
-        if (current == null || !matches(authority, fingerprint, recovery)
+        if (recovery.completed() || current == null || !matches(authority, fingerprint, recovery)
                 || !Integer.valueOf(sourceVersion + 1).equals(current.getVersion())) {
             throw versionConflict();
         }
-        if (!recovery.completed()) {
-            ensureMediaCommitted(recovery.payload().operationId(), current.getId());
-            mediaChanges.markCommitted(current.getId(), sourceVersion);
-        }
+        ensureMediaCommitted(recovery.payload().operationId(), current.getId());
+        mediaChanges.markCommitted(current.getId(), sourceVersion);
         return toView(current);
     }
 

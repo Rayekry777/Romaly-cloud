@@ -192,6 +192,22 @@ class MerchantVoucherProductServiceImplTest {
         verify(mediaChanges).markCommitted(31L, 0);
     }
 
+    @Test
+    void completedUpdateReplayKeepsMonolithVersionConflict() {
+        MerchantAuthority authority = authority("TENANT", "ACTIVE", "10");
+        MerchantVoucherProductUpdateDTO request = updateRequest();
+        VoucherProduct current = product(31L, 10L).setVersion(1);
+        when(authorities.current()).thenReturn(authority);
+        when(products.selectById(31L)).thenReturn(current);
+        when(mediaChanges.find(31L, 0)).thenReturn(Optional.of(
+                new ProductMediaChangeStore.RecoveryRecord("different-until-computed",
+                        new ProductMediaChangeStore.RecoveryPayload("31", 0, "operation", "7", true), true)));
+
+        assertEquals("VOUCHER_PRODUCT_VERSION_CONFLICT", assertThrows(BusinessException.class,
+                () -> service.update(31L, request)).code());
+        verifyNoInteractions(draftUpdateTransaction);
+    }
+
     private MerchantAuthority authority(String role, String status, String shopId) {
         return new MerchantAuthority("7", role, status, shopId, List.of("merchant:voucher:manage"));
     }
