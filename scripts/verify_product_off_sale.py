@@ -122,6 +122,18 @@ def verify(ssh, release):
                         (role, status, target_shop, status, status, status, accounts[name][0]))
             tenant = accounts['tenant'][1]
 
+            def merchant_authority_ready():
+                try:
+                    request('GET', '/v1/merchant/voucher-products?page=1&size=1', token=tenant)
+                    return True
+                except AssertionError as error:
+                    if 'got 503 (MERCHANT_AUTH_SERVICE_UNAVAILABLE)' in str(error):
+                        return False
+                    raise
+
+            wait_for(merchant_authority_ready, bool,
+                     'Product did not discover the authoritative merchant service')
+
             def create(review='APPROVED', sale='ON_SALE', version=3, target_shop=shop_id):
                 with product_db.cursor() as cursor:
                     cursor.execute('''INSERT INTO voucher_product(shop_id,product_type,title,
