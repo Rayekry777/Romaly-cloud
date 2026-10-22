@@ -46,6 +46,7 @@ public final class RocketMqProbe {
     private static final String PLATFORM_AUDIT_CONSUMER = "roamly-platform-audit";
     private static final String PLATFORM_REALTIME_CONSUMER = "roamly-platform-realtime";
     private static final String MERCHANT_REALTIME_WRITER = "roamly-merchant-realtime";
+    private static final String PRODUCT_AUDIT_WRITER = "roamly-product-audit";
     private static final String PLATFORM_DEAD_LETTER_WRITER = "roamly-platform-dead-letter";
     private static final String DEAD_LETTER_REPLAYER = "roamly-dead-letter-replayer";
     private static final String DEAD_LETTER_REPLAY_GROUP = "roamly-dead-letter-replay";
@@ -64,6 +65,7 @@ public final class RocketMqProbe {
                 case "send" -> send(credentials, eventId);
                 case "consume" -> consume(credentials, eventId);
                 case "merchant-realtime" -> merchantRealtime(credentials, eventId);
+                case "product-audit" -> productAudit(credentials, eventId);
                 case "seed-dead-letter" -> seedDeadLetter(credentials, eventId,
                         args.length > 2 ? args[2] : "1");
                 case "replay-dead-letter" -> replayDeadLetter(credentials, eventId);
@@ -133,6 +135,8 @@ public final class RocketMqProbe {
                     credentials.required("platformRealtimePassword").asText());
             ensureUser(admin, MERCHANT_REALTIME_WRITER,
                     credentials.required("merchantRealtimePassword").asText());
+            ensureUser(admin, PRODUCT_AUDIT_WRITER,
+                    credentials.required("productAuditPassword").asText());
             ensureUser(admin, PLATFORM_DEAD_LETTER_WRITER,
                     credentials.required("platformDeadLetterPassword").asText());
             ensureUser(admin, DEAD_LETTER_REPLAYER,
@@ -144,6 +148,7 @@ public final class RocketMqProbe {
             ensureAcl(admin, PLATFORM_REALTIME_CONSUMER,
                     List.of("Topic:roamly-realtime-event", "Group:" + PLATFORM_REALTIME_CONSUMER), "Sub");
             ensureAcl(admin, MERCHANT_REALTIME_WRITER, List.of("Topic:roamly-realtime-event"), "Pub");
+            ensureAcl(admin, PRODUCT_AUDIT_WRITER, List.of("Topic:" + TOPIC), "Pub");
             ensureAcl(admin, PLATFORM_DEAD_LETTER_WRITER, List.of("Topic:roamly-dead-letter"), "Pub");
             ensureAcl(admin, DEAD_LETTER_REPLAYER, Map.of(
                     "Topic:roamly-dead-letter", "Sub",
@@ -345,6 +350,31 @@ public final class RocketMqProbe {
         }
         rejectAdministration(credentials);
         return List.of("merchant realtime publish accepted", "other topic denied",
+                "consume denied", "management denied");
+    }
+
+    private static List<String> productAudit(JsonNode credentials, String eventId) throws Exception {
+        DefaultMQProducer writer = producer(hook(credentials));
+        try {
+            DomainEvent event = new DomainEvent(eventId, "InfrastructureVerification", "VERIFICATION", eventId, 1,
+                    Instant.parse("2026-10-22T00:00:00Z"), eventId, "roamly-product",
+                    JSON.createObjectNode().put("purpose", "product-audit-acl"));
+            new RocketMqEventTransport(writer).send(
+                    new JdbcOutbox.Delivery(event, "roamly.domain-event", "probe-only"));
+            denied("product audit writer other topic", () ->
+                    writer.send(new Message("roamly-realtime-event", "denied".getBytes(StandardCharsets.UTF_8))));
+        } finally {
+            writer.shutdown();
+        }
+        DefaultMQPullConsumer reader = consumer(hook(credentials), "roamly-product-audit-denied");
+        try {
+            denied("product audit writer cannot consume", () -> reader.pull(
+                    new MessageQueue(TOPIC, "roamly-broker", 0), "*", 0, 1));
+        } finally {
+            reader.shutdown();
+        }
+        rejectAdministration(credentials);
+        return List.of("product audit publish accepted", "other topic denied",
                 "consume denied", "management denied");
     }
 
