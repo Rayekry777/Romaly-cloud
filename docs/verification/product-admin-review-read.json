@@ -1,0 +1,51 @@
+{
+  "gitSha": "b36593863025791f7d61b8553171349f4a580b0a",
+  "verifiedAt": "2026-10-22T13:57:51.440584+00:00",
+  "checks": [
+    "administrator authentication and VOUCHER_REVIEW permission",
+    "stable submitted-time and ID ordering with page metadata",
+    "status, type, shop and title/subtitle keyword filters",
+    "effective sale status uses review, shop, stock and sale time",
+    "enum, ID and pagination validation",
+    "complete product, shop, tenant and ordered media detail",
+    "invalid and missing product errors",
+    "identity, merchant and platform outages fail closed and recover",
+    "review GET operations leave product, merchant and media facts unchanged",
+    "actual OpenAPI, Knife4j UI, disabled Swagger UI and Gateway internal isolation",
+    "product V1/V2, merchant V4 and platform V6 unchanged",
+    "identity, merchant, product and platform fixtures cleaned",
+    "previous merchant/product rollback and current release restore",
+    "read-only roots, bounded logs and only Gateway port published"
+  ],
+  "allPassed": true,
+  "merchantImageId": "sha256:fb9a7960e7673f25a17da381d8110d2386f96e57e998dbfaf4e8a613ab44d693",
+  "productImageId": "sha256:6f7c4685ac9d6883b3b234f5ae03e8cfced17468d2f2a5a867f9ee438cf15a61",
+  "merchantRelease": "/home/ub001/roamly-cloud/releases/b36593863025791f7d61b8553171349f4a580b0a/merchant",
+  "productRelease": "/home/ub001/roamly-cloud/releases/b36593863025791f7d61b8553171349f4a580b0a/product",
+  "identityImageId": "sha256:67c16bb7c95c896cc681e690cd616cc39f7d12ce94af9c612f0c3230c9906db9",
+  "platformImageId": "sha256:ac3f326b3bc8f152fa0f7b50fbce15a10b47aa3c5d0f5e9c7c1525e8b78e99f9",
+  "credentialPath": "/home/ub001/roamly-cloud/product-shop/credentials-v1.json",
+  "credentialsExposed": false,
+  "databaseMigration": {
+    "merchant": "V4",
+    "product": "V2",
+    "platform": "V6"
+  },
+  "fixtureProducts": 6,
+  "deployedOpenApiVerified": true,
+  "deployedKnife4jVerified": true,
+  "swaggerUiDisabledVerified": true,
+  "identityOutageVerified": true,
+  "merchantOutageVerified": true,
+  "platformOutageVerified": true,
+  "readOnlyVerified": true,
+  "rollbackVerified": true,
+  "publishedPorts": [
+    18080
+  ],
+  "notVerified": [
+    "power failure",
+    "multi-instance failover",
+    "TLS"
+  ]
+}

@@ -220,6 +220,7 @@ def main():
             'credentialPath': credentials_path, 'credentialsExposed': False,
             'databaseMigration': {'merchant': 'V4', 'product': 'V2', 'platform': 'V6'},
             'fixtureProducts': result['fixtureProducts'], 'deployedOpenApiVerified': True,
+            'deployedKnife4jVerified': True, 'swaggerUiDisabledVerified': True,
             'identityOutageVerified': True, 'merchantOutageVerified': True,
             'platformOutageVerified': True, 'readOnlyVerified': True,
             'rollbackVerified': True, 'publishedPorts': [18080],

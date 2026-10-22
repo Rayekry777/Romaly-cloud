@@ -788,8 +788,8 @@ VM镜像`80282de`完成12组检查，覆盖真实权限和门店隔离、完整�
 
 `a58d346`已定向部署identity、product和platform，12组VM检查验证权限、校验、补贴边界、设置与取消、并发、identity故障关闭、RocketMQ Inbox与审计恰好一次、实际OpenAPI、V1/V2和V6、夹具清理、回滚恢复、只读根及唯一Gateway 18080。该接口标记“已实现”，阶段12继续“开发中”。
 
-## 2026-10-22 product管理端商品审核查询（开发中）
+## 2026-10-22 product管理端商品审核查询（已实现）
 
 已完成两条管理员只读接口、响应VO、identity权限编排、product查询组合及merchant批量最小快照。跨服务列表读取从单体逐行关联改为一次最多100个门店ID的签名批量GET，查询串本身纳入Ed25519证明；商品、门店、商户账号和媒体仍由各自服务权威读取。单体筛选、排序、分页、缺失关联兼容、有效销售状态和响应空字段已按 `61530c8` 对齐。
 
-本地完整聚合回归已通过infrastructure 32项（7项环境跳过）、clients 30项、merchant 147项和product 65项。实际部署OpenAPI、真实数据、identity/merchant/platform故障关闭、旧镜像回滚和当前恢复尚待执行，因此本子项与阶段12继续标记“开发中”。
+本地完整聚合回归通过infrastructure 32项（7项环境跳过）、clients 30项、merchant 147项和product 65项。首次VM运行因停用门店夹具缺少V4要求的停用时间与原因而被数据库约束拒绝，脚本自动恢复上一健康镜像；修正后提交`b365938`完成14组检查，覆盖真实权限、筛选排序分页、有效销售状态、完整三库详情和媒体、参数错误、三类下游故障恢复、GET只读、实际OpenAPI/Knife4j、非目标UI关闭、Gateway隔离、迁移历史、夹具清理、上一merchant/product版本回滚和当前恢复、只读根及唯一18080端口。两条接口标记“已实现”，阶段12因其余商品命令和交易能力继续“开发中”。证据见`docs/verification/product-admin-review-read.json`。

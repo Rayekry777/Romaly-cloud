@@ -278,6 +278,17 @@ def verify(ssh):
                 product_openapi = json.loads(response.read())
             with urllib.request.urlopen(f'http://127.0.0.1:{merchant_port}/v3/api-docs', timeout=20) as response:
                 merchant_openapi = json.loads(response.read())
+            for port in (product_port, merchant_port):
+                with urllib.request.urlopen(f'http://127.0.0.1:{port}/doc.html', timeout=20) as response:
+                    if response.status != 200 or b'knife4j' not in response.read().lower():
+                        raise AssertionError('Knife4j document entry differs')
+                try:
+                    urllib.request.urlopen(f'http://127.0.0.1:{port}/swagger-ui.html', timeout=20)
+                except urllib.error.HTTPError as error:
+                    if error.status != 404:
+                        raise
+                else:
+                    raise AssertionError('Non-target Swagger UI remains exposed')
             expected_operations = {
                 '/v1/admin/voucher-reviews': 'listAdminVoucherReviews',
                 '/v1/admin/voucher-reviews/{productId}': 'getAdminVoucherReview'}
@@ -296,7 +307,7 @@ def verify(ssh):
                     or internal.get('security') != [{'ServiceIdentity': []}]:
                 raise AssertionError('Merchant batch snapshot OpenAPI differs')
             request('GET', '/internal/v1/shops/product-review-snapshots?shopIds=1', expected=404)
-            checks.append('actual OpenAPI, Knife4j models and Gateway internal isolation')
+            checks.append('actual OpenAPI, Knife4j UI, disabled Swagger UI and Gateway internal isolation')
 
             with product_db.cursor() as cursor:
                 cursor.execute('SELECT version,success FROM flyway_schema_history ORDER BY installed_rank')

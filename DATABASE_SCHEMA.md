@@ -402,6 +402,6 @@ product更新只写既有七张商品事实表、`event_outbox`和`command_dedup
 
 平台补贴命令只按`id + version`更新既有`voucher_product.platform_discount_amount`与`version`，并在同一product本地事务追加`event_outbox`。管理员身份和权限来自identity权威接口；历史订单、用户券和财务快照不回写。不新增表、列、索引、外键或Flyway。VM真实MySQL已验证设置、取消、并发和identity故障均只产生允许的事实，product仍为V1/V2、platform仍为V6，回滚与恢复未执行结构降级或删除数据卷。
 
-## 2026-10-22 管理端商品审核查询（无结构变化）
+## 2026-10-22 管理端商品审核查询（已实现，无结构变化）
 
-本切片只读 `roamly_product.voucher_product` 及其既有子表，由merchant权威批量返回 `shop` 与每店 `role=TENANT` 的 `merchant_account` 最小摘要，并由platform返回既有商品媒体摘要。未新增或修改表、字段、索引、外键、初始化数据与Flyway版本；product仍禁止读取merchant或platform数据库。
+本切片只读 `roamly_product.voucher_product` 及其既有子表，由merchant权威批量返回 `shop` 与每店 `role=TENANT` 的 `merchant_account` 最小摘要，并由platform返回既有商品媒体摘要。未新增或修改表、字段、索引、外键、初始化数据与Flyway版本；product仍禁止读取merchant或platform数据库。VM已验证GET前后product、merchant和platform目标事实不变，Flyway保持product V2、merchant V4、platform V6。
