@@ -1,6 +1,9 @@
 package com.roamly.product;
 
 import com.ray.exception.BusinessException;
+import com.roamly.api.platform.VoucherMediaBindingCommand;
+import com.roamly.api.platform.VoucherMediaBindingSnapshot;
+import com.roamly.api.platform.VoucherMediaOperationCommand;
 import com.roamly.api.platform.VoucherMediaQuery;
 import com.roamly.api.platform.VoucherMediaSnapshot;
 import com.roamly.clients.ProductMediaClient;
@@ -74,6 +77,74 @@ public class ProductMediaGateway {
         } catch (RuntimeException exception) {
             throw new BusinessException(503, "PRODUCT_MEDIA_SERVICE_UNAVAILABLE", "商品媒体服务暂不可用");
         }
+    }
+
+    /** 在product本地事务前锁定并校验完整媒体目标集合。 */
+    public VoucherMediaBindingSnapshot prepare(String operationId, String merchantAccountId, Long productId,
+            String coverMediaId, java.util.List<String> detailMediaIds) {
+        RequestContext context = context();
+        try {
+            return client.prepare(operationId, new VoucherMediaBindingCommand(productId.toString(),
+                    merchantAccountId, coverMediaId, detailMediaIds, operationId),
+                    context.requestId(), context.traceparent());
+        } catch (FeignException exception) {
+            throw mediaCommandFailure(exception);
+        } catch (RuntimeException exception) {
+            throw new BusinessException(503, "PRODUCT_MEDIA_SERVICE_UNAVAILABLE", "商品媒体服务暂不可用");
+        }
+    }
+
+    /** 提交已准备的媒体变更，清理被替换的旧媒体。 */
+    public VoucherMediaBindingSnapshot commit(String operationId, Long productId) {
+        return operate(operationId, productId, true);
+    }
+
+    /** 回滚未提交的媒体准备，将新增媒体恢复为临时态。 */
+    public VoucherMediaBindingSnapshot rollback(String operationId, Long productId) {
+        return operate(operationId, productId, false);
+    }
+
+    /** 查询媒体变更恢复状态，用于远程响应不确定后的收敛。 */
+    public VoucherMediaBindingSnapshot bindingSnapshot(String operationId, Long productId) {
+        RequestContext context = context();
+        try {
+            return client.bindingSnapshot(new VoucherMediaOperationCommand(productId.toString(), operationId),
+                    context.requestId(), context.traceparent());
+        } catch (FeignException exception) {
+            throw mediaCommandFailure(exception);
+        } catch (RuntimeException exception) {
+            throw new BusinessException(503, "PRODUCT_MEDIA_SERVICE_UNAVAILABLE", "商品媒体服务暂不可用");
+        }
+    }
+
+    private VoucherMediaBindingSnapshot operate(String operationId, Long productId, boolean commit) {
+        RequestContext context = context();
+        try {
+            VoucherMediaOperationCommand command = new VoucherMediaOperationCommand(productId.toString(), operationId);
+            return commit
+                    ? client.commit(operationId, command, context.requestId(), context.traceparent())
+                    : client.rollback(operationId, command, context.requestId(), context.traceparent());
+        } catch (FeignException exception) {
+            throw mediaCommandFailure(exception);
+        } catch (RuntimeException exception) {
+            throw new BusinessException(503, "PRODUCT_MEDIA_SERVICE_UNAVAILABLE", "商品媒体服务暂不可用");
+        }
+    }
+
+    private BusinessException mediaCommandFailure(FeignException exception) {
+        String code = downstreamCode(exception);
+        if (exception.status() == 404) {
+            return BusinessException.notFound("VOUCHER_MEDIA_NOT_FOUND", "团购商品图片不存在");
+        }
+        if (exception.status() == 409) {
+            return new BusinessException(409,
+                    code.isBlank() ? "VOUCHER_MEDIA_STATE_CONFLICT" : code, "团购商品图片状态已变化");
+        }
+        if (exception.status() == 400) {
+            return BusinessException.badRequest(
+                    code.isBlank() ? "VOUCHER_MEDIA_INVALID" : code, "团购商品图片不符合绑定要求");
+        }
+        return new BusinessException(503, "PRODUCT_MEDIA_SERVICE_UNAVAILABLE", "商品媒体服务暂不可用");
     }
 
     private RequestContext context() {

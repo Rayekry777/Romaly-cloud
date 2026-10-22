@@ -1,6 +1,7 @@
 package com.ray.controller;
 
 import com.ray.dto.MerchantVoucherProductCreateDTO;
+import com.ray.dto.MerchantVoucherProductUpdateDTO;
 import com.ray.result.ErrorResult;
 import com.ray.result.PageResult;
 import com.ray.result.Result;
@@ -23,6 +24,7 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -103,5 +105,28 @@ public class MerchantVoucherProductController {
     })
     public Result<MerchantVoucherProductVO> get(@PathVariable String productId) {
         return Result.ok(service.get(IdUtils.parse(productId, "productId")));
+    }
+
+    /** 以完整快照保存当前门店可编辑的团购券草稿。 */
+    @PutMapping("/{productId}")
+    @Operation(summary = "保存团购券草稿", operationId = "updateMerchantVoucherProduct")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "保存成功", useReturnTypeSchema = true),
+        @ApiResponse(responseCode = "400", description = "草稿字段、券型或媒体参数无效",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "401", description = "未登录",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "403", description = "账号或角色无权更新",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "404", description = "商品或媒体不存在",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "409", description = "商品版本、状态或媒体状态冲突",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "503", description = "权威依赖不可用或媒体状态待恢复",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class)))
+    })
+    public Result<MerchantVoucherProductVO> update(@PathVariable String productId,
+            @Valid @RequestBody MerchantVoucherProductUpdateDTO request) {
+        return Result.ok(service.update(IdUtils.parse(productId, "productId"), request));
     }
 }

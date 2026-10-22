@@ -31,10 +31,19 @@ public class ProductAuditEventStore {
 
     /** 追加商户创建空草稿的成功事实；消息发送始终在事务提交后执行。 */
     public void appendDraftCreated(MerchantAuthority authority, VoucherProduct product, String traceId) {
+        append(authority, product, traceId, "MERCHANT_VOUCHER_DRAFT_CREATED");
+    }
+
+    /** 追加商户完整覆盖商品草稿的成功事实。 */
+    public void appendDraftUpdated(MerchantAuthority authority, VoucherProduct product, String traceId) {
+        append(authority, product, traceId, "MERCHANT_VOUCHER_DRAFT_UPDATED");
+    }
+
+    private void append(MerchantAuthority authority, VoucherProduct product, String traceId, String action) {
         String eventId = UUID.randomUUID().toString();
         String stableTraceId = traceId == null || traceId.isBlank() ? eventId : traceId;
         var command = new AuditAppendCommand("MERCHANT", authority.id(),
-                "MERCHANT_VOUCHER_DRAFT_CREATED", "VOUCHER_PRODUCT", product.getId().toString(),
+                action, "VOUCHER_PRODUCT", product.getId().toString(),
                 "SUCCEEDED", null, stableTraceId);
         outbox.append(new DomainEvent(eventId, EVENT_TYPE, "VoucherProduct", product.getId().toString(),
                 product.getVersion(), Instant.now(), stableTraceId, "roamly-product",

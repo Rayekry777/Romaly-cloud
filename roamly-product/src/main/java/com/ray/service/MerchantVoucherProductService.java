@@ -1,6 +1,7 @@
 package com.ray.service;
 
 import com.ray.dto.MerchantVoucherProductCreateDTO;
+import com.ray.dto.MerchantVoucherProductUpdateDTO;
 import com.ray.result.PageResult;
 import com.ray.vo.MerchantVoucherProductVO;
 
@@ -15,4 +16,7 @@ public interface MerchantVoucherProductService {
 
     /** 查询当前门店商品完整草稿或只读事实。 */
     MerchantVoucherProductVO get(Long productId);
+
+    /** 以乐观锁完整覆盖可编辑草稿，并恢复为待提交审核状态。 */
+    MerchantVoucherProductVO update(Long productId, MerchantVoucherProductUpdateDTO request);
 }

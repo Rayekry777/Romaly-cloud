@@ -389,3 +389,7 @@ platform V5新增`media_post_binding_state`技术表：`post_id`为主键，`ope
 ### platform V6 团购商品媒体恢复状态（已实现）
 
 `business_media_voucher_binding_state`是platform独占技术表：`product_id`为主键，`operation_id`唯一，保存商户账号、前一封面/详情ID、目标封面/详情ID和`PREPARED/COMMITTED/ROLLED_BACK`状态。准备、媒体条件绑定、命令去重和恢复状态共享platform本地事务；提交只把前一集合减目标集合推进为待对象清理，回滚只把本次新增项恢复为临时媒体。该表不保存商品业务字段、不建立跨库外键，也不改变51张业务表归属。VM已验证V6前向迁移、准备/回滚/替换/幂等恢复、旧媒体清理标记和夹具清理；旧V5应用在V6数据库上健康回退，恢复当前镜像后内部契约可用，未执行数据库降级。
+
+### product商户商品完整快照编辑（开发中，无结构变化）
+
+product更新只写既有七张商品事实表、`event_outbox`和`command_deduplication`。`voucher_product`以`id + shop_id + version + review_status`条件更新并把版本加一、库存恢复为新总库存、审核状态恢复DRAFT；六类子表先按商品删除再按完整请求重建。更新审计与媒体恢复凭据和商品事实同一product本地事务提交。platform只通过V6恢复协议写自有媒体元数据和恢复表，不建立跨库外键或共享连接。本子项不新增表、列、索引、账号或Flyway；真实MySQL验收尚未完成，当前状态为“开发中”。

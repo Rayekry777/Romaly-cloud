@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.ray.dto.BusinessDayHoursDTO;
 import com.ray.dto.MerchantVoucherProductCreateDTO;
+import com.ray.dto.MerchantVoucherProductUpdateDTO;
 import com.ray.entity.VoucherPackageItem;
 import com.ray.entity.VoucherProduct;
 import com.ray.entity.VoucherProductCashRule;
@@ -38,7 +39,11 @@ import com.roamly.api.merchant.MerchantAuthority;
 import com.roamly.api.platform.BusinessMediaSummary;
 import com.roamly.api.platform.VoucherMediaSnapshot;
 import com.roamly.product.ProductMediaGateway;
+import com.roamly.product.ProductMediaChangeStore;
 import com.roamly.product.ProductMerchantAuthorityService;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
@@ -66,13 +71,18 @@ public class MerchantVoucherProductServiceImpl implements MerchantVoucherProduct
     private final ProductMerchantAuthorityService authorities;
     private final ProductMediaGateway media;
     private final ProductDraftTransaction draftTransaction;
+    private final ProductDraftUpdateTransaction draftUpdateTransaction;
+    private final ProductDraftValidator draftValidator;
+    private final ProductMediaChangeStore mediaChanges;
     private final JsonMapper json;
 
     public MerchantVoucherProductServiceImpl(VoucherProductMapper products, VoucherPackageItemMapper items,
             VoucherProductDetailMapper details, VoucherProductTagMapper tags,
             VoucherProductCashRuleMapper cashRules, VoucherProductDiscountRuleMapper discountRules,
             VoucherProductMultiUseRuleMapper multiUseRules, ProductMerchantAuthorityService authorities,
-            ProductMediaGateway media, ProductDraftTransaction draftTransaction, JsonMapper json) {
+            ProductMediaGateway media, ProductDraftTransaction draftTransaction,
+            ProductDraftUpdateTransaction draftUpdateTransaction, ProductDraftValidator draftValidator,
+            ProductMediaChangeStore mediaChanges, JsonMapper json) {
         this.products = products;
         this.items = items;
         this.details = details;
@@ -83,6 +93,9 @@ public class MerchantVoucherProductServiceImpl implements MerchantVoucherProduct
         this.authorities = authorities;
         this.media = media;
         this.draftTransaction = draftTransaction;
+        this.draftUpdateTransaction = draftUpdateTransaction;
+        this.draftValidator = draftValidator;
+        this.mediaChanges = mediaChanges;
         this.json = json;
     }
 
@@ -131,6 +144,110 @@ public class MerchantVoucherProductServiceImpl implements MerchantVoucherProduct
             throw BusinessException.notFound("VOUCHER_PRODUCT_NOT_FOUND", "团购券不存在");
         }
         return toView(product);
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public MerchantVoucherProductVO update(Long productId, MerchantVoucherProductUpdateDTO request) {
+        MerchantAuthority authority = requireVoucherManager();
+        long shopId = parsePositiveId(authority.shopId(), "merchant返回了非法门店ID");
+        VoucherProduct current = products.selectById(productId);
+        if (current == null || !Long.valueOf(shopId).equals(current.getShopId())) {
+            throw BusinessException.notFound("VOUCHER_PRODUCT_NOT_FOUND", "团购券不存在");
+        }
+        String fingerprint = fingerprint(request);
+        var existing = mediaChanges.find(productId, request.version());
+        if (existing.isPresent()) {
+            return recoverExisting(authority, current, request.version(), fingerprint, existing.get());
+        }
+        VoucherReviewStatus status = VoucherReviewStatus.valueOf(current.getReviewStatus());
+        if (status != VoucherReviewStatus.DRAFT && status != VoucherReviewStatus.REJECTED) {
+            throw new BusinessException(409, "VOUCHER_PRODUCT_NOT_EDITABLE", "团购券当前不可编辑");
+        }
+        if (!current.getVersion().equals(request.version())) throw versionConflict();
+
+        ProductDraftSnapshot snapshot = draftValidator.validate(current, request);
+        String operationId = "voucher-update-" + productId + "-" + request.version() + "-"
+                + fingerprint.substring(0, 24);
+        media.prepare(operationId, authority.id(), productId, id(snapshot.coverMediaId()),
+                snapshot.detailMediaIds().stream().map(String::valueOf).toList());
+        try {
+            draftUpdateTransaction.update(authority, shopId, productId, request.version(), snapshot,
+                    fingerprint, operationId, authorities.requestId());
+        } catch (RuntimeException failure) {
+            var committedByPeer = mediaChanges.find(productId, request.version());
+            if (committedByPeer.isPresent() && matches(authority, fingerprint, committedByPeer.get())) {
+                VoucherProduct latest = products.selectById(productId);
+                return recoverExisting(authority, latest, request.version(), fingerprint, committedByPeer.get());
+            }
+            try {
+                media.rollback(operationId, productId);
+            } catch (RuntimeException rollbackFailure) {
+                log.warn("[商户建券] 本地保存失败且媒体回滚待补偿，productId={}，operationId={}",
+                        productId, operationId);
+            }
+            throw failure;
+        }
+        ensureMediaCommitted(operationId, productId);
+        mediaChanges.markCommitted(productId, request.version());
+        VoucherProduct updated = products.selectById(productId);
+        log.info("[商户建券] 草稿保存成功，merchantAccountId={}，productId={}，version={}",
+                authority.id(), productId, updated.getVersion());
+        return toView(updated);
+    }
+
+    private MerchantVoucherProductVO recoverExisting(MerchantAuthority authority, VoucherProduct current,
+            Integer sourceVersion, String fingerprint, ProductMediaChangeStore.RecoveryRecord recovery) {
+        if (current == null || !matches(authority, fingerprint, recovery)
+                || !Integer.valueOf(sourceVersion + 1).equals(current.getVersion())) {
+            throw versionConflict();
+        }
+        if (!recovery.completed()) {
+            ensureMediaCommitted(recovery.payload().operationId(), current.getId());
+            mediaChanges.markCommitted(current.getId(), sourceVersion);
+        }
+        return toView(current);
+    }
+
+    private boolean matches(MerchantAuthority authority, String fingerprint,
+            ProductMediaChangeStore.RecoveryRecord recovery) {
+        return fingerprint.equals(recovery.fingerprint())
+                && authority.id().equals(recovery.payload().merchantAccountId());
+    }
+
+    private void ensureMediaCommitted(String operationId, Long productId) {
+        try {
+            var result = media.commit(operationId, productId);
+            if (!"COMMITTED".equals(result.state())) throw mediaRecoveryRequired();
+        } catch (BusinessException firstFailure) {
+            try {
+                var state = media.bindingSnapshot(operationId, productId);
+                if ("COMMITTED".equals(state.state())) return;
+                if ("PREPARED".equals(state.state())
+                        && "COMMITTED".equals(media.commit(operationId, productId).state())) return;
+            } catch (RuntimeException recoveryFailure) {
+                log.warn("[商户建券] 媒体提交结果待恢复，productId={}，operationId={}", productId, operationId);
+            }
+            throw mediaRecoveryRequired();
+        }
+    }
+
+    private String fingerprint(MerchantVoucherProductUpdateDTO request) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            return java.util.HexFormat.of().formatHex(digest.digest(
+                    json.writeValueAsString(request).getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException exception) {
+            throw new IllegalStateException("运行环境不支持SHA-256", exception);
+        }
+    }
+
+    private BusinessException versionConflict() {
+        return new BusinessException(409, "VOUCHER_PRODUCT_VERSION_CONFLICT", "团购券版本已变化，请重新加载");
+    }
+
+    private BusinessException mediaRecoveryRequired() {
+        return new BusinessException(503, "PRODUCT_MEDIA_RECOVERY_REQUIRED", "商品已保存，媒体状态正在恢复，请稍后重试");
     }
 
     private MerchantVoucherProductVO toView(VoucherProduct product) {

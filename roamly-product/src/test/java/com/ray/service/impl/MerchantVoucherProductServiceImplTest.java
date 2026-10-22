@@ -14,6 +14,7 @@ import static org.mockito.Mockito.when;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.ray.entity.VoucherProduct;
 import com.ray.dto.MerchantVoucherProductCreateDTO;
+import com.ray.dto.MerchantVoucherProductUpdateDTO;
 import com.ray.enums.VoucherProductType;
 import com.ray.enums.VoucherReviewStatus;
 import com.ray.exception.BusinessException;
@@ -27,9 +28,12 @@ import com.ray.mapper.VoucherProductTagMapper;
 import com.roamly.api.merchant.MerchantAuthority;
 import com.roamly.api.platform.BusinessMediaSummary;
 import com.roamly.api.platform.VoucherMediaSnapshot;
+import com.roamly.api.platform.VoucherMediaBindingSnapshot;
 import com.roamly.product.ProductMediaGateway;
+import com.roamly.product.ProductMediaChangeStore;
 import com.roamly.product.ProductMerchantAuthorityService;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
@@ -45,12 +49,16 @@ class MerchantVoucherProductServiceImplTest {
     private final ProductMerchantAuthorityService authorities = mock(ProductMerchantAuthorityService.class);
     private final ProductMediaGateway media = mock(ProductMediaGateway.class);
     private final ProductDraftTransaction draftTransaction = mock(ProductDraftTransaction.class);
+    private final ProductDraftUpdateTransaction draftUpdateTransaction = mock(ProductDraftUpdateTransaction.class);
+    private final ProductDraftValidator draftValidator = mock(ProductDraftValidator.class);
+    private final ProductMediaChangeStore mediaChanges = mock(ProductMediaChangeStore.class);
     private MerchantVoucherProductServiceImpl service;
 
     @BeforeEach
     void setUp() {
         service = new MerchantVoucherProductServiceImpl(products, items, details, tags, cash, discount, multi,
-                authorities, media, draftTransaction, JsonMapper.builder().findAndAddModules().build());
+                authorities, media, draftTransaction, draftUpdateTransaction, draftValidator, mediaChanges,
+                JsonMapper.builder().findAndAddModules().build());
         when(items.selectList(any())).thenReturn(List.of());
         when(details.selectList(any())).thenReturn(List.of());
         when(tags.selectList(any())).thenReturn(List.of());
@@ -151,6 +159,39 @@ class MerchantVoucherProductServiceImplTest {
                 () -> service.list(null, null, null, 0, 20)).code());
     }
 
+    @Test
+    void updatesLocalFactsBetweenMediaPrepareAndCommit() {
+        MerchantAuthority authority = authority("TENANT", "ACTIVE", "10");
+        MerchantVoucherProductUpdateDTO request = updateRequest();
+        VoucherProduct before = product(31L, 10L);
+        VoucherProduct after = product(31L, 10L).setVersion(1).setTitle("新标题");
+        ProductDraftSnapshot snapshot = snapshot();
+        when(authorities.current()).thenReturn(authority);
+        when(authorities.requestId()).thenReturn("request-update");
+        when(products.selectById(31L)).thenReturn(before, after);
+        when(mediaChanges.find(31L, 0)).thenReturn(Optional.empty());
+        when(draftValidator.validate(before, request)).thenReturn(snapshot);
+        when(media.prepare(any(), any(), anyLong(), any(), anyList()))
+                .thenReturn(new VoucherMediaBindingSnapshot("31", "operation", "PREPARED", null, List.of()));
+        when(draftUpdateTransaction.update(any(), anyLong(), anyLong(), any(Integer.class),
+                any(), any(), any(), any())).thenReturn(after);
+        when(media.commit(any(), anyLong()))
+                .thenReturn(new VoucherMediaBindingSnapshot("31", "operation", "COMMITTED", null, List.of()));
+
+        var result = service.update(31L, request);
+
+        assertEquals(1, result.version());
+        assertEquals("新标题", result.title());
+        verify(media).prepare(any(), org.mockito.ArgumentMatchers.eq("7"),
+                org.mockito.ArgumentMatchers.eq(31L), any(), anyList());
+        verify(draftUpdateTransaction).update(org.mockito.ArgumentMatchers.eq(authority),
+                org.mockito.ArgumentMatchers.eq(10L), org.mockito.ArgumentMatchers.eq(31L),
+                org.mockito.ArgumentMatchers.eq(0), org.mockito.ArgumentMatchers.eq(snapshot), any(), any(),
+                org.mockito.ArgumentMatchers.eq("request-update"));
+        verify(media).commit(any(), org.mockito.ArgumentMatchers.eq(31L));
+        verify(mediaChanges).markCommitted(31L, 0);
+    }
+
     private MerchantAuthority authority(String role, String status, String shopId) {
         return new MerchantAuthority("7", role, status, shopId, List.of("merchant:voucher:manage"));
     }
@@ -168,5 +209,19 @@ class MerchantVoucherProductServiceImplTest {
     private BusinessMediaSummary summary(String id, String purpose) {
         return new BusinessMediaSummary(id, purpose, purpose, id + ".png", "image/png", 2, 320, 320,
                 "/v1/merchant/business-media/images/" + id + "/content", null);
+    }
+
+    private MerchantVoucherProductUpdateDTO updateRequest() {
+        return new MerchantVoucherProductUpdateDTO(0, "新标题", null, null, List.of(),
+                4200L, 5000L, 100L, 5000L, 5000L, null, 100, 1,
+                null, null, null, null, null, null, List.of(), List.of(), false, null,
+                false, true, true, List.of(), List.of(), List.of(), null, null, null);
+    }
+
+    private ProductDraftSnapshot snapshot() {
+        return new ProductDraftSnapshot("新标题", null, null, List.of(), 4200L, 5000L,
+                100L, 500L, 5000L, 5000L, null, 100, 1, null, null, null,
+                null, null, null, List.of(), List.of(), false, null, false, true, true,
+                List.of(), List.of(), List.of(), null, null, null);
     }
 }

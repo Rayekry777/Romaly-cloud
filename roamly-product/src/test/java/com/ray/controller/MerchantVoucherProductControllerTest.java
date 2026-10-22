@@ -2,8 +2,11 @@ package com.ray.controller;
 
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -55,6 +58,25 @@ class MerchantVoucherProductControllerTest {
                 .andExpect(status().isBadRequest());
         mvc.perform(post("/v1/merchant/voucher-products")
                         .contentType("application/json").content("{\"productType\":\"UNKNOWN\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void acceptsCompleteUpdateSnapshotAndRejectsMissingCollections() throws Exception {
+        String valid = """
+                {"version":0,"title":"测试券","detailMediaIds":[],"priceAmount":1000,
+                 "marketAmount":1000,"merchantSubsidyAmount":0,"totalStock":10,"purchaseLimit":1,
+                 "usageRules":[],"excludedDates":[],"reservationRequired":false,
+                 "stackable":false,"refundAnytime":true,"refundExpired":true,
+                 "packageItems":[],"details":[],"tags":[]}
+                """;
+        mvc.perform(put("/v1/merchant/voucher-products/31")
+                        .contentType("application/json").content(valid))
+                .andExpect(status().isOk());
+        verify(service).update(eq(31L), any());
+
+        mvc.perform(put("/v1/merchant/voucher-products/31")
+                        .contentType("application/json").content("{\"version\":0}"))
                 .andExpect(status().isBadRequest());
     }
 }
