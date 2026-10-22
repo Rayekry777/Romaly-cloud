@@ -2,7 +2,7 @@
 
 ## 当前状态
 
-阶段 12 为开发中。首个切片实现消费者公开店铺商品列表和商品详情：
+阶段 12 为开发中。首个公开查询切片已实现消费者公开店铺商品列表和商品详情：
 
 - `GET /v1/shops/{shopId}/voucher-products`
 - `GET /v1/voucher-products/{productId}`
@@ -21,7 +21,7 @@ product 只读写 `roamly_product` 的七张商品事实表。门店名称、分
 
 详情必须同时满足相同公开资格，否则统一返回 `VOUCHER_PRODUCT_NOT_FOUND`。返回模型保留字符串 ID、分为单位的金额、有效期和使用规则文案、套餐项、详情分段、标签、代金券规则、折扣券规则、次卡规则及门店摘要。四类券型和历史事实没有被重新解释。
 
-商品封面继续生成单体兼容路径 `/v1/voucher-products/{productId}/media/{mediaId}/content`。本切片尚未实现该媒体内容接口，因此部署验收前不会把商品媒体能力标记完成。
+商品封面继续生成单体兼容路径 `/v1/voucher-products/{productId}/media/{mediaId}/content`。本切片尚未实现该媒体内容接口，因此商品媒体能力不标记完成。
 
 ## 本地验证
 
@@ -31,4 +31,17 @@ product 只读写 `roamly_product` 的七张商品事实表。门店名称、分
 - product：13 项全部通过，覆盖公开路由、字符串 ID、销售资格、门店状态、四类结构化展示事实、错误映射及真实 Spring 构造器装配。
 - product 聚合依赖编译通过；未修改 Flyway，仍使用既有 V1/V2。
 
-首次 VM 部署时，product 因业务服务具有两个构造器但运行时构造器未显式标注而未通过就绪检查；部署脚本已自动恢复上一版 merchant 并停止首次 product，未修改或删除数据卷。当前已显式标注运行时注入构造器，并增加独立 Spring 容器装配回归测试。第二次部署暴露脚本只校验可执行 JAR 存在、却未保证其由当前源码重新打包，因而把旧 JAR 标成新 SHA；部署前门禁现会强制聚合打包。第三次部署已通过应用健康检查，但验收脚本以 2099 年表示待售商品，超出 MySQL `TIMESTAMP` 的 2038 年上限；安全回滚再次生效，夹具已改为执行时间后七天。实际 MySQL 业务断言、Nacos、Gateway、部署 OpenAPI、依赖中断和跨版本回滚仍待脚本修复提交后重新执行，因此本记录当前只代表本地实现完成。
+前三次部署分别发现构造器选择、旧 JAR 复用和超出 `TIMESTAMP` 上限的验收夹具问题；每次均自动恢复上一版 merchant 并停止首次 product，未修改或删除数据卷。对应修复增加真实 Spring 装配测试、部署前强制聚合打包及执行时间后七天的待售夹具。
+
+## 虚拟机验收
+
+提交 `e4e6459` 已在虚拟机部署，13 组检查全部通过：
+
+- 实际 Gateway 返回四类券型完整结构，库存、审核、销售时间和门店状态过滤符合单体规则。
+- 400、404、503 错误、字符串 ID、封面兼容路径、实际 OpenAPI 和 Knife4j 均已核对。
+- product 保持 Flyway V1/V2，共七张业务表和五张技术表；product 与 merchant 数据库账号双向越界访问均被拒绝。
+- Gateway 拒绝 `/internal/**`；暂停 merchant 时商品查询明确失败关闭，恢复后正常返回。
+- 首次版本回滚会停止 product 并恢复上一 merchant；随后恢复当前 merchant/product，镜像身份、路由和健康均通过。
+- 两个容器均使用只读根文件系统，无主机端口；仅 Gateway 发布 `18080`；测试夹具已清理。
+
+证据为 `docs/verification/product-public.json`、`docs/verification/product-deployment.json` 和 `docs/openapi/product-deployed.json`。本公开查询切片标记“已实现”，阶段 12 因其余商品能力未迁移而继续“开发中”。

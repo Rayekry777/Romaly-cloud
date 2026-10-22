@@ -1,0 +1,11 @@
+{
+  "gitSha": "e4e6459afb6fda9156e3ad2aff5ac6a0e6fff01c",
+  "productImageId": "sha256:240e3ba2142316a2b21826a24abb7e9defe7bfc670dd08e7c7a040265e599490",
+  "merchantImageId": "sha256:8418118f837a01249bcc8837fd4854c965e93c744bdbf868e5d03c4218ec936d",
+  "release": "/home/ub001/roamly-cloud/releases/e4e6459afb6fda9156e3ad2aff5ac6a0e6fff01c/product",
+  "verifiedAt": "2026-10-22T10:49:20.630837+00:00",
+  "credentialPath": "/home/ub001/roamly-cloud/product-shop/credentials-v1.json",
+  "credentialsExposed": false,
+  "onlyGatewayPortPublished": true,
+  "rollbackVerified": true
+}

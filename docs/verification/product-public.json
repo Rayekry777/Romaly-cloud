@@ -1,0 +1,47 @@
+{
+  "gitSha": "e4e6459afb6fda9156e3ad2aff5ac6a0e6fff01c",
+  "imageId": "sha256:240e3ba2142316a2b21826a24abb7e9defe7bfc670dd08e7c7a040265e599490",
+  "release": "/home/ub001/roamly-cloud/releases/e4e6459afb6fda9156e3ad2aff5ac6a0e6fff01c/product",
+  "verifiedAt": "2026-10-22T10:49:20.630837+00:00",
+  "externalUrl": "http://192.168.126.129:18080/api/v1/shops/{shopId}/voucher-products",
+  "checks": [
+    "shop list visibility, status filter and ID ordering",
+    "invalid status, invalid ID, missing and inactive shop behavior",
+    "four product types and complete structured presentation",
+    "sold-out, scheduled and unapproved detail hiding",
+    "Flyway V1/V2 and twelve owned tables",
+    "bidirectional database account isolation",
+    "deployed OpenAPI and Knife4j documentation",
+    "Gateway internal-path isolation",
+    "merchant outage fail-closed and recovery",
+    "cross-database fixtures cleaned",
+    "first-release rollback and restore",
+    "read-only root filesystem",
+    "only Gateway port published"
+  ],
+  "allPassed": true,
+  "databaseMigration": "V2",
+  "deployedOpenApiVerified": true,
+  "nacosDiscoveryVerifiedThroughGateway": true,
+  "readOnlyRootFilesystem": true,
+  "publishedPorts": [
+    18080
+  ],
+  "temporaryCredentialsStored": false,
+  "publicProductListImplemented": true,
+  "publicProductDetailImplemented": true,
+  "productMediaImplemented": false,
+  "merchantProductManagementImplemented": false,
+  "adminProductReviewImplemented": false,
+  "stockCommandsImplemented": false,
+  "salesEventsImplemented": false,
+  "fullProductDomainImplemented": false,
+  "notImplemented": [
+    "product media",
+    "merchant product management",
+    "admin product review",
+    "stock commands",
+    "sales events",
+    "trade purchase snapshot"
+  ]
+}
