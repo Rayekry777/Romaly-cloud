@@ -118,7 +118,7 @@ def verify(ssh, release):
                     cursor.execute('''UPDATE merchant_account SET role=%s,status=%s,shop_id=%s,
                         disabled_source=IF(%s='DISABLED','ACCOUNT_GOVERNANCE',NULL),
                         disabled_reason=IF(%s='DISABLED','验收停用账号',NULL),
-                        disabled_at=IF(%s='DISABLED',CURRENT_TIMESTAMP,NULL),version=version+1 WHERE id=%s''',
+                        disabled_at=IF(%s='DISABLED',CURRENT_TIMESTAMP,NULL) WHERE id=%s''',
                         (role, status, target_shop, status, status, status, accounts[name][0]))
             tenant = accounts['tenant'][1]
 
