@@ -817,4 +817,4 @@ merchant镜像`0593884`完成完整既有领域回归及11项内容权威专项�
 
 ## 2026-10-22 product公开商品查询（开发中）
 
-首个切片已在本地实现公开门店商品列表、商品详情及merchant门店权威快照。首次VM部署发现`VoucherProductServiceImpl`的生产构造器在存在测试用构造器时未显式标注，Spring未能选择依赖注入构造器；部署脚本已恢复上一merchant镜像并停止product，未变更数据卷。现已显式标注生产构造器并增加真实Spring容器装配回归测试，product 13项、clients 26项和infrastructure 32项（7项环境跳过）通过。实际MySQL、Nacos、Gateway、OpenAPI、下游故障和回滚仍待修复提交后的VM复验，因此当前切片与阶段12保持“开发中”。
+首个切片已在本地实现公开门店商品列表、商品详情及merchant门店权威快照。首次VM部署发现`VoucherProductServiceImpl`的生产构造器在存在测试用构造器时未显式标注，Spring未能选择依赖注入构造器；部署脚本已恢复上一merchant镜像并停止product，未变更数据卷。现已显式标注生产构造器并增加真实Spring容器装配回归测试，product 13项、clients 26项和infrastructure 32项（7项环境跳过）通过。第二次部署确认脚本复用了旧可执行JAR；部署前门禁已改为强制聚合打包merchant、product及公共依赖，再校验可执行JAR内嵌依赖，失败时仍自动恢复上一merchant并停止product。实际MySQL、Nacos、Gateway、OpenAPI、下游故障和回滚仍待供应链修复提交后的VM复验，因此当前切片与阶段12保持“开发中”。

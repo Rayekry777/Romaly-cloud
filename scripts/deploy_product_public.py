@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 import json
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import time
 import urllib.error
@@ -66,6 +67,11 @@ def product_openapi(ssh):
 sha = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
 if subprocess.check_output(['git', 'status', '--porcelain', '--', *SOURCES], cwd=ROOT, text=True).strip():
     raise SystemExit('Commit product service and deployment sources before deployment')
+maven = shutil.which('mvn.cmd') or shutil.which('mvn')
+if not maven:
+    raise SystemExit('Maven executable not found')
+subprocess.run([maven, '--no-transfer-progress', '-pl', 'roamly-merchant,roamly-product',
+                '-am', 'package', '-DskipTests'], cwd=ROOT, check=True)
 for jar in (PRODUCT_JAR, MERCHANT_JAR):
     if not jar.is_file():
         raise SystemExit(f'Package {jar.name} before deployment')
