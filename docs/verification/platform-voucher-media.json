@@ -1,0 +1,38 @@
+{
+  "gitSha": "499847a64164accce80dff20f21d749f1d5479ae",
+  "imageId": "sha256:e514f72857d8b487e7834f3c9408052e351b0b9d1919b8989f1589a66859e6b0",
+  "verifiedAt": "2026-10-22T12:14:01.338478+00:00",
+  "transport": "SIGNED_HTTP_VM_NETWORK_MYSQL",
+  "checks": [
+    "versioned product read/write service identity",
+    "prepare and rollback restore temporary media",
+    "idempotent replay and fingerprint conflict",
+    "committed ordered cover and details snapshot",
+    "replacement marks old metadata for cleanup",
+    "read-only product identity denied write command",
+    "durable recovery state and authoritative snapshot",
+    "Gateway internal route isolation",
+    "platform fixture cleanup",
+    "previous platform image healthy on V6 schema",
+    "current image and voucher media routes restored",
+    "read-only platform root and only Gateway port published"
+  ],
+  "allPassed": true,
+  "scopes": [
+    "platform.media.product-read",
+    "platform.media.product-write"
+  ],
+  "temporaryCredentialsStored": false,
+  "mediaStateChanged": true,
+  "bindingRecoveryImplemented": true,
+  "rollbackVerified": true,
+  "rollbackPreviousGitSha": "18890c67028e03bc3aede7edf6e8d6147970d7ec",
+  "rollbackPreviousImageId": "sha256:9c127be860c976d1464af98699245ab759f9617e9c8cb23c06ded9a86fb1c42a",
+  "v6PreservedAcrossRollback": true,
+  "currentImageRestored": true,
+  "readOnlyRoot": true,
+  "publishedPorts": [
+    18080
+  ],
+  "databaseMigration": "V6"
+}

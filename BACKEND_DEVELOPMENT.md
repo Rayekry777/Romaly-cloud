@@ -71,7 +71,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 能力 | 目标边界 | 状态 |
 |---|---|---|
 | identity | 消费者认证/账号安全、消费者摘要与签到13项；管理员认证4项、私有资料3项、管理员只读2项、写治理5项及受控管理员摘要已完成；完整资料域待迁移 | 开发中 |
-| platform | 审计查询、受限接收、管理员认证审计及商户申请/门店治理审计白名单已实现；经营媒体、商户头像与点评/动态媒体恢复协议、动态媒体摘要、管理SSE、merchant WebSocket、跨实例实时扇出及两类媒体XXL-JOB清理已完成VM验收；团购商品媒体恢复协议开发中，其他领域媒体待迁移 | 开发中 |
+| platform | 审计查询、受限接收、管理员认证审计及商户申请/门店治理审计白名单已实现；经营媒体、商户头像与点评/动态媒体恢复协议、动态媒体摘要、管理SSE、merchant WebSocket、跨实例实时扇出及两类媒体XXL-JOB清理已完成VM验收；团购商品媒体恢复协议已完成VM验收，其他领域媒体待迁移 | 开发中 |
 | content | 分区、Feed、动态发布/更新/删除/详情、用户与门店列表、关注、点赞及评论共28项公开操作已完成VM验收 | 已实现 |
 | merchant | 商户认证、入驻、员工、门店治理、地域分类、点评、媒体恢复及content专用门店摘要已完成VM验收 | 开发中 |
 | product | 公开店铺商品列表、商品详情、merchant权威门店快照、商品媒体内容及商户商品列表/详情已部署验收；商户写管理、审核、补贴、库存、销量与内部交易能力待迁移 | 开发中 |
@@ -836,8 +836,8 @@ merchant镜像`0593884`完成完整既有领域回归及11项内容权威专项�
 
 首次VM验收用真实MySQL发现product没有注册MyBatis-Plus分页拦截器，`selectPage`未按`size`下推；已加入3.5.17同版本`mybatis-plus-jsqlparser`和MySQL分页拦截器，依赖树解析JSqlParser 5.2。最终`90e01ed`完成14组检查：角色和账号状态、门店隔离、状态/券型/关键词筛选、真实分页和倒序、完整商品及媒体顺序、跨店隐藏、实际双服务OpenAPI、Gateway内部路径隔离、merchant/platform中断恢复、V1/V2不变、三库夹具清理、上一版本回滚与当前恢复、只读根和唯一Gateway 18080均通过。两个GET接口标记“已实现”；商户写管理及阶段12其他能力仍未实现。证据见`docs/verification/product-merchant-read.json`和实际OpenAPI。
 
-## 2026-10-22 product商品编辑媒体前置（开发中）
+## 2026-10-22 product商品编辑媒体前置（已实现）
 
-`PUT /v1/merchant/voucher-products/{productId}`继续标记“开发中”。已先实现platform V6团购商品媒体准备、提交、回滚和恢复查询协议，以及`platform.media.product-write`独立服务范围；公开完整快照更新、product本地事务和审计Outbox尚未接入，因此当前不能把编辑接口标记为已实现。
+`PUT /v1/merchant/voucher-products/{productId}`继续标记“开发中”。已实现并完成VM验收的platform V6团购商品媒体准备、提交、回滚和恢复查询协议，以及`platform.media.product-write`独立服务范围；公开完整快照更新、product本地事务和审计Outbox尚未接入，因此当前不能把编辑接口标记为已实现。
 
-协议使用版本化`product-media-v2`身份并保留v1只读身份供旧镜像回退。准备阶段只绑定新增临时媒体并保存前后集合；product本地事务成功后才确认并清理移除项，失败则恢复本次新增项。媒体文件、内部HTTP和对象删除不进入product数据库事务。本地infrastructure 32项（7项环境跳过）、clients 29项和platform 78项（19项环境跳过）通过；远程V6迁移和故障恢复待本阶段后续验收。
+协议使用版本化`product-media-v2`身份并保留v1只读身份供旧镜像回退。准备阶段只绑定新增临时媒体并保存前后集合；product本地事务成功后才确认并清理移除项，失败则恢复本次新增项。媒体文件、内部HTTP和对象删除不进入product数据库事务。本地infrastructure 32项（7项环境跳过）、clients 29项和platform 78项（19项环境跳过）通过；VM已完成V6前向迁移、9项专项、完整platform回归、上一镜像回退和当前恢复；前置协议标记“已实现”，公开PUT仍保持“开发中”。

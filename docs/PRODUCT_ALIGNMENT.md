@@ -7,7 +7,7 @@
 - `GET /v1/shops/{shopId}/voucher-products`
 - `GET /v1/voucher-products/{productId}`
 
-商品媒体内容、商户商品只读列表与详情均已完成虚拟机验收。商户完整快照编辑处于开发中，其platform V6媒体恢复协议已完成本地实现，公开PUT与product本地事务尚未接入。管理员审核、补贴、库存命令、销量事件和交易可购快照仍未实现，不能据此标记阶段 12 完成。
+商品媒体内容、商户商品只读列表与详情均已完成虚拟机验收。商户完整快照编辑处于开发中，其platform V6媒体恢复协议已完成VM验收，公开PUT与product本地事务尚未接入。管理员审核、补贴、库存命令、销量事件和交易可购快照仍未实现，不能据此标记阶段 12 完成。
 
 ## 数据与服务边界
 
@@ -70,8 +70,8 @@ product 只读写 `roamly_product` 的七张商品事实表。门店名称、分
 
 VM最终提交`18890c6`完成13组检查：TENANT/MANAGER创建、VERIFIER/停用/未登录拒绝、必填与非法券型、四种券型精确默认值、重复请求生成不同草稿、商品与Outbox同事务事实、Broker确认、platform Inbox与审计落库、同eventId重复投递去重、Broker中断期间业务成功与原事件恢复、platform不可用不影响空媒体草稿、实际OpenAPI、Gateway内部路径隔离、V1/V2不变、夹具清理、上一product/platform镜像回滚和当前恢复均通过。两个服务保持只读根且无主机端口，仍仅Gateway发布18080。证据见`docs/verification/product-draft-create.json`及更新后的实际OpenAPI。本接口标记“已实现”，阶段12因编辑、复制、提交审核、上下架、库存与交易内部命令仍未完成而继续“开发中”。
 
-## 2026-10-22 product商户商品编辑前置媒体协议（开发中）
+## 2026-10-22 product商户商品编辑前置媒体协议（已实现）
 
 platform V6新增`business_media_voucher_binding_state`，以商品ID串行化完整封面和详情媒体集合。product使用版本化`product-media-v2`身份及`platform.media.product-write`范围调用准备、提交、回滚和恢复查询；原v1只读身份继续保留用于旧镜像回退。准备只绑定新增临时媒体并保留原集合，product本地提交后才删除移除项，失败则恢复新增项为临时状态。命令使用服务身份、业务幂等键和请求指纹去重，外部Gateway继续拒绝全部内部路径。
 
-本地infrastructure 32项（7项环境跳过）、clients 29项和platform 78项（19项环境跳过）通过，相关聚合编译通过。远程V6迁移、真实MySQL/S3状态、回退恢复与公开PUT尚未验收，因此本前置和编辑接口仍标记“开发中”。
+本地infrastructure 32项（7项环境跳过）、clients 29项和platform 78项（19项环境跳过）通过，相关聚合编译通过。VM已完成V6前向迁移和9项专项，覆盖真实MySQL准备、回滚、两次提交、幂等冲突、旧媒体清理标记、v1只读身份拒绝写命令、恢复快照、Gateway隔离和夹具清理；完整platform回归通过。上一`18890c6`镜像可在V6数据库上健康运行且不暴露新路由，恢复`499847a`后新路由与只读容器均正常，仍仅Gateway公开18080。本前置标记“已实现”；公开PUT与product本地事务仍为“开发中”。

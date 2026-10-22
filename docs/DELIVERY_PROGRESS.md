@@ -766,6 +766,6 @@ VM最终镜像`561421f`完成124项整体及10项Feed专项检查，实际OpenAP
 
 最终`18890c6`完成13组VM检查，覆盖权限、校验、四券型精确默认值、无公开幂等、商品与Outbox原子事实、Broker发布、platform Inbox与审计事实、相同eventId去重、Broker中断恢复、platform不可用隔离、实际OpenAPI、V1/V2、夹具清理、上一镜像回滚、当前恢复、只读根和唯一Gateway 18080端口。部署前两次真实启动分别暴露发布器与事件仓库存在多构造器却未显式选择运行构造器，均自动恢复旧镜像；修复后完整验收通过。本接口和商品审计链路标记“已实现”，阶段12继续“开发中”。证据见`docs/verification/product-draft-create.json`。
 
-## 2026-10-22 product商品编辑媒体前置（开发中）
+## 2026-10-22 product商品编辑媒体前置（已实现）
 
-已本地实现platform V6团购商品媒体恢复表、准备/提交/回滚/状态查询命令、product签名客户端和`platform.media.product-write`独立范围。协议在远程媒体准备与product本地事务之间保存可恢复快照，不把对象存储或内部HTTP放入数据库事务。本地infrastructure 32项（7项环境跳过）、clients 29项和platform 78项（19项环境跳过）通过。远程迁移、真实媒体替换、回退恢复以及公开PUT仍待完成，状态保持“开发中”。
+已本地实现platform V6团购商品媒体恢复表、准备/提交/回滚/状态查询命令、product签名客户端和`platform.media.product-write`独立范围。协议在远程媒体准备与product本地事务之间保存可恢复快照，不把对象存储或内部HTTP放入数据库事务。本地infrastructure 32项（7项环境跳过）、clients 29项和platform 78项（19项环境跳过）通过。VM已完成V6前向迁移、9项专项和完整platform回归；上一`18890c6`镜像在V6数据库上健康回退，恢复`499847a`后新路由、只读根和唯一Gateway 18080端口正常。本前置标记“已实现”，公开PUT与product本地事务仍保持“开发中”。
