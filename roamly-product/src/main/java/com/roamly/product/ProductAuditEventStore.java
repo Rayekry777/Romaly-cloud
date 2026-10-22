@@ -20,6 +20,7 @@ public class ProductAuditEventStore {
     private final JdbcOutbox outbox;
     private final JsonMapper json = JsonMapper.builder().build();
 
+    @org.springframework.beans.factory.annotation.Autowired
     public ProductAuditEventStore(JdbcTemplate jdbc, PlatformTransactionManager transactions) {
         this(new JdbcOutbox(jdbc, transactions));
     }
