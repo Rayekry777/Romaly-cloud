@@ -1515,6 +1515,142 @@
         ]
       }
     },
+    "/internal/v1/business-media/voucher-products/{productId}/summaries": {
+      "post": {
+        "tags": [
+          "内部经营媒体"
+        ],
+        "summary": "查询团购商品媒体摘要",
+        "operationId": "InternalMediaController_voucherMediaSummaries",
+        "parameters": [
+          {
+            "name": "productId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoucherMediaQuery"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoucherMediaSnapshot"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "媒体命令参数或幂等键无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "服务签名无效或重放",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "缺少媒体服务范围或媒体不属于商户",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "经营媒体不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "媒体已绑定、过期或幂等冲突",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "请求体过大",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "需要JSON正文",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "服务防重放存储不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ServiceIdentity": []
+          }
+        ]
+      }
+    },
     "/internal/v1/business-media/merchant-avatar-releases": {
       "post": {
         "tags": [
@@ -3423,29 +3559,27 @@
           "postId"
         ]
       },
-      "MerchantAvatarBindingCommand": {
+      "VoucherMediaQuery": {
         "type": "object",
-        "description": "商户头像绑定命令",
+        "description": "团购商品媒体摘要查询",
         "properties": {
-          "merchantAccountId": {
-            "type": "string",
-            "minLength": 1,
-            "pattern": "[1-9]\\d*"
+          "coverMediaId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "[1-9][0-9]{0,18}"
           },
-          "mediaId": {
-            "type": "string",
-            "minLength": 1,
-            "pattern": "[1-9]\\d*"
-          },
-          "previousMediaId": {
-            "type": "string",
-            "pattern": "[1-9]\\d*"
+          "detailMediaIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "[1-9][0-9]{0,18}"
+            },
+            "maxItems": 9,
+            "minItems": 0
           }
-        },
-        "required": [
-          "mediaId",
-          "merchantAccountId"
-        ]
+        }
       },
       "BusinessMediaSummary": {
         "type": "object",
@@ -3485,6 +3619,45 @@
             "format": "date-time"
           }
         }
+      },
+      "VoucherMediaSnapshot": {
+        "type": "object",
+        "description": "团购商品媒体摘要快照",
+        "properties": {
+          "cover": {
+            "$ref": "#/components/schemas/BusinessMediaSummary"
+          },
+          "details": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BusinessMediaSummary"
+            }
+          }
+        }
+      },
+      "MerchantAvatarBindingCommand": {
+        "type": "object",
+        "description": "商户头像绑定命令",
+        "properties": {
+          "merchantAccountId": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "[1-9]\\d*"
+          },
+          "mediaId": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "[1-9]\\d*"
+          },
+          "previousMediaId": {
+            "type": "string",
+            "pattern": "[1-9]\\d*"
+          }
+        },
+        "required": [
+          "mediaId",
+          "merchantAccountId"
+        ]
       },
       "MerchantAvatarBindingSnapshot": {
         "type": "object",

@@ -56,6 +56,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | merchant阶段9业务域 | 城市区县、分类、商户认证/账号/头像、入驻审核、员工、门店治理、消费认证点评 | 全部公开路径经真实Gateway/Nacos验收；点评24项对齐、V4和媒体恢复探针通过，跨阶段实时与无人恢复任务单列后续阶段 |
 | 商品公开查询首个切片 | GET shops/{shopId}/voucher-products、GET voucher-products/{productId} | 13项product测试及VM实际MySQL、部署OpenAPI、依赖故障、首次版本回滚与恢复通过 |
 | 商品媒体公开读取 | GET voucher-products/{productId}/media/{mediaId}/content | 12组VM检查通过：真实S3字节、审核/归属/用途、专用签名范围、依赖故障、回滚恢复与容器隔离 |
+| 商户商品只读管理 | GET merchant/voucher-products、GET merchant/voucher-products/{productId} | 14组VM检查通过：真实分页、角色和门店隔离、三库事实、媒体顺序、依赖故障、回滚恢复与容器隔离 |
 
 ### 开发中
 
@@ -63,7 +64,6 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 |---|---|---|
 | 兼容验证探针 | compatibility、v3/api-docs、doc.html | HTTP 验证通过，基础设施运行验证待完成；不是业务接口 |
 | 单体兼容网关 | api/v1、v1 | 214项精确路由、可信地址、Nacos和identity真实转发通过；限流、跨域、实时连接及其他业务上游待完成 |
-| 商户商品只读管理 | GET merchant/voucher-products、GET merchant/voucher-products/{productId} | 首次VM真实SQL发现缺失分页拦截器且已补齐MySQL分页插件；权限、门店隔离、筛选分页、完整商品事实、媒体摘要及OpenAPI待重新验收 |
 
 ### 未实现或未确认
 
@@ -73,7 +73,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | platform | 审计查询、受限接收、管理员认证审计及商户申请/门店治理审计白名单已实现；经营媒体、商户头像与点评媒体恢复协议、动态媒体摘要、管理SSE、merchant WebSocket、跨实例实时扇出及两类媒体XXL-JOB清理已完成VM验收；其他领域媒体待迁移 | 开发中 |
 | content | 分区、Feed、动态发布/更新/删除/详情、用户与门店列表、关注、点赞及评论共28项公开操作已完成VM验收 | 已实现 |
 | merchant | 商户认证、入驻、员工、门店治理、地域分类、点评、媒体恢复及content专用门店摘要已完成VM验收 | 开发中 |
-| product | 公开店铺商品列表、商品详情、merchant权威门店快照和商品媒体内容已部署验收；商户商品列表与详情已完成本地实现、待VM验收；商户写管理、审核、补贴、库存、销量与内部交易能力待迁移 | 开发中 |
+| product | 公开店铺商品列表、商品详情、merchant权威门店快照、商品媒体内容及商户商品列表/详情已部署验收；商户写管理、审核、补贴、库存、销量与内部交易能力待迁移 | 开发中 |
 | trade | 点评所需最近核销券权威查询已实现；订单、用户券命令、核销和撤销未实现 | 开发中 |
 | finance | 支付、退款、账本、结算 | 未实现 |
 | support | 客服工单与附件 | 未实现 |
@@ -828,3 +828,9 @@ merchant镜像`0593884`完成完整既有领域回归及11项内容权威专项�
 已本地实现公开`GET /v1/voucher-products/{productId}/media/{mediaId}/content`。product只判断自有商品是否`APPROVED`，不追加在售、库存或门店活动限制；platform只判断经营媒体为`BOUND`、归属指定`VOUCHER_PRODUCT`且用途为`VOUCHER_COVER`或`VOUCHER_DETAIL`，再从私有S3对象存储读取字节。内部调用使用独立`platform.media.product-read`范围、签名GET和无重试客户端，不传播外部Bearer、`TX_XID`或幂等头。
 
 本地infrastructure 32项（7项环境跳过）、clients 27项、platform 73项（18项环境跳过）和product 16项通过；无DDL、Flyway或业务表变化。VM提交`33c1a87`完成12组检查：实际SeaweedFS字节及公开响应头、审核/归属/用途隐藏、独立签名范围、跨范围拒绝、Gateway内部路径隔离、双服务OpenAPI、platform与SeaweedFS故障恢复、夹具清理、上一版本回滚及当前恢复均通过。首次故障注入发现product 5秒读取超时早于platform S3 10秒总超时，已将专用客户端调整为12秒并复验`OBJECT_STORAGE_UNAVAILABLE`透传。product和platform均保持只读根、无主机端口，仍仅Gateway发布18080。媒体子项标记“已实现”，阶段12因商户管理、审核、补贴、库存、销量及交易内部能力未迁移而继续“开发中”。证据见`docs/verification/product-media.json`和两服务实际OpenAPI。
+
+## 2026-10-22 product商户商品只读管理（已实现）
+
+已实现`GET /v1/merchant/voucher-products`和`GET /v1/merchant/voucher-products/{productId}`。product以独立`merchant.session.verify`服务身份转发外部商户会话，merchant实时返回账号状态、角色和门店范围；product只允许ACTIVE的TENANT/MANAGER访问，并按`shopId`读取自有七张商品事实表。媒体摘要通过现有`platform.media.product-read`身份读取，platform权威校验BOUND状态、VOUCHER_PRODUCT归属和封面/详情用途，不发生跨库Join或事实复制。
+
+首次VM验收用真实MySQL发现product没有注册MyBatis-Plus分页拦截器，`selectPage`未按`size`下推；已加入3.5.17同版本`mybatis-plus-jsqlparser`和MySQL分页拦截器，依赖树解析JSqlParser 5.2。最终`90e01ed`完成14组检查：角色和账号状态、门店隔离、状态/券型/关键词筛选、真实分页和倒序、完整商品及媒体顺序、跨店隐藏、实际双服务OpenAPI、Gateway内部路径隔离、merchant/platform中断恢复、V1/V2不变、三库夹具清理、上一版本回滚与当前恢复、只读根和唯一Gateway 18080均通过。两个GET接口标记“已实现”；商户写管理及阶段12其他能力仍未实现。证据见`docs/verification/product-merchant-read.json`和实际OpenAPI。

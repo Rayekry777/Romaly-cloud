@@ -138,10 +138,10 @@
 | POST | `/v1/merchant/staff-invitations/{id}/revocation` | merchant | `MerchantStaffController_revoke` | 已实现 |
 | POST | `/v1/merchant/staff/{id}/activation` | merchant | `MerchantStaffController_activate` | 已实现（单体500已按业务契约修复） |
 | POST | `/v1/merchant/staff/{id}/disablement` | merchant | `MerchantStaffController_disable` | 已实现 |
-| GET | `/v1/merchant/voucher-products` | product | `listMerchantVoucherProducts` | 开发中（本地实现完成，待VM验收） |
+| GET | `/v1/merchant/voucher-products` | product | `listMerchantVoucherProducts` | 已实现（VM真实分页、权限、故障恢复及回滚通过） |
 | POST | `/v1/merchant/voucher-products` | product | `MerchantVoucherProductController_create` | 未实现 |
 | DELETE | `/v1/merchant/voucher-products/{productId}` | product | `MerchantVoucherProductController_delete` | 未实现 |
-| GET | `/v1/merchant/voucher-products/{productId}` | product | `getMerchantVoucherProduct` | 开发中（本地实现完成，待VM验收） |
+| GET | `/v1/merchant/voucher-products/{productId}` | product | `getMerchantVoucherProduct` | 已实现（VM三库事实、媒体顺序、跨店隐藏及回滚通过） |
 | PUT | `/v1/merchant/voucher-products/{productId}` | product | `MerchantVoucherProductController_update` | 未实现 |
 | POST | `/v1/merchant/voucher-products/{productId}/copies` | product | `MerchantVoucherProductController_copy` | 未实现 |
 | POST | `/v1/merchant/voucher-products/{productId}/off-sale` | product | `MerchantVoucherProductController_offSale` | 未实现 |

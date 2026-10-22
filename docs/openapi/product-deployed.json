@@ -242,6 +242,237 @@
         },
         "security": []
       }
+    },
+    "/v1/merchant/voucher-products": {
+      "get": {
+        "tags": [
+          "商户团购券"
+        ],
+        "summary": "查询商户团购券",
+        "operationId": "listMerchantVoucherProducts",
+        "parameters": [
+          {
+            "name": "reviewStatus",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "productType",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "keyword",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1,
+              "minimum": 1
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "查询成功",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "筛选或分页无效",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "账号或角色无权访问",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务内部错误",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "权威依赖暂不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "门店或商品不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/merchant/voucher-products/{productId}": {
+      "get": {
+        "tags": [
+          "商户团购券"
+        ],
+        "summary": "查询商户团购券详情",
+        "operationId": "getMerchantVoucherProduct",
+        "parameters": [
+          {
+            "name": "productId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "查询成功",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "商品ID无效",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "账号或角色无权访问",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "商品不存在或不属于当前门店",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务内部错误",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "权威依赖暂不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -655,6 +886,337 @@
             "type": "string"
           }
         }
+      },
+      "BusinessMediaVO": {
+        "description": "私有经营媒体摘要",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "LICENSE",
+              "GALLERY",
+              "VOUCHER_COVER",
+              "VOUCHER_DETAIL",
+              "MERCHANT_AVATAR"
+            ]
+          },
+          "purposeLabel": {
+            "type": "string"
+          },
+          "originalFilename": {
+            "type": "string"
+          },
+          "mimeType": {
+            "type": "string"
+          },
+          "byteSize": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "width": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "height": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "contentPath": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "MerchantVoucherPackageItemVO": {
+        "description": "套餐券或次卡明细",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "unitPriceAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "sortOrder": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "MerchantVoucherProductVO": {
+        "description": "商户团购券完整视图",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "shopId": {
+            "type": "string"
+          },
+          "productType": {
+            "type": "string",
+            "enum": [
+              "PACKAGE",
+              "CASH",
+              "DISCOUNT",
+              "MULTI_USE"
+            ]
+          },
+          "productTypeLabel": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "subTitle": {
+            "type": "string"
+          },
+          "coverMediaId": {
+            "type": "string"
+          },
+          "coverMedia": {
+            "$ref": "#/components/schemas/BusinessMediaVO"
+          },
+          "detailMediaIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "detailMedia": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BusinessMediaVO"
+            }
+          },
+          "priceAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "marketAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "merchantSubsidyAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "platformDiscountAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "faceValueAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "minimumSpendAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalUseCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalStock": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "availableStock": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "soldCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "purchaseLimit": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "saleBeginTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "saleEndTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "validityType": {
+            "type": "string",
+            "enum": [
+              "FIXED_RANGE",
+              "DAYS_AFTER_PURCHASE"
+            ]
+          },
+          "validityTypeLabel": {
+            "type": "string"
+          },
+          "validBeginTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "validEndTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "validDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "usageRules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BusinessDayHoursDTO"
+            }
+          },
+          "excludedDates": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          "reservationRequired": {
+            "type": "boolean"
+          },
+          "reservationNotice": {
+            "type": "string"
+          },
+          "stackable": {
+            "type": "boolean"
+          },
+          "refundAnytime": {
+            "type": "boolean"
+          },
+          "refundExpired": {
+            "type": "boolean"
+          },
+          "packageItems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MerchantVoucherPackageItemVO"
+            }
+          },
+          "reviewStatus": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "PENDING",
+              "APPROVED",
+              "REJECTED"
+            ]
+          },
+          "reviewStatusLabel": {
+            "type": "string"
+          },
+          "saleStatus": {
+            "type": "string",
+            "enum": [
+              "SCHEDULED",
+              "ON_SALE",
+              "OFF_SALE",
+              "SOLD_OUT",
+              "ENDED"
+            ]
+          },
+          "saleStatusLabel": {
+            "type": "string"
+          },
+          "rejectionReason": {
+            "type": "string"
+          },
+          "submittedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "createTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updateTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "details": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VoucherProductSectionVO"
+            }
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VoucherProductTagVO"
+            }
+          },
+          "cashRule": {
+            "$ref": "#/components/schemas/VoucherProductCashRuleVO"
+          },
+          "discountRule": {
+            "$ref": "#/components/schemas/VoucherProductDiscountRuleVO"
+          },
+          "multiUseRule": {
+            "$ref": "#/components/schemas/VoucherProductMultiUseRuleVO"
+          }
+        }
+      },
+      "PageResult": {
+        "description": "标准页码分页结果",
+        "properties": {
+          "items": {
+            "type": "array",
+            "description": "当前页数据",
+            "items": {
+              "type": "object",
+              "description": "当前页数据"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32",
+            "description": "当前页码",
+            "minimum": 1
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32",
+            "description": "每页条数",
+            "maximum": 100,
+            "minimum": 1
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "description": "总记录数",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "opaque"
       }
     }
   }

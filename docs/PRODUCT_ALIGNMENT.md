@@ -7,7 +7,7 @@
 - `GET /v1/shops/{shopId}/voucher-products`
 - `GET /v1/voucher-products/{productId}`
 
-商品媒体内容已完成虚拟机验收。商户商品只读列表与详情已完成本地实现并进入虚拟机验收阶段；商户写管理、管理员审核、补贴、库存命令、销量事件和交易可购快照仍未实现，不能据此标记阶段 12 完成。
+商品媒体内容、商户商品只读列表与详情均已完成虚拟机验收。商户写管理、管理员审核、补贴、库存命令、销量事件和交易可购快照仍未实现，不能据此标记阶段 12 完成。
 
 ## 数据与服务边界
 
@@ -25,7 +25,9 @@ product 只读写 `roamly_product` 的七张商品事实表。门店名称、分
 
 商户只读管理保持单体的门店隔离和角色规则：每次请求使用外部商户 Bearer 调用 merchant 权威会话，只有状态为 `ACTIVE` 且具有门店的 `TENANT`、`MANAGER` 可读，`VERIFIER` 无权访问。列表支持审核状态、券型、标题关键词和页码分页，按更新时间、ID倒序；详情对不存在和跨店商品统一返回 `VOUCHER_PRODUCT_NOT_FOUND`。product组合七张自有商品事实表，媒体ID仍来自商品历史事实，platform使用独立 `platform.media.product-read` 范围验证绑定状态、商品归属和封面/详情用途后返回有序摘要。该切片不写商品、媒体或商户数据。
 
-本地验证已通过 infrastructure 32项（7项环境跳过）、clients 28项、platform 75项（18项环境跳过）和product 26项；相关模块编译通过，无DDL或Flyway变化。首次VM真实SQL验收发现product未注册MyBatis-Plus分页拦截器，`selectPage`未执行数据库分页；现已加入3.5.17同版本`mybatis-plus-jsqlparser`和MySQL分页拦截器，依赖树确认JSqlParser 5.2且无同库多版本，待重新完成VM验证，因此两个商户GET接口保持“开发中”。
+本地验证已通过 infrastructure 32项（7项环境跳过）、clients 28项、platform 75项（18项环境跳过）和product 26项；相关模块编译通过，无DDL或Flyway变化。首次VM真实SQL验收发现product未注册MyBatis-Plus分页拦截器，`selectPage`未执行数据库分页；现已加入3.5.17同版本`mybatis-plus-jsqlparser`和MySQL分页拦截器，依赖树确认JSqlParser 5.2且无同库多版本。
+
+最终提交`90e01ed`完成14组VM检查：TENANT/MANAGER可读，VERIFIER、停用和未登录账号按单体规则拒绝；状态、券型、关键词、页码和每页条数校验及更新时间/ID倒序真实分页通过；七张product事实、platform封面和详情媒体顺序、字符串ID、跨店与缺失隐藏一致。实际product/platform OpenAPI、Gateway内部路径隔离、merchant/platform中断失败关闭与恢复、三库夹具清理、上一版本回滚和当前镜像恢复均通过。三个服务均为只读根且无主机端口，仅Gateway发布18080。两个商户GET接口标记“已实现”，阶段12仍因写管理、审核、库存和交易能力未完成而保持“开发中”。证据见`docs/verification/product-merchant-read.json`及更新后的实际OpenAPI。
 
 ## 本地验证
 
