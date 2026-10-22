@@ -1,4 +1,5 @@
 """Verify public voucher-product reads through Gateway and service-owned MySQL databases."""
+from datetime import datetime, timedelta
 import json
 import time
 import urllib.error
@@ -54,6 +55,7 @@ def verify(ssh):
     inactive_shop = fixture + 1
     product_ids = [fixture + index for index in range(10, 18)]
     source_ids = [fixture + 100, fixture + 101]
+    future_sale_begin = datetime.now() + timedelta(days=7)
 
     with forward(ssh, container_ip(ssh, 'roamly-cloud-mysql-1'), 3306) as port:
         merchant = pymysql.connect(host='127.0.0.1', port=port, user='roamly_merchant',
@@ -84,7 +86,8 @@ def verify(ssh):
                     (product_ids[2], active_shop, 'DISCOUNT', '折扣券', None, None, None, 10, None, None, '[]', 'APPROVED', 'ON_SALE'),
                     (product_ids[3], active_shop, 'MULTI_USE', '次卡', None, None, 8, 10, None, None, '[]', 'APPROVED', 'ON_SALE'),
                     (product_ids[4], active_shop, 'PACKAGE', '售罄券', None, None, None, 0, None, None, '[]', 'APPROVED', 'ON_SALE'),
-                    (product_ids[5], active_shop, 'PACKAGE', '待售券', None, None, None, 10, '2099-01-01 00:00:00', None, '[]', 'APPROVED', 'ON_SALE'),
+                    (product_ids[5], active_shop, 'PACKAGE', '待售券', None, None, None, 10,
+                     future_sale_begin, None, '[]', 'APPROVED', 'ON_SALE'),
                     (product_ids[6], active_shop, 'PACKAGE', '待审核券', None, None, None, 10, None, None, '[]', 'PENDING', 'ON_SALE'),
                     (product_ids[7], inactive_shop, 'PACKAGE', '停用门店券', None, None, None, 10, None, None, '[]', 'APPROVED', 'ON_SALE'),
                 ]
