@@ -5,14 +5,17 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.ray.entity.VoucherProduct;
+import com.ray.dto.MerchantVoucherProductCreateDTO;
+import com.ray.enums.VoucherProductType;
+import com.ray.enums.VoucherReviewStatus;
 import com.ray.exception.BusinessException;
 import com.ray.mapper.VoucherPackageItemMapper;
 import com.ray.mapper.VoucherProductCashRuleMapper;
@@ -41,17 +44,55 @@ class MerchantVoucherProductServiceImplTest {
     private final VoucherProductMultiUseRuleMapper multi = mock(VoucherProductMultiUseRuleMapper.class);
     private final ProductMerchantAuthorityService authorities = mock(ProductMerchantAuthorityService.class);
     private final ProductMediaGateway media = mock(ProductMediaGateway.class);
+    private final ProductDraftTransaction draftTransaction = mock(ProductDraftTransaction.class);
     private MerchantVoucherProductServiceImpl service;
 
     @BeforeEach
     void setUp() {
         service = new MerchantVoucherProductServiceImpl(products, items, details, tags, cash, discount, multi,
-                authorities, media, JsonMapper.builder().findAndAddModules().build());
+                authorities, media, draftTransaction, JsonMapper.builder().findAndAddModules().build());
         when(items.selectList(any())).thenReturn(List.of());
         when(details.selectList(any())).thenReturn(List.of());
         when(tags.selectList(any())).thenReturn(List.of());
         when(media.summaries(anyLong(), any(), anyList()))
                 .thenReturn(new VoucherMediaSnapshot(null, List.of()));
+    }
+
+    @Test
+    void createsTypedZeroStockDraftAndAppendsAuditInTheSameCommand() {
+        MerchantAuthority authority = authority("TENANT", "ACTIVE", "10");
+        when(authorities.current()).thenReturn(authority);
+        when(authorities.requestId()).thenReturn("request-create-draft");
+        VoucherProduct draft = new VoucherProduct().setId(41L).setShopId(10L).setProductType("DISCOUNT")
+                .setDetailMediaIdsJson("[]").setMerchantSubsidyAmount(0L).setPlatformDiscountAmount(0L)
+                .setTotalStock(0).setAvailableStock(0).setSoldCount(0).setPurchaseLimit(0)
+                .setUsageRulesJson("[]").setExcludedDatesJson("[]").setReservationRequired(false)
+                .setStackable(false).setRefundAnytime(false).setRefundExpired(false)
+                .setReviewStatus("DRAFT").setVersion(0);
+        when(draftTransaction.create(authority, 10L, VoucherProductType.DISCOUNT,
+                "request-create-draft")).thenReturn(draft);
+
+        var result = service.create(new MerchantVoucherProductCreateDTO(VoucherProductType.DISCOUNT));
+
+        assertEquals("41", result.id());
+        assertEquals(VoucherProductType.DISCOUNT, result.productType());
+        assertEquals("10", result.shopId());
+        assertEquals(0, result.totalStock());
+        assertEquals(0, result.availableStock());
+        assertEquals(0, result.purchaseLimit());
+        assertEquals(VoucherReviewStatus.DRAFT, result.reviewStatus());
+        verify(draftTransaction).create(authority, 10L, VoucherProductType.DISCOUNT,
+                "request-create-draft");
+    }
+
+    @Test
+    void verifierCannotCreateDraftOrWriteAudit() {
+        when(authorities.current()).thenReturn(authority("VERIFIER", "ACTIVE", "10"));
+
+        assertEquals("MERCHANT_FORBIDDEN", assertThrows(BusinessException.class,
+                () -> service.create(new MerchantVoucherProductCreateDTO(VoucherProductType.PACKAGE))).code());
+
+        verifyNoInteractions(draftTransaction);
     }
 
     @Test

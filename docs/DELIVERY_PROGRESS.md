@@ -759,3 +759,7 @@ VM最终镜像`561421f`完成124项整体及10项Feed专项检查，实际OpenAP
 本地infrastructure 32项（7项环境跳过）、clients 28项、platform 75项（18项环境跳过）和product 26项通过，相关编译通过；未新增DDL或Flyway。首次VM真实查询发现product缺少MyBatis-Plus分页拦截器，导致`size`未下推数据库；已补入3.5.17同版本JSqlParser分页模块和MySQL分页拦截器，依赖树确认JSqlParser 5.2且无同库多版本。
 
 最终`90e01ed`完成14组真实检查：角色和账号状态、门店隔离、筛选与真实分页、完整商品事实、有序媒体摘要、跨店隐藏、部署OpenAPI、内部路径隔离、merchant/platform中断恢复、V1/V2不变、三库夹具清理、上一版本回滚、当前恢复和容器端口隔离均通过。product/platform使用当前镜像，merchant仅加载新增最小权限信任且保持已验证镜像；三个服务均只读根、无主机端口，唯一公开端口仍为Gateway 18080。两个商户GET接口标记“已实现”，阶段12继续“开发中”。
+
+## 2026-10-22 product商户空草稿创建（开发中）
+
+已完成公开POST、四类券型DTO、merchant权威门店与角色校验、product本地事务写草稿和审计Outbox、受限RocketMQ发布器及platform通用审计消费适配。本地商品14项、platform消息7项和聚合编译通过，非法券型保持单体400。VM专用ACL、真实两库事实、故障恢复、OpenAPI与回滚未完成前不标记“已实现”。

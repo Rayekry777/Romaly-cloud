@@ -3,6 +3,7 @@ package com.ray.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.ray.dto.BusinessDayHoursDTO;
+import com.ray.dto.MerchantVoucherProductCreateDTO;
 import com.ray.entity.VoucherPackageItem;
 import com.ray.entity.VoucherProduct;
 import com.ray.entity.VoucherProductCashRule;
@@ -45,7 +46,7 @@ import org.springframework.util.StringUtils;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
-/** 通过merchant权威会话隔离门店，并从product与platform组合商户商品只读事实。 */
+/** 通过merchant权威会话隔离门店，编排商品写入并组合product与platform展示事实。 */
 @Service
 public class MerchantVoucherProductServiceImpl implements MerchantVoucherProductService {
     private static final TypeReference<List<Long>> IDS_TYPE = new TypeReference<>() {};
@@ -61,13 +62,14 @@ public class MerchantVoucherProductServiceImpl implements MerchantVoucherProduct
     private final VoucherProductMultiUseRuleMapper multiUseRules;
     private final ProductMerchantAuthorityService authorities;
     private final ProductMediaGateway media;
+    private final ProductDraftTransaction draftTransaction;
     private final JsonMapper json;
 
     public MerchantVoucherProductServiceImpl(VoucherProductMapper products, VoucherPackageItemMapper items,
             VoucherProductDetailMapper details, VoucherProductTagMapper tags,
             VoucherProductCashRuleMapper cashRules, VoucherProductDiscountRuleMapper discountRules,
             VoucherProductMultiUseRuleMapper multiUseRules, ProductMerchantAuthorityService authorities,
-            ProductMediaGateway media, JsonMapper json) {
+            ProductMediaGateway media, ProductDraftTransaction draftTransaction, JsonMapper json) {
         this.products = products;
         this.items = items;
         this.details = details;
@@ -77,7 +79,18 @@ public class MerchantVoucherProductServiceImpl implements MerchantVoucherProduct
         this.multiUseRules = multiUseRules;
         this.authorities = authorities;
         this.media = media;
+        this.draftTransaction = draftTransaction;
         this.json = json;
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public MerchantVoucherProductVO create(MerchantVoucherProductCreateDTO request) {
+        MerchantAuthority authority = requireVoucherManager();
+        Long shopId = parsePositiveId(authority.shopId(), "merchant返回了非法门店ID");
+        VoucherProduct product = draftTransaction.create(authority, shopId,
+                request.productType(), authorities.requestId());
+        return toView(product);
     }
 
     /** {@inheritDoc} */
@@ -170,6 +183,10 @@ public class MerchantVoucherProductServiceImpl implements MerchantVoucherProduct
     }
 
     private Long requireVoucherManagerShop() {
+        return parsePositiveId(requireVoucherManager().shopId(), "merchant返回了非法门店ID");
+    }
+
+    private MerchantAuthority requireVoucherManager() {
         MerchantAuthority authority = authorities.current();
         if (!"ACTIVE".equals(authority.status()) || authority.shopId() == null) {
             throw new BusinessException(403, "MERCHANT_ACTIVATION_REQUIRED", "商户账号尚未激活");
@@ -177,12 +194,18 @@ public class MerchantVoucherProductServiceImpl implements MerchantVoucherProduct
         if (!"TENANT".equals(authority.role()) && !"MANAGER".equals(authority.role())) {
             throw new BusinessException(403, "MERCHANT_FORBIDDEN", "当前角色无权管理团购券");
         }
+        parsePositiveId(authority.id(), "merchant返回了非法账号ID");
+        parsePositiveId(authority.shopId(), "merchant返回了非法门店ID");
+        return authority;
+    }
+
+    private Long parsePositiveId(String value, String message) {
         try {
-            long value = Long.parseLong(authority.shopId());
-            if (value <= 0) throw new NumberFormatException();
-            return value;
+            long parsed = Long.parseLong(value);
+            if (parsed <= 0) throw new NumberFormatException();
+            return parsed;
         } catch (NumberFormatException exception) {
-            throw new IllegalStateException("merchant返回了非法门店ID", exception);
+            throw new IllegalStateException(message, exception);
         }
     }
 

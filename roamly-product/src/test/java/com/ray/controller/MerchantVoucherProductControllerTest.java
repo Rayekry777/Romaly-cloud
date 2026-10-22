@@ -3,6 +3,7 @@ package com.ray.controller;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -39,5 +40,21 @@ class MerchantVoucherProductControllerTest {
         mvc.perform(get("/v1/merchant/voucher-products/not-a-number"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_ID"));
+    }
+
+    @Test
+    void createsDraftWithOriginalStatusAndValidatesVoucherType() throws Exception {
+        mvc.perform(post("/v1/merchant/voucher-products")
+                        .contentType("application/json").content("{\"productType\":\"CASH\"}"))
+                .andExpect(status().isCreated());
+        verify(service).create(new com.ray.dto.MerchantVoucherProductCreateDTO(
+                com.ray.enums.VoucherProductType.CASH));
+
+        mvc.perform(post("/v1/merchant/voucher-products")
+                        .contentType("application/json").content("{}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post("/v1/merchant/voucher-products")
+                        .contentType("application/json").content("{\"productType\":\"UNKNOWN\"}"))
+                .andExpect(status().isBadRequest());
     }
 }

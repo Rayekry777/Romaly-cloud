@@ -2,6 +2,13 @@ server:
   port: ${SERVER_PORT:8080}
   forward-headers-strategy: none
 ray:
+  audit:
+    transport: ${RAY_AUDIT_TRANSPORT:disabled}
+    delivery-delay-ms: ${RAY_AUDIT_DELIVERY_DELAY_MS:1000}
+  rocketmq:
+    namesrv-addr: ${RAY_ROCKETMQ_NAMESRV_ADDR:}
+    audit-access-key: ${RAY_ROCKETMQ_AUDIT_ACCESS_KEY:}
+    audit-secret-key: ${RAY_ROCKETMQ_AUDIT_SECRET_KEY:}
   internal:
     caller: ${RAY_INTERNAL_MERCHANT_CALLER:roamly-product}
     key-id: ${RAY_INTERNAL_MERCHANT_KEY_ID}

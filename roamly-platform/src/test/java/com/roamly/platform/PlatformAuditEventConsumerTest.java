@@ -43,6 +43,31 @@ class PlatformAuditEventConsumerTest {
     }
 
     @Test
+    void validProductMerchantAuditUsesProductCaller() throws Exception {
+        JdbcInbox inbox = mock(JdbcInbox.class);
+        when(inbox.consume(anyString(), any(), any())).thenAnswer(invocation -> {
+            invocation.<Runnable>getArgument(2).run();
+            return true;
+        });
+        AuditAppendService append = mock(AuditAppendService.class);
+        PlatformAuditEventConsumer consumer = new PlatformAuditEventConsumer(inbox, append,
+                mock(PlatformAuditDeadLetterPublisher.class), mock(AdminSessionInvalidationFanout.class));
+        DomainEvent event = new DomainEvent("event-product", "OperationAuditRecorded", "VoucherProduct", "41", 0,
+                Instant.now(), "trace-product", "roamly-product",
+                json.createObjectNode().put("actorType", "MERCHANT").put("actorId", "7")
+                        .put("action", "MERCHANT_VOUCHER_DRAFT_CREATED")
+                        .put("objectType", "VOUCHER_PRODUCT").put("objectId", "41")
+                        .put("result", "SUCCEEDED"));
+        MessageExt message = new MessageExt();
+        message.setTags("OperationAuditRecorded");
+        message.setBody(json.writeValueAsString(event).getBytes(StandardCharsets.UTF_8));
+
+        assertEquals(ConsumeConcurrentlyStatus.CONSUME_SUCCESS,
+                consumer.consumeMessage(List.of(message), null));
+        verify(append).append(eq("roamly-product"), eq("event-product"), any());
+    }
+
+    @Test
     void invalidProducerIsRetried() throws Exception {
         PlatformAuditEventConsumer consumer = new PlatformAuditEventConsumer(mock(JdbcInbox.class), mock(AuditAppendService.class),
             mock(PlatformAuditDeadLetterPublisher.class), mock(AdminSessionInvalidationFanout.class));

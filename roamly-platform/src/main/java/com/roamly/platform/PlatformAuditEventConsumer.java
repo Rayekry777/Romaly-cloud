@@ -20,14 +20,16 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
 
-/** Consumes identity audit facts and commits Inbox de-duplication with the platform audit append. */
+/** 消费白名单审计事实，并将Inbox去重与platform审计追加放在同一本地事务。 */
 @Component
 @ConditionalOnProperty(name = "ray.rocketmq.audit-consumer-enabled", havingValue = "true")
 public final class PlatformAuditEventConsumer implements MessageListenerConcurrently {
     private static final Logger log = LoggerFactory.getLogger(PlatformAuditEventConsumer.class);
     private static final String CONSUMER = "roamly-platform-audit";
-    private static final String PRODUCER = "roamly-identity";
-    private static final String EVENT_TYPE = "AdminAuditRecorded";
+    private static final String IDENTITY_PRODUCER = "roamly-identity";
+    private static final String PRODUCT_PRODUCER = "roamly-product";
+    private static final String ADMIN_AUDIT_EVENT_TYPE = "AdminAuditRecorded";
+    private static final String OPERATION_AUDIT_EVENT_TYPE = "OperationAuditRecorded";
     private static final String SESSION_EVENT_TYPE = "AdminSessionInvalidated";
     static final int MAX_RECONSUME_TIMES = 3;
     private final JdbcInbox inbox;
@@ -102,10 +104,12 @@ public final class PlatformAuditEventConsumer implements MessageListenerConcurre
 
     private void consume(MessageExt message) throws Exception {
         // The domain Topic is shared. Messages tagged for other consumers are successful no-ops here.
-        if (!EVENT_TYPE.equals(message.getTags()) && !SESSION_EVENT_TYPE.equals(message.getTags())) return;
+        if (!ADMIN_AUDIT_EVENT_TYPE.equals(message.getTags())
+                && !OPERATION_AUDIT_EVENT_TYPE.equals(message.getTags())
+                && !SESSION_EVENT_TYPE.equals(message.getTags())) return;
         DomainEvent event = json.readValue(message.getBody(), DomainEvent.class);
-        if (!message.getTags().equals(event.eventType()) || !PRODUCER.equals(event.producerService()))
-            throw new IllegalArgumentException("Invalid identity event envelope");
+        if (!message.getTags().equals(event.eventType()) || !validProducer(event))
+            throw new IllegalArgumentException("Invalid audit event envelope");
         if (SESSION_EVENT_TYPE.equals(event.eventType())) {
             AdminSessionInvalidatedEvent invalidated = json.treeToValue(event.payload(), AdminSessionInvalidatedEvent.class);
             if (!validAdminId(invalidated.adminId()) || !event.aggregateId().equals(invalidated.adminId())
@@ -120,7 +124,16 @@ public final class PlatformAuditEventConsumer implements MessageListenerConcurre
         }
         AuditAppendCommand command = json.treeToValue(event.payload(), AuditAppendCommand.class);
         inbox.consume(CONSUMER, event,
-            () -> append.append(PRODUCER, event.eventId(), command));
+            () -> append.append(event.producerService(), event.eventId(), command));
+    }
+
+    private boolean validProducer(DomainEvent event) {
+        return (ADMIN_AUDIT_EVENT_TYPE.equals(event.eventType())
+                    && IDENTITY_PRODUCER.equals(event.producerService()))
+                || (SESSION_EVENT_TYPE.equals(event.eventType())
+                    && IDENTITY_PRODUCER.equals(event.producerService()))
+                || (OPERATION_AUDIT_EVENT_TYPE.equals(event.eventType())
+                    && PRODUCT_PRODUCER.equals(event.producerService()));
     }
 
     private boolean validAdminId(String value) {

@@ -1,5 +1,6 @@
 package com.ray.controller;
 
+import com.ray.dto.MerchantVoucherProductCreateDTO;
 import com.ray.result.ErrorResult;
 import com.ray.result.PageResult;
 import com.ray.result.Result;
@@ -13,16 +14,21 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** 商户团购券列表和详情查询接口。 */
+/** 商户团购券创建、列表和详情接口。 */
 @Validated
 @RestController
 @RequestMapping("/v1/merchant/voucher-products")
@@ -56,6 +62,25 @@ public class MerchantVoucherProductController {
             @RequestParam(defaultValue = "1") @Min(1) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
         return Result.ok(service.list(reviewStatus, productType, keyword, page, size));
+    }
+
+    /** 创建券型不可变的空草稿。 */
+    @PostMapping
+    @Operation(summary = "创建团购券草稿", operationId = "createMerchantVoucherProduct")
+    @ApiResponses({
+        @ApiResponse(responseCode = "201", description = "创建成功", useReturnTypeSchema = true),
+        @ApiResponse(responseCode = "400", description = "券型无效",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "401", description = "未登录",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "403", description = "账号或角色无权访问",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "500", description = "服务内部错误",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class)))
+    })
+    public ResponseEntity<Result<MerchantVoucherProductVO>> create(
+            @Valid @RequestBody MerchantVoucherProductCreateDTO request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(Result.ok(service.create(request)));
     }
 
     /** 查询当前门店团购券完整事实。 */

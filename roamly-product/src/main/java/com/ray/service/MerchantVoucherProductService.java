@@ -1,13 +1,17 @@
 package com.ray.service;
 
+import com.ray.dto.MerchantVoucherProductCreateDTO;
 import com.ray.result.PageResult;
 import com.ray.vo.MerchantVoucherProductVO;
 
-/** 提供当前商户门店的团购券事实查询。 */
+/** 提供当前商户门店的团购券创建与事实查询。 */
 public interface MerchantVoucherProductService {
     /** 按审核状态、券型和关键词分页查询当前门店商品。 */
     PageResult<MerchantVoucherProductVO> list(
             String reviewStatus, String productType, String keyword, int page, int size);
+
+    /** 创建券型固定、库存为零的门店空草稿。 */
+    MerchantVoucherProductVO create(MerchantVoucherProductCreateDTO request);
 
     /** 查询当前门店商品完整草稿或只读事实。 */
     MerchantVoucherProductVO get(Long productId);
