@@ -29,7 +29,7 @@ spring:
             loggerLevel: none
           productMediaClient:
             connectTimeout: 2000
-            readTimeout: 5000
+            readTimeout: 12000
             loggerLevel: none
   datasource:
     url: jdbc:mysql://${DB_HOST}:${DB_PORT:3306}/roamly_product?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai&forceConnectionTimeZoneToSession=true&characterEncoding=UTF-8

@@ -18,12 +18,15 @@ product 只读取自有 `voucher_product.review_status`。platform 只读取自�
 
 内部路径固定为 `GET /internal/v1/business-media/voucher-products/{productId}/media/{mediaId}/content`。调用身份只含 `platform.media.product-read`，请求签名绑定精确路径、请求ID和追踪上下文；禁止查询串、正文、外部Bearer、`TX_XID`和幂等头，失败不重试。Gateway继续拒绝全部 `/internal/**`。
 
+product媒体客户端连接超时为2秒、读取超时为12秒，高于platform S3客户端10秒的单次调用总超时。这样对象存储故障先由platform收敛为`503/OBJECT_STORAGE_UNAVAILABLE`，再由product保持原错误码返回；若platform整体不可达，product仍按失败关闭返回`503/PRODUCT_MEDIA_SERVICE_UNAVAILABLE`。
+
 ## 本地验证
 
 - infrastructure：32项，7项环境测试按设计跳过。
 - clients：27项全部通过，新增真实HTTP签名GET、二进制与响应元数据验证。
 - platform：73项，18项环境测试按设计跳过；新增券媒体绑定归属、用途和专用范围测试。
 - product：16项全部通过；新增审核状态、下架/售罄兼容、下游错误映射和公开响应头测试。
+- 超时层级：VM首次故障注入发现5秒Feign读取超时会先于platform对象存储10秒总超时触发；已将专用只读客户端调整为12秒，待VM复验错误码透传。
 - 无DDL、Flyway、依赖版本或消息语义变化。
 
 待VM验证实际MySQL、SeaweedFS字节、OpenAPI/Knife4j、Gateway响应、跨范围拒绝、platform和对象存储故障、夹具清理及回滚恢复。
