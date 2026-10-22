@@ -200,4 +200,24 @@ public class InternalMediaController {
                 .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
                 .body(content.content());
     }
+
+    /** 返回已绑定到指定券的封面或详情图片。 */
+    @GetMapping(InternalMediaFilter.PRODUCT_CONTENT_PATH)
+    @Operation(operationId = "InternalMediaController_productContent",
+            summary = "读取已绑定团购商品媒体")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "读取成功", content = @Content(mediaType = "image/*")),
+        @ApiResponse(responseCode = "404", description = "媒体不存在或归属不匹配"),
+        @ApiResponse(responseCode = "503", description = "对象存储不可用")
+    })
+    public ResponseEntity<byte[]> productContent(@PathVariable String productId, @PathVariable String mediaId) {
+        BusinessMediaService.BusinessMediaContent content = service.readVoucherContent(productId, mediaId);
+        ContentDisposition disposition = ContentDisposition.inline()
+                .filename(content.filename(), StandardCharsets.UTF_8).build();
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(content.mimeType()))
+                .contentLength(content.content().length)
+                .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
+                .body(content.content());
+    }
 }

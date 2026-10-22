@@ -88,7 +88,7 @@ public class ProductWebConfiguration implements WebMvcConfigurer {
                 operation.getResponses().putIfAbsent("400", error("请求参数错误"));
                 operation.getResponses().putIfAbsent("404", error("门店或商品不存在"));
                 operation.getResponses().putIfAbsent("500", error("服务器内部错误"));
-                operation.getResponses().putIfAbsent("503", error("门店权威服务暂不可用"));
+                operation.getResponses().putIfAbsent("503", error("权威依赖暂不可用"));
             }));
         };
     }

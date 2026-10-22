@@ -7,7 +7,7 @@
 - `GET /v1/shops/{shopId}/voucher-products`
 - `GET /v1/voucher-products/{productId}`
 
-商品媒体内容、商户商品管理、管理员审核、补贴、库存命令、销量事件和交易可购快照仍未实现，不能据此标记阶段 12 完成。
+商品媒体内容已完成本地实现，待虚拟机验收。商户商品管理、管理员审核、补贴、库存命令、销量事件和交易可购快照仍未实现，不能据此标记阶段 12 完成。
 
 ## 数据与服务边界
 
@@ -21,7 +21,7 @@ product 只读写 `roamly_product` 的七张商品事实表。门店名称、分
 
 详情必须同时满足相同公开资格，否则统一返回 `VOUCHER_PRODUCT_NOT_FOUND`。返回模型保留字符串 ID、分为单位的金额、有效期和使用规则文案、套餐项、详情分段、标签、代金券规则、折扣券规则、次卡规则及门店摘要。四类券型和历史事实没有被重新解释。
 
-商品封面继续生成单体兼容路径 `/v1/voucher-products/{productId}/media/{mediaId}/content`。本切片尚未实现该媒体内容接口，因此商品媒体能力不标记完成。
+商品封面继续生成单体兼容路径 `/v1/voucher-products/{productId}/media/{mediaId}/content`。该接口已进入下一个本地切片，详细边界见 `docs/PRODUCT_MEDIA_ALIGNMENT.md`；完成实际对象字节和故障恢复验收前不标记完成。
 
 ## 本地验证
 

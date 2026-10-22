@@ -7,6 +7,10 @@ ray:
       caller: ${RAY_INTERNAL_SHOP_PRODUCT_CALLER:roamly-product}
       key-id: ${RAY_INTERNAL_SHOP_PRODUCT_KEY_ID}
       private-key: ${RAY_INTERNAL_SHOP_PRODUCT_PRIVATE_KEY}
+    product-media:
+      caller: ${RAY_INTERNAL_PRODUCT_MEDIA_CALLER:roamly-product}
+      key-id: ${RAY_INTERNAL_PRODUCT_MEDIA_KEY_ID}
+      private-key: ${RAY_INTERNAL_PRODUCT_MEDIA_PRIVATE_KEY}
 spring:
   application:
     name: roamly-product
@@ -22,6 +26,10 @@ spring:
           shopProductClient:
             connectTimeout: 2000
             readTimeout: 3000
+            loggerLevel: none
+          productMediaClient:
+            connectTimeout: 2000
+            readTimeout: 5000
             loggerLevel: none
   datasource:
     url: jdbc:mysql://${DB_HOST}:${DB_PORT:3306}/roamly_product?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai&forceConnectionTimeZoneToSession=true&characterEncoding=UTF-8

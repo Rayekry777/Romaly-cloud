@@ -215,6 +215,6 @@
 | GET | `/v1/users/{userId}/posts` | content | `listUserPosts` | 已实现（VM公开/登录视角、三库卡片、故障关闭及回滚通过） |
 | GET | `/v1/users/{userId}/profile` | identity | `UserController_profile` | 未实现 |
 | GET | `/v1/voucher-products/{productId}` | product | `VoucherProductController_get` | 未实现 |
-| GET | `/v1/voucher-products/{productId}/media/{mediaId}/content` | product | `VoucherProductController_content` | 未实现 |
+| GET | `/v1/voucher-products/{productId}/media/{mediaId}/content` | product | `getVoucherProductMediaContent` | 本地已实现，待VM验收 |
 | POST | `/v1/voucher-products/{productId}/order-confirmations` | trade | `VoucherTradeController_confirm` | 未实现 |
 | POST | `/v1/voucher-products/{productId}/orders` | trade | `VoucherTradeController_create` | 未实现 |

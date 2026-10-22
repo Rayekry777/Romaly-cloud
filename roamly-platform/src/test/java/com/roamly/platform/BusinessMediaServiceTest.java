@@ -151,6 +151,24 @@ class BusinessMediaServiceTest {
                 () -> service.readApplicationContent("21", "9")).code());
     }
 
+    @Test
+    void readsOnlyCoverOrDetailMediaBoundToRequestedVoucher() {
+        BusinessMediaAsset bound = new BusinessMediaAsset(9L, 8L, BusinessMediaPurpose.VOUCHER_COVER,
+                BusinessMediaStatus.BOUND, "roamly-business", "voucher/cover/8/bound.png",
+                "券封面.png", "image/png", 2, 320, 320,
+                "VOUCHER_PRODUCT", 20L, 0, null);
+        when(repository.find(9L)).thenReturn(Optional.of(bound));
+        when(storage.get(bound.objectKey()))
+                .thenReturn(new ObjectStoragePort.StoredObject(new byte[] {1, 2}, "image/png"));
+
+        var content = service.readVoucherContent("20", "9");
+
+        assertArrayEquals(new byte[] {1, 2}, content.content());
+        assertEquals("券封面.png", content.filename());
+        assertEquals("VOUCHER_MEDIA_NOT_FOUND", assertThrows(BusinessException.class,
+                () -> service.readVoucherContent("21", "9")).code());
+    }
+
     private MerchantAuthority visitor() {
         return new MerchantAuthority("8", "VISITOR", "NOT_APPLIED", null,
                 List.of("merchant:profile:read", "merchant:onboarding:write"));

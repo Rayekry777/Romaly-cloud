@@ -1,0 +1,59 @@
+package com.roamly.platform;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import com.roamly.infrastructure.security.ServiceRequestProof;
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
+import java.time.Clock;
+import java.util.Base64;
+import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
+
+class InternalProductMediaFilterTest {
+    private static final String PATH =
+            "/internal/v1/business-media/voucher-products/20/media/9/content";
+    private static final String TRACE = "00-12345678901234567890123456789012-1234567890123456-01";
+
+    @Test
+    void acceptsOnlyDedicatedProductReadScope() throws Exception {
+        KeyPair keys = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
+        InternalRequestNonceRepository nonces = mock(InternalRequestNonceRepository.class);
+        when(nonces.claim(anyString(), anyString())).thenReturn(true);
+        String publicKey = Base64.getEncoder().encodeToString(keys.getPublic().getEncoded());
+        String trusted = "{\"product-media-v1\":{\"caller\":\"roamly-product\","
+                + "\"publicKey\":\"" + publicKey + "\","
+                + "\"scopes\":[\"platform.media.product-read\"]}}";
+        var filter = new InternalMediaFilter(trusted, nonces);
+        var request = request(keys, "product-media-v1");
+        var response = new MockHttpServletResponse();
+        filter.doFilter(request, response, (req, res) -> ((jakarta.servlet.http.HttpServletResponse) res)
+                .setStatus(204));
+        assertEquals(204, response.getStatus());
+
+        String wrong = "{\"product-media-v1\":{\"caller\":\"roamly-product\","
+                + "\"publicKey\":\"" + publicKey + "\","
+                + "\"scopes\":[\"platform.media.post-read\"]}}";
+        response = new MockHttpServletResponse();
+        new InternalMediaFilter(wrong, nonces).doFilter(request(keys, "product-media-v1"), response,
+                (req, res) -> ((jakarta.servlet.http.HttpServletResponse) res).setStatus(204));
+        assertEquals(403, response.getStatus());
+    }
+
+    private MockHttpServletRequest request(KeyPair keys, String keyId) {
+        var request = new MockHttpServletRequest("GET", PATH);
+        request.addHeader(ServiceRequestProof.CALLER, "roamly-product");
+        request.addHeader(ServiceRequestProof.REQUEST_ID, "request-product-media");
+        request.addHeader("traceparent", TRACE);
+        var signed = new ServiceRequestProof.Request("roamly-platform", "roamly-product", "GET", PATH,
+                null, "request-product-media", TRACE, null, null, null, new byte[0]);
+        request.addHeader(ServiceRequestProof.TOKEN, ServiceRequestProof.sign(
+                Base64.getEncoder().encodeToString(keys.getPrivate().getEncoded()),
+                keyId, signed, Clock.systemUTC()));
+        return request;
+    }
+}

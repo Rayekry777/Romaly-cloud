@@ -51,8 +51,12 @@ public class InternalMediaFilter extends OncePerRequestFilter {
     static final String POST_SNAPSHOT_PATH = "/internal/v1/post-media/binding-snapshots";
     static final String CONTENT_PATH =
             "/internal/v1/business-media/applications/{applicationId}/media/{mediaId}/content";
+    static final String PRODUCT_CONTENT_PATH =
+            "/internal/v1/business-media/voucher-products/{productId}/media/{mediaId}/content";
     private static final Pattern CONTENT_REQUEST = Pattern.compile(
             "/internal/v1/business-media/applications/[1-9][0-9]*/media/[1-9][0-9]*/content");
+    private static final Pattern PRODUCT_CONTENT_REQUEST = Pattern.compile(
+            "/internal/v1/business-media/voucher-products/[1-9][0-9]*/media/[1-9][0-9]*/content");
     private static final Set<String> PATHS = Set.of(
             RENEW_PATH, BIND_PATH, SNAPSHOT_PATH, AVATAR_BIND_PATH, AVATAR_RELEASE_PATH,
             REVIEW_PREPARE_PATH, REVIEW_COMMIT_PATH, REVIEW_ROLLBACK_PATH, REVIEW_SNAPSHOT_PATH,
@@ -81,7 +85,7 @@ public class InternalMediaFilter extends OncePerRequestFilter {
                     || !caller.matches("roamly-[a-z-]{1,32}")
                     || !Set.of("platform.media.application", "platform.media.merchant-avatar",
                             "platform.media.review", "platform.media.post-read",
-                            "platform.media.post-write").containsAll(scopes)) {
+                            "platform.media.post-write", "platform.media.product-read").containsAll(scopes)) {
                 throw new IllegalArgumentException("Invalid media service trust");
             }
             values.put(entry.getKey(), new Trust(caller,
@@ -92,14 +96,16 @@ public class InternalMediaFilter extends OncePerRequestFilter {
 
     @Override protected boolean shouldNotFilter(HttpServletRequest request) {
         return !PATHS.contains(request.getRequestURI())
-                && !CONTENT_REQUEST.matcher(request.getRequestURI()).matches();
+                && !CONTENT_REQUEST.matcher(request.getRequestURI()).matches()
+                && !PRODUCT_CONTENT_REQUEST.matcher(request.getRequestURI()).matches();
     }
 
     @Override protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
             FilterChain chain) throws ServletException, IOException {
         String path = request.getRequestURI();
         boolean command = COMMAND_PATHS.contains(path);
-        boolean content = CONTENT_REQUEST.matcher(path).matches();
+        boolean productContent = PRODUCT_CONTENT_REQUEST.matcher(path).matches();
+        boolean content = CONTENT_REQUEST.matcher(path).matches() || productContent;
         for (String name : List.of(ServiceRequestProof.TOKEN, ServiceRequestProof.CALLER,
                 ServiceRequestProof.REQUEST_ID, "traceparent")) {
             if (Collections.list(request.getHeaders(name)).size() != 1) {
@@ -129,7 +135,9 @@ public class InternalMediaFilter extends OncePerRequestFilter {
                 null, null, idempotencyKey, body);
         String nonce = ServiceRequestProof.verify(token, trust.key(), signed, Clock.systemUTC());
         if (nonce == null) { reject(response, 401, "INVALID_SERVICE_IDENTITY"); return; }
-        String requiredScope = POST_SUMMARY_PATH.equals(path)
+        String requiredScope = productContent
+                ? "platform.media.product-read"
+                : POST_SUMMARY_PATH.equals(path)
                 ? "platform.media.post-read"
                 : Set.of(POST_PREPARE_PATH, POST_COMMIT_PATH, POST_ROLLBACK_PATH,
                         POST_SNAPSHOT_PATH).contains(path)

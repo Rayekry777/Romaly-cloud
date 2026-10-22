@@ -164,6 +164,28 @@ public class BusinessMediaService {
         }
     }
 
+    /** 只读取已绑定到指定券的封面或详情图片，不判断商品业务状态。 */
+    public BusinessMediaContent readVoucherContent(String productIdValue, String mediaIdValue) {
+        Long productId = parseId(productIdValue, "productId");
+        Long mediaId = parseId(mediaIdValue, "mediaId");
+        BusinessMediaAsset asset = repository.find(mediaId)
+                .orElseThrow(() -> BusinessException.notFound(
+                        "VOUCHER_MEDIA_NOT_FOUND", "团购商品图片不存在"));
+        if (asset.status() != BusinessMediaStatus.BOUND
+                || !"VOUCHER_PRODUCT".equals(asset.ownerType())
+                || !productId.equals(asset.ownerId())
+                || !Set.of(BusinessMediaPurpose.VOUCHER_COVER,
+                        BusinessMediaPurpose.VOUCHER_DETAIL).contains(asset.purpose())) {
+            throw BusinessException.notFound("VOUCHER_MEDIA_NOT_FOUND", "团购商品图片不存在");
+        }
+        try {
+            var object = storage.get(asset.objectKey());
+            return new BusinessMediaContent(object.content(), asset.mimeType(), asset.originalFilename());
+        } catch (ObjectStorageException exception) {
+            throw unavailable(exception);
+        }
+    }
+
     /** 在事务外写对象，再以短本地事务保存临时媒体；数据库失败时补偿删除对象。 */
     public BusinessMediaView upload(MerchantAuthority authority, MultipartFile file, String purposeValue) {
         BusinessMediaPurpose purpose = parsePurpose(purposeValue);
