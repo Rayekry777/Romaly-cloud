@@ -42,12 +42,14 @@ import com.roamly.product.ProductMerchantAuthorityService;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
 /** 通过merchant权威会话隔离门店，编排商品写入并组合product与platform展示事实。 */
+@Slf4j
 @Service
 public class MerchantVoucherProductServiceImpl implements MerchantVoucherProductService {
     private static final TypeReference<List<Long>> IDS_TYPE = new TypeReference<>() {};
@@ -91,6 +93,8 @@ public class MerchantVoucherProductServiceImpl implements MerchantVoucherProduct
         Long shopId = parsePositiveId(authority.shopId(), "merchant返回了非法门店ID");
         VoucherProduct product = draftTransaction.create(authority, shopId,
                 request.productType(), authorities.requestId());
+        log.info("[商户建券] 空草稿创建成功，merchantAccountId={}，productId={}，type={}",
+                authority.id(), product.getId(), request.productType());
         return toView(product);
     }
 
