@@ -65,7 +65,7 @@ def update_body(version, cover=None, details=None, title='完整套餐券'):
         'totalStock': 50, 'purchaseLimit': 5,
         'saleBeginTime': (now + timedelta(days=1)).isoformat(),
         'saleEndTime': (now + timedelta(days=31)).isoformat(),
-        'validityType': 'AFTER_PURCHASE', 'validBeginTime': None, 'validEndTime': None,
+        'validityType': 'DAYS_AFTER_PURCHASE', 'validBeginTime': None, 'validEndTime': None,
         'validDays': 30,
         'usageRules': [{'dayOfWeek': 'MONDAY', 'closed': False,
                         'periods': [{'open': '09:00', 'close': '21:00'}]}],
@@ -318,3 +318,4 @@ def verify(ssh, release):
     return {'checks': checks, 'openapi': product_openapi, 'platformOpenapi': platform_openapi,
             'productCount': len(product_ids), 'mediaCount': len(media_ids),
             'eventCount': len(event_ids), 'verifiedAt': datetime.now(timezone.utc).isoformat()}
+
