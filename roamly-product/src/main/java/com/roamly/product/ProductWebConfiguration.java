@@ -1,6 +1,7 @@
 package com.roamly.product;
 
 import com.ray.dto.BusinessDayHoursDTO;
+import com.ray.dto.PlatformSubsidyUpdateDTO;
 import com.ray.result.ErrorResult;
 import com.ray.vo.ShopSummaryVO;
 import com.ray.vo.VoucherPackageItemVO;
@@ -88,17 +89,22 @@ public class ProductWebConfiguration implements WebMvcConfigurer {
                     VoucherProductCashRuleVO.class, VoucherProductDiscountRuleVO.class,
                     VoucherProductMultiUseRuleVO.class, ShopSummaryVO.class,
                     BusinessDayHoursDTO.class, MerchantVoucherProductVO.class,
-                    MerchantVoucherPackageItemVO.class, BusinessMediaVO.class, PageResult.class)) {
+                    MerchantVoucherPackageItemVO.class, BusinessMediaVO.class, PageResult.class,
+                    PlatformSubsidyUpdateDTO.class)) {
                 ModelConverters.getInstance().resolveAsResolvedSchema(new AnnotatedType(schema))
                         .referencedSchemas.forEach(api.getComponents()::addSchemas);
             }
             api.getPaths().forEach((path, item) -> item.readOperations().forEach(operation -> {
-                operation.setSecurity(path.startsWith("/v1/merchant/")
+                operation.setSecurity(path.startsWith("/v1/merchant/") || path.startsWith("/v1/admin/")
                         ? List.of(new SecurityRequirement().addList("BearerAuth")) : List.of());
                 operation.getResponses().putIfAbsent("400", error("请求参数错误"));
                 operation.getResponses().putIfAbsent("404", error("门店或商品不存在"));
                 operation.getResponses().putIfAbsent("500", error("服务器内部错误"));
                 operation.getResponses().putIfAbsent("503", error("权威依赖暂不可用"));
+                if (path.startsWith("/v1/admin/")) {
+                    operation.getResponses().putIfAbsent("401", error("管理员登录无效或已过期"));
+                    operation.getResponses().putIfAbsent("403", error("当前管理员无团购券审核权限"));
+                }
             }));
         };
     }

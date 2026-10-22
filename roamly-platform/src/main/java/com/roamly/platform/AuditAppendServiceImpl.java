@@ -20,8 +20,9 @@ public class AuditAppendServiceImpl implements AuditAppendService {
         "MERCHANT_APPLICATION_APPROVED",
         "MERCHANT_APPLICATION_REJECTED");
     private static final Set<String> MERCHANT_SHOP_ACTIONS=Set.of("SHOP_SUSPENDED","SHOP_ACTIVATED");
-    private static final Set<String> PRODUCT_ACTIONS = Set.of(
+    private static final Set<String> PRODUCT_MERCHANT_ACTIONS = Set.of(
             "MERCHANT_VOUCHER_DRAFT_CREATED", "MERCHANT_VOUCHER_DRAFT_UPDATED", "MERCHANT_VOUCHER_SUBMITTED");
+    private static final Set<String> PRODUCT_ADMIN_ACTIONS = Set.of("VOUCHER_PLATFORM_SUBSIDY_UPDATED");
     private final JdbcCommandDeduplication dedup;
     private final AuditAppendRepository repository;
     private final JsonMapper json=JsonMapper.builder().build();
@@ -36,9 +37,7 @@ public class AuditAppendServiceImpl implements AuditAppendService {
                 "ADMIN".equals(command.actorType()) && IDENTITY_ACTIONS.contains(command.action())
                     && "ADMIN_USER".equals(command.objectType());
             case "roamly-merchant" -> "ADMIN".equals(command.actorType()) && merchantActionAllowed(command);
-            case "roamly-product" -> "MERCHANT".equals(command.actorType())
-                    && PRODUCT_ACTIONS.contains(command.action())
-                    && "VOUCHER_PRODUCT".equals(command.objectType());
+            case "roamly-product" -> productActionAllowed(command);
             default -> false;
         };
         if(!allowed) throw BusinessException.forbidden("AUDIT_ACTION_DENIED","调用服务无权记录该领域动作");
@@ -57,5 +56,13 @@ public class AuditAppendServiceImpl implements AuditAppendService {
         return (MERCHANT_APPLICATION_ACTIONS.contains(command.action())
             && "MERCHANT_APPLICATION".equals(command.objectType()))
             || (MERCHANT_SHOP_ACTIONS.contains(command.action()) && "SHOP".equals(command.objectType()));
+    }
+
+    static boolean productActionAllowed(AuditAppendCommand command) {
+        return "VOUCHER_PRODUCT".equals(command.objectType())
+                && (("MERCHANT".equals(command.actorType())
+                        && PRODUCT_MERCHANT_ACTIONS.contains(command.action()))
+                    || ("ADMIN".equals(command.actorType())
+                        && PRODUCT_ADMIN_ACTIONS.contains(command.action())));
     }
 }

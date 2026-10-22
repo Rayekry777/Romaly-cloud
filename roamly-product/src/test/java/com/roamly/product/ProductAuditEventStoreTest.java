@@ -7,6 +7,7 @@ import static org.mockito.Mockito.verify;
 
 import com.ray.entity.VoucherProduct;
 import com.roamly.api.event.DomainEvent;
+import com.roamly.api.identity.AdminAuthority;
 import com.roamly.api.merchant.MerchantAuthority;
 import com.roamly.infrastructure.event.JdbcOutbox;
 import java.util.List;
@@ -50,5 +51,25 @@ class ProductAuditEventStoreTest {
         assertEquals(3, event.getValue().aggregateVersion());
         assertEquals("MERCHANT_VOUCHER_SUBMITTED",
                 event.getValue().payload().path("action").asString());
+    }
+
+    @Test
+    void appendsAdministratorPlatformSubsidyAudit() {
+        JdbcOutbox outbox = mock(JdbcOutbox.class);
+        ProductAuditEventStore store = new ProductAuditEventStore(outbox);
+        var authority = new AdminAuthority("9", "PLATFORM_ADMIN", List.of("VOUCHER_REVIEW"));
+        var product = new VoucherProduct().setId(41L).setVersion(4);
+
+        store.appendPlatformSubsidyUpdated(authority, product, "request-subsidy", 500, 800);
+
+        ArgumentCaptor<DomainEvent> event = ArgumentCaptor.forClass(DomainEvent.class);
+        verify(outbox).append(event.capture(), eq("roamly.domain-event"), eq(null));
+        assertEquals("ADMIN", event.getValue().payload().path("actorType").asString());
+        assertEquals("9", event.getValue().payload().path("actorId").asString());
+        assertEquals("VOUCHER_PLATFORM_SUBSIDY_UPDATED",
+                event.getValue().payload().path("action").asString());
+        assertEquals("每份平台补贴(分): 500 -> 800",
+                event.getValue().payload().path("reason").asString());
+        assertEquals(4, event.getValue().aggregateVersion());
     }
 }

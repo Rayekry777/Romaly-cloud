@@ -2,6 +2,7 @@ package com.roamly.product;
 
 import com.ray.entity.VoucherProduct;
 import com.roamly.api.event.DomainEvent;
+import com.roamly.api.identity.AdminAuthority;
 import com.roamly.api.merchant.MerchantAuthority;
 import com.roamly.api.platform.AuditAppendCommand;
 import com.roamly.infrastructure.event.JdbcOutbox;
@@ -42,6 +43,19 @@ public class ProductAuditEventStore {
     /** 追加商户提交商品审核的成功事实。 */
     public void appendSubmitted(MerchantAuthority authority, VoucherProduct product, String traceId) {
         append(authority, product, traceId, "MERCHANT_VOUCHER_SUBMITTED");
+    }
+
+    /** 追加管理员调整单份平台补贴的成功事实。 */
+    public void appendPlatformSubsidyUpdated(AdminAuthority authority, VoucherProduct product,
+            String traceId, long previousAmount, long amount) {
+        String eventId = UUID.randomUUID().toString();
+        String stableTraceId = traceId == null || traceId.isBlank() ? eventId : traceId;
+        var command = new AuditAppendCommand("ADMIN", authority.id(),
+                "VOUCHER_PLATFORM_SUBSIDY_UPDATED", "VOUCHER_PRODUCT", product.getId().toString(),
+                "SUCCEEDED", "每份平台补贴(分): " + previousAmount + " -> " + amount, stableTraceId);
+        outbox.append(new DomainEvent(eventId, EVENT_TYPE, "VoucherProduct", product.getId().toString(),
+                product.getVersion(), Instant.now(), stableTraceId, "roamly-product",
+                json.valueToTree(command)), TOPIC, null);
     }
 
     private void append(MerchantAuthority authority, VoucherProduct product, String traceId, String action) {

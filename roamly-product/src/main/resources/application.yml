@@ -21,6 +21,10 @@ ray:
       caller: ${RAY_INTERNAL_PRODUCT_MEDIA_CALLER:roamly-product}
       key-id: ${RAY_INTERNAL_PRODUCT_MEDIA_KEY_ID}
       private-key: ${RAY_INTERNAL_PRODUCT_MEDIA_PRIVATE_KEY}
+    identity:
+      caller: ${RAY_INTERNAL_IDENTITY_CALLER:roamly-product}
+      key-id: ${RAY_INTERNAL_IDENTITY_KEY_ID}
+      private-key: ${RAY_INTERNAL_IDENTITY_PRIVATE_KEY}
 spring:
   application:
     name: roamly-product
@@ -42,6 +46,10 @@ spring:
             readTimeout: 12000
             loggerLevel: none
           merchantClient:
+            connectTimeout: 2000
+            readTimeout: 3000
+            loggerLevel: none
+          identityClient:
             connectTimeout: 2000
             readTimeout: 3000
             loggerLevel: none
