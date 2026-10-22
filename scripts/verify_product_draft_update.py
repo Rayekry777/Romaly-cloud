@@ -191,7 +191,7 @@ def verify(ssh, release):
                 if recovery is None or recovery[0] is None or not json.loads(recovery[1])['mediaCommitted']:
                     raise AssertionError('Product media recovery receipt differs')
             with platform_db.cursor() as cursor:
-                cursor.execute('SELECT state,target_cover_media_id,target_detail_media_ids_json '
+                cursor.execute('SELECT state,target_cover_media_id,target_detail_media_ids '
                                'FROM business_media_voucher_binding_state WHERE product_id=%s', (product_id,))
                 binding = cursor.fetchone()
                 if binding is None or binding[0] != 'COMMITTED' or binding[1] != media_ids[0] \
@@ -318,4 +318,5 @@ def verify(ssh, release):
     return {'checks': checks, 'openapi': product_openapi, 'platformOpenapi': platform_openapi,
             'productCount': len(product_ids), 'mediaCount': len(media_ids),
             'eventCount': len(event_ids), 'verifiedAt': datetime.now(timezone.utc).isoformat()}
+
 
