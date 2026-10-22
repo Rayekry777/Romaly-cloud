@@ -1,6 +1,7 @@
 package com.ray.controller;
 
 import com.ray.result.Result;
+import com.ray.result.ErrorResult;
 import com.ray.service.VoucherProductService;
 import com.ray.utils.converter.IdUtils;
 import com.ray.vo.VoucherProductDetailVO;
@@ -8,6 +9,8 @@ import com.ray.vo.VoucherProductVO;
 import com.roamly.product.VoucherProductMediaService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
@@ -67,9 +70,19 @@ public class VoucherProductController {
     @Operation(summary = "读取团购商品图片", operationId = "getVoucherProductMediaContent")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "读取成功",
-                content = @io.swagger.v3.oas.annotations.media.Content(mediaType = "image/*")),
-        @ApiResponse(responseCode = "404", description = "图片不存在或不可公开"),
-        @ApiResponse(responseCode = "503", description = "对象存储或媒体服务暂不可用")})
+                content = @Content(mediaType = "image/*")),
+        @ApiResponse(responseCode = "400", description = "商品或媒体ID无效",
+                content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
+                        schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "404", description = "图片不存在或不可公开",
+                content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
+                        schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "500", description = "服务器内部错误",
+                content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
+                        schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "503", description = "对象存储或媒体服务暂不可用",
+                content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
+                        schema = @Schema(implementation = ErrorResult.class)))})
     public ResponseEntity<byte[]> content(@PathVariable String productId, @PathVariable String mediaId) {
         var content = media.content(
                 IdUtils.parse(productId, "productId"), IdUtils.parse(mediaId, "mediaId"));

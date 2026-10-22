@@ -171,6 +171,10 @@ def verify(ssh, credentials_path, unscoped_credentials_path):
             if operation['operationId'] != 'getVoucherProductMediaContent' or operation.get('security') != [] \
                     or not {'200', '400', '404', '500', '503'} <= set(operation['responses']):
                 raise AssertionError('Product media OpenAPI differs')
+            for status in ('400', '404', '500', '503'):
+                schema = operation['responses'][status]['content']['application/json']['schema']
+                if schema.get('$ref') != '#/components/schemas/ErrorResult':
+                    raise AssertionError('Product media error schema differs')
             internal_operation = platform_openapi['paths'][
                 '/internal/v1/business-media/voucher-products/{productId}/media/{mediaId}/content']['get']
             if internal_operation['operationId'] != 'InternalMediaController_productContent':
