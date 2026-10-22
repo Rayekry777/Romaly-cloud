@@ -109,10 +109,11 @@ def verify(ssh, credentials_path, unscoped_credentials_path):
         internal = f'http://127.0.0.1:{platform_port}'
         try:
             with product.cursor() as cursor:
-                sql = '''INSERT INTO voucher_product(id,shop_id,product_type,title,price_amount,market_amount,
+                sql = '''INSERT INTO voucher_product(id,shop_id,product_type,title,detail_media_ids_json,
+                    price_amount,market_amount,
                     total_stock,available_stock,sold_count,purchase_limit,usage_rules_json,excluded_dates_json,
                     reservation_required,stackable,refund_anytime,refund_expired,review_status,sale_status)
-                    VALUES(%s,1,'PACKAGE',%s,3900,5000,20,%s,0,2,'[]','[]',0,0,1,0,%s,'OFF_SALE')'''
+                    VALUES(%s,1,'PACKAGE',%s,'[]',3900,5000,20,%s,0,2,'[]','[]',0,0,1,0,%s,'OFF_SALE')'''
                 cursor.execute(sql, (approved, '已审核下架商品', 0, 'APPROVED'))
                 cursor.execute(sql, (pending, '待审核商品', 10, 'PENDING'))
             with platform.cursor() as cursor:
