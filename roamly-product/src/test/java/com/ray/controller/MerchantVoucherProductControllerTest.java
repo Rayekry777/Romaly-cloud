@@ -1,0 +1,43 @@
+package com.ray.controller;
+
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.ray.handler.GlobalExceptionHandler;
+import com.ray.result.PageResult;
+import com.ray.service.MerchantVoucherProductService;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+
+class MerchantVoucherProductControllerTest {
+    private final MerchantVoucherProductService service = mock(MerchantVoucherProductService.class);
+    private final MockMvc mvc = MockMvcBuilders.standaloneSetup(new MerchantVoucherProductController(service))
+            .setControllerAdvice(new GlobalExceptionHandler()).build();
+
+    @Test
+    void delegatesFiltersAndStringProductId() throws Exception {
+        org.mockito.Mockito.when(service.list("DRAFT", "CASH", "券", 2, 10))
+                .thenReturn(new PageResult<>(List.of(), 2, 10, 0));
+        mvc.perform(get("/v1/merchant/voucher-products")
+                        .param("reviewStatus", "DRAFT").param("productType", "CASH")
+                        .param("keyword", "券").param("page", "2").param("size", "10"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.code").value("OK"));
+        verify(service).list("DRAFT", "CASH", "券", 2, 10);
+
+        mvc.perform(get("/v1/merchant/voucher-products/9007199254740993"))
+                .andExpect(status().isOk());
+        verify(service).get(9007199254740993L);
+    }
+
+    @Test
+    void rejectsInvalidIdentifierBeforeServiceCall() throws Exception {
+        mvc.perform(get("/v1/merchant/voucher-products/not-a-number"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_ID"));
+    }
+}

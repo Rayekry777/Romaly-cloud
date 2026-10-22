@@ -1,0 +1,218 @@
+package com.ray.service.impl;
+
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.ray.dto.BusinessDayHoursDTO;
+import com.ray.entity.VoucherPackageItem;
+import com.ray.entity.VoucherProduct;
+import com.ray.entity.VoucherProductCashRule;
+import com.ray.entity.VoucherProductDetail;
+import com.ray.entity.VoucherProductDiscountRule;
+import com.ray.entity.VoucherProductMultiUseRule;
+import com.ray.entity.VoucherProductTag;
+import com.ray.enums.BusinessMediaPurpose;
+import com.ray.enums.VoucherProductType;
+import com.ray.enums.VoucherReviewStatus;
+import com.ray.enums.VoucherSaleStatus;
+import com.ray.enums.VoucherValidityType;
+import com.ray.exception.BusinessException;
+import com.ray.mapper.VoucherPackageItemMapper;
+import com.ray.mapper.VoucherProductCashRuleMapper;
+import com.ray.mapper.VoucherProductDetailMapper;
+import com.ray.mapper.VoucherProductDiscountRuleMapper;
+import com.ray.mapper.VoucherProductMapper;
+import com.ray.mapper.VoucherProductMultiUseRuleMapper;
+import com.ray.mapper.VoucherProductTagMapper;
+import com.ray.result.PageResult;
+import com.ray.service.MerchantVoucherProductService;
+import com.ray.vo.BusinessMediaVO;
+import com.ray.vo.MerchantVoucherPackageItemVO;
+import com.ray.vo.MerchantVoucherProductVO;
+import com.ray.vo.VoucherProductCashRuleVO;
+import com.ray.vo.VoucherProductDiscountRuleVO;
+import com.ray.vo.VoucherProductMultiUseRuleVO;
+import com.ray.vo.VoucherProductSectionVO;
+import com.ray.vo.VoucherProductTagVO;
+import com.roamly.api.merchant.MerchantAuthority;
+import com.roamly.api.platform.BusinessMediaSummary;
+import com.roamly.product.ProductMediaGateway;
+import com.roamly.product.ProductMerchantAuthorityService;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Locale;
+import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.json.JsonMapper;
+
+/** 通过merchant权威会话隔离门店，并从product与platform组合商户商品只读事实。 */
+@Service
+public class MerchantVoucherProductServiceImpl implements MerchantVoucherProductService {
+    private static final TypeReference<List<Long>> IDS_TYPE = new TypeReference<>() {};
+    private static final TypeReference<List<BusinessDayHoursDTO>> RULES_TYPE = new TypeReference<>() {};
+    private static final TypeReference<List<LocalDate>> DATES_TYPE = new TypeReference<>() {};
+
+    private final VoucherProductMapper products;
+    private final VoucherPackageItemMapper items;
+    private final VoucherProductDetailMapper details;
+    private final VoucherProductTagMapper tags;
+    private final VoucherProductCashRuleMapper cashRules;
+    private final VoucherProductDiscountRuleMapper discountRules;
+    private final VoucherProductMultiUseRuleMapper multiUseRules;
+    private final ProductMerchantAuthorityService authorities;
+    private final ProductMediaGateway media;
+    private final JsonMapper json;
+
+    public MerchantVoucherProductServiceImpl(VoucherProductMapper products, VoucherPackageItemMapper items,
+            VoucherProductDetailMapper details, VoucherProductTagMapper tags,
+            VoucherProductCashRuleMapper cashRules, VoucherProductDiscountRuleMapper discountRules,
+            VoucherProductMultiUseRuleMapper multiUseRules, ProductMerchantAuthorityService authorities,
+            ProductMediaGateway media, JsonMapper json) {
+        this.products = products;
+        this.items = items;
+        this.details = details;
+        this.tags = tags;
+        this.cashRules = cashRules;
+        this.discountRules = discountRules;
+        this.multiUseRules = multiUseRules;
+        this.authorities = authorities;
+        this.media = media;
+        this.json = json;
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public PageResult<MerchantVoucherProductVO> list(
+            String reviewStatus, String productType, String keyword, int page, int size) {
+        Long shopId = requireVoucherManagerShop();
+        validatePage(page, size);
+        VoucherReviewStatus review = parseOptional(reviewStatus, VoucherReviewStatus.class, "审核状态无效");
+        VoucherProductType type = parseOptional(productType, VoucherProductType.class, "券型无效");
+        QueryWrapper<VoucherProduct> query = new QueryWrapper<VoucherProduct>()
+                .eq("shop_id", shopId).orderByDesc("update_time").orderByDesc("id");
+        if (review != null) query.eq("review_status", review.name());
+        if (type != null) query.eq("product_type", type.name());
+        if (StringUtils.hasText(keyword)) {
+            String normalized = keyword.trim();
+            if (normalized.length() > 120) {
+                throw BusinessException.badRequest("INVALID_ARGUMENT", "关键词不能超过120个字符");
+            }
+            query.like("title", normalized);
+        }
+        Page<VoucherProduct> result = products.selectPage(new Page<>(page, size), query);
+        return new PageResult<>(result.getRecords().stream().map(this::toView).toList(),
+                page, size, result.getTotal());
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public MerchantVoucherProductVO get(Long productId) {
+        Long shopId = requireVoucherManagerShop();
+        VoucherProduct product = products.selectById(productId);
+        if (product == null || !shopId.equals(product.getShopId())) {
+            throw BusinessException.notFound("VOUCHER_PRODUCT_NOT_FOUND", "团购券不存在");
+        }
+        return toView(product);
+    }
+
+    private MerchantVoucherProductVO toView(VoucherProduct product) {
+        VoucherProductType type = VoucherProductType.valueOf(product.getProductType());
+        VoucherReviewStatus review = VoucherReviewStatus.valueOf(product.getReviewStatus());
+        VoucherSaleStatus sale = product.getSaleStatus() == null
+                ? null : VoucherSaleStatus.valueOf(product.getSaleStatus());
+        VoucherValidityType validity = product.getValidityType() == null
+                ? null : VoucherValidityType.valueOf(product.getValidityType());
+        List<Long> detailMediaIds = read(product.getDetailMediaIdsJson(), IDS_TYPE);
+        var mediaSnapshot = media.summaries(product.getId(), id(product.getCoverMediaId()),
+                detailMediaIds.stream().map(String::valueOf).toList());
+        List<MerchantVoucherPackageItemVO> itemValues = items.selectList(
+                        new QueryWrapper<VoucherPackageItem>().eq("product_id", product.getId())
+                                .orderByAsc("sort_order", "id")).stream()
+                .map(value -> new MerchantVoucherPackageItemVO(id(value.getId()), value.getName(),
+                        value.getQuantity(), value.getUnit(), value.getUnitPriceAmount(), value.getSortOrder()))
+                .toList();
+        List<VoucherProductSectionVO> detailValues = details.selectList(
+                        new QueryWrapper<VoucherProductDetail>().eq("product_id", product.getId())
+                                .orderByAsc("sort_order", "id")).stream()
+                .map(value -> new VoucherProductSectionVO(id(value.getId()), value.getSectionType(),
+                        value.getTitle(), value.getContent(), value.getSortOrder())).toList();
+        List<VoucherProductTagVO> tagValues = tags.selectList(
+                        new QueryWrapper<VoucherProductTag>().eq("product_id", product.getId())
+                                .orderByAsc("sort_order", "id")).stream()
+                .map(value -> new VoucherProductTagVO(id(value.getId()), value.getText(), value.getIconKey(),
+                        value.getColorToken(), value.getSortOrder())).toList();
+        VoucherProductCashRule cash = cashRules.selectById(product.getId());
+        VoucherProductDiscountRule discount = discountRules.selectById(product.getId());
+        VoucherProductMultiUseRule multi = multiUseRules.selectById(product.getId());
+        return new MerchantVoucherProductVO(
+                id(product.getId()), id(product.getShopId()), type, type.label(), product.getTitle(),
+                product.getSubTitle(), id(product.getCoverMediaId()), view(mediaSnapshot.cover()),
+                detailMediaIds.stream().map(String::valueOf).toList(),
+                mediaSnapshot.details().stream().map(this::view).toList(),
+                product.getPriceAmount(), product.getMarketAmount(), product.getMerchantSubsidyAmount(),
+                product.getPlatformDiscountAmount(), product.getFaceValueAmount(),
+                product.getMinimumSpendAmount(), product.getTotalUseCount(), product.getTotalStock(),
+                product.getAvailableStock(), product.getSoldCount(), product.getPurchaseLimit(),
+                product.getSaleBeginTime(), product.getSaleEndTime(), validity,
+                validity == null ? null : validity.label(), product.getValidBeginTime(),
+                product.getValidEndTime(), product.getValidDays(), read(product.getUsageRulesJson(), RULES_TYPE),
+                read(product.getExcludedDatesJson(), DATES_TYPE), product.getReservationRequired(),
+                product.getReservationNotice(), product.getStackable(), product.getRefundAnytime(),
+                product.getRefundExpired(), itemValues, review, review.label(), sale,
+                sale == null ? null : sale.label(), product.getRejectionReason(), product.getSubmittedAt(),
+                product.getVersion(), product.getCreateTime(), product.getUpdateTime(), detailValues, tagValues,
+                cash == null ? null : new VoucherProductCashRuleVO(cash.getFaceValueAmount(),
+                        cash.getMinimumSpendAmount(), cash.getDescription()),
+                discount == null ? null : new VoucherProductDiscountRuleVO(discount.getDiscountText(),
+                        discount.getApplicableScope(), discount.getUsagePeriodText(), discount.getDescription()),
+                multi == null ? null : new VoucherProductMultiUseRuleVO(multi.getTotalUseCount(),
+                        multi.getUseUnit(), multi.getDescription()));
+    }
+
+    private Long requireVoucherManagerShop() {
+        MerchantAuthority authority = authorities.current();
+        if (!"ACTIVE".equals(authority.status()) || authority.shopId() == null) {
+            throw new BusinessException(403, "MERCHANT_ACTIVATION_REQUIRED", "商户账号尚未激活");
+        }
+        if (!"TENANT".equals(authority.role()) && !"MANAGER".equals(authority.role())) {
+            throw new BusinessException(403, "MERCHANT_FORBIDDEN", "当前角色无权管理团购券");
+        }
+        try {
+            long value = Long.parseLong(authority.shopId());
+            if (value <= 0) throw new NumberFormatException();
+            return value;
+        } catch (NumberFormatException exception) {
+            throw new IllegalStateException("merchant返回了非法门店ID", exception);
+        }
+    }
+
+    private BusinessMediaVO view(BusinessMediaSummary value) {
+        if (value == null) return null;
+        return new BusinessMediaVO(value.id(), BusinessMediaPurpose.valueOf(value.purpose()),
+                value.purposeLabel(), value.originalFilename(), value.mimeType(), value.byteSize(),
+                value.width(), value.height(), value.contentUrl(), value.expiresAt());
+    }
+
+    private <E extends Enum<E>> E parseOptional(String value, Class<E> type, String message) {
+        if (!StringUtils.hasText(value)) return null;
+        try { return Enum.valueOf(type, value.trim().toUpperCase(Locale.ROOT)); }
+        catch (IllegalArgumentException exception) {
+            throw BusinessException.badRequest("INVALID_ARGUMENT", message);
+        }
+    }
+
+    private void validatePage(int page, int size) {
+        if (page < 1 || size < 1 || size > 100) {
+            throw BusinessException.badRequest("INVALID_PAGE", "page必须大于等于1，size必须在1至100之间");
+        }
+    }
+
+    private <T> T read(String value, TypeReference<T> type) {
+        try { return json.readValue(value == null || value.isBlank() ? "[]" : value, type); }
+        catch (RuntimeException exception) {
+            throw new IllegalStateException("团购券结构化字段损坏", exception);
+        }
+    }
+
+    private String id(Long value) { return value == null ? null : value.toString(); }
+}

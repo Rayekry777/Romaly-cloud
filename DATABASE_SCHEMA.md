@@ -71,6 +71,8 @@ platform自V3起另有`media_review_binding_state`，仅保存点评媒体跨服
 
 2026-10-22商品媒体内容由product只读`voucher_product.review_status`，由platform只读自有`business_media_asset.status/owner_type/owner_id/purpose/object_key`；两服务通过商品ID和媒体ID关联，不跨库SQL，不复制媒体元数据，也不新增表、列、索引或Flyway版本。VM已确认product保持V1/V2、platform保持V1至V5，真实对象字节读取、错误媒体隐藏、两库夹具清理、上一版本回滚和当前恢复均通过，未执行数据库降级或删除数据卷；本子项数据边界标记“已实现”。
 
+2026-10-22商户商品只读管理切片不新增DDL：product按merchant权威会话返回的`shopId`只读自有七张商品事实表，禁止读取merchant库；platform按商品保存的媒体ID只读自有`business_media_asset`并校验`BOUND`、`VOUCHER_PRODUCT`归属及封面/详情用途，禁止读取product库。当前本地测试和编译已通过，product V1/V2、platform V1至V5均未变化；实际三库隔离、夹具清理与跨版本恢复待VM验收，本子项数据边界标记“开发中”。
+
 2026-10-21分区动态列表复用`roamly_content.post`的`section_id/city_code/status/create_time/id`字段和既有互动计数，媒体、点赞、关注及热门评论继续读取content自有关系表；城市有效性通过merchant的`/internal/v1/cities/{cityCode}/content-availability`权威查询判断，content不复制或直读`city`。当前源码不新增DDL、索引、Flyway版本、跨库访问或投影表，VM执行计划仍核对V1至V3及13张既有表。
 
 VM提交`bb48e9b`已确认content仍为V1/V2/V3、merchant仍为V1至V4，列表专项前后四库夹具全部清理。content与merchant跨版本镜像回退未执行数据库降级，merchant业务行数保持，未删除或重建数据卷。

@@ -44,6 +44,37 @@ class InternalProductMediaFilterTest {
         assertEquals(403, response.getStatus());
     }
 
+    @Test
+    void acceptsBodyBoundProductSummaryQueryWithTheSameReadScope() throws Exception {
+        KeyPair keys = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
+        InternalRequestNonceRepository nonces = mock(InternalRequestNonceRepository.class);
+        when(nonces.claim(anyString(), anyString())).thenReturn(true);
+        String publicKey = Base64.getEncoder().encodeToString(keys.getPublic().getEncoded());
+        String trusted = "{\"product-media-v1\":{\"caller\":\"roamly-product\","
+                + "\"publicKey\":\"" + publicKey + "\","
+                + "\"scopes\":[\"platform.media.product-read\"]}}";
+        var filter = new InternalMediaFilter(trusted, nonces);
+        String path = "/internal/v1/business-media/voucher-products/20/summaries";
+        byte[] body = "{\"coverMediaId\":\"9\",\"detailMediaIds\":[]}".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        var request = new MockHttpServletRequest("POST", path);
+        request.setContent(body);
+        request.setContentType("application/json");
+        request.addHeader(ServiceRequestProof.CALLER, "roamly-product");
+        request.addHeader(ServiceRequestProof.REQUEST_ID, "request-product-summary");
+        request.addHeader("traceparent", TRACE);
+        var signed = new ServiceRequestProof.Request("roamly-platform", "roamly-product", "POST", path,
+                null, "request-product-summary", TRACE, null, null, null, body);
+        request.addHeader(ServiceRequestProof.TOKEN, ServiceRequestProof.sign(
+                Base64.getEncoder().encodeToString(keys.getPrivate().getEncoded()),
+                "product-media-v1", signed, Clock.systemUTC()));
+        var response = new MockHttpServletResponse();
+
+        filter.doFilter(request, response, (req, res) ->
+                ((jakarta.servlet.http.HttpServletResponse) res).setStatus(204));
+
+        assertEquals(204, response.getStatus());
+    }
+
     private MockHttpServletRequest request(KeyPair keys, String keyId) {
         var request = new MockHttpServletRequest("GET", PATH);
         request.addHeader(ServiceRequestProof.CALLER, "roamly-product");

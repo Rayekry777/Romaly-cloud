@@ -7,7 +7,7 @@
 - `GET /v1/shops/{shopId}/voucher-products`
 - `GET /v1/voucher-products/{productId}`
 
-商品媒体内容已完成虚拟机验收。商户商品管理、管理员审核、补贴、库存命令、销量事件和交易可购快照仍未实现，不能据此标记阶段 12 完成。
+商品媒体内容已完成虚拟机验收。商户商品只读列表与详情已完成本地实现并进入虚拟机验收阶段；商户写管理、管理员审核、补贴、库存命令、销量事件和交易可购快照仍未实现，不能据此标记阶段 12 完成。
 
 ## 数据与服务边界
 
@@ -22,6 +22,10 @@ product 只读写 `roamly_product` 的七张商品事实表。门店名称、分
 详情必须同时满足相同公开资格，否则统一返回 `VOUCHER_PRODUCT_NOT_FOUND`。返回模型保留字符串 ID、分为单位的金额、有效期和使用规则文案、套餐项、详情分段、标签、代金券规则、折扣券规则、次卡规则及门店摘要。四类券型和历史事实没有被重新解释。
 
 商品封面继续生成单体兼容路径 `/v1/voucher-products/{productId}/media/{mediaId}/content`。该接口已完成实际对象字节、权限和故障恢复验收，详细边界见 `docs/PRODUCT_MEDIA_ALIGNMENT.md`。
+
+商户只读管理保持单体的门店隔离和角色规则：每次请求使用外部商户 Bearer 调用 merchant 权威会话，只有状态为 `ACTIVE` 且具有门店的 `TENANT`、`MANAGER` 可读，`VERIFIER` 无权访问。列表支持审核状态、券型、标题关键词和页码分页，按更新时间、ID倒序；详情对不存在和跨店商品统一返回 `VOUCHER_PRODUCT_NOT_FOUND`。product组合七张自有商品事实表，媒体ID仍来自商品历史事实，platform使用独立 `platform.media.product-read` 范围验证绑定状态、商品归属和封面/详情用途后返回有序摘要。该切片不写商品、媒体或商户数据。
+
+本地验证已通过 infrastructure 32项（7项环境跳过）、clients 28项、platform 75项（18项环境跳过）和product 25项；相关模块编译通过，无DDL或Flyway变化。真实商户会话、三库数据、Gateway/OpenAPI、依赖停机恢复、上一版本回滚和当前恢复尚待VM验证，因此两个商户GET接口保持“开发中”。
 
 ## 本地验证
 

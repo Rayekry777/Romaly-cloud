@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.roamly.infrastructure.security.ServiceRequestProof;
+import com.roamly.api.platform.VoucherMediaQuery;
 import com.sun.net.httpserver.HttpServer;
 import java.net.InetSocketAddress;
 import java.security.KeyPair;
@@ -57,16 +58,22 @@ class ProductMediaClientRuntimeTest {
                             headers.getFirst(ServiceRequestProof.CALLER), exchange.getRequestMethod(), path, null,
                             headers.getFirst(ServiceRequestProof.REQUEST_ID), headers.getFirst("traceparent"),
                             null, null, null, body);
-                    boolean valid = path.matches("/internal/v1/business-media/voucher-products/[1-9][0-9]*/media/[1-9][0-9]*/content")
-                            && "GET".equals(exchange.getRequestMethod()) && body.length == 0
+                    boolean content = path.matches("/internal/v1/business-media/voucher-products/[1-9][0-9]*/media/[1-9][0-9]*/content")
+                            && "GET".equals(exchange.getRequestMethod()) && body.length == 0;
+                    boolean summaries = path.matches("/internal/v1/business-media/voucher-products/[1-9][0-9]*/summaries")
+                            && "POST".equals(exchange.getRequestMethod()) && body.length > 0;
+                    boolean valid = (content || summaries)
                             && headers.getFirst("Authorization") == null
                             && headers.getFirst("TX_XID") == null
                             && headers.getFirst("Idempotency-Key") == null
                             && ServiceRequestProof.verify(headers.getFirst(ServiceRequestProof.TOKEN),
                                     KEYS.getPublic(), signed, Clock.systemUTC()) != null;
-                    byte[] response = new byte[] {1, 2, 3};
-                    exchange.getResponseHeaders().set("Content-Type", "image/png");
-                    exchange.getResponseHeaders().set("Content-Disposition", "inline; filename=cover.png");
+                    byte[] response = summaries
+                            ? "{\"cover\":null,\"details\":[]}".getBytes(java.nio.charset.StandardCharsets.UTF_8)
+                            : new byte[] {1, 2, 3};
+                    exchange.getResponseHeaders().set("Content-Type", summaries ? "application/json" : "image/png");
+                    if (!summaries) exchange.getResponseHeaders().set(
+                            "Content-Disposition", "inline; filename=cover.png");
                     exchange.sendResponseHeaders(valid ? 200 : 401, response.length);
                     exchange.getResponseBody().write(response);
                 } finally { exchange.close(); }
@@ -94,5 +101,13 @@ class ProductMediaClientRuntimeTest {
         assertEquals("image/png", result.getHeaders().getContentType().toString());
         assertEquals("cover.png", result.getHeaders().getContentDisposition().getFilename());
         assertArrayEquals(new byte[] {1, 2, 3}, result.getBody());
+    }
+
+    @Test void sendsOneBodyBoundSignedSummaryQuery() {
+        int before = CALLS.get();
+        var result = client.summaries("20", new VoucherMediaQuery(null, java.util.List.of()),
+                "request-product-summary", TRACE);
+        assertEquals(before + 1, CALLS.get());
+        assertEquals(java.util.List.of(), result.details());
     }
 }

@@ -11,6 +11,10 @@ import com.ray.vo.VoucherProductMultiUseRuleVO;
 import com.ray.vo.VoucherProductSectionVO;
 import com.ray.vo.VoucherProductTagVO;
 import com.ray.vo.VoucherProductVO;
+import com.ray.vo.MerchantVoucherProductVO;
+import com.ray.vo.MerchantVoucherPackageItemVO;
+import com.ray.vo.BusinessMediaVO;
+import com.ray.result.PageResult;
 import io.swagger.v3.core.converter.AnnotatedType;
 import io.swagger.v3.core.converter.ModelConverters;
 import io.swagger.v3.oas.models.Components;
@@ -20,6 +24,8 @@ import io.swagger.v3.oas.models.media.Content;
 import io.swagger.v3.oas.models.media.MediaType;
 import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.responses.ApiResponse;
+import io.swagger.v3.oas.models.security.SecurityRequirement;
+import io.swagger.v3.oas.models.security.SecurityScheme;
 import io.swagger.v3.oas.models.servers.Server;
 import java.util.List;
 import org.springdoc.core.customizers.OpenApiCustomizer;
@@ -68,7 +74,9 @@ public class ProductWebConfiguration implements WebMvcConfigurer {
     @Bean
     public OpenAPI productOpenApi() {
         return new OpenAPI().info(new Info().title("Roamly product API").version("1.0.0"))
-                .servers(List.of(new Server().url("/api")));
+                .servers(List.of(new Server().url("/api")))
+                .components(new Components().addSecuritySchemes("BearerAuth", new SecurityScheme()
+                        .type(SecurityScheme.Type.HTTP).scheme("bearer").bearerFormat("opaque")));
     }
 
     @Bean
@@ -79,12 +87,14 @@ public class ProductWebConfiguration implements WebMvcConfigurer {
                     VoucherProductSectionVO.class, VoucherProductTagVO.class,
                     VoucherProductCashRuleVO.class, VoucherProductDiscountRuleVO.class,
                     VoucherProductMultiUseRuleVO.class, ShopSummaryVO.class,
-                    BusinessDayHoursDTO.class)) {
+                    BusinessDayHoursDTO.class, MerchantVoucherProductVO.class,
+                    MerchantVoucherPackageItemVO.class, BusinessMediaVO.class, PageResult.class)) {
                 ModelConverters.getInstance().resolveAsResolvedSchema(new AnnotatedType(schema))
                         .referencedSchemas.forEach(api.getComponents()::addSchemas);
             }
             api.getPaths().forEach((path, item) -> item.readOperations().forEach(operation -> {
-                operation.setSecurity(List.of());
+                operation.setSecurity(path.startsWith("/v1/merchant/")
+                        ? List.of(new SecurityRequirement().addList("BearerAuth")) : List.of());
                 operation.getResponses().putIfAbsent("400", error("请求参数错误"));
                 operation.getResponses().putIfAbsent("404", error("门店或商品不存在"));
                 operation.getResponses().putIfAbsent("500", error("服务器内部错误"));

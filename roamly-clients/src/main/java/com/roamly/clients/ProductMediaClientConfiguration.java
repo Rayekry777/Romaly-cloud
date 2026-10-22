@@ -17,6 +17,8 @@ import org.springframework.context.annotation.Bean;
 public class ProductMediaClientConfiguration {
     private static final Pattern CONTENT_PATH = Pattern.compile(
             "/internal/v1/business-media/voucher-products/[1-9][0-9]*/media/[1-9][0-9]*/content");
+    private static final Pattern SUMMARY_PATH = Pattern.compile(
+            "/internal/v1/business-media/voucher-products/[1-9][0-9]*/summaries");
 
     @Bean Retryer productMediaRetryer() { return Retryer.NEVER_RETRY; }
     @Bean Logger.Level productMediaLoggerLevel() { return Logger.Level.NONE; }
@@ -30,8 +32,11 @@ public class ProductMediaClientConfiguration {
 
     private void sign(RequestTemplate template, String caller, String keyId, String privateKey) {
         URI uri = URI.create(template.url());
-        if (!"GET".equals(template.method()) || !CONTENT_PATH.matcher(uri.getRawPath()).matches()
-                || uri.getRawQuery() != null || template.body() != null
+        boolean content = "GET".equals(template.method()) && CONTENT_PATH.matcher(uri.getRawPath()).matches();
+        boolean summaries = "POST".equals(template.method()) && SUMMARY_PATH.matcher(uri.getRawPath()).matches()
+                && template.body() != null;
+        if ((!content && !summaries)
+                || uri.getRawQuery() != null || content && template.body() != null
                 || header(template, "Authorization") != null || header(template, "TX_XID") != null
                 || header(template, "Idempotency-Key") != null) {
             throw new IllegalArgumentException("Product media client request not allowed");
@@ -41,8 +46,9 @@ public class ProductMediaClientConfiguration {
         if (requestId == null || traceparent == null) {
             throw new IllegalArgumentException("Product media request context invalid");
         }
-        var request = new ServiceRequestProof.Request("roamly-platform", caller, "GET",
-                uri.getRawPath(), null, requestId, traceparent, null, null, null, new byte[0]);
+        byte[] body = template.body() == null ? new byte[0] : template.body();
+        var request = new ServiceRequestProof.Request("roamly-platform", caller, template.method(),
+                uri.getRawPath(), null, requestId, traceparent, null, null, null, body);
         template.removeHeader(ServiceRequestProof.CALLER);
         template.removeHeader(ServiceRequestProof.TOKEN);
         template.header(ServiceRequestProof.CALLER, caller);

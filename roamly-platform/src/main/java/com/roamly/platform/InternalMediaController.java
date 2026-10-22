@@ -12,6 +12,8 @@ import com.roamly.api.platform.PostMediaOperationCommand;
 import com.roamly.api.platform.ReviewMediaBindingCommand;
 import com.roamly.api.platform.ReviewMediaBindingSnapshot;
 import com.roamly.api.platform.ReviewMediaOperationCommand;
+import com.roamly.api.platform.VoucherMediaQuery;
+import com.roamly.api.platform.VoucherMediaSnapshot;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -54,6 +56,16 @@ public class InternalMediaController {
     @Operation(operationId = "InternalMediaController_postMediaSummaries", summary = "查询动态媒体摘要")
     public List<PostMediaSummary> postMediaSummaries(@Valid @RequestBody PostMediaQuery query) {
         return consumerMedia.postSummaries(query);
+    }
+
+    /** 供product按商品事实顺序读取已绑定的券媒体摘要。 */
+    @PostMapping(value = InternalMediaFilter.PRODUCT_SUMMARY_PATH,
+            consumes = "application/json", produces = "application/json")
+    @Operation(operationId = "InternalMediaController_voucherMediaSummaries", summary = "查询团购商品媒体摘要")
+    public VoucherMediaSnapshot voucherMediaSummaries(
+            @PathVariable String productId,
+            @Valid @RequestBody VoucherMediaQuery query) {
+        return service.voucherSnapshot(productId, query);
     }
 
     /** content写本地事实前锁定完整动态媒体目标集合。 */

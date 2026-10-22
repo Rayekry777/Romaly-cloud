@@ -13,6 +13,7 @@ import static org.mockito.Mockito.when;
 
 import com.roamly.api.merchant.MerchantAuthority;
 import com.roamly.api.platform.ApplicationMediaCommand;
+import com.roamly.api.platform.VoucherMediaQuery;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.time.Clock;
@@ -167,6 +168,30 @@ class BusinessMediaServiceTest {
         assertEquals("券封面.png", content.filename());
         assertEquals("VOUCHER_MEDIA_NOT_FOUND", assertThrows(BusinessException.class,
                 () -> service.readVoucherContent("21", "9")).code());
+    }
+
+    @Test
+    void returnsVoucherMediaInProductOrderAndRejectsOwnershipOrPurposeMismatch() {
+        BusinessMediaAsset cover = new BusinessMediaAsset(9L, 8L, BusinessMediaPurpose.VOUCHER_COVER,
+                BusinessMediaStatus.BOUND, "roamly-business", "voucher/cover/8/cover.png",
+                "cover.png", "image/png", 2, 320, 320, "VOUCHER_PRODUCT", 20L, 0, null);
+        BusinessMediaAsset second = new BusinessMediaAsset(11L, 8L, BusinessMediaPurpose.VOUCHER_DETAIL,
+                BusinessMediaStatus.BOUND, "roamly-business", "voucher/detail/8/second.png",
+                "second.png", "image/png", 2, 640, 480, "VOUCHER_PRODUCT", 20L, 1, null);
+        BusinessMediaAsset first = new BusinessMediaAsset(10L, 8L, BusinessMediaPurpose.VOUCHER_DETAIL,
+                BusinessMediaStatus.BOUND, "roamly-business", "voucher/detail/8/first.png",
+                "first.png", "image/png", 2, 640, 480, "VOUCHER_PRODUCT", 20L, 0, null);
+        when(repository.findAll(List.of(9L, 11L, 10L), false))
+                .thenReturn(Map.of(9L, cover, 10L, first, 11L, second));
+
+        var snapshot = service.voucherSnapshot("20", new VoucherMediaQuery("9", List.of("11", "10")));
+
+        assertEquals("9", snapshot.cover().id());
+        assertEquals(List.of("11", "10"), snapshot.details().stream().map(value -> value.id()).toList());
+        assertEquals("VOUCHER_MEDIA_NOT_FOUND", assertThrows(BusinessException.class,
+                () -> service.voucherSnapshot("21", new VoucherMediaQuery("9", List.of()))).code());
+        assertEquals("VOUCHER_MEDIA_INVALID", assertThrows(BusinessException.class,
+                () -> service.voucherSnapshot("20", new VoucherMediaQuery("9", List.of("9")))).code());
     }
 
     private MerchantAuthority visitor() {

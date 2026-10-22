@@ -8,6 +8,9 @@ import static org.mockito.Mockito.when;
 
 import com.ray.exception.BusinessException;
 import com.roamly.clients.ProductMediaClient;
+import com.roamly.api.platform.BusinessMediaSummary;
+import com.roamly.api.platform.VoucherMediaQuery;
+import com.roamly.api.platform.VoucherMediaSnapshot;
 import feign.FeignException;
 import feign.Request;
 import feign.Response;
@@ -46,6 +49,26 @@ class ProductMediaGatewayTest {
                 "{\"code\":\"OBJECT_STORAGE_UNAVAILABLE\"}"));
         assertEquals("OBJECT_STORAGE_UNAVAILABLE",
                 assertThrows(BusinessException.class, () -> gateway.content(3L, 9L)).code());
+    }
+
+    @Test
+    void readsBodyBoundSummariesAndFailsClosedOnPlatformErrors() {
+        ProductMediaClient client = mock(ProductMediaClient.class);
+        HttpServletRequest request = mock(HttpServletRequest.class);
+        when(request.getHeader("X-Roamly-Request-Id")).thenReturn("request-summary");
+        when(request.getHeader("traceparent")).thenReturn("trace-summary");
+        var gateway = new ProductMediaGateway(client, request, JsonMapper.builder().build());
+        var query = new VoucherMediaQuery("7", java.util.List.of("8"));
+        var expected = new VoucherMediaSnapshot(new BusinessMediaSummary("7", "VOUCHER_COVER", "券封面",
+                "cover.png", "image/png", 2, 320, 320, "/content/7", null), java.util.List.of());
+        when(client.summaries("3", query, "request-summary", "trace-summary")).thenReturn(expected);
+
+        assertEquals(expected, gateway.summaries(3L, "7", java.util.List.of("8")));
+
+        when(client.summaries("4", query, "request-summary", "trace-summary"))
+                .thenThrow(feign(404, "{\"code\":\"VOUCHER_MEDIA_NOT_FOUND\"}"));
+        assertEquals("VOUCHER_MEDIA_NOT_FOUND", assertThrows(BusinessException.class,
+                () -> gateway.summaries(4L, "7", java.util.List.of("8"))).code());
     }
 
     private FeignException feign(int status, String body) {

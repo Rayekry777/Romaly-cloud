@@ -322,6 +322,8 @@ class PlatformAuditRuntimeTest {
                 InternalMediaFilter.POST_COMMIT_PATH, InternalMediaFilter.POST_ROLLBACK_PATH,
                 InternalMediaFilter.POST_SNAPSHOT_PATH,
                 InternalMediaFilter.CONTENT_PATH,
+                InternalMediaFilter.PRODUCT_SUMMARY_PATH,
+                InternalMediaFilter.PRODUCT_CONTENT_PATH,
                 "/v1/media/images", "/v1/media/images/{mediaId}",
                 "/v1/admin/event-tickets", "/v1/admin/events",
                 "/v1/merchant/business-media/images",
@@ -375,6 +377,10 @@ class PlatformAuditRuntimeTest {
             assertEquals(Set.of("200","400","401","403","404","409","413","415","500","503"),
                     operation.path("responses").propertyNames());
         }
+        var productSummary = doc.path("paths").path(InternalMediaFilter.PRODUCT_SUMMARY_PATH).path("post");
+        assertEquals("InternalMediaController_voucherMediaSummaries",
+                productSummary.path("operationId").asString());
+        assertEquals(JSON.readTree("[{\"ServiceIdentity\":[]}]") ,productSummary.path("security"));
         var internalContent=doc.path("paths").path(InternalMediaFilter.CONTENT_PATH).path("get");
         assertEquals("InternalMediaController_applicationContent",
                 internalContent.path("operationId").asString());

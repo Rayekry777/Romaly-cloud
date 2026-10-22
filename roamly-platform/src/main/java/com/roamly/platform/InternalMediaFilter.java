@@ -53,10 +53,14 @@ public class InternalMediaFilter extends OncePerRequestFilter {
             "/internal/v1/business-media/applications/{applicationId}/media/{mediaId}/content";
     static final String PRODUCT_CONTENT_PATH =
             "/internal/v1/business-media/voucher-products/{productId}/media/{mediaId}/content";
+    static final String PRODUCT_SUMMARY_PATH =
+            "/internal/v1/business-media/voucher-products/{productId}/summaries";
     private static final Pattern CONTENT_REQUEST = Pattern.compile(
             "/internal/v1/business-media/applications/[1-9][0-9]*/media/[1-9][0-9]*/content");
     private static final Pattern PRODUCT_CONTENT_REQUEST = Pattern.compile(
             "/internal/v1/business-media/voucher-products/[1-9][0-9]*/media/[1-9][0-9]*/content");
+    private static final Pattern PRODUCT_SUMMARY_REQUEST = Pattern.compile(
+            "/internal/v1/business-media/voucher-products/[1-9][0-9]*/summaries");
     private static final Set<String> PATHS = Set.of(
             RENEW_PATH, BIND_PATH, SNAPSHOT_PATH, AVATAR_BIND_PATH, AVATAR_RELEASE_PATH,
             REVIEW_PREPARE_PATH, REVIEW_COMMIT_PATH, REVIEW_ROLLBACK_PATH, REVIEW_SNAPSHOT_PATH,
@@ -97,7 +101,8 @@ public class InternalMediaFilter extends OncePerRequestFilter {
     @Override protected boolean shouldNotFilter(HttpServletRequest request) {
         return !PATHS.contains(request.getRequestURI())
                 && !CONTENT_REQUEST.matcher(request.getRequestURI()).matches()
-                && !PRODUCT_CONTENT_REQUEST.matcher(request.getRequestURI()).matches();
+                && !PRODUCT_CONTENT_REQUEST.matcher(request.getRequestURI()).matches()
+                && !PRODUCT_SUMMARY_REQUEST.matcher(request.getRequestURI()).matches();
     }
 
     @Override protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
@@ -105,6 +110,7 @@ public class InternalMediaFilter extends OncePerRequestFilter {
         String path = request.getRequestURI();
         boolean command = COMMAND_PATHS.contains(path);
         boolean productContent = PRODUCT_CONTENT_REQUEST.matcher(path).matches();
+        boolean productSummary = PRODUCT_SUMMARY_REQUEST.matcher(path).matches();
         boolean content = CONTENT_REQUEST.matcher(path).matches() || productContent;
         for (String name : List.of(ServiceRequestProof.TOKEN, ServiceRequestProof.CALLER,
                 ServiceRequestProof.REQUEST_ID, "traceparent")) {
@@ -135,7 +141,7 @@ public class InternalMediaFilter extends OncePerRequestFilter {
                 null, null, idempotencyKey, body);
         String nonce = ServiceRequestProof.verify(token, trust.key(), signed, Clock.systemUTC());
         if (nonce == null) { reject(response, 401, "INVALID_SERVICE_IDENTITY"); return; }
-        String requiredScope = productContent
+        String requiredScope = productContent || productSummary
                 ? "platform.media.product-read"
                 : POST_SUMMARY_PATH.equals(path)
                 ? "platform.media.post-read"

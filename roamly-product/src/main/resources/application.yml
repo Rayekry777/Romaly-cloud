@@ -3,6 +3,9 @@ server:
   forward-headers-strategy: none
 ray:
   internal:
+    caller: ${RAY_INTERNAL_MERCHANT_CALLER:roamly-product}
+    key-id: ${RAY_INTERNAL_MERCHANT_KEY_ID}
+    private-key: ${RAY_INTERNAL_MERCHANT_PRIVATE_KEY}
     shop-product:
       caller: ${RAY_INTERNAL_SHOP_PRODUCT_CALLER:roamly-product}
       key-id: ${RAY_INTERNAL_SHOP_PRODUCT_KEY_ID}
@@ -30,6 +33,10 @@ spring:
           productMediaClient:
             connectTimeout: 2000
             readTimeout: 12000
+            loggerLevel: none
+          merchantClient:
+            connectTimeout: 2000
+            readTimeout: 3000
             loggerLevel: none
   datasource:
     url: jdbc:mysql://${DB_HOST}:${DB_PORT:3306}/roamly_product?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai&forceConnectionTimeZoneToSession=true&characterEncoding=UTF-8

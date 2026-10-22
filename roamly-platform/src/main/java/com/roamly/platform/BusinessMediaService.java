@@ -6,6 +6,8 @@ import com.roamly.api.platform.ApplicationMediaSnapshot;
 import com.roamly.api.platform.BusinessMediaSummary;
 import com.roamly.api.platform.MerchantAvatarBindingCommand;
 import com.roamly.api.platform.MerchantAvatarBindingSnapshot;
+import com.roamly.api.platform.VoucherMediaQuery;
+import com.roamly.api.platform.VoucherMediaSnapshot;
 import com.roamly.infrastructure.event.JdbcCommandDeduplication;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -184,6 +186,33 @@ public class BusinessMediaService {
         } catch (ObjectStorageException exception) {
             throw unavailable(exception);
         }
+    }
+
+    /** 校验券媒体已绑定到指定商品，并按商品事实中的封面与详情顺序返回摘要。 */
+    public VoucherMediaSnapshot voucherSnapshot(String productIdValue, VoucherMediaQuery query) {
+        Long productId = parseId(productIdValue, "productId");
+        Long coverId = query.coverMediaId() == null ? null : parseId(query.coverMediaId(), "coverMediaId");
+        List<Long> detailIds = query.detailMediaIds().stream()
+                .map(value -> parseId(value, "detailMediaIds")).toList();
+        var distinct = new LinkedHashSet<Long>();
+        if (coverId != null) distinct.add(coverId);
+        for (Long detailId : detailIds) {
+            if (!distinct.add(detailId)) {
+                throw BusinessException.badRequest("VOUCHER_MEDIA_INVALID", "团购商品媒体不能重复引用");
+            }
+        }
+        Map<Long, BusinessMediaAsset> assets = repository.findAll(List.copyOf(distinct), false);
+        if (assets.size() != distinct.size()) {
+            throw BusinessException.notFound("VOUCHER_MEDIA_NOT_FOUND", "团购商品图片不存在");
+        }
+        BusinessMediaSummary cover = coverId == null ? null
+                : voucherSummary(requireVoucherAsset(assets.get(coverId), productId,
+                        BusinessMediaPurpose.VOUCHER_COVER));
+        List<BusinessMediaSummary> details = detailIds.stream()
+                .map(id -> voucherSummary(requireVoucherAsset(assets.get(id), productId,
+                        BusinessMediaPurpose.VOUCHER_DETAIL)))
+                .toList();
+        return new VoucherMediaSnapshot(cover, details);
     }
 
     /** 在事务外写对象，再以短本地事务保存临时媒体；数据库失败时补偿删除对象。 */
@@ -459,6 +488,22 @@ public class BusinessMediaService {
                     "/v1/merchant/business-media/images/" + asset.id() + "/content", asset.expiresAt()));
         }
         return new ApplicationMediaSnapshot(media);
+    }
+
+    private BusinessMediaAsset requireVoucherAsset(BusinessMediaAsset asset, Long productId,
+            BusinessMediaPurpose purpose) {
+        if (asset == null || asset.status() != BusinessMediaStatus.BOUND
+                || !"VOUCHER_PRODUCT".equals(asset.ownerType())
+                || !productId.equals(asset.ownerId()) || asset.purpose() != purpose) {
+            throw BusinessException.notFound("VOUCHER_MEDIA_NOT_FOUND", "团购商品图片不存在");
+        }
+        return asset;
+    }
+
+    private BusinessMediaSummary voucherSummary(BusinessMediaAsset asset) {
+        return new BusinessMediaSummary(asset.id().toString(), asset.purpose().name(), asset.purpose().label(),
+                asset.originalFilename(), asset.mimeType(), asset.byteSize(), asset.width(), asset.height(),
+                "/v1/merchant/business-media/images/" + asset.id() + "/content", null);
     }
 
     private Long parseId(String value, String field) {
