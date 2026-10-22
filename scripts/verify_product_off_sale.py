@@ -217,12 +217,15 @@ def verify(ssh, release):
                     if row != ('OFF_SALE', key, fingerprint(target, 3, normalized), 4) \
                             or len(row[2]) != 64:
                         raise AssertionError('Off-sale database facts or bounded fingerprint differ')
-                    cursor.execute('''SELECT event_id,JSON_UNQUOTE(JSON_EXTRACT(payload,'$.reason'))
+                    cursor.execute('''SELECT event_id,JSON_TYPE(JSON_EXTRACT(payload,'$.reason')),
+                        JSON_UNQUOTE(JSON_EXTRACT(payload,'$.reason'))
                         FROM event_outbox WHERE aggregate_type='VoucherProduct' AND aggregate_id=%s
                         AND JSON_UNQUOTE(JSON_EXTRACT(payload,'$.action'))='MERCHANT_VOUCHER_OFF_SALE' ''',
                         (str(target),))
                     events = cursor.fetchall()
-                    if len(events) != 1 or events[0][1] != normalized:
+                    expected_type = 'NULL' if normalized is None else 'STRING'
+                    expected_value = 'null' if normalized is None else normalized
+                    if len(events) != 1 or events[0][1:] != (expected_type, expected_value):
                         raise AssertionError('Off-sale audit reason differs')
                     event_ids.append(events[0][0])
                 accepted.append((target, key, normalized))
@@ -308,19 +311,21 @@ def verify(ssh, release):
                 raise RuntimeError('Could not restore platform')
             platform_stopped = False
 
-            def audit_count(event_id, target_id):
+            def audit_delivery(event_id, target_id):
                 with platform_db.cursor() as cursor:
                     cursor.execute('SELECT COUNT(*) FROM event_consumption WHERE consumer_name=%s AND event_id=%s',
                                    ('roamly-platform-audit', event_id))
                     inbox = cursor.fetchone()[0]
-                    cursor.execute("SELECT COUNT(*) FROM operation_audit_log WHERE action="
+                    cursor.execute("SELECT reason FROM operation_audit_log WHERE action="
                                    "'MERCHANT_VOUCHER_OFF_SALE' AND object_type='VOUCHER_PRODUCT' "
                                    "AND object_id=%s", (str(target_id),))
-                    return inbox, cursor.fetchone()[0]
-            audited_ids = [value[0] for value in accepted] + [concurrent_id, platform_outage_id]
-            for event_id, target_id in zip(event_ids[-len(audited_ids):], audited_ids):
-                wait_for(lambda e=event_id, p=target_id: audit_count(e, p),
-                         lambda value: value == (1, 1), 'Off-sale audit did not reach platform')
+                    return inbox, [row[0] for row in cursor.fetchall()]
+            audited = [(value[0], value[2]) for value in accepted] \
+                + [(concurrent_id, '并发下架'), (platform_outage_id, '平台离线')]
+            for event_id, (target_id, reason) in zip(event_ids[-len(audited):], audited):
+                wait_for(lambda e=event_id, p=target_id: audit_delivery(e, p),
+                         lambda value, expected=reason: value == (1, [expected]),
+                         'Off-sale audit did not reach platform with the original reason')
             checks.append('platform outage does not roll back product and RocketMQ audit recovers exactly once')
 
             with forward(ssh, container_ip(ssh, 'roamly-cloud-product-1'), 8080) as product_port:
