@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.ray.dto.BusinessDayHoursDTO;
 import com.ray.dto.MerchantVoucherProductCreateDTO;
+import com.ray.dto.MerchantVoucherProductOffSaleDTO;
 import com.ray.dto.MerchantVoucherProductSubmitDTO;
 import com.ray.dto.MerchantVoucherProductUpdateDTO;
 import com.ray.entity.VoucherPackageItem;
@@ -74,6 +75,7 @@ public class MerchantVoucherProductServiceImpl implements MerchantVoucherProduct
     private final ProductDraftTransaction draftTransaction;
     private final ProductDraftUpdateTransaction draftUpdateTransaction;
     private final ProductSubmissionTransaction submissionTransaction;
+    private final ProductOffSaleTransaction offSaleTransaction;
     private final ProductDraftValidator draftValidator;
     private final ProductMediaChangeStore mediaChanges;
     private final JsonMapper json;
@@ -84,7 +86,7 @@ public class MerchantVoucherProductServiceImpl implements MerchantVoucherProduct
             VoucherProductMultiUseRuleMapper multiUseRules, ProductMerchantAuthorityService authorities,
             ProductMediaGateway media, ProductDraftTransaction draftTransaction,
             ProductDraftUpdateTransaction draftUpdateTransaction, ProductSubmissionTransaction submissionTransaction,
-            ProductDraftValidator draftValidator,
+            ProductOffSaleTransaction offSaleTransaction, ProductDraftValidator draftValidator,
             ProductMediaChangeStore mediaChanges, JsonMapper json) {
         this.products = products;
         this.items = items;
@@ -98,6 +100,7 @@ public class MerchantVoucherProductServiceImpl implements MerchantVoucherProduct
         this.draftTransaction = draftTransaction;
         this.draftUpdateTransaction = draftUpdateTransaction;
         this.submissionTransaction = submissionTransaction;
+        this.offSaleTransaction = offSaleTransaction;
         this.draftValidator = draftValidator;
         this.mediaChanges = mediaChanges;
         this.json = json;
@@ -211,6 +214,19 @@ public class MerchantVoucherProductServiceImpl implements MerchantVoucherProduct
         log.info("[商户建券] 团购券提交审核成功，merchantAccountId={}，productId={}，version={}",
                 authority.id(), productId, submitted.getVersion());
         return toView(submitted);
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public MerchantVoucherProductVO offSale(
+            Long productId, String idempotencyKey, MerchantVoucherProductOffSaleDTO request) {
+        MerchantAuthority authority = requireVoucherManager();
+        long shopId = parsePositiveId(authority.shopId(), "merchant返回了非法门店ID");
+        VoucherProduct product = offSaleTransaction.offSale(authority, shopId, productId,
+                request.version(), idempotencyKey, request.reason(), authorities.requestId());
+        log.info("[商户建券] 团购券下架成功，merchantAccountId={}，productId={}，version={}",
+                authority.id(), productId, product.getVersion());
+        return toView(product);
     }
 
     private MerchantVoucherProductVO recoverExisting(MerchantAuthority authority, VoucherProduct current,

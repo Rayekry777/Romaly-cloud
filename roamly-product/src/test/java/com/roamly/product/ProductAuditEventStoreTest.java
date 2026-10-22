@@ -54,6 +54,25 @@ class ProductAuditEventStoreTest {
     }
 
     @Test
+    void appendsOffSaleReasonWithoutChangingActorScope() {
+        JdbcOutbox outbox = mock(JdbcOutbox.class);
+        ProductAuditEventStore store = new ProductAuditEventStore(outbox);
+        var authority = new MerchantAuthority("7", "MANAGER", "ACTIVE", "10",
+                List.of("merchant:voucher:manage"));
+        var product = new VoucherProduct().setId(41L).setShopId(10L).setVersion(4);
+
+        store.appendOffSale(authority, product, "request-product-off-sale", "暂停销售");
+
+        ArgumentCaptor<DomainEvent> event = ArgumentCaptor.forClass(DomainEvent.class);
+        verify(outbox).append(event.capture(), eq("roamly.domain-event"), eq(null));
+        assertEquals("MERCHANT", event.getValue().payload().path("actorType").asString());
+        assertEquals("MERCHANT_VOUCHER_OFF_SALE",
+                event.getValue().payload().path("action").asString());
+        assertEquals("暂停销售", event.getValue().payload().path("reason").asString());
+        assertEquals(4, event.getValue().aggregateVersion());
+    }
+
+    @Test
     void appendsAdministratorPlatformSubsidyAudit() {
         JdbcOutbox outbox = mock(JdbcOutbox.class);
         ProductAuditEventStore store = new ProductAuditEventStore(outbox);

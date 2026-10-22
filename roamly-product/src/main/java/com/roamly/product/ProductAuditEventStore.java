@@ -46,6 +46,12 @@ public class ProductAuditEventStore {
         append(authority, product, traceId, "MERCHANT_VOUCHER_SUBMITTED");
     }
 
+    /** 追加商户主动下架商品的成功事实。 */
+    public void appendOffSale(MerchantAuthority authority, VoucherProduct product,
+            String traceId, String reason) {
+        append(authority, product, traceId, "MERCHANT_VOUCHER_OFF_SALE", reason);
+    }
+
     /** 追加管理员调整单份平台补贴的成功事实。 */
     public void appendPlatformSubsidyUpdated(AdminAuthority authority, VoucherProduct product,
             String traceId, long previousAmount, long amount) {
@@ -75,11 +81,16 @@ public class ProductAuditEventStore {
     }
 
     private void append(MerchantAuthority authority, VoucherProduct product, String traceId, String action) {
+        append(authority, product, traceId, action, null);
+    }
+
+    private void append(MerchantAuthority authority, VoucherProduct product,
+            String traceId, String action, String detail) {
         String eventId = UUID.randomUUID().toString();
         String stableTraceId = traceId == null || traceId.isBlank() ? eventId : traceId;
         var command = new AuditAppendCommand("MERCHANT", authority.id(),
                 action, "VOUCHER_PRODUCT", product.getId().toString(),
-                "SUCCEEDED", null, stableTraceId);
+                "SUCCEEDED", detail, stableTraceId);
         outbox.append(new DomainEvent(eventId, EVENT_TYPE, "VoucherProduct", product.getId().toString(),
                 product.getVersion(), Instant.now(), stableTraceId, "roamly-product",
                 json.valueToTree(command)), TOPIC, null);

@@ -7,7 +7,7 @@
 - `GET /v1/shops/{shopId}/voucher-products`
 - `GET /v1/voucher-products/{productId}`
 
-商品媒体内容、商户商品只读列表与详情、空草稿创建、完整快照编辑、提交审核、管理端查询/决策及补贴均已完成虚拟机验收。删除/复制/上下架、库存命令、销量事件和交易可购快照仍未实现，不能据此标记阶段 12 完成。
+商品媒体内容、商户商品只读列表与详情、空草稿创建、完整快照编辑、提交审核、管理端查询/决策及补贴均已完成虚拟机验收。商户商品下架命令正在开发；删除、复制、上架、库存命令、销量事件和交易可购快照仍未实现，不能据此标记阶段 12 完成。
 
 ## 数据与服务边界
 
@@ -113,3 +113,9 @@ VM提交`a58d346`完成12组检查，覆盖权限、校验、金额边界、设�
 返回结果中的历史审核人显示名使用identity最小管理员摘要，已停用管理员仍可展示，已删除管理员返回空。product v2身份范围限定为`identity.admin.verify`和`identity.admin.summary`；platform只接受ADMIN/VOUCHER_PRODUCT下的`VOUCHER_APPROVED`、`VOUCHER_REJECTED`固定动作。本地聚合测试通过。
 
 VM提交`c0453a5`完成13组检查：权限、幂等头和DTO校验、陈旧版本、通过与驳回事实、原审核人重放、确定性冲突、相反决策并发单写、identity故障关闭、RocketMQ Inbox和审计恰好一次、实际OpenAPI/Knife4j、Gateway隔离、V2/V6迁移、夹具清理、旧版本回滚、当前恢复和端口隔离均通过。两个接口标记“已实现”，阶段12继续“开发中”。证据见`docs/verification/product-review-decision.json`。
+
+## 商户商品主动下架（开发中）
+
+`POST /v1/merchant/voucher-products/{productId}/off-sale`已完成本地实现。每次命令先实时校验merchant账号为ACTIVE、已绑定门店且角色为TENANT或MANAGER，再在product本地短事务以`id + shop_id`锁定商品。只允许审核状态APPROVED且销售状态为空、ON_SALE或SCHEDULED的商品推进为OFF_SALE；精确版本、跨店隐藏、原因trim和单体错误码保持不变。成功状态、幂等事实、版本加一与`MERCHANT_VOUCHER_OFF_SALE`审计Outbox原子提交，远程认证和消息发送均不进入事务。
+
+单体实现把`SHA256(productId:version)`继续拼接`|OFF_SALE|reason`，但单体和微服务结构真源都把目标列定义为`char(64)`，非空原因会超过字段长度。微服务对这条完整语义串再做SHA-256，外部仍保持同键同版本同原因重放、原因或键变化冲突，仅修正内部存储表示。原因为null与空白字符串仍按单体分别参与指纹，审计原因也分别保存为null和空字符串。定向27项测试已通过；VM真实接口、长原因落库、RocketMQ审计、OpenAPI、故障和回滚验收未完成，当前仍标记“开发中”。

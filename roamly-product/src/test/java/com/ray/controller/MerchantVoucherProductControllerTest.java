@@ -92,4 +92,27 @@ class MerchantVoucherProductControllerTest {
                         .contentType("application/json").content("{\"version\":0}"))
                 .andExpect(status().isBadRequest());
     }
+
+    @Test
+    void validatesAndDelegatesOffSaleIdempotency() throws Exception {
+        mvc.perform(post("/v1/merchant/voucher-products/31/off-sale")
+                        .header("Idempotency-Key", "off-sale-key-31")
+                        .contentType("application/json")
+                        .content("{\"version\":3,\"reason\":\"暂停销售\"}"))
+                .andExpect(status().isOk());
+        verify(service).offSale(eq(31L), eq("off-sale-key-31"), any());
+
+        mvc.perform(post("/v1/merchant/voucher-products/31/off-sale")
+                        .contentType("application/json").content("{\"version\":3}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post("/v1/merchant/voucher-products/31/off-sale")
+                        .header("Idempotency-Key", "off-sale-key-31")
+                        .contentType("application/json").content("{\"reason\":\"暂停销售\"}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post("/v1/merchant/voucher-products/31/off-sale")
+                        .header("Idempotency-Key", "off-sale-key-31")
+                        .contentType("application/json")
+                        .content("{\"version\":3,\"reason\":\"" + "原".repeat(501) + "\"}"))
+                .andExpect(status().isBadRequest());
+    }
 }

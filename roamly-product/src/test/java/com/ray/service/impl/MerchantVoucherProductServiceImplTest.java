@@ -14,10 +14,12 @@ import static org.mockito.Mockito.when;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.ray.entity.VoucherProduct;
 import com.ray.dto.MerchantVoucherProductCreateDTO;
+import com.ray.dto.MerchantVoucherProductOffSaleDTO;
 import com.ray.dto.MerchantVoucherProductUpdateDTO;
 import com.ray.dto.MerchantVoucherProductSubmitDTO;
 import com.ray.enums.VoucherProductType;
 import com.ray.enums.VoucherReviewStatus;
+import com.ray.enums.VoucherSaleStatus;
 import com.ray.exception.BusinessException;
 import com.ray.mapper.VoucherPackageItemMapper;
 import com.ray.mapper.VoucherProductCashRuleMapper;
@@ -52,6 +54,7 @@ class MerchantVoucherProductServiceImplTest {
     private final ProductDraftTransaction draftTransaction = mock(ProductDraftTransaction.class);
     private final ProductDraftUpdateTransaction draftUpdateTransaction = mock(ProductDraftUpdateTransaction.class);
     private final ProductSubmissionTransaction submissionTransaction = mock(ProductSubmissionTransaction.class);
+    private final ProductOffSaleTransaction offSaleTransaction = mock(ProductOffSaleTransaction.class);
     private final ProductDraftValidator draftValidator = mock(ProductDraftValidator.class);
     private final ProductMediaChangeStore mediaChanges = mock(ProductMediaChangeStore.class);
     private MerchantVoucherProductServiceImpl service;
@@ -60,7 +63,7 @@ class MerchantVoucherProductServiceImplTest {
     void setUp() {
         service = new MerchantVoucherProductServiceImpl(products, items, details, tags, cash, discount, multi,
                 authorities, media, draftTransaction, draftUpdateTransaction, submissionTransaction,
-                draftValidator, mediaChanges,
+                offSaleTransaction, draftValidator, mediaChanges,
                 JsonMapper.builder().findAndAddModules().build());
         when(items.selectList(any())).thenReturn(List.of());
         when(details.selectList(any())).thenReturn(List.of());
@@ -226,6 +229,25 @@ class MerchantVoucherProductServiceImplTest {
         assertEquals(VoucherReviewStatus.PENDING, result.reviewStatus());
         assertEquals(1, result.version());
         verify(submissionTransaction).submit(authority, 10L, 31L, 0, "submit-key-31", "request-submit");
+    }
+
+    @Test
+    void offSalesThroughTheLocalTransactionAndReturnsCommittedFact() {
+        MerchantAuthority authority = authority("MANAGER", "ACTIVE", "10");
+        VoucherProduct offSale = product(31L, 10L).setReviewStatus("APPROVED")
+                .setSaleStatus("OFF_SALE").setVersion(4);
+        when(authorities.current()).thenReturn(authority);
+        when(authorities.requestId()).thenReturn("request-off-sale");
+        when(offSaleTransaction.offSale(authority, 10L, 31L, 3,
+                "off-sale-key-31", "  暂停销售  ", "request-off-sale")).thenReturn(offSale);
+
+        var result = service.offSale(31L, "off-sale-key-31",
+                new MerchantVoucherProductOffSaleDTO(3, "  暂停销售  "));
+
+        assertEquals(VoucherSaleStatus.OFF_SALE, result.saleStatus());
+        assertEquals(4, result.version());
+        verify(offSaleTransaction).offSale(authority, 10L, 31L, 3,
+                "off-sale-key-31", "  暂停销售  ", "request-off-sale");
     }
 
     private MerchantAuthority authority(String role, String status, String shopId) {

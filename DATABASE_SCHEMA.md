@@ -409,3 +409,7 @@ product更新只写既有七张商品事实表、`event_outbox`和`command_dedup
 ### product管理端审核决策（已实现，无结构变化）
 
 审核通过与驳回只更新既有`voucher_product.review_status`、`sale_status`、`rejection_reason`、`review_decision`、`review_idempotency_key`、`review_request_fingerprint`、`reviewed_at`、`reviewer_admin_id`和`version`，并在同一product本地事务追加`event_outbox`。未新增表、字段、索引、外键或Flyway；历史审核人名称由identity权威摘要即时读取，不复制到product。VM已核对真实MySQL状态、指纹、版本、审核人、Outbox、platform Inbox与审计事实，Flyway保持product V2、platform V6，回滚与恢复未执行结构降级或删除数据卷。
+
+### product商户商品下架（开发中，无结构变化）
+
+下架命令只更新既有`voucher_product.sale_status`、`review_idempotency_key`、`review_request_fingerprint`和`version`，并在同一product本地事务追加既有`event_outbox`。`review_request_fingerprint`继续使用V1的`char(64)`；为兼容最长500字下架原因，应用对单体的完整幂等语义串再做SHA-256后存储，不扩大字段或修改既有迁移。未新增表、列、索引、外键、账号或Flyway；VM真实MySQL、消息消费及回滚验证尚未完成。

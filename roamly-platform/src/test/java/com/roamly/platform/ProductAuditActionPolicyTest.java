@@ -12,6 +12,8 @@ class ProductAuditActionPolicyTest {
         assertTrue(AuditAppendServiceImpl.productActionAllowed(command(
                 "MERCHANT", "MERCHANT_VOUCHER_SUBMITTED", "VOUCHER_PRODUCT")));
         assertTrue(AuditAppendServiceImpl.productActionAllowed(command(
+                "MERCHANT", "MERCHANT_VOUCHER_OFF_SALE", "VOUCHER_PRODUCT")));
+        assertTrue(AuditAppendServiceImpl.productActionAllowed(command(
                 "ADMIN", "VOUCHER_PLATFORM_SUBSIDY_UPDATED", "VOUCHER_PRODUCT")));
         assertTrue(AuditAppendServiceImpl.productActionAllowed(command(
                 "ADMIN", "VOUCHER_APPROVED", "VOUCHER_PRODUCT")));
@@ -21,6 +23,8 @@ class ProductAuditActionPolicyTest {
                 "MERCHANT", "VOUCHER_PLATFORM_SUBSIDY_UPDATED", "VOUCHER_PRODUCT")));
         assertFalse(AuditAppendServiceImpl.productActionAllowed(command(
                 "ADMIN", "MERCHANT_VOUCHER_SUBMITTED", "VOUCHER_PRODUCT")));
+        assertFalse(AuditAppendServiceImpl.productActionAllowed(command(
+                "ADMIN", "MERCHANT_VOUCHER_OFF_SALE", "VOUCHER_PRODUCT")));
         assertFalse(AuditAppendServiceImpl.productActionAllowed(command(
                 "ADMIN", "VOUCHER_PLATFORM_SUBSIDY_UPDATED", "SHOP")));
     }
