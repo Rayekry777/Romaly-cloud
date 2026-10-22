@@ -814,3 +814,7 @@ merchant镜像`0593884`完成完整既有领域回归及11项内容权威专项�
 新增公开可选认证`GET /v1/feeds/recommended`和需消费者会话的`GET /v1/feeds/following`。推荐流以merchant启用城市为候选集硬边界，提交完整坐标时复用merchant位置解析取得权威城市和区县；区县只按单体公式对热度分值做120/100整数软加权，不过滤同城其他区县。关注流直接按content自有`follow`关系筛选正常动态，不依赖Redis投递结果。两条流都保持`size+1`探测、可复算游标、同值offset及首次请求不能带非零offset的规则，并复用现有完整卡片组装。
 
 本地infrastructure 32项（7项环境跳过）、clients 24项和content 73项测试通过；无DDL、Flyway、依赖、跨库SQL或消息变化。VM最终镜像`561421f`完成124项整体检查，其中Feed专项10项覆盖城市硬过滤、正常状态过滤、热度与时间游标、区县软加权、部分坐标兼容、完整登录卡片、400/401/404、merchant/identity/platform故障恢复和三库夹具清理；实际OpenAPI为28项。上一`711b045`镜像回退确认两条Feed路由不存在，当前镜像恢复后健康、只读根且仅Gateway发布18080。两条接口及阶段11标记“已实现”，证据见`docs/verification/content-feeds.json`、`content-sections.json`和实际OpenAPI。
+
+## 2026-10-22 product公开商品查询（开发中）
+
+首个切片已在本地实现公开门店商品列表、商品详情及merchant门店权威快照。首次VM部署发现`VoucherProductServiceImpl`的生产构造器在存在测试用构造器时未显式标注，Spring未能选择依赖注入构造器；部署脚本已恢复上一merchant镜像并停止product，未变更数据卷。现已显式标注生产构造器并增加真实Spring容器装配回归测试，product 13项、clients 26项和infrastructure 32项（7项环境跳过）通过。实际MySQL、Nacos、Gateway、OpenAPI、下游故障和回滚仍待修复提交后的VM复验，因此当前切片与阶段12保持“开发中”。

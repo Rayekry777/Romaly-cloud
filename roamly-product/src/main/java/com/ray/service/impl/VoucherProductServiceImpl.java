@@ -38,6 +38,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
@@ -59,6 +60,7 @@ public class VoucherProductServiceImpl implements VoucherProductService {
     private final JsonMapper json;
     private final Clock clock;
 
+    @Autowired
     public VoucherProductServiceImpl(VoucherProductMapper products, VoucherPackageItemMapper items,
             VoucherProductDetailMapper details, VoucherProductTagMapper tags,
             VoucherProductCashRuleMapper cashRules, VoucherProductDiscountRuleMapper discountRules,
