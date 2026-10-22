@@ -20,6 +20,7 @@ public class ProductAuditPublisher {
     private final JdbcOutbox outbox;
     private final RocketMqEventTransport transport;
 
+    @org.springframework.beans.factory.annotation.Autowired
     public ProductAuditPublisher(JdbcTemplate jdbc, PlatformTransactionManager transactions,
             DefaultMQProducer productAuditProducer,
             org.springframework.beans.factory.ObjectProvider<OpenTelemetry> telemetry) {
