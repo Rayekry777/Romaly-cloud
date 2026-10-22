@@ -382,6 +382,6 @@ platform V5新增`media_post_binding_state`技术表：`post_id`为主键，`ope
 
 本子项复用`post`、`post_media`、`event_outbox`和`command_deduplication`，不新增表或迁移。动态ID由content在远程媒体准备前生成并显式写入`post.id`；`post_media`保持媒体唯一约束和有序`sort`。创建事实与`PostChanged(action=CREATED)` Outbox处于同一content本地事务，platform仅持有媒体绑定状态，不写content事实。VM已用真实四库验证普通与探店创建、媒体顺序、Outbox、确认回执、故障无脏写及夹具清理，因此状态为“已实现”。
 
-### product商户空草稿与操作审计（开发中，无结构变化）
+### product商户空草稿与操作审计（已实现，无结构变化）
 
-公开创建只在product本地事务写既有`voucher_product`和`event_outbox`；草稿使用V1既有字段，审计事件使用V2既有技术表。platform消费成功后只写自身既有`event_consumption`、`operation_audit_log`和`command_deduplication`。没有跨库SQL、共享事务连接、新表、列、索引、外键或Flyway迁移；真实两库原子性和重复投递待VM验收。
+公开创建只在product本地事务写既有`voucher_product`和`event_outbox`；草稿使用V1既有字段，审计事件使用V2既有技术表。platform消费成功后只写自身既有`event_consumption`、`operation_audit_log`和`command_deduplication`。没有跨库SQL、共享事务连接、新表、列、索引、外键或Flyway迁移。VM已核对六组商品与Outbox事实、重复eventId只产生一条Inbox和审计事实、Broker中断后的原事件恢复以及夹具清理；product迁移仍为V1/V2，platform保持V5。

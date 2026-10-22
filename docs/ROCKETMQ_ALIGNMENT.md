@@ -92,4 +92,4 @@ identity审计生产端在roamly-domain-event消息用户属性注入当前W3C�
 
 ## 2026-10-22 product审计生产账号（已实现）
 
-已加入只写`roamly-domain-event`的`roamly-product-audit`账号生成、只读容器环境文件和增量bootstrap逻辑。现有密钥一律保留，脚本只创建缺失角色，任何既有字段漂移继续拒绝覆盖。有限探针已验证该账号真实发布成功，跨Topic、消费和管理操作均拒绝；保留数据卷重建NameServer与Broker后再次通过，既有业务和验收账号同时保持。凭据未进入探针输出、受限日志、镜像或Git，只有Gateway继续发布18080。本账号与ACL子项标记“已实现”；product应用Outbox真实发布仍待后续验收。
+已加入只写`roamly-domain-event`的`roamly-product-audit`账号生成、只读容器环境文件和增量bootstrap逻辑。现有密钥一律保留，脚本只创建缺失角色，任何既有字段漂移继续拒绝覆盖。有限探针已验证该账号真实发布成功，跨Topic、消费和管理操作均拒绝；保留数据卷重建NameServer与Broker后再次通过，既有业务和验收账号同时保持。凭据未进入探针输出、受限日志、镜像或Git，只有Gateway继续发布18080。本账号、ACL及product空草稿审计Outbox发布均已在VM验收；其他product领域事件仍未接入。

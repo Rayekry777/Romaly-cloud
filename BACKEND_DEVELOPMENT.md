@@ -62,7 +62,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 
 | 能力 | 路径 | 缺口 |
 |---|---|---|
-| 商户商品空草稿创建 | POST merchant/voucher-products | 本地事务、审计Outbox、RocketMQ生产和platform消费已完成源码及本地测试，专用ACL已验收；VM真实MySQL、OpenAPI、故障恢复及回滚待验收 |
+| 商户商品空草稿创建 | POST merchant/voucher-products | 已实现；VM已验证四券型默认值、本地事务与Outbox、RocketMQ恢复、platform Inbox去重、实际OpenAPI及镜像回滚 |
 | 兼容验证探针 | compatibility、v3/api-docs、doc.html | HTTP 验证通过，基础设施运行验证待完成；不是业务接口 |
 | 单体兼容网关 | api/v1、v1 | 214项精确路由、可信地址、Nacos和identity真实转发通过；限流、跨域、实时连接及其他业务上游待完成 |
 

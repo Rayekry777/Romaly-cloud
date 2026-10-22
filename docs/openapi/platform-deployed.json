@@ -3718,9 +3718,10 @@
           "actorType": {
             "type": "string",
             "enum": [
-              "ADMIN"
+              "ADMIN",
+              "MERCHANT"
             ],
-            "pattern": "ADMIN"
+            "pattern": "ADMIN|MERCHANT"
           },
           "actorId": {
             "type": "string",
@@ -3737,9 +3738,10 @@
             "enum": [
               "ADMIN_USER",
               "MERCHANT_APPLICATION",
-              "SHOP"
+              "SHOP",
+              "VOUCHER_PRODUCT"
             ],
-            "pattern": "ADMIN_USER|MERCHANT_APPLICATION|SHOP"
+            "pattern": "ADMIN_USER|MERCHANT_APPLICATION|SHOP|VOUCHER_PRODUCT"
           },
           "objectId": {
             "type": "string",

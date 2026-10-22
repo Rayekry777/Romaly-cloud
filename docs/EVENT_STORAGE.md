@@ -89,8 +89,8 @@ W3C traceparent由共享传输层写入RocketMQ用户属性，不加入或改写
 
 9a246c9的真实消息验收确认W3C用户属性可穿过RocketMQ 5.3.1，并保持原Outbox确认、Inbox事务和审计事实。首次运行发现消费者把分组名作为审计调用方，修正为已校验的roamly-identity生产者；故障窗口8条消息通过受限工具保留eventId重放恢复，后续强制重复投递仍只有一条Inbox和事实。Trace只证明异步生产到消费父子关系，不改变DomainEvent.traceId语义。
 
-## 2026-10-22 product商品审计生产（开发中）
+## 2026-10-22 product商品审计生产（已实现）
 
 product创建空草稿时，在同一本地事务追加`OperationAuditRecorded`到逻辑Topic `roamly.domain-event`。事件固定生产者为`roamly-product`、聚合为`VoucherProduct`，载荷只允许`MERCHANT_VOUCHER_DRAFT_CREATED / VOUCHER_PRODUCT / MERCHANT`。事务外发布器按生产者和事件类型领取，Broker失败保留原eventId并延迟重试。platform共享审计消费组按事件类型校验固定生产者，并继续用既有Inbox与审计事实同事务去重。
 
-源码与单元测试已通过；专用RocketMQ最小权限账号、真实Broker故障恢复、platform落库和重复投递仍待VM验收，因此本链路保持“开发中”。当前使用1秒有限兼容轮询，迁入XXL-JOB归阶段20后续子项。
+源码与单元测试已通过；专用RocketMQ最小权限账号、真实Broker故障恢复、platform落库和相同eventId重复投递均已在VM验收。Broker中断时创建仍返回201，商品与Outbox保留，恢复后原事件确认且只产生一条Inbox和审计事实。本链路标记“已实现”。当前使用1秒有限兼容轮询，迁入XXL-JOB归阶段20后续子项；断电、多Broker故障转移和TLS未在本子项验证。

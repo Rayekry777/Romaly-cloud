@@ -58,7 +58,7 @@ product 只读写 `roamly_product` 的七张商品事实表。门店名称、分
 
 测试夹具和对象已清理，上一platform/product版本回滚确认新路由不存在，当前版本恢复后镜像、健康、只读根、无服务主机端口及唯一Gateway 18080均通过。商品媒体子项标记“已实现”，阶段12仍保持“开发中”。证据为`docs/verification/product-media.json`及更新后的两服务OpenAPI。
 
-## 2026-10-22 product商户空草稿创建（开发中）
+## 2026-10-22 product商户空草稿创建（已实现）
 
 已按单体迁移`POST /v1/merchant/voucher-products`：请求只含四类券型，product实时校验merchant权威会话，使用账号门店生成券型不可变、零库存、零销量、零限购、空规则且审核状态为`DRAFT`的商品。公开接口保持`201`、字符串ID和原错误结构，不新增公开幂等头；重复创建仍按单体语义生成不同草稿。
 
@@ -66,4 +66,6 @@ product 只读写 `roamly_product` 的七张商品事实表。门店名称、分
 
 商品和`OperationAuditRecorded` Outbox在product同一本地事务提交，载荷只含商户账号ID、固定动作、商品ID、结果和请求追踪ID。事务外发布器只领取`roamly-product`的该事件，Broker确认后才确认Outbox；失败保留原eventId。platform审计消费者继续兼容identity的`AdminAuditRecorded`，并新增product生产者与`MERCHANT / VOUCHER_PRODUCT / MERCHANT_VOUCHER_DRAFT_CREATED`固定白名单，其他生产者、动作和对象组合拒绝。
 
-本地14项商品测试、7项platform消费测试及相关模块编译已通过。非法券型JSON已补齐单体的`400 INVALID_REQUEST_BODY`映射。专用`roamly-product-audit`账号的真实发送、跨权限拒绝和Broker保留卷重建复验已通过；product应用的真实MySQL原子性、Broker中断恢复、platform Inbox与审计事实、实际OpenAPI、镜像回滚和容器隔离尚未验收，因此接口保持“开发中”。无新增DDL；product仍为V2，本子项不改变platform现有迁移版本。
+本地14项商品测试、7项platform消费测试及相关模块编译已通过。非法券型JSON已补齐单体的`400 INVALID_REQUEST_BODY`映射。专用`roamly-product-audit`账号的真实发送、跨权限拒绝和Broker保留卷重建复验已通过。
+
+VM最终提交`18890c6`完成13组检查：TENANT/MANAGER创建、VERIFIER/停用/未登录拒绝、必填与非法券型、四种券型精确默认值、重复请求生成不同草稿、商品与Outbox同事务事实、Broker确认、platform Inbox与审计落库、同eventId重复投递去重、Broker中断期间业务成功与原事件恢复、platform不可用不影响空媒体草稿、实际OpenAPI、Gateway内部路径隔离、V1/V2不变、夹具清理、上一product/platform镜像回滚和当前恢复均通过。两个服务保持只读根且无主机端口，仍仅Gateway发布18080。证据见`docs/verification/product-draft-create.json`及更新后的实际OpenAPI。本接口标记“已实现”，阶段12因编辑、复制、提交审核、上下架、库存与交易内部命令仍未完成而继续“开发中”。

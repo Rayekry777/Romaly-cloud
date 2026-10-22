@@ -1,7 +1,7 @@
 {
-  "gitSha": "4c30a7edab44a99b303b640a837b17887bc81691",
-  "imageId": "sha256:ba659c03187aadfc784d1fc097a5ddda6f58158a56287cc3fdff9bd86201272f",
-  "release": "/home/ub001/roamly-cloud/releases/4c30a7edab44a99b303b640a837b17887bc81691/platform",
+  "gitSha": "18890c67028e03bc3aede7edf6e8d6147970d7ec",
+  "imageId": "sha256:9c127be860c976d1464af98699245ab759f9617e9c8cb23c06ded9a86fb1c42a",
+  "release": "/home/ub001/roamly-cloud/releases/18890c67028e03bc3aede7edf6e8d6147970d7ec/platform",
   "identityGitSha": "3cf503f1110df3519dc1f9c6ce1f199b11f8c7ec",
   "gatewayGitSha": "e278a40df435ae99c00a3994ddd119805900f832",
   "publishedPorts": [],
@@ -21,7 +21,7 @@
   "manualDeadLetterReplayImplemented": true,
   "manualDeadLetterReplayPreservesEventId": true,
   "manualDeadLetterReplayDedupVerified": true,
-  "verifiedAt": "2026-10-20T07:33:34.507923+00:00",
+  "verifiedAt": "2026-10-22T12:02:56.845054+00:00",
   "rocketmqAuditConsumerConfigured": true,
   "businessMediaTemporaryImplemented": true,
   "businessMediaParityCases": 25,
@@ -116,5 +116,10 @@
   "postMediaBindingRecoveryImplemented": true,
   "postMediaBindingScope": "platform.media.post-write",
   "contentTrustConfigGitSha": "561421f70cc7ca67babc2fbfa3ae8e332e669db8",
-  "postMediaBindingRecoveryVerified": true
+  "postMediaBindingRecoveryVerified": true,
+  "productMediaReadImplemented": true,
+  "productMediaReadVerified": true,
+  "productMediaTrustConfigGitSha": "90e01ed8031057e967e68b611d756682cc0a4cda",
+  "productAuditConsumerImplemented": true,
+  "productAuditInboxDedupVerified": true
 }
