@@ -33,6 +33,7 @@ public class InternalServiceFilter extends OncePerRequestFilter {
             "/internal/v1/shops/[1-9][0-9]*/content-(?:summary|availability)");
     static final Pattern SHOP_PRODUCT_PATH = Pattern.compile(
             "/internal/v1/shops/[1-9][0-9]*/product-snapshot");
+    static final String SHOP_PRODUCT_REVIEW_PATH = "/internal/v1/shops/product-review-snapshots";
     static final String POST_PLACEMENT_PATH = "/internal/v1/content/post-placement";
     static final String CITY_CONTENT_PATH = "/internal/v1/cities/{cityCode}/content-availability";
     static final Pattern CITY_CONTENT_REQUEST_PATH = Pattern.compile(
@@ -97,7 +98,8 @@ public class InternalServiceFilter extends OncePerRequestFilter {
         String path = request.getRequestURI();
         boolean session = SESSION_PATH.equals(path);
         boolean shopContent = SHOP_CONTENT_PATH.matcher(path).matches();
-        boolean shopProduct = SHOP_PRODUCT_PATH.matcher(path).matches();
+        boolean shopProduct = SHOP_PRODUCT_PATH.matcher(path).matches()
+                || SHOP_PRODUCT_REVIEW_PATH.equals(path);
         boolean postPlacement = POST_PLACEMENT_PATH.equals(path);
         boolean cityContent = CITY_CONTENT_REQUEST_PATH.matcher(path).matches();
         String requiredScope = session ? "merchant.session.verify"

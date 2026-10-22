@@ -204,6 +204,42 @@ class InternalServiceFilterTest {
 
     @SuppressWarnings("unchecked")
     @Test
+    void acceptsSignedProductReviewBatchQueryWithoutExternalContext() throws Exception {
+        var pair = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
+        String config = JsonMapper.builder().build().writeValueAsString(Map.of("product-shop-v1", Map.of(
+                "caller", "roamly-product",
+                "publicKey", Base64.getEncoder().encodeToString(pair.getPublic().getEncoded()),
+                "scopes", List.of("merchant.shop.product-read"))));
+        var redis = mock(StringRedisTemplate.class);
+        ValueOperations<String, String> values = mock(ValueOperations.class);
+        when(redis.opsForValue()).thenReturn(values);
+        when(values.setIfAbsent(anyString(), eq("1"), any(Duration.class))).thenReturn(true);
+        var filter = new InternalServiceFilter(config, redis);
+        String path = "/internal/v1/shops/product-review-snapshots";
+        String query = "shopIds=9%2C10";
+        String trace = "00-82345678901234567890123456789012-8234567890123456-01";
+        String privateKey = Base64.getEncoder().encodeToString(pair.getPrivate().getEncoded());
+        var signed = new ServiceRequestProof.Request(
+                "roamly-merchant", "roamly-product", "GET", path, query,
+                "request-product-review", trace, null, null, null, null);
+        String proof = ServiceRequestProof.sign(
+                privateKey, "product-shop-v1", signed, Clock.systemUTC());
+        var request = new MockHttpServletRequest("GET", path);
+        request.setQueryString(query);
+        request.addHeader(ServiceRequestProof.CALLER, "roamly-product");
+        request.addHeader(ServiceRequestProof.REQUEST_ID, "request-product-review");
+        request.addHeader(ServiceRequestProof.TOKEN, proof);
+        request.addHeader("traceparent", trace);
+        var response = new MockHttpServletResponse();
+
+        filter.doFilter(request, response,
+                (req, res) -> ((MockHttpServletResponse) res).setStatus(204));
+
+        assertEquals(204, response.getStatus());
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
     void requiresDedicatedCityContentScope() throws Exception {
         var pair = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
         String config = JsonMapper.builder().build().writeValueAsString(Map.of("content-shop-v3", Map.of(

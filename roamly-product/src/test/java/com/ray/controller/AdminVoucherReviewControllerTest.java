@@ -4,12 +4,17 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.ray.handler.GlobalExceptionHandler;
+import com.ray.enums.VoucherReviewStatus;
+import com.ray.result.PageResult;
 import com.ray.service.AdminVoucherReviewService;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -37,6 +42,27 @@ class AdminVoucherReviewControllerTest {
         mvc.perform(put("/v1/admin/voucher-reviews/not-a-number/platform-subsidy")
                         .contentType("application/json")
                         .content("{\"version\":3,\"platformDiscountAmount\":0}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_ID"));
+    }
+
+    @Test
+    void validatesAndDelegatesReviewListAndDetail() throws Exception {
+        when(service.list(VoucherReviewStatus.PENDING, null, "9", "券", 1, 20))
+                .thenReturn(new PageResult<>(List.of(), 1, 20, 0));
+
+        mvc.perform(get("/v1/admin/voucher-reviews")
+                        .queryParam("status", "PENDING").queryParam("shopId", "9")
+                        .queryParam("keyword", "券"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.total").value(0));
+        verify(service).list(VoucherReviewStatus.PENDING, null, "9", "券", 1, 20);
+
+        mvc.perform(get("/v1/admin/voucher-reviews/9007199254740993"))
+                .andExpect(status().isOk());
+        verify(service).get(9007199254740993L);
+
+        mvc.perform(get("/v1/admin/voucher-reviews/not-a-number"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_ID"));
     }

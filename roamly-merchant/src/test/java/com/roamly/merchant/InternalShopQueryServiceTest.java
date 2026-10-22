@@ -7,13 +7,17 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.ray.entity.Shop;
+import com.ray.entity.MerchantAccount;
 import com.ray.exception.BusinessException;
+import com.ray.mapper.MerchantAccountMapper;
 import com.ray.mapper.ShopMapper;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class InternalShopQueryServiceTest {
     private final ShopMapper shops = mock(ShopMapper.class);
-    private final InternalShopQueryService service = new InternalShopQueryService(shops);
+    private final MerchantAccountMapper accounts = mock(MerchantAccountMapper.class);
+    private final InternalShopQueryService service = new InternalShopQueryService(shops, accounts);
 
     @Test
     void returnsInactiveShopAndPreservesMonolithSummaryRules() {
@@ -84,5 +88,21 @@ class InternalShopQueryServiceTest {
         assertEquals("/cover.png", result.cover());
         assertEquals(47, result.score());
         assertEquals("SUSPENDED", result.status());
+    }
+
+    @Test
+    void batchesReviewSnapshotsAndIncludesOnlyTenantAccount() {
+        when(shops.selectBatchIds(org.mockito.ArgumentMatchers.anyCollection())).thenReturn(List.of(
+                new Shop().setId(16L).setName("二店").setStatus("ACTIVE").setScore(48),
+                new Shop().setId(15L).setName("一店").setStatus("SUSPENDED").setScore(47)));
+        when(accounts.selectList(org.mockito.ArgumentMatchers.any())).thenReturn(List.of(
+                new MerchantAccount().setId(81L).setShopId(15L).setRole("TENANT").setNickname("主账号")));
+
+        var result = service.productReviewSnapshots("15,16");
+
+        assertEquals(List.of("15", "16"), result.stream().map(value -> value.id()).toList());
+        assertEquals("81", result.getFirst().merchantAccountId());
+        assertEquals("主账号", result.getFirst().merchantName());
+        assertNull(result.get(1).merchantAccountId());
     }
 }

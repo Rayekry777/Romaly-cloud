@@ -99,3 +99,9 @@ VM镜像`80282de`完成12组检查：实际Gateway权限和跨店隐藏、资料
 `PUT /v1/admin/voucher-reviews/{productId}/platform-subsidy`已迁移。该命令使用identity权威管理员会话和`VOUCHER_REVIEW`权限，只在product本地事务更新平台补贴与版本，并以Outbox异步记录管理员审计。金额上限、精确版本、合计优惠不超过售价、0取消以及不改历史订单的结果保持单体规则。本地32/29/79/58项聚合测试通过，其中基础设施7项、platform 19项按环境跳过。
 
 VM提交`a58d346`完成12组检查，覆盖权限、校验、金额边界、设置与取消、不限审核/销售状态、同版本并发单写、identity停机无写入、RocketMQ审计恰好一次、实际OpenAPI、Flyway、夹具清理、上一版本回滚与当前恢复、只读根和端口隔离。该接口标记“已实现”；阶段12整体仍为“开发中”。证据见`docs/verification/product-platform-subsidy.json`。
+
+## 管理端商品审核列表与详情（开发中）
+
+`GET /v1/admin/voucher-reviews` 和 `GET /v1/admin/voucher-reviews/{productId}` 已完成本地实现。identity提供实时管理员权限，product读取自有商品事实，merchant以单次批量内部查询提供门店与TENANT主账号摘要，platform提供详情媒体。列表保持审核状态、券型、门店、标题/副标题关键词筛选及 `submitted_at,id` 倒序分页；详情保持单体完整字段、当前门店状态参与的销售状态重算和三类专属规则字段为空的既有响应。
+
+内部请求只允许签名GET，查询字符串按实际传输编码纳入签名，最多100个正整数门店ID；不传外部Bearer、XID或幂等键。本地完整聚合回归已通过32（7项环境跳过）/30/147/65项；VM真实OpenAPI、三库事实、故障关闭和回滚恢复尚未完成，故保持“开发中”。无数据库结构、依赖和消息变化。

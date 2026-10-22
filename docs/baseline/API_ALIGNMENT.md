@@ -62,8 +62,8 @@
 | POST | `/v1/admin/users/{adminUserId}/activation` | identity | `AdminUserController_activate` | 已实现 |
 | POST | `/v1/admin/users/{adminUserId}/disablement` | identity | `AdminUserController_disable` | 已实现 |
 | POST | `/v1/admin/users/{adminUserId}/password-reset` | identity | `AdminUserController_resetPassword` | 已实现 |
-| GET | `/v1/admin/voucher-reviews` | product | `AdminVoucherReviewController_list` | 未实现 |
-| GET | `/v1/admin/voucher-reviews/{productId}` | product | `AdminVoucherReviewController_get` | 未实现 |
+| GET | `/v1/admin/voucher-reviews` | product | `listAdminVoucherReviews` | 开发中（本地权限、筛选、分页与批量门店快照已实现，VM待验收） |
+| GET | `/v1/admin/voucher-reviews/{productId}` | product | `getAdminVoucherReview` | 开发中（本地完整详情与权威门店/媒体组装已实现，VM待验收） |
 | POST | `/v1/admin/voucher-reviews/{productId}/approval` | product | `AdminVoucherReviewController_approve` | 未实现 |
 | PUT | `/v1/admin/voucher-reviews/{productId}/platform-subsidy` | product | `updateAdminVoucherPlatformSubsidy` | 已实现（identity权威鉴权、product本地版本事务、RocketMQ管理员审计与VM回滚验收通过） |
 | POST | `/v1/admin/voucher-reviews/{productId}/rejection` | product | `AdminVoucherReviewController_reject` | 未实现 |

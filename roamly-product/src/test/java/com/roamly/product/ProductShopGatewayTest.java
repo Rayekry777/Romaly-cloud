@@ -8,9 +8,11 @@ import static org.mockito.Mockito.when;
 
 import com.ray.exception.BusinessException;
 import com.roamly.api.merchant.ShopProductSnapshot;
+import com.roamly.api.merchant.ShopProductReviewSnapshot;
 import com.roamly.clients.ShopProductClient;
 import feign.FeignException;
 import jakarta.servlet.http.HttpServletRequest;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class ProductShopGatewayTest {
@@ -61,5 +63,19 @@ class ProductShopGatewayTest {
         assertEquals(404, missing.status());
         assertEquals("SHOP_SERVICE_UNAVAILABLE", unavailable.code());
         assertEquals(503, unavailable.status());
+    }
+
+    @Test
+    void batchesReviewSnapshotsWithTheSameSignedContext() {
+        when(request.getHeader("X-Roamly-Request-Id")).thenReturn("request-1");
+        when(request.getHeader("traceparent")).thenReturn("trace-1");
+        var expected = List.of(new ShopProductReviewSnapshot(
+                "9", "门店", "3", null, null, 49, "ACTIVE", "7", "商户"));
+        when(client.reviewSnapshots("9,10", "request-1", "trace-1")).thenReturn(expected);
+
+        var actual = new ProductShopGateway(client, request).reviewSnapshots(List.of(9L, 10L, 9L));
+
+        assertEquals(expected, actual);
+        verify(client).reviewSnapshots("9,10", "request-1", "trace-1");
     }
 }

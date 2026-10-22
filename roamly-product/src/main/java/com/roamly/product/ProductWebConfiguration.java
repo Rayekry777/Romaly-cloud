@@ -15,6 +15,8 @@ import com.ray.vo.VoucherProductVO;
 import com.ray.vo.MerchantVoucherProductVO;
 import com.ray.vo.MerchantVoucherPackageItemVO;
 import com.ray.vo.BusinessMediaVO;
+import com.ray.vo.AdminVoucherReviewDetailVO;
+import com.ray.vo.AdminVoucherReviewListItemVO;
 import com.ray.result.PageResult;
 import io.swagger.v3.core.converter.AnnotatedType;
 import io.swagger.v3.core.converter.ModelConverters;
@@ -90,7 +92,8 @@ public class ProductWebConfiguration implements WebMvcConfigurer {
                     VoucherProductMultiUseRuleVO.class, ShopSummaryVO.class,
                     BusinessDayHoursDTO.class, MerchantVoucherProductVO.class,
                     MerchantVoucherPackageItemVO.class, BusinessMediaVO.class, PageResult.class,
-                    PlatformSubsidyUpdateDTO.class)) {
+                    PlatformSubsidyUpdateDTO.class, AdminVoucherReviewListItemVO.class,
+                    AdminVoucherReviewDetailVO.class)) {
                 ModelConverters.getInstance().resolveAsResolvedSchema(new AnnotatedType(schema))
                         .referencedSchemas.forEach(api.getComponents()::addSchemas);
             }

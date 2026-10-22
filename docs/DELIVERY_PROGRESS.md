@@ -787,3 +787,9 @@ VM镜像`80282de`完成12组检查，覆盖真实权限和门店隔离、完整�
 管理端平台补贴命令已完成：identity权威权限校验、product行锁与版本条件更新、商家和平台补贴合计约束、管理员审计Outbox均纳入本切片。没有DDL、跨库SQL或历史订单回写。本地infrastructure 32项（7项环境跳过）、clients 29项、platform 79项（19项环境跳过）和product 58项通过。
 
 `a58d346`已定向部署identity、product和platform，12组VM检查验证权限、校验、补贴边界、设置与取消、并发、identity故障关闭、RocketMQ Inbox与审计恰好一次、实际OpenAPI、V1/V2和V6、夹具清理、回滚恢复、只读根及唯一Gateway 18080。该接口标记“已实现”，阶段12继续“开发中”。
+
+## 2026-10-22 product管理端商品审核查询（开发中）
+
+已完成两条管理员只读接口、响应VO、identity权限编排、product查询组合及merchant批量最小快照。跨服务列表读取从单体逐行关联改为一次最多100个门店ID的签名批量GET，查询串本身纳入Ed25519证明；商品、门店、商户账号和媒体仍由各自服务权威读取。单体筛选、排序、分页、缺失关联兼容、有效销售状态和响应空字段已按 `61530c8` 对齐。
+
+本地完整聚合回归已通过infrastructure 32项（7项环境跳过）、clients 30项、merchant 147项和product 65项。实际部署OpenAPI、真实数据、identity/merchant/platform故障关闭、旧镜像回滚和当前恢复尚待执行，因此本子项与阶段12继续标记“开发中”。

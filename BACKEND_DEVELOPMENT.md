@@ -861,3 +861,9 @@ VM提交`a229c5d`完成11组检查：真实Gateway权限和跨店隐藏、REJECT
 目标接口为`PUT /v1/admin/voucher-reviews/{productId}/platform-subsidy`。product实时向identity校验管理员`VOUCHER_REVIEW`权限，在本地短事务锁定自有商品，保持单体的精确版本、0至100000000分、商家补贴与平台补贴合计不超过售价、0取消补贴及不限审核状态规则。成功只更新`platform_discount_amount`和`version`，同时追加`VOUCHER_PLATFORM_SUBSIDY_UPDATED`管理员审计Outbox；历史订单和用户券快照不回写。本地聚合回归通过infrastructure 32项（7项环境跳过）、clients 29项、platform 79项（19项环境跳过）和product 58项。
 
 VM提交`a58d346`完成12组检查：管理员认证和`VOUCHER_REVIEW`权限、参数与不存在商品、售价与补贴合计、精确版本、成功设置与0取消、同版本并发单写、identity停机前置失败且商品无写入、3条Outbox经RocketMQ恰好一次进入platform Inbox和审计表、实际OpenAPI、Gateway内部路径隔离、product V1/V2与platform V6不变、夹具清理、上一`80282de`版本回滚及当前恢复、只读根和唯一Gateway 18080均通过。本接口标记“已实现”，阶段12仍因管理员审核列表、详情、通过、驳回、上下架、库存、销量及交易快照未完成而保持“开发中”。证据见`docs/verification/product-platform-subsidy.json`。
+
+## 2026-10-22 product管理端商品审核查询（开发中）
+
+目标迁移 `GET /v1/admin/voucher-reviews` 与 `GET /v1/admin/voucher-reviews/{productId}`。product继续通过identity实时校验管理员 `VOUCHER_REVIEW` 权限，只读自身商品七表；merchant新增同一 `merchant.shop.product-read` 范围下的批量门店与TENANT主账号最小快照，列表单次批量读取，避免逐商品跨服务调用；详情媒体继续由platform权威返回。筛选、关键词归一、`submitted_at,id`倒序、页码范围、字符串ID、销售状态重算、缺失门店兼容和单体三类专属规则字段为空的响应均保持基线。
+
+内部批量GET将实际查询字符串纳入Ed25519签名，固定最多100个正整数门店ID，不携带外部Bearer、Seata XID或幂等键。本地完整聚合回归已通过infrastructure 32项（7项环境跳过）、clients 30项、merchant 147项和product 65项；实际OpenAPI、真实三库数据、依赖故障、旧镜像回滚和VM恢复尚待验收，因此两条公开接口仍标记“开发中”。无DDL、Flyway、依赖、消息或写事务变化。

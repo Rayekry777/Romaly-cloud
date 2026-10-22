@@ -1,12 +1,22 @@
 package com.roamly.merchant;
 
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.ray.entity.MerchantAccount;
 import com.ray.entity.Shop;
 import com.ray.exception.BusinessException;
+import com.ray.mapper.MerchantAccountMapper;
 import com.ray.mapper.ShopMapper;
 import com.ray.enums.ShopStatus;
 import com.roamly.api.merchant.ShopContentAvailability;
 import com.roamly.api.merchant.ShopContentSummary;
 import com.roamly.api.merchant.ShopProductSnapshot;
+import com.roamly.api.merchant.ShopProductReviewSnapshot;
+import java.util.Arrays;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -14,9 +24,11 @@ import org.springframework.util.StringUtils;
 @Service
 public class InternalShopQueryService {
     private final ShopMapper shops;
+    private final MerchantAccountMapper accounts;
 
-    public InternalShopQueryService(ShopMapper shops) {
+    public InternalShopQueryService(ShopMapper shops, MerchantAccountMapper accounts) {
         this.shops = shops;
+        this.accounts = accounts;
     }
 
     /** 按ID读取门店，不按营业状态过滤以保持单体动态详情语义。 */
@@ -47,6 +59,48 @@ public class InternalShopQueryService {
         return new ShopProductSnapshot(shop.getId().toString(), shop.getName(),
                 shop.getTypeId() == null ? null : shop.getTypeId().toString(), firstImage(shop.getImages()),
                 shop.getAddress(), shop.getScore() == null ? 0 : shop.getScore(), shop.getStatus());
+    }
+
+    /** 批量返回审核展示所需门店字段，并只关联每店TENANT主账号。 */
+    public List<ShopProductReviewSnapshot> productReviewSnapshots(String value) {
+        if (!StringUtils.hasText(value)) {
+            throw BusinessException.badRequest("INVALID_SHOP_IDS", "shopIds不能为空");
+        }
+        String[] rawIds = value.split(",", -1);
+        if (rawIds.length > 100) {
+            throw BusinessException.badRequest("INVALID_SHOP_IDS", "shopIds数量必须在1至100之间");
+        }
+        LinkedHashSet<Long> ids = Arrays.stream(rawIds)
+                .map(this::parseId).collect(Collectors.toCollection(LinkedHashSet::new));
+        if (ids.isEmpty() || ids.size() > 100) {
+            throw BusinessException.badRequest("INVALID_SHOP_IDS", "shopIds数量必须在1至100之间");
+        }
+        Map<Long, MerchantAccount> tenants = accounts.selectList(
+                new QueryWrapper<MerchantAccount>().in("shop_id", ids).eq("role", "TENANT")
+                        .orderByAsc("id")).stream()
+                .collect(Collectors.toMap(MerchantAccount::getShopId, Function.identity(),
+                        (first, ignored) -> first));
+        return shops.selectBatchIds(ids).stream()
+                .collect(Collectors.toMap(Shop::getId, Function.identity()))
+                .entrySet().stream().filter(entry -> ids.contains(entry.getKey()))
+                .sorted(java.util.Comparator.comparingInt(entry -> indexOf(ids, entry.getKey())))
+                .map(entry -> reviewSnapshot(entry.getValue(), tenants.get(entry.getKey()))).toList();
+    }
+
+    private ShopProductReviewSnapshot reviewSnapshot(Shop shop, MerchantAccount tenant) {
+        return new ShopProductReviewSnapshot(shop.getId().toString(), shop.getName(),
+                shop.getTypeId() == null ? null : shop.getTypeId().toString(), firstImage(shop.getImages()),
+                shop.getAddress(), shop.getScore() == null ? 0 : shop.getScore(), shop.getStatus(),
+                tenant == null ? null : tenant.getId().toString(), tenant == null ? null : tenant.getNickname());
+    }
+
+    private int indexOf(LinkedHashSet<Long> ids, Long target) {
+        int index = 0;
+        for (Long id : ids) {
+            if (id.equals(target)) return index;
+            index++;
+        }
+        return Integer.MAX_VALUE;
     }
 
     private Long parseId(String value) {

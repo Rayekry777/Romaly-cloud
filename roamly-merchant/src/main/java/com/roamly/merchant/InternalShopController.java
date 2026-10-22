@@ -4,6 +4,7 @@ import com.ray.result.ErrorResult;
 import com.roamly.api.merchant.ShopContentSummary;
 import com.roamly.api.merchant.ShopContentAvailability;
 import com.roamly.api.merchant.ShopProductSnapshot;
+import com.roamly.api.merchant.ShopProductReviewSnapshot;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -13,10 +14,12 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Pattern;
+import java.util.List;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /** 服务身份保护的门店内容摘要查询。 */
@@ -100,5 +103,26 @@ public class InternalShopController {
             @Parameter(description = "门店ID", required = true)
             @PathVariable @Pattern(regexp = "[1-9][0-9]*") String shopId) {
         return service.productSnapshot(shopId);
+    }
+
+    /** 批量返回商品审核页面需要的门店与主账号摘要。 */
+    @GetMapping("/product-review-snapshots")
+    @Operation(summary = "批量查询商品审核门店快照",
+            operationId = "InternalShopController_productReviewSnapshots")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "审核门店快照", useReturnTypeSchema = true),
+        @ApiResponse(responseCode = "400", description = "门店ID集合无效",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "401", description = "服务签名无效或重放",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "403", description = "缺少商品门店读取范围",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "503", description = "服务防重放存储不可用",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class)))
+    })
+    public List<ShopProductReviewSnapshot> productReviewSnapshots(
+            @Parameter(description = "逗号分隔的1至100个门店ID", required = true)
+            @RequestParam String shopIds) {
+        return service.productReviewSnapshots(shopIds);
     }
 }

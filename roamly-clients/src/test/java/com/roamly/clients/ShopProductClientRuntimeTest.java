@@ -61,7 +61,13 @@ class ShopProductClientRuntimeTest {
                             headers.getFirst(ServiceRequestProof.REQUEST_ID), headers.getFirst("traceparent"),
                             headers.getFirst("Authorization"), headers.getFirst("TX_XID"),
                             headers.getFirst("Idempotency-Key"), null);
-                    boolean valid = exchange.getRequestURI().getRawPath().matches(ShopProductClientConfiguration.PATH)
+                    boolean review = ShopProductClientConfiguration.REVIEW_PATH.equals(
+                            exchange.getRequestURI().getRawPath())
+                            && java.util.Set.of("shopIds=9%2C10", "shopIds=9,10").stream()
+                                    .anyMatch(value -> value.equalsIgnoreCase(
+                                            exchange.getRequestURI().getRawQuery()));
+                    boolean valid = (exchange.getRequestURI().getRawPath()
+                            .matches(ShopProductClientConfiguration.PATH) || review)
                             && "GET".equals(exchange.getRequestMethod()) && body.length == 0
                             && ServiceRequestProof.verify(headers.getFirst(ServiceRequestProof.TOKEN),
                                     KEYS.getPublic(), signed, Clock.systemUTC()) != null
@@ -69,7 +75,9 @@ class ShopProductClientRuntimeTest {
                             && headers.getFirst("TX_XID") == null
                             && headers.getFirst("Idempotency-Key") == null;
                     int status = valid && !exchange.getRequestURI().getRawPath().contains("503") ? 200 : valid ? 503 : 401;
-                    byte[] response = (status == 200
+                    byte[] response = (status == 200 && review
+                            ? "[{\"id\":\"9\",\"name\":\"门店\",\"score\":49,\"status\":\"ACTIVE\",\"merchantAccountId\":\"7\",\"merchantName\":\"商户\"}]"
+                            : status == 200
                             ? "{\"id\":\"9007199254740993\",\"name\":\"门店\",\"typeId\":\"3\",\"cover\":\"/a.png\",\"address\":\"地址\",\"score\":49,\"status\":\"ACTIVE\"}"
                             : "{\"code\":\"SERVICE_UNAVAILABLE\",\"message\":\"暂不可用\",\"fieldErrors\":[]}")
                             .getBytes(java.nio.charset.StandardCharsets.UTF_8);
@@ -108,5 +116,12 @@ class ShopProductClientRuntimeTest {
         assertEquals(503, assertThrows(FeignException.class,
                 () -> client.snapshot("503", "request-product-failure", TRACE)).status());
         assertEquals(before + 1, CALLS.get());
+    }
+
+    @Test
+    void batchReviewQueryCarriesSignedQueryWithoutBearer() {
+        var result = client.reviewSnapshots("9,10", "request-product-review", TRACE);
+        assertEquals(1, result.size());
+        assertEquals("7", result.getFirst().merchantAccountId());
     }
 }
