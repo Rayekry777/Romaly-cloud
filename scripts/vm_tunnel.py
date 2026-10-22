@@ -41,7 +41,7 @@ def forward(client, remote_host, remote_port):
 
 
 def container_ip(client, name):
-    if name not in {'roamly-baseline-mysql-1', 'roamly-baseline-redis-1', 'roamly-cloud-mysql-1','roamly-cloud-redis-1','roamly-cloud-nacos-1','roamly-cloud-identity-1','roamly-cloud-platform-1','roamly-cloud-merchant-1','roamly-cloud-trade-1','roamly-cloud-content-1'}:
+    if name not in {'roamly-baseline-mysql-1', 'roamly-baseline-redis-1', 'roamly-cloud-mysql-1','roamly-cloud-redis-1','roamly-cloud-nacos-1','roamly-cloud-identity-1','roamly-cloud-platform-1','roamly-cloud-merchant-1','roamly-cloud-trade-1','roamly-cloud-content-1','roamly-cloud-product-1'}:
         raise ValueError('Not an authorized test container')
     _, out, err = client.exec_command(
         'docker inspect -f \'{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}\' '+name)
