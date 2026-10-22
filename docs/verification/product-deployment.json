@@ -1,8 +1,8 @@
 {
-  "gitSha": "18890c67028e03bc3aede7edf6e8d6147970d7ec",
-  "imageId": "sha256:dbe8131e560957f4ac40785f47d419779ae0c64b75ca29f1db34a6669dc88478",
-  "release": "/home/ub001/roamly-cloud/releases/18890c67028e03bc3aede7edf6e8d6147970d7ec/product",
-  "verifiedAt": "2026-10-22T12:02:56.845054+00:00",
+  "gitSha": "a229c5d25548c2b52081ec546a5505612f142f77",
+  "imageId": "sha256:5a31b378bc89f7d012e228caa213cf82b4c2d23dc714e3d4f477b0f329df8813",
+  "release": "/home/ub001/roamly-cloud/releases/a229c5d25548c2b52081ec546a5505612f142f77/product",
+  "verifiedAt": "2026-10-22T12:58:49.926684+00:00",
   "externalUrl": "http://192.168.126.129:18080/api/v1/shops/{shopId}/voucher-products",
   "checks": [
     "shop list visibility, status filter and ID ordering",
@@ -37,7 +37,7 @@
   "salesEventsImplemented": false,
   "fullProductDomainImplemented": false,
   "notImplemented": [
-    "merchant product management",
+    "merchant product delete, copy, submission and off-sale",
     "admin product review",
     "stock commands",
     "sales events",
@@ -50,5 +50,12 @@
   "merchantProductTrustConfigGitSha": "90e01ed8031057e967e68b611d756682cc0a4cda",
   "merchantProductDraftCreateImplemented": true,
   "merchantProductDraftCreateVerified": true,
-  "productAuditTransport": "ROCKETMQ_OUTBOX"
+  "productAuditTransport": "ROCKETMQ_OUTBOX",
+  "merchantProductDraftUpdateImplemented": true,
+  "merchantProductDraftUpdateVerified": true,
+  "merchantProductDraftUpdateChecks": 11,
+  "merchantProductDraftUpdateEvidence": "docs/verification/product-draft-update.json",
+  "voucherMediaRecoveryVerified": true,
+  "productUpdateAuditInboxVerified": true,
+  "productUpdatePlatformOutageVerified": true
 }

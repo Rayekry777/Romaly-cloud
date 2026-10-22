@@ -7,7 +7,7 @@
 - `GET /v1/shops/{shopId}/voucher-products`
 - `GET /v1/voucher-products/{productId}`
 
-商品媒体内容、商户商品只读列表与详情均已完成虚拟机验收。商户完整快照编辑已完成本地实现，其platform V6媒体恢复协议已完成VM验收，公开PUT的虚拟机验收尚未完成。管理员审核、补贴、库存命令、销量事件和交易可购快照仍未实现，不能据此标记阶段 12 完成。
+商品媒体内容、商户商品只读列表与详情、空草稿创建及完整快照编辑均已完成虚拟机验收。管理员审核、补贴、库存命令、销量事件和交易可购快照仍未实现，不能据此标记阶段 12 完成。
 
 ## 数据与服务边界
 
@@ -76,10 +76,12 @@ platform V6新增`business_media_voucher_binding_state`，以商品ID串行化�
 
 本地infrastructure 32项（7项环境跳过）、clients 29项和platform 78项（19项环境跳过）通过，相关聚合编译通过。VM已完成V6前向迁移和9项专项，覆盖真实MySQL准备、回滚、两次提交、幂等冲突、旧媒体清理标记、v1只读身份拒绝写命令、恢复快照、Gateway隔离和夹具清理；完整platform回归通过。上一`18890c6`镜像可在V6数据库上健康运行且不暴露新路由，恢复`499847a`后新路由与只读容器均正常，仍仅Gateway公开18080。本前置标记“已实现”；公开PUT与product本地事务仍为“开发中”。
 
-## 2026-10-22 product商户商品完整快照编辑（开发中）
+## 2026-10-22 product商户商品完整快照编辑（已实现）
 
 已接入`PUT /v1/merchant/voucher-products/{productId}`、单体兼容完整DTO和`updateMerchantVoucherProduct` OpenAPI操作。product实时校验merchant权威会话和门店范围，只允许ACTIVE门店下的TENANT/MANAGER编辑DRAFT或REJECTED商品；跨店和不存在统一404，状态及乐观锁冲突保持409。券型不可切换，四券型字段边界、补贴合计、销售时间、有效期、预约、营业日时段、排除日期、套餐明细和媒体去重规则均保持单体结果；平台补贴不接受商户请求覆盖。
 
 处理顺序为platform准备完整媒体目标集合、product本地短事务锁行并覆盖七张商品事实表、追加`MERCHANT_VOUCHER_DRAFT_UPDATED`审计Outbox和媒体恢复凭据，事务提交后再确认platform媒体。媒体准备失败不会写product；本地失败会回滚本次媒体准备；本地已提交但远程确认响应不确定时，相同账号和相同请求指纹可使用既有操作ID向前恢复。文件、内部HTTP、对象清理和消息发送均不进入product事务。
 
-本地infrastructure 32项（7项环境跳过）、clients 29项和product 41项测试通过，覆盖公开DTO校验、单体规则归一化、版本冲突、七表替换编排、媒体准备/提交顺序和审计追加；product/platform聚合编译通过。当前仍标记“开发中”，待VM完成真实Gateway、MySQL七表、媒体状态、Outbox/Inbox、错误状态、故障恢复、OpenAPI及跨版本回滚验收后再改为“已实现”。
+本地infrastructure 32项（7项环境跳过）、clients 29项、platform 78项（19项环境跳过）和product 41项测试通过，覆盖公开DTO校验、单体规则归一化、版本冲突、七表替换编排、媒体准备/提交顺序和审计追加；product/platform聚合编译通过。
+
+VM提交`a229c5d`完成11组检查：权限和跨店隐藏、REJECTED恢复DRAFT、平台补贴保留、七张商品事实表完整替换、更新审计Outbox、媒体恢复回执、已完成旧版本重放409、券型冲突与缺失媒体无写入、platform中断失败关闭与恢复、RocketMQ审计恰好一次落platform Inbox、实际OpenAPI、Gateway内部路径隔离、V1/V2与V6不变、夹具清理、上一product/platform镜像回滚和当前恢复均通过。两个服务保持只读根且无主机端口，仅Gateway发布18080。本接口标记“已实现”，阶段12因删除、复制、提交审核、上下架、管理员审核、库存、销量和交易快照仍未完成而继续“开发中”。证据见`docs/verification/product-draft-update.json`及更新后的实际OpenAPI。

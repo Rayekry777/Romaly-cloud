@@ -1,0 +1,44 @@
+{
+  "gitSha": "a229c5d25548c2b52081ec546a5505612f142f77",
+  "verifiedAt": "2026-10-22T12:58:49.926684+00:00",
+  "checks": [
+    "401/403 role and account state plus cross-shop 404",
+    "REJECTED to DRAFT full snapshot and platform discount preservation",
+    "seven product tables, audit Outbox and committed media recovery receipt",
+    "completed replay, type conflict and missing media preserve version",
+    "platform prepare outage fails before product write and recovers",
+    "RocketMQ update audit reaches platform Inbox exactly once",
+    "deployed OpenAPI and Gateway internal route isolation",
+    "product V1/V2 and platform V6 remain unchanged",
+    "merchant, product and platform fixtures cleaned",
+    "previous product/platform rollback and current restore",
+    "read-only roots, bounded logs and only Gateway port published"
+  ],
+  "allPassed": true,
+  "productImageId": "sha256:5a31b378bc89f7d012e228caa213cf82b4c2d23dc714e3d4f477b0f329df8813",
+  "platformImageId": "sha256:a47947499bc109087ec564539f4d1292d8dcb81d4337ff760155eade93a9d76e",
+  "productRelease": "/home/ub001/roamly-cloud/releases/a229c5d25548c2b52081ec546a5505612f142f77/product",
+  "platformRelease": "/home/ub001/roamly-cloud/releases/a229c5d25548c2b52081ec546a5505612f142f77/platform",
+  "databaseMigration": {
+    "product": "V2",
+    "platform": "V6"
+  },
+  "createdFixtureCount": 1,
+  "mediaFixtureCount": 3,
+  "auditEventCount": 2,
+  "deployedOpenApiVerified": true,
+  "sevenProductTablesVerified": true,
+  "mediaRecoveryVerified": true,
+  "platformInboxVerified": true,
+  "platformOutageVerified": true,
+  "rollbackVerified": true,
+  "credentialsExposed": false,
+  "publishedPorts": [
+    18080
+  ],
+  "notVerified": [
+    "power failure",
+    "multi-broker failover",
+    "TLS"
+  ]
+}

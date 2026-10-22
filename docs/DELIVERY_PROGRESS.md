@@ -770,6 +770,8 @@ VM最终镜像`561421f`完成124项整体及10项Feed专项检查，实际OpenAP
 
 已本地实现platform V6团购商品媒体恢复表、准备/提交/回滚/状态查询命令、product签名客户端和`platform.media.product-write`独立范围。协议在远程媒体准备与product本地事务之间保存可恢复快照，不把对象存储或内部HTTP放入数据库事务。本地infrastructure 32项（7项环境跳过）、clients 29项和platform 78项（19项环境跳过）通过。VM已完成V6前向迁移、9项专项和完整platform回归；上一`18890c6`镜像在V6数据库上健康回退，恢复`499847a`后新路由、只读根和唯一Gateway 18080端口正常。本前置标记“已实现”，公开PUT与product本地事务仍保持“开发中”。
 
-## 2026-10-22 product商户商品完整快照编辑（开发中）
+## 2026-10-22 product商户商品完整快照编辑（已实现）
 
-已本地实现公开PUT、完整DTO、单体校验规则、product七表完整覆盖事务、`MERCHANT_VOUCHER_DRAFT_UPDATED`审计Outbox和媒体提交恢复凭据。编排固定为platform准备、product短事务、platform确认；远程失败不进入本地事务，相同账号和请求指纹可恢复本地已提交后的不确定媒体确认。本地infrastructure 32项（7项环境跳过）、clients 29项、platform 78项（19项环境跳过）和product 41项测试与聚合编译通过。VM真实Gateway、七表事实、媒体提交、审计Inbox、下游中断、实际OpenAPI和跨版本回滚尚未执行，因此本接口与阶段12继续标记“开发中”。
+已实现公开PUT、完整DTO、单体校验规则、product七表完整覆盖事务、`MERCHANT_VOUCHER_DRAFT_UPDATED`审计Outbox和媒体提交恢复凭据。编排固定为platform准备、product短事务、platform确认；远程失败不进入本地事务，相同账号和请求指纹可恢复本地已提交后的不确定媒体确认。本地infrastructure 32项（7项环境跳过）、clients 29项、platform 78项（19项环境跳过）和product 41项测试与聚合编译通过。
+
+VM提交`a229c5d`完成11组真实检查，覆盖权限、跨店隐藏、REJECTED恢复DRAFT、平台补贴保留、七表事实、媒体提交恢复、Outbox与platform Inbox、已完成重放409、无写入冲突、platform故障关闭、实际OpenAPI、内部路由隔离、Flyway版本、夹具清理、上一镜像回滚与当前恢复、只读根及唯一Gateway 18080。公开PUT标记“已实现”，阶段12因删除、复制、提交审核、上下架、管理员审核、库存、销量和交易快照仍未完成而继续“开发中”。证据见`docs/verification/product-draft-update.json`。

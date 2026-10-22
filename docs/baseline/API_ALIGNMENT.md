@@ -142,7 +142,7 @@
 | POST | `/v1/merchant/voucher-products` | product | `createMerchantVoucherProduct` | 已实现（VM真实事务、消息恢复、Inbox去重、OpenAPI及回滚通过） |
 | DELETE | `/v1/merchant/voucher-products/{productId}` | product | `MerchantVoucherProductController_delete` | 未实现 |
 | GET | `/v1/merchant/voucher-products/{productId}` | product | `getMerchantVoucherProduct` | 已实现（VM三库事实、媒体顺序、跨店隐藏及回滚通过） |
-| PUT | `/v1/merchant/voucher-products/{productId}` | product | `updateMerchantVoucherProduct` | 开发中（公开PUT、product事务、媒体恢复和更新审计已本地实现；VM验收待完成） |
+| PUT | `/v1/merchant/voucher-products/{productId}` | product | `updateMerchantVoucherProduct` | 已实现（VM七表事务、媒体恢复、审计Inbox、故障关闭、OpenAPI及回滚通过） |
 | POST | `/v1/merchant/voucher-products/{productId}/copies` | product | `MerchantVoucherProductController_copy` | 未实现 |
 | POST | `/v1/merchant/voucher-products/{productId}/off-sale` | product | `MerchantVoucherProductController_offSale` | 未实现 |
 | POST | `/v1/merchant/voucher-products/{productId}/submission` | product | `MerchantVoucherProductController_submit` | 未实现 |

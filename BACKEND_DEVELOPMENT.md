@@ -842,8 +842,10 @@ merchant镜像`0593884`完成完整既有领域回归及11项内容权威专项�
 
 协议使用版本化`product-media-v2`身份并保留v1只读身份供旧镜像回退。准备阶段只绑定新增临时媒体并保存前后集合；product本地事务成功后才确认并清理移除项，失败则恢复本次新增项。媒体文件、内部HTTP和对象删除不进入product数据库事务。本地infrastructure 32项（7项环境跳过）、clients 29项和platform 78项（19项环境跳过）通过；VM已完成V6前向迁移、9项专项、完整platform回归、上一镜像回退和当前恢复；前置协议标记“已实现”，公开PUT仍保持“开发中”。
 
-## 2026-10-22 product商户商品完整快照编辑（开发中）
+## 2026-10-22 product商户商品完整快照编辑（已实现）
 
 公开`PUT /v1/merchant/voucher-products/{productId}`、完整更新DTO、OpenAPI和product编排已接入。服务保持单体的门店隔离、TENANT/MANAGER权限、DRAFT/REJECTED可编辑状态、精确版本、券型不可变、平台补贴保留、库存重置、完整子表替换及错误码。product本地事务锁定商品并条件更新`voucher_product`，完整替换套餐、详情、标签和三类券规则，同时写更新审计Outbox与`command_deduplication`媒体恢复凭据。
 
-跨服务媒体使用已验收的V6准备/提交/回滚协议。远程调用均在product事务外；本地失败回滚准备，本地已提交但提交响应不确定时按商品源版本、账号和请求SHA-256恢复同一operationId。platform审计白名单已增加`MERCHANT_VOUCHER_DRAFT_UPDATED`。本地infrastructure 32项（7项环境跳过）、clients 29项、platform 78项（19项环境跳过）和product 41项测试及聚合编译通过；真实MySQL、Gateway、OpenAPI、消息落库、故障注入和回滚尚未执行，因此接口继续标记“开发中”。
+跨服务媒体使用已验收的V6准备/提交/回滚协议。远程调用均在product事务外；本地失败回滚准备，本地已提交但提交响应不确定时按商品源版本、账号和请求SHA-256恢复同一operationId。platform审计白名单已增加`MERCHANT_VOUCHER_DRAFT_UPDATED`。本地infrastructure 32项（7项环境跳过）、clients 29项、platform 78项（19项环境跳过）和product 41项测试及聚合编译通过。
+
+VM提交`a229c5d`完成11组检查：真实Gateway权限和跨店隐藏、REJECTED恢复DRAFT、平台补贴保留、七表完整覆盖、更新审计Outbox、媒体恢复回执、已完成请求旧版本409、冲突与缺失媒体无写入、platform中断失败关闭与恢复、RocketMQ审计恰好一次进入platform Inbox、实际OpenAPI、内部路径隔离、V1/V2和V6不变、夹具清理、上一版本回滚与当前恢复、只读根及唯一Gateway 18080均通过。公开PUT标记“已实现”；阶段12因删除、复制、提交审核、上下架、管理员审核、库存、销量和交易快照仍未迁移而继续“开发中”。证据见`docs/verification/product-draft-update.json`。
