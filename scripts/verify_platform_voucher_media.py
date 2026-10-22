@@ -160,7 +160,7 @@ def verify_voucher_media(ssh, credentials_path, legacy_credentials_path):
                 cursor.execute('DELETE FROM business_media_voucher_binding_state WHERE product_id=%s', (product,))
                 cursor.execute("""
                     DELETE FROM command_deduplication
-                    WHERE caller_service='roamly-product' AND command_type LIKE 'MEDIA_VOUCHER_%'
+                    WHERE caller_service='roamly-product' AND command_type LIKE 'MEDIA_VOUCHER_%%'
                       AND JSON_UNQUOTE(JSON_EXTRACT(response_json,'$.productId'))=%s
                     """, (str(product),))
                 if media_ids:
