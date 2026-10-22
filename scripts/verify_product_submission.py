@@ -103,7 +103,7 @@ def verify(ssh, release):
         platform_db = pymysql.connect(host='127.0.0.1', port=mysql_port, user='roamly_platform',
             password=environment['PLATFORM_DB_PASSWORD'], database='roamly_platform', autocommit=True)
         try:
-            for name, prefix in {'tenant': '144', 'outsider': '145', 'verifier': '146', 'inactive': '147'}.items():
+            for name, prefix in {'tenant': '134', 'outsider': '135', 'verifier': '136', 'inactive': '137'}.items():
                 accounts[name] = register(prefix + suffix)
             with merchant_db.cursor() as cursor:
                 for value, label in ((shop_id, '商品提交验收门店'), (other_shop_id, '隔离门店')):
