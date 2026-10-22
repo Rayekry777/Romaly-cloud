@@ -118,4 +118,4 @@ VM提交`c0453a5`完成13组检查：权限、幂等头和DTO校验、陈旧版�
 
 `POST /v1/merchant/voucher-products/{productId}/off-sale`已完成本地实现。每次命令先实时校验merchant账号为ACTIVE、已绑定门店且角色为TENANT或MANAGER，再在product本地短事务以`id + shop_id`锁定商品。只允许审核状态APPROVED且销售状态为空、ON_SALE或SCHEDULED的商品推进为OFF_SALE；精确版本、跨店隐藏、原因trim和单体错误码保持不变。成功状态、幂等事实、版本加一与`MERCHANT_VOUCHER_OFF_SALE`审计Outbox原子提交，远程认证和消息发送均不进入事务。
 
-单体实现把`SHA256(productId:version)`继续拼接`|OFF_SALE|reason`，但单体和微服务结构真源都把目标列定义为`char(64)`，非空原因会超过字段长度。微服务对这条完整语义串再做SHA-256，外部仍保持同键同版本同原因重放、原因或键变化冲突，仅修正内部存储表示。null原因和trim后的空原因按单体得到相同指纹，但审计原因仍分别保存为null和空字符串。定向27项测试已通过；VM真实接口、长原因落库、RocketMQ审计、OpenAPI、故障和回滚验收未完成，当前仍标记“开发中”。
+单体实现把`SHA256(productId:version)`继续拼接`|OFF_SALE|reason`，但单体和微服务结构真源都把目标列定义为`char(64)`，非空原因会超过字段长度。微服务对这条完整语义串再做SHA-256，外部仍保持同键同版本同原因重放、原因或键变化冲突，仅修正内部存储表示。null原因和trim后的空原因按单体得到相同指纹，但审计原因仍分别保存为null和空字符串。定向27项测试已通过。首次VM调用确认product身份正确，但merchant尚未加载`product-merchant-session-v1`公钥，权威会话按设计以401失败关闭且商品无写入；部署脚本已将merchant信任文件的定向更新、旧配置回滚和当前配置恢复纳入同一验收。实际OpenAPI、Gateway、真实MySQL、RocketMQ审计、依赖故障和完整镜像回滚仍未完成，当前继续标记“开发中”。

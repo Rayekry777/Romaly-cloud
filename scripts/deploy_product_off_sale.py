@@ -24,6 +24,7 @@ SOURCES = ['roamly-product', 'roamly-platform', 'roamly-clients', 'roamly-api',
            'roamly-infrastructure', 'pom.xml', 'deploy/Dockerfile.runtime', 'deploy/Healthcheck.java',
            'scripts/deploy_product_off_sale.py', 'scripts/verify_product_off_sale.py',
            'scripts/product_merchant_env.py', 'scripts/product_shop_env.py',
+           'scripts/content_shop_env.py', 'scripts/service_identity_keys.py',
            'scripts/rocketmq_security.py', 'scripts/artifact_integrity.py', 'scripts/vm_tunnel.py']
 
 
@@ -58,17 +59,22 @@ def main():
                     str(ROOT / 'deploy/Healthcheck.java')], check=True)
 
     with connect() as ssh:
-        _, merchant_caller, shop_caller, _ = ensure_product_merchant_env(ssh)
+        merchant_receiver, merchant_caller, shop_caller, merchant_credentials = \
+            ensure_product_merchant_env(ssh)
         ensure_security(ssh)
         with ssh.open_sftp() as sftp:
             product_evidence = json.loads(sftp.open(REMOTE_ROOT + '/product-verified.json').read())
             platform_evidence = json.loads(sftp.open(REMOTE_ROOT + '/platform-verified.json').read())
+            merchant_evidence = json.loads(sftp.open(REMOTE_ROOT + '/merchant-verified.json').read())
             old_product_release = product_evidence['release']
             old_platform_release = platform_evidence['release']
+            old_merchant_release = merchant_evidence['release']
             compose = yaml.safe_load(sftp.open(old_product_release + '/compose.yaml').read())
             product_release = f'{REMOTE_ROOT}/releases/{sha}/product'
             platform_release = f'{REMOTE_ROOT}/releases/{sha}/platform'
-            for directory in (f'{REMOTE_ROOT}/releases/{sha}', product_release, platform_release):
+            merchant_release = f'{REMOTE_ROOT}/releases/{sha}/merchant'
+            for directory in (f'{REMOTE_ROOT}/releases/{sha}', product_release, platform_release,
+                              merchant_release):
                 try:
                     sftp.mkdir(directory, mode=0o700)
                 except IOError:
@@ -97,6 +103,11 @@ def main():
                        and value != SECURITY + '/product-audit.env']
         product_env.extend([shop_caller, merchant_caller, SECURITY + '/product-audit.env'])
         compose['services']['product']['env_file'] = product_env
+        merchant_env = [value for value in compose['services']['merchant']['env_file']
+                        if '/product-shop/merchant-' not in value
+                        and '/product-merchant/merchant-' not in value]
+        merchant_env.append(merchant_receiver)
+        compose['services']['merchant']['env_file'] = merchant_env
         compose['services']['platform']['image'] = images['platform']
         platform_env = [value for value in compose['services']['platform']['env_file']
                         if value not in {SECURITY + '/platform-audit.env',
@@ -105,32 +116,36 @@ def main():
         compose['services']['platform']['env_file'] = platform_env
         compose_text = yaml.safe_dump(compose, sort_keys=False)
         with ssh.open_sftp() as sftp:
-            for release in (product_release, platform_release):
+            for release in (product_release, platform_release, merchant_release):
                 with sftp.open(release + '/compose.yaml', 'w') as stream:
                     stream.write(compose_text)
 
         current = f'cd {product_release} && docker compose --env-file {REMOTE_ROOT}/core/.env'
         old_product = f'cd {old_product_release} && docker compose --env-file {REMOTE_ROOT}/core/.env'
         old_platform = f'cd {old_platform_release} && docker compose --env-file {REMOTE_ROOT}/core/.env'
+        old_merchant = f'cd {old_merchant_release} && docker compose --env-file {REMOTE_ROOT}/core/.env'
         try:
             if execute(ssh, current + ' config --quiet && ' + current
-                       + ' up -d --no-deps --wait --wait-timeout 180 platform product'):
-                raise RuntimeError('Product/platform deployment failed readiness')
+                       + ' up -d --no-deps --wait --wait-timeout 180 merchant platform product'):
+                raise RuntimeError('Merchant/product/platform deployment failed readiness')
             result = verify(ssh, product_release)
+            if execute(ssh, old_merchant + ' up -d --no-deps --wait --wait-timeout 180 merchant'):
+                raise RuntimeError('Previous merchant rollback failed')
             if execute(ssh, old_platform + ' up -d --no-deps --wait --wait-timeout 180 platform') \
                     or execute(ssh, old_product + ' up -d --no-deps --wait --wait-timeout 180 product'):
                 raise RuntimeError('Previous product/platform rollback failed')
             off_sale_path = '/v1/merchant/voucher-products/{productId}/off-sale'
             if off_sale_path in openapi(ssh, 'roamly-cloud-product-1')['paths']:
                 raise RuntimeError('Previous release unexpectedly exposes off-sale route')
-            if execute(ssh, current + ' up -d --no-deps --wait --wait-timeout 180 platform product'):
-                raise RuntimeError('Current product/platform restore failed')
+            if execute(ssh, current + ' up -d --no-deps --wait --wait-timeout 180 merchant platform product'):
+                raise RuntimeError('Current merchant/product/platform restore failed')
             restored = openapi(ssh, 'roamly-cloud-product-1')['paths']
             if 'post' not in restored.get(off_sale_path, {}):
                 raise RuntimeError('Current off-sale route was not restored')
-            for service in ('product', 'platform'):
+            for service in ('merchant', 'product', 'platform'):
                 actual = capture(ssh, f"docker inspect roamly-cloud-{service}-1 --format '{{{{.Image}}}}'")
-                if actual != images[service]:
+                expected = merchant_evidence['imageId'] if service == 'merchant' else images[service]
+                if actual != expected:
                     raise RuntimeError(f'Current {service} image was not restored')
                 host = json.loads(capture(ssh,
                     f"docker inspect roamly-cloud-{service}-1 --format '{{{{json .HostConfig}}}}'"))
@@ -146,17 +161,21 @@ def main():
                 raise RuntimeError('Published port isolation changed')
         except Exception:
             execute(ssh, 'docker unpause roamly-cloud-platform-1 >/dev/null 2>&1 || true')
+            execute(ssh, 'docker unpause roamly-cloud-merchant-1 >/dev/null 2>&1 || true')
+            execute(ssh, old_merchant + ' up -d --no-deps --wait --wait-timeout 180 merchant')
             execute(ssh, old_platform + ' up -d --no-deps --wait --wait-timeout 180 platform')
             execute(ssh, old_product + ' up -d --no-deps --wait --wait-timeout 180 product')
             raise
 
         now = datetime.now(timezone.utc).isoformat()
-        checks = result['checks'] + ['previous product/platform rollback and current restore',
+        checks = result['checks'] + ['previous merchant/product/platform rollback and current restore',
             'read-only roots, bounded logs and only Gateway port published']
         evidence = {'gitSha': sha, 'verifiedAt': now, 'checks': checks, 'allPassed': True,
             'productImageId': images['product'], 'platformImageId': images['platform'],
+            'merchantImageId': merchant_evidence['imageId'],
             'productRelease': product_release, 'platformRelease': platform_release,
-            'databaseMigration': {'product': 'V2', 'platform': 'V6'},
+            'merchantRelease': merchant_release, 'credentialPath': merchant_credentials,
+            'databaseMigration': {'merchant': 'V4', 'product': 'V2', 'platform': 'V6'},
             'createdFixtureCount': result['productCount'], 'auditEventCount': result['eventCount'],
             'deployedOpenApiVerified': True, 'sameKeyConcurrencyVerified': True,
             'merchantFailClosedVerified': True, 'platformOutageRecoveryVerified': True,
@@ -169,11 +188,17 @@ def main():
         platform_evidence.update({'gitSha': sha, 'imageId': images['platform'], 'release': platform_release,
             'verifiedAt': now, 'productOffSaleAuditImplemented': True,
             'productOffSaleAuditVerified': True})
+        merchant_evidence.update({'release': merchant_release,
+            'productMerchantSessionTrustConfigGitSha': sha,
+            'productMerchantSessionImplemented': True,
+            'productMerchantSessionVerified': True})
         with ssh.open_sftp() as sftp:
             with sftp.open(REMOTE_ROOT + '/product-verified.json', 'w') as stream:
                 stream.write(json.dumps(product_evidence, ensure_ascii=False, indent=2))
             with sftp.open(REMOTE_ROOT + '/platform-verified.json', 'w') as stream:
                 stream.write(json.dumps(platform_evidence, ensure_ascii=False, indent=2))
+            with sftp.open(REMOTE_ROOT + '/merchant-verified.json', 'w') as stream:
+                stream.write(json.dumps(merchant_evidence, ensure_ascii=False, indent=2))
         (ROOT / 'docs/verification/product-off-sale.json').write_text(
             json.dumps(evidence, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
         (ROOT / 'docs/openapi/product-deployed.json').write_text(
