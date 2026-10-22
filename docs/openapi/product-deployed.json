@@ -70,7 +70,83 @@
             }
           },
           "503": {
-            "description": "门店权威服务暂不可用",
+            "description": "权威依赖暂不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/v1/voucher-products/{productId}/media/{mediaId}/content": {
+      "get": {
+        "tags": [
+          "团购商品"
+        ],
+        "summary": "读取团购商品图片",
+        "operationId": "getVoucherProductMediaContent",
+        "parameters": [
+          {
+            "name": "productId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mediaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "读取成功",
+            "content": {
+              "image/*": {}
+            }
+          },
+          "400": {
+            "description": "商品或媒体ID无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "图片不存在或不可公开",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "对象存储或媒体服务暂不可用",
             "content": {
               "application/json": {
                 "schema": {
@@ -154,7 +230,7 @@
             }
           },
           "503": {
-            "description": "门店权威服务暂不可用",
+            "description": "权威依赖暂不可用",
             "content": {
               "application/json": {
                 "schema": {

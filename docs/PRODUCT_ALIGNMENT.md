@@ -7,7 +7,7 @@
 - `GET /v1/shops/{shopId}/voucher-products`
 - `GET /v1/voucher-products/{productId}`
 
-商品媒体内容已完成本地实现，待虚拟机验收。商户商品管理、管理员审核、补贴、库存命令、销量事件和交易可购快照仍未实现，不能据此标记阶段 12 完成。
+商品媒体内容已完成虚拟机验收。商户商品管理、管理员审核、补贴、库存命令、销量事件和交易可购快照仍未实现，不能据此标记阶段 12 完成。
 
 ## 数据与服务边界
 
@@ -21,7 +21,7 @@ product 只读写 `roamly_product` 的七张商品事实表。门店名称、分
 
 详情必须同时满足相同公开资格，否则统一返回 `VOUCHER_PRODUCT_NOT_FOUND`。返回模型保留字符串 ID、分为单位的金额、有效期和使用规则文案、套餐项、详情分段、标签、代金券规则、折扣券规则、次卡规则及门店摘要。四类券型和历史事实没有被重新解释。
 
-商品封面继续生成单体兼容路径 `/v1/voucher-products/{productId}/media/{mediaId}/content`。该接口已进入下一个本地切片，详细边界见 `docs/PRODUCT_MEDIA_ALIGNMENT.md`；完成实际对象字节和故障恢复验收前不标记完成。
+商品封面继续生成单体兼容路径 `/v1/voucher-products/{productId}/media/{mediaId}/content`。该接口已完成实际对象字节、权限和故障恢复验收，详细边界见 `docs/PRODUCT_MEDIA_ALIGNMENT.md`。
 
 ## 本地验证
 
@@ -45,3 +45,9 @@ product 只读写 `roamly_product` 的七张商品事实表。门店名称、分
 - 两个容器均使用只读根文件系统，无主机端口；仅 Gateway 发布 `18080`；测试夹具已清理。
 
 证据为 `docs/verification/product-public.json`、`docs/verification/product-deployment.json` 和 `docs/openapi/product-deployed.json`。本公开查询切片标记“已实现”，阶段 12 因其余商品能力未迁移而继续“开发中”。
+
+## 商品媒体虚拟机验收
+
+提交`33c1a87`完成12组检查：已审核但下架且库存为零的商品仍可读取真实SeaweedFS媒体字节；待审核、归属不符、用途不符和缺失媒体统一隐藏为404；专用签名范围、跨范围拒绝、Gateway内部路径隔离、实际双服务OpenAPI均通过。platform停机返回媒体服务不可用，对象存储停机在platform 10秒总超时后透传`OBJECT_STORAGE_UNAVAILABLE`，两类故障恢复后均重新读取成功。
+
+测试夹具和对象已清理，上一platform/product版本回滚确认新路由不存在，当前版本恢复后镜像、健康、只读根、无服务主机端口及唯一Gateway 18080均通过。商品媒体子项标记“已实现”，阶段12仍保持“开发中”。证据为`docs/verification/product-media.json`及更新后的两服务OpenAPI。

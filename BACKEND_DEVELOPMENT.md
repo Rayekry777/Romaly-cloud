@@ -54,6 +54,8 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 点评消费资格权威查询 | GET internal/v1/consumption-eligibility/users/{userId}/shops/{shopId} | trade独立库、单一merchant scope、18项真实签名/SQL/OpenAPI/Nacos检查及首次部署恢复通过 |
 | 消费者点评媒体 | POST/DELETE v1/media/images及4项internal点评媒体命令 | 25项platform检查及merchant真实公开链路通过；非空媒体创建、两类提交窗口恢复、依赖停机失败关闭与恢复后续办均已验收 |
 | merchant阶段9业务域 | 城市区县、分类、商户认证/账号/头像、入驻审核、员工、门店治理、消费认证点评 | 全部公开路径经真实Gateway/Nacos验收；点评24项对齐、V4和媒体恢复探针通过，跨阶段实时与无人恢复任务单列后续阶段 |
+| 商品公开查询首个切片 | GET shops/{shopId}/voucher-products、GET voucher-products/{productId} | 13项product测试及VM实际MySQL、部署OpenAPI、依赖故障、首次版本回滚与恢复通过 |
+| 商品媒体公开读取 | GET voucher-products/{productId}/media/{mediaId}/content | 12组VM检查通过：真实S3字节、审核/归属/用途、专用签名范围、依赖故障、回滚恢复与容器隔离 |
 
 ### 开发中
 
@@ -61,7 +63,6 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 |---|---|---|
 | 兼容验证探针 | compatibility、v3/api-docs、doc.html | HTTP 验证通过，基础设施运行验证待完成；不是业务接口 |
 | 单体兼容网关 | api/v1、v1 | 214项精确路由、可信地址、Nacos和identity真实转发通过；限流、跨域、实时连接及其他业务上游待完成 |
-| 商品公开查询首个切片 | GET shops/{shopId}/voucher-products、GET voucher-products/{productId} | 13项product测试及VM实际MySQL、部署OpenAPI、依赖故障、首次版本回滚与恢复通过 |
 
 ### 未实现或未确认
 
@@ -71,7 +72,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | platform | 审计查询、受限接收、管理员认证审计及商户申请/门店治理审计白名单已实现；经营媒体、商户头像与点评媒体恢复协议、动态媒体摘要、管理SSE、merchant WebSocket、跨实例实时扇出及两类媒体XXL-JOB清理已完成VM验收；其他领域媒体待迁移 | 开发中 |
 | content | 分区、Feed、动态发布/更新/删除/详情、用户与门店列表、关注、点赞及评论共28项公开操作已完成VM验收 | 已实现 |
 | merchant | 商户认证、入驻、员工、门店治理、地域分类、点评、媒体恢复及content专用门店摘要已完成VM验收 | 开发中 |
-| product | 公开店铺商品列表、商品详情和merchant权威门店快照已部署验收；商品媒体内容已完成本地实现，待VM验收；商户管理、审核、补贴、库存、销量与内部交易能力待迁移 | 开发中 |
+| product | 公开店铺商品列表、商品详情、merchant权威门店快照和商品媒体内容已部署验收；商户管理、审核、补贴、库存、销量与内部交易能力待迁移 | 开发中 |
 | trade | 点评所需最近核销券权威查询已实现；订单、用户券命令、核销和撤销未实现 | 开发中 |
 | finance | 支付、退款、账本、结算 | 未实现 |
 | support | 客服工单与附件 | 未实现 |
@@ -117,7 +118,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 9 | 商户、门店、地域与点评 | 已实现（公开字典、真实定位、认证、账号安全、内部权威会话、公开入驻、批准/驳回、头像公开编排、员工域、门店治理及消费认证点评均已完成VM验收） |
 | 10 | 媒体、审计与实时连接 | 开发中（既有审计和媒体子项、两类媒体XXL-JOB清理、管理端票据/SSE建连、merchant WebSocket、RocketMQ实时消费、签名Redis跨实例权限投递、merchant审核/治理生产及管理员跨实例连接失效已完成VM验收；其他业务生产与恢复仍未完成） |
 | 11 | 内容与互动 | 已实现（28项实际OpenAPI、八张业务表、跨服务摘要、故障恢复及跨版本回滚通过） |
-| 12 | 商品、审核、库存与销量 | 开发中（公开列表、详情和门店快照已完成VM验收；商品媒体内容已完成本地实现，待VM验收；其余能力未实现） |
+| 12 | 商品、审核、库存与销量 | 开发中（公开列表、详情、门店快照和商品媒体内容已完成VM验收；其余能力未实现） |
 | 13 | 店铺发现投影 | 未实现 |
 | 14 | 下单、库存预占与关单 | 未实现 |
 | 15 | 支付、发券与冻结账本 | 未实现 |
@@ -449,7 +450,7 @@ platform已实现单体原有三个公开接口：临时图片上传、商户鉴
 
 提交`882b7b5`已定向部署VM。真实Gateway的25项场景与隔离单体逐项一致；有效图片经platform写入SeaweedFS后可逐字节读取，私有缓存和内联下载头一致，删除后数据库为`DELETED`且重试标记清空，签名S3读取确认对象不存在。11个容器健康且只有Gateway公开18080，platform只读根文件系统且最近日志无ERROR/FATAL。证据见`docs/verification/business-media.json`、`platform-deployment.json`、`seaweedfs-deployment.json`及`docs/openapi/platform-deployed.json`。
 
-申请媒体续租/绑定、merchant公开入驻媒体编排及公开头像编排已在后续子项完成VM验收；头像准备绑定与提交后释放旧头像也已完成platform VM验收。后台无人重试自动收敛、商品媒体绑定与跨商户读取、过期/删除失败清理任务仍未实现。绑定商品媒体读取当前明确失败关闭为503，不能用于商品链路。详细边界见`docs/PLATFORM_MEDIA_ALIGNMENT.md`，阶段10整体继续开发中。
+申请媒体续租/绑定、merchant公开入驻媒体编排及公开头像编排已在后续子项完成VM验收；头像准备绑定与提交后释放旧头像也已完成platform VM验收。商品媒体公开读取已通过专用范围、归属检查、私有对象字节及故障恢复VM验收；商品媒体绑定命令和跨商户写入仍未实现。详细边界见`docs/PLATFORM_MEDIA_ALIGNMENT.md`和`docs/PRODUCT_MEDIA_ALIGNMENT.md`，阶段10整体继续开发中。
 
 ### 2026-10-14 platform申请媒体内部命令（已实现）
 
@@ -819,10 +820,10 @@ merchant镜像`0593884`完成完整既有领域回归及11项内容权威专项�
 
 首个切片已实现公开门店商品列表、商品详情及merchant门店权威快照。首次VM部署发现`VoucherProductServiceImpl`生产构造器未显式标注；第二次确认脚本复用了旧可执行JAR；第三次确认2099年夹具超出MySQL `TIMESTAMP` 上限。三次失败均自动恢复上一merchant并停止product，未变更数据卷；对应修复分别增加真实Spring装配测试、部署前强制聚合打包及执行时间后七天的待售夹具。
 
-最终提交`e4e6459`已部署并完成13组检查：四类券型、销售资格、字符串ID、错误码、V1/V2十二张表、双向数据库账号隔离、实际OpenAPI/Knife4j、Gateway内部路径隔离、merchant停机失败关闭与恢复、夹具清理、首次版本回滚和当前恢复均通过。product与merchant为只读根文件系统，仍仅Gateway发布18080。首个公开查询切片标记“已实现”；商品媒体、商户管理、管理员审核、补贴、库存命令、销量事件和交易可购快照未实现，阶段12继续“开发中”。证据见`docs/verification/product-public.json`、`product-deployment.json`和实际OpenAPI。
+最终提交`e4e6459`已部署并完成13组检查：四类券型、销售资格、字符串ID、错误码、V1/V2十二张表、双向数据库账号隔离、实际OpenAPI/Knife4j、Gateway内部路径隔离、merchant停机失败关闭与恢复、夹具清理、首次版本回滚和当前恢复均通过。product与merchant为只读根文件系统，仍仅Gateway发布18080。首个公开查询切片标记“已实现”；商品媒体已在后续子项实现，商户管理、管理员审核、补贴、库存命令、销量事件和交易可购快照未实现，阶段12继续“开发中”。证据见`docs/verification/product-public.json`、`product-deployment.json`和实际OpenAPI。
 
-## 2026-10-22 product商品媒体内容（开发中）
+## 2026-10-22 product商品媒体内容（已实现）
 
 已本地实现公开`GET /v1/voucher-products/{productId}/media/{mediaId}/content`。product只判断自有商品是否`APPROVED`，不追加在售、库存或门店活动限制；platform只判断经营媒体为`BOUND`、归属指定`VOUCHER_PRODUCT`且用途为`VOUCHER_COVER`或`VOUCHER_DETAIL`，再从私有S3对象存储读取字节。内部调用使用独立`platform.media.product-read`范围、签名GET和无重试客户端，不传播外部Bearer、`TX_XID`或幂等头。
 
-本地infrastructure 32项（7项环境跳过）、clients 27项、platform 73项（18项环境跳过）和product 16项通过；无DDL、Flyway或业务表变化。实际SeaweedFS字节、部署OpenAPI、Gateway响应头、跨范围拒绝、platform/SeaweedFS故障、回滚和恢复尚待提交后的VM验收，因此媒体子项与阶段12保持“开发中”。
+本地infrastructure 32项（7项环境跳过）、clients 27项、platform 73项（18项环境跳过）和product 16项通过；无DDL、Flyway或业务表变化。VM提交`33c1a87`完成12组检查：实际SeaweedFS字节及公开响应头、审核/归属/用途隐藏、独立签名范围、跨范围拒绝、Gateway内部路径隔离、双服务OpenAPI、platform与SeaweedFS故障恢复、夹具清理、上一版本回滚及当前恢复均通过。首次故障注入发现product 5秒读取超时早于platform S3 10秒总超时，已将专用客户端调整为12秒并复验`OBJECT_STORAGE_UNAVAILABLE`透传。product和platform均保持只读根、无主机端口，仍仅Gateway发布18080。媒体子项标记“已实现”，阶段12因商户管理、审核、补贴、库存、销量及交易内部能力未迁移而继续“开发中”。证据见`docs/verification/product-media.json`和两服务实际OpenAPI。

@@ -2,7 +2,7 @@
 
 ## 当前状态
 
-公开 `GET /v1/voucher-products/{productId}/media/{mediaId}/content` 已完成本地实现，虚拟机验收待执行，因此当前状态为“开发中”。
+公开 `GET /v1/voucher-products/{productId}/media/{mediaId}/content` 已完成本地与虚拟机验收，当前状态为“已实现”。阶段12其余商品管理、审核、补贴、库存、销量和交易内部能力仍在开发中。
 
 ## 业务规则
 
@@ -26,7 +26,11 @@ product媒体客户端连接超时为2秒、读取超时为12秒，高于platfor
 - clients：27项全部通过，新增真实HTTP签名GET、二进制与响应元数据验证。
 - platform：73项，18项环境测试按设计跳过；新增券媒体绑定归属、用途和专用范围测试。
 - product：16项全部通过；新增审核状态、下架/售罄兼容、下游错误映射和公开响应头测试。
-- 超时层级：VM首次故障注入发现5秒Feign读取超时会先于platform对象存储10秒总超时触发；已将专用只读客户端调整为12秒，待VM复验错误码透传。
+- 超时层级：VM首次故障注入发现5秒Feign读取超时会先于platform对象存储10秒总超时触发；专用只读客户端调整为12秒后，错误码透传已在VM复验通过。
 - 无DDL、Flyway、依赖版本或消息语义变化。
 
-待VM验证实际MySQL、SeaweedFS字节、OpenAPI/Knife4j、Gateway响应、跨范围拒绝、platform和对象存储故障、夹具清理及回滚恢复。
+## 虚拟机验证
+
+提交`33c1a87`完成12组检查：实际MySQL与SeaweedFS字节、MIME/长度/内联文件名/一小时公开缓存、审核状态、媒体归属与用途、无效ID、专用签名范围、跨范围拒绝、Gateway内部路径404、双服务OpenAPI均通过。暂停platform时product明确失败关闭并在恢复后成功；暂停SeaweedFS时platform在10秒内返回`OBJECT_STORAGE_UNAVAILABLE`，product 12秒读取超时允许原错误码透传，恢复后重新读取成功。
+
+商品、媒体和对象夹具均已清理。上一platform/product版本回滚确认新路由不存在，当前版本恢复后镜像身份、健康、只读根、无服务主机端口和唯一Gateway 18080均通过。证据见`docs/verification/product-media.json`、`docs/openapi/product-deployed.json`与`docs/openapi/platform-deployed.json`。

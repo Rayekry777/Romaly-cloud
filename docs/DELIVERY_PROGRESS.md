@@ -14,7 +14,7 @@
 | 网关 | 214路由的真实HTTP转发测试、内部路径拒绝、清除伪造身份头、VM健康与失败状态 | CORS、限流、实时协议、文档聚合；注册发现和可信地址已通过 |
 | identity | 13项消费者认证/账号安全/摘要/签到、管理员认证会话4项、私有资料3项、注册Outbox、管理员查询2项、管理员治理5项及受控管理员摘要；RocketMQ审计生产、platform Inbox消费与重复投递去重、XXL-JOB投递；注销/改密/角色变化/停用/重置的跨platform实例SSE失效联动 | 完整资料、其他业务域事件 |
 | merchant | 阶段9全部范围已通过VM：公开字典、真实定位、认证、账号安全、头像、内部权威会话、动态门店摘要、公开入驻、审核、员工、门店治理及消费认证点评；审核/治理实时Outbox、RocketMQ发布、platform Inbox与本实例SSE链路已完成VM验收 | 其他业务实时生产、跨实例扇出、阶段20无人值守恢复 |
-| product | 首个公开查询切片已完成VM验收；商品媒体内容已完成本地实现，product判断审核状态，platform判断绑定归属并读取私有对象 | 商品媒体待VM验收；商户管理、审核、补贴、库存、销量和交易内部能力未实现 |
+| product | 公开查询及商品媒体内容已完成VM验收；product判断审核状态，platform判断绑定归属并读取私有对象 | 商户管理、审核、补贴、库存、销量和交易内部能力未实现 |
 | platform | 管理员审计查询/接收、商户申请与门店治理审计白名单、RocketMQ Inbox去重、有限死信与受限重放；媒体子项及XXL-JOB清理已通过VM；管理端票据/SSE建连13项、实时Topic到本实例SSE 9项、merchant真实业务事件链路14项、管理员会话本实例及双实例失效各14项、业务刷新双实例14项、merchant WebSocket 17项VM验收通过 | 其他业务实时生产、其他通用媒体 |
 | 运维 | SSH公钥、SHA标签和内容镜像ID、非root、仅18080、容器健康、真实回滚再恢复且账号保留 | 全组件部署、备份恢复、观测告警与阶段22交付 |
 | 观测 | 五个运行服务的Micrometer与应用Trace、Prometheus 3.14.0、Grafana 13.2.2、Alertmanager 0.34.1、Loki 3.7.8、Tempo 3.1.0/Alloy 1.20.1；HTTP、OpenFeign、identity与merchant RocketMQ、五个XXL-JOB任务Trace均已通过VM验收 | 其他业务消息生产与外部告警通知 |
@@ -745,3 +745,9 @@ merchant`0593884`完成完整回归与11项内容权威检查；content`711b045`
 两条Feed保持单体行为：推荐流执行城市硬过滤、真实定位覆盖城市及区县120/100软加权；关注流要求当前消费者并直接读取content关注事实。两者都使用稳定游标、同值offset和既有完整卡片组装。本地infrastructure 32项（7项环境跳过）、clients 24项、content 73项通过，无迁移和依赖变化。
 
 VM最终镜像`561421f`完成124项整体及10项Feed专项检查，实际OpenAPI增至28项。真实MySQL城市/状态筛选、两类同值游标、区县软加权、部分坐标兼容、关注作者筛选、登录卡片、错误语义、merchant/identity/platform故障恢复和三库清理均通过；回退`711b045`确认Feed路由不存在，恢复当前镜像后健康、只读根和唯一18080端口通过。两条接口与阶段11标记“已实现”。
+
+## 2026-10-22 product商品媒体公开读取（已实现）
+
+已实现匿名`GET /v1/voucher-products/{productId}/media/{mediaId}/content`。product只判断自有商品审核状态，platform权威校验媒体绑定归属与用途并从私有SeaweedFS读取对象；服务调用使用独立`platform.media.product-read`范围。公开下架、售罄和销售时间不改变单体的已审核媒体可见性，错误媒体统一隐藏为404。
+
+源码提交`26dbfb2`及后续验收修复完成本地32/27/73/16项相关测试。VM提交`33c1a87`完成12组检查：真实对象字节与响应头、状态和归属规则、签名及跨范围拒绝、内部路径隔离、双服务OpenAPI、platform/SeaweedFS故障恢复、夹具清理、上一版本回滚和当前恢复均通过。故障注入发现并修正Feign 5秒读取超时早于S3 10秒总超时的问题，最终12秒专用读取超时可保持`OBJECT_STORAGE_UNAVAILABLE`错误码。product/platform均为只读根且无主机端口，仅Gateway发布18080。阶段12因管理、审核、补贴、库存、销量及交易内部能力未迁移而继续开发中。
