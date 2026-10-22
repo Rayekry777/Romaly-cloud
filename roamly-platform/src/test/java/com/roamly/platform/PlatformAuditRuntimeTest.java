@@ -36,6 +36,7 @@ class PlatformAuditRuntimeTest {
     @Autowired JdbcTemplate jdbc;
     @Autowired StringRedisTemplate redis;
     @Autowired ConsumerMediaService consumerMedia;
+    @Autowired BusinessMediaService businessMedia;
     @Autowired AdminSseSessionRegistry adminSessions;
     final HttpClient http = HttpClient.newHttpClient();
     static KeyPair keys() { try { return KeyPairGenerator.getInstance("Ed25519").generateKeyPair(); }
@@ -225,6 +226,51 @@ class PlatformAuditRuntimeTest {
         assertEquals(1, jdbc.queryForObject("SELECT status FROM media_asset WHERE id=?", Integer.class, second));
         assertEquals("COMMITTED", jdbc.queryForObject(
                 "SELECT state FROM media_post_binding_state WHERE post_id=?", String.class, post));
+    }
+
+    @Test void voucherMediaPrepareRollbackReplacementAndCommitAreRecoverable() {
+        long account = 8_100_000_000_000_000_000L + Math.abs(UUID.randomUUID().getLeastSignificantBits() % 100_000);
+        long product = 8_200_000_000_000_000_000L + Math.abs(UUID.randomUUID().getLeastSignificantBits() % 100_000);
+        long firstCover = insertMedia(account, "VOUCHER_COVER", 1);
+        long firstDetail = insertMedia(account, "VOUCHER_DETAIL", 1);
+        long secondCover = insertMedia(account, "VOUCHER_COVER", 1);
+        long secondDetail = insertMedia(account, "VOUCHER_DETAIL", 1);
+        String rollbackOperation = "voucher-rollback-" + UUID.randomUUID();
+        var prepared = businessMedia.prepareVoucher("roamly-product", "prepare-" + UUID.randomUUID(),
+                new com.roamly.api.platform.VoucherMediaBindingCommand(Long.toString(product),
+                        Long.toString(account), Long.toString(firstCover), List.of(Long.toString(firstDetail)),
+                        rollbackOperation));
+        assertEquals("PREPARED", prepared.state());
+        var rolledBack = businessMedia.rollbackVoucher("roamly-product", "rollback-" + UUID.randomUUID(),
+                new com.roamly.api.platform.VoucherMediaOperationCommand(Long.toString(product), rollbackOperation));
+        assertEquals("ROLLED_BACK", rolledBack.state());
+        assertEquals("TEMPORARY", jdbc.queryForObject(
+                "SELECT status FROM business_media_asset WHERE id=?", String.class, firstCover));
+
+        String initial = "voucher-initial-" + UUID.randomUUID();
+        businessMedia.prepareVoucher("roamly-product", "prepare-" + UUID.randomUUID(),
+                new com.roamly.api.platform.VoucherMediaBindingCommand(Long.toString(product),
+                        Long.toString(account), Long.toString(firstCover), List.of(Long.toString(firstDetail)), initial));
+        businessMedia.commitVoucher("roamly-product", "commit-" + UUID.randomUUID(),
+                new com.roamly.api.platform.VoucherMediaOperationCommand(Long.toString(product), initial));
+
+        String replacement = "voucher-replace-" + UUID.randomUUID();
+        businessMedia.prepareVoucher("roamly-product", "prepare-" + UUID.randomUUID(),
+                new com.roamly.api.platform.VoucherMediaBindingCommand(Long.toString(product),
+                        Long.toString(account), Long.toString(secondCover), List.of(Long.toString(secondDetail)),
+                        replacement));
+        var committed = businessMedia.commitVoucher("roamly-product", "commit-" + UUID.randomUUID(),
+                new com.roamly.api.platform.VoucherMediaOperationCommand(Long.toString(product), replacement));
+        assertEquals("COMMITTED", committed.state());
+        assertEquals(Long.toString(secondCover), committed.cover().id());
+        assertEquals(List.of(Long.toString(secondDetail)),
+                committed.details().stream().map(com.roamly.api.platform.BusinessMediaSummary::id).toList());
+        assertEquals("DELETED", jdbc.queryForObject(
+                "SELECT status FROM business_media_asset WHERE id=?", String.class, firstCover));
+        assertEquals("BOUND", jdbc.queryForObject(
+                "SELECT status FROM business_media_asset WHERE id=?", String.class, secondCover));
+        assertEquals("COMMITTED", jdbc.queryForObject(
+                "SELECT state FROM business_media_voucher_binding_state WHERE product_id=?", String.class, product));
     }
 
     @Test void firstConcurrentReviewMediaPrepareHasSingleWinner() throws Exception {

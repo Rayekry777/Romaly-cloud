@@ -1,6 +1,6 @@
 # Roamly Cloud 数据库结构与服务归属
 
-结构基线为单体 ray-server/src/main/resources/schema-init.sql。本工程使用各服务独立 Flyway 迁移；9 个服务库已在隔离虚拟机执行并验证通用 V1、V2，platform已前向验证V5，merchant已前向验证V4。
+结构基线为单体 ray-server/src/main/resources/schema-init.sql。本工程使用各服务独立 Flyway 迁移；9 个服务库已在隔离虚拟机执行并验证通用 V1、V2，platform V6团购商品媒体恢复表正在本地验证，platform远程已验证至V5，merchant已前向验证V4。
 
 updatedAt: 2026-10-22
 baselineBusinessTables: 51
@@ -25,7 +25,7 @@ rate: basis points
 |---|---|---|
 | roamly_identity | identity | user、user_profile、admin_user |
 | roamly_merchant | merchant | merchant_account、merchant_application、merchant_staff_invitation、city、district、shop、shop_type、shop_review、shop_review_media |
-| roamly_platform | platform | media_asset、business_media_asset、operation_audit_log；V3增加点评媒体恢复状态表，V4增加经营媒体全局清理索引，V5增加动态媒体恢复状态表 |
+| roamly_platform | platform | media_asset、business_media_asset、operation_audit_log；V3增加点评媒体恢复状态表，V4增加经营媒体全局清理索引，V5增加动态媒体恢复状态表，V6增加团购商品媒体恢复状态表（开发中） |
 | roamly_content | content | content_section、section_follow、post、post_media、post_like、post_comment、post_comment_like、follow |
 | roamly_product | product | voucher_product、voucher_package_item、voucher_product_detail、voucher_product_tag、voucher_product_cash_rule、voucher_product_discount_rule、voucher_product_multi_use_rule |
 | roamly_trade | trade | voucher_order、user_voucher、user_voucher_qr_code、voucher_redemption |
@@ -55,7 +55,7 @@ rate: basis points
 | event_consumption | 消息消费去重 | event_id 与 consumer_name 唯一 |
 | command_deduplication | 内部命令幂等 | caller_service、命令类型、幂等键唯一 |
 
-platform自V3起另有`media_review_binding_state`，仅保存点评媒体跨服务操作的恢复状态；V5增加`media_post_binding_state`，仅保存动态媒体准备、提交与回滚快照。两表都不是业务事实表，分别由platform独占写入。
+platform自V3起另有`media_review_binding_state`，仅保存点评媒体跨服务操作的恢复状态；V5增加`media_post_binding_state`，仅保存动态媒体准备、提交与回滚快照；V6新增`business_media_voucher_binding_state`，保存商品媒体前后集合、操作ID和`PREPARED/COMMITTED/ROLLED_BACK`恢复状态。三表都不是业务事实表，均由platform独占写入；V6当前为开发中，远程迁移与故障恢复验收完成后才标记已实现。
 
 ## 演进状态
 
@@ -385,3 +385,7 @@ platform V5新增`media_post_binding_state`技术表：`post_id`为主键，`ope
 ### product商户空草稿与操作审计（已实现，无结构变化）
 
 公开创建只在product本地事务写既有`voucher_product`和`event_outbox`；草稿使用V1既有字段，审计事件使用V2既有技术表。platform消费成功后只写自身既有`event_consumption`、`operation_audit_log`和`command_deduplication`。没有跨库SQL、共享事务连接、新表、列、索引、外键或Flyway迁移。VM已核对六组商品与Outbox事实、重复eventId只产生一条Inbox和审计事实、Broker中断后的原事件恢复以及夹具清理；product迁移仍为V1/V2，platform保持V5。
+
+### platform V6 团购商品媒体恢复状态（开发中）
+
+`business_media_voucher_binding_state`是platform独占技术表：`product_id`为主键，`operation_id`唯一，保存商户账号、前一封面/详情ID、目标封面/详情ID和`PREPARED/COMMITTED/ROLLED_BACK`状态。准备、媒体条件绑定、命令去重和恢复状态共享platform本地事务；提交只把前一集合减目标集合推进为待对象清理，回滚只把本次新增项恢复为临时媒体。该表不保存商品业务字段、不建立跨库外键，也不改变51张业务表归属。当前本地迁移与测试已通过，远程前向迁移和回退保持性尚待验收。

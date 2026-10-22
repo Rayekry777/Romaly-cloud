@@ -2,6 +2,9 @@ package com.roamly.clients;
 
 import com.roamly.api.platform.VoucherMediaQuery;
 import com.roamly.api.platform.VoucherMediaSnapshot;
+import com.roamly.api.platform.VoucherMediaBindingCommand;
+import com.roamly.api.platform.VoucherMediaBindingSnapshot;
+import com.roamly.api.platform.VoucherMediaOperationCommand;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -14,6 +17,33 @@ import org.springframework.web.bind.annotation.RequestHeader;
 @FeignClient(name = "roamly-platform", contextId = "productMediaClient",
         url = "${ray.platform.product-media-url:}", configuration = ProductMediaClientConfiguration.class)
 public interface ProductMediaClient {
+
+    @PostMapping(value = "/internal/v1/voucher-media/binding-preparations", consumes = "application/json")
+    VoucherMediaBindingSnapshot prepare(
+            @RequestHeader("Idempotency-Key") String idempotencyKey,
+            @RequestBody VoucherMediaBindingCommand command,
+            @RequestHeader("X-Roamly-Request-Id") String requestId,
+            @RequestHeader("traceparent") String traceparent);
+
+    @PostMapping(value = "/internal/v1/voucher-media/binding-commits", consumes = "application/json")
+    VoucherMediaBindingSnapshot commit(
+            @RequestHeader("Idempotency-Key") String idempotencyKey,
+            @RequestBody VoucherMediaOperationCommand command,
+            @RequestHeader("X-Roamly-Request-Id") String requestId,
+            @RequestHeader("traceparent") String traceparent);
+
+    @PostMapping(value = "/internal/v1/voucher-media/binding-rollbacks", consumes = "application/json")
+    VoucherMediaBindingSnapshot rollback(
+            @RequestHeader("Idempotency-Key") String idempotencyKey,
+            @RequestBody VoucherMediaOperationCommand command,
+            @RequestHeader("X-Roamly-Request-Id") String requestId,
+            @RequestHeader("traceparent") String traceparent);
+
+    @PostMapping(value = "/internal/v1/voucher-media/binding-snapshots", consumes = "application/json")
+    VoucherMediaBindingSnapshot bindingSnapshot(
+            @RequestBody VoucherMediaOperationCommand command,
+            @RequestHeader("X-Roamly-Request-Id") String requestId,
+            @RequestHeader("traceparent") String traceparent);
 
     @PostMapping(value = "/internal/v1/business-media/voucher-products/{productId}/summaries",
             consumes = "application/json")

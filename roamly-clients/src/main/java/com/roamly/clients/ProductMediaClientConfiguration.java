@@ -19,6 +19,11 @@ public class ProductMediaClientConfiguration {
             "/internal/v1/business-media/voucher-products/[1-9][0-9]*/media/[1-9][0-9]*/content");
     private static final Pattern SUMMARY_PATH = Pattern.compile(
             "/internal/v1/business-media/voucher-products/[1-9][0-9]*/summaries");
+    private static final java.util.Set<String> COMMAND_PATHS = java.util.Set.of(
+            "/internal/v1/voucher-media/binding-preparations",
+            "/internal/v1/voucher-media/binding-commits",
+            "/internal/v1/voucher-media/binding-rollbacks");
+    private static final String SNAPSHOT_PATH = "/internal/v1/voucher-media/binding-snapshots";
 
     @Bean Retryer productMediaRetryer() { return Retryer.NEVER_RETRY; }
     @Bean Logger.Level productMediaLoggerLevel() { return Logger.Level.NONE; }
@@ -35,10 +40,15 @@ public class ProductMediaClientConfiguration {
         boolean content = "GET".equals(template.method()) && CONTENT_PATH.matcher(uri.getRawPath()).matches();
         boolean summaries = "POST".equals(template.method()) && SUMMARY_PATH.matcher(uri.getRawPath()).matches()
                 && template.body() != null;
-        if ((!content && !summaries)
+        boolean command = "POST".equals(template.method()) && COMMAND_PATHS.contains(uri.getRawPath())
+                && template.body() != null;
+        boolean snapshot = "POST".equals(template.method()) && SNAPSHOT_PATH.equals(uri.getRawPath())
+                && template.body() != null;
+        String idempotencyKey = header(template, "Idempotency-Key");
+        if ((!content && !summaries && !command && !snapshot)
                 || uri.getRawQuery() != null || content && template.body() != null
                 || header(template, "Authorization") != null || header(template, "TX_XID") != null
-                || header(template, "Idempotency-Key") != null) {
+                || command && idempotencyKey == null || !command && idempotencyKey != null) {
             throw new IllegalArgumentException("Product media client request not allowed");
         }
         String requestId = header(template, ServiceRequestProof.REQUEST_ID);
@@ -48,7 +58,7 @@ public class ProductMediaClientConfiguration {
         }
         byte[] body = template.body() == null ? new byte[0] : template.body();
         var request = new ServiceRequestProof.Request("roamly-platform", caller, template.method(),
-                uri.getRawPath(), null, requestId, traceparent, null, null, null, body);
+                uri.getRawPath(), null, requestId, traceparent, null, null, idempotencyKey, body);
         template.removeHeader(ServiceRequestProof.CALLER);
         template.removeHeader(ServiceRequestProof.TOKEN);
         template.header(ServiceRequestProof.CALLER, caller);

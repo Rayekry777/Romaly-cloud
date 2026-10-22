@@ -13,6 +13,9 @@ import com.roamly.api.platform.ReviewMediaBindingCommand;
 import com.roamly.api.platform.ReviewMediaBindingSnapshot;
 import com.roamly.api.platform.ReviewMediaOperationCommand;
 import com.roamly.api.platform.VoucherMediaQuery;
+import com.roamly.api.platform.VoucherMediaBindingCommand;
+import com.roamly.api.platform.VoucherMediaBindingSnapshot;
+import com.roamly.api.platform.VoucherMediaOperationCommand;
 import com.roamly.api.platform.VoucherMediaSnapshot;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -66,6 +69,44 @@ public class InternalMediaController {
             @PathVariable String productId,
             @Valid @RequestBody VoucherMediaQuery query) {
         return service.voucherSnapshot(productId, query);
+    }
+
+    /** product写本地商品事实前锁定完整券媒体目标集合。 */
+    @PostMapping(value = InternalMediaFilter.VOUCHER_PREPARE_PATH, consumes = "application/json", produces = "application/json")
+    @Operation(operationId = "InternalMediaController_prepareVoucherMedia", summary = "幂等准备团购商品媒体")
+    public VoucherMediaBindingSnapshot prepareVoucherMedia(
+            @RequestAttribute("roamly.service.caller") String caller,
+            @RequestHeader("Idempotency-Key") String idempotencyKey,
+            @Valid @RequestBody VoucherMediaBindingCommand command) {
+        return service.prepareVoucher(caller, idempotencyKey, command);
+    }
+
+    /** product本地事务提交后确认券媒体并清理旧对象。 */
+    @PostMapping(value = InternalMediaFilter.VOUCHER_COMMIT_PATH, consumes = "application/json", produces = "application/json")
+    @Operation(operationId = "InternalMediaController_commitVoucherMedia", summary = "幂等提交团购商品媒体")
+    public VoucherMediaBindingSnapshot commitVoucherMedia(
+            @RequestAttribute("roamly.service.caller") String caller,
+            @RequestHeader("Idempotency-Key") String idempotencyKey,
+            @Valid @RequestBody VoucherMediaOperationCommand command) {
+        return service.commitVoucher(caller, idempotencyKey, command);
+    }
+
+    /** product本地事务失败后释放本次新增券媒体。 */
+    @PostMapping(value = InternalMediaFilter.VOUCHER_ROLLBACK_PATH, consumes = "application/json", produces = "application/json")
+    @Operation(operationId = "InternalMediaController_rollbackVoucherMedia", summary = "幂等回滚团购商品媒体")
+    public VoucherMediaBindingSnapshot rollbackVoucherMedia(
+            @RequestAttribute("roamly.service.caller") String caller,
+            @RequestHeader("Idempotency-Key") String idempotencyKey,
+            @Valid @RequestBody VoucherMediaOperationCommand command) {
+        return service.rollbackVoucher(caller, idempotencyKey, command);
+    }
+
+    /** 返回指定券媒体操作的权威恢复状态。 */
+    @PostMapping(value = InternalMediaFilter.VOUCHER_SNAPSHOT_PATH, consumes = "application/json", produces = "application/json")
+    @Operation(operationId = "InternalMediaController_voucherMediaBindingSnapshot", summary = "查询团购商品媒体操作状态")
+    public VoucherMediaBindingSnapshot voucherMediaBindingSnapshot(
+            @Valid @RequestBody VoucherMediaOperationCommand command) {
+        return service.voucherBindingSnapshot(command);
     }
 
     /** content写本地事实前锁定完整动态媒体目标集合。 */

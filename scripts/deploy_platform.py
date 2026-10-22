@@ -21,6 +21,8 @@ from content_post_media_env import ensure_content_post_media_env
 from verify_platform_media_commands import verify_platform_media_commands
 from verify_platform_review_media import verify_review_media
 from verify_platform_post_media import verify_post_media
+from product_media_write_env import ensure_product_media_write_env
+from verify_platform_voucher_media import verify_voucher_media
 from verify_merchant_audit_ingestion import run as verify_merchant_audit_ingestion
 from platform_session_fanout_env import ensure_platform_session_fanout_env
 from xxl_job_env import ensure_xxl_job_env
@@ -42,6 +44,8 @@ sources += ['scripts/seaweedfs_env.py','scripts/verify_business_media.py',
 sources += ['scripts/merchant_platform_media_env.py','scripts/merchant_review_media_env.py',
             'scripts/verify_platform_media_commands.py','scripts/verify_platform_review_media.py']
 sources += ['scripts/content_post_media_env.py','scripts/verify_platform_post_media.py']
+sources += ['scripts/product_media_env.py','scripts/product_media_write_env.py',
+            'scripts/verify_platform_voucher_media.py']
 if subprocess.check_output(['git','status','--porcelain','--',*sources],cwd=ROOT,text=True).strip():
     raise SystemExit('Commit service/deployment sources before deployment')
 platform_jar=ROOT/'roamly-platform/target/roamly-platform-1.0.0-SNAPSHOT.jar'
@@ -57,7 +61,8 @@ with connect() as ssh:
     audit_receiver,_=ensure_audit_receiver_env(ssh)
     _,_,media_credentials=ensure_merchant_platform_media_env(ssh)
     _,_,review_media_credentials=ensure_merchant_review_media_env(ssh)
-    media_receiver,_,post_media_credentials=ensure_content_post_media_env(ssh)
+    _,_,post_media_credentials=ensure_content_post_media_env(ssh)
+    media_receiver,_,voucher_media_credentials,legacy_product_media_credentials=ensure_product_media_write_env(ssh)
     _,storage_env=ensure_seaweedfs_env(ssh)
     fanout_env=ensure_platform_session_fanout_env(ssh)
     _,xxl_executor_env,_=ensure_xxl_job_env(ssh)
@@ -115,6 +120,7 @@ with connect() as ssh:
         media_commands=verify_platform_media_commands(ssh,media_credentials)
         review_media=verify_review_media(ssh,review_media_credentials,media_credentials)
         post_media=verify_post_media(ssh,post_media_credentials,media_credentials)
+        voucher_media=verify_voucher_media(ssh,voucher_media_credentials,legacy_product_media_credentials)
         merchant_audit=verify_merchant_audit_ingestion(ssh)
     except Exception:
         if previous:
@@ -127,7 +133,7 @@ with connect() as ssh:
     evidence=dict(previous or {})
     evidence.update(gitSha=sha,imageId=image,release=release,identityGitSha=identity_revision[0],
         gatewayGitSha=gateway['gitSha'],publishedPorts=[],parityCases=len(cases),deployedOpenApiVerified=True,
-        verifiedAt=verified_at,databaseMigration='V5',auditIngestionImplemented=True,
+        verifiedAt=verified_at,databaseMigration='V6',auditIngestionImplemented=True,
         auditIngestionChecks=len(ingestion['checks']),fullPlatformImplemented=False,
         merchantAuditIngestionImplemented=True,merchantAuditScope=merchant_audit['merchantAuditScope'],
         merchantAuditChecks=len(merchant_audit['checks']),
@@ -177,6 +183,9 @@ with connect() as ssh:
         postMediaSummaryScope='platform.media.post-read',
         postMediaBindingRecoveryImplemented=True,
         postMediaBindingScope='platform.media.post-write')
+    evidence.update(voucherMediaBindingRecoveryImplemented=True,
+        voucherMediaBindingChecks=len(voucher_media['checks']),
+        voucherMediaBindingScope='platform.media.product-write')
     seaweedfs.update(businessIntegrationImplemented=True,platformGitSha=sha,
         businessIntegrationVerifiedAt=verified_at)
     with ssh.open_sftp() as sftp:
@@ -209,6 +218,12 @@ with connect() as ssh:
         bindingRecoveryImplemented=True)
     (ROOT/'docs/verification/platform-post-media.json').write_text(
         json.dumps(post_media_evidence,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+    voucher_media_evidence=dict(gitSha=sha,imageId=image,verifiedAt=verified_at,
+        transport='SIGNED_HTTP_VM_NETWORK_MYSQL',checks=voucher_media['checks'],allPassed=True,
+        scopes=['platform.media.product-read','platform.media.product-write'],
+        temporaryCredentialsStored=False,mediaStateChanged=True,bindingRecoveryImplemented=True)
+    (ROOT/'docs/verification/platform-voucher-media.json').write_text(
+        json.dumps(voucher_media_evidence,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     merchant_audit_evidence=dict(merchant_audit,gitSha=sha,imageId=image,verifiedAt=verified_at)
     (ROOT/'docs/verification/merchant-audit-ingestion.json').write_text(
         json.dumps(merchant_audit_evidence,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')

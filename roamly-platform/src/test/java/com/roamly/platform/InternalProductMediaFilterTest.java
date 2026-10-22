@@ -75,6 +75,52 @@ class InternalProductMediaFilterTest {
         assertEquals(204, response.getStatus());
     }
 
+    @Test
+    void requiresDedicatedProductWriteScopeForBindingCommands() throws Exception {
+        KeyPair keys = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
+        InternalRequestNonceRepository nonces = mock(InternalRequestNonceRepository.class);
+        when(nonces.claim(anyString(), anyString())).thenReturn(true);
+        String publicKey = Base64.getEncoder().encodeToString(keys.getPublic().getEncoded());
+        String trusted = "{\"product-media-v2\":{\"caller\":\"roamly-product\","
+                + "\"publicKey\":\"" + publicKey + "\","
+                + "\"scopes\":[\"platform.media.product-write\"]}}";
+        var filter = new InternalMediaFilter(trusted, nonces);
+        byte[] body = "{\"productId\":\"20\",\"merchantAccountId\":\"7\",\"detailMediaIds\":[],\"operationId\":\"op-12345678\"}"
+                .getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        String key = "prepare-12345678";
+        var request = command(keys, "product-media-v2", InternalMediaFilter.VOUCHER_PREPARE_PATH, key, body);
+        var response = new MockHttpServletResponse();
+        filter.doFilter(request, response, (req, res) ->
+                ((jakarta.servlet.http.HttpServletResponse) res).setStatus(204));
+        assertEquals(204, response.getStatus());
+
+        String readOnly = "{\"product-media-v1\":{\"caller\":\"roamly-product\","
+                + "\"publicKey\":\"" + publicKey + "\","
+                + "\"scopes\":[\"platform.media.product-read\"]}}";
+        response = new MockHttpServletResponse();
+        new InternalMediaFilter(readOnly, nonces).doFilter(
+                command(keys, "product-media-v1", InternalMediaFilter.VOUCHER_PREPARE_PATH, key, body),
+                response, (req, res) -> ((jakarta.servlet.http.HttpServletResponse) res).setStatus(204));
+        assertEquals(403, response.getStatus());
+    }
+
+    private MockHttpServletRequest command(KeyPair keys, String keyId, String path, String idempotencyKey,
+            byte[] body) {
+        var request = new MockHttpServletRequest("POST", path);
+        request.setContent(body);
+        request.setContentType("application/json");
+        request.addHeader(ServiceRequestProof.CALLER, "roamly-product");
+        request.addHeader(ServiceRequestProof.REQUEST_ID, "request-product-binding");
+        request.addHeader("traceparent", TRACE);
+        request.addHeader("Idempotency-Key", idempotencyKey);
+        var signed = new ServiceRequestProof.Request("roamly-platform", "roamly-product", "POST", path,
+                null, "request-product-binding", TRACE, null, null, idempotencyKey, body);
+        request.addHeader(ServiceRequestProof.TOKEN, ServiceRequestProof.sign(
+                Base64.getEncoder().encodeToString(keys.getPrivate().getEncoded()), keyId, signed,
+                Clock.systemUTC()));
+        return request;
+    }
+
     private MockHttpServletRequest request(KeyPair keys, String keyId) {
         var request = new MockHttpServletRequest("GET", PATH);
         request.addHeader(ServiceRequestProof.CALLER, "roamly-product");

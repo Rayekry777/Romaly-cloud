@@ -49,6 +49,10 @@ public class InternalMediaFilter extends OncePerRequestFilter {
     static final String POST_COMMIT_PATH = "/internal/v1/post-media/binding-commits";
     static final String POST_ROLLBACK_PATH = "/internal/v1/post-media/binding-rollbacks";
     static final String POST_SNAPSHOT_PATH = "/internal/v1/post-media/binding-snapshots";
+    static final String VOUCHER_PREPARE_PATH = "/internal/v1/voucher-media/binding-preparations";
+    static final String VOUCHER_COMMIT_PATH = "/internal/v1/voucher-media/binding-commits";
+    static final String VOUCHER_ROLLBACK_PATH = "/internal/v1/voucher-media/binding-rollbacks";
+    static final String VOUCHER_SNAPSHOT_PATH = "/internal/v1/voucher-media/binding-snapshots";
     static final String CONTENT_PATH =
             "/internal/v1/business-media/applications/{applicationId}/media/{mediaId}/content";
     static final String PRODUCT_CONTENT_PATH =
@@ -64,11 +68,13 @@ public class InternalMediaFilter extends OncePerRequestFilter {
     private static final Set<String> PATHS = Set.of(
             RENEW_PATH, BIND_PATH, SNAPSHOT_PATH, AVATAR_BIND_PATH, AVATAR_RELEASE_PATH,
             REVIEW_PREPARE_PATH, REVIEW_COMMIT_PATH, REVIEW_ROLLBACK_PATH, REVIEW_SNAPSHOT_PATH,
-            POST_SUMMARY_PATH, POST_PREPARE_PATH, POST_COMMIT_PATH, POST_ROLLBACK_PATH, POST_SNAPSHOT_PATH);
+            POST_SUMMARY_PATH, POST_PREPARE_PATH, POST_COMMIT_PATH, POST_ROLLBACK_PATH, POST_SNAPSHOT_PATH,
+            VOUCHER_PREPARE_PATH, VOUCHER_COMMIT_PATH, VOUCHER_ROLLBACK_PATH, VOUCHER_SNAPSHOT_PATH);
     private static final Set<String> COMMAND_PATHS = Set.of(
             RENEW_PATH, BIND_PATH, AVATAR_BIND_PATH, AVATAR_RELEASE_PATH,
             REVIEW_PREPARE_PATH, REVIEW_COMMIT_PATH, REVIEW_ROLLBACK_PATH,
-            POST_PREPARE_PATH, POST_COMMIT_PATH, POST_ROLLBACK_PATH);
+            POST_PREPARE_PATH, POST_COMMIT_PATH, POST_ROLLBACK_PATH,
+            VOUCHER_PREPARE_PATH, VOUCHER_COMMIT_PATH, VOUCHER_ROLLBACK_PATH);
     private record Trust(String caller, PublicKey key, Set<String> scopes) {}
 
     private final Map<String, Trust> keys;
@@ -89,7 +95,8 @@ public class InternalMediaFilter extends OncePerRequestFilter {
                     || !caller.matches("roamly-[a-z-]{1,32}")
                     || !Set.of("platform.media.application", "platform.media.merchant-avatar",
                             "platform.media.review", "platform.media.post-read",
-                            "platform.media.post-write", "platform.media.product-read").containsAll(scopes)) {
+                            "platform.media.post-write", "platform.media.product-read",
+                            "platform.media.product-write").containsAll(scopes)) {
                 throw new IllegalArgumentException("Invalid media service trust");
             }
             values.put(entry.getKey(), new Trust(caller,
@@ -143,6 +150,9 @@ public class InternalMediaFilter extends OncePerRequestFilter {
         if (nonce == null) { reject(response, 401, "INVALID_SERVICE_IDENTITY"); return; }
         String requiredScope = productContent || productSummary
                 ? "platform.media.product-read"
+                : Set.of(VOUCHER_PREPARE_PATH, VOUCHER_COMMIT_PATH, VOUCHER_ROLLBACK_PATH,
+                        VOUCHER_SNAPSHOT_PATH).contains(path)
+                ? "platform.media.product-write"
                 : POST_SUMMARY_PATH.equals(path)
                 ? "platform.media.post-read"
                 : Set.of(POST_PREPARE_PATH, POST_COMMIT_PATH, POST_ROLLBACK_PATH,

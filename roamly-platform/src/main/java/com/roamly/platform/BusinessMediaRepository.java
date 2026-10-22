@@ -112,6 +112,129 @@ public class BusinessMediaRepository {
         }
     }
 
+    /** 按用途与顺序锁定已归属指定商品的券媒体。 */
+    public List<BusinessMediaAsset> findVoucherBound(Long productId, boolean lock) {
+        String sql = """
+                SELECT id,uploader_merchant_account_id,purpose,status,bucket_name,object_key,original_filename,
+                       mime_type,byte_size,width,height,owner_type,owner_id,sort_order,expires_at
+                FROM business_media_asset
+                WHERE status='BOUND' AND owner_type='VOUCHER_PRODUCT' AND owner_id=?
+                  AND purpose IN ('VOUCHER_COVER','VOUCHER_DETAIL')
+                ORDER BY purpose='VOUCHER_COVER' DESC,sort_order,id
+                """ + (lock ? " FOR UPDATE" : "");
+        return jdbc.query(sql, (rs, row) -> map(rs), productId);
+    }
+
+    /** 把当前账号拥有的有效临时券媒体绑定到商品。 */
+    public void bindVoucherTemporary(Long mediaId, Long accountId, Long productId,
+            BusinessMediaPurpose purpose, int sortOrder, LocalDateTime now) {
+        int affected = jdbc.update("""
+                UPDATE business_media_asset
+                SET status='BOUND',owner_type='VOUCHER_PRODUCT',owner_id=?,sort_order=?,bound_at=?,expires_at=NULL
+                WHERE id=? AND uploader_merchant_account_id=? AND purpose=?
+                  AND status='TEMPORARY' AND owner_type IS NULL AND owner_id IS NULL AND expires_at>?
+                """, productId, sortOrder, Timestamp.valueOf(now), mediaId, accountId,
+                purpose.name(), Timestamp.valueOf(now));
+        if (affected != 1) {
+            throw BusinessException.conflict("BUSINESS_MEDIA_ALREADY_BOUND", "券媒体状态已变化，请重新加载");
+        }
+    }
+
+    /** 相同商品重用既有券媒体时只刷新业务内顺序。 */
+    public void updateVoucherSort(Long mediaId, Long productId,
+            BusinessMediaPurpose purpose, int sortOrder) {
+        int affected = jdbc.update("""
+                UPDATE business_media_asset SET sort_order=?
+                WHERE id=? AND purpose=? AND status='BOUND'
+                  AND owner_type='VOUCHER_PRODUCT' AND owner_id=?
+                """, sortOrder, mediaId, purpose.name(), productId);
+        if (affected != 1) {
+            throw BusinessException.conflict("BUSINESS_MEDIA_ALREADY_BOUND", "券媒体状态已变化，请重新加载");
+        }
+    }
+
+    /** 商品提交新引用后把移除媒体推进到对象清理重试状态。 */
+    public void releaseVoucher(Long mediaId, Long productId, LocalDateTime now) {
+        int affected = jdbc.update("""
+                UPDATE business_media_asset SET status='DELETED',deleted_at=?,expires_at=?
+                WHERE id=? AND status='BOUND' AND owner_type='VOUCHER_PRODUCT' AND owner_id=?
+                """, Timestamp.valueOf(now), Timestamp.valueOf(now), mediaId, productId);
+        if (affected != 1) {
+            throw BusinessException.conflict("MEDIA_BINDING_CHANGED", "团购商品媒体状态已变化");
+        }
+    }
+
+    /** 商品本地事务失败后把本次新绑定媒体恢复为临时状态。 */
+    public void restoreVoucherTemporary(Long mediaId, Long accountId, Long productId,
+            LocalDateTime expiresAt) {
+        int affected = jdbc.update("""
+                UPDATE business_media_asset
+                SET status='TEMPORARY',owner_type=NULL,owner_id=NULL,sort_order=NULL,bound_at=NULL,expires_at=?
+                WHERE id=? AND uploader_merchant_account_id=? AND status='BOUND'
+                  AND owner_type='VOUCHER_PRODUCT' AND owner_id=?
+                """, Timestamp.valueOf(expiresAt), mediaId, accountId, productId);
+        if (affected != 1) {
+            throw BusinessException.conflict("MEDIA_BINDING_CHANGED", "团购商品媒体状态已变化");
+        }
+    }
+
+    /** 首次商品媒体准备时创建串行化占位。 */
+    public void claimVoucherBinding(Long productId, String operationId, Long accountId) {
+        jdbc.update("""
+                INSERT IGNORE INTO business_media_voucher_binding_state(
+                  product_id,operation_id,merchant_account_id,previous_detail_media_ids,
+                  target_detail_media_ids,state)
+                VALUES (?,?,?,'[]','[]','PREPARED')
+                """, productId, operationId, accountId);
+    }
+
+    /** 锁定商品媒体恢复状态。 */
+    public Optional<VoucherBindingState> lockVoucherBinding(Long productId) {
+        return jdbc.query("""
+                SELECT product_id,operation_id,merchant_account_id,previous_cover_media_id,
+                       previous_detail_media_ids,target_cover_media_id,target_detail_media_ids,state
+                FROM business_media_voucher_binding_state WHERE product_id=? FOR UPDATE
+                """, (rs, row) -> voucherBinding(rs), productId).stream().findFirst();
+    }
+
+    /** 无锁读取商品媒体恢复状态。 */
+    public Optional<VoucherBindingState> findVoucherBinding(Long productId) {
+        return jdbc.query("""
+                SELECT product_id,operation_id,merchant_account_id,previous_cover_media_id,
+                       previous_detail_media_ids,target_cover_media_id,target_detail_media_ids,state
+                FROM business_media_voucher_binding_state WHERE product_id=?
+                """, (rs, row) -> voucherBinding(rs), productId).stream().findFirst();
+    }
+
+    /** 保存商品媒体准备快照。 */
+    public void saveVoucherPrepared(Long productId, String operationId, Long accountId,
+            Long previousCoverId, String previousDetails, Long targetCoverId, String targetDetails) {
+        jdbc.update("""
+                INSERT INTO business_media_voucher_binding_state(
+                  product_id,operation_id,merchant_account_id,previous_cover_media_id,
+                  previous_detail_media_ids,target_cover_media_id,target_detail_media_ids,state)
+                VALUES (?,?,?,?,?,?,?,'PREPARED')
+                ON DUPLICATE KEY UPDATE operation_id=VALUES(operation_id),
+                  merchant_account_id=VALUES(merchant_account_id),
+                  previous_cover_media_id=VALUES(previous_cover_media_id),
+                  previous_detail_media_ids=VALUES(previous_detail_media_ids),
+                  target_cover_media_id=VALUES(target_cover_media_id),
+                  target_detail_media_ids=VALUES(target_detail_media_ids),state='PREPARED'
+                """, productId, operationId, accountId, previousCoverId, previousDetails,
+                targetCoverId, targetDetails);
+    }
+
+    /** 只允许预期商品媒体操作推进恢复状态。 */
+    public void updateVoucherBindingState(Long productId, String operationId, String from, String to) {
+        int affected = jdbc.update("""
+                UPDATE business_media_voucher_binding_state SET state=?
+                WHERE product_id=? AND operation_id=? AND state=?
+                """, to, productId, operationId, from);
+        if (affected != 1) {
+            throw BusinessException.conflict("MEDIA_BINDING_CHANGED", "团购商品媒体操作状态已变化");
+        }
+    }
+
     /** 将当前账号拥有的有效临时头像绑定到商户账号。 */
     public void bindMerchantAvatarTemporary(Long accountId, Long mediaId, LocalDateTime now) {
         int affected = jdbc.update("""
@@ -216,6 +339,20 @@ public class BusinessMediaRepository {
                 expiry == null ? null : expiry.toLocalDateTime());
     }
 
+    private VoucherBindingState voucherBinding(java.sql.ResultSet rs) throws java.sql.SQLException {
+        Number previousCover = (Number) rs.getObject("previous_cover_media_id");
+        Number targetCover = (Number) rs.getObject("target_cover_media_id");
+        return new VoucherBindingState(rs.getLong("product_id"), rs.getString("operation_id"),
+                rs.getLong("merchant_account_id"),
+                previousCover == null ? null : previousCover.longValue(),
+                rs.getString("previous_detail_media_ids"),
+                targetCover == null ? null : targetCover.longValue(),
+                rs.getString("target_detail_media_ids"), rs.getString("state"));
+    }
+
     /** 删除状态提交后是否需要调用对象存储。 */
     public record DeleteDecision(BusinessMediaAsset asset, boolean deleteObject) {}
+    public record VoucherBindingState(Long productId, String operationId, Long merchantAccountId,
+            Long previousCoverMediaId, String previousDetailMediaIds,
+            Long targetCoverMediaId, String targetDetailMediaIds, String state) {}
 }

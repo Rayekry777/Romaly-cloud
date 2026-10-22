@@ -7,6 +7,9 @@ import com.roamly.api.platform.BusinessMediaSummary;
 import com.roamly.api.platform.MerchantAvatarBindingCommand;
 import com.roamly.api.platform.MerchantAvatarBindingSnapshot;
 import com.roamly.api.platform.VoucherMediaQuery;
+import com.roamly.api.platform.VoucherMediaBindingCommand;
+import com.roamly.api.platform.VoucherMediaBindingSnapshot;
+import com.roamly.api.platform.VoucherMediaOperationCommand;
 import com.roamly.api.platform.VoucherMediaSnapshot;
 import com.roamly.infrastructure.event.JdbcCommandDeduplication;
 import java.nio.charset.StandardCharsets;
@@ -31,12 +34,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.web.multipart.MultipartFile;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.core.type.TypeReference;
 
 /** 协调商户权威身份、platform元数据和S3对象，不跨服务写业务表。 */
 @Slf4j
 @Service
 @ConditionalOnProperty(prefix = "ray.storage", name = "enabled", havingValue = "true")
 public class BusinessMediaService {
+    private static final TypeReference<List<Long>> LONG_IDS = new TypeReference<>() {};
     private final BusinessMediaRepository repository;
     private final BusinessImageInspector inspector;
     private final ObjectStoragePort storage;
@@ -215,6 +220,135 @@ public class BusinessMediaService {
         return new VoucherMediaSnapshot(cover, details);
     }
 
+    /** 锁定完整券媒体目标集合并保存恢复快照，不提前删除商品当前媒体。 */
+    public VoucherMediaBindingSnapshot prepareVoucher(String caller, String idempotencyKey,
+            VoucherMediaBindingCommand command) {
+        return executeVoucher(caller, "MEDIA_VOUCHER_PREPARE", idempotencyKey, command, () -> {
+            VoucherContext context = voucherContext(command);
+            repository.claimVoucherBinding(context.productId(), command.operationId(), context.accountId());
+            var existing = repository.lockVoucherBinding(context.productId()).orElseThrow();
+            if (!existing.merchantAccountId().equals(context.accountId())) {
+                throw BusinessException.forbidden("BUSINESS_MEDIA_NOT_OWNED", "无权修改该商品的媒体资产");
+            }
+            if ("PREPARED".equals(existing.state())) {
+                boolean placeholder = existing.operationId().equals(command.operationId())
+                        && existing.previousCoverMediaId() == null && existing.targetCoverMediaId() == null
+                        && parseIds(existing.previousDetailMediaIds()).isEmpty()
+                        && parseIds(existing.targetDetailMediaIds()).isEmpty();
+                if (!placeholder && (!existing.operationId().equals(command.operationId())
+                        || !java.util.Objects.equals(existing.targetCoverMediaId(), context.coverId())
+                        || !parseIds(existing.targetDetailMediaIds()).equals(context.detailIds()))) {
+                    throw BusinessException.conflict("MEDIA_BINDING_IN_PROGRESS",
+                            "该商品已有未完成的媒体操作");
+                }
+                if (!placeholder) return voucherBindingSnapshot(existing.productId(), existing.operationId(),
+                        "PREPARED", existing.targetCoverMediaId(), parseIds(existing.targetDetailMediaIds()));
+            }
+            List<BusinessMediaAsset> previous = repository.findVoucherBound(context.productId(), true);
+            Long previousCover = previous.stream()
+                    .filter(value -> value.purpose() == BusinessMediaPurpose.VOUCHER_COVER)
+                    .map(BusinessMediaAsset::id).findFirst().orElse(null);
+            List<Long> previousDetails = previous.stream()
+                    .filter(value -> value.purpose() == BusinessMediaPurpose.VOUCHER_DETAIL)
+                    .map(BusinessMediaAsset::id).toList();
+            Map<Long, BusinessMediaAsset> assets = repository.findAll(context.ids(), true);
+            if (assets.size() != context.ids().size()) {
+                throw BusinessException.notFound("BUSINESS_MEDIA_NOT_FOUND", "经营媒体不存在");
+            }
+            LocalDateTime now = LocalDateTime.now(clock);
+            for (MediaReference reference : context.references()) {
+                BusinessMediaAsset asset = assets.get(reference.id());
+                validateVoucherTarget(context, reference, asset, now);
+                if (asset.status() == BusinessMediaStatus.TEMPORARY) {
+                    repository.bindVoucherTemporary(asset.id(), context.accountId(), context.productId(),
+                            reference.purpose(), reference.sortOrder(), now);
+                } else {
+                    repository.updateVoucherSort(asset.id(), context.productId(),
+                            reference.purpose(), reference.sortOrder());
+                }
+            }
+            repository.saveVoucherPrepared(context.productId(), command.operationId(), context.accountId(),
+                    previousCover, json.writeValueAsString(previousDetails), context.coverId(),
+                    json.writeValueAsString(context.detailIds()));
+            return voucherBindingSnapshot(context.productId(), command.operationId(), "PREPARED",
+                    context.coverId(), context.detailIds());
+        });
+    }
+
+    /** product本地事务提交后确认券媒体集合，并在事务外清理被替换对象。 */
+    public VoucherMediaBindingSnapshot commitVoucher(String caller, String idempotencyKey,
+            VoucherMediaOperationCommand command) {
+        VoucherMediaBindingSnapshot result = executeVoucher(caller, "MEDIA_VOUCHER_COMMIT",
+                idempotencyKey, command, () -> {
+                    Long productId = parseId(command.productId(), "productId");
+                    var state = requireVoucherOperation(repository.lockVoucherBinding(productId), command.operationId());
+                    if ("COMMITTED".equals(state.state())) {
+                        return voucherBindingSnapshot(productId, command.operationId(), "COMMITTED",
+                                state.targetCoverMediaId(), parseIds(state.targetDetailMediaIds()));
+                    }
+                    if (!"PREPARED".equals(state.state())) {
+                        throw BusinessException.conflict("MEDIA_BINDING_ROLLED_BACK", "商品媒体操作已回滚");
+                    }
+                    Set<Long> target = new LinkedHashSet<>();
+                    if (state.targetCoverMediaId() != null) target.add(state.targetCoverMediaId());
+                    target.addAll(parseIds(state.targetDetailMediaIds()));
+                    var previous = new ArrayList<Long>();
+                    if (state.previousCoverMediaId() != null) previous.add(state.previousCoverMediaId());
+                    previous.addAll(parseIds(state.previousDetailMediaIds()));
+                    LocalDateTime now = LocalDateTime.now(clock);
+                    for (Long mediaId : previous) {
+                        if (!target.contains(mediaId)) repository.releaseVoucher(mediaId, productId, now);
+                    }
+                    repository.updateVoucherBindingState(productId, command.operationId(), "PREPARED", "COMMITTED");
+                    return voucherBindingSnapshot(productId, command.operationId(), "COMMITTED",
+                            state.targetCoverMediaId(), parseIds(state.targetDetailMediaIds()));
+                });
+        cleanupVoucherRemoved(command);
+        return result;
+    }
+
+    /** product本地事务失败时释放本次新增媒体并保留原集合。 */
+    public VoucherMediaBindingSnapshot rollbackVoucher(String caller, String idempotencyKey,
+            VoucherMediaOperationCommand command) {
+        return executeVoucher(caller, "MEDIA_VOUCHER_ROLLBACK", idempotencyKey, command, () -> {
+            Long productId = parseId(command.productId(), "productId");
+            var state = requireVoucherOperation(repository.lockVoucherBinding(productId), command.operationId());
+            List<Long> previousDetails = parseIds(state.previousDetailMediaIds());
+            if ("ROLLED_BACK".equals(state.state())) {
+                return voucherBindingSnapshot(productId, command.operationId(), "ROLLED_BACK",
+                        state.previousCoverMediaId(), previousDetails);
+            }
+            if (!"PREPARED".equals(state.state())) {
+                throw BusinessException.conflict("MEDIA_BINDING_COMMITTED", "商品媒体操作已提交");
+            }
+            Set<Long> previous = new LinkedHashSet<>();
+            if (state.previousCoverMediaId() != null) previous.add(state.previousCoverMediaId());
+            previous.addAll(previousDetails);
+            var target = new ArrayList<Long>();
+            if (state.targetCoverMediaId() != null) target.add(state.targetCoverMediaId());
+            target.addAll(parseIds(state.targetDetailMediaIds()));
+            LocalDateTime expiresAt = LocalDateTime.now(clock).plusHours(retentionHours);
+            for (Long mediaId : target) {
+                if (!previous.contains(mediaId)) {
+                    repository.restoreVoucherTemporary(mediaId, state.merchantAccountId(), productId, expiresAt);
+                }
+            }
+            repository.updateVoucherBindingState(productId, command.operationId(), "PREPARED", "ROLLED_BACK");
+            return voucherBindingSnapshot(productId, command.operationId(), "ROLLED_BACK",
+                    state.previousCoverMediaId(), previousDetails);
+        });
+    }
+
+    /** 查询商品媒体操作的可恢复状态。 */
+    public VoucherMediaBindingSnapshot voucherBindingSnapshot(VoucherMediaOperationCommand command) {
+        Long productId = parseId(command.productId(), "productId");
+        var state = requireVoucherOperation(repository.findVoucherBinding(productId), command.operationId());
+        boolean rolledBack = "ROLLED_BACK".equals(state.state());
+        return voucherBindingSnapshot(productId, command.operationId(), state.state(),
+                rolledBack ? state.previousCoverMediaId() : state.targetCoverMediaId(),
+                parseIds(rolledBack ? state.previousDetailMediaIds() : state.targetDetailMediaIds()));
+    }
+
     /** 在事务外写对象，再以短本地事务保存临时媒体；数据库失败时补偿删除对象。 */
     public BusinessMediaView upload(MerchantAuthority authority, MultipartFile file, String purposeValue) {
         BusinessMediaPurpose purpose = parsePurpose(purposeValue);
@@ -362,6 +496,117 @@ public class BusinessMediaService {
             throw BusinessException.conflict("BUSINESS_MEDIA_IDEMPOTENCY_CONFLICT", "幂等键已用于不同媒体命令");
         } catch (NoSuchAlgorithmException exception) {
             throw new IllegalStateException(exception);
+        }
+    }
+
+    private VoucherMediaBindingSnapshot executeVoucher(String caller, String type, String key,
+            Object command, java.util.function.Supplier<VoucherMediaBindingSnapshot> action) {
+        try {
+            String canonical = json.writeValueAsString(command);
+            String fingerprint = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+                    .digest(canonical.getBytes(StandardCharsets.UTF_8)));
+            var result = commands.execute(caller, type, key, fingerprint, () -> json.valueToTree(action.get()));
+            return json.treeToValue(result, VoucherMediaBindingSnapshot.class);
+        } catch (JdbcCommandDeduplication.FingerprintConflict exception) {
+            throw BusinessException.conflict("BUSINESS_MEDIA_IDEMPOTENCY_CONFLICT", "幂等键已用于不同媒体命令");
+        } catch (NoSuchAlgorithmException exception) {
+            throw new IllegalStateException(exception);
+        }
+    }
+
+    private VoucherContext voucherContext(VoucherMediaBindingCommand command) {
+        Long productId = parseId(command.productId(), "productId");
+        Long accountId = parseId(command.merchantAccountId(), "merchantAccountId");
+        Long coverId = command.coverMediaId() == null ? null : parseId(command.coverMediaId(), "coverMediaId");
+        List<Long> detailIds = command.detailMediaIds().stream()
+                .map(value -> parseId(value, "detailMediaIds")).toList();
+        var references = new ArrayList<MediaReference>();
+        if (coverId != null) references.add(new MediaReference(coverId, BusinessMediaPurpose.VOUCHER_COVER, 0));
+        for (int index = 0; index < detailIds.size(); index++) {
+            references.add(new MediaReference(detailIds.get(index), BusinessMediaPurpose.VOUCHER_DETAIL, index));
+        }
+        Set<Long> distinct = new LinkedHashSet<>();
+        for (MediaReference reference : references) {
+            if (!distinct.add(reference.id())) {
+                throw BusinessException.badRequest("VOUCHER_MEDIA_INVALID", "团购商品媒体不能重复引用");
+            }
+        }
+        return new VoucherContext(productId, accountId, coverId, detailIds, List.copyOf(references));
+    }
+
+    private void validateVoucherTarget(VoucherContext context, MediaReference reference,
+            BusinessMediaAsset asset, LocalDateTime now) {
+        if (asset == null) throw BusinessException.notFound("BUSINESS_MEDIA_NOT_FOUND", "经营媒体不存在");
+        if (asset.purpose() != reference.purpose()) {
+            throw BusinessException.badRequest("BUSINESS_MEDIA_INVALID_TYPE", "经营媒体用途与表单位置不匹配");
+        }
+        if (asset.status() == BusinessMediaStatus.TEMPORARY) {
+            if (!context.accountId().equals(asset.uploaderMerchantAccountId())) {
+                throw BusinessException.forbidden("BUSINESS_MEDIA_NOT_OWNED", "经营媒体不属于当前商户");
+            }
+            if (asset.expiresAt() == null || !asset.expiresAt().isAfter(now)) {
+                throw BusinessException.conflict("BUSINESS_MEDIA_EXPIRED", "临时券媒体已过期");
+            }
+            return;
+        }
+        if (asset.status() != BusinessMediaStatus.BOUND
+                || !"VOUCHER_PRODUCT".equals(asset.ownerType())
+                || !context.productId().equals(asset.ownerId())) {
+            throw BusinessException.conflict("BUSINESS_MEDIA_ALREADY_BOUND", "经营媒体已绑定其他业务");
+        }
+    }
+
+    private BusinessMediaRepository.VoucherBindingState requireVoucherOperation(
+            java.util.Optional<BusinessMediaRepository.VoucherBindingState> value, String operationId) {
+        var state = value.orElseThrow(() -> BusinessException.conflict(
+                "MEDIA_BINDING_NOT_FOUND", "商品媒体操作不存在或已被替换"));
+        if (!state.operationId().equals(operationId)) {
+            throw BusinessException.conflict("MEDIA_BINDING_NOT_FOUND", "商品媒体操作不存在或已被替换");
+        }
+        return state;
+    }
+
+    private VoucherMediaBindingSnapshot voucherBindingSnapshot(Long productId, String operationId,
+            String state, Long coverId, List<Long> detailIds) {
+        var ids = new ArrayList<Long>();
+        if (coverId != null) ids.add(coverId);
+        ids.addAll(detailIds);
+        Map<Long, BusinessMediaAsset> assets = repository.findAll(ids, false);
+        BusinessMediaSummary cover = coverId == null ? null
+                : voucherSummary(requireVoucherAsset(assets.get(coverId), productId,
+                        BusinessMediaPurpose.VOUCHER_COVER));
+        List<BusinessMediaSummary> details = detailIds.stream()
+                .map(id -> voucherSummary(requireVoucherAsset(assets.get(id), productId,
+                        BusinessMediaPurpose.VOUCHER_DETAIL))).toList();
+        return new VoucherMediaBindingSnapshot(productId.toString(), operationId, state, cover, details);
+    }
+
+    private List<Long> parseIds(String value) {
+        try { return value == null ? List.of() : List.copyOf(json.readValue(value, LONG_IDS)); }
+        catch (RuntimeException exception) { throw new IllegalStateException("商品媒体恢复状态损坏", exception); }
+    }
+
+    private void cleanupVoucherRemoved(VoucherMediaOperationCommand command) {
+        Long productId = parseId(command.productId(), "productId");
+        var state = repository.findVoucherBinding(productId).orElse(null);
+        if (state == null || !state.operationId().equals(command.operationId())
+                || !"COMMITTED".equals(state.state())) return;
+        Set<Long> target = new LinkedHashSet<>();
+        if (state.targetCoverMediaId() != null) target.add(state.targetCoverMediaId());
+        target.addAll(parseIds(state.targetDetailMediaIds()));
+        var previous = new ArrayList<Long>();
+        if (state.previousCoverMediaId() != null) previous.add(state.previousCoverMediaId());
+        previous.addAll(parseIds(state.previousDetailMediaIds()));
+        for (Long mediaId : previous) {
+            if (target.contains(mediaId)) continue;
+            BusinessMediaAsset asset = repository.find(mediaId).orElse(null);
+            if (asset == null || asset.status() != BusinessMediaStatus.DELETED || asset.expiresAt() == null) continue;
+            try {
+                storage.delete(asset.objectKey());
+                repository.confirmObjectDeleted(mediaId);
+            } catch (ObjectStorageException exception) {
+                log.warn("[团购商品媒体] 旧对象删除失败，将保留数据库重试标记，mediaId={}", mediaId);
+            }
         }
     }
 
@@ -541,6 +786,14 @@ public class BusinessMediaService {
     }
 
     private record MediaReference(Long id, BusinessMediaPurpose purpose, int sortOrder) {}
+    private record VoucherContext(Long productId, Long accountId, Long coverId, List<Long> detailIds,
+            List<MediaReference> references) {
+        private VoucherContext {
+            detailIds = List.copyOf(detailIds);
+            references = List.copyOf(references);
+        }
+        private List<Long> ids() { return references.stream().map(MediaReference::id).toList(); }
+    }
     private record AvatarContext(Long accountId, Long mediaId, Long previousMediaId) {}
     private record ApplicationContext(Long accountId, Long applicationId, List<MediaReference> references) {
         private List<Long> ids() { return references.stream().map(MediaReference::id).toList(); }
