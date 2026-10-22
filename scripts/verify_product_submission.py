@@ -170,7 +170,7 @@ def verify(ssh, release):
                     raise AssertionError('Submission authorization or isolation differs')
             invalid_key = request('POST', submit_path, body, tenant, 400,
                                   headers={'Idempotency-Key': 'short'})
-            if invalid_key['code'] != 'INVALID_ARGUMENT':
+            if invalid_key['code'] != 'VALIDATION_FAILED':
                 raise AssertionError('Submission idempotency validation differs')
             checks.append('401/403 roles, account state, cross-shop 404 and header validation')
 
