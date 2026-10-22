@@ -1,6 +1,7 @@
 package com.ray.controller;
 
 import com.ray.dto.MerchantVoucherProductCreateDTO;
+import com.ray.dto.MerchantVoucherProductSubmitDTO;
 import com.ray.dto.MerchantVoucherProductUpdateDTO;
 import com.ray.result.ErrorResult;
 import com.ray.result.PageResult;
@@ -18,6 +19,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Pattern;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
@@ -26,6 +28,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -128,5 +131,31 @@ public class MerchantVoucherProductController {
     public Result<MerchantVoucherProductVO> update(@PathVariable String productId,
             @Valid @RequestBody MerchantVoucherProductUpdateDTO request) {
         return Result.ok(service.update(IdUtils.parse(productId, "productId"), request));
+    }
+
+    /** 校验完整事实并幂等提交平台审核。 */
+    @PostMapping("/{productId}/submission")
+    @Operation(summary = "提交团购券审核", operationId = "submitMerchantVoucherProduct")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "提交成功或同键重放", useReturnTypeSchema = true),
+        @ApiResponse(responseCode = "400", description = "请求、幂等键或团购券资料不完整",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "401", description = "未登录",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "403", description = "账号或角色无权提交",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "404", description = "商品不存在或不属于当前门店",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "409", description = "版本、状态或幂等冲突",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "503", description = "权威依赖暂不可用",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class)))
+    })
+    public Result<MerchantVoucherProductVO> submit(@PathVariable String productId,
+            @RequestHeader("Idempotency-Key")
+            @Pattern(regexp = "[A-Za-z0-9._:-]{8,128}", message = "Idempotency-Key 格式无效")
+            String idempotencyKey,
+            @Valid @RequestBody MerchantVoucherProductSubmitDTO request) {
+        return Result.ok(service.submit(IdUtils.parse(productId, "productId"), idempotencyKey, request));
     }
 }

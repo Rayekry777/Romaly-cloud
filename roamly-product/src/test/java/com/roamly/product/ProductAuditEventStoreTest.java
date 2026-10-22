@@ -34,4 +34,21 @@ class ProductAuditEventStoreTest {
                 event.getValue().payload().path("action").asString());
         assertEquals("41", event.getValue().payload().path("objectId").asString());
     }
+
+    @Test
+    void appendsSubmissionAuditWithCommittedAggregateVersion() {
+        JdbcOutbox outbox = mock(JdbcOutbox.class);
+        ProductAuditEventStore store = new ProductAuditEventStore(outbox);
+        var authority = new MerchantAuthority("7", "TENANT", "ACTIVE", "10",
+                List.of("merchant:voucher:manage"));
+        var product = new VoucherProduct().setId(41L).setShopId(10L).setProductType("CASH").setVersion(3);
+
+        store.appendSubmitted(authority, product, "request-product-submit");
+
+        ArgumentCaptor<DomainEvent> event = ArgumentCaptor.forClass(DomainEvent.class);
+        verify(outbox).append(event.capture(), eq("roamly.domain-event"), eq(null));
+        assertEquals(3, event.getValue().aggregateVersion());
+        assertEquals("MERCHANT_VOUCHER_SUBMITTED",
+                event.getValue().payload().path("action").asString());
+    }
 }

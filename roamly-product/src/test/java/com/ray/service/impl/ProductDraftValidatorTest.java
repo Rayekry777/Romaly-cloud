@@ -9,10 +9,13 @@ import com.ray.dto.VoucherProductCashRuleDTO;
 import com.ray.entity.VoucherProduct;
 import com.ray.exception.BusinessException;
 import java.util.List;
+import java.time.LocalDateTime;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.json.JsonMapper;
 
 class ProductDraftValidatorTest {
-    private final ProductDraftValidator validator = new ProductDraftValidator();
+    private final ProductDraftValidator validator =
+            new ProductDraftValidator(JsonMapper.builder().findAndAddModules().build());
 
     @Test
     void keepsPlatformDiscountOutsideMerchantRequestAndNormalizesSnapshot() {
@@ -50,9 +53,51 @@ class ProductDraftValidatorTest {
                 () -> validator.validate(product, request)).code());
     }
 
+    @Test
+    void acceptsCompletePersistedCashVoucherForSubmission() {
+        VoucherProduct product = completeCash().setUsageRulesJson("""
+                [{"dayOfWeek":"MONDAY","closed":false,"periods":[{"open":"09:00","close":"18:00"}]},
+                 {"dayOfWeek":"TUESDAY","closed":true,"periods":[]},
+                 {"dayOfWeek":"WEDNESDAY","closed":true,"periods":[]},
+                 {"dayOfWeek":"THURSDAY","closed":true,"periods":[]},
+                 {"dayOfWeek":"FRIDAY","closed":true,"periods":[]},
+                 {"dayOfWeek":"SATURDAY","closed":true,"periods":[]},
+                 {"dayOfWeek":"SUNDAY","closed":true,"periods":[]}]
+                """);
+
+        validator.validateComplete(product, List.of());
+    }
+
+    @Test
+    void rejectsPersistedVoucherWithoutAllSevenUsageDays() {
+        VoucherProduct product = completeCash().setUsageRulesJson("""
+                [{"dayOfWeek":"MONDAY","closed":false,"periods":[{"open":"09:00","close":"18:00"}]}]
+                """);
+
+        BusinessException failure = assertThrows(BusinessException.class,
+                () -> validator.validateComplete(product, List.of()));
+
+        assertEquals("VOUCHER_PRODUCT_INCOMPLETE", failure.code());
+
+        product.setUsageRulesJson("[]").setValidityType("UNKNOWN");
+        BusinessException invalidValidity = assertThrows(BusinessException.class,
+                () -> validator.validateComplete(product, List.of()));
+        assertEquals("VOUCHER_PRODUCT_INCOMPLETE", invalidValidity.code());
+    }
+
     private VoucherProduct product(String type) {
         return new VoucherProduct().setId(31L).setShopId(10L).setProductType(type)
                 .setPlatformDiscountAmount(0L).setReviewStatus("DRAFT").setVersion(0);
+    }
+
+    private VoucherProduct completeCash() {
+        return product("CASH").setTitle("代金券").setCoverMediaId(91L).setPriceAmount(4200L)
+                .setMarketAmount(5000L).setFaceValueAmount(5000L).setMinimumSpendAmount(5000L)
+                .setTotalStock(100).setAvailableStock(100).setSoldCount(0).setPurchaseLimit(1)
+                .setSaleBeginTime(LocalDateTime.of(2026, 11, 1, 0, 0))
+                .setSaleEndTime(LocalDateTime.of(2026, 12, 1, 0, 0))
+                .setValidityType("DAYS_AFTER_PURCHASE").setValidDays(30)
+                .setExcludedDatesJson("[]").setReservationRequired(false);
     }
 
     private MerchantVoucherProductUpdateDTO request(String cover, List<String> details,

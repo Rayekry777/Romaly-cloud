@@ -15,6 +15,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.ray.entity.VoucherProduct;
 import com.ray.dto.MerchantVoucherProductCreateDTO;
 import com.ray.dto.MerchantVoucherProductUpdateDTO;
+import com.ray.dto.MerchantVoucherProductSubmitDTO;
 import com.ray.enums.VoucherProductType;
 import com.ray.enums.VoucherReviewStatus;
 import com.ray.exception.BusinessException;
@@ -50,6 +51,7 @@ class MerchantVoucherProductServiceImplTest {
     private final ProductMediaGateway media = mock(ProductMediaGateway.class);
     private final ProductDraftTransaction draftTransaction = mock(ProductDraftTransaction.class);
     private final ProductDraftUpdateTransaction draftUpdateTransaction = mock(ProductDraftUpdateTransaction.class);
+    private final ProductSubmissionTransaction submissionTransaction = mock(ProductSubmissionTransaction.class);
     private final ProductDraftValidator draftValidator = mock(ProductDraftValidator.class);
     private final ProductMediaChangeStore mediaChanges = mock(ProductMediaChangeStore.class);
     private MerchantVoucherProductServiceImpl service;
@@ -57,7 +59,8 @@ class MerchantVoucherProductServiceImplTest {
     @BeforeEach
     void setUp() {
         service = new MerchantVoucherProductServiceImpl(products, items, details, tags, cash, discount, multi,
-                authorities, media, draftTransaction, draftUpdateTransaction, draftValidator, mediaChanges,
+                authorities, media, draftTransaction, draftUpdateTransaction, submissionTransaction,
+                draftValidator, mediaChanges,
                 JsonMapper.builder().findAndAddModules().build());
         when(items.selectList(any())).thenReturn(List.of());
         when(details.selectList(any())).thenReturn(List.of());
@@ -206,6 +209,23 @@ class MerchantVoucherProductServiceImplTest {
         assertEquals("VOUCHER_PRODUCT_VERSION_CONFLICT", assertThrows(BusinessException.class,
                 () -> service.update(31L, request)).code());
         verifyNoInteractions(draftUpdateTransaction);
+    }
+
+    @Test
+    void submitsThroughTheLocalTransactionAndReturnsPendingFact() {
+        MerchantAuthority authority = authority("TENANT", "ACTIVE", "10");
+        VoucherProduct pending = product(31L, 10L).setReviewStatus("PENDING").setVersion(1)
+                .setSubmissionIdempotencyKey("submit-key-31");
+        when(authorities.current()).thenReturn(authority);
+        when(authorities.requestId()).thenReturn("request-submit");
+        when(submissionTransaction.submit(authority, 10L, 31L, 0, "submit-key-31", "request-submit"))
+                .thenReturn(pending);
+
+        var result = service.submit(31L, "submit-key-31", new MerchantVoucherProductSubmitDTO(0));
+
+        assertEquals(VoucherReviewStatus.PENDING, result.reviewStatus());
+        assertEquals(1, result.version());
+        verify(submissionTransaction).submit(authority, 10L, 31L, 0, "submit-key-31", "request-submit");
     }
 
     private MerchantAuthority authority(String role, String status, String shopId) {

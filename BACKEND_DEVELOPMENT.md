@@ -849,3 +849,9 @@ merchant镜像`0593884`完成完整既有领域回归及11项内容权威专项�
 跨服务媒体使用已验收的V6准备/提交/回滚协议。远程调用均在product事务外；本地失败回滚准备，本地已提交但提交响应不确定时按商品源版本、账号和请求SHA-256恢复同一operationId。platform审计白名单已增加`MERCHANT_VOUCHER_DRAFT_UPDATED`。本地infrastructure 32项（7项环境跳过）、clients 29项、platform 78项（19项环境跳过）和product 41项测试及聚合编译通过。
 
 VM提交`a229c5d`完成11组检查：真实Gateway权限和跨店隐藏、REJECTED恢复DRAFT、平台补贴保留、七表完整覆盖、更新审计Outbox、媒体恢复回执、已完成请求旧版本409、冲突与缺失媒体无写入、platform中断失败关闭与恢复、RocketMQ审计恰好一次进入platform Inbox、实际OpenAPI、内部路径隔离、V1/V2和V6不变、夹具清理、上一版本回滚与当前恢复、只读根及唯一Gateway 18080均通过。公开PUT标记“已实现”；阶段12因删除、复制、提交审核、上下架、管理员审核、库存、销量和交易快照仍未迁移而继续“开发中”。证据见`docs/verification/product-draft-update.json`。
+
+## 2026-10-22 product商户提交审核（开发中）
+
+已本地接入公开`POST /v1/merchant/voucher-products/{productId}/submission`。product在单库短事务中锁行、校验DRAFT与精确版本、读取套餐明细并执行单体完整性规则；成功时写PENDING、清空销售状态、重置可用库存、保存提交幂等事实、提交时间和新版本，同时追加`MERCHANT_VOUCHER_SUBMITTED`审计Outbox。同一商品版本的同键同指纹请求返回既有结果，异键、异指纹、状态和版本冲突保持原409错误语义。
+
+定向24项测试通过；完整聚合回归通过infrastructure 32项（7项环境跳过）、clients 29项、platform 78项（19项环境跳过）和product 50项，platform审计白名单已接收提交动作。本接口保持“开发中”，待完成VM真实Gateway、MySQL、OpenAPI、并发幂等、RocketMQ Inbox、故障恢复和跨版本回滚。删除草稿未在本切片实现：trade下单尚未迁移时，跨服务先查后删无法排除并发订单，必须在后续用Seata短全局事务或trade删除栅栏与下单互斥后再对齐。

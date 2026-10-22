@@ -39,6 +39,11 @@ public class ProductAuditEventStore {
         append(authority, product, traceId, "MERCHANT_VOUCHER_DRAFT_UPDATED");
     }
 
+    /** 追加商户提交商品审核的成功事实。 */
+    public void appendSubmitted(MerchantAuthority authority, VoucherProduct product, String traceId) {
+        append(authority, product, traceId, "MERCHANT_VOUCHER_SUBMITTED");
+    }
+
     private void append(MerchantAuthority authority, VoucherProduct product, String traceId, String action) {
         String eventId = UUID.randomUUID().toString();
         String stableTraceId = traceId == null || traceId.isBlank() ? eventId : traceId;

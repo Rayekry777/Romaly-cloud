@@ -393,3 +393,7 @@ platform V5新增`media_post_binding_state`技术表：`post_id`为主键，`ope
 ### product商户商品完整快照编辑（已实现，无结构变化）
 
 product更新只写既有七张商品事实表、`event_outbox`和`command_deduplication`。`voucher_product`以`id + shop_id + version + review_status`条件更新并把版本加一、库存恢复为新总库存、审核状态恢复DRAFT；六类子表先按商品删除再按完整请求重建。更新审计与媒体恢复凭据和商品事实同一product本地事务提交。platform只通过V6恢复协议写自有媒体元数据和恢复表，不建立跨库外键或共享连接。本子项不新增表、列、索引、账号或Flyway。VM已核对七张商品事实表、Outbox、去重恢复记录和platform媒体状态；product仍为V1/V2，platform仍为V6，回滚期间未执行数据库降级或删除数据卷。本子项标记“已实现”。
+
+### product商户提交审核（开发中，无结构变化）
+
+提交审核只在既有`voucher_product`中写`review_status`、`sale_status`、`available_stock`、`submission_idempotency_key`、`submission_request_fingerprint`、`submitted_at`和`version`，并在同一product本地事务追加`event_outbox`。套餐完整性只读`voucher_package_item`，不复制媒体、商户或订单事实，不新增表、列、索引或Flyway。当前代码与本地测试已完成，真实MySQL和回滚验收尚未完成。

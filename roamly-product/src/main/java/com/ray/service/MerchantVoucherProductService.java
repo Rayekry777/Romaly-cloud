@@ -1,6 +1,7 @@
 package com.ray.service;
 
 import com.ray.dto.MerchantVoucherProductCreateDTO;
+import com.ray.dto.MerchantVoucherProductSubmitDTO;
 import com.ray.dto.MerchantVoucherProductUpdateDTO;
 import com.ray.result.PageResult;
 import com.ray.vo.MerchantVoucherProductVO;
@@ -19,4 +20,8 @@ public interface MerchantVoucherProductService {
 
     /** 以乐观锁完整覆盖可编辑草稿，并恢复为待提交审核状态。 */
     MerchantVoucherProductVO update(Long productId, MerchantVoucherProductUpdateDTO request);
+
+    /** 校验完整性并按商品版本和幂等键提交审核。 */
+    MerchantVoucherProductVO submit(
+            Long productId, String idempotencyKey, MerchantVoucherProductSubmitDTO request);
 }

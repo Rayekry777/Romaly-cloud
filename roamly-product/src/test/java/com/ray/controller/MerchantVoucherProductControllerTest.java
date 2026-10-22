@@ -79,4 +79,17 @@ class MerchantVoucherProductControllerTest {
                         .contentType("application/json").content("{\"version\":0}"))
                 .andExpect(status().isBadRequest());
     }
+
+    @Test
+    void validatesAndDelegatesSubmissionIdempotency() throws Exception {
+        mvc.perform(post("/v1/merchant/voucher-products/31/submission")
+                        .header("Idempotency-Key", "submit-key-31")
+                        .contentType("application/json").content("{\"version\":0}"))
+                .andExpect(status().isOk());
+        verify(service).submit(eq(31L), eq("submit-key-31"), any());
+
+        mvc.perform(post("/v1/merchant/voucher-products/31/submission")
+                        .contentType("application/json").content("{\"version\":0}"))
+                .andExpect(status().isBadRequest());
+    }
 }

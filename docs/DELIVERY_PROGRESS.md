@@ -775,3 +775,7 @@ VM最终镜像`561421f`完成124项整体及10项Feed专项检查，实际OpenAP
 已实现公开PUT、完整DTO、单体校验规则、product七表完整覆盖事务、`MERCHANT_VOUCHER_DRAFT_UPDATED`审计Outbox和媒体提交恢复凭据。编排固定为platform准备、product短事务、platform确认；远程失败不进入本地事务，相同账号和请求指纹可恢复本地已提交后的不确定媒体确认。本地infrastructure 32项（7项环境跳过）、clients 29项、platform 78项（19项环境跳过）和product 41项测试与聚合编译通过。
 
 VM提交`a229c5d`完成11组真实检查，覆盖权限、跨店隐藏、REJECTED恢复DRAFT、平台补贴保留、七表事实、媒体提交恢复、Outbox与platform Inbox、已完成重放409、无写入冲突、platform故障关闭、实际OpenAPI、内部路由隔离、Flyway版本、夹具清理、上一镜像回滚与当前恢复、只读根及唯一Gateway 18080。公开PUT标记“已实现”，阶段12因删除、复制、提交审核、上下架、管理员审核、库存、销量和交易快照仍未完成而继续“开发中”。证据见`docs/verification/product-draft-update.json`。
+
+## 2026-10-22 product商户提交审核（开发中）
+
+已本地实现公开POST、版本DTO、幂等键校验、单体完整性规则、DRAFT到PENDING状态事务、库存重置、提交幂等事实和`MERCHANT_VOUCHER_SUBMITTED`审计Outbox。同键同指纹重放返回原PENDING事实，异键、异指纹、状态或版本冲突保持409。定向24项及完整聚合32/29/78/50项测试通过，其中基础设施7项、platform 19项按环境跳过；VM的真实数据库、OpenAPI、并发幂等、消息落库、故障及回滚尚未执行，因此接口和阶段12继续标记“开发中”。删除接口需等待trade下单互斥机制，避免跨库先查后删的并发订单窗口。

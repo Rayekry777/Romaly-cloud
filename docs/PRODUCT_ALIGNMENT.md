@@ -7,7 +7,7 @@
 - `GET /v1/shops/{shopId}/voucher-products`
 - `GET /v1/voucher-products/{productId}`
 
-商品媒体内容、商户商品只读列表与详情、空草稿创建及完整快照编辑均已完成虚拟机验收。管理员审核、补贴、库存命令、销量事件和交易可购快照仍未实现，不能据此标记阶段 12 完成。
+商品媒体内容、商户商品只读列表与详情、空草稿创建及完整快照编辑均已完成虚拟机验收。商户提交审核已进入本地实现阶段。管理员审核、补贴、库存命令、销量事件和交易可购快照仍未实现，不能据此标记阶段 12 完成。
 
 ## 数据与服务边界
 
@@ -85,3 +85,9 @@ platform V6新增`business_media_voucher_binding_state`，以商品ID串行化�
 本地infrastructure 32项（7项环境跳过）、clients 29项、platform 78项（19项环境跳过）和product 41项测试通过，覆盖公开DTO校验、单体规则归一化、版本冲突、七表替换编排、媒体准备/提交顺序和审计追加；product/platform聚合编译通过。
 
 VM提交`a229c5d`完成11组检查：权限和跨店隐藏、REJECTED恢复DRAFT、平台补贴保留、七张商品事实表完整替换、更新审计Outbox、媒体恢复回执、已完成旧版本重放409、券型冲突与缺失媒体无写入、platform中断失败关闭与恢复、RocketMQ审计恰好一次落platform Inbox、实际OpenAPI、Gateway内部路径隔离、V1/V2与V6不变、夹具清理、上一product/platform镜像回滚和当前恢复均通过。两个服务保持只读根且无主机端口，仅Gateway发布18080。本接口标记“已实现”，阶段12因删除、复制、提交审核、上下架、管理员审核、库存、销量和交易快照仍未完成而继续“开发中”。证据见`docs/verification/product-draft-update.json`及更新后的实际OpenAPI。
+
+## 2026-10-22 product商户提交审核（开发中）
+
+已接入`POST /v1/merchant/voucher-products/{productId}/submission`、原`submitMerchantVoucherProduct`操作ID、版本DTO和8至128位`Idempotency-Key`。product在本地短事务内锁定门店商品，只允许完整DRAFT提交；完整性规则保持单体的标题、封面、金额、库存、限购、销量、销售期、有效期、七天使用时段、预约和四券型明细约束。成功时将审核状态推进为PENDING、清空销售状态、重置可用库存、保存提交幂等键与`productId:version`指纹、记录提交时间、版本加一，并与`MERCHANT_VOUCHER_SUBMITTED`审计Outbox同事务提交。同键同指纹重放返回既有PENDING事实，异键或异指纹保持409。
+
+定向24项测试通过，覆盖Controller头部和DTO、完整与缺失使用日规则、状态推进、库存重置、审计聚合版本、同键重放和异键冲突；完整聚合回归通过infrastructure 32项（7项环境跳过）、clients 29项、platform 78项（19项环境跳过）和product 50项。真实Gateway、MySQL、OpenAPI、RocketMQ审计落库、并发提交和回滚恢复尚未验收，本接口继续标记“开发中”。删除草稿暂缓：在trade下单编排迁移前，仅做“先查订单再删除”存在并发下单窗口，不能满足单体的原子业务结果。

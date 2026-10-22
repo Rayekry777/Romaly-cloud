@@ -9,6 +9,7 @@ import com.ray.dto.VoucherProductDetailDTO;
 import com.ray.dto.VoucherProductDiscountRuleDTO;
 import com.ray.dto.VoucherProductMultiUseRuleDTO;
 import com.ray.dto.VoucherProductTagDTO;
+import com.ray.entity.VoucherPackageItem;
 import com.ray.entity.VoucherProduct;
 import com.ray.enums.BusinessDayOfWeek;
 import com.ray.enums.VoucherProductType;
@@ -26,12 +27,21 @@ import java.util.Locale;
 import java.util.Set;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.json.JsonMapper;
 
 /** 保持单体规则不变，校验并归一化商品草稿完整快照。 */
 @Component
 public class ProductDraftValidator {
+    private static final TypeReference<List<BusinessDayHoursDTO>> RULES_TYPE = new TypeReference<>() {};
+    private static final TypeReference<List<LocalDate>> DATES_TYPE = new TypeReference<>() {};
     private static final Set<String> ICON_KEYS = Set.of(
             "shop", "coupon", "star", "file", "scan", "refresh", "info", "location");
+    private final JsonMapper json;
+
+    public ProductDraftValidator(JsonMapper json) {
+        this.json = json;
+    }
 
     ProductDraftSnapshot validate(VoucherProduct product, MerchantVoucherProductUpdateDTO request) {
         Long coverMediaId = request.coverMediaId() == null
@@ -68,6 +78,92 @@ public class ProductDraftValidator {
                 normalize(request.cashRule()), normalize(request.discountRule()), normalize(request.multiUseRule()));
         validateDraft(type, snapshot);
         return snapshot;
+    }
+
+    /** 按单体提交规则校验已持久化的完整商品事实。 */
+    void validateComplete(VoucherProduct product, List<VoucherPackageItem> items) {
+        if (!StringUtils.hasText(product.getTitle())) throw incomplete("请填写团购券标题");
+        if (product.getCoverMediaId() == null) throw incomplete("请上传一张团购券封面");
+        if (product.getPriceAmount() == null || product.getPriceAmount() < 1
+                || product.getPriceAmount() > 100000000) {
+            throw incomplete("售价必须在1至100000000分之间");
+        }
+        if (product.getMarketAmount() == null || product.getMarketAmount() < product.getPriceAmount()) {
+            throw incomplete("门市价不得低于售价");
+        }
+        if (product.getTotalStock() == null || product.getTotalStock() < 1
+                || product.getTotalStock() > 1000000) {
+            throw incomplete("总库存必须在1至1000000之间");
+        }
+        if (product.getPurchaseLimit() == null || product.getPurchaseLimit() < 1
+                || product.getPurchaseLimit() > 100 || product.getPurchaseLimit() > product.getTotalStock()) {
+            throw incomplete("限购必须在1至100之间且不能大于总库存");
+        }
+        if (product.getSoldCount() == null || product.getSoldCount() != 0) {
+            throw new BusinessException(409, "VOUCHER_PRODUCT_STATE_CONFLICT", "已有销量的商品不能作为草稿提交");
+        }
+        if (product.getSaleBeginTime() == null || product.getSaleEndTime() == null
+                || !product.getSaleBeginTime().isBefore(product.getSaleEndTime())) {
+            throw incomplete("请填写有效的销售开始和结束时间");
+        }
+        VoucherValidityType validity = requiredValidity(product.getValidityType());
+        if (validity == VoucherValidityType.FIXED_RANGE) {
+            if (product.getValidBeginTime() == null || product.getValidEndTime() == null
+                    || !product.getValidBeginTime().isBefore(product.getValidEndTime())
+                    || !product.getValidEndTime().isAfter(product.getSaleBeginTime())) {
+                throw incomplete("请填写有效且晚于开售时间的固定有效期");
+            }
+        } else if (product.getValidDays() == null || product.getValidDays() < 1
+                || product.getValidDays() > 365) {
+            throw incomplete("购买后有效天数必须在1至365之间");
+        }
+        List<BusinessDayHoursDTO> rules = read(product.getUsageRulesJson(), RULES_TYPE);
+        validateCompleteRules(rules);
+        List<LocalDate> excluded = read(product.getExcludedDatesJson(), DATES_TYPE);
+        if (validity == VoucherValidityType.FIXED_RANGE) {
+            LocalDate begin = product.getValidBeginTime().toLocalDate();
+            LocalDate end = product.getValidEndTime().toLocalDate();
+            if (excluded.stream().anyMatch(value -> value.isBefore(begin) || value.isAfter(end))) {
+                throw incomplete("不可用日期必须落在固定有效期内");
+            }
+        }
+        if (Boolean.TRUE.equals(product.getReservationRequired())
+                && !StringUtils.hasText(product.getReservationNotice())) {
+            throw incomplete("需要预约时必须填写预约说明");
+        }
+        VoucherProductType type = VoucherProductType.valueOf(product.getProductType());
+        switch (type) {
+            case PACKAGE -> {
+                if (items.isEmpty() || items.size() > 50) throw incomplete("套餐券必须包含1至50条明细");
+            }
+            case CASH -> {
+                if (product.getFaceValueAmount() == null || product.getFaceValueAmount() <= 0) {
+                    throw incomplete("代金券抵扣额必须大于0");
+                }
+                if (product.getPriceAmount() > product.getFaceValueAmount()) {
+                    throw incomplete("代金券售价不能高于抵扣额");
+                }
+                if (product.getMinimumSpendAmount() == null
+                        || product.getMinimumSpendAmount() < product.getFaceValueAmount()) {
+                    throw incomplete("代金券最低消费不能低于抵扣额");
+                }
+                if (!items.isEmpty()) throw typeConflict("代金券不能包含套餐明细");
+            }
+            case DISCOUNT -> {
+                if (product.getFaceValueAmount() != null || product.getMinimumSpendAmount() != null
+                        || product.getTotalUseCount() != null) {
+                    throw typeConflict("折扣券不支持面值、最低消费或次数配置");
+                }
+                if (!items.isEmpty()) throw typeConflict("折扣券不能包含套餐明细");
+            }
+            case MULTI_USE -> {
+                if (product.getTotalUseCount() == null || product.getTotalUseCount() < 2
+                        || product.getTotalUseCount() > 100) {
+                    throw incomplete("次卡总次数必须在2至100之间");
+                }
+                if (items.isEmpty() || items.size() > 50) throw incomplete("次卡必须包含1至50条服务明细");
+            }
+        }
     }
 
     private void validateDraft(VoucherProductType type, ProductDraftSnapshot draft) {
@@ -155,6 +251,23 @@ public class ProductDraftValidator {
         }
     }
 
+    private void validateCompleteRules(List<BusinessDayHoursDTO> rules) {
+        if (rules.size() != BusinessDayOfWeek.values().length) {
+            throw incomplete("必须完整设置星期一至星期日");
+        }
+        Set<BusinessDayOfWeek> days = EnumSet.noneOf(BusinessDayOfWeek.class);
+        boolean usable = false;
+        for (BusinessDayHoursDTO rule : rules) {
+            if (rule == null || rule.dayOfWeek() == null || rule.closed() == null || rule.periods() == null) {
+                throw incomplete("可用星期与时段不能为空");
+            }
+            if (!days.add(rule.dayOfWeek())) throw incomplete("同一个星期不能重复设置");
+            validatePeriods(rule.periods());
+            if (!rule.closed() && !rule.periods().isEmpty()) usable = true;
+        }
+        if (!usable) throw incomplete("至少一个可用日必须包含使用时段");
+    }
+
     private List<LocalDate> distinctDates(List<LocalDate> dates) {
         LinkedHashSet<LocalDate> distinct = new LinkedHashSet<>();
         for (LocalDate date : dates) {
@@ -227,6 +340,17 @@ public class ProductDraftValidator {
         } catch (IllegalArgumentException exception) {
             throw BusinessException.badRequest("INVALID_ARGUMENT", "有效期类型无效");
         }
+    }
+
+    private VoucherValidityType requiredValidity(String value) {
+        if (!StringUtils.hasText(value)) throw incomplete("请选择有效期类型");
+        try { return VoucherValidityType.valueOf(value); }
+        catch (IllegalArgumentException exception) { throw incomplete("有效期类型无效"); }
+    }
+
+    private <T> T read(String value, TypeReference<T> type) {
+        try { return json.readValue(value == null || value.isBlank() ? "[]" : value, type); }
+        catch (RuntimeException exception) { throw new IllegalStateException("团购券结构化字段损坏", exception); }
     }
 
     private void requireAbsent(Object... values) {
