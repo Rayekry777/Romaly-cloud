@@ -87,8 +87,10 @@ def verify(ssh):
                         ('verifier', 'VERIFIER', 'ACTIVE', shops[0]),
                         ('inactive', 'TENANT', 'DISABLED', shops[0])):
                     cursor.execute('''UPDATE merchant_account SET role=%s,status=%s,shop_id=%s,
-                        disabled_source=IF(%s='DISABLED','ACCOUNT_GOVERNANCE',NULL),version=version+1
-                        WHERE id=%s''', (role, status, shop, status, accounts[name][0]))
+                        disabled_source=IF(%s='DISABLED','ACCOUNT_GOVERNANCE',NULL),
+                        disabled_reason=IF(%s='DISABLED','验收停用账号',NULL),
+                        disabled_at=IF(%s='DISABLED',CURRENT_TIMESTAMP,NULL),version=version+1
+                        WHERE id=%s''', (role, status, shop, status, status, status, accounts[name][0]))
 
             now = datetime.now()
             with product_db.cursor() as cursor:
