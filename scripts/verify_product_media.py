@@ -49,7 +49,7 @@ def capture(ssh, command):
 def object_command(ssh, storage, object_key, action):
     url = '"${S3_ENDPOINT}/${S3_BUCKET}/' + object_key + '"'
     if action == 'put':
-        probe = ("printf product-media-object | curl -fsS -X PUT --aws-sigv4 "
+        probe = ("printf product-media-object | curl -fsS -X PUT --data-binary @- --aws-sigv4 "
                  "'aws:amz:${S3_REGION}:s3' --user \"${S3_ACCESS_KEY}:${S3_SECRET_KEY}\" " + url)
     else:
         probe = ("status=$(curl -sS -o /dev/null -w '%{http_code}' -X DELETE --aws-sigv4 "
