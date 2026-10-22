@@ -85,12 +85,13 @@ def verify(ssh):
             now = datetime.now()
             with merchant_db.cursor() as cursor:
                 shop_sql = '''INSERT INTO shop(id,name,type_id,city_code,images,address,x,y,sold,comments,
-                    score,status,source_application_id,business_hours_json,activated_at,version)
-                    VALUES(%s,%s,1,'330100',%s,%s,120.1,30.2,0,0,%s,%s,%s,'[]',NOW(6),0)'''
+                    score,status,source_application_id,business_hours_json,activated_at,suspended_at,
+                    suspension_reason,version)
+                    VALUES(%s,%s,1,'330100',%s,%s,120.1,30.2,0,0,%s,%s,%s,'[]',NOW(6),%s,%s,0)'''
                 cursor.execute(shop_sql, (shop_ids[0], '审核门店甲', '/one.png,/two.png',
-                    '审核路1号', 49, 'ACTIVE', base + 1000))
+                    '审核路1号', 49, 'ACTIVE', base + 1000, None, None))
                 cursor.execute(shop_sql, (shop_ids[1], '审核门店乙', '/closed.png',
-                    '审核路2号', 40, 'SUSPENDED', base + 1001))
+                    '审核路2号', 40, 'SUSPENDED', base + 1001, now, '验收停用'))
                 account_sql = '''INSERT INTO merchant_account(id,phone,password_hash,nickname,role,status,
                     shop_id,version) VALUES(%s,%s,%s,%s,'TENANT','ACTIVE',%s,0)'''
                 cursor.execute(account_sql, (account_ids[0], '15' + str(base)[-9:], PASSWORD_HASH,
