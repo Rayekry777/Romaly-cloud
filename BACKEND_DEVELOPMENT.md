@@ -74,7 +74,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | platform | 审计查询、受限接收、管理员认证审计及商户申请/门店治理审计白名单已实现；经营媒体、商户头像与点评/动态媒体恢复协议、动态媒体摘要、管理SSE、merchant WebSocket、跨实例实时扇出及两类媒体XXL-JOB清理已完成VM验收；团购商品媒体恢复协议已完成VM验收，其他领域媒体待迁移 | 开发中 |
 | content | 分区、Feed、动态发布/更新/删除/详情、用户与门店列表、关注、点赞及评论共28项公开操作已完成VM验收 | 已实现 |
 | merchant | 商户认证、入驻、员工、门店治理、地域分类、点评、媒体恢复及content专用门店摘要已完成VM验收 | 开发中 |
-| product | 公开店铺商品、媒体内容、商户只读管理、空草稿、完整快照编辑、草稿删除、提交审核、主动下架、补贴及管理端审核查询/决策已部署验收；商品复制正在本地实现与验证，上架、库存、销量与内部交易能力待迁移 | 开发中 |
+| product | 公开店铺商品、媒体内容、商户只读管理、空草稿、完整快照编辑、复制、草稿删除、提交审核、主动下架、补贴及管理端审核查询/决策已部署验收；上架、库存、销量与内部交易能力待迁移 | 开发中 |
 | trade | 点评所需最近核销券权威查询已实现；订单、用户券命令、核销和撤销未实现 | 开发中 |
 | finance | 支付、退款、账本、结算 | 未实现 |
 | support | 客服工单与附件 | 未实现 |
@@ -889,5 +889,13 @@ VM提交`7dd94ea`完成14组检查：401/403与跨店隐藏、参数和陈旧版
 无订单时，product先用platform既有券媒体准备协议锁定空目标集合，再在本地事务删除六张商品子表和`voucher_product`，原子追加`MERCHANT_VOUCHER_DRAFT_DELETED`审计Outbox与临时媒体恢复凭据；提交后确认platform释放媒体。媒体确认结果未知时保留恢复凭据，重试只收敛同一删除操作，确认成功后移除凭据，使普通重复删除继续保持404。未新增表或Flyway；单体对应基线10项及微服务clients 31项、trade 4项、platform 79项（19项环境跳过）、product 89项测试和服务边界检查通过。
 
 VM最终运行`7bf2c29`的product、trade和platform镜像，完成12组检查：权限、账号状态、跨店隐藏、非法ID、状态限制、trade真实订单阻断、trade与platform停机失败关闭、恢复后自动收敛、七张商品事实表删除、媒体空目标提交、普通重复删除404、RocketMQ Inbox与审计恰好一次、三服务实际OpenAPI/Knife4j、Gateway内部路径隔离、product/trade V2与platform V6、四库夹具清理、旧镜像回滚和当前恢复、只读根及唯一Gateway 18080均通过。首次成功路径暴露部署清单回退到`product-media-v1`只读身份，已显式恢复`product-media-v2`读写身份及platform合并信任后复验通过。接口标记“已实现”；媒体提交响应丢失仅完成本地自动化测试，VM断电、多Broker故障切换和TLS仍未验证。证据见`docs/verification/product-delete.json`。
+
+## 2026-10-23 product商户商品复制（已实现）
+
+已迁移`POST /v1/merchant/voucher-products/{productId}/copies`。product实时校验ACTIVE的TENANT/MANAGER及门店范围，允许复制任意审核和销售状态的同店源商品。目标使用预分配全局Long ID，在product本地短事务复制主表、套餐项、详情分段、标签与三类券规则，并把平台补贴、销量、库存、审核、销售、提交和审核人事实重置为新草稿语义；标题保持`（副本）`后缀和120字符截断。商品事实与`MERCHANT_VOUCHER_DRAFT_COPIED`审计Outbox原子提交，审计原因保留源商品ID。
+
+platform仅向`platform.media.product-write`身份开放复制命令，按源商品归属和用途读取私有对象，为目标创建不同媒体ID与object key，再复用V6准备/提交/回滚协议绑定目标商品。源媒体上传人不作为复制授权条件，同店另一名MANAGER可复制；新媒体上传人记录当前操作者。对象读写和内部HTTP均在product事务外，platform不可用时在product写入前失败关闭。
+
+首轮VM验收发现Feign签名白名单漏掉复制路径，请求在product进程内被拒绝且未到达platform；`4f62baa`补入精确路径与真实HTTP正文/幂等键签名测试。最终11组检查验证401/403/跨店404/非法ID、已审核在售源商品跨员工复制、显式目标ID、七表完整快照、生命周期重置、三个独立媒体对象字节、源对象不变、RocketMQ Inbox与审计恰好一次、platform停机无product写入、实际双服务OpenAPI、Knife4j、Gateway内部隔离、V2/V6、全部夹具清理、上一版本回滚和当前恢复、只读根及唯一Gateway 18080。证据见`docs/verification/product-copy.json`。进程在媒体准备与product提交之间被强杀、断电、多Broker切换和TLS仍未验证；阶段12因上架、库存、销量和交易内部能力继续“开发中”。
 
 VM提交`c0453a5`完成13组检查：真实权限和参数校验、陈旧版本无写入、通过后空销售状态、驳回原因归一、第二位管理员重放仍返回原审核人、异键/异指纹/相反决策冲突、通过与驳回并发单写、identity停机前置失败、三条审核Outbox经RocketMQ恰好一次进入platform Inbox与审计表、实际OpenAPI/Knife4j、Gateway内部路径隔离、product V1/V2与platform V6不变、夹具清理、上一版本回滚、当前恢复、只读根及唯一Gateway 18080均通过。两条接口标记“已实现”，阶段12仍因删除/复制/上下架、库存、销量和交易快照未完成而保持“开发中”。证据见`docs/verification/product-review-decision.json`。

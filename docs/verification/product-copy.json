@@ -1,0 +1,49 @@
+{
+  "gitSha": "4f62baa62b775ec32c56ecfad332c43649ff104b",
+  "verifiedAt": "2026-10-23T07:25:57.830243+00:00",
+  "checks": [
+    "401/403 role and account state, cross-shop 404 and invalid ID enforced",
+    "platform outage fails closed before product write and recovers",
+    "approved on-sale source copied by another same-shop staff with reset lifecycle",
+    "explicit target ID, seven product tables and copied audit Outbox verified",
+    "new media IDs and object keys preserve bytes without changing source objects",
+    "RocketMQ copy audit reaches platform Inbox exactly once",
+    "actual dual-service OpenAPI, Knife4j and Gateway internal isolation verified",
+    "product V2 and platform V6 remain unchanged",
+    "merchant, product, platform and private object fixtures cleaned",
+    "previous product/platform rollback and current restore",
+    "read-only roots, bounded logs and only Gateway port published"
+  ],
+  "allPassed": true,
+  "productImageId": "sha256:c8c2d620aee81618fad8871658a72e3d95d21589e41b622652a712611eb6d70a",
+  "platformImageId": "sha256:e6c1526f492defd722bce67f2ff1224b1ccfc1ec6e303ddd100a4e16edb29869",
+  "productRelease": "/home/ub001/roamly-cloud/releases/4f62baa62b775ec32c56ecfad332c43649ff104b/product",
+  "platformRelease": "/home/ub001/roamly-cloud/releases/4f62baa62b775ec32c56ecfad332c43649ff104b/platform",
+  "merchantCredentialPath": "/home/ub001/roamly-cloud/product-merchant/credentials-v1.json",
+  "mediaCredentialPath": "/home/ub001/roamly-cloud/product-media/credentials-v2.json",
+  "databaseMigration": {
+    "product": "V2",
+    "platform": "V6"
+  },
+  "createdFixtureCount": 2,
+  "mediaFixtureCount": 6,
+  "objectFixtureCount": 6,
+  "auditEventCount": 1,
+  "deployedOpenApiVerified": true,
+  "sevenProductTablesVerified": true,
+  "independentMediaBytesVerified": true,
+  "crossStaffCopyVerified": true,
+  "platformInboxVerified": true,
+  "platformOutageVerified": true,
+  "rollbackVerified": true,
+  "credentialsExposed": false,
+  "publishedPorts": [
+    18080
+  ],
+  "notVerified": [
+    "process kill between media prepare and product commit",
+    "power failure",
+    "multi-broker failover",
+    "TLS"
+  ]
+}
