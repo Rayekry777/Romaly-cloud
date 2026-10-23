@@ -42,6 +42,8 @@ trade是唯一编排方。它通过消费者Bearer调用identity会话接口，�
 
 公开路径、`quantity`请求、8至128位`Idempotency-Key`、201响应和`VoucherOrderVO`保持单体契约。trade先校验消费者会话，再获取`userId + productId`的Redisson锁；相同用户与幂等键使用`productId + quantity`指纹，同请求返回原订单，异请求返回`ORDER_IDEMPOTENCY_CONFLICT`。锁只降低并发冲突，`voucher_order(user_id,idempotency_key)`唯一约束仍是最终兜底。
 
+缺少`Idempotency-Key`继续由Spring请求绑定阶段返回单体既有的400/`INVALID_PARAMETER`，不会进入身份校验、分布式锁或Seata事务。VM首次全链路验收实际结果与单体一致，原验收脚本误写的`MISSING_REQUEST_HEADER`已更正，并由Controller测试固定具体错误码。
+
 门店活动状态和商品购买快照在全局事务前由权威服务同步确认。短Seata事务内，trade把商品快照版本随库存命令传给product，product只在审核、销售期、库存和版本都匹配时条件预占；trade按自身所有非取消订单复核正式下单限购，保持单体与订单确认页不同的统计口径，随后保存价格、两类补贴、实付、标题、来源、渠道和15分钟支付截止快照，并在同一trade本地分支写`OrderCreated` Outbox。XID作为签名上下文传递给product，外部Bearer不进入product请求。
 
 Outbox带XID时先保持`UNKNOWN`，只有全局事务切面正常返回后才写入明确提交证据；提交证据更新失败时事件继续保留，由后续恢复任务处理，不把未知结果当成成功。消息发送不进入全局事务。本切片尚未接入`roamly.order-delay`、30秒过期扫描、订单关闭或库存返还，因此正式下单与阶段14都不能标记“已实现”。

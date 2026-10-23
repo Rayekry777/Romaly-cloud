@@ -372,7 +372,7 @@ def verify(ssh):
                 if response.status != 200:
                     raise AssertionError('Trade Knife4j is unavailable')
             if request('POST', path, {'quantity': 1}, tokens[0], None, 400).get('code') \
-                    != 'MISSING_REQUEST_HEADER':
+                    != 'INVALID_PARAMETER':
                 raise AssertionError('Missing Idempotency-Key error differs')
             checks.append('actual OpenAPI, Knife4j and mandatory idempotency header')
 

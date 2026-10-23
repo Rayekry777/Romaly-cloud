@@ -79,6 +79,7 @@ class VoucherTradeControllerTest {
 
         mvc.perform(post("/v1/voucher-products/31/orders")
                         .contentType(MediaType.APPLICATION_JSON).content("{\"quantity\":2}"))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_PARAMETER"));
     }
 }
