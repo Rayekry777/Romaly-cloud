@@ -878,8 +878,8 @@ XXL-JOB逻辑备份保留七张可读取系统表和调度配置，损坏的历�
 
 最终提交`745a223`完成8组VM检查：5秒投递任务与30秒扫描定义、截止前不可见与截止后一次关单、Broker中断原事件恢复、product中断Seata回滚及恢复后一次提交、Inbox与返库命令双重去重、夹具清理、旧镜像回退和当前恢复、只读根及唯一Gateway 18080均通过。最终trade镜像为`sha256:74fbab6115106d76a1439fb9570e898dcb544cdb322e4616957810abc2e75688`，512MiB限制下健康；trade、product、Broker、NameServer和Gateway均健康，受限trade日志133行无ERROR/Exception或消息密钥。证据见`docs/verification/trade-order-delay.json`和`trade-deployment.json`。未验证项保留为完整15分钟墙钟等待、固定死信重放、进程强杀、断电、多实例重试风暴和TLS。
 
-## 2026-10-23 trade支付准备（开发中）
+## 2026-10-23 trade支付准备（已实现）
 
 阶段15先迁移无写入的支付准备接口。公开路径和返回结构保持单体，trade通过identity会话取得消费者ID，再以订单和用户联合条件读取自身权威事实；仅未到期的待支付订单返回当前支付模式。MOCK继续可用，WECHAT未配置和DISABLED返回明确不可用提示，接口不创建任何支付、券、销量或账本事实。
 
-单体同步增加订单行锁，修复不同支付幂等键并发形成多条成功支付记录的窗口；微服务支付确认将直接采用该规则。本地回归通过infrastructure 33项（7项环境跳过）、clients 34项和trade 51项。VM已通过真实Gateway、业务错误与零写入检查，但运行时OpenAPI发现固定名`Result<T>`把支付`data`错误指向订单Schema；现已按泛型拆分成功响应模型并增加深层引用门禁，修复版本待复验，阶段15保持“开发中”。
+单体同步增加订单行锁，修复不同支付幂等键并发形成多条成功支付记录的窗口；微服务支付确认将直接采用该规则。本地回归通过infrastructure 33项（7项环境跳过）、clients 34项和trade 51项。提交`9bc70f1`完成9组VM检查：真实Gateway与消费者会话、业务错误、订单/券/Outbox零写入、identity停机失败闭合与恢复、Flyway V3、夹具清理、上一镜像回滚和当前镜像恢复、只读根及唯一Gateway 18080均通过。实际OpenAPI成功信封正确引用`VoucherPaymentVO`，Knife4j可用；最终镜像为`sha256:708de423eeadc8112a6876a20471cd9c95f58fa5042907a750c2e5db8282f3bd`。支付准备标记“已实现”，阶段15保持“开发中”。

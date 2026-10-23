@@ -1,0 +1,40 @@
+{
+  "gitSha": "9bc70f14fd3c20b8cf96673529a8050a1f117e7c",
+  "tradeImageId": "sha256:708de423eeadc8112a6876a20471cd9c95f58fa5042907a750c2e5db8282f3bd",
+  "tradeRelease": "/home/ub001/roamly-cloud/releases/9bc70f14fd3c20b8cf96673529a8050a1f117e7c/trade",
+  "verifiedAt": "2026-10-23T12:55:35.720971+00:00",
+  "checks": [
+    "real consumer session and monolith-compatible MOCK preparation",
+    "preparation leaves orders, vouchers and Outbox unchanged",
+    "ownership, state, deadline, identifier and authentication errors",
+    "actual OpenAPI and Knife4j contract",
+    "identity outage fails closed and recovers",
+    "trade remains at Flyway V3",
+    "all payment preparation fixtures cleaned",
+    "previous trade rollback and current restore",
+    "read-only container, bounded logs and Gateway-only published port"
+  ],
+  "allPassed": true,
+  "databaseMigration": "V3",
+  "fixtureRows": 0,
+  "deployedOpenApiVerified": true,
+  "readOnlyPreparationVerified": true,
+  "identityOutageVerified": true,
+  "rollbackVerified": true,
+  "credentialsExposed": false,
+  "publishedPorts": [
+    18080
+  ],
+  "paymentMode": "MOCK",
+  "tradeMemoryLimitMiB": 512,
+  "notVerified": [
+    "payment confirmation",
+    "voucher issuance",
+    "sales confirmation",
+    "PAYMENT_FROZEN ledger",
+    "process kill",
+    "power failure",
+    "multi-instance concurrent retry",
+    "TLS"
+  ]
+}

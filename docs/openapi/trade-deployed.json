@@ -53,7 +53,7 @@
             "content": {
               "*/*": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/ResultVoucherOrderVO"
                 }
               }
             }
@@ -160,7 +160,7 @@
             "content": {
               "*/*": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/ResultVoucherOrderConfirmationVO"
                 }
               }
             }
@@ -219,6 +219,103 @@
             "description": "身份、商品或门店权威服务不可用",
             "content": {
               "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/users/me/orders/{orderId}/payments/prepare": {
+      "post": {
+        "tags": [
+          "团购订单与券包"
+        ],
+        "summary": "准备团购订单支付",
+        "operationId": "prepareMyVoucherPayment",
+        "parameters": [
+          {
+            "name": "orderId",
+            "in": "path",
+            "description": "订单ID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "支付能力",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoucherPaymentVO"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "订单ID无效",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "消费者登录无效或已过期",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "订单不存在",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "订单状态或支付期限冲突",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "消费者认证服务不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "content": {
+              "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResult"
                 }
@@ -448,7 +545,7 @@
           }
         }
       },
-      "Result": {
+      "ResultVoucherOrderVO": {
         "type": "object",
         "description": "统一成功响应",
         "properties": {
@@ -553,6 +650,163 @@
           }
         }
       },
+      "ResultVoucherOrderConfirmationVO": {
+        "type": "object",
+        "description": "统一成功响应",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/VoucherOrderConfirmationVO"
+          }
+        }
+      },
+      "VoucherOrderConfirmationVO": {
+        "description": "团购订单确认快照",
+        "properties": {
+          "productId": {
+            "type": "string"
+          },
+          "shopId": {
+            "type": "string"
+          },
+          "productTitle": {
+            "type": "string"
+          },
+          "unitAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "minQuantity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxQuantity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "merchantSubsidyAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "platformDiscountAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "payAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "availableStock": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "serverTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "paymentExpireTime": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ResultVoucherPaymentVO": {
+        "type": "object",
+        "description": "统一成功响应",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/VoucherPaymentVO"
+          }
+        }
+      },
+      "VoucherPaymentParams": {
+        "type": "object",
+        "description": "微信支付参数",
+        "properties": {
+          "timeStamp": {
+            "type": "string"
+          },
+          "nonceStr": {
+            "type": "string"
+          },
+          "package": {
+            "type": "string"
+          },
+          "signType": {
+            "type": "string"
+          },
+          "paySign": {
+            "type": "string"
+          }
+        }
+      },
+      "VoucherPaymentVO": {
+        "type": "object",
+        "description": "团购支付结果",
+        "properties": {
+          "paymentMode": {
+            "type": "string",
+            "description": "服务端选择的支付模式",
+            "enum": [
+              "MOCK",
+              "WECHAT",
+              "DISABLED"
+            ]
+          },
+          "paymentAvailable": {
+            "type": "boolean",
+            "description": "当前支付渠道是否可用"
+          },
+          "unavailableMessage": {
+            "type": "string",
+            "description": "渠道不可用时的用户提示"
+          },
+          "paymentParams": {
+            "$ref": "#/components/schemas/VoucherPaymentParams",
+            "description": "微信JSAPI参数；未配置时为空"
+          },
+          "transactionId": {
+            "type": "string"
+          },
+          "orderId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "paidTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "paymentExpireTime": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "FieldError": {
         "type": "object",
         "properties": {
@@ -620,64 +874,6 @@
         "required": [
           "eligible"
         ]
-      },
-      "VoucherOrderConfirmationVO": {
-        "description": "团购订单确认快照",
-        "properties": {
-          "productId": {
-            "type": "string"
-          },
-          "shopId": {
-            "type": "string"
-          },
-          "productTitle": {
-            "type": "string"
-          },
-          "unitAmount": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "quantity": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "minQuantity": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "maxQuantity": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "totalAmount": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "merchantSubsidyAmount": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "platformDiscountAmount": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "payAmount": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "availableStock": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "serverTime": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "paymentExpireTime": {
-            "type": "string",
-            "format": "date-time"
-          }
-        }
       }
     },
     "securitySchemes": {

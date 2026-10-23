@@ -66,11 +66,11 @@ VM提交`f929d2c`完成11组检查：真实product/trade分支提交；trade SQL
 
 延迟关单最终以提交`745a223`完成8组VM检查：短时等价事件到期前不可见、到期后一次关单；Broker中断保留原Outbox事件并恢复；product中断触发Seata回滚Inbox、订单和返库，恢复后重试一次提交；Inbox与product命令双重去重；夹具清零；上一镜像回退和当前恢复；只读根和唯一Gateway 18080。最终trade镜像为`sha256:74fbab6115106d76a1439fb9570e898dcb544cdb322e4616957810abc2e75688`，证据见`docs/verification/trade-order-delay.json`。
 
-## 支付准备（开发中）
+## 支付准备（已实现）
 
 公开路径、消费者Bearer、字符串订单ID、`VoucherPaymentVO`和`MOCK/WECHAT/DISABLED`模式保持单体契约。trade只读取自身`voucher_order`并以`id + user_id`隐藏他人订单；订单必须为`PENDING_PAYMENT`且当前服务时间严格早于数据库支付截止时间。准备接口无本地事务和Seata事务，不创建支付尝试、不推进订单、不发券、不累计销量、不写账本。
 
-本地测试覆盖可用与禁用模式、他人订单隐藏、非待支付和到期冲突、Mapper用户范围以及Controller路径与字符串ID；完整回归通过infrastructure 33项（7项环境跳过）、clients 34项和trade 51项。VM业务与零写入检查已通过，但实际OpenAPI暴露出通用`Result<T>`固定Schema名导致支付`data`错误指向订单模型；固定名已移除，门禁将继续核对成功信封到支付模型的完整引用。修复版本待VM复验，阶段15和本子项继续标记“开发中”。
+本地测试覆盖可用与禁用模式、他人订单隐藏、非待支付和到期冲突、Mapper用户范围以及Controller路径与字符串ID；完整回归通过infrastructure 33项（7项环境跳过）、clients 34项和trade 51项。提交`9bc70f1`完成9组VM检查，覆盖真实Gateway与identity会话、业务错误、订单/券/Outbox零写入、identity停机失败闭合与恢复、Flyway V3、夹具清理、镜像回滚恢复、只读根和唯一Gateway端口。实际OpenAPI确认成功信封为`ResultVoucherPaymentVO`且`data`引用`VoucherPaymentVO`，修复了固定名`Result<T>`指向订单模型的问题；最终镜像为`sha256:708de423eeadc8112a6876a20471cd9c95f58fa5042907a750c2e5db8282f3bd`。支付准备标记“已实现”，阶段15因支付确认、发券、销量和冻结账本未实现继续标记“开发中”。
 
 ## 后续范围
 

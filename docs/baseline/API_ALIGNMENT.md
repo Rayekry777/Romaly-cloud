@@ -192,7 +192,7 @@
 | DELETE | `/v1/users/me/orders/{orderId}` | trade | `VoucherTradeController_cancel` | 未实现 |
 | GET | `/v1/users/me/orders/{orderId}` | trade | `VoucherTradeController_getOrder` | 未实现 |
 | POST | `/v1/users/me/orders/{orderId}/payments` | trade | `VoucherTradeController_pay` | 未实现 |
-| POST | `/v1/users/me/orders/{orderId}/payments/prepare` | trade | `VoucherTradeController_prepare` | 开发中（本地接口、身份、订单归属、状态与期限校验已实现，待VM验收） |
+| POST | `/v1/users/me/orders/{orderId}/payments/prepare` | trade | `VoucherTradeController_prepare` | 已实现（VM已验证身份、归属、状态、期限、零写入、OpenAPI、依赖故障与回滚恢复） |
 | PUT | `/v1/users/me/password` | identity | `UserController_changePassword` | 已实现 |
 | POST | `/v1/users/me/password-change/sms-codes` | identity | `UserController_sendPasswordChangeCode` | 已实现 |
 | PUT | `/v1/users/me/phone` | identity | `UserController_changePhone` | 已实现 |

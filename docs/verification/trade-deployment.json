@@ -1,8 +1,8 @@
 {
-  "gitSha": "745a223e82f9abf5fba9d4c27de912fedb65ec1f",
-  "imageId": "sha256:74fbab6115106d76a1439fb9570e898dcb544cdb322e4616957810abc2e75688",
-  "release": "/home/ub001/roamly-cloud/releases/745a223e82f9abf5fba9d4c27de912fedb65ec1f/trade",
-  "verifiedAt": "2026-10-23T12:35:30.428322+00:00",
+  "gitSha": "9bc70f14fd3c20b8cf96673529a8050a1f117e7c",
+  "imageId": "sha256:708de423eeadc8112a6876a20471cd9c95f58fa5042907a750c2e5db8282f3bd",
+  "release": "/home/ub001/roamly-cloud/releases/9bc70f14fd3c20b8cf96673529a8050a1f117e7c/trade",
+  "verifiedAt": "2026-10-23T12:55:35.720971+00:00",
   "transport": "SIGNED_HTTP_VM_NETWORK_MYSQL_REDIS_NACOS",
   "scope": "trade.consumption-eligibility.read",
   "checks": [
@@ -44,7 +44,7 @@
   "consumptionEligibilityImplemented": true,
   "fullTradeDomainImplemented": false,
   "notImplemented": [
-    "payments",
+    "payment confirmation",
     "voucher issuance",
     "redemption",
     "reversal"
@@ -63,27 +63,20 @@
   "orderExpiryScanVerified": true,
   "tradeXxlJobExecutorConfigured": true,
   "tradeXxlJobExecutorRegistered": true,
-  "latestVerificationEvidence": "docs/verification/trade-order-delay.json",
+  "latestVerificationEvidence": "docs/verification/trade-payment-prepare.json",
   "latestChecks": [
-    "trade executor registered with five-second delivery and scan fallback definitions",
-    "DELAY message remains invisible before deadline and closes exactly once after deadline",
-    "Broker outage retains original Outbox event and recovery closes once",
-    "product outage rolls back Inbox/order and Broker retry later commits once",
-    "Inbox and product command keys prevent duplicate close and stock restoration",
-    "fixtures removed while both compensation paths remain configured",
+    "real consumer session and monolith-compatible MOCK preparation",
+    "preparation leaves orders, vouchers and Outbox unchanged",
+    "ownership, state, deadline, identifier and authentication errors",
+    "actual OpenAPI and Knife4j contract",
+    "identity outage fails closed and recovers",
+    "trade remains at Flyway V3",
+    "all payment preparation fixtures cleaned",
     "previous trade rollback and current restore",
-    "read-only container and Gateway-only published port"
+    "read-only container, bounded logs and Gateway-only published port"
   ],
   "orderDelayImplemented": true,
   "orderDelayVerified": true,
-  "runtimeHealth": {
-    "trade": "healthy",
-    "product": "healthy",
-    "rocketmq-broker": "healthy",
-    "rocketmq-nameserver": "healthy",
-    "gateway": "healthy"
-  },
-  "restrictedTradeLogLinesChecked": 133,
-  "restrictedTradeErrorLines": 0,
-  "secretLeakMatches": 0
+  "paymentPrepareImplemented": true,
+  "paymentPrepareVerified": true
 }
