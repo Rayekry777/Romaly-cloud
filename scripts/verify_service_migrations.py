@@ -29,11 +29,20 @@ with connect() as ssh,forward(ssh,container_ip(ssh,'roamly-cloud-mysql-1'),3306)
                         cur.execute("SELECT table_name FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name<>'flyway_schema_history'")
                         assert {r[0] for r in cur.fetchall()}==set(tables)|{'undo_log','event_outbox','event_consumption','command_deduplication'},owner
                     for table in tables:
-                        assert structure(domain,table)==structure(baseline,table),f'Column/index drift: {owner}.{table}'
+                        actual_columns,actual_indexes=structure(domain,table)
+                        expected_columns,expected_indexes=structure(baseline,table)
+                        if owner=='trade' and table=='voucher_order':
+                            extra=[row for row in actual_indexes if row[0]=='idx_order_status_payment_expire']
+                            assert [row[3] for row in extra]==['status','payment_expire_time','id']
+                            actual_indexes=[row for row in actual_indexes
+                                            if row[0]!='idx_order_status_payment_expire']
+                        assert (actual_columns,actual_indexes)==(expected_columns,expected_indexes), \
+                            f'Column/index drift: {owner}.{table}'
     (ROOT/'docs/verification').mkdir(exist_ok=True)
     (ROOT/'docs/verification/database-boundaries.json').write_text(json.dumps({
         'mysqlVersion':'8.4','flywayVersion':'11.14.1','databases':9,'businessTables':51,
-        'migrationVersion':'2','technicalTables':36,'allColumnsAndIndexesMatchIsolatedMonolith':True,
+        'migrationVersion':'trade V3, others V2','technicalTables':36,
+        'allBaselineColumnsAndIndexesMatch':True,'tradeExpiryScanIndexAdded':True,
         'crossDatabaseReadDeniedForAllAccounts':True,'seataUndoTableCreated':True,'seataRuntimeVerified':False,
         'warnings':['Flyway reports latest verified MySQL version 8.1; MySQL 8.4 migrations and validation passed',
                     'Original integer display widths are deprecated; preserved for baseline fidelity']},indent=2)+'\n',encoding='utf-8')

@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.lang.reflect.Method;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.Update;
 import org.junit.jupiter.api.Test;
 
 class VoucherOrderMapperSqlTest {
@@ -40,6 +41,23 @@ class VoucherOrderMapperSqlTest {
         assertTrue(sql.contains("PLATFORM_DISCOUNT_AMOUNT"));
         assertTrue(sql.contains("PAYMENT_EXPIRE_TIME"));
         assertTrue(!sql.contains("ROAMLY_PRODUCT."));
+    }
+
+    @Test
+    void expiryScanIsBoundedAndConditionalCloseCannotWinAfterPayment() throws Exception {
+        Method scan = VoucherOrderMapper.class.getMethod(
+                "findExpiredPending", java.time.LocalDateTime.class, int.class);
+        String scanSql = normalize(scan.getAnnotation(Select.class).value());
+        Method close = VoucherOrderMapper.class.getMethod(
+                "closeIfExpired", Long.class, java.time.LocalDateTime.class);
+        String closeSql = normalize(close.getAnnotation(Update.class).value());
+
+        assertTrue(scanSql.contains("STATUS='PENDING_PAYMENT'"));
+        assertTrue(scanSql.contains("PAYMENT_EXPIRE_TIME<=#{NOW}"));
+        assertTrue(scanSql.contains("ORDER BY PAYMENT_EXPIRE_TIME,ID LIMIT #{LIMIT}"));
+        assertTrue(closeSql.contains("SET STATUS='CANCELED'"));
+        assertTrue(closeSql.contains("ID=#{ID} AND STATUS='PENDING_PAYMENT'"));
+        assertTrue(closeSql.contains("PAYMENT_EXPIRE_TIME<=#{NOW}"));
     }
 
     private String normalize(String[] sql) {

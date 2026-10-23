@@ -4,7 +4,7 @@
 
 ## 当前状态
 
-`POST /v1/voucher-products/{productId}/order-confirmations`和`POST /v1/voucher-products/{productId}/orders`均已实现并完成虚拟机真实 Gateway、Nacos、MySQL、Seata提交/回滚、并发、依赖故障和跨版本回滚验收。15分钟延迟关单、支付、发券、核销和撤销尚未实现，阶段14整体继续为“开发中”。
+`POST /v1/voucher-products/{productId}/order-confirmations`和`POST /v1/voucher-products/{productId}/orders`均已实现并完成虚拟机真实 Gateway、Nacos、MySQL、Seata提交/回滚、并发、依赖故障和跨版本回滚验收。30秒过期扫描、Seata原子返库与`OrderClosed`已本地实现待VM验收；15分钟延迟消息、支付、发券、核销和撤销尚未实现，阶段14整体继续为“开发中”。
 
 ## 单体基线
 
@@ -46,7 +46,9 @@ trade是唯一编排方。它通过消费者Bearer调用identity会话接口，�
 
 门店活动状态和商品购买快照在全局事务前由权威服务同步确认。短Seata事务内，trade把商品快照版本随库存命令传给product，product只在审核、销售期、库存和版本都匹配时条件预占；trade按自身所有非取消订单复核正式下单限购，保持单体与订单确认页不同的统计口径，随后保存价格、两类补贴、实付、标题、来源、渠道和15分钟支付截止快照，并在同一trade本地分支写`OrderCreated` Outbox。XID作为签名上下文传递给product，外部Bearer不进入product请求。
 
-Outbox带XID时先保持`UNKNOWN`，只有全局事务切面正常返回后才写入明确提交证据；提交证据更新失败时事件继续保留，由后续恢复任务处理，不把未知结果当成成功。消息发送不进入全局事务。本创建切片已实现；尚未接入`roamly.order-delay`、30秒过期扫描、订单关闭或库存返还，因此阶段14仍不能标记“已实现”。
+Outbox带XID时先保持`UNKNOWN`，只有全局事务切面正常返回后才写入明确提交证据；提交证据更新失败时事件继续保留，由后续恢复任务处理，不把未知结果当成成功。消息发送不进入全局事务。本创建切片已实现。
+
+过期补偿按`payment_expire_time,id`稳定排序，每批最多100笔。trade V3增加`status + payment_expire_time + id`索引支持有限扫描。每笔使用独立Seata全局事务：trade条件关单，product以`order-expiry-restore:{sha256(orderId)}`幂等返库，trade追加聚合版本1的`OrderClosed`；任一分支失败整笔回滚并由下一轮重试，其他候选继续执行。支付已先推进状态时条件关单返回0，不返库也不追加事件。该能力已完成本地实现，VM验收后再标记“已实现”。`roamly.order-delay`仍未接入，因此阶段14仍不能标记“已实现”。
 
 本地聚合测试通过infrastructure 32项（7项环境测试跳过）、clients 34项、product 105项和trade 27项。依赖树确认product/trade使用Alibaba BOM解析的Seata 2.5.0，trade使用Redisson 3.52.0，未手工覆盖Seata版本。测试覆盖版本化预占、正式下单非取消订单限购口径、幂等冲突与展示重放、金额快照、XID签名、事务注解、Outbox最小载荷、锁失败、Controller 201与校验错误。
 
@@ -54,7 +56,8 @@ VM提交`f929d2c`完成11组检查：真实product/trade分支提交；trade SQL
 
 ## 后续范围
 
-- RocketMQ 15分钟延迟关单和XXL-JOB扫描补偿。
+- RocketMQ 15分钟延迟关单。
+- XXL-JOB过期扫描补偿的VM故障、恢复、重复执行和跨版本回滚验收。
 - 支付、发券、核销、撤销及资金账本编排。
 - 进程强杀、断电、多实例重试和TLS。
 

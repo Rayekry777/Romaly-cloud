@@ -853,3 +853,9 @@ Docker命名卷均保留；损坏的BuildKit元数据与MySQL原始数据目录�
 XXL-JOB逻辑备份保留七张可读取系统表和调度配置，损坏的历史日志行无法恢复；部署脚本受限补建缺失的官方表并拒绝任何额外表。四项本地回归、VM八表、九个任务定义及identity/merchant/platform执行器重新注册均通过。
 
 恢复过程中另发现Alloy采集位置YAML被截断；`5d0a0f6`增加启动前校验和原样归档，只重建采集游标。最终21个容器均健康或通过专用运行端点，RocketMQ真实发送/查询及双容器重建、Prometheus七目标、Alertmanager路由、Loki采集/脱敏/持久化、Tempo OTLP持久化和Grafana三数据源均重新验收，仍只有Gateway发布18080。原MySQL和RocketMQ数据卷、恢复卷及归档均保留。证据见`docs/verification/vm-storage-recovery.json`；断电一致性、异机备份恢复和旧XXL-JOB历史日志不在已验证范围。
+
+## 2026-10-23 trade过期关单扫描（开发中）
+
+单体已修复过期关单类内自调用导致事务未生效，以及返库失败仍可能保留取消状态的缺陷；手工取消也改为返库失败即回滚。微服务新增每批100笔的稳定扫描、每单独立Seata事务、product幂等返库、`OrderClosed` Outbox和trade专用XXL-JOB执行器。支付竞态由`id + PENDING_PAYMENT + payment_expire_time`条件更新裁决，未赢得状态推进的一方不返库。单笔失败只保留该订单重试，不阻断同批后续订单。
+
+本地15项定向测试和相关模块编译通过；trade V3只增加`status + payment_expire_time + id`扫描索引，没有新增公开接口。VM真实product中断回滚、恢复、重复扫描、Flyway、任务日志、执行器注册、跨版本回滚和容器隔离尚待验收。本子项保持“开发中”，15分钟RocketMQ延迟消息未实现。

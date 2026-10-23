@@ -14,7 +14,8 @@ import tools.jackson.databind.json.JsonMapper;
 /** 将订单创建事实与订单行保存在同一trade事务，并等待Seata明确提交后发布。 */
 @Repository
 public class TradeOrderEventStore {
-    static final String EVENT_TYPE = "OrderCreated";
+    static final String CREATED_EVENT_TYPE = "OrderCreated";
+    static final String CLOSED_EVENT_TYPE = "OrderClosed";
     static final String TOPIC = "roamly.domain-event";
     private final JdbcOutbox outbox;
     private final JsonMapper json;
@@ -43,8 +44,23 @@ public class TradeOrderEventStore {
                 .put("payAmount", order.payAmount())
                 .put("status", order.status())
                 .put("paymentExpireTime", order.paymentExpireTime().toString());
-        outbox.append(new DomainEvent(eventId, EVENT_TYPE, "VoucherOrder", order.id().toString(),
+        outbox.append(new DomainEvent(eventId, CREATED_EVENT_TYPE, "VoucherOrder", order.id().toString(),
                 0, Instant.now(clock), traceId, "roamly-trade", payload), TOPIC, xid);
+    }
+
+    /** 将不可变关单事实与订单状态保存在同一trade事务。 */
+    public void appendClosed(VoucherOrderSnapshot order, String traceId, String xid) {
+        String eventId = UUID.randomUUID().toString();
+        var payload = json.createObjectNode()
+                .put("orderId", order.id().toString())
+                .put("userId", order.userId().toString())
+                .put("productId", order.productId().toString())
+                .put("shopId", order.shopId().toString())
+                .put("quantity", order.quantity())
+                .put("status", "CANCELED")
+                .put("reason", "PAYMENT_EXPIRED");
+        outbox.append(new DomainEvent(eventId, CLOSED_EVENT_TYPE, "VoucherOrder", order.id().toString(),
+                1, Instant.now(clock), traceId, "roamly-trade", payload), TOPIC, xid);
     }
 
     /** 全局事务切面正常返回是本次请求可用的明确提交证据。 */

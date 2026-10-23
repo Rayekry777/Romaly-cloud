@@ -48,6 +48,22 @@ class TradeOrderEventStoreTest {
     }
 
     @Test
+    void appendsOrderClosedFactWithExpiryReasonAndNextVersion() {
+        JdbcOutbox outbox = mock(JdbcOutbox.class);
+        TradeOrderEventStore store = new TradeOrderEventStore(
+                outbox, JsonMapper.builder().build(), CLOCK);
+
+        store.appendClosed(order(), "request-close-9001", "seata-close-9001");
+
+        ArgumentCaptor<DomainEvent> event = ArgumentCaptor.forClass(DomainEvent.class);
+        verify(outbox).append(event.capture(), eq("roamly.domain-event"), eq("seata-close-9001"));
+        assertEquals("OrderClosed", event.getValue().eventType());
+        assertEquals(1, event.getValue().aggregateVersion());
+        assertEquals("CANCELED", event.getValue().payload().path("status").asString());
+        assertEquals("PAYMENT_EXPIRED", event.getValue().payload().path("reason").asString());
+    }
+
+    @Test
     void resolvesOnlyExplicitNonblankGlobalTransaction() {
         JdbcOutbox outbox = mock(JdbcOutbox.class);
         TradeOrderEventStore store = new TradeOrderEventStore(
