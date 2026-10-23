@@ -12,6 +12,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import tools.jackson.databind.json.JsonMapper;
@@ -23,6 +24,7 @@ public class ProductTradeAuthorityService {
     private final JdbcCommandDeduplication commands;
     private final JsonMapper json;
 
+    @Autowired
     public ProductTradeAuthorityService(VoucherProductMapper products, JdbcTemplate jdbc,
             PlatformTransactionManager transactions, JsonMapper json) {
         this(products, new JdbcCommandDeduplication(jdbc, transactions), json);

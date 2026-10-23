@@ -15,6 +15,7 @@ import com.ray.mapper.VoucherProductMapper;
 import com.roamly.api.product.ProductQuantityCommand;
 import com.roamly.infrastructure.event.JdbcCommandDeduplication;
 import java.util.function.Supplier;
+import java.util.Arrays;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
@@ -32,6 +33,14 @@ class ProductTradeAuthorityServiceTest {
     void executeActionInsideDeduplicationBoundary() {
         when(commands.execute(anyString(), anyString(), anyString(), anyString(), any()))
                 .thenAnswer(invocation -> ((Supplier<JsonNode>) invocation.getArgument(4)).get());
+    }
+
+    @Test
+    void explicitlySelectsTheProductionConstructorForSpring() {
+        long annotated = Arrays.stream(ProductTradeAuthorityService.class.getDeclaredConstructors())
+                .filter(value -> value.isAnnotationPresent(
+                        org.springframework.beans.factory.annotation.Autowired.class)).count();
+        assertEquals(1, annotated);
     }
 
     @Test
