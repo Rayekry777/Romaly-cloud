@@ -14,8 +14,8 @@ public interface VoucherProductMapper extends BaseMapper<VoucherProduct> {
 
     @Update("""
             UPDATE voucher_product
-            SET available_stock=available_stock-#{quantity},
-                sale_status=CASE WHEN available_stock-#{quantity}=0 THEN 'SOLD_OUT' ELSE sale_status END,
+            SET sale_status=CASE WHEN available_stock=#{quantity} THEN 'SOLD_OUT' ELSE sale_status END,
+                available_stock=available_stock-#{quantity},
                 version=version+1
             WHERE id=#{productId}
               AND review_status='APPROVED'
