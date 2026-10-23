@@ -1,23 +1,24 @@
 {
-  "probeGitSha": "b560baa464f415812198037720a9264bf8d2681f",
-  "probeImageId": "sha256:f3f8d0d012f778250438e7f480c9744b557ac496208d7146d6289d66aa464f85",
-  "brokerGitSha": "1057f3454df8b28021d43bdafaf4f2fb5fbc1484",
-  "verifiedAt": "2026-10-22T11:49:17.894506+00:00",
+  "probeGitSha": "1f5f87ba36799a5fd036d130fc0f10e24a79dcf5",
+  "probeImageId": "sha256:2a5bb453577eed7ab2b256dfba259a6208bea8bc01277115101e1b1a6f924f9e",
+  "brokerGitSha": "bbe770c49e951f0d220ce9dc8512bb3fea254213",
+  "verifiedAt": "2026-10-23T12:05:18.131257+00:00",
   "aclVersion": 2,
   "results": [
     {
-      "eventId": "3610481e-2c4c-4d30-b138-7d505d09a2ab",
+      "mode": "bootstrap",
       "checks": [
         "authenticated management",
         "normal scoped users",
         "explicit subscription groups",
-        "explicit topic and group policies"
+        "explicit topic and group policies",
+        "order-delay topic uses DELAY message type"
       ],
-      "mode": "bootstrap"
+      "eventId": "ad52c571-75c9-4bac-898c-64d3461dc3d6"
     },
     {
       "mode": "send",
-      "eventId": "3610481e-2c4c-4d30-b138-7d505d09a2ab",
+      "eventId": "ad52c571-75c9-4bac-898c-64d3461dc3d6",
       "checks": [
         "real mapped transport SEND_OK",
         "writer other topic denied",
@@ -25,6 +26,56 @@
         "writer management denied",
         "anonymous denied",
         "wrong signature denied"
+      ]
+    },
+    {
+      "checks": [
+        "authorized pull and exact envelope",
+        "reader other topic denied",
+        "reader other group denied",
+        "reader publish denied",
+        "reader management denied"
+      ],
+      "eventId": "ad52c571-75c9-4bac-898c-64d3461dc3d6",
+      "mode": "consume"
+    },
+    {
+      "mode": "merchant-realtime",
+      "eventId": "80544db0-cace-42a1-83ed-3ca91e06d208",
+      "checks": [
+        "merchant realtime publish accepted",
+        "other topic denied",
+        "consume denied",
+        "management denied"
+      ]
+    },
+    {
+      "checks": [
+        "product audit publish accepted",
+        "other topic denied",
+        "consume denied",
+        "management denied"
+      ],
+      "eventId": "eba44bd1-0ffa-4852-9577-5471ac54e961",
+      "mode": "product-audit"
+    },
+    {
+      "mode": "order-delay-producer-acl",
+      "eventId": "b7624895-10dc-4814-a738-6a107475e8b9",
+      "checks": [
+        "other topic denied",
+        "consume denied",
+        "management denied"
+      ]
+    },
+    {
+      "mode": "order-delay-consumer-acl",
+      "eventId": "acf5f133-58e4-4cf8-8269-119b948a73c1",
+      "checks": [
+        "authorized delay topic pull",
+        "other group denied",
+        "publish denied",
+        "management denied"
       ]
     },
     {
@@ -36,42 +87,11 @@
         "reader publish denied",
         "reader management denied"
       ],
-      "eventId": "3610481e-2c4c-4d30-b138-7d505d09a2ab"
+      "eventId": "ad52c571-75c9-4bac-898c-64d3461dc3d6"
     },
     {
-      "mode": "merchant-realtime",
-      "eventId": "2c470586-d479-4abe-84d8-4b0b900e1240",
-      "checks": [
-        "merchant realtime publish accepted",
-        "other topic denied",
-        "consume denied",
-        "management denied"
-      ]
-    },
-    {
-      "eventId": "fb95ff12-4592-414c-bdf4-526913514869",
-      "mode": "product-audit",
-      "checks": [
-        "product audit publish accepted",
-        "other topic denied",
-        "consume denied",
-        "management denied"
-      ]
-    },
-    {
-      "mode": "consume",
-      "eventId": "3610481e-2c4c-4d30-b138-7d505d09a2ab",
-      "checks": [
-        "authorized pull and exact envelope",
-        "reader other topic denied",
-        "reader other group denied",
-        "reader publish denied",
-        "reader management denied"
-      ]
-    },
-    {
+      "eventId": "2ef24310-a0fa-4ec8-9113-3664199126f2",
       "mode": "send",
-      "eventId": "0b9be0e4-903d-4daa-9d53-6d4d8a3e1ad9",
       "checks": [
         "real mapped transport SEND_OK",
         "writer other topic denied",
@@ -82,8 +102,8 @@
       ]
     },
     {
-      "eventId": "95a6b5b6-3bf7-4562-a610-d1148857b0b5",
       "mode": "merchant-realtime",
+      "eventId": "19da5553-001e-4fb6-9df4-b65cadb17bd4",
       "checks": [
         "merchant realtime publish accepted",
         "other topic denied",
@@ -92,12 +112,31 @@
       ]
     },
     {
-      "mode": "product-audit",
-      "eventId": "190608da-e31d-4474-a145-3b275c357cf3",
       "checks": [
         "product audit publish accepted",
         "other topic denied",
         "consume denied",
+        "management denied"
+      ],
+      "eventId": "941a23f6-2afa-4224-863a-fb86774b73e0",
+      "mode": "product-audit"
+    },
+    {
+      "mode": "order-delay-producer-acl",
+      "checks": [
+        "other topic denied",
+        "consume denied",
+        "management denied"
+      ],
+      "eventId": "ad2fa35e-0821-448a-b6bc-38062c71a4b6"
+    },
+    {
+      "mode": "order-delay-consumer-acl",
+      "eventId": "7ee4fd82-d3a2-417b-a4c4-b82245268c73",
+      "checks": [
+        "authorized delay topic pull",
+        "other group denied",
+        "publish denied",
         "management denied"
       ]
     }
@@ -123,10 +162,12 @@
     ]
   },
   "credentialsAbsentFromProbeAndRestrictedBrokerLogs": true,
+  "orderDelayTopicType": "DELAY",
+  "orderDelayAclVerified": true,
   "notVerified": [
-    "business Outbox/Inbox integration",
-    "business deduplication",
-    "delay and DLQ",
+    "order-delay business Outbox/Inbox integration",
+    "order-delay delivery timing",
+    "DLQ",
     "NameServer client authentication",
     "TLS",
     "cross-version broker rollback",
