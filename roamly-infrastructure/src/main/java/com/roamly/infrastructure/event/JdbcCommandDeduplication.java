@@ -26,7 +26,9 @@ public final class JdbcCommandDeduplication {
         return tx.execute(status->{
             // Upsert acquires an exclusive record lock directly. INSERT duplicate + lock upgrade
             // deadlocks when several duplicate callers hold shared locks on the same unique record.
-            jdbc.update("INSERT INTO command_deduplication(caller_service,command_type,idempotency_key,request_fingerprint) VALUES (?,?,?,?) ON DUPLICATE KEY UPDATE caller_service=command_deduplication.caller_service",
+            // Seata AT rejects an ON DUPLICATE KEY no-op that assigns a primary-key column.
+            // completed_at is non-key and preserves the same lock-only behavior without changing data.
+            jdbc.update("INSERT INTO command_deduplication(caller_service,command_type,idempotency_key,request_fingerprint) VALUES (?,?,?,?) ON DUPLICATE KEY UPDATE completed_at=command_deduplication.completed_at",
                 caller,type,key,fingerprint);
             String existing=jdbc.queryForObject("SELECT request_fingerprint,response_json FROM command_deduplication WHERE caller_service=? AND command_type=? AND idempotency_key=? FOR UPDATE",
                 (rs,row)->{

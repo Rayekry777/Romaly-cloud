@@ -33,7 +33,12 @@ def request(method, path, body=None, token=None, key=None, expected=200, timeout
     with response:
         raw = response.read()
         if response.status != expected:
-            raise AssertionError(f'{method} {path}: expected {expected}, got {response.status}')
+            try:
+                code = json.loads(raw).get('code')
+            except (json.JSONDecodeError, AttributeError):
+                code = None
+            raise AssertionError(
+                f'{method} {path}: expected {expected}, got {response.status}, code={code}')
         return json.loads(raw) if raw else None
 
 
