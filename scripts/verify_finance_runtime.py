@@ -31,7 +31,9 @@ def status(url, expected):
         raw = response.read()
         if response.status != expected:
             raise AssertionError(f'Expected HTTP {expected}, got {response.status}')
-        return json.loads(raw) if raw else None
+        if raw and response.headers.get_content_type() == 'application/json':
+            return json.loads(raw)
+        return raw or None
 
 
 def verify(ssh):
