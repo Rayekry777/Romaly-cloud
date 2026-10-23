@@ -70,6 +70,8 @@ public final class RocketMqProbe {
                 case "consume" -> consume(credentials, eventId);
                 case "merchant-realtime" -> merchantRealtime(credentials, eventId);
                 case "product-audit" -> productAudit(credentials, eventId);
+                case "order-delay-producer-acl" -> orderDelayProducerAcl(credentials);
+                case "order-delay-consumer-acl" -> orderDelayConsumerAcl(credentials);
                 case "seed-dead-letter" -> seedDeadLetter(credentials, eventId,
                         args.length > 2 ? args[2] : "1");
                 case "replay-dead-letter" -> replayDeadLetter(credentials, eventId);
@@ -130,6 +132,10 @@ public final class RocketMqProbe {
             TopicConfig delayed = new TopicConfig(ORDER_DELAY_TOPIC, 2, 2, 6);
             delayed.getAttributes().put("+message.type", TopicMessageType.DELAY.getValue());
             admin.createAndUpdateTopicConfig(BROKER, delayed);
+            if (admin.examineTopicConfig(BROKER, ORDER_DELAY_TOPIC).getTopicMessageType()
+                    != TopicMessageType.DELAY) {
+                throw new IllegalStateException("Order-delay topic is not configured as DELAY");
+            }
             ensureSubscriptionGroup(admin, GROUP);
             ensureSubscriptionGroup(admin, PLATFORM_AUDIT_CONSUMER);
             ensureSubscriptionGroup(admin, PLATFORM_REALTIME_CONSUMER);
@@ -170,7 +176,7 @@ public final class RocketMqProbe {
                     "Group:" + DEAD_LETTER_REPLAY_GROUP, "Sub",
                     "Topic:" + TOPIC, "Pub"));
             return List.of("authenticated management", "normal scoped users", "explicit subscription groups",
-                    "explicit topic and group policies");
+                    "explicit topic and group policies", "order-delay topic uses DELAY message type");
         } finally {
             admin.shutdown();
         }
@@ -391,6 +397,51 @@ public final class RocketMqProbe {
         rejectAdministration(credentials);
         return List.of("product audit publish accepted", "other topic denied",
                 "consume denied", "management denied");
+    }
+
+    private static List<String> orderDelayProducerAcl(JsonNode credentials) throws Exception {
+        DefaultMQProducer writer = producer(hook(credentials));
+        try {
+            denied("order-delay writer other topic", () -> writer.send(
+                    new Message(TOPIC, "denied".getBytes(StandardCharsets.UTF_8))));
+        } finally {
+            writer.shutdown();
+        }
+        DefaultMQPullConsumer reader = consumer(hook(credentials), ORDER_DELAY_CONSUMER);
+        try {
+            denied("order-delay writer cannot consume", () -> reader.pull(
+                    new MessageQueue(ORDER_DELAY_TOPIC, "roamly-broker", 0), "*", 0, 1));
+        } finally {
+            reader.shutdown();
+        }
+        rejectAdministration(credentials);
+        return List.of("other topic denied", "consume denied", "management denied");
+    }
+
+    private static List<String> orderDelayConsumerAcl(JsonNode credentials) throws Exception {
+        DefaultMQPullConsumer reader = consumer(hook(credentials), ORDER_DELAY_CONSUMER);
+        try {
+            reader.pull(new MessageQueue(ORDER_DELAY_TOPIC, "roamly-broker", 0), "*", 0, 1);
+        } finally {
+            reader.shutdown();
+        }
+        DefaultMQPullConsumer wrongGroup = consumer(hook(credentials), "roamly-order-delay-denied");
+        try {
+            denied("order-delay reader other group", () -> wrongGroup.pull(
+                    new MessageQueue(ORDER_DELAY_TOPIC, "roamly-broker", 0), "*", 0, 1));
+        } finally {
+            wrongGroup.shutdown();
+        }
+        DefaultMQProducer writer = producer(hook(credentials));
+        try {
+            denied("order-delay reader cannot publish", () -> writer.send(
+                    new Message(ORDER_DELAY_TOPIC, "denied".getBytes(StandardCharsets.UTF_8))));
+        } finally {
+            writer.shutdown();
+        }
+        rejectAdministration(credentials);
+        return List.of("authorized delay topic pull", "other group denied", "publish denied",
+                "management denied");
     }
 
     private static List<String> consume(JsonNode credentials, String eventId) throws Exception {

@@ -53,7 +53,9 @@ def main():
 
         def probe(mode, event_id):
             role = {'bootstrap': 'bootstrap', 'send': 'producer', 'consume': 'consumer',
-                    'merchant-realtime': 'merchant-realtime', 'product-audit': 'product-audit'}[mode]
+                    'merchant-realtime': 'merchant-realtime', 'product-audit': 'product-audit',
+                    'order-delay-producer-acl': 'trade-order-delay-producer',
+                    'order-delay-consumer-acl': 'trade-order-delay-consumer'}[mode]
             command = (f'docker run --rm --network roamly-cloud_default --memory 384m --read-only '
                 f'--cap-drop ALL --security-opt no-new-privileges:true --tmpfs /tmp:rw,noexec,nosuid,size=32m '
                 f'--mount type=bind,source={SECURITY}/{role}.json,target=/run/roamly/credentials.json,readonly '
@@ -78,7 +80,9 @@ def main():
         event_id = str(uuid.uuid4())
         results = [probe('bootstrap', event_id), probe('send', event_id), probe('consume', event_id),
                    probe('merchant-realtime', str(uuid.uuid4())),
-                   probe('product-audit', str(uuid.uuid4()))]
+                   probe('product-audit', str(uuid.uuid4())),
+                   probe('order-delay-producer-acl', str(uuid.uuid4())),
+                   probe('order-delay-consumer-acl', str(uuid.uuid4()))]
         command = compose_command(deployment['release'])
         try:
             capture(ssh, command + ' up -d --force-recreate --wait --wait-timeout 180 ' + ' '.join(SERVICES))
@@ -88,6 +92,8 @@ def main():
             results.append(probe('send', str(uuid.uuid4())))
             results.append(probe('merchant-realtime', str(uuid.uuid4())))
             results.append(probe('product-audit', str(uuid.uuid4())))
+            results.append(probe('order-delay-producer-acl', str(uuid.uuid4())))
+            results.append(probe('order-delay-consumer-acl', str(uuid.uuid4())))
             assert wait_message(ssh, historical['testMessageKey']) == old_rows
         finally:
             capture(ssh, command + ' up -d --wait --wait-timeout 180 ' + ' '.join(SERVICES))
@@ -113,7 +119,8 @@ def main():
             credentialsAndPoliciesSurviveRecreation=True, applicationContainersUnchanged=True,
             healthyServices=peers + SERVICES, publishedPorts={'gateway': [18080]},
             credentialsAbsentFromProbeAndRestrictedBrokerLogs=True,
-            notVerified=['business Outbox/Inbox integration', 'business deduplication', 'delay and DLQ',
+            orderDelayTopicType='DELAY', orderDelayAclVerified=True,
+            notVerified=['order-delay business Outbox/Inbox integration', 'order-delay delivery timing', 'DLQ',
                 'NameServer client authentication', 'TLS', 'cross-version broker rollback', 'power failure'])
         (ROOT / 'docs/verification/rocketmq-acl.json').write_text(json.dumps(evidence, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
         deployment.update(aclImplemented=True, authorizationVerified=True, persistenceRecoveryVerified=True)
