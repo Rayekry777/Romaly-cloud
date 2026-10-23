@@ -60,6 +60,29 @@ def statements(path):
     return result
 
 
+def create_table_statements(path):
+    """Return the pinned schema's CREATE TABLE statements keyed by table name."""
+    result = {}
+    for statement in statements(path):
+        match = re.match(r'CREATE\s+TABLE\s+`([^`]+)`', statement, re.IGNORECASE)
+        if match:
+            result[match.group(1)] = statement
+    if sorted(result) != EXPECTED_TABLES:
+        raise RuntimeError('Pinned XXL-JOB schema table set is unexpected')
+    return result
+
+
+def recovery_statements(path, existing):
+    """Select non-destructive schema statements for an empty or partially restored database."""
+    unexpected = sorted(set(existing) - set(EXPECTED_TABLES))
+    if unexpected:
+        raise RuntimeError('XXL-JOB system schema contains unexpected tables')
+    if not existing:
+        return statements(path)
+    schema = create_table_statements(path)
+    return [schema[table] for table in sorted(set(EXPECTED_TABLES) - set(existing))]
+
+
 def initialize_database(ssh, values):
     core = parse_env(ROOT / '.runtime/cloud.env')
     with forward(ssh, container_ip(ssh, 'roamly-cloud-mysql-1'), 3306) as port:
@@ -76,11 +99,8 @@ def initialize_database(ssh, values):
                 cursor.execute('USE `roamly_xxl_job`')
                 cursor.execute("SELECT table_name FROM information_schema.tables WHERE table_schema=DATABASE() ORDER BY table_name")
                 existing = [row[0] for row in cursor.fetchall()]
-                if existing and existing != EXPECTED_TABLES:
-                    raise RuntimeError('XXL-JOB system schema is partial or unexpected')
-                if not existing:
-                    for statement in statements(DEPLOY / 'tables_xxl_job.sql'):
-                        cursor.execute(statement)
+                for statement in recovery_statements(DEPLOY / 'tables_xxl_job.sql', existing):
+                    cursor.execute(statement)
                 cursor.execute("UPDATE xxl_job_user SET password=SHA2(%s,256),token=NULL WHERE username='admin'",
                                (values['XXL_JOB_ADMIN_PASSWORD'],))
                 cursor.execute("""
@@ -112,7 +132,8 @@ def initialize_database(ssh, values):
 
 def main():
     sha = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
-    sources = ['deploy/xxl-job', 'scripts/deploy_xxl_job.py', 'scripts/xxl_job_env.py']
+    sources = ['deploy/xxl-job', 'scripts/deploy_xxl_job.py', 'scripts/test_deploy_xxl_job.py',
+               'scripts/xxl_job_env.py']
     if subprocess.check_output(['git', 'status', '--porcelain', '--', *sources], cwd=ROOT, text=True).strip():
         raise RuntimeError('Commit XXL-JOB deployment sources before building a SHA-tagged image')
     (ROOT / '.runtime').mkdir(exist_ok=True)

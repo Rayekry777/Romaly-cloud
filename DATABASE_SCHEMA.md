@@ -311,6 +311,8 @@ platform媒体XXL-JOB清理子项已实现：V4为`business_media_asset`新增`i
 
 XXL-JOB使用独立系统库`roamly_xxl_job`和独立账号，官方3.4.2脚本定义8张`xxl_job_*`系统表；这些表不计入51张业务表和各服务技术表，不建立跨库外键，也不向platform账号授权。VM已验证系统库初始化、Admin读取、容器重建持久化、`roamly-platform`执行器注册和启用的媒体清理任务；调度事实只写XXL-JOB系统库，媒体事实仍只由platform写入自有库。
 
+2026-10-23虚拟机异常重启恢复时，`xxl_job_log`因原InnoDB页损坏未进入逻辑备份，其余七张系统表和调度配置已保留。部署脚本只接受上述官方表集合的子集，按固定校验的3.4.2脚本补建缺失表；存在集合外表时拒绝继续，不删除、重建或覆盖已有表。该恢复逻辑不改变51张业务表、服务库Flyway或数据归属，VM补表复验进行中。
+
 merchant实时Outbox调度切换不新增或修改Flyway、业务表、技术表、索引、外键和数据库账号。`merchantRealtimeDelivery`只领取既有`roamly_merchant.event_outbox`中本服务的`MERCHANT_REVIEWED`，调度定义写入独立`roamly_xxl_job.xxl_job_info`；merchant账号不获得XXL-JOB系统库权限，调度任务也不写申请、门店或账号事实。VM已验证任务停用时新事件保持`PENDING/attempts=0`，启用后确认，Broker中断时保留同一行并在恢复后继续确认；platform Inbox对该事件仍只保存一条消费记录。
 
 merchant点评媒体后台恢复不新增Flyway、表、列、索引、外键或数据库账号。任务有限读取既有`event_outbox`中超过30秒、已提交且没有`ReviewMediaCommit`回执的每个点评最新变更，通过platform权威状态完成幂等确认，再向既有`command_deduplication`写成功回执。旧事件不会覆盖较新点评媒体操作，任务不修改`shop_review`、`shop_review_media`或`shop`事实。VM已验证platform停机期间绑定状态保持`PREPARED`且不生成成功回执，恢复后同一事件推进为`COMMITTED`并只生成一条回执。
