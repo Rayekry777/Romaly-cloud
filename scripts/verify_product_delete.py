@@ -236,7 +236,11 @@ def verify(ssh, release):
             if execute(ssh, command + ' up -d --no-deps --wait --wait-timeout 180 platform'):
                 raise RuntimeError('Could not restore platform')
             platform_stopped = False
-            checks.append('platform prepare outage fails before product write')
+            if execute(ssh, 'docker restart --timeout 20 roamly-cloud-product-1'):
+                raise RuntimeError('Could not restart product after platform recovery')
+            if execute(ssh, command + ' up -d --no-deps --wait --wait-timeout 180 product'):
+                raise RuntimeError('Product did not become healthy after platform recovery')
+            checks.append('platform prepare outage fails before product write; product restart refreshes discovery')
 
             deleted_id = create(children=True)
             def delete_when_platform_ready():

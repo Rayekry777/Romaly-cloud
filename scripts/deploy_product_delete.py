@@ -208,9 +208,11 @@ def main():
             'createdFixtureCount': result['productCount'], 'createdOrderCount': result['orderCount'],
             'auditEventCount': result['eventCount'], 'deployedOpenApiVerified': True,
             'tradeFailClosedVerified': True, 'platformPrepareFailClosedVerified': True,
+            'platformRecoveryRequiresProductRestart': True,
             'platformInboxVerified': True, 'rollbackVerified': True,
             'credentialsExposed': False, 'publishedPorts': [18080],
-            'notVerified': ['media commit response loss on VM', 'power failure',
+            'notVerified': ['platform automatic rediscovery after full endpoint outage',
+                            'media commit response loss on VM', 'power failure',
                             'multi-broker failover', 'TLS']}
         product_evidence.update({'gitSha': sha, 'imageId': images['product'], 'release': product_release,
             'verifiedAt': now, 'merchantProductDraftDeleteImplemented': True,
