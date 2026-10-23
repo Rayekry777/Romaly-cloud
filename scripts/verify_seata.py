@@ -70,8 +70,16 @@ def database_boundary(ssh, cloud, seata):
                 seeds = [row[0] for row in cursor.fetchall()]
                 cursor.execute('SELECT COUNT(*) FROM global_table')
                 global_rows = cursor.fetchone()[0]
+                cursor.execute("SELECT column_name,character_maximum_length,character_set_name,collation_name "
+                               "FROM information_schema.columns WHERE table_schema='roamly_seata' "
+                               "AND table_name='lock_table' AND column_name IN ('row_key','pk') "
+                               "ORDER BY column_name")
+                lock_columns = cursor.fetchall()
         if tables != EXPECTED_TABLES or not REQUIRED_LOCK_SEEDS.issubset(seeds):
             raise RuntimeError('Seata system schema mismatch')
+        if lock_columns != (('pk', 512, 'ascii', 'ascii_bin'),
+                            ('row_key', 1024, 'ascii', 'ascii_bin')):
+            raise RuntimeError(f'Seata lock-key schema mismatch: {lock_columns}')
         denied = []
         for user, password, target in [
             ('roamly_seata', seata['SEATA_DB_PASSWORD'], 'roamly_identity'),
@@ -87,7 +95,9 @@ def database_boundary(ssh, cloud, seata):
             else:
                 raise RuntimeError(f'Cross-database access unexpectedly allowed: {user}->{target}')
     return {'tables': tables, 'distributedLockRows': len(seeds),
-            'globalRowsBeforeBusinessProbe': global_rows, 'denied': denied}
+            'globalRowsBeforeBusinessProbe': global_rows,
+            'lockKeyColumns': {'pk': 512, 'rowKey': 1024, 'characterSet': 'ascii'},
+            'denied': denied}
 
 
 def main():

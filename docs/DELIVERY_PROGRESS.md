@@ -840,4 +840,6 @@ VM提交`7415933`完成11组检查：真实消费者会话、三项权威读取�
 
 新增公开订单创建、用户商品Redisson锁、用户级幂等查询、商品版本化库存预占、不可变金额与标题快照、15分钟待支付订单及带XID的`OrderCreated` Outbox。trade是唯一编排方；消费者、门店和商品权威校验位于事务前，product库存与trade订单/Outbox处于Seata短全局事务，消息发送位于事务外。相同键同请求返回原订单，异请求冲突；product命令继续由独立服务身份签名并额外绑定XID。
 
-本地完整聚合回归通过infrastructure 32项（7项环境跳过）、clients 34项、product 105项和trade 27项；依赖树确认Seata Client 2.5.0与Redisson 3.52.0单版本。未新增Flyway，product/trade仍复用V2的`undo_log`、Outbox和命令去重表。VM真实业务库提交/失败回滚、并发最后库存、实际OpenAPI及跨版本回滚尚未执行，延迟消息和XXL-JOB关单补偿尚未实现，因此公开接口和阶段14继续标记“开发中”。
+本地完整聚合回归通过infrastructure 32项（7项环境跳过）、clients 34项、product 105项和trade 27项；依赖树确认Seata Client 2.5.0与Redisson 3.52.0单版本。未新增业务库Flyway，product/trade仍复用V2的`undo_log`、Outbox和命令去重表。
+
+首轮VM部署确认Seata AT不接受命令去重SQL对复合主键列的无变化赋值，改为非键列无变化更新后本地全量回归通过。第二轮已进入product分支注册，但官方协调库`lock_table.pk(36)`无法保存三列复合主键生成的锁键，脚本再次自动恢复上一健康商品和交易版本。已新增独立、固定校验值的协调库兼容迁移，把`pk`扩为ASCII 512、`row_key`扩为ASCII 1024，并在执行前拒绝任何活动事务；部署和运行验收均会核对字段定义。迁移与业务全链路复验尚未完成，延迟消息和XXL-JOB关单补偿也未实现，因此公开接口和阶段14继续标记“开发中”。

@@ -19,6 +19,7 @@ DEPLOY = ROOT / 'deploy/seata'
 VERSION = '2.5.0'
 BASE_IMAGE = 'apache/seata-server@sha256:e66df08010eccd2b4b5e033b4a075a4e184dcb969efa003f2d0082a1c586d684'
 SERVER_SQL_SHA256 = '8ddb7d0294e703de7f07e988e6951f96d30413fefa77028ae6112640631922c7'
+LOCK_KEY_SQL_SHA256 = '034f5f5ee5b9b4f4c937896f62cb972e8478b6fa220b6fbb22a83c7dee7867ee'
 MYSQL_CONNECTOR_VERSION = '9.7.0'
 MYSQL_CONNECTOR_SHA256 = '0353648eaa1c91e0f4020c959abf756bc866ffd583df22ae6b6f6e0cbd43eb44'
 
@@ -61,6 +62,9 @@ def initialize_database(ssh, password):
     sql_path = DEPLOY / 'mysql.sql'
     if hashlib.sha256(sql_path.read_bytes()).hexdigest() != SERVER_SQL_SHA256:
         raise RuntimeError('Pinned official Seata schema checksum mismatch')
+    compatibility_path = DEPLOY / 'lock-key-compatibility.sql'
+    if hashlib.sha256(compatibility_path.read_bytes()).hexdigest() != LOCK_KEY_SQL_SHA256:
+        raise RuntimeError('Pinned Seata lock-key compatibility checksum mismatch')
     statements = []
     current = []
     for line in sql_path.read_text(encoding='utf-8').splitlines():
@@ -87,11 +91,31 @@ def initialize_database(ssh, password):
                     if statement.lstrip().upper().startswith('INSERT INTO `DISTRIBUTED_LOCK`'):
                         statement = re.sub(r'(?i)^\s*INSERT\s+INTO', 'INSERT IGNORE INTO', statement, count=1)
                     cursor.execute(statement)
+                cursor.execute('SELECT (SELECT COUNT(*) FROM global_table),'
+                               '(SELECT COUNT(*) FROM branch_table),'
+                               '(SELECT COUNT(*) FROM lock_table)')
+                if cursor.fetchone() != (0, 0, 0):
+                    raise RuntimeError('Refusing Seata lock-key migration with active transactions')
+                compatibility_sql = '\n'.join(
+                    line for line in compatibility_path.read_text(encoding='utf-8').splitlines()
+                    if not line.lstrip().startswith('--'))
+                if any(token in compatibility_sql.upper()
+                       for token in ('DROP ', 'TRUNCATE ', 'DELETE ')):
+                    raise RuntimeError('Unexpected destructive Seata compatibility statement')
+                cursor.execute(compatibility_sql)
                 cursor.execute("SELECT table_name FROM information_schema.tables WHERE table_schema='roamly_seata' ORDER BY table_name")
                 tables = [row[0] for row in cursor.fetchall()]
+                cursor.execute("SELECT column_name,character_maximum_length,character_set_name,collation_name "
+                               "FROM information_schema.columns WHERE table_schema='roamly_seata' "
+                               "AND table_name='lock_table' AND column_name IN ('row_key','pk') "
+                               "ORDER BY column_name")
+                lock_columns = cursor.fetchall()
     expected = ['branch_table', 'distributed_lock', 'global_table', 'lock_table', 'vgroup_table']
     if tables != expected:
         raise RuntimeError(f'Unexpected Seata system table set: {tables}')
+    if lock_columns != (('pk', 512, 'ascii', 'ascii_bin'),
+                        ('row_key', 1024, 'ascii', 'ascii_bin')):
+        raise RuntimeError(f'Unexpected Seata lock-key schema: {lock_columns}')
     return tables
 
 
@@ -190,6 +214,8 @@ def main():
             'systemDatabase': 'roamly_seata',
             'systemTables': tables,
             'serverSchemaSha256': SERVER_SQL_SHA256,
+            'lockKeyCompatibilitySchemaSha256': LOCK_KEY_SQL_SHA256,
+            'lockKeyColumns': {'pk': 512, 'rowKey': 1024, 'characterSet': 'ascii'},
             'registry': {'type': 'nacos', 'namespace': 'roamly-dev', 'group': 'SEATA_GROUP'},
             'clientTransactionProbeVerified': False,
         }

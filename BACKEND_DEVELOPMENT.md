@@ -916,3 +916,9 @@ VM提交`c0453a5`完成13组检查：真实权限和参数校验、陈旧版本�
 已迁移`POST /v1/voucher-products/{productId}/order-confirmations`。trade先校验identity消费者会话，再以三套独立服务身份读取product购买快照和merchant门店营业状态，并只读自身订单与用户券汇总历史限购。商品售价、商户补贴、平台优惠、最大购买数量和15分钟支付窗口保持单体算法；确认不创建订单、不预占库存、不要求幂等键，远程调用不进入本地或Seata事务。任一权威依赖不可用均返回明确503，不使用投影执行购买判断。
 
 本地infrastructure 32项（7项环境跳过）、clients 34项、merchant 149项和trade 11项通过；依赖树确认Spring Cloud OpenFeign 5.0.3与Feign 13.6.1单版本。VM提交`7415933`完成11组检查，覆盖真实登录和Gateway、金额及限购、退款券订单排除、400/401/404/409、零写入、实际OpenAPI/Knife4j、内部路径隔离、identity/product/merchant逐一停机失败关闭与恢复、trade V2、夹具清理、旧版本回滚、当前恢复、只读根和唯一18080端口。该接口标记“已实现”；正式下单、Seata库存预占、RocketMQ延迟关单和XXL-JOB补偿仍未实现，阶段14继续“开发中”。证据见`docs/verification/trade-order-confirmation.json`。
+
+## 2026-10-23 trade正式下单全局事务（开发中）
+
+公开订单创建、Redisson用户商品锁、业务幂等、正式限购、商品版本化库存预占、订单不可变快照和带XID的`OrderCreated` Outbox已完成本地实现。trade保持唯一编排方，identity、merchant与product权威校验位于全局事务前；Seata短事务仅覆盖product库存分支和trade订单/Outbox分支，消息发送仍在事务外。
+
+本地完整回归为infrastructure 32项（7项环境跳过）、clients 34项、product 105项和trade 27项。首次VM请求发现命令去重的`ON DUPLICATE KEY`主键自赋值不兼容Seata AT，已改为非键列无变化更新；再次请求进入分支注册后发现官方协调库`lock_table.pk(36)`无法容纳三列复合业务主键。当前以独立校验值兼容迁移扩展`pk`和`row_key`，迁移只允许在无活动全局事务时运行，并由部署与运行脚本核对实际字段。兼容迁移部署、业务提交/回滚、并发末库存、Seata停机和跨版本恢复完成前，正式接口及阶段14继续标记“开发中”。

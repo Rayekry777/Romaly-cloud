@@ -5,7 +5,7 @@
 - Spring Cloud Alibaba `2025.1.0.0` 实际解析 `org.apache.seata:seata-spring-boot-starter:2.5.0`，服务端固定为 Apache Seata `2.5.0`，不单独覆盖客户端版本。
 - 协调器仅加入 Compose 内部网络，不映射主机端口；Nacos 使用 `roamly-dev` 命名空间、`SEATA_GROUP` 组和现有受限客户端账号。
 - 协调器状态写入独立 `roamly_seata` 系统库和独立数据库账号。业务服务不能读取该库，协调器账号不能访问业务库。
-- `roamly_seata` 的五张表采用官方 `v2.5.0/script/server/db/mysql.sql`，仓库固定 SHA-256；各业务库的 `undo_log` 继续由本项目 Flyway V2 管理。
+- `roamly_seata` 的五张表以官方 `v2.5.0/script/server/db/mysql.sql` 为基线并固定 SHA-256；另以独立、固定校验值的兼容迁移把 `lock_table.pk` 扩为 ASCII 512、`row_key` 扩为 ASCII 1024，以承载业务表复合主键生成的 AT 锁键。迁移只允许在协调器活动表为空时执行。各业务库的 `undo_log` 继续由本项目 Flyway V2 管理。
 - 容器使用官方镜像固定摘要构建非 root 运行镜像，只读根文件系统、受限内存、独立日志卷，不在镜像或仓库保存密码。
 
 ## 事务规则
@@ -33,7 +33,7 @@
 
 trade与product已引入Alibaba BOM管理的Seata starter 2.5.0，并默认以`SEATA_ENABLED=false`保持非部署环境可启动。正式下单方法同时声明本地事务和10秒全局事务；trade通过显式、签名绑定的`TX_XID`调用product版本化库存预占，随后在trade分支写订单和带XID的Outbox。只有全局切面正常返回后才把对应Outbox解析为明确提交，解析失败保留未知状态供恢复，不以查无事务或超时推断提交。
 
-本地编译、27项trade测试、105项product测试和依赖树已通过。真实业务库分支注册、提交、SQL故障回滚、超时、Feign XID运行顺序、Outbox结果及跨版本回滚尚待VM验收；完成前不把该业务接入标记为“已实现”。
+本地编译、27项trade测试、105项product测试和依赖树已通过。首次VM接入暴露官方协调库 `lock_table.pk(36)` 无法容纳 `command_deduplication` 复合主键；兼容迁移已加入部署与运行检查，真实业务库提交、SQL故障回滚、超时、Feign XID运行顺序、Outbox结果及跨版本回滚仍待迁移部署后复验。完成前不把该业务接入标记为“已实现”。
 ## 全局结果策略
 
 通用基础组件仅接受带持久证据的`COMMITTED`、`ROLLBACKED`和`TIMEOUT_ROLLBACKED`。前者释放同一XID下所有Outbox，后两者取消这些Outbox；重复或冲突结果不能覆盖既有解析。其他Seata状态一律保持`UNKNOWN`，包括`FINISHED`、`NOT_FOUND`和查询异常。
