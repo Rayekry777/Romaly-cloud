@@ -79,6 +79,7 @@ def main():
         service = compose['services']['trade']
         service['image'] = image
         service['pull_policy'] = 'never'
+        service['mem_limit'] = '512m'
         env_files = service.setdefault('env_file', [])
         for item in (executor_env, SECURITY + '/trade-order-delay.env'):
             if item not in env_files:
@@ -129,6 +130,7 @@ def main():
             'delaySchedule': result['delaySchedule'], 'consumerGroup': result['consumerGroup'],
             'xxlJobGroupId': group_id, 'databaseMigrations': {'trade': 'V3', 'product': 'V2'},
             'fixtureRows': 0, 'readOnlyRootFilesystem': True, 'publishedPorts': [18080],
+            'tradeMemoryLimitMiB': 512,
             'delayTopicType': 'DELAY', 'orderDelayAclVerified': True,
             'notVerified': ['real fifteen-minute wall-clock wait', 'fixed dead-letter replay',
                             'process kill', 'power failure', 'multi-instance retry storm', 'TLS']}
