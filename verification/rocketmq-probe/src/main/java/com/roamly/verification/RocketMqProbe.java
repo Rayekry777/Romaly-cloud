@@ -128,7 +128,7 @@ public final class RocketMqProbe {
                 admin.createAndUpdateTopicConfig(BROKER, new TopicConfig(topic, 2, 2, 6));
             }
             TopicConfig delayed = new TopicConfig(ORDER_DELAY_TOPIC, 2, 2, 6);
-            delayed.setTopicMessageType(TopicMessageType.DELAY);
+            delayed.getAttributes().put("+message.type", TopicMessageType.DELAY.getValue());
             admin.createAndUpdateTopicConfig(BROKER, delayed);
             ensureSubscriptionGroup(admin, GROUP);
             ensureSubscriptionGroup(admin, PLATFORM_AUDIT_CONSUMER);
