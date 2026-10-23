@@ -950,3 +950,5 @@ XXL-JOB调度配置已从逻辑备份恢复，损坏的`xxl_job_log`历史行无
 本地完整回归通过infrastructure 33项（7项环境测试跳过）、clients 34项和trade 44项，延迟传输、双Outbox、绝对时间、重复消费、提前投递、终态订单和事务回滚均有测试；依赖树确认RocketMQ client、ACL、common和remoting统一为5.3.1。虚拟机尚未验证Delay类型Topic、专用生产/消费ACL、真实定时投递、Broker中断恢复、product中断回滚和实际XXL-JOB注册，因此本子项与阶段14仍保持“开发中”。统一固定死信Topic和人工重放也仍属后续阶段6/20范围。
 
 首次VM启动门禁定位到运行时依赖冲突：RocketMQ ACL 5.3.1传递的Protobuf 3.20.1覆盖了Spring Boot 4.0.8 OTLP链路所用`opentelemetry-proto` 1.8.0-alpha要求的4.32.0，导致缺少`RuntimeVersion$RuntimeDomain`。根依赖管理现将`protobuf-java`和`protobuf-java-util`统一为4.32.0；identity、platform、product和trade依赖树均只解析该版本，相关聚合测试通过。真实trade启动和延迟链路仍待以此提交重新部署验证，因此状态不提前改为“已实现”。
+
+第二次VM启动门禁发现延迟消费者同时保留生产与测试构造器但未显式选择注入构造器，Spring按无参方式实例化失败；生产构造器现使用`@Autowired`，并增加反射回归测试防止同类装配缺陷回归。infrastructure 33项（7项环境跳过）、clients 34项和trade 45项通过；VM完整链路仍待下一提交复验。

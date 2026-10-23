@@ -12,10 +12,19 @@ import java.util.List;
 import org.apache.rocketmq.client.consumer.listener.ConsumeConcurrentlyStatus;
 import org.apache.rocketmq.common.message.MessageExt;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.JsonNodeFactory;
 
 class TradeOrderDelayConsumerTest {
+    @Test
+    void productionConstructorIsExplicitlySelectedForSpring() {
+        long selected = java.util.Arrays.stream(TradeOrderDelayConsumer.class.getDeclaredConstructors())
+                .filter(constructor -> constructor.isAnnotationPresent(Autowired.class))
+                .count();
+        assertEquals(1, selected);
+    }
+
     @Test
     void acknowledgesOnlyCommittedTerminalHandling() throws Exception {
         VoucherOrderExpiryService expiry = mock(VoucherOrderExpiryService.class);

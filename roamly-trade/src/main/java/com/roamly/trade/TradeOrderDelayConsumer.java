@@ -13,6 +13,7 @@ import org.apache.rocketmq.client.consumer.listener.ConsumeConcurrentlyContext;
 import org.apache.rocketmq.client.consumer.listener.ConsumeConcurrentlyStatus;
 import org.apache.rocketmq.client.consumer.listener.MessageListenerConcurrently;
 import org.apache.rocketmq.common.message.MessageExt;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
@@ -28,6 +29,7 @@ public final class TradeOrderDelayConsumer implements MessageListenerConcurrentl
     private final OpenTelemetry telemetry;
     private final JsonMapper json = JsonMapper.builder().build();
 
+    @Autowired
     public TradeOrderDelayConsumer(VoucherOrderExpiryService expiry, OpenTelemetry telemetry) {
         this.expiry = expiry;
         this.telemetry = telemetry;
