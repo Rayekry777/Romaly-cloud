@@ -86,3 +86,7 @@ RocketMQ Trace VM结果：9a246c9的identity和platform在现有RocketMQ 5.3.1�
 ## 2026-10-19 content首个运行切片
 
 content复用父BOM的Spring Boot 4.0.8、Spring Cloud 2025.1.3、Alibaba 2025.1.0.0、MyBatis-Plus 3.5.17、Springdoc 3.0.3与Knife4j UI 5.2.1，没有新增版本覆盖。依赖树通过；infrastructure 32项（7项需显式数据库环境而跳过）、clients 15项、content 7项和干净聚合打包通过。VM已验证MySQL 8.4上的Flyway V1至V3、Nacos 3.1.1注册、OpenFeign消费者会话、实际OpenAPI与Knife4j运行兼容。OpenTelemetry starter已启用，但content的Tempo父子链路和Prometheus固定抓取尚未单独验收。
+
+## 2026-10-23 finance运行基线
+
+finance复用父BOM的Spring Boot 4.0.8、Spring Cloud 2025.1.3、Alibaba 2025.1.0.0、MyBatis-Plus 3.5.17、Springdoc 3.0.3与Knife4j UI 5.2.1，没有新增版本覆盖。依赖树确认Alibaba Starter解析Seata Client 2.5.0。3项本地运行契约测试和VM上的MySQL 8.4/Flyway V1-V2、Nacos 3.1.1、实际OpenAPI/Knife4j、Actuator均通过；Seata业务分支尚未接入，不能由配置存在推断支付全局事务已完成。

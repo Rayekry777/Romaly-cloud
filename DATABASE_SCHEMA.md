@@ -454,6 +454,6 @@ trade按既有`voucher_order.status/payment_expire_time`筛选过期待支付订
 
 支付准备只按`voucher_order.id + user_id`读取trade自有订单的交易状态、实付金额和支付截止时间，不访问finance数据库，也不写`payment_transaction`、`user_voucher`、`fund_ledger_entry`或任何Outbox。未新增表、列、索引、账号或Flyway，trade仍为V3；VM已验证调用前后订单、券和Outbox行数及内容不变，测试夹具清零。单体支付并发缺陷通过订单行`FOR UPDATE`修正，同样不改变单体结构；微服务支付确认实现时必须沿用该锁顺序并由Seata协调finance、trade和product分支。
 
-### 阶段15 finance运行基线（开发中，无结构变化）
+### 阶段15 finance运行基线（已实现，无结构变化）
 
-finance应用只加载`roamly-finance/src/main/resources/db/migration`，数据源固定为`roamly_finance`和同名受限账号。V1仍拥有9张资金业务表，V2仍拥有`undo_log`、Outbox、Inbox和命令去重表；本切片不增加迁移、不创建种子数据，也不访问trade或product数据库。空业务表、Flyway V1/V2和跨库拒绝待VM运行验收。
+finance应用只加载`roamly-finance/src/main/resources/db/migration`，数据源固定为`roamly_finance`和同名受限账号。V1仍拥有9张资金业务表，V2仍拥有`undo_log`、Outbox、Inbox和命令去重表；本切片不增加迁移、不创建种子数据，也不访问trade或product数据库。VM已确认表集精确匹配、Flyway V1/V2成功、9张业务表均为空，finance账号读取`roamly_trade.voucher_order`被MySQL以1142拒绝。

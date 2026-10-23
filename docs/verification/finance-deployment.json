@@ -1,0 +1,59 @@
+{
+  "gitSha": "8680cefa8dcc1a999acdf52cbb0ac3a4a0afe9b7",
+  "imageId": "sha256:2bead72594681219f0435e266e837745c303bec48426e4362b3ba288942ef70d",
+  "release": "/home/ub001/roamly-cloud/releases/8680cefa8dcc1a999acdf52cbb0ac3a4a0afe9b7/finance",
+  "verifiedAt": "2026-10-23T13:03:50.745768+00:00",
+  "checks": [
+    "readiness UP",
+    "actual empty business OpenAPI",
+    "Knife4j only",
+    "no payment command exposed",
+    "Gateway internal paths denied",
+    "dedicated finance tables only",
+    "Flyway V1/V2 successful",
+    "finance account denied cross-database read",
+    "Nacos single healthy registration",
+    "first deployment rollback and current restore",
+    "read-only root, bounded logs and only Gateway port published"
+  ],
+  "allPassed": true,
+  "databaseMigration": "V2",
+  "flywayVersions": [
+    "1",
+    "2"
+  ],
+  "businessRowCounts": {
+    "voucher_refund_attempt": 0,
+    "voucher_refund": 0,
+    "voucher_refund_item": 0,
+    "settlement_attempt": 0,
+    "settlement_batch": 0,
+    "commission_rule": 0,
+    "fund_ledger_entry": 0,
+    "payment_transaction": 0,
+    "settlement_item": 0
+  },
+  "deployedOpenApiVerified": true,
+  "nacosRegistrationVerified": true,
+  "databaseBoundaryVerified": true,
+  "rollbackVerified": true,
+  "readOnlyRootFilesystem": true,
+  "publishedPorts": [
+    18080
+  ],
+  "temporaryCredentialsStored": false,
+  "fullFinanceDomainImplemented": false,
+  "notImplemented": [
+    "payment commands",
+    "refunds",
+    "ledger queries",
+    "settlements"
+  ],
+  "notVerified": [
+    "Seata branch participation",
+    "process kill",
+    "power failure",
+    "multi-instance retry",
+    "TLS"
+  ]
+}

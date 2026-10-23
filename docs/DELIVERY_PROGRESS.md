@@ -55,7 +55,7 @@ Gateway构建兼容补充：项目不使用JSON转gRPC过滤器，已显式关�
 ## 明确保留的限制
 
 - 原单体仓库和既有业务数据未修改；基线采集使用新的隔离容器。
-- 目前运行MySQL、Redis、Nacos、Gateway、identity、merchant、platform、content、product、trade、RocketMQ NameServer/Broker、Seata Server、SeaweedFS、XXL-JOB Admin及六个观测容器，共21个健康或经专用端点确认可运行的容器。隔离单体基线依赖已停止并保留数据。Nacos发现、RocketMQ发送/查询/重建恢复和ACL 2.0、Seata协调器与真实下单AT事务、SeaweedFS S3、XXL-JOB Admin及观测栈均已恢复。
+- 目前运行MySQL、Redis、Nacos、Gateway、identity、merchant、platform、content、product、trade、finance、RocketMQ NameServer/Broker、Seata Server、SeaweedFS、XXL-JOB Admin及六个观测容器，共22个健康或经专用端点确认可运行的容器。隔离单体基线依赖已停止并保留数据。Nacos发现、RocketMQ发送/查询/重建恢复和ACL 2.0、Seata协调器与真实下单AT事务、SeaweedFS S3、XXL-JOB Admin及观测栈均已恢复。
 
 ### 2026-10-14 SeaweedFS S3基础设施（已实现）
 
@@ -884,6 +884,6 @@ XXL-JOB逻辑备份保留七张可读取系统表和调度配置，损坏的历�
 
 单体同步增加订单行锁，修复不同支付幂等键并发形成多条成功支付记录的窗口；微服务支付确认将直接采用该规则。本地回归通过infrastructure 33项（7项环境跳过）、clients 34项和trade 51项。提交`9bc70f1`完成9组VM检查：真实Gateway与消费者会话、业务错误、订单/券/Outbox零写入、identity停机失败闭合与恢复、Flyway V3、夹具清理、上一镜像回滚和当前镜像恢复、只读根及唯一Gateway 18080均通过。实际OpenAPI成功信封正确引用`VoucherPaymentVO`，Knife4j可用；最终镜像为`sha256:708de423eeadc8112a6876a20471cd9c95f58fa5042907a750c2e5db8282f3bd`。支付准备标记“已实现”，阶段15保持“开发中”。
 
-## 2026-10-23 finance运行基线（开发中）
+## 2026-10-23 finance运行基线（已实现）
 
-finance占位模块已升级为独立Boot应用，配置独立`roamly_finance`数据源、V1/V2 Flyway、Nacos发现、Seata 2.5.0客户端、MyBatis-Plus、Actuator/Prometheus/OpenTelemetry和Knife4j/OpenAPI。Seata默认关闭，支付命令、退款、账本查询和结算入口均未开放。3项运行契约测试及依赖树检查通过；实际VM迁移、数据库隔离、Nacos注册、容器边界和首次部署回滚待验收，不能据此宣称资金业务完成。
+finance占位模块已升级为独立Boot应用，配置独立`roamly_finance`数据源、V1/V2 Flyway、Nacos发现、Seata 2.5.0客户端、MyBatis-Plus、Actuator/Prometheus/OpenTelemetry和Knife4j/OpenAPI。Seata默认关闭，支付命令、退款、账本查询和结算入口均未开放。3项运行契约测试及依赖树检查通过；提交`8680cef`完成11项VM检查，确认9张业务表为空、跨库读取被拒、Nacos单健康实例、空业务OpenAPI、文档入口、Gateway隔离、首次停机回滚与恢复、只读根和唯一Gateway端口。最终镜像为`sha256:2bead72594681219f0435e266e837745c303bec48426e4362b3ba288942ef70d`，证据见`docs/verification/finance-deployment.json`。运行基线已实现，资金业务仍未实现。

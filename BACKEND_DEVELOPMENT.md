@@ -11,7 +11,7 @@ singleMonolithBaseline: 61530c8
 
 2026-10-15已完成子项：platform管理端30秒一次性事件票据与SSE建连，`roamly-realtime-event`最小权限消费、Inbox去重、签名Redis跨实例SSE与merchant WebSocket投递，以及管理员会话跨platform实例失效均已通过本地与VM验收。其他业务域生产仍未实现。
 
-2026-10-15当前子项：RocketMQ 5.3.1内网基础部署、ACL 2.0、逻辑Topic映射，以及 identity 管理员审计的 Outbox→Broker→platform Inbox→审计事实链路已实现。Broker故障恢复、相同eventId重复投递、固定死信及受限人工重放均通过；重复发布或重复重放仍保持一条Inbox和审计事实。Seata 2.5.0协调器、双资源提交/SQL失败回滚/超时回滚、严格结果查询、真实Outbox证据和UNKNOWN有限恢复基础组件均已验收。阶段9 merchant已完成：点评四条公开接口、V4、24项业务对齐和非空媒体两类提交窗口恢复均在VM通过。订单/支付/核销编排与finance应用、调度和告警仍未接入；无人值守恢复归阶段20。详见[点评对齐记录](docs/MERCHANT_REVIEW_ALIGNMENT.md)、[事件持久化记录](docs/EVENT_STORAGE.md)、[Seata对齐记录](docs/SEATA_ALIGNMENT.md)和[部署边界](docs/ROCKETMQ_ALIGNMENT.md)。
+2026-10-23当前子项：RocketMQ 5.3.1内网基础部署、ACL 2.0、逻辑Topic映射，以及 identity 管理员审计的 Outbox→Broker→platform Inbox→审计事实链路已实现。Broker故障恢复、相同eventId重复投递、固定死信及受限人工重放均通过；重复发布或重复重放仍保持一条Inbox和审计事实。Seata 2.5.0协调器、双资源提交/SQL失败回滚/超时回滚、严格结果查询、真实Outbox证据和UNKNOWN有限恢复基础组件均已验收。阶段14订单已完成，阶段15支付准备和finance独立运行基线已完成VM验收；支付确认、发券、冻结账本、核销、退款结算和完整告警仍未接入。详见[交易对齐记录](docs/TRADE_ALIGNMENT.md)、[资金对齐记录](docs/FINANCE_ALIGNMENT.md)、[事件持久化记录](docs/EVENT_STORAGE.md)和[Seata对齐记录](docs/SEATA_ALIGNMENT.md)。
 
 ## 1. 维护规则
 
@@ -76,7 +76,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | merchant | 商户认证、入驻、员工、门店治理、地域分类、点评、媒体恢复及content专用门店摘要已完成VM验收 | 开发中 |
 | product | 公开与商户商品、媒体、审核、补贴、主动下架、库存、销量及交易权威能力均已完成VM验收；单体不存在商户上架接口 | 已实现 |
 | trade | 点评所需最近核销券权威查询、订单确认和正式下单已实现；Seata库存预占、订单快照、幂等、并发末库存、15分钟RocketMQ延迟关单及XXL-JOB过期关单原子返库已完成VM验收；支付准备已完成VM验收，支付确认、用户券命令、核销和撤销未实现 | 开发中 |
-| finance | 独立Boot4运行基线、专属数据库、Flyway、Nacos、Seata客户端配置和内部文档已完成本地实现；支付、退款、账本与结算业务仍未实现 | 开发中 |
+| finance | 独立Boot4运行基线、专属数据库、Flyway、Nacos、Seata客户端配置和内部文档已完成VM验收；支付、退款、账本与结算业务仍未实现 | 开发中 |
 | support | 客服工单与附件 | 未实现 |
 | discovery | 店铺发现和展示投影 | 未实现 |
 
@@ -123,7 +123,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 12 | 商品、审核、库存与销量 | 已实现（公开与商户接口、审核补贴、主动下架、库存销量及交易权威能力均完成VM验收） |
 | 13 | 店铺发现投影 | 未实现 |
 | 14 | 下单、库存预占与关单 | 已实现（订单确认、正式下单、版本化库存预占、订单快照、OrderCreated/OrderCloseScheduled Outbox、15分钟RocketMQ延迟关单、30秒过期扫描、Seata原子返库与OrderClosed均完成VM验收） |
-| 15 | 支付、发券与冻结账本 | 开发中（支付准备只读接口已完成VM验收；finance运行基线已完成本地实现、待VM验收；支付确认、发券、销量和冻结账本未实现） |
+| 15 | 支付、发券与冻结账本 | 开发中（支付准备只读接口和finance运行基线已完成VM验收；支付确认、发券、销量和冻结账本未实现） |
 | 16 | 核销、次卡与撤销 | 未实现 |
 | 17 | 退款、租约与恢复 | 未实现 |
 | 18 | 账本、结算与导出 | 未实现 |
@@ -965,8 +965,8 @@ XXL-JOB调度配置已从逻辑备份恢复，损坏的`xxl_job_log`历史行无
 
 单体同时修复不同支付幂等键并发时可能形成多条成功支付事实的缺陷：支付事务先以`FOR UPDATE`锁定所属订单，再检查当前幂等键和既有成功支付。微服务支付确认将以此修正后的并发规则为基线。本地回归通过infrastructure 33项（7项环境跳过）、clients 34项和trade 51项。提交`9bc70f1`完成9组VM检查：真实消费者会话、MOCK响应、订单归属/状态/期限/认证错误、订单/券/Outbox零写入、identity故障闭合与恢复、Flyway V3、夹具清理、上一镜像回滚及当前镜像恢复、只读根和唯一Gateway端口均通过；实际OpenAPI成功信封已解析为`ResultVoucherPaymentVO -> VoucherPaymentVO`，Knife4j可用。最终镜像为`sha256:708de423eeadc8112a6876a20471cd9c95f58fa5042907a750c2e5db8282f3bd`，证据见`docs/verification/trade-payment-prepare.json`。本子项标记“已实现”，阶段15仍为“开发中”。
 
-## 2026-10-23 finance运行基线（开发中）
+## 2026-10-23 finance运行基线（已实现）
 
 `roamly-finance`由占位聚合模块升级为独立Boot 4.0.8应用，固定使用`roamly_finance`数据库和`roamly_finance`账号，启用自身V1/V2 Flyway、MyBatis-Plus、Nacos发现、Seata 2.5.0客户端配置、Actuator/Prometheus/OpenTelemetry及Knife4j/OpenAPI。Seata默认关闭，只有部署环境显式启用后才参与全局事务；数据库清理始终禁用。
 
-本切片不提供支付、退款、账本或结算Controller，也不写任何资金事实。3项运行契约测试和依赖树检查通过；虚拟机数据库边界、实际迁移、Nacos注册、容器隔离、文档入口及首次部署回滚尚待验收，因此finance和阶段15继续标记“开发中”。
+本切片不提供支付、退款、账本或结算Controller，也不写任何资金事实。3项运行契约测试和依赖树检查通过；提交`8680cef`构建镜像后完成11项VM验收：健康、空业务OpenAPI、Knife4j、无支付命令、Gateway内部路径拒绝、独立表集、Flyway V1/V2、finance账号跨库拒绝、Nacos单实例、首次停机回滚和当前恢复、只读根/受限日志/唯一Gateway端口均通过。9张资金业务表保持空，最终镜像为`sha256:2bead72594681219f0435e266e837745c303bec48426e4362b3ba288942ef70d`。运行基线标记“已实现”，finance与阶段15因业务能力未完成继续标记“开发中”。
