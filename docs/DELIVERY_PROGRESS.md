@@ -877,3 +877,9 @@ XXL-JOB逻辑备份保留七张可读取系统表和调度配置，损坏的历�
 第四次运行的正常链路已得到订单取消、Inbox一条、`OrderClosed`一条和库存恢复事实，门禁误报来自脚本以小写值查询实际为`PRODUCT_STOCK_RESTORE`的product命令回执。验收查询和清理条件已对齐既有权威契约；Broker与product故障链路仍须复跑后才能完成本子项。
 
 最终提交`745a223`完成8组VM检查：5秒投递任务与30秒扫描定义、截止前不可见与截止后一次关单、Broker中断原事件恢复、product中断Seata回滚及恢复后一次提交、Inbox与返库命令双重去重、夹具清理、旧镜像回退和当前恢复、只读根及唯一Gateway 18080均通过。最终trade镜像为`sha256:74fbab6115106d76a1439fb9570e898dcb544cdb322e4616957810abc2e75688`，512MiB限制下健康；trade、product、Broker、NameServer和Gateway均健康，受限trade日志133行无ERROR/Exception或消息密钥。证据见`docs/verification/trade-order-delay.json`和`trade-deployment.json`。未验证项保留为完整15分钟墙钟等待、固定死信重放、进程强杀、断电、多实例重试风暴和TLS。
+
+## 2026-10-23 trade支付准备（开发中）
+
+阶段15先迁移无写入的支付准备接口。公开路径和返回结构保持单体，trade通过identity会话取得消费者ID，再以订单和用户联合条件读取自身权威事实；仅未到期的待支付订单返回当前支付模式。MOCK继续可用，WECHAT未配置和DISABLED返回明确不可用提示，接口不创建任何支付、券、销量或账本事实。
+
+单体同步增加订单行锁，修复不同支付幂等键并发形成多条成功支付记录的窗口；微服务支付确认将直接采用该规则。本地回归通过infrastructure 33项（7项环境跳过）、clients 34项和trade 51项；VM的真实Gateway、OpenAPI、身份故障、零写入和版本恢复尚未执行，阶段15保持“开发中”。

@@ -449,3 +449,7 @@ trade按既有`voucher_order.status/payment_expire_time`筛选过期待支付订
 正式下单继续只写trade既有`voucher_order`和`event_outbox`，但同一XID下新增一条`OrderCloseScheduled` Outbox；其绝对投递时间等于订单既有`payment_expire_time`。延迟消费者复用trade既有`event_consumption`，主键`consumer_name,event_id`负责重复投递去重；该行与订单条件关单、`OrderClosed` Outbox处于同一本地分支，product仍只写自身`voucher_product`、`command_deduplication`和`undo_log`。没有新增表、列、索引、外键、数据库账号或Flyway，trade仍为V3。VM已核对真实Inbox、订单、Outbox、库存与命令回执，以及Broker/product中断回滚恢复和夹具清理，本子项及阶段14标记“已实现”。
 
 `voucher_order.payment_expire_time`的结构真源为未声明小数位的MySQL `TIMESTAMP`，因此订单快照与`OrderCloseScheduled.payload.deliverAt`统一到秒精度；消费者也按秒核对数据库权威截止时间，避免驱动落库截断后把同一秒内的小数秒事件误判为篡改。`event_consumption.consumer_name`使用真实消费组`roamly-trade-order-delay-consumer`，未改变主键、列或Flyway版本。
+
+### 阶段15支付准备（开发中，无结构变化）
+
+支付准备只按`voucher_order.id + user_id`读取trade自有订单的交易状态、实付金额和支付截止时间，不访问finance数据库，也不写`payment_transaction`、`user_voucher`、`fund_ledger_entry`或任何Outbox。未新增表、列、索引、账号或Flyway，trade仍为V3。单体支付并发缺陷通过订单行`FOR UPDATE`修正，同样不改变单体结构；微服务支付确认实现时必须沿用该锁顺序并由Seata协调finance、trade和product分支。

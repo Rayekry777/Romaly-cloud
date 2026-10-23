@@ -10,6 +10,16 @@ import org.junit.jupiter.api.Test;
 
 class VoucherOrderMapperSqlTest {
     @Test
+    void ownedPaymentLookupScopesOrderByUser() throws NoSuchMethodException {
+        Select select = VoucherOrderMapper.class
+                .getMethod("findOwnedById", Long.class, Long.class)
+                .getAnnotation(Select.class);
+        String sql = String.join(" ", select.value()).replaceAll("\\s+", " ").toLowerCase();
+
+        assertTrue(sql.contains("where id=#{id} and user_id=#{userid}"));
+    }
+
+    @Test
     void formalOrderPurchaseLimitCountsEveryNonCanceledOrder() throws Exception {
         Method method = VoucherOrderMapper.class.getMethod(
                 "sumNonCanceledQuantity", Long.class, Long.class);

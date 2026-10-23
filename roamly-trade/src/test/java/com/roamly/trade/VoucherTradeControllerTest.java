@@ -19,13 +19,15 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 class VoucherTradeControllerTest {
     private VoucherOrderConfirmationService service;
     private VoucherOrderService orders;
+    private VoucherPaymentService payments;
     private MockMvc mvc;
 
     @BeforeEach
     void setUp() {
         service = mock(VoucherOrderConfirmationService.class);
         orders = mock(VoucherOrderService.class);
-        mvc = MockMvcBuilders.standaloneSetup(new VoucherTradeController(service, orders))
+        payments = mock(VoucherPaymentService.class);
+        mvc = MockMvcBuilders.standaloneSetup(new VoucherTradeController(service, orders, payments))
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
     }
 
@@ -81,5 +83,23 @@ class VoucherTradeControllerTest {
                         .contentType(MediaType.APPLICATION_JSON).content("{\"quantity\":2}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_PARAMETER"));
+    }
+
+    @Test
+    void preparesPaymentWithMonolithPathAndStringOrderId() throws Exception {
+        LocalDateTime expires = LocalDateTime.of(2026, 10, 23, 16, 15);
+        when(payments.prepare(9001L)).thenReturn(new com.ray.vo.VoucherPaymentVO(
+                "MOCK", true, "", null, null, "9001", "PENDING", 900L, null, expires));
+
+        mvc.perform(post("/v1/users/me/orders/9001/payments/prepare"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.paymentMode").value("MOCK"))
+                .andExpect(jsonPath("$.data.paymentAvailable").value(true))
+                .andExpect(jsonPath("$.data.orderId").value("9001"))
+                .andExpect(jsonPath("$.data.amount").value(900));
+
+        mvc.perform(post("/v1/users/me/orders/not-a-number/payments/prepare"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_ID"));
     }
 }

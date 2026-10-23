@@ -28,6 +28,16 @@ public interface VoucherOrderMapper {
     VoucherOrderSnapshot findByUserAndIdempotencyKey(
             @Param("userId") Long userId, @Param("key") String key);
 
+    /** 按订单和消费者读取支付准备所需的最小权威快照。 */
+    @Select("""
+            SELECT id,user_id,product_id,shop_id,product_title,quantity,unit_price,total_amount,
+              merchant_subsidy_amount,platform_discount_amount,pay_amount,order_source,deal_channel,
+              status,after_sale_status,payment_expire_time,idempotency_key,request_fingerprint,
+              create_time,pay_time,update_time,NULL AS product_type,NULL AS cover_media_id
+            FROM voucher_order WHERE id=#{id} AND user_id=#{userId}
+            """)
+    VoucherOrderSnapshot findOwnedById(@Param("id") Long id, @Param("userId") Long userId);
+
     /** Reads one order from the trade authority database for delayed-close handling. */
     @Select("""
             SELECT id,user_id,product_id,shop_id,product_title,quantity,unit_price,total_amount,

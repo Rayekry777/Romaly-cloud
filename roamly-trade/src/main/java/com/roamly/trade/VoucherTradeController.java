@@ -34,14 +34,21 @@ import org.springframework.web.bind.annotation.RestController;
 public class VoucherTradeController {
     private final VoucherOrderConfirmationService service;
     private final VoucherOrderService orders;
+    private final VoucherPaymentService payments;
 
     @Autowired
-    public VoucherTradeController(VoucherOrderConfirmationService service, VoucherOrderService orders) {
+    public VoucherTradeController(VoucherOrderConfirmationService service, VoucherOrderService orders,
+            VoucherPaymentService payments) {
         this.service = service;
         this.orders = orders;
+        this.payments = payments;
     }
 
-    VoucherTradeController(VoucherOrderConfirmationService service) { this(service, null); }
+    VoucherTradeController(VoucherOrderConfirmationService service, VoucherOrderService orders) {
+        this(service, orders, null);
+    }
+
+    VoucherTradeController(VoucherOrderConfirmationService service) { this(service, null, null); }
 
     /** 读取服务端订单确认快照，不占用库存。 */
     @PostMapping("/v1/voucher-products/{productId}/order-confirmations")
@@ -91,5 +98,26 @@ public class VoucherTradeController {
             @Pattern(regexp = "[A-Za-z0-9._:-]{8,128}") String idempotencyKey) {
         return ResponseEntity.status(HttpStatus.CREATED).body(Result.ok(orders.create(
                 IdUtils.parse(productId, "productId"), request.quantity(), idempotencyKey)));
+    }
+
+    /** 读取订单当前支付模式和剩余有效期，不改变订单或支付事实。 */
+    @PostMapping("/v1/users/me/orders/{orderId}/payments/prepare")
+    @Operation(summary = "准备团购订单支付", operationId = "prepareMyVoucherPayment")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "支付能力", useReturnTypeSchema = true),
+        @ApiResponse(responseCode = "400", description = "订单ID无效",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "401", description = "消费者登录无效或已过期",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "404", description = "订单不存在",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "409", description = "订单状态或支付期限冲突",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "503", description = "消费者认证服务不可用",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class)))
+    })
+    public Result<com.ray.vo.VoucherPaymentVO> preparePayment(
+            @Parameter(description = "订单ID", required = true) @PathVariable String orderId) {
+        return Result.ok(payments.prepare(IdUtils.parse(orderId, "orderId")));
     }
 }
