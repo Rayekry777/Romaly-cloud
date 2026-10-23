@@ -1,12 +1,12 @@
 {
-  "gitSha": "27760b1338665fdba687b7d0492dec0ee9a4ad23",
+  "gitSha": "b325455da288d18f388a5e3b9c74540f407cad96",
   "version": "0.34.1",
   "image": "prom/alertmanager@sha256:e9733bafb1bdef9b00e25a21f8f99dc26a22224bf16641ad754d1649f4c3357a",
   "imageUser": "nobody",
   "runtimeUser": "nobody",
-  "release": "/home/ub001/roamly-cloud/releases/27760b1338665fdba687b7d0492dec0ee9a4ad23/alertmanager",
-  "verifiedAt": "2026-10-19T06:58:38.537090+00:00",
-  "prometheusGitShaBeforeRefresh": "73525047d853695792f69a8ffb67a78e16493f37",
+  "release": "/home/ub001/roamly-cloud/releases/b325455da288d18f388a5e3b9c74540f407cad96/alertmanager",
+  "verifiedAt": "2026-10-23T11:05:31.629401+00:00",
+  "prometheusGitShaBeforeRefresh": "e8c0c791ea89d4a00f9f678bb5d5a493a9f9677e",
   "prometheusActiveAlertmanagers": [
     "http://alertmanager:9093/api/v2/alerts"
   ],
@@ -23,16 +23,5 @@
   "notificationIntegrationConfigured": false,
   "publishedPorts": [
     18080
-  ],
-  "errorLogCountAfterRestore": 0,
-  "gatewayPublicRouteStatus": 200,
-  "rollbackDrill": {
-    "previousPrometheusGitSha": "73525047d853695792f69a8ffb67a78e16493f37",
-    "rollbackHealthyApplicationTargets": 5,
-    "rollbackActiveAlertmanagers": 0,
-    "restoredGitSha": "27760b1338665fdba687b7d0492dec0ee9a4ad23",
-    "restoredHealthyTargets": 6,
-    "restoredActiveAlertmanagers": 1,
-    "volumeRemoved": false
-  }
+  ]
 }

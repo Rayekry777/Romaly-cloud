@@ -1,11 +1,11 @@
 {
-  "gitSha": "dae436179b0caddf5caba0e3cecc947618ea8e6f",
+  "gitSha": "5d0a0f61ddf74ad91fb4a3f48d95d35bcbbc0c05",
   "version": "13.2.2",
   "image": "grafana/grafana@sha256:ac461fb352abc50da10a51c7d02462e9c05488f11f53f14b3ad79a8145f638a0",
   "imageUser": "472",
   "runtimeUser": "472",
-  "release": "/home/ub001/roamly-cloud/releases/dae436179b0caddf5caba0e3cecc947618ea8e6f/grafana",
-  "verifiedAt": "2026-10-19T07:46:08.269530+00:00",
+  "release": "/home/ub001/roamly-cloud/releases/5d0a0f61ddf74ad91fb4a3f48d95d35bcbbc0c05/grafana",
+  "verifiedAt": "2026-10-23T11:17:34.590610+00:00",
   "health": {
     "database": "ok",
     "version": "13.2.2"
@@ -47,9 +47,10 @@
     "queryCount": 8,
     "provisioned": true
   },
-  "prometheusQueryHealthyServiceCount": 5,
+  "prometheusQueryHealthyServiceCount": 6,
   "prometheusTargets": {
     "alertmanager": "up",
+    "roamly-content": "up",
     "roamly-gateway": "up",
     "roamly-identity": "up",
     "roamly-merchant": "up",

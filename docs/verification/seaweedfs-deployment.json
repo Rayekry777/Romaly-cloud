@@ -1,9 +1,9 @@
 {
-  "gitSha": "def5b358bbf9911bdc55cc0fc78070a354eb5c87",
+  "gitSha": "bbe770c49e951f0d220ce9dc8512bb3fea254213",
   "image": "chrislusf/seaweedfs@sha256:ce9e796f1fe6f06968f4c04bdaf8f678dad9c8acdfef3d244133d71bfa6bf882",
   "version": "4.47",
-  "release": "/home/ub001/roamly-cloud/releases/def5b358bbf9911bdc55cc0fc78070a354eb5c87/seaweedfs",
-  "verifiedAt": "2026-10-14T10:52:22.708639+00:00",
+  "release": "/home/ub001/roamly-cloud/releases/bbe770c49e951f0d220ce9dc8512bb3fea254213/seaweedfs",
+  "verifiedAt": "2026-10-23T10:33:36.273077+00:00",
   "service": "seaweedfs",
   "s3Endpoint": "http://seaweedfs:8333",
   "bucket": "roamly-business",
@@ -22,5 +22,6 @@
     "off-host backup"
   ],
   "platformGitSha": "499847a64164accce80dff20f21d749f1d5479ae",
-  "businessIntegrationVerifiedAt": "2026-10-22T12:14:01.338478+00:00"
+  "businessIntegrationVerifiedAt": "2026-10-22T12:14:01.338478+00:00",
+  "businessIntegrationRetestedAfterRecovery": false
 }

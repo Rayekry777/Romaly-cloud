@@ -5,14 +5,17 @@ import secrets
 import pymysql
 from remote import connect, execute, REMOTE_ROOT
 from vm_tunnel import container_ip, forward
+from env_file import parse_env
 
 ROOT=Path(__file__).resolve().parents[1]
 owners=json.loads((ROOT/'docs/table-ownership.json').read_text())
 env=ROOT/'.runtime/cloud.env'
+
 if not env.exists():
     keys=['MYSQL_ROOT_PASSWORD','REDIS_PASSWORD']+[owner.upper()+'_DB_PASSWORD' for owner in owners]
-    env.write_text(''.join(k+'='+secrets.token_hex(24)+'\n' for k in keys),encoding='utf-8')
-values=dict(line.split('=',1) for line in env.read_text().splitlines())
+    env.write_text('MYSQL_DATA_VOLUME=roamly-cloud_mysql-data\n'
+                   + ''.join(k+'='+secrets.token_hex(24)+'\n' for k in keys),encoding='utf-8')
+values=parse_env(env.read_text(encoding='utf-8'))
 with connect() as client:
     with client.open_sftp() as sftp:
         remote=REMOTE_ROOT+'/core'
@@ -20,7 +23,8 @@ with connect() as client:
         except IOError: pass
         try:
             with sftp.open(remote+'/.env') as f: existing=f.read().decode()
-            if existing != env.read_text(): raise RuntimeError('Existing remote configuration differs; refusing overwrite')
+            if parse_env(existing) != values:
+                raise RuntimeError('Existing remote configuration differs; refusing overwrite')
         except FileNotFoundError:
             sftp.put(str(env),remote+'/.env'); sftp.chmod(remote+'/.env',0o600)
         sftp.put(str(ROOT/'deploy/compose.core.yaml'),remote+'/compose.yaml')

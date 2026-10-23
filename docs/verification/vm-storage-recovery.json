@@ -1,0 +1,126 @@
+{
+  "verifiedAt": "2026-10-23T11:18:31.926624+00:00",
+  "recoveryType": "test VM storage recovery after abnormal restart",
+  "archives": {
+    "dockerMetadata": "/home/ub001/roamly-cloud/recovery/docker-20261023T1821",
+    "mysqlPhysicalCopy": "/home/ub001/roamly-cloud/recovery/mysql-20261023T1832/original-data",
+    "rocketmqTimerMetadata": "/home/ub001/roamly-cloud/recovery/rocketmq-20261023T1837"
+  },
+  "mysql": {
+    "version": "8.4.11",
+    "image": {
+      "id": "sha256:0f51e63e537a1f176423fa03ef559aabe6fa4372a53160a44bc7e75da7d15364",
+      "repoDigests": [
+        "mysql@sha256:0f51e63e537a1f176423fa03ef559aabe6fa4372a53160a44bc7e75da7d15364"
+      ]
+    },
+    "originalVolumePreserved": true,
+    "activeRecoveredVolume": "roamly-cloud_mysql-data-recovered-20261023",
+    "activeRecoveredVolumePresent": true,
+    "logicalDatabases": {
+      "roamly_identity": 8,
+      "roamly_merchant": 14,
+      "roamly_platform": 11,
+      "roamly_content": 13,
+      "roamly_product": 12,
+      "roamly_trade": 9,
+      "roamly_finance": 14,
+      "roamly_support": 13,
+      "roamly_discovery": 5,
+      "seata_probe_a": 0,
+      "seata_probe_b": 0
+    },
+    "seataCoordinatorReinitialized": true
+  },
+  "redis": {
+    "version": "7.4",
+    "image": {
+      "id": "sha256:44960b3100c48159a66d28c18b0588c193492e25f7551d60e51dd464fc3eca5b",
+      "repoDigests": [
+        "redis@sha256:44960b3100c48159a66d28c18b0588c193492e25f7551d60e51dd464fc3eca5b"
+      ]
+    }
+  },
+  "rocketmq": {
+    "version": "5.3.1",
+    "imageId": "sha256:5b3513cf6b89d7e7e63450166e6e08c4e834d41c26f0b6be4928ab596540ad9e",
+    "release": "/home/ub001/roamly-cloud/releases/bbe770c49e951f0d220ce9dc8512bb3fea254213/rocketmq",
+    "originalStoreVolumePreserved": true,
+    "timerMetricsRebuiltFromSameVersionEmptyInstance": true,
+    "preRestartMessageQueriedAfterRecovery": true
+  },
+  "xxlJob": {
+    "version": "3.4.2",
+    "tables": [
+      "xxl_job_group",
+      "xxl_job_info",
+      "xxl_job_lock",
+      "xxl_job_log",
+      "xxl_job_log_report",
+      "xxl_job_logglue",
+      "xxl_job_registry",
+      "xxl_job_user"
+    ],
+    "jobHandlers": [
+      "demoJobHandler",
+      "difyWorkflowJobHandler",
+      "identityAuditDelivery",
+      "merchantApplicationSubmissionRecovery",
+      "merchantRealtimeDelivery",
+      "merchantReviewMediaRecovery",
+      "ollamaJobHandler",
+      "openClawJobHandler",
+      "platformMediaCleanup"
+    ],
+    "registeredExecutors": [
+      "roamly-identity",
+      "roamly-merchant",
+      "roamly-platform"
+    ],
+    "historicalLogTableRecreatedEmpty": true,
+    "schedulerConfigurationPreserved": true
+  },
+  "containerHealth": {
+    "roamly-cloud-grafana-1": "healthy",
+    "roamly-cloud-tempo-1": "running",
+    "roamly-cloud-alloy-1": "running",
+    "roamly-cloud-loki-1": "running",
+    "roamly-cloud-alertmanager-1": "healthy",
+    "roamly-cloud-prometheus-1": "healthy",
+    "roamly-cloud-rocketmq-broker-1": "healthy",
+    "roamly-cloud-rocketmq-nameserver-1": "healthy",
+    "roamly-cloud-trade-1": "healthy",
+    "roamly-cloud-product-1": "healthy",
+    "roamly-cloud-identity-1": "healthy",
+    "roamly-cloud-content-1": "healthy",
+    "roamly-cloud-merchant-1": "healthy",
+    "roamly-cloud-platform-1": "healthy",
+    "roamly-cloud-xxl-job-admin-1": "healthy",
+    "roamly-cloud-seata-server-1": "healthy",
+    "roamly-cloud-seaweedfs-1": "healthy",
+    "roamly-cloud-gateway-1": "healthy",
+    "roamly-cloud-nacos-1": "healthy",
+    "roamly-cloud-redis-1": "healthy",
+    "roamly-cloud-mysql-1": "healthy"
+  },
+  "allContainersOperational": true,
+  "publishedPorts": {
+    "roamly-cloud-gateway-1": [
+      18080
+    ]
+  },
+  "observabilityRestored": {
+    "prometheusTargetsHealthy": 7,
+    "alertmanagerRoutingVerified": true,
+    "lokiIngestionRedactionAndPersistenceVerified": true,
+    "tempoOtlpStorageAndPersistenceVerified": true,
+    "grafanaMetricsLogsAndTracesVerified": true
+  },
+  "dataVolumesDeleted": false,
+  "credentialsExposed": false,
+  "notVerified": [
+    "power-cut consistency",
+    "off-host backup restore",
+    "unrecoverable historical XXL-JOB log rows"
+  ]
+}

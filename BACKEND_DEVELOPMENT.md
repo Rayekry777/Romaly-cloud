@@ -28,7 +28,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 
 - 基线单体：Java 21、Spring Boot 3.5.15、MyBatis-Plus、Sa-Token、Redis、Redisson、MySQL、S3、WebSocket、SSE、Spring Scheduling。
 - 目标运行时：Java 21、Spring Boot 4.0.8、Spring Cloud 2025.1.3、Spring Cloud Alibaba 2025.1.0.0。
-- 目标中间件：Nacos、RocketMQ、Seata AT、XXL-JOB、MySQL 8.4、Redis 7.4、SeaweedFS S3、OpenTelemetry、Prometheus、Grafana、Loki、Tempo。原MinIO社区版因归档和后续安全修复中止改用持续维护的SeaweedFS 4.47；S3内网认证、对象读写删除与重建持久化，以及platform临时经营媒体接入均已验收。RocketMQ 5.3.1传输适配器已加入，Broker内网基础运行与持久化恢复已验收，ACL 2.0和Topic白名单映射已验收。XXL-JOB 3.4.2 Admin、platform媒体清理、identity审计Outbox和merchant实时Outbox任务均已在Java 21内网完成故障恢复验收；Loki 3.7.8集中日志、Tempo 3.1.0/Alloy 1.20.1 OTLP接收基础及Gateway到merchant首条真实HTTP Trace已在VM验收，其他服务和跨组件链路继续开发。
+- 目标中间件：Nacos、RocketMQ、Seata AT、XXL-JOB、MySQL 8.4.11、Redis 7.4、SeaweedFS S3、OpenTelemetry、Prometheus、Grafana、Loki、Tempo。原MinIO社区版因归档和后续安全修复中止改用持续维护的SeaweedFS 4.47；S3内网认证、对象读写删除与重建持久化，以及platform临时经营媒体接入均已验收。RocketMQ 5.3.1传输适配器已加入，Broker内网基础运行与持久化恢复已验收，ACL 2.0和Topic白名单映射已验收。XXL-JOB 3.4.2 Admin、platform媒体清理、identity审计Outbox和merchant实时Outbox任务均已在Java 21内网完成故障恢复验收；Loki 3.7.8集中日志、Tempo 3.1.0/Alloy 1.20.1 OTLP接收基础及Gateway到merchant首条真实HTTP Trace已在VM验收，其他服务和跨组件链路继续开发。
 - 单体 51 张业务表和全部 REST 行为为唯一业务基线。
 - 已建立17个聚合模块（10服务、3公共库、4个有限验证探针）、214项运行时OpenAPI基线、9库通用V1/V2及platform V3、事件持久化组件；网关与identity的消费者能力、管理员认证4项、私有资料3项、管理员查询2项和写治理5项已分项部署验收，Nacos3.1.1注册发现已实测。platform审计查询1项、临时经营媒体3项及消费者媒体上传/删除2项已部署验收（当前identity/platform公开操作累计33项），其余业务迁移未完成。
 
@@ -923,10 +923,12 @@ VM提交`c0453a5`完成13组检查：真实权限和参数校验、陈旧版本�
 
 本地回归通过infrastructure 32项（7项环境跳过）、clients 34项、product 105项和trade 27项。VM提交`f929d2c`完成11组验收：真实Seata提交、trade写入失败触发product库存与命令回执回滚、不同用户争抢末库存仅一人成功、同键重放与异指纹冲突、正式限购、Seata停机失败关闭、undo与协调器活动行清理、实际OpenAPI/Knife4j、V2迁移、四库夹具清理、旧镜像回滚与当前恢复、只读根和唯一18080端口均通过。缺少幂等头继续与单体一致返回400/`INVALID_PARAMETER`。该公开创建切片标记“已实现”；阶段14仍因延迟关单和库存返还补偿缺失保持“开发中”。证据见`docs/verification/trade-order-create.json`。
 
-## 2026-10-23 测试虚拟机存储恢复（开发中）
+## 2026-10-23 测试虚拟机存储恢复（已实现）
 
 虚拟机重启后已确认Docker构建元数据损坏、旧容器可写层丢失及MySQL 8.4数据目录异常。恢复过程保留原命名卷并建立物理副本，从固定MySQL 8.4.11只读强制恢复实例导出九个业务库和两个Seata探针库，再写入新的恢复卷；Seata协调库按已提交脚本重新初始化。RocketMQ仅有`timermetrics`及其备份损坏，原文件已归档并由同版本隔离实例生成的空计数元数据替换，Broker恢复健康且断电前消息仍可查询。
 
 恢复Loki/Alloy时发现持久卷内Docker日志位置文件在异常重启后被截断，Alloy按设计拒绝启动。部署脚本现在先把无效YAML原样归档到同一专用卷的`recovery`目录，再只重建采集游标；Loki日志数据卷和业务数据不受影响。有效或不存在的位置文件不会被修改。
 
-XXL-JOB调度配置已从逻辑备份恢复，损坏的`xxl_job_log`历史表未导入。部署脚本现只允许官方八张系统表的子集，并仅执行缺失表对应的固定校验官方`CREATE TABLE`；发现额外表仍立即拒绝。四项本地回归覆盖空库、完整库、缺一表和额外表拒绝。VM补表、Admin重建和业务执行器复验仍在进行，因此本恢复子项保持“开发中”。
+XXL-JOB调度配置已从逻辑备份恢复，损坏的`xxl_job_log`历史行无法恢复，系统表由固定官方DDL补建。部署脚本只允许官方八张系统表的子集，并仅创建缺失表；发现额外表立即拒绝。四项本地回归及VM八表、Admin、九个任务定义和identity/merchant/platform执行器注册均通过。
+
+最终恢复后21个容器均健康或通过专用运行端点，Prometheus七目标、Alertmanager路由、Loki采集/脱敏/持久化、Tempo OTLP写入/查询和Grafana三数据源均重新验收；只有Gateway发布18080。MySQL原卷、RocketMQ原Store卷和全部业务卷保留，恢复档案未删除。本子项标记“已实现”；断电一致性、异机备份恢复和丢失的XXL-JOB历史日志仍未验证或不可恢复。证据见`docs/verification/vm-storage-recovery.json`及各组件最新部署证据。

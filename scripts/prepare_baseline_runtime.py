@@ -12,7 +12,7 @@ if not env.exists():
 compose = '''name: roamly-baseline
 services:
   mysql:
-    image: mysql:8.4
+    image: mysql:8.4.11@sha256:0f51e63e537a1f176423fa03ef559aabe6fa4372a53160a44bc7e75da7d15364
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?}
       MYSQL_DATABASE: ${MYSQL_DATABASE:?}
@@ -25,7 +25,7 @@ services:
       timeout: 3s
       retries: 40
   redis:
-    image: redis:7.4
+    image: redis:7.4@sha256:44960b3100c48159a66d28c18b0588c193492e25f7551d60e51dd464fc3eca5b
     mem_limit: 128m
     command: ["redis-server", "--maxmemory", "80mb", "--maxmemory-policy", "noeviction"]
     healthcheck:

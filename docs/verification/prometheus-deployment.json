@@ -1,10 +1,10 @@
 {
-  "gitSha": "e8c0c791ea89d4a00f9f678bb5d5a493a9f9677e",
+  "gitSha": "b325455da288d18f388a5e3b9c74540f407cad96",
   "version": "3.14.0",
   "image": "prom/prometheus@sha256:5ce7540c3c00ef4ab0c9d2c995c6a5b9c421f44b4a115d97a2c7af3b1c21cbb0",
   "imageUser": "nobody",
-  "release": "/home/ub001/roamly-cloud/releases/e8c0c791ea89d4a00f9f678bb5d5a493a9f9677e/prometheus",
-  "verifiedAt": "2026-10-19T10:09:37.159804+00:00",
+  "release": "/home/ub001/roamly-cloud/releases/b325455da288d18f388a5e3b9c74540f407cad96/prometheus",
+  "verifiedAt": "2026-10-23T11:05:19.809448+00:00",
   "targets": {
     "alertmanager": "up",
     "roamly-content": "up",
@@ -16,11 +16,11 @@
   },
   "serviceGitShas": {
     "gateway": "e278a40df435ae99c00a3994ddd119805900f832",
-    "identity": "286c8b1891c454db0ee01305c758174658e7da76",
-    "merchant": "5b87acb783748caf26dc87f2f16445cdf3d8cefc",
-    "platform": "5b87acb783748caf26dc87f2f16445cdf3d8cefc",
-    "trade": "6297da35ba99e104af8baa7b7eee1d49ead693e5",
-    "content": "8871033f1bcc0a05b04b7fedfd539b0106ea6c73"
+    "identity": "3cf503f1110df3519dc1f9c6ce1f199b11f8c7ec",
+    "merchant": "7415933e1bb97b574e20171891277cb97c169f42",
+    "platform": "4f62baa62b775ec32c56ecfad332c43649ff104b",
+    "trade": "f929d2c4bdd0c295ca79dc6656ac2fdb9b9fdcf2",
+    "content": "561421f70cc7ca67babc2fbfa3ae8e332e669db8"
   },
   "metricChecks": {
     "gateway": true,

@@ -1,14 +1,14 @@
 {
-  "gitSha": "92dd3c0c209dfcb232599151cc17a8e006c3f3b6",
-  "imageId": "sha256:69cdf1017ce37c251da51e21dac47826ac9899825cd982fa0ff11a5ed1b15b60",
-  "verifiedAt": "2026-09-26T10:46:30.973664+00:00",
+  "gitSha": "bbe770c49e951f0d220ce9dc8512bb3fea254213",
+  "imageId": "sha256:5b3513cf6b89d7e7e63450166e6e08c4e834d41c26f0b6be4928ab596540ad9e",
+  "verifiedAt": "2026-10-23T11:03:02.450129+00:00",
   "sendStatus": "SEND_OK",
   "topic": "roamly-verification",
-  "testMessageKey": "verification-4668b7b410d54c2baa04a8066d32f0ce",
+  "testMessageKey": "verification-b4a99efbe8ff4ccfa42a24d8cf2c0cbc",
   "queriedMessage": [
-    "AC1300090164639FEE4884C57AE40000",
+    "AC1300090593639FEE487561A24A0000",
     "0",
-    "0"
+    "1"
   ],
   "recreatedBothContainers": true,
   "sameStoredMessageAfterRecreation": true,
@@ -24,7 +24,7 @@
     "rocketmq-broker"
   ],
   "gatewayChecks": {
-    "/actuator/health/readiness": 200,
+    "/actuator/health/readiness": 404,
     "/api/v1/users/me": 401,
     "/api/v1/admin/audit-logs": 401,
     "/internal/v1/admins/session": 404

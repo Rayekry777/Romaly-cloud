@@ -12,10 +12,10 @@
 | Springdoc / Knife4j | 3.0.3 / 5.2.1 纯 UI | `/v3/api-docs`、全部引用、`/doc.html`、swagger-config 通过；其他 UI 返回 404 |
 | MyBatis-Plus | 3.5.17，Boot 4 starter | identity真实注册事务写user与user_profile、条件查询及主键回填通过 |
 | RocketMQ / Seata | RocketMQ client 5.3.1 / Seata Client与Server 2.5.0 | RocketMQ真实生产消费、去重、死信及受限重放通过；Seata Java21独立DB、Nacos、重启、双资源AT提交/SQL失败/超时回滚、结果适配及trade/product真实下单分支通过 |
-| Flyway / MySQL driver | 11.14.1 / 9.7.0 | 9库真实V1迁移、重复校验、51表字段索引与隔离权限通过；Flyway提示最新验证MySQL为8.1，实测8.4通过 |
+| Flyway / MySQL driver | 11.14.1 / 9.7.0 | 9库真实迁移、重复校验、51表字段索引与隔离权限通过；测试VM固定MySQL 8.4.11摘要，异常重启后的只读导出、新恢复卷导入及业务回归通过；Flyway仍提示最新验证MySQL为8.1 |
 | Redisson / XXL-JOB | 3.52.0 / 3.4.2 | Redisson用户商品锁已通过VM并发下单与末库存单赢家验收；XXL-JOB Admin已在Java21、独立MySQL、非root只读内网容器中运行并完成重建，platform媒体清理、identity审计Outbox和merchant实时Outbox任务已完成真实故障恢复验证 |
-| S3对象存储 | SeaweedFS 4.47 | 固定镜像摘要、私有桶、最小凭据、Put/Get/Delete与容器重建持久化通过；platform AWS SDK适配尚未实现 |
-| 指标与仪表盘 | Prometheus 3.14.0 / Grafana OSS 13.2.2 | Prometheus五目标、JVM标签和告警规则已真实验收；Grafana采用当前受支持13.2主线，内网数据源查询、八面板预置、重建持久化、回滚恢复和端口隔离已在VM通过 |
+| S3对象存储 | SeaweedFS 4.47 | 固定镜像摘要、私有桶、最小凭据、Put/Get/Delete、容器重建持久化及platform标准AWS SDK业务接入已通过VM验收 |
+| 指标与仪表盘 | Prometheus 3.14.0 / Grafana OSS 13.2.2 | Prometheus六个应用目标与Alertmanager目标、JVM标签和告警规则已真实验收；Grafana采用当前受支持13.2主线，内网指标、日志、追踪数据源、八面板预置、重建持久化、回滚恢复和端口隔离已在VM通过 |
 | 告警路由 | Alertmanager 0.34.1 | 采用官方当前稳定版本；内网单实例、Prometheus活动连接、分组路由、合成告警、静默持久化和回滚恢复已通过VM；外部通知渠道未配置 |
 | 集中日志 | Loki 3.7.8 / Alloy 1.20.1 | 采用官方当前稳定版本；单实例TSDB文件系统、7天保留、Docker发现过滤、低基数标签、写入前脱敏、故障恢复、重建持久化和Grafana统一查询已在VM通过；生产高可用未实现 |
 | Trace接收基础 | Tempo 3.1.0 / Alloy 1.20.1 | 采用官方当前稳定版本；Tempo单体文件系统、Alloy OTLP接收/导出、合成Trace查询、重建持久化、跨SHA回滚及Grafana代理搜索已在VM通过；Gateway/merchant首条应用Trace也已接入 |

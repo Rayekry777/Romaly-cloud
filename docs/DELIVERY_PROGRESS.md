@@ -55,7 +55,7 @@ Gateway构建兼容补充：项目不使用JSON转gRPC过滤器，已显式关�
 ## 明确保留的限制
 
 - 原单体仓库和既有业务数据未修改；基线采集使用新的隔离容器。
-- 目前运行MySQL、Redis、Nacos、Gateway、identity、merchant、platform、RocketMQ NameServer/Broker、Seata Server、SeaweedFS与XXL-JOB Admin，共12个健康容器。隔离单体基线依赖已停止并保留数据。Nacos发现恢复、RocketMQ基础发送/查询/重建恢复和ACL 2.0最小权限已通过；Seata协调器与双资源AT、SeaweedFS S3和XXL-JOB Admin基础运行均已实现。
+- 目前运行MySQL、Redis、Nacos、Gateway、identity、merchant、platform、content、product、trade、RocketMQ NameServer/Broker、Seata Server、SeaweedFS、XXL-JOB Admin及六个观测容器，共21个健康或经专用端点确认可运行的容器。隔离单体基线依赖已停止并保留数据。Nacos发现、RocketMQ发送/查询/重建恢复和ACL 2.0、Seata协调器与真实下单AT事务、SeaweedFS S3、XXL-JOB Admin及观测栈均已恢复。
 
 ### 2026-10-14 SeaweedFS S3基础设施（已实现）
 
@@ -846,8 +846,10 @@ VM提交`7415933`完成11组检查：真实消费者会话、三项权威读取�
 
 最终提交`f929d2c`完成11组VM检查：真实Seata提交、trade SQL故障跨库回滚、不同用户末库存并发单赢家、幂等重放与冲突、正式限购、Seata停机失败关闭、undo与协调器清理、实际OpenAPI/Knife4j、两库V2、夹具清理、旧镜像回滚和当前恢复、只读根及唯一18080端口。缺少幂等头与单体一致返回400/`INVALID_PARAMETER`。正式下单切片标记“已实现”，阶段14仍因15分钟延迟关单与30秒扫描补偿未实现而保持“开发中”。证据见`docs/verification/trade-order-create.json`。
 
-## 2026-10-23 测试虚拟机异常重启恢复（开发中）
+## 2026-10-23 测试虚拟机异常重启恢复（已实现）
 
 Docker命名卷均保留；损坏的BuildKit元数据与MySQL原始数据目录已归档。九个业务库和两个Seata探针库通过MySQL 8.4.11只读强制恢复导出并导入新恢复卷，Seata协调库已重新初始化。RocketMQ损坏范围收敛到两份Timer计数元数据，替换为同版本隔离实例生成的合法空结构后Broker重新健康，原测试消息仍可查询。
 
-XXL-JOB逻辑备份保留七张可读取系统表和调度配置，损坏的历史日志表未导入。部署脚本新增受限部分结构恢复：只补官方固定脚本中缺失的表，拒绝任何额外表；空库仍执行完整官方初始化。四项本地回归已通过，VM补表、Admin与业务执行器恢复尚未完成。
+XXL-JOB逻辑备份保留七张可读取系统表和调度配置，损坏的历史日志行无法恢复；部署脚本受限补建缺失的官方表并拒绝任何额外表。四项本地回归、VM八表、九个任务定义及identity/merchant/platform执行器重新注册均通过。
+
+恢复过程中另发现Alloy采集位置YAML被截断；`5d0a0f6`增加启动前校验和原样归档，只重建采集游标。最终21个容器均健康或通过专用运行端点，RocketMQ真实发送/查询及双容器重建、Prometheus七目标、Alertmanager路由、Loki采集/脱敏/持久化、Tempo OTLP持久化和Grafana三数据源均重新验收，仍只有Gateway发布18080。原MySQL和RocketMQ数据卷、恢复卷及归档均保留。证据见`docs/verification/vm-storage-recovery.json`；断电一致性、异机备份恢复和旧XXL-JOB历史日志不在已验证范围。

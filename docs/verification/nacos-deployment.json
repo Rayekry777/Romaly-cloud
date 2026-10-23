@@ -1,8 +1,8 @@
 {
-  "gitSha": "75ce55a0bf0480ffbda27dd990b49020253b1e7e",
-  "imageId": "sha256:cff2fbbb881a51ca417451035ef4cd9b0e31bd223d821b7cb2efc61abc010783",
+  "gitSha": "bbe770c49e951f0d220ce9dc8512bb3fea254213",
+  "imageId": "sha256:e80cfde6c93cda4f4a33c76a0f89e0a9e2dd67178073ec6d750a337a5be4c41a",
   "baseImage": "mcr.microsoft.com/openjdk/jdk@sha256:803c332e11faff2e697b5edd901488628c8ee6347f737d956ddfa1f7e17e7157",
-  "release": "/home/ub001/roamly-cloud/releases/75ce55a0bf0480ffbda27dd990b49020253b1e7e/nacos",
+  "release": "/home/ub001/roamly-cloud/releases/bbe770c49e951f0d220ce9dc8512bb3fea254213/nacos",
   "version": "3.1.1",
   "distributionUrl": "https://github.com/alibaba/nacos/releases/download/3.1.1/nacos-server-3.1.1.tar.gz",
   "distributionSha256": "debde7ee40ecc1d88ee21f7aee87df18e3006cde07482fd81f6a6847f0375442",

@@ -1,7 +1,7 @@
 {
-  "gitSha": "dae436179b0caddf5caba0e3cecc947618ea8e6f",
-  "release": "/home/ub001/roamly-cloud/releases/dae436179b0caddf5caba0e3cecc947618ea8e6f/logging",
-  "verifiedAt": "2026-10-19T07:44:27.454517+00:00",
+  "gitSha": "5d0a0f61ddf74ad91fb4a3f48d95d35bcbbc0c05",
+  "release": "/home/ub001/roamly-cloud/releases/5d0a0f61ddf74ad91fb4a3f48d95d35bcbbc0c05/logging",
+  "verifiedAt": "2026-10-23T11:14:57.900447+00:00",
   "loki": {
     "version": "3.7.8",
     "image": "grafana/loki@sha256:1107dd5274e0ada47e42472b7a7e71f3b2a2fe878878108f3e2f9e51528f0193",
@@ -19,7 +19,8 @@
     "source": "loki.source.docker",
     "dockerSocketReadOnly": true,
     "composeProjectFilter": "roamly-cloud",
-    "selfLogFeedbackExcluded": true
+    "selfLogFeedbackExcluded": true,
+    "invalidPositionsArchive": "/var/lib/alloy/data/recovery/positions-corrupt-20261023T111256Z.yml"
   },
   "markerIngestion": true,
   "lokiOperationalEndpoint": "/loki/api/v1/status/buildinfo",
@@ -38,5 +39,5 @@
   "grafanaDatasourceVerified": true,
   "distributedTracingImplemented": false,
   "productionHighAvailabilityImplemented": false,
-  "grafanaGitSha": "dae436179b0caddf5caba0e3cecc947618ea8e6f"
+  "grafanaGitSha": "5d0a0f61ddf74ad91fb4a3f48d95d35bcbbc0c05"
 }

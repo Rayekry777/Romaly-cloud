@@ -1,12 +1,12 @@
 {
-  "gitSha": "32e6e2b6895d0792ebb23fd483a8b1ce0a305d89",
+  "gitSha": "1856146ba6e4f80015e76f94cc51f7e9852d7369",
   "version": "3.4.2",
   "baseImage": "xuxueli/xxl-job-admin@sha256:fa6ad9343f41be414446685f00c28456444577c8209948760c8089b493c39e35",
   "javaRuntimeImage": "mcr.microsoft.com/openjdk/jdk@sha256:803c332e11faff2e697b5edd901488628c8ee6347f737d956ddfa1f7e17e7157",
   "javaVersion": 21,
-  "imageId": "sha256:85509a83329a47543b0dc035f6b5edd58d8dc8937b4c1126abeb081260a5ddb8",
-  "release": "/home/ub001/roamly-cloud/releases/32e6e2b6895d0792ebb23fd483a8b1ce0a305d89/xxl-job",
-  "verifiedAt": "2026-10-15T14:38:28.937642+00:00",
+  "imageId": "sha256:c33773c5e80bb5d7151bd7e3a34f51eaca0a0b436e40e4269fe177be6a8fcd0a",
+  "release": "/home/ub001/roamly-cloud/releases/1856146ba6e4f80015e76f94cc51f7e9852d7369/xxl-job",
+  "verifiedAt": "2026-10-23T10:43:49.698622+00:00",
   "healthy": true,
   "publishedPorts": [],
   "runtimeUser": "10001:10001",
@@ -40,5 +40,12 @@
   "merchantReviewMediaRecoveryVerified": true,
   "merchantReviewMediaRecoveryVerifiedAt": "2026-10-19T06:28:42.977956+00:00",
   "merchantApplicationSubmissionRecoveryVerified": true,
-  "merchantApplicationSubmissionRecoveryVerifiedAt": "2026-10-19T06:29:22.238369+00:00"
+  "merchantApplicationSubmissionRecoveryVerifiedAt": "2026-10-19T06:29:22.238369+00:00",
+  "partialSchemaRecoveryVerified": true,
+  "registeredExecutorsAfterRecovery": [
+    "roamly-identity",
+    "roamly-merchant",
+    "roamly-platform"
+  ],
+  "historicalLogRowsRecovered": false
 }

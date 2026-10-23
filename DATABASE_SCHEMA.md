@@ -311,7 +311,9 @@ platform媒体XXL-JOB清理子项已实现：V4为`business_media_asset`新增`i
 
 XXL-JOB使用独立系统库`roamly_xxl_job`和独立账号，官方3.4.2脚本定义8张`xxl_job_*`系统表；这些表不计入51张业务表和各服务技术表，不建立跨库外键，也不向platform账号授权。VM已验证系统库初始化、Admin读取、容器重建持久化、`roamly-platform`执行器注册和启用的媒体清理任务；调度事实只写XXL-JOB系统库，媒体事实仍只由platform写入自有库。
 
-2026-10-23虚拟机异常重启恢复时，`xxl_job_log`因原InnoDB页损坏未进入逻辑备份，其余七张系统表和调度配置已保留。部署脚本只接受上述官方表集合的子集，按固定校验的3.4.2脚本补建缺失表；存在集合外表时拒绝继续，不删除、重建或覆盖已有表。该恢复逻辑不改变51张业务表、服务库Flyway或数据归属，VM补表复验进行中。
+2026-10-23虚拟机异常重启恢复时，`xxl_job_log`因原InnoDB页损坏未进入逻辑备份，其余七张系统表和调度配置已保留。部署脚本只接受上述官方表集合的子集，按固定校验的3.4.2脚本补建缺失表；存在集合外表时拒绝继续，不删除、重建或覆盖已有表。VM已核对八张系统表、九个任务定义及三个业务执行器注册。该恢复逻辑不改变51张业务表、服务库Flyway或数据归属；无法恢复的仅为旧`xxl_job_log`历史行。
+
+同次恢复将原MySQL 8.4数据卷完整保留并制作物理副本，使用固定MySQL 8.4.11只读强制恢复实例导出九个业务库，再导入独立恢复卷`roamly-cloud_mysql-data-recovered-20261023`。当前九库表数、product/trade V2与正式下单四库夹具清理均已核对；Seata协调库按版本化脚本重建，业务服务未访问其他服务数据库。原卷和恢复档案仍保留，未执行卷删除或结构回退。
 
 merchant实时Outbox调度切换不新增或修改Flyway、业务表、技术表、索引、外键和数据库账号。`merchantRealtimeDelivery`只领取既有`roamly_merchant.event_outbox`中本服务的`MERCHANT_REVIEWED`，调度定义写入独立`roamly_xxl_job.xxl_job_info`；merchant账号不获得XXL-JOB系统库权限，调度任务也不写申请、门店或账号事实。VM已验证任务停用时新事件保持`PENDING/attempts=0`，启用后确认，Broker中断时保留同一行并在恢复后继续确认；platform Inbox对该事件仍只保存一条消费记录。
 
