@@ -827,3 +827,9 @@ platform既有券媒体协议以空目标集合准备并确认旧媒体释放；
 已完成购买快照、库存预占、库存返还、销量确认的源码契约和严格签名客户端。写命令复用product既有去重表，与商品条件更新共享本地事务；不把门店状态或用户历史购买量移入product。完整本地回归为infrastructure 32项（7项环境跳过）、clients 33项和product 103项。
 
 VM最终提交`e3d49ce`完成12组检查：真实签名与nonce重放、最小快照、库存售罄和恢复、销量、幂等冲突、失败无写入、双请求并发、MySQL回执、OpenAPI/Knife4j、Gateway隔离、V2、夹具清理、旧版本回滚、当前恢复和容器边界均通过。首次启动装配失败与第二次MySQL无符号下溢均自动回滚，修复后复验通过。能力标记“已实现”，但trade公开下单和Seata全局事务仍未开始；单体没有商户上架公开动作，阶段12不新增上架接口。
+
+## 2026-10-23 trade订单确认只读切片（开发中）
+
+阶段14从无副作用的订单确认开始。trade新增原公开路径、请求和响应模型，使用消费者Bearer校验identity会话，以专用签名分别读取product购买快照和merchant门店营业确认，再从trade自有订单与用户券汇总仍占用限购的历史数量。价格、补贴、实付、库存范围和15分钟支付窗口保持单体算法；远程调用不放进数据库或Seata事务。
+
+merchant新增仅向`roamly-trade`开放的`merchant.shop.trade-read`范围，返回最小`shopId`确认；clients新增严格方法、路径、请求上下文和无Bearer/无TX_XID约束的`ShopTradeClient`。本地完整相关回归为infrastructure 32项（7项环境跳过）、clients 34项、merchant 149项和trade 11项，通过后仍保持“开发中”。真实Gateway、Nacos、三依赖故障、MySQL历史限购、OpenAPI和回滚恢复尚未执行。

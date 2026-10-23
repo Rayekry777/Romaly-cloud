@@ -4,6 +4,21 @@ server:
 ray:
   internal:
     trusted-keys: ${INTERNAL_TRUSTED_KEYS_JSON}
+    caller: ${RAY_INTERNAL_CALLER:roamly-trade}
+    key-id: ${RAY_INTERNAL_KEY_ID}
+    private-key: ${INTERNAL_PRIVATE_KEY}
+    consumer-identity:
+      caller: ${RAY_INTERNAL_CONSUMER_IDENTITY_CALLER:${RAY_INTERNAL_CALLER}}
+      key-id: ${RAY_INTERNAL_CONSUMER_IDENTITY_KEY_ID:${RAY_INTERNAL_KEY_ID}}
+      private-key: ${RAY_INTERNAL_CONSUMER_IDENTITY_PRIVATE_KEY:${INTERNAL_PRIVATE_KEY}}
+    product-trade:
+      caller: ${RAY_INTERNAL_PRODUCT_TRADE_CALLER:${RAY_INTERNAL_CALLER}}
+      key-id: ${RAY_INTERNAL_PRODUCT_TRADE_KEY_ID:${RAY_INTERNAL_KEY_ID}}
+      private-key: ${RAY_INTERNAL_PRODUCT_TRADE_PRIVATE_KEY:${INTERNAL_PRIVATE_KEY}}
+    shop-trade:
+      caller: ${RAY_INTERNAL_SHOP_TRADE_CALLER:${RAY_INTERNAL_CALLER}}
+      key-id: ${RAY_INTERNAL_SHOP_TRADE_KEY_ID:${RAY_INTERNAL_KEY_ID}}
+      private-key: ${RAY_INTERNAL_SHOP_TRADE_PRIVATE_KEY:${INTERNAL_PRIVATE_KEY}}
 spring:
   application:
     name: roamly-trade
@@ -13,6 +28,21 @@ spring:
     nacos:
       discovery:
         enabled: false
+    openfeign:
+      client:
+        config:
+          consumerIdentityClient:
+            connectTimeout: 2000
+            readTimeout: 3000
+            loggerLevel: none
+          productTradeClient:
+            connectTimeout: 2000
+            readTimeout: 3000
+            loggerLevel: none
+          shopTradeClient:
+            connectTimeout: 2000
+            readTimeout: 3000
+            loggerLevel: none
   datasource:
     url: jdbc:mysql://${DB_HOST}:${DB_PORT:3306}/roamly_trade?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai&characterEncoding=UTF-8
     username: roamly_trade

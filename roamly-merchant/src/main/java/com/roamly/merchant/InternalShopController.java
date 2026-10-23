@@ -5,6 +5,7 @@ import com.roamly.api.merchant.ShopContentSummary;
 import com.roamly.api.merchant.ShopContentAvailability;
 import com.roamly.api.merchant.ShopProductSnapshot;
 import com.roamly.api.merchant.ShopProductReviewSnapshot;
+import com.roamly.api.merchant.ShopTradeAvailability;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -103,6 +104,28 @@ public class InternalShopController {
             @Parameter(description = "门店ID", required = true)
             @PathVariable @Pattern(regexp = "[1-9][0-9]*") String shopId) {
         return service.productSnapshot(shopId);
+    }
+
+    /** 确认门店存在且营业，供trade执行权威购买判断。 */
+    @GetMapping("/{shopId}/trade-availability")
+    @Operation(summary = "校验门店交易可用性", operationId = "InternalShopController_tradeAvailability")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "门店处于营业状态", useReturnTypeSchema = true),
+        @ApiResponse(responseCode = "400", description = "门店ID格式错误",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "401", description = "服务签名无效或重放",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "403", description = "缺少交易门店读取范围",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "404", description = "门店不存在或已停用",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "503", description = "服务防重放存储不可用",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class)))
+    })
+    public ShopTradeAvailability tradeAvailability(
+            @Parameter(description = "门店ID", required = true)
+            @PathVariable @Pattern(regexp = "[1-9][0-9]*") String shopId) {
+        return service.tradeAvailability(shopId);
     }
 
     /** 批量返回商品审核页面需要的门店与主账号摘要。 */

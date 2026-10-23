@@ -204,6 +204,38 @@ class InternalServiceFilterTest {
 
     @SuppressWarnings("unchecked")
     @Test
+    void acceptsOnlyTradeCallerWithDedicatedShopTradeScope() throws Exception {
+        var pair = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
+        String config = JsonMapper.builder().build().writeValueAsString(Map.of("trade-shop-v1", Map.of(
+                "caller", "roamly-trade",
+                "publicKey", Base64.getEncoder().encodeToString(pair.getPublic().getEncoded()),
+                "scopes", List.of("merchant.shop.trade-read"))));
+        var redis = mock(StringRedisTemplate.class);
+        ValueOperations<String, String> values = mock(ValueOperations.class);
+        when(redis.opsForValue()).thenReturn(values);
+        when(values.setIfAbsent(anyString(), eq("1"), any(Duration.class))).thenReturn(true);
+        var filter = new InternalServiceFilter(config, redis);
+        String path = "/internal/v1/shops/9/trade-availability";
+        String trace = "00-72345678901234567890123456789012-7234567890123456-01";
+        String privateKey = Base64.getEncoder().encodeToString(pair.getPrivate().getEncoded());
+        var signed = new ServiceRequestProof.Request(
+                "roamly-merchant", "roamly-trade", "GET", path, null, "request-trade-shop", trace,
+                null, null, null, null);
+        String proof = ServiceRequestProof.sign(privateKey, "trade-shop-v1", signed, Clock.systemUTC());
+        var request = new MockHttpServletRequest("GET", path);
+        request.addHeader(ServiceRequestProof.CALLER, "roamly-trade");
+        request.addHeader(ServiceRequestProof.REQUEST_ID, "request-trade-shop");
+        request.addHeader(ServiceRequestProof.TOKEN, proof);
+        request.addHeader("traceparent", trace);
+        var response = new MockHttpServletResponse();
+
+        filter.doFilter(request, response, (req, res) -> ((MockHttpServletResponse) res).setStatus(204));
+
+        assertEquals(204, response.getStatus());
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
     void acceptsSignedProductReviewBatchQueryWithoutExternalContext() throws Exception {
         var pair = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
         String config = JsonMapper.builder().build().writeValueAsString(Map.of("product-shop-v1", Map.of(

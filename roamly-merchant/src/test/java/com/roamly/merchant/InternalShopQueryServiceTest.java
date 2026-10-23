@@ -91,6 +91,18 @@ class InternalShopQueryServiceTest {
     }
 
     @Test
+    void tradeAvailabilityRequiresActiveShopAndReturnsNoDisplayFields() {
+        when(shops.selectById(21L)).thenReturn(new Shop().setId(21L).setStatus("ACTIVE").setName("不应返回"));
+        when(shops.selectById(22L)).thenReturn(new Shop().setId(22L).setStatus("CLOSED"));
+
+        assertEquals("21", service.tradeAvailability("21").shopId());
+        BusinessException inactive = assertThrows(BusinessException.class,
+                () -> service.tradeAvailability("22"));
+        assertEquals("SHOP_NOT_FOUND", inactive.code());
+        assertEquals(404, inactive.status());
+    }
+
+    @Test
     void batchesReviewSnapshotsAndIncludesOnlyTenantAccount() {
         when(shops.selectBatchIds(org.mockito.ArgumentMatchers.anyCollection())).thenReturn(List.of(
                 new Shop().setId(16L).setName("二店").setStatus("ACTIVE").setScore(48),

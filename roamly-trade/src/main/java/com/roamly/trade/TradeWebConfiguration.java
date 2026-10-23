@@ -1,9 +1,19 @@
 package com.roamly.trade;
 
+import com.ray.dto.VoucherOrderCreateDTO;
+import com.ray.result.ErrorResult;
+import com.ray.vo.VoucherOrderConfirmationVO;
+import io.swagger.v3.core.converter.AnnotatedType;
+import io.swagger.v3.core.converter.ModelConverters;
 import io.swagger.v3.oas.models.*;
 import io.swagger.v3.oas.models.info.Info;
+import io.swagger.v3.oas.models.media.Content;
+import io.swagger.v3.oas.models.media.MediaType;
+import io.swagger.v3.oas.models.media.Schema;
+import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import java.util.List;
+import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springframework.context.annotation.*;
 import org.springframework.core.env.Environment;
 import org.springframework.web.servlet.HandlerInterceptor;
@@ -17,8 +27,40 @@ public class TradeWebConfiguration implements WebMvcConfigurer {
     @Bean public OpenAPI tradeOpenApi() {
         return new OpenAPI().info(new Info().title("Roamly trade API").version("1.0.0"))
             .servers(List.of(new io.swagger.v3.oas.models.servers.Server().url("/api")))
-            .components(new Components().addSecuritySchemes("ServiceIdentity",new SecurityScheme()
-                .type(SecurityScheme.Type.APIKEY).in(SecurityScheme.In.HEADER).name("X-Roamly-Service-Token")));
+            .components(new Components()
+                .addSecuritySchemes("BearerAuth", new SecurityScheme()
+                    .type(SecurityScheme.Type.HTTP).scheme("bearer").bearerFormat("opaque"))
+                .addSecuritySchemes("ServiceIdentity",new SecurityScheme()
+                    .type(SecurityScheme.Type.APIKEY).in(SecurityScheme.In.HEADER)
+                    .name("X-Roamly-Service-Token")));
+    }
+    @Bean public OpenApiCustomizer tradeContracts() {
+        return api -> {
+            for (Class<?> schema : List.of(ErrorResult.class, VoucherOrderCreateDTO.class,
+                    VoucherOrderConfirmationVO.class)) {
+                ModelConverters.getInstance().resolveAsResolvedSchema(new AnnotatedType(schema))
+                        .referencedSchemas.forEach(api.getComponents()::addSchemas);
+            }
+            api.getPaths().forEach((path, item) -> item.readOperations().forEach(operation -> {
+                operation.setSecurity(path.startsWith("/internal/")
+                        ? List.of(new io.swagger.v3.oas.models.security.SecurityRequirement()
+                                .addList("ServiceIdentity"))
+                        : List.of(new io.swagger.v3.oas.models.security.SecurityRequirement()
+                                .addList("BearerAuth")));
+                if (!path.startsWith("/internal/")) {
+                    operation.getResponses().putIfAbsent("400", error("请求参数错误"));
+                    operation.getResponses().putIfAbsent("401", error("消费者登录无效或已过期"));
+                    operation.getResponses().putIfAbsent("500", error("服务器内部错误"));
+                    operation.getResponses().putIfAbsent("503", error("权威依赖暂不可用"));
+                }
+            }));
+        };
+    }
+
+    private ApiResponse error(String description) {
+        return new ApiResponse().description(description).content(new Content().addMediaType(
+                "application/json", new MediaType().schema(
+                        new Schema<>().$ref("#/components/schemas/ErrorResult"))));
     }
     @Override public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(notFound()).addPathPatterns("/swagger-ui/**","/swagger-ui.html");

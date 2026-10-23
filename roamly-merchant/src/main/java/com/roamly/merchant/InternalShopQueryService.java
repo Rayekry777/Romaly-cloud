@@ -11,6 +11,7 @@ import com.roamly.api.merchant.ShopContentAvailability;
 import com.roamly.api.merchant.ShopContentSummary;
 import com.roamly.api.merchant.ShopProductSnapshot;
 import com.roamly.api.merchant.ShopProductReviewSnapshot;
+import com.roamly.api.merchant.ShopTradeAvailability;
 import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -59,6 +60,16 @@ public class InternalShopQueryService {
         return new ShopProductSnapshot(shop.getId().toString(), shop.getName(),
                 shop.getTypeId() == null ? null : shop.getTypeId().toString(), firstImage(shop.getImages()),
                 shop.getAddress(), shop.getScore() == null ? 0 : shop.getScore(), shop.getStatus());
+    }
+
+    /** 仅在门店存在且营业时返回trade所需的最小确认。 */
+    public ShopTradeAvailability tradeAvailability(String value) {
+        Long shopId = parseId(value);
+        Shop shop = shops.selectById(shopId);
+        if (shop == null || !ShopStatus.ACTIVE.name().equals(shop.getStatus())) {
+            throw BusinessException.notFound("SHOP_NOT_FOUND", "商户不存在或已停用");
+        }
+        return new ShopTradeAvailability(shopId.toString());
     }
 
     /** 批量返回审核展示所需门店字段，并只关联每店TENANT主账号。 */

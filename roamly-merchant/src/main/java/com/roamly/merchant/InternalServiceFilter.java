@@ -33,6 +33,8 @@ public class InternalServiceFilter extends OncePerRequestFilter {
             "/internal/v1/shops/[1-9][0-9]*/content-(?:summary|availability)");
     static final Pattern SHOP_PRODUCT_PATH = Pattern.compile(
             "/internal/v1/shops/[1-9][0-9]*/product-snapshot");
+    static final Pattern SHOP_TRADE_PATH = Pattern.compile(
+            "/internal/v1/shops/[1-9][0-9]*/trade-availability");
     static final String SHOP_PRODUCT_REVIEW_PATH = "/internal/v1/shops/product-review-snapshots";
     static final String POST_PLACEMENT_PATH = "/internal/v1/content/post-placement";
     static final String CITY_CONTENT_PATH = "/internal/v1/cities/{cityCode}/content-availability";
@@ -56,7 +58,8 @@ public class InternalServiceFilter extends OncePerRequestFilter {
             if (!entry.getKey().matches("[A-Za-z0-9_-]{1,48}")
                     || !caller.matches("roamly-[a-z-]{1,32}")
                     || scopes.isEmpty() || !Set.of("merchant.session.verify", "merchant.shop.content-read",
-                            "merchant.post.placement", "merchant.city.content-read", "merchant.shop.product-read")
+                            "merchant.post.placement", "merchant.city.content-read", "merchant.shop.product-read",
+                            "merchant.shop.trade-read")
                             .containsAll(scopes)) {
                 throw new IllegalArgumentException("Invalid merchant service trust");
             }
@@ -100,15 +103,17 @@ public class InternalServiceFilter extends OncePerRequestFilter {
         boolean shopContent = SHOP_CONTENT_PATH.matcher(path).matches();
         boolean shopProduct = SHOP_PRODUCT_PATH.matcher(path).matches()
                 || SHOP_PRODUCT_REVIEW_PATH.equals(path);
+        boolean shopTrade = SHOP_TRADE_PATH.matcher(path).matches();
         boolean postPlacement = POST_PLACEMENT_PATH.equals(path);
         boolean cityContent = CITY_CONTENT_REQUEST_PATH.matcher(path).matches();
         String requiredScope = session ? "merchant.session.verify"
                 : shopContent ? "merchant.shop.content-read"
                 : shopProduct ? "merchant.shop.product-read"
+                : shopTrade ? "merchant.shop.trade-read"
                 : postPlacement ? "merchant.post.placement"
                 : cityContent ? "merchant.city.content-read" : null;
         if (requiredScope == null || !trust.scopes().contains(requiredScope)
-                || ((shopContent || shopProduct || postPlacement || cityContent) && (request.getHeader("Authorization") != null
+                || ((shopContent || shopProduct || shopTrade || postPlacement || cityContent) && (request.getHeader("Authorization") != null
                         || request.getHeader("TX_XID") != null
                         || request.getHeader("Idempotency-Key") != null))) {
             reject(response, 403, "SERVICE_SCOPE_DENIED"); return;
