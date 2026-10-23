@@ -954,3 +954,5 @@ XXL-JOB调度配置已从逻辑备份恢复，损坏的`xxl_job_log`历史行无
 第二次VM启动门禁发现延迟消费者同时保留生产与测试构造器但未显式选择注入构造器，Spring按无参方式实例化失败；生产构造器现使用`@Autowired`，并增加反射回归测试防止同类装配缺陷回归。infrastructure 33项（7项环境跳过）、clients 34项和trade 45项通过；VM完整链路仍待下一提交复验。
 
 第三次VM门禁确认Broker按绝对时间投递且消费者收到并重试，但`payment_expire_time TIMESTAMP`落库时截断小数秒，事件仍携带毫秒，微秒比较将合法消息误判为截止时间不一致。订单创建和验收夹具现统一秒精度，消费者按结构真源精度比较；Inbox消费者名同时统一为实际消费组`roamly-trade-order-delay-consumer`。业务上的15分钟期限、状态机和错误码不变，修复版本待VM复验。
+
+第四次VM门禁已实际完成准时关单、Inbox去重、`OrderClosed`和库存返还，失败仅来自验收脚本用小写命令类型查询product回执；product实际契约为`PRODUCT_STOCK_RESTORE`，与既有过期扫描证据一致。查询与夹具清理条件已修正，应用事实未回滚异常且旧镜像按门禁恢复，完整三组故障链路仍待复跑。

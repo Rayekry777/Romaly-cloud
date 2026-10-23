@@ -124,7 +124,7 @@ def state(product, trade, fixture):
                        (fixture['productId'],))
         stock = cursor.fetchone()
         cursor.execute("""SELECT COUNT(*) FROM command_deduplication
-            WHERE caller_service='roamly-trade' AND command_type='product.stock.restore'
+            WHERE caller_service='roamly-trade' AND command_type='PRODUCT_STOCK_RESTORE'
               AND idempotency_key=%s""", (fixture['restoreKey'],))
         restores = cursor.fetchone()[0]
     return {'order': order[0] if order else None, 'outbox': outbox, 'inbox': inbox,
@@ -150,7 +150,8 @@ def cleanup(merchant, product, trade, fixtures):
         cursor.execute("DELETE FROM voucher_order WHERE id IN (" + ','.join(['%s'] * len(order_ids)) + ')', order_ids)
     with product.cursor() as cursor:
         cursor.execute("DELETE FROM command_deduplication WHERE caller_service='roamly-trade' "
-                       "AND idempotency_key IN (" + ','.join(['%s'] * len(fixtures)) + ')',
+                       "AND command_type='PRODUCT_STOCK_RESTORE' AND idempotency_key IN ("
+                       + ','.join(['%s'] * len(fixtures)) + ')',
                        [item['restoreKey'] for item in fixtures])
         cursor.execute("DELETE FROM voucher_product WHERE id IN ("
                        + ','.join(['%s'] * len(product_ids)) + ')', product_ids)
