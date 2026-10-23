@@ -22,6 +22,7 @@ public interface ProductTradeClient {
     @PostMapping("/internal/v1/products/{productId}/stock-reservations")
     ProductQuantityReceipt reserve(@PathVariable("productId") String productId,
             @RequestHeader("Idempotency-Key") String idempotencyKey,
+            @RequestHeader(value = "TX_XID", required = false) String xid,
             @RequestHeader("X-Roamly-Request-Id") String requestId,
             @RequestHeader("traceparent") String traceparent,
             @RequestBody ProductQuantityCommand command);
@@ -29,6 +30,7 @@ public interface ProductTradeClient {
     @PostMapping("/internal/v1/products/{productId}/stock-restorations")
     ProductQuantityReceipt restore(@PathVariable("productId") String productId,
             @RequestHeader("Idempotency-Key") String idempotencyKey,
+            @RequestHeader(value = "TX_XID", required = false) String xid,
             @RequestHeader("X-Roamly-Request-Id") String requestId,
             @RequestHeader("traceparent") String traceparent,
             @RequestBody ProductQuantityCommand command);
@@ -36,6 +38,7 @@ public interface ProductTradeClient {
     @PostMapping("/internal/v1/products/{productId}/sales-confirmations")
     ProductQuantityReceipt confirmSold(@PathVariable("productId") String productId,
             @RequestHeader("Idempotency-Key") String idempotencyKey,
+            @RequestHeader(value = "TX_XID", required = false) String xid,
             @RequestHeader("X-Roamly-Request-Id") String requestId,
             @RequestHeader("traceparent") String traceparent,
             @RequestBody ProductQuantityCommand command);

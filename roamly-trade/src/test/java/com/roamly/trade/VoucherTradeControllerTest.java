@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.ray.handler.GlobalExceptionHandler;
 import com.ray.vo.VoucherOrderConfirmationVO;
+import com.ray.vo.VoucherOrderVO;
 import java.time.LocalDateTime;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -17,12 +18,14 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 class VoucherTradeControllerTest {
     private VoucherOrderConfirmationService service;
+    private VoucherOrderService orders;
     private MockMvc mvc;
 
     @BeforeEach
     void setUp() {
         service = mock(VoucherOrderConfirmationService.class);
-        mvc = MockMvcBuilders.standaloneSetup(new VoucherTradeController(service))
+        orders = mock(VoucherOrderService.class);
+        mvc = MockMvcBuilders.standaloneSetup(new VoucherTradeController(service, orders))
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
     }
 
@@ -55,5 +58,27 @@ class VoucherTradeControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
                 .andExpect(jsonPath("$.fieldErrors[0].field").value("quantity"));
+    }
+
+    @Test
+    void createsOrderWithRequiredIdempotencyKeyAndStringIdentifiers() throws Exception {
+        LocalDateTime now = LocalDateTime.of(2026, 10, 23, 16, 0);
+        when(orders.create(31L, 2, "order-key-51")).thenReturn(new VoucherOrderVO(
+                "9001", "9001", "7", "10", "31", "套餐", 2, 500L, 1000L,
+                40L, 60L, 900L, "PENDING_PAYMENT", now, null, null, now.plusMinutes(15),
+                "/v1/voucher-products/31/media/61/content", "CASH", "代金券",
+                "ROAMLY", "DIRECT", null, null, null));
+
+        mvc.perform(post("/v1/voucher-products/31/orders")
+                        .header("Idempotency-Key", "order-key-51")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"quantity\":2}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.id").value("9001"))
+                .andExpect(jsonPath("$.data.productId").value("31"))
+                .andExpect(jsonPath("$.data.payAmount").value(900));
+
+        mvc.perform(post("/v1/voucher-products/31/orders")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"quantity\":2}"))
+                .andExpect(status().isBadRequest());
     }
 }

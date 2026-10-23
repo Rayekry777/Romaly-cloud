@@ -5,6 +5,7 @@ import com.ray.result.ErrorResult;
 import com.ray.result.Result;
 import com.ray.utils.converter.IdUtils;
 import com.ray.vo.VoucherOrderConfirmationVO;
+import com.ray.vo.VoucherOrderVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -14,23 +15,33 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Pattern;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
-/** 团购订单公开接口；当前切片只提供无副作用的订单确认。 */
+/** 团购订单公开接口。 */
 @Validated
 @RestController
 @Tag(name = "团购订单与券包")
 @SecurityRequirement(name = "BearerAuth")
 public class VoucherTradeController {
     private final VoucherOrderConfirmationService service;
+    private final VoucherOrderService orders;
 
-    public VoucherTradeController(VoucherOrderConfirmationService service) {
+    @Autowired
+    public VoucherTradeController(VoucherOrderConfirmationService service, VoucherOrderService orders) {
         this.service = service;
+        this.orders = orders;
     }
+
+    VoucherTradeController(VoucherOrderConfirmationService service) { this(service, null); }
 
     /** 读取服务端订单确认快照，不占用库存。 */
     @PostMapping("/v1/voucher-products/{productId}/order-confirmations")
@@ -55,5 +66,30 @@ public class VoucherTradeController {
             @PathVariable String productId,
             @Valid @RequestBody VoucherOrderCreateDTO request) {
         return Result.ok(service.confirm(IdUtils.parse(productId, "productId"), request.quantity()));
+    }
+
+    /** 创建待支付订单，库存预占和订单写入由短全局事务协调。 */
+    @PostMapping("/v1/voucher-products/{productId}/orders")
+    @Operation(summary = "创建团购订单", operationId = "createVoucherProductOrder")
+    @ApiResponses({
+        @ApiResponse(responseCode = "201", description = "创建成功", useReturnTypeSchema = true),
+        @ApiResponse(responseCode = "400", description = "商品ID、数量或幂等键无效",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "401", description = "消费者登录无效或已过期",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "404", description = "商品不存在",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "409", description = "库存、限购、状态、锁或幂等冲突",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "503", description = "协调、身份、商品或门店服务不可用",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class)))
+    })
+    public ResponseEntity<Result<VoucherOrderVO>> create(
+            @Parameter(description = "团购商品ID", required = true) @PathVariable String productId,
+            @Valid @RequestBody VoucherOrderCreateDTO request,
+            @RequestHeader("Idempotency-Key")
+            @Pattern(regexp = "[A-Za-z0-9._:-]{8,128}") String idempotencyKey) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(Result.ok(orders.create(
+                IdUtils.parse(productId, "productId"), request.quantity(), idempotencyKey)));
     }
 }

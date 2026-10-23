@@ -33,7 +33,7 @@ class InternalProductTradeControllerTest {
 
     @Test
     void exposesSnapshotAndAllQuantityCommands() throws Exception {
-        when(service.snapshot(31L)).thenReturn(new ProductPurchaseSnapshot("31", "10", "CASH", "套餐",
+        when(service.snapshot(31L)).thenReturn(new ProductPurchaseSnapshot("31", "10", "CASH", "套餐", null,
                 500L, 20L, 30L, 1, 3, 8, "APPROVED", "ON_SALE",
                 null, null, "RELATIVE", null, null, 30, 4));
         when(service.reserve(eq("roamly-trade"), eq("reserve-order-31"), eq(31L), any()))

@@ -6,14 +6,14 @@
 |---|---|---|
 | Spring Boot / Framework | 4.0.8 / 7.0.9 | 实际 Tomcat 启动与 HTTP 测试通过 |
 | Spring Cloud | 2025.1.3 | 官方 BOM 解析通过；Nacos负载均衡、签名OpenFeign业务调用与W3C父子Span已真实运行验证 |
-| Spring Cloud Alibaba | 2025.1.0.0 | Nacos真实注册、鉴权、Gateway LB及重启恢复通过；BOM解析Seata Client 2.5.0，匹配服务端Java21/DB/Nacos运行及双资源AT提交/回滚通过；业务事务和Sentinel待完成 |
+| Spring Cloud Alibaba | 2025.1.0.0 | Nacos真实注册、鉴权、Gateway LB及重启恢复通过；BOM解析Seata Client 2.5.0，匹配服务端Java21/DB/Nacos运行及双资源AT提交/回滚通过；trade/product业务接入已编译和单测通过、待VM验收，Sentinel待完成 |
 | Jackson | Boot 管理的 Jackson 3，兼容依赖保留 Jackson 2 | 请求 record 反序列化、校验错误及 OpenAPI 序列化通过 |
 | Sa-Token | 1.46.0，Boot 4 starter | identity真实Redis会话、注册签发、注销和非法Bearer通过；完整三域集成待验证 |
 | Springdoc / Knife4j | 3.0.3 / 5.2.1 纯 UI | `/v3/api-docs`、全部引用、`/doc.html`、swagger-config 通过；其他 UI 返回 404 |
 | MyBatis-Plus | 3.5.17，Boot 4 starter | identity真实注册事务写user与user_profile、条件查询及主键回填通过 |
-| RocketMQ / Seata | RocketMQ client 5.3.1 / Seata Client与Server 2.5.0 | RocketMQ真实生产消费、去重、死信及受限重放通过；Seata Java21独立DB、Nacos、重启及双资源AT提交/SQL失败回滚通过；超时恢复、结果适配和业务接入待验收 |
+| RocketMQ / Seata | RocketMQ client 5.3.1 / Seata Client与Server 2.5.0 | RocketMQ真实生产消费、去重、死信及受限重放通过；Seata Java21独立DB、Nacos、重启、双资源AT提交/SQL失败/超时回滚及结果适配通过；trade/product下单分支已本地接入、待VM验收 |
 | Flyway / MySQL driver | 11.14.1 / 9.7.0 | 9库真实V1迁移、重复校验、51表字段索引与隔离权限通过；Flyway提示最新验证MySQL为8.1，实测8.4通过 |
-| Redisson / XXL-JOB | 3.52.0 / 3.4.2 | XXL-JOB采用官方当前主线版本；Admin已在Java21、独立MySQL、非root只读内网容器中运行并完成重建，platform、identity与merchant实际解析Spring Context 7.0.9、Netty HTTP 4.2.17.Final及Gson 2.13.2，platform另解析Groovy 5.0.8；platform媒体清理、identity审计Outbox和merchant实时Outbox执行器均已完成真实任务、依赖故障和恢复重试VM验证 |
+| Redisson / XXL-JOB | 3.52.0 / 3.4.2 | Redisson已由trade本地编译和单测验证用户商品锁，待VM并发验收；XXL-JOB Admin已在Java21、独立MySQL、非root只读内网容器中运行并完成重建，platform媒体清理、identity审计Outbox和merchant实时Outbox任务已完成真实故障恢复验证 |
 | S3对象存储 | SeaweedFS 4.47 | 固定镜像摘要、私有桶、最小凭据、Put/Get/Delete与容器重建持久化通过；platform AWS SDK适配尚未实现 |
 | 指标与仪表盘 | Prometheus 3.14.0 / Grafana OSS 13.2.2 | Prometheus五目标、JVM标签和告警规则已真实验收；Grafana采用当前受支持13.2主线，内网数据源查询、八面板预置、重建持久化、回滚恢复和端口隔离已在VM通过 |
 | 告警路由 | Alertmanager 0.34.1 | 采用官方当前稳定版本；内网单实例、Prometheus活动连接、分组路由、合成告警、静默持久化和回滚恢复已通过VM；外部通知渠道未配置 |

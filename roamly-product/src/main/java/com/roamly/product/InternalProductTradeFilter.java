@@ -93,8 +93,10 @@ public class InternalProductTradeFilter extends OncePerRequestFilter {
         if ((command && keys != 1) || (read && keys != 0)) {
             reject(response, 400, "INVALID_IDEMPOTENCY_KEY"); return;
         }
+        String xid = request.getHeader("TX_XID");
         if (!(read ? "GET" : "POST").equals(request.getMethod()) || request.getQueryString() != null
-                || request.getHeader("Authorization") != null || request.getHeader("TX_XID") != null) {
+                || request.getHeader("Authorization") != null || read && xid != null
+                || xid != null && !xid.matches("[A-Za-z0-9:._-]{1,128}")) {
             reject(response, 403, "SERVICE_SCOPE_DENIED"); return;
         }
         String token = request.getHeader(ServiceRequestProof.TOKEN);
@@ -113,7 +115,7 @@ public class InternalProductTradeFilter extends OncePerRequestFilter {
         }
         var signed = new ServiceRequestProof.Request("roamly-product", trust.caller(), request.getMethod(),
                 path, null, request.getHeader(ServiceRequestProof.REQUEST_ID), request.getHeader("traceparent"),
-                null, null, idempotencyKey, body);
+                null, xid, idempotencyKey, body);
         String nonce = ServiceRequestProof.verify(token, trust.key(), signed, Clock.systemUTC());
         if (nonce == null) { reject(response, 401, "INVALID_SERVICE_IDENTITY"); return; }
         String required = read ? READ_SCOPE : WRITE_SCOPE;

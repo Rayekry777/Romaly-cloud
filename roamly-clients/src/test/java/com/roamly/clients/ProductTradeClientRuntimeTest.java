@@ -54,17 +54,18 @@ class ProductTradeClientRuntimeTest {
                     var headers = exchange.getRequestHeaders();
                     String path = exchange.getRequestURI().getRawPath();
                     String key = headers.getFirst("Idempotency-Key");
+                    String xid = headers.getFirst("TX_XID");
                     var signed = new ServiceRequestProof.Request("roamly-product", "roamly-trade",
                             exchange.getRequestMethod(), path, null,
                             headers.getFirst(ServiceRequestProof.REQUEST_ID), headers.getFirst("traceparent"),
-                            null, null, key, body);
+                            null, xid, key, body);
                     boolean read = "GET".equals(exchange.getRequestMethod())
                             && path.endsWith("/purchase-snapshot") && body.length == 0 && key == null;
                     boolean command = "POST".equals(exchange.getRequestMethod())
                             && path.matches("/internal/v1/products/31/(stock-reservations|stock-restorations|sales-confirmations)")
                             && body.length > 0 && key != null;
                     boolean valid = (read || command) && headers.getFirst("Authorization") == null
-                            && headers.getFirst("TX_XID") == null
+                            && (read ? xid == null : xid == null || xid.equals("10.0.0.1:8091:12345"))
                             && ServiceRequestProof.verify(headers.getFirst(ServiceRequestProof.TOKEN),
                                     KEYS.getPublic(), signed, Clock.systemUTC()) != null;
                     byte[] response = (read
@@ -101,10 +102,11 @@ class ProductTradeClientRuntimeTest {
         int before = CALLS.get();
         assertEquals("31", client.snapshot("31", "request-snapshot-31", TRACE).productId());
         var command = new ProductQuantityCommand(2);
-        assertEquals(6, client.reserve("31", "reserve-order-31", "request-reserve-31", TRACE,
+        assertEquals(6, client.reserve("31", "reserve-order-31", "10.0.0.1:8091:12345",
+                "request-reserve-31", TRACE,
                 command).availableStock());
-        client.restore("31", "restore-order-31", "request-restore-31", TRACE, command);
-        client.confirmSold("31", "confirm-order-31", "request-confirm-31", TRACE, command);
+        client.restore("31", "restore-order-31", null, "request-restore-31", TRACE, command);
+        client.confirmSold("31", "confirm-order-31", null, "request-confirm-31", TRACE, command);
         assertEquals(before + 4, CALLS.get());
     }
 }

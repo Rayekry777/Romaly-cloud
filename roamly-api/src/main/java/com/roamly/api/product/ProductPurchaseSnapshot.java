@@ -10,6 +10,7 @@ public record ProductPurchaseSnapshot(
         String shopId,
         String productType,
         String title,
+        String coverMediaId,
         Long priceAmount,
         Long merchantSubsidyAmount,
         Long platformDiscountAmount,

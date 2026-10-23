@@ -429,3 +429,9 @@ product更新只写既有七张商品事实表、`event_outbox`和`command_dedup
 本切片不新增表、列、索引、外键、数据库账号或Flyway。trade只读取自有`voucher_order`与`user_voucher`：按用户和商品汇总`PENDING_PAYMENT`、`PAID`订单数量，并排除已产生`EXPIRED`或`REFUNDED`券的订单，保持单体限购占用口径。identity、product和merchant分别提供消费者会话、商品购买快照和门店营业确认；任何服务都不跨库查询或返回Entity。
 
 VM已核对真实历史限购SQL、确认前后目标表零写入和跨库夹具清理，trade保持V2、merchant保持V4；旧版本回滚和当前恢复均未执行数据库降级或删除数据卷。订单确认子项标记“已实现”，阶段14仍因正式订单、库存事务和延迟关单未完成而保持“开发中”。
+
+### 阶段14正式下单本地实现（开发中，无结构变化）
+
+本切片不新增或修改表、列、索引、外键、账号与Flyway。trade在既有`voucher_order`保存订单ID、用户、商品、门店、标题、数量、单价、总价、商户补贴、平台优惠、实付、来源、渠道、待支付状态、售后状态、15分钟支付截止、幂等键、请求指纹与时间；`user_id + idempotency_key`唯一约束作为跨实例幂等最终边界。正式下单限购只按trade自有`voucher_order`统计所有非取消订单，不复用订单确认页会排除过期/退款券的查询。
+
+product仅通过自身`voucher_product`条件更新预占库存并写自身`command_deduplication`；条件新增快照`version`匹配，不改变结构。trade在同一本地分支向既有`event_outbox`追加带Seata XID的`OrderCreated`，全局结果明确前保持`global_outcome=UNKNOWN`。两库各自既有`undo_log`承载AT回滚，服务之间没有跨库SQL、共享连接或跨库外键。上述边界已完成编译和单元测试，真实业务库分支、回滚、并发及夹具清理尚待VM验收，因此状态保持“开发中”。

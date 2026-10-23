@@ -835,3 +835,9 @@ VM最终提交`e3d49ce`完成12组检查：真实签名与nonce重放、最小�
 merchant新增仅向`roamly-trade`开放的`merchant.shop.trade-read`范围，返回最小`shopId`确认；clients新增严格方法、路径、请求上下文和无Bearer/无TX_XID约束的`ShopTradeClient`。本地完整相关回归为infrastructure 32项（7项环境跳过）、clients 34项、merchant 149项和trade 11项。
 
 VM提交`7415933`完成11组检查：真实消费者会话、三项权威读取、金额和15分钟窗口、活动订单计入且退款券订单排除的历史限购、400/401/404/409、确认前后零写入、实际OpenAPI/Knife4j、Gateway内部隔离、identity/product/merchant逐一停机503与恢复、trade V2、夹具清理、旧版本回滚及当前恢复、只读根和唯一Gateway 18080。订单确认接口标记“已实现”；正式下单、Seata库存预占、延迟关单和支付仍未实现，阶段14继续“开发中”。证据见`docs/verification/trade-order-confirmation.json`。
+
+## 2026-10-23 trade正式下单本地实现（开发中）
+
+新增公开订单创建、用户商品Redisson锁、用户级幂等查询、商品版本化库存预占、不可变金额与标题快照、15分钟待支付订单及带XID的`OrderCreated` Outbox。trade是唯一编排方；消费者、门店和商品权威校验位于事务前，product库存与trade订单/Outbox处于Seata短全局事务，消息发送位于事务外。相同键同请求返回原订单，异请求冲突；product命令继续由独立服务身份签名并额外绑定XID。
+
+本地完整聚合回归通过infrastructure 32项（7项环境跳过）、clients 34项、product 105项和trade 27项；依赖树确认Seata Client 2.5.0与Redisson 3.52.0单版本。未新增Flyway，product/trade仍复用V2的`undo_log`、Outbox和命令去重表。VM真实业务库提交/失败回滚、并发最后库存、实际OpenAPI及跨版本回滚尚未执行，延迟消息和XXL-JOB关单补偿尚未实现，因此公开接口和阶段14继续标记“开发中”。

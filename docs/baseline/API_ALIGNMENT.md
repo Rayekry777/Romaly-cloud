@@ -217,6 +217,6 @@
 | GET | `/v1/voucher-products/{productId}` | product | `VoucherProductController_get` | 已实现（VM四类券型、资格过滤、依赖故障及回滚通过） |
 | GET | `/v1/voucher-products/{productId}/media/{mediaId}/content` | product | `getVoucherProductMediaContent` | 已实现（VM真实对象字节、最小权限、故障恢复及回滚通过） |
 | POST | `/v1/voucher-products/{productId}/order-confirmations` | trade | `confirmVoucherProductOrder` | 已实现（VM真实金额、历史限购、零写入、三依赖故障及回滚恢复通过） |
-| POST | `/v1/voucher-products/{productId}/orders` | trade | `VoucherTradeController_create` | 未实现 |
+| POST | `/v1/voucher-products/{productId}/orders` | trade | `createVoucherProductOrder` | 开发中（本地已实现业务幂等、用户商品锁、Seata版本化库存预占、订单快照与Outbox；待VM验收） |
 
 内部交易契约补充：product的购买快照、库存预占、库存返还和销量确认已完成VM真实MySQL、幂等、并发、OpenAPI、Gateway隔离及回滚恢复验收，但尚未改变任何公开`/v1/**`接口状态。单体不存在商户上架公开接口，因此不新增公开上架路由。

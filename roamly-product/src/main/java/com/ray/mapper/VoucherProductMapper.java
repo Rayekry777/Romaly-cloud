@@ -21,10 +21,12 @@ public interface VoucherProductMapper extends BaseMapper<VoucherProduct> {
               AND review_status='APPROVED'
               AND sale_status='ON_SALE'
               AND available_stock>=#{quantity}
+              AND (#{expectedVersion} IS NULL OR version=#{expectedVersion})
               AND (sale_begin_time IS NULL OR sale_begin_time<=CURRENT_TIMESTAMP)
               AND (sale_end_time IS NULL OR sale_end_time>=CURRENT_TIMESTAMP)
             """)
-    int reserveStock(@Param("productId") Long productId, @Param("quantity") Integer quantity);
+    int reserveStock(@Param("productId") Long productId, @Param("quantity") Integer quantity,
+            @Param("expectedVersion") Integer expectedVersion);
 
     @Update("""
             UPDATE voucher_product

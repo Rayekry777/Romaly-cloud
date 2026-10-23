@@ -72,6 +72,34 @@ spring:
   flyway:
     clean-disabled: true
     validate-on-migrate: true
+seata:
+  enabled: ${SEATA_ENABLED:false}
+  application-id: roamly-product
+  tx-service-group: roamly_product_tx_group
+  enable-auto-data-source-proxy: true
+  data-source-proxy-mode: AT
+  registry:
+    type: nacos
+    nacos:
+      application: seata-server
+      server-addr: ${NACOS_SERVER_ADDR:}
+      namespace: roamly-dev
+      group: SEATA_GROUP
+      cluster: default
+      username: ${NACOS_USERNAME:}
+      password: ${NACOS_PASSWORD:}
+  config:
+    type: file
+  service:
+    vgroup-mapping:
+      roamly_product_tx_group: default
+    disable-global-transaction: false
+  client:
+    undo:
+      log-table: undo_log
+      data-validation: true
+      only-care-update-columns: true
+      log-serialization: jackson
 mybatis-plus:
   configuration:
     map-underscore-to-camel-case: true

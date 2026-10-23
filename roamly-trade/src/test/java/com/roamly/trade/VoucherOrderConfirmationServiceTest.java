@@ -58,7 +58,7 @@ class VoucherOrderConfirmationServiceTest {
     @Test
     void rejectsUnpublishedExpiredAndInvalidDiscountFacts() {
         when(authorities.requireConsumer()).thenReturn(new ConsumerSummary("7", null, null));
-        ProductPurchaseSnapshot unpublished = new ProductPurchaseSnapshot("31", "10", "CASH", "套餐",
+        ProductPurchaseSnapshot unpublished = new ProductPurchaseSnapshot("31", "10", "CASH", "套餐", null,
                 500L, 0L, 0L, 1, 3, 8, "PENDING", "ON_SALE", null, null,
                 "RELATIVE", null, null, 30, 4);
         when(authorities.product(31L)).thenReturn(unpublished);
@@ -80,7 +80,7 @@ class VoucherOrderConfirmationServiceTest {
 
     private ProductPurchaseSnapshot product(Integer limit, Integer stock, Long price,
             Long merchantSubsidy, Long platformDiscount) {
-        return new ProductPurchaseSnapshot("31", "10", "CASH", "套餐", price,
+        return new ProductPurchaseSnapshot("31", "10", "CASH", "套餐", null, price,
                 merchantSubsidy, platformDiscount, 1, limit, stock, "APPROVED", "ON_SALE",
                 null, null, "RELATIVE", null, null, 30, 4);
     }

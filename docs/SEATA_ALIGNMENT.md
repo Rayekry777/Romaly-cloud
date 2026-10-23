@@ -29,6 +29,11 @@
 - `Finished`不包含提交或回滚方向，`UnKnown`和查无记录也不是提交证据。Outbox适配器只能接受明确`Committed`或`Rollbacked/TimeoutRollbacked`，其他状态保持`UNKNOWN`并重试或转人工处理。
 - VM证据位于`docs/verification/seata-transactions.json`。探针不持业务库账号、不开放HTTP入口，测试事实保留在两个专用验证库。
 
+## trade正式下单业务接入（开发中）
+
+trade与product已引入Alibaba BOM管理的Seata starter 2.5.0，并默认以`SEATA_ENABLED=false`保持非部署环境可启动。正式下单方法同时声明本地事务和10秒全局事务；trade通过显式、签名绑定的`TX_XID`调用product版本化库存预占，随后在trade分支写订单和带XID的Outbox。只有全局切面正常返回后才把对应Outbox解析为明确提交，解析失败保留未知状态供恢复，不以查无事务或超时推断提交。
+
+本地编译、27项trade测试、105项product测试和依赖树已通过。真实业务库分支注册、提交、SQL故障回滚、超时、Feign XID运行顺序、Outbox结果及跨版本回滚尚待VM验收；完成前不把该业务接入标记为“已实现”。
 ## 全局结果策略
 
 通用基础组件仅接受带持久证据的`COMMITTED`、`ROLLBACKED`和`TIMEOUT_ROLLBACKED`。前者释放同一XID下所有Outbox，后两者取消这些Outbox；重复或冲突结果不能覆盖既有解析。其他Seata状态一律保持`UNKNOWN`，包括`FINISHED`、`NOT_FOUND`和查询异常。
@@ -44,4 +49,3 @@
 ## UNKNOWN 批量恢复基础组件（已实现）
 
 基础组件按最小年龄、最大100个不同XID扫描本服务Outbox，再逐个调用严格结果协调器。扫描不加跨实例租约；两个实例可查询同一XID，但只有首个明确结果能从`UNKNOWN`更新，后来者只能得到已解析结果。真实platform InnoDB的28项基础设施测试零跳过，覆盖同XID多事件、提交、回滚、进行中和重复解析；证据见`event-storage.json`。组件不包含定时线程，后续由服务任务或XXL-JOB触发并根据`held`数量告警。
-

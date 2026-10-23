@@ -36,9 +36,11 @@ public class ProductTradeClientConfiguration {
         boolean command = "POST".equals(template.method()) && COMMAND.matcher(uri.getRawPath()).matches()
                 && template.body() != null;
         String key = header(template, "Idempotency-Key");
+        String transmittedXid = header(template, "TX_XID");
         if ((!read && !command) || uri.getRawQuery() != null || read && template.body() != null
                 || command && key == null || read && key != null
-                || header(template, "Authorization") != null || header(template, "TX_XID") != null) {
+                || header(template, "Authorization") != null || read && transmittedXid != null
+                || transmittedXid != null && !transmittedXid.matches("[A-Za-z0-9:._-]{1,128}")) {
             throw new IllegalArgumentException("Product trade client request not allowed");
         }
         String requestId = header(template, ServiceRequestProof.REQUEST_ID);
@@ -48,7 +50,7 @@ public class ProductTradeClientConfiguration {
         }
         byte[] body = template.body() == null ? new byte[0] : template.body();
         var request = new ServiceRequestProof.Request("roamly-product", caller, template.method(),
-                uri.getRawPath(), null, requestId, trace, null, null, key, body);
+                uri.getRawPath(), null, requestId, trace, null, transmittedXid, key, body);
         template.removeHeader(ServiceRequestProof.CALLER);
         template.removeHeader(ServiceRequestProof.TOKEN);
         template.header(ServiceRequestProof.CALLER, caller);

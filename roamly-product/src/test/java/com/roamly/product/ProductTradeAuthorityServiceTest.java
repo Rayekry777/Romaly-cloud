@@ -55,7 +55,7 @@ class ProductTradeAuthorityServiceTest {
 
     @Test
     void reservesRestoresAndConfirmsThroughDistinctIdempotentCommands() {
-        when(products.reserveStock(31L, 2)).thenReturn(1);
+        when(products.reserveStock(31L, 2, null)).thenReturn(1);
         when(products.restoreStock(31L, 2)).thenReturn(1);
         when(products.confirmSold(31L, 2)).thenReturn(1);
         when(products.findTradeSnapshot(31L)).thenReturn(product());
@@ -77,8 +77,19 @@ class ProductTradeAuthorityServiceTest {
     }
 
     @Test
+    void forwardsExpectedVersionToConditionalStockReservation() {
+        when(products.reserveStock(31L, 2, 4)).thenReturn(1);
+        when(products.findTradeSnapshot(31L)).thenReturn(product());
+
+        service.reserve("roamly-trade", "reserve-order-version-1", 31L,
+                new ProductQuantityCommand(2, 4));
+
+        verify(products).reserveStock(31L, 2, 4);
+    }
+
+    @Test
     void distinguishesMissingProductFromUnavailableStock() {
-        when(products.reserveStock(31L, 2)).thenReturn(0);
+        when(products.reserveStock(31L, 2, null)).thenReturn(0);
         when(products.findTradeSnapshot(31L)).thenReturn(null);
         BusinessException missing = assertThrows(BusinessException.class,
                 () -> service.reserve("roamly-trade", "reserve-order-1", 31L,

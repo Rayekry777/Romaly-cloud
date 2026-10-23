@@ -3,6 +3,8 @@ package com.roamly.trade;
 import com.ray.exception.BusinessException;
 import com.roamly.api.identity.ConsumerSummary;
 import com.roamly.api.product.ProductPurchaseSnapshot;
+import com.roamly.api.product.ProductQuantityCommand;
+import com.roamly.api.product.ProductQuantityReceipt;
 import com.roamly.clients.ConsumerIdentityClient;
 import com.roamly.clients.ProductTradeClient;
 import com.roamly.clients.ShopTradeClient;
@@ -12,6 +14,7 @@ import java.util.Collections;
 import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.apache.seata.core.context.RootContext;
 import tools.jackson.databind.json.JsonMapper;
 
 /** 以最小签名DTO读取identity、product和merchant的交易权威事实。 */
@@ -61,15 +64,53 @@ public class TradeAuthorityGateway {
 
     /** 要求merchant权威门店存在且营业，不返回展示字段。 */
     public void requireActiveShop(String shopId) {
+        requireActiveShop(shopId, true);
+    }
+
+    /** 下单时停用或缺失门店保持单体的“当前不可购买”冲突。 */
+    public void requireActiveShopForOrder(String shopId) {
+        requireActiveShop(shopId, false);
+    }
+
+    private void requireActiveShop(String shopId, boolean hideAsMissingProduct) {
         Context context = context();
         try {
             shops.availability(shopId, context.requestId(), context.traceparent());
         } catch (FeignException exception) {
-            if (exception.status() == 404) throw unavailableProduct();
+            if (exception.status() == 404) {
+                if (hideAsMissingProduct) throw unavailableProduct();
+                throw BusinessException.conflict("VOUCHER_PRODUCT_NOT_AVAILABLE", "商品当前不可购买");
+            }
             log.warn("[订单确认] merchant门店营业校验失败，status={}", exception.status());
             throw new BusinessException(503, "MERCHANT_AUTHORITY_UNAVAILABLE", "门店服务暂不可用");
         }
     }
+
+    /** 在Seata全局事务内按商品版本预占库存。 */
+    public ProductQuantityReceipt reserveStock(Long productId, Integer quantity,
+            Integer expectedVersion, String idempotencyKey) {
+        Context context = context();
+        try {
+            return products.reserve(productId.toString(), idempotencyKey, RootContext.getXID(), context.requestId(),
+                    context.traceparent(), new ProductQuantityCommand(quantity, expectedVersion));
+        } catch (FeignException exception) {
+            String code = reviewedCode(exception);
+            if (exception.status() == 404) {
+                throw BusinessException.notFound("VOUCHER_PRODUCT_NOT_FOUND", "团购商品不存在");
+            }
+            if (exception.status() == 409 && "VOUCHER_OUT_OF_STOCK".equals(code)) {
+                throw BusinessException.conflict("VOUCHER_OUT_OF_STOCK", "商品库存不足或已下架");
+            }
+            if (exception.status() == 409 && "PRODUCT_COMMAND_IDEMPOTENCY_CONFLICT".equals(code)) {
+                throw BusinessException.conflict("ORDER_IDEMPOTENCY_CONFLICT", "Idempotency-Key 已用于其他下单请求");
+            }
+            log.warn("[团购下单] product库存预占失败，status={}", exception.status());
+            throw new BusinessException(503, "PRODUCT_AUTHORITY_UNAVAILABLE", "商品服务暂不可用");
+        }
+    }
+
+    /** 当前入口的受控请求ID，用于订单事件链路，不返回认证信息。 */
+    public String requestId() { return context().requestId(); }
 
     private String bearer() {
         var values = Collections.list(request.getHeaders("Authorization"));

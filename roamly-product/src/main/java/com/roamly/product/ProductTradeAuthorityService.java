@@ -44,7 +44,7 @@ public class ProductTradeAuthorityService {
     public ProductQuantityReceipt reserve(String caller, String key, Long productId,
             ProductQuantityCommand command) {
         return execute(caller, "PRODUCT_STOCK_RESERVE", key, productId, command, () -> {
-            if (products.reserveStock(productId, command.quantity()) != 1) {
+            if (products.reserveStock(productId, command.quantity(), command.expectedVersion()) != 1) {
                 if (products.findTradeSnapshot(productId) == null) {
                     throw BusinessException.notFound("VOUCHER_PRODUCT_NOT_FOUND", "团购商品不存在");
                 }
@@ -77,7 +77,8 @@ public class ProductTradeAuthorityService {
     private ProductQuantityReceipt execute(String caller, String type, String key, Long productId,
             ProductQuantityCommand command, java.util.function.Supplier<ProductQuantityReceipt> action) {
         try {
-            String fingerprint = sha256(productId + "|" + command.quantity());
+            String fingerprint = sha256(productId + "|" + command.quantity() + "|"
+                    + (command.expectedVersion() == null ? "" : command.expectedVersion()));
             var result = commands.execute(caller, type, key, fingerprint,
                     () -> json.valueToTree(action.get()));
             return json.treeToValue(result, ProductQuantityReceipt.class);
@@ -101,7 +102,9 @@ public class ProductTradeAuthorityService {
 
     private ProductPurchaseSnapshot toSnapshot(VoucherProduct product) {
         return new ProductPurchaseSnapshot(product.getId().toString(), product.getShopId().toString(),
-                product.getProductType(), product.getTitle(), product.getPriceAmount(),
+                product.getProductType(), product.getTitle(),
+                product.getCoverMediaId() == null ? null : product.getCoverMediaId().toString(),
+                product.getPriceAmount(),
                 product.getMerchantSubsidyAmount(), product.getPlatformDiscountAmount(),
                 product.getTotalUseCount(), product.getPurchaseLimit(), product.getAvailableStock(),
                 product.getReviewStatus(), product.getSaleStatus(), product.getSaleBeginTime(),

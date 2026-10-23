@@ -40,6 +40,26 @@ class InternalProductTradeFilterTest {
     }
 
     @Test
+    void allowsSignedCommandXidAndRejectsXidOnRead() throws Exception {
+        ProductInternalRequestNonceRepository nonces = mock(ProductInternalRequestNonceRepository.class);
+        when(nonces.claim(anyString(), anyString())).thenReturn(true);
+        InternalProductTradeFilter filter = filter("product.trade.read", "product.trade.write", nonces);
+
+        var command = request("POST", "/internal/v1/products/31/stock-reservations",
+                "reserve-order-31-xid", "{\"quantity\":2,\"expectedVersion\":4}",
+                "192.168.0.10:8091:987654321");
+        var commandChain = new MockFilterChain();
+        filter.doFilter(command, new MockHttpServletResponse(), commandChain);
+        assertNotNull(commandChain.getRequest());
+
+        var read = request("GET", "/internal/v1/products/31/purchase-snapshot",
+                null, null, "192.168.0.10:8091:987654322");
+        var readResponse = new MockHttpServletResponse();
+        filter.doFilter(read, readResponse, new MockFilterChain());
+        assertEquals(403, readResponse.getStatus());
+    }
+
+    @Test
     void isolatesReadAndWriteScopes() throws Exception {
         ProductInternalRequestNonceRepository nonces = mock(ProductInternalRequestNonceRepository.class);
         when(nonces.claim(anyString(), anyString())).thenReturn(true);
@@ -82,6 +102,11 @@ class InternalProductTradeFilterTest {
     }
 
     private MockHttpServletRequest request(String method, String path, String idempotencyKey, String body) {
+        return request(method, path, idempotencyKey, body, null);
+    }
+
+    private MockHttpServletRequest request(String method, String path, String idempotencyKey,
+            String body, String xid) {
         byte[] bytes = body == null ? new byte[0] : body.getBytes(java.nio.charset.StandardCharsets.UTF_8);
         MockHttpServletRequest request = new MockHttpServletRequest(method, path);
         request.setContent(bytes);
@@ -90,8 +115,9 @@ class InternalProductTradeFilterTest {
         request.addHeader(ServiceRequestProof.REQUEST_ID, "request-product-trade-31");
         request.addHeader("traceparent", TRACE);
         if (idempotencyKey != null) request.addHeader("Idempotency-Key", idempotencyKey);
+        if (xid != null) request.addHeader("TX_XID", xid);
         var signed = new ServiceRequestProof.Request("roamly-product", "roamly-trade", method, path,
-                null, "request-product-trade-31", TRACE, null, null, idempotencyKey, bytes);
+                null, "request-product-trade-31", TRACE, null, xid, idempotencyKey, bytes);
         request.addHeader(ServiceRequestProof.TOKEN, ServiceRequestProof.sign(
                 Base64.getEncoder().encodeToString(keys.getPrivate().getEncoded()),
                 "trade-product-v1", signed, Clock.systemUTC()));

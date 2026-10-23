@@ -18,7 +18,7 @@
 
 ## 尚未接通
 
-Seata结果查询协调器已完成实现、单元测试、VM真实状态查询和真实MySQL Outbox联调；证据拆分为`seata-transactions.json`与`event-storage.json`，避免探针重跑覆盖独立数据库联调。业务事务完成钩子和周期恢复任务仍未接通，因此带XID的生产事件暂不得依赖该能力。死信人工重放已覆盖identity管理员审计这一种事件；其他事件的重放、各业务投影版本条件和完整链路追踪仍未实现。`RocketMqEventTransport`（5.3.1）与`OutboxDispatcher`已由identity管理员审计和merchant审核/治理实时事件实际使用，platform审计Inbox和实时刷新Inbox均已真实运行。除上述链路外的业务发布器和消费者仍未接通。
+Seata结果查询协调器已完成实现、单元测试、VM真实状态查询和真实MySQL Outbox联调；证据拆分为`seata-transactions.json`与`event-storage.json`，避免探针重跑覆盖独立数据库联调。trade正式下单已在本地接入事务完成钩子：`OrderCreated`随订单写入并以XID保持`UNKNOWN`，全局切面明确成功后才解析为`COMMITTED`；业务库真实验收和周期恢复任务仍未完成。死信人工重放已覆盖identity管理员审计这一种事件；其他事件的重放、各业务投影版本条件和完整链路追踪仍未实现。`RocketMqEventTransport`（5.3.1）与`OutboxDispatcher`已由identity管理员审计和merchant审核/治理实时事件实际使用，platform审计Inbox和实时刷新Inbox均已真实运行。trade的`OrderCreated`发布器、延迟关单和消费者尚未接通。
 
 ### 2026-10-15 platform实时刷新消费（已实现）
 
