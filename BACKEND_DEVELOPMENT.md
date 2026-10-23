@@ -74,7 +74,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | platform | 审计查询、受限接收、管理员认证审计及商户申请/门店治理审计白名单已实现；经营媒体、商户头像与点评/动态媒体恢复协议、动态媒体摘要、管理SSE、merchant WebSocket、跨实例实时扇出及两类媒体XXL-JOB清理已完成VM验收；团购商品媒体恢复协议已完成VM验收，其他领域媒体待迁移 | 开发中 |
 | content | 分区、Feed、动态发布/更新/删除/详情、用户与门店列表、关注、点赞及评论共28项公开操作已完成VM验收 | 已实现 |
 | merchant | 商户认证、入驻、员工、门店治理、地域分类、点评、媒体恢复及content专用门店摘要已完成VM验收 | 开发中 |
-| product | 公开店铺商品、媒体内容、商户只读管理、空草稿、完整快照编辑、提交审核、补贴及管理端审核查询/决策已部署验收；商户商品下架命令开发中，删除/复制/上架、库存、销量与内部交易能力待迁移 | 开发中 |
+| product | 公开店铺商品、媒体内容、商户只读管理、空草稿、完整快照编辑、提交审核、主动下架、补贴及管理端审核查询/决策已部署验收；删除/复制/上架、库存、销量与内部交易能力待迁移 | 开发中 |
 | trade | 点评所需最近核销券权威查询已实现；订单、用户券命令、核销和撤销未实现 | 开发中 |
 | finance | 支付、退款、账本、结算 | 未实现 |
 | support | 客服工单与附件 | 未实现 |
@@ -874,10 +874,12 @@ VM提交`a58d346`完成12组检查：管理员认证和`VOUCHER_REVIEW`权限、
 
 历史审核人显示名通过identity的`identity.admin.summary`最小摘要读取，product专用v2服务身份只持有`identity.admin.verify`与`identity.admin.summary`，不传播外部Bearer。若商品事务已提交而摘要响应失败，同幂等键可重放已提交结果，不会重复状态推进或审计。platform审计白名单已加入`VOUCHER_APPROVED`与`VOUCHER_REJECTED`。本地product 74项、platform 79项（19项环境跳过）、clients 30项及infrastructure 32项（7项环境跳过）通过。
 
-## 2026-10-22 product商户商品下架（开发中）
+## 2026-10-22 product商户商品下架（已实现）
 
 已接入`POST /v1/merchant/voucher-products/{productId}/off-sale`、`offSaleMerchantVoucherProduct`操作ID、版本和最长500字原因DTO及8至128位幂等键。merchant实时会话校验在事务前完成；product本地事务按门店锁行，只允许APPROVED且销售状态为空、ON_SALE或SCHEDULED的商品推进为OFF_SALE，并原子保存版本、幂等事实与`MERCHANT_VOUCHER_OFF_SALE`审计Outbox。platform只接受MERCHANT/VOUCHER_PRODUCT的该固定动作。
 
-单体源码会把64位基础摘要继续拼接动作和原因后写入`char(64)`，非空原因与结构真源不兼容。微服务对完整语义串再次SHA-256，外部同键重放、异请求冲突、状态机、权限和错误码不变。定向27项与完整infrastructure 32项（7项环境跳过）、clients 30项、platform 79项（19项环境跳过）、product 83项测试通过。首次VM调用确认product使用正确的`product-merchant-session-v1`身份，但merchant运行配置尚未装载对应公钥，接收方按设计以401失败关闭且未产生业务写入；部署编排已把复用原镜像的merchant信任配置纳入定向更新、回滚和容器隔离检查。第二次运行已越过权限与写入阶段，发现MySQL `JSON_UNQUOTE`会把JSON null读取为字符串`null`；验收改为同时核对JSON类型和值，并继续核对platform最终审计列的SQL NULL或原始字符串。实际OpenAPI、Gateway、RocketMQ审计、依赖故障和完整镜像回滚待VM验收，接口继续标记“开发中”。
+单体源码会把64位基础摘要继续拼接动作和原因后写入`char(64)`，非空原因与结构真源不兼容。微服务对完整语义串再次SHA-256，外部同键重放、异请求冲突、状态机、权限和错误码不变。定向27项与完整infrastructure 32项（7项环境跳过）、clients 30项、platform 79项（19项环境跳过）、product 83项测试通过。首次VM调用确认product使用正确的`product-merchant-session-v1`身份，但merchant运行配置尚未装载对应公钥，接收方按设计以401失败关闭且未产生业务写入；部署编排已把复用原镜像的merchant信任配置纳入定向更新、回滚和容器隔离检查。第二次运行已越过权限与写入阶段，发现MySQL `JSON_UNQUOTE`会把JSON null读取为字符串`null`；验收改为同时核对JSON类型和值，并继续核对platform最终审计列的SQL NULL或原始字符串。
+
+VM提交`7dd94ea`完成14组检查：401/403与跨店隐藏、参数和陈旧版本无写入、三种可下架状态、空值/500字/空白原因、重放与冲突、同键并发单写、merchant故障关闭、platform停机期间商品提交及RocketMQ恢复后Inbox和审计恰好一次、实际OpenAPI/Knife4j、Swagger UI关闭、Gateway内部路径隔离、product V1/V2、merchant V4与platform V6、10个商品夹具和5个审计事件清理、三服务上一版本回滚和当前恢复、只读根与唯一Gateway `18080`均通过。当前product与platform使用本提交构建的SHA镜像，merchant复用已验证镜像并加载最小服务身份信任；根盘经清理Docker构建缓存后为84%，未删除任何数据卷。接口标记“已实现”，阶段12仍因删除、复制、上架、库存、销量和交易内部能力未完成而保持“开发中”。证据见`docs/verification/product-off-sale.json`。
 
 VM提交`c0453a5`完成13组检查：真实权限和参数校验、陈旧版本无写入、通过后空销售状态、驳回原因归一、第二位管理员重放仍返回原审核人、异键/异指纹/相反决策冲突、通过与驳回并发单写、identity停机前置失败、三条审核Outbox经RocketMQ恰好一次进入platform Inbox与审计表、实际OpenAPI/Knife4j、Gateway内部路径隔离、product V1/V2与platform V6不变、夹具清理、上一版本回滚、当前恢复、只读根及唯一Gateway 18080均通过。两条接口标记“已实现”，阶段12仍因删除/复制/上下架、库存、销量和交易快照未完成而保持“开发中”。证据见`docs/verification/product-review-decision.json`。

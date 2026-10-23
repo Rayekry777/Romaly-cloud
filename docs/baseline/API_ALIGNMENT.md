@@ -144,7 +144,7 @@
 | GET | `/v1/merchant/voucher-products/{productId}` | product | `getMerchantVoucherProduct` | 已实现（VM三库事实、媒体顺序、跨店隐藏及回滚通过） |
 | PUT | `/v1/merchant/voucher-products/{productId}` | product | `updateMerchantVoucherProduct` | 已实现（VM七表事务、媒体恢复、审计Inbox、故障关闭、OpenAPI及回滚通过） |
 | POST | `/v1/merchant/voucher-products/{productId}/copies` | product | `MerchantVoucherProductController_copy` | 未实现 |
-| POST | `/v1/merchant/voucher-products/{productId}/off-sale` | product | `offSaleMerchantVoucherProduct` | 开发中（本地实现与测试已完成，待VM验收） |
+| POST | `/v1/merchant/voucher-products/{productId}/off-sale` | product | `offSaleMerchantVoucherProduct` | 已实现（VM状态机、幂等并发、依赖故障、审计Inbox、OpenAPI及三服务回滚恢复通过） |
 | POST | `/v1/merchant/voucher-products/{productId}/submission` | product | `submitMerchantVoucherProduct` | 已实现（VM完整性、权限、同键并发、故障恢复、审计Inbox、OpenAPI及回滚通过） |
 | POST | `/v1/posts` | content | `PostController_createPost` | 已实现（VM四服务、媒体事务、故障关闭与回滚通过） |
 | DELETE | `/v1/posts/{postId}` | content | `PostController_deletePost` | 已实现（VM作者权限、status=2、历史关系保留、故障和回滚通过） |

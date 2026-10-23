@@ -691,6 +691,132 @@
         ]
       }
     },
+    "/v1/merchant/voucher-products/{productId}/off-sale": {
+      "post": {
+        "tags": [
+          "商户团购券"
+        ],
+        "summary": "下架团购券",
+        "operationId": "offSaleMerchantVoucherProduct",
+        "parameters": [
+          {
+            "name": "productId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "8至128位下架幂等键",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "[A-Za-z0-9._:-]{8,128}"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MerchantVoucherProductOffSaleDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "下架成功或同键重放",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数无效",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "账号或角色无权操作",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "商品不存在",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "版本、状态或幂等冲突",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务内部错误",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "权威依赖暂不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
     "/v1/admin/voucher-reviews/{productId}/rejection": {
       "post": {
         "tags": [
@@ -2310,6 +2436,27 @@
             "format": "int32",
             "description": "乐观锁版本",
             "minimum": 0
+          }
+        },
+        "required": [
+          "version"
+        ]
+      },
+      "MerchantVoucherProductOffSaleDTO": {
+        "type": "object",
+        "description": "商户团购券下架命令",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "format": "int32",
+            "description": "期望商品版本",
+            "minimum": 0
+          },
+          "reason": {
+            "type": "string",
+            "description": "下架原因",
+            "maxLength": 500,
+            "minLength": 0
           }
         },
         "required": [

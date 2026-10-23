@@ -14,7 +14,7 @@
 | 网关 | 214路由的真实HTTP转发测试、内部路径拒绝、清除伪造身份头、VM健康与失败状态 | CORS、限流、实时协议、文档聚合；注册发现和可信地址已通过 |
 | identity | 13项消费者认证/账号安全/摘要/签到、管理员认证会话4项、私有资料3项、注册Outbox、管理员查询2项、管理员治理5项及受控管理员摘要；RocketMQ审计生产、platform Inbox消费与重复投递去重、XXL-JOB投递；注销/改密/角色变化/停用/重置的跨platform实例SSE失效联动 | 完整资料、其他业务域事件 |
 | merchant | 阶段9全部范围已通过VM：公开字典、真实定位、认证、账号安全、头像、内部权威会话、动态门店摘要、公开入驻、审核、员工、门店治理及消费认证点评；审核/治理实时Outbox、RocketMQ发布、platform Inbox与本实例SSE链路已完成VM验收 | 其他业务实时生产、跨实例扇出、阶段20无人值守恢复 |
-| product | 公开查询、商品媒体、商户草稿创建/编辑/提交、管理端审核查询/决策及补贴已完成VM验收；商户下架命令已完成本地实现 | 下架VM验收及删除、复制、上架、库存、销量和交易内部能力 |
+| product | 公开查询、商品媒体、商户草稿创建/编辑/提交/主动下架、管理端审核查询/决策及补贴已完成VM验收 | 删除、复制、上架、库存、销量和交易内部能力 |
 | platform | 管理员审计查询/接收、商户申请与门店治理审计白名单、RocketMQ Inbox去重、有限死信与受限重放；媒体子项及XXL-JOB清理已通过VM；管理端票据/SSE建连13项、实时Topic到本实例SSE 9项、merchant真实业务事件链路14项、管理员会话本实例及双实例失效各14项、业务刷新双实例14项、merchant WebSocket 17项VM验收通过 | 其他业务实时生产、其他通用媒体 |
 | 运维 | SSH公钥、SHA标签和内容镜像ID、非root、仅18080、容器健康、真实回滚再恢复且账号保留 | 全组件部署、备份恢复、观测告警与阶段22交付 |
 | 观测 | 五个运行服务的Micrometer与应用Trace、Prometheus 3.14.0、Grafana 13.2.2、Alertmanager 0.34.1、Loki 3.7.8、Tempo 3.1.0/Alloy 1.20.1；HTTP、OpenFeign、identity与merchant RocketMQ、五个XXL-JOB任务Trace均已通过VM验收 | 其他业务消息生产与外部告警通知 |
@@ -800,8 +800,10 @@ VM镜像`80282de`完成12组检查，覆盖真实权限和门店隔离、完整�
 
 本地infrastructure 32项（7项环境跳过）、clients 30项、platform 79项（19项环境跳过）和product 74项通过。VM提交`c0453a5`完成13组检查，覆盖真实Gateway权限和校验、陈旧版本无写入、通过/驳回数据库事实、历史审核人重放、冲突和相反决策并发、identity故障关闭、RocketMQ Inbox与审计恰好一次、实际OpenAPI/Knife4j、内部路径隔离、Flyway、夹具清理、上一版本回滚、当前恢复、只读根及唯一Gateway 18080。两条接口标记“已实现”，阶段12状态不变；证据见`docs/verification/product-review-decision.json`。
 
-## 2026-10-22 product商户商品下架（开发中）
+## 2026-10-22 product商户商品下架（已实现）
 
 已完成`POST /v1/merchant/voucher-products/{productId}/off-sale`的本地实现。product实时校验merchant权威会话，在本地短事务锁定当前门店商品，仅允许审核通过且销售状态为空、ON_SALE或SCHEDULED的商品下架；版本、状态、跨店隐藏、原因trim、同键同请求重放和其他终态冲突保持单体结果。下架事实与`MERCHANT_VOUCHER_OFF_SALE`审计Outbox同事务提交，platform只接受MERCHANT/VOUCHER_PRODUCT的固定动作。
 
-单体源码把64位基础摘要继续拼接动作和原因，却写入`char(64)`字段；微服务对完整单体语义串再做SHA-256，仅改变内部指纹存储格式，保留同键同请求重放和异请求冲突结果，并保证最长500字原因可落库。定向27项测试通过。首次VM运行确认product签名身份正确，但merchant当前信任配置缺少对应公钥，权威会话按设计以401拒绝且商品无写入；部署编排已改为在保留merchant已验证镜像的同时装载合并后的最小公钥信任，并把merchant一起纳入旧配置回滚、当前配置恢复和容器隔离核对。第二次运行已通过权限与商品写入，随后发现验收SQL把JSON null表示为字符串`null`；脚本现同时核对JSON类型和值，并验证platform审计原因的最终SQL语义。实际Gateway、消息消费、OpenAPI、故障恢复和完整镜像回滚仍待验收，因此本接口继续标记“开发中”。
+单体源码把64位基础摘要继续拼接动作和原因，却写入`char(64)`字段；微服务对完整单体语义串再做SHA-256，仅改变内部指纹存储格式，保留同键同请求重放和异请求冲突结果，并保证最长500字原因可落库。定向27项、完整product 83项及相关基础模块测试通过。首次VM运行确认product签名身份正确，但merchant当前信任配置缺少对应公钥，权威会话按设计以401拒绝且商品无写入；部署编排随后在保留merchant已验证镜像的同时装载合并后的最小公钥信任。验收SQL也改为用JSON类型区分null与字符串`null`，并核对platform最终审计列语义。
+
+正式VM提交`7dd94ea`完成14组检查：权限与校验、状态机、幂等和同键并发、merchant故障关闭、platform故障期间本地提交、RocketMQ恢复及Inbox/审计恰好一次、实际OpenAPI/Knife4j、Gateway隔离、Flyway、夹具清理、三服务旧版本回滚和当前恢复、只读根及唯一Gateway端口均通过。共创建并清理10个商品夹具、核对5个审计事件；最终三个服务健康，product和platform运行本提交SHA镜像，merchant复用已验证镜像及新信任配置。接口标记“已实现”，未验证断电、多Broker故障切换和TLS。证据见`docs/verification/product-off-sale.json`。
