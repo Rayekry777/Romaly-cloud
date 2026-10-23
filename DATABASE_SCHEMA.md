@@ -447,3 +447,5 @@ trade按既有`voucher_order.status/payment_expire_time`筛选过期待支付订
 ### 阶段14十五分钟延迟关单（本地已实现，待VM验收，无结构变化）
 
 正式下单继续只写trade既有`voucher_order`和`event_outbox`，但同一XID下新增一条`OrderCloseScheduled` Outbox；其绝对投递时间等于订单既有`payment_expire_time`。延迟消费者复用trade既有`event_consumption`，主键`consumer_name,event_id`负责重复投递去重；该行与订单条件关单、`OrderClosed` Outbox处于同一本地分支，product仍只写自身`voucher_product`、`command_deduplication`和`undo_log`。没有新增表、列、索引、外键、数据库账号或Flyway，trade仍为V3。当前仅完成本地实现和测试，真实数据库、Broker Delay Topic、ACL及故障恢复待VM验收。
+
+`voucher_order.payment_expire_time`的结构真源为未声明小数位的MySQL `TIMESTAMP`，因此订单快照与`OrderCloseScheduled.payload.deliverAt`统一到秒精度；消费者也按秒核对数据库权威截止时间，避免驱动落库截断后把同一秒内的小数秒事件误判为篡改。`event_consumption.consumer_name`使用真实消费组`roamly-trade-order-delay-consumer`，未改变主键、列或Flyway版本。

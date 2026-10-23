@@ -105,3 +105,5 @@ identity审计生产端在roamly-domain-event消息用户属性注入当前W3C�
 首次trade VM启动失败已由运行时堆栈和依赖树定位为Protobuf二进制版本冲突：RocketMQ ACL 5.3.1传递3.20.1，而Spring Boot 4.0.8的OTLP链路包含按4.32.0生成的`opentelemetry-proto` 1.8.0-alpha。根依赖管理统一`protobuf-java`与`protobuf-java-util`为4.32.0后，identity、platform、product和trade均只解析RocketMQ 5.3.1、OpenTelemetry Proto 1.8.0-alpha和Protobuf 4.32.0，相关测试通过。该修复仍须以真实镜像启动及延迟消息全链路验证闭环。
 
 受控复启已确认Protobuf异常消失，并继续暴露`TradeOrderDelayConsumer`双构造器未显式指定生产构造器的装配错误。生产构造器已标记`@Autowired`，测试直接断言Spring选择点，相关45项trade测试通过。旧trade镜像在两次失败门禁后都自动恢复健康，业务数据和消息卷未改动；修复后的真实链路仍待重新部署。
+
+第三次门禁的Broker消息显示绝对时间、Tag、Key和信封均正确，Loki确认消费者按原消息执行三次；拒绝来自数据库`TIMESTAMP`秒精度与事件小数秒的错误严格比较。生产订单和验收夹具改为秒精度，消费者按数据库精度核对，并把Inbox身份统一为实际消费组。15分钟业务期限不变，旧镜像已自动恢复；新修复待完整复验。

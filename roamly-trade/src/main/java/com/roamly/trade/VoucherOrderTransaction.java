@@ -42,7 +42,8 @@ public class VoucherOrderTransaction {
         VoucherOrderSnapshot existing = orders.findByUserAndIdempotencyKey(userId, idempotencyKey);
         if (existing != null) return replay(existing, fingerprint);
 
-        LocalDateTime now = LocalDateTime.now(clock).truncatedTo(ChronoUnit.MICROS);
+        // The authoritative TIMESTAMP column stores seconds; the event must carry the same instant.
+        LocalDateTime now = LocalDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS);
         if (!purchasable(product, now)) {
             throw BusinessException.conflict("VOUCHER_PRODUCT_NOT_AVAILABLE", "商品当前不可购买");
         }

@@ -57,8 +57,8 @@ public class VoucherOrderExpiryService {
         VoucherOrderSnapshot candidate = orders.findById(orderId);
         if (candidate != null && "PENDING_PAYMENT".equals(candidate.status())) {
             if (candidate.paymentExpireTime() == null
-                    || !candidate.paymentExpireTime().truncatedTo(ChronoUnit.MICROS)
-                            .equals(deliverAt.truncatedTo(ChronoUnit.MICROS))) {
+                    || !candidate.paymentExpireTime().truncatedTo(ChronoUnit.SECONDS)
+                            .equals(deliverAt.truncatedTo(ChronoUnit.SECONDS))) {
                 throw new IllegalArgumentException("Delayed close timestamp differs from the order authority");
             }
             if (now.isBefore(candidate.paymentExpireTime())) return ScheduledResult.NOT_DUE;

@@ -67,7 +67,7 @@ def insert_fixture(merchant, product, trade, due_after_seconds):
     shop_id, product_id, order_id, user_id = fixture_ids()
     event_id = str(uuid.uuid4())
     now = datetime.now()
-    now = now.replace(microsecond=(now.microsecond // 1000) * 1000)
+    now = now.replace(microsecond=0)
     deliver_at = now + timedelta(seconds=due_after_seconds)
     occurred_at = deliver_at - timedelta(minutes=15)
     restore_key = 'order-expiry-restore:' + hashlib.sha256(str(order_id).encode()).hexdigest()

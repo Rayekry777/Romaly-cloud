@@ -23,6 +23,8 @@ class TradeOrderDelayConsumerTest {
                 .filter(constructor -> constructor.isAnnotationPresent(Autowired.class))
                 .count();
         assertEquals(1, selected);
+        assertEquals(TradeOrderDelayConsumer.CONSUMER_GROUP,
+                TradeOrderEventConsumptionStore.CONSUMER);
     }
 
     @Test

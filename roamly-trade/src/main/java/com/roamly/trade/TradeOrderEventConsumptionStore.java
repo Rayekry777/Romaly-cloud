@@ -9,7 +9,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 /** Records delayed-order message consumption in the same trade branch as the order transition. */
 @Repository
 public class TradeOrderEventConsumptionStore {
-    static final String CONSUMER = "roamly-trade-order-delay";
+    static final String CONSUMER = TradeOrderDelayConsumer.CONSUMER_GROUP;
     private final JdbcTemplate jdbc;
 
     public TradeOrderEventConsumptionStore(JdbcTemplate jdbc) {

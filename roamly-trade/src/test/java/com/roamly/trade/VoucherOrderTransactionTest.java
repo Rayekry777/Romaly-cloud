@@ -18,7 +18,7 @@ import java.lang.reflect.Method;
 import org.junit.jupiter.api.Test;
 
 class VoucherOrderTransactionTest {
-    private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-10-23T08:00:00Z"),
+    private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-10-23T08:00:00.123456789Z"),
             ZoneId.of("Asia/Shanghai"));
     private final VoucherOrderMapper orders = mock(VoucherOrderMapper.class);
     private final TradeAuthorityGateway authorities = mock(TradeAuthorityGateway.class);
@@ -53,6 +53,7 @@ class VoucherOrderTransactionTest {
         assertEquals(1000L, result.order().totalAmount());
         assertEquals(900L, result.order().payAmount());
         assertEquals("PENDING_PAYMENT", result.order().status());
+        assertEquals(0, result.order().paymentExpireTime().getNano());
         verify(authorities).reserveStock(org.mockito.ArgumentMatchers.eq(31L),
                 org.mockito.ArgumentMatchers.eq(2), org.mockito.ArgumentMatchers.eq(4),
                 org.mockito.ArgumentMatchers.matches("order-reserve:[a-f0-9]{64}"));

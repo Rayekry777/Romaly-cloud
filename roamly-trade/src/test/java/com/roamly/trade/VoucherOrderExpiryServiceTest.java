@@ -62,7 +62,8 @@ class VoucherOrderExpiryServiceTest {
                         VoucherOrderExpiryTransaction.ScheduledOutcome.TERMINAL, null));
 
         assertEquals(VoucherOrderExpiryService.ScheduledResult.TERMINAL,
-                service.closeScheduled(event, 9004L, order.paymentExpireTime()));
+                service.closeScheduled(event, 9004L,
+                        order.paymentExpireTime().plusNanos(579_000_000)));
     }
 
     private VoucherOrderSnapshot order(Long id) {

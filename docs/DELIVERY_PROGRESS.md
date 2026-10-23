@@ -871,3 +871,5 @@ XXL-JOB逻辑备份保留七张可读取系统表和调度配置，损坏的历�
 首次VM启动门禁自动恢复上一健康trade镜像，并从受限异常定位到RocketMQ ACL传递的Protobuf 3.20.1与OTLP的`opentelemetry-proto` 1.8.0-alpha不兼容。根依赖管理已把`protobuf-java`和`protobuf-java-util`统一为4.32.0；四个同时使用RocketMQ ACL与OTLP的服务依赖树无多版本，infrastructure 33项（7项环境跳过）、clients 34项和trade 44项再次通过。该兼容性修复尚待VM真实启动及延迟关单故障链路复验。
 
 兼容性修复后的受控启动确认第一处异常已消失，随后发现延迟消费者的生产与测试双构造器缺少显式Spring选择。生产构造器已加`@Autowired`并增加回归断言，trade测试增至45项；失败部署均自动恢复上一健康trade镜像，未删除卷。修复版本仍待真实全链路验收。
+
+第三次VM运行已证明Outbox确认、Broker绝对时间投递和消费者三次重试真实发生；未关单原因收敛到`payment_expire_time TIMESTAMP`秒精度与事件毫秒值不相等。代码现以结构真源精度生成和比较截止时间，并统一Inbox消费者名与RocketMQ消费组；业务期限仍为15分钟。旧trade已自动恢复健康，修复版本待复验。
