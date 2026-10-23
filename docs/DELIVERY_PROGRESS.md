@@ -8,7 +8,7 @@
 |---|---|---|
 | 仓库与边界 | 独立仓库、开发/数据契约、51表唯一归属、静态违规反例、真实9账号跨库拒绝 | 后续领域仍须持续执行边界校验 |
 | 行为基线 | 214真实OpenAPI操作、51表结构、19项原业务/鉴权样例及22项账号安全场景，重复支付一张券一条冻结账本 | 全权限、核销、退款、结算、并发和故障基线 |
-| 技术栈 | Boot4.0.8、Cloud2025.1.3、Alibaba2025.1.0.0依赖解析；Boot4文档/鉴权/校验、MyBatis、Redis、Flyway真实运行；Seata 2.5.0协调器与双资源AT提交/回滚通过；XXL-JOB 3.4.2 Admin、platform媒体清理与identity Outbox任务已在Java21内网运行 | Seata业务接入仍待验收；merchant其他调度任务和观测栈未迁移；Nacos真实注册/LB/重启已通过 |
+| 技术栈 | Boot4.0.8、Cloud2025.1.3、Alibaba2025.1.0.0依赖解析；Boot4文档/鉴权/校验、MyBatis、Redis、Flyway真实运行；Seata 2.5.0协调器、双资源探针及product/trade真实下单提交/回滚通过；XXL-JOB 3.4.2 Admin及首批任务已在Java21内网运行 | 订单过期补偿、其余业务事务与观测恢复仍待完成；Nacos真实注册/LB/重启已通过 |
 | 数据 | 独立MySQL/Redis；通用V1/V2，platform与merchant V4；51业务表与37技术表；原业务全部字段/索引比对通过 | discovery投影与各领域开发种子 |
 | 事件底座 | 5项真实MySQL测试；identity审计Outbox→Broker→platform Inbox与审计事实；Broker故障恢复和相同eventId强制重复投递去重；platform实时刷新消费与签名Redis双实例SSE投递已通过VM；merchant审核/治理生产及Broker故障恢复已通过VM；管理员会话失效Outbox→Broker→Inbox→签名Redis双实例SSE断连通过 | 其他业务域实时生产、版本防旧 |
 | 网关 | 214路由的真实HTTP转发测试、内部路径拒绝、清除伪造身份头、VM健康与失败状态 | CORS、限流、实时协议、文档聚合；注册发现和可信地址已通过 |
@@ -834,15 +834,17 @@ VM最终提交`e3d49ce`完成12组检查：真实签名与nonce重放、最小�
 
 merchant新增仅向`roamly-trade`开放的`merchant.shop.trade-read`范围，返回最小`shopId`确认；clients新增严格方法、路径、请求上下文和无Bearer/无TX_XID约束的`ShopTradeClient`。本地完整相关回归为infrastructure 32项（7项环境跳过）、clients 34项、merchant 149项和trade 11项。
 
-VM提交`7415933`完成11组检查：真实消费者会话、三项权威读取、金额和15分钟窗口、活动订单计入且退款券订单排除的历史限购、400/401/404/409、确认前后零写入、实际OpenAPI/Knife4j、Gateway内部隔离、identity/product/merchant逐一停机503与恢复、trade V2、夹具清理、旧版本回滚及当前恢复、只读根和唯一Gateway 18080。订单确认接口标记“已实现”；正式下单、Seata库存预占、延迟关单和支付仍未实现，阶段14继续“开发中”。证据见`docs/verification/trade-order-confirmation.json`。
+VM提交`7415933`完成11组检查：真实消费者会话、三项权威读取、金额和15分钟窗口、活动订单计入且退款券订单排除的历史限购、400/401/404/409、确认前后零写入、实际OpenAPI/Knife4j、Gateway内部隔离、identity/product/merchant逐一停机503与恢复、trade V2、夹具清理、旧版本回滚及当前恢复、只读根和唯一Gateway 18080。订单确认接口标记“已实现”；正式下单与库存预占已在后续子项实现，阶段14继续等待延迟关单。证据见`docs/verification/trade-order-confirmation.json`。
 
-## 2026-10-23 trade正式下单本地实现（开发中）
+## 2026-10-23 trade正式下单（已实现）
 
 新增公开订单创建、用户商品Redisson锁、用户级幂等查询、商品版本化库存预占、不可变金额与标题快照、15分钟待支付订单及带XID的`OrderCreated` Outbox。trade是唯一编排方；消费者、门店和商品权威校验位于事务前，product库存与trade订单/Outbox处于Seata短全局事务，消息发送位于事务外。相同键同请求返回原订单，异请求冲突；product命令继续由独立服务身份签名并额外绑定XID。
 
 本地完整聚合回归通过infrastructure 32项（7项环境跳过）、clients 34项、product 105项和trade 27项；依赖树确认Seata Client 2.5.0与Redisson 3.52.0单版本。未新增业务库Flyway，product/trade仍复用V2的`undo_log`、Outbox和命令去重表。
 
-首轮VM部署确认Seata AT不接受命令去重SQL对复合主键列的无变化赋值，改为非键列无变化更新后本地全量回归通过。第二轮已进入product分支注册，但官方协调库`lock_table.pk(36)`无法保存三列复合主键生成的锁键，脚本再次自动恢复上一健康商品和交易版本。已新增独立、固定校验值的协调库兼容迁移，把`pk`扩为ASCII 512、`row_key`扩为ASCII 1024，并在执行前拒绝任何活动事务；部署和运行验收均会核对字段定义。迁移与业务全链路复验尚未完成，延迟消息和XXL-JOB关单补偿也未实现，因此公开接口和阶段14继续标记“开发中”。
+首轮VM部署确认Seata AT不接受命令去重SQL对复合主键列的无变化赋值，改为非键列无变化更新后本地全量回归通过。第二轮进入product分支注册后发现官方协调库`lock_table.pk(36)`无法保存三列复合主键生成的锁键；独立、固定校验值的协调库兼容迁移将`pk`扩为ASCII 512、`row_key`扩为ASCII 1024，并在执行前拒绝任何活动事务。
+
+最终提交`f929d2c`完成11组VM检查：真实Seata提交、trade SQL故障跨库回滚、不同用户末库存并发单赢家、幂等重放与冲突、正式限购、Seata停机失败关闭、undo与协调器清理、实际OpenAPI/Knife4j、两库V2、夹具清理、旧镜像回滚和当前恢复、只读根及唯一18080端口。缺少幂等头与单体一致返回400/`INVALID_PARAMETER`。正式下单切片标记“已实现”，阶段14仍因15分钟延迟关单与30秒扫描补偿未实现而保持“开发中”。证据见`docs/verification/trade-order-create.json`。
 
 ## 2026-10-23 测试虚拟机异常重启恢复（开发中）
 

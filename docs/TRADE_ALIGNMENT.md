@@ -4,7 +4,7 @@
 
 ## 当前状态
 
-`POST /v1/voucher-products/{productId}/order-confirmations`已实现并完成虚拟机真实 Gateway、Nacos、MySQL、依赖故障和跨版本回滚验收。`POST /v1/voucher-products/{productId}/orders`已完成本地代码、测试与依赖验收，尚未完成虚拟机Seata提交/回滚及并发验证，因此仍标记“开发中”。15分钟延迟关单、支付、发券、核销和撤销尚未实现，阶段14整体继续为“开发中”。
+`POST /v1/voucher-products/{productId}/order-confirmations`和`POST /v1/voucher-products/{productId}/orders`均已实现并完成虚拟机真实 Gateway、Nacos、MySQL、Seata提交/回滚、并发、依赖故障和跨版本回滚验收。15分钟延迟关单、支付、发券、核销和撤销尚未实现，阶段14整体继续为“开发中”。
 
 ## 单体基线
 
@@ -38,7 +38,7 @@ trade是唯一编排方。它通过消费者Bearer调用identity会话接口，�
 
 最终merchant镜像为`sha256:4b512318bde71d9232ff17cf873218f61a551e3e15901b55e28f9d6b1c728966`，trade镜像为`sha256:683485d0bbfb01f1f9b5038c50c3608b912086418c77f84d0ad1817280b9b3dd`。证据见`docs/verification/trade-order-confirmation.json`及两服务实际OpenAPI。
 
-## 正式下单本地实现（开发中）
+## 正式下单实现（已实现）
 
 公开路径、`quantity`请求、8至128位`Idempotency-Key`、201响应和`VoucherOrderVO`保持单体契约。trade先校验消费者会话，再获取`userId + productId`的Redisson锁；相同用户与幂等键使用`productId + quantity`指纹，同请求返回原订单，异请求返回`ORDER_IDEMPOTENCY_CONFLICT`。锁只降低并发冲突，`voucher_order(user_id,idempotency_key)`唯一约束仍是最终兜底。
 
@@ -46,13 +46,14 @@ trade是唯一编排方。它通过消费者Bearer调用identity会话接口，�
 
 门店活动状态和商品购买快照在全局事务前由权威服务同步确认。短Seata事务内，trade把商品快照版本随库存命令传给product，product只在审核、销售期、库存和版本都匹配时条件预占；trade按自身所有非取消订单复核正式下单限购，保持单体与订单确认页不同的统计口径，随后保存价格、两类补贴、实付、标题、来源、渠道和15分钟支付截止快照，并在同一trade本地分支写`OrderCreated` Outbox。XID作为签名上下文传递给product，外部Bearer不进入product请求。
 
-Outbox带XID时先保持`UNKNOWN`，只有全局事务切面正常返回后才写入明确提交证据；提交证据更新失败时事件继续保留，由后续恢复任务处理，不把未知结果当成成功。消息发送不进入全局事务。本切片尚未接入`roamly.order-delay`、30秒过期扫描、订单关闭或库存返还，因此正式下单与阶段14都不能标记“已实现”。
+Outbox带XID时先保持`UNKNOWN`，只有全局事务切面正常返回后才写入明确提交证据；提交证据更新失败时事件继续保留，由后续恢复任务处理，不把未知结果当成成功。消息发送不进入全局事务。本创建切片已实现；尚未接入`roamly.order-delay`、30秒过期扫描、订单关闭或库存返还，因此阶段14仍不能标记“已实现”。
 
-本地聚合测试通过infrastructure 32项（7项环境测试跳过）、clients 34项、product 105项和trade 27项。依赖树确认product/trade使用Alibaba BOM解析的Seata 2.5.0，trade使用Redisson 3.52.0，未手工覆盖Seata版本。测试覆盖版本化预占、正式下单非取消订单限购口径、幂等冲突与展示重放、金额快照、XID签名、事务注解、Outbox最小载荷、锁失败、Controller 201与校验错误。VM真实业务库分支、回滚、并发、OpenAPI和镜像回滚仍待完成。
+本地聚合测试通过infrastructure 32项（7项环境测试跳过）、clients 34项、product 105项和trade 27项。依赖树确认product/trade使用Alibaba BOM解析的Seata 2.5.0，trade使用Redisson 3.52.0，未手工覆盖Seata版本。测试覆盖版本化预占、正式下单非取消订单限购口径、幂等冲突与展示重放、金额快照、XID签名、事务注解、Outbox最小载荷、锁失败、Controller 201与校验错误。
+
+VM提交`f929d2c`完成11组检查：真实product/trade分支提交；trade SQL故障后库存与命令回执回滚；不同用户末库存并发仅一个合法结果；同键重放、异指纹冲突和正式限购；Seata停机失败关闭且无业务写入；undo与协调器活动行清理；实际OpenAPI、Knife4j与必填幂等头；两库V2；四库夹具清理；上一镜像回滚和当前恢复；只读根、受限日志和唯一Gateway 18080。最终product镜像为`sha256:f38a5eea2915a7e5be25caf78fc11853612b93d229316eb30d121781762c574f`，trade镜像为`sha256:10a4bf4f11e7046bf31d99eaf166d0b6a1f33cf79073820bd9350b4d0d25efa6`。证据见`docs/verification/trade-order-create.json`及两服务实际OpenAPI。
 
 ## 后续范围
 
-- 正式订单创建与Seata库存预占的VM提交、失败回滚和并发验收。
 - RocketMQ 15分钟延迟关单和XXL-JOB扫描补偿。
 - 支付、发券、核销、撤销及资金账本编排。
 - 进程强杀、断电、多实例重试和TLS。

@@ -3198,6 +3198,12 @@
             "example": 2,
             "maximum": 100,
             "minimum": 1
+          },
+          "expectedVersion": {
+            "type": "integer",
+            "format": "int32",
+            "description": "库存预占所依据的商品版本；返还和销量确认可为空",
+            "minimum": 0
           }
         },
         "required": [
@@ -3244,6 +3250,9 @@
             "type": "string"
           },
           "title": {
+            "type": "string"
+          },
+          "coverMediaId": {
             "type": "string"
           },
           "priceAmount": {

@@ -1,0 +1,46 @@
+{
+  "gitSha": "f929d2c4bdd0c295ca79dc6656ac2fdb9b9fdcf2",
+  "verifiedAt": "2026-10-23T10:58:58.904469+00:00",
+  "checks": [
+    "Seata committed product stock, trade order snapshot and held Outbox evidence",
+    "same-key replay, fingerprint conflict and formal non-canceled limit semantics",
+    "different-user last-stock concurrency has one legal winner",
+    "injected trade SQL failure rolls back product stock and command receipt",
+    "Seata outage fails closed without product or trade business writes",
+    "business undo logs and coordinator active rows are cleared",
+    "actual OpenAPI, Knife4j and mandatory idempotency header",
+    "product and trade remain at Flyway V2",
+    "all four-database fixtures, trigger, receipts and nonce deltas cleaned",
+    "previous product/trade rollback and current restore",
+    "read-only roots, bounded logs, Seata flag and only Gateway port published"
+  ],
+  "allPassed": true,
+  "productImageId": "sha256:f38a5eea2915a7e5be25caf78fc11853612b93d229316eb30d121781762c574f",
+  "tradeImageId": "sha256:10a4bf4f11e7046bf31d99eaf166d0b6a1f33cf79073820bd9350b4d0d25efa6",
+  "productRelease": "/home/ub001/roamly-cloud/releases/f929d2c4bdd0c295ca79dc6656ac2fdb9b9fdcf2/product",
+  "tradeRelease": "/home/ub001/roamly-cloud/releases/f929d2c4bdd0c295ca79dc6656ac2fdb9b9fdcf2/trade",
+  "databaseMigrations": {
+    "product": "V2",
+    "trade": "V2"
+  },
+  "fixtureRows": 8,
+  "createdOrders": 2,
+  "deployedOpenApiVerified": true,
+  "seataBusinessCommitVerified": true,
+  "seataBusinessRollbackVerified": true,
+  "lastStockConcurrencyVerified": true,
+  "idempotencyVerified": true,
+  "rollbackVerified": true,
+  "credentialsExposed": false,
+  "publishedPorts": [
+    18080
+  ],
+  "notVerified": [
+    "15-minute delayed close",
+    "XXL-JOB expiry scan",
+    "process kill",
+    "power failure",
+    "multi-instance retry storm",
+    "TLS"
+  ]
+}

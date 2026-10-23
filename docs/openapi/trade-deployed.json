@@ -10,6 +10,122 @@
     }
   ],
   "paths": {
+    "/v1/voucher-products/{productId}/orders": {
+      "post": {
+        "tags": [
+          "团购订单与券包"
+        ],
+        "summary": "创建团购订单",
+        "operationId": "createVoucherProductOrder",
+        "parameters": [
+          {
+            "name": "productId",
+            "in": "path",
+            "description": "团购商品ID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "[A-Za-z0-9._:-]{8,128}"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoucherOrderCreateDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "创建成功",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "商品ID、数量或幂等键无效",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "消费者登录无效或已过期",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "商品不存在",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "库存、限购、状态、锁或幂等冲突",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "协调、身份、商品或门店服务不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
     "/v1/voucher-products/{productId}/order-confirmations": {
       "post": {
         "tags": [
@@ -343,37 +459,38 @@
             "type": "string"
           },
           "data": {
-            "$ref": "#/components/schemas/VoucherOrderConfirmationVO"
+            "$ref": "#/components/schemas/VoucherOrderVO"
           }
         }
       },
-      "VoucherOrderConfirmationVO": {
-        "description": "团购订单确认快照",
+      "VoucherOrderVO": {
+        "description": "团购订单",
         "properties": {
-          "productId": {
+          "id": {
+            "type": "string"
+          },
+          "orderNo": {
+            "type": "string"
+          },
+          "userId": {
             "type": "string"
           },
           "shopId": {
             "type": "string"
           },
-          "productTitle": {
+          "productId": {
             "type": "string"
           },
-          "unitAmount": {
-            "type": "integer",
-            "format": "int64"
+          "productTitle": {
+            "type": "string"
           },
           "quantity": {
             "type": "integer",
             "format": "int32"
           },
-          "minQuantity": {
+          "unitAmount": {
             "type": "integer",
-            "format": "int32"
-          },
-          "maxQuantity": {
-            "type": "integer",
-            "format": "int32"
+            "format": "int64"
           },
           "totalAmount": {
             "type": "integer",
@@ -391,17 +508,48 @@
             "type": "integer",
             "format": "int64"
           },
-          "availableStock": {
-            "type": "integer",
-            "format": "int32"
+          "status": {
+            "type": "string"
           },
-          "serverTime": {
+          "createdTime": {
             "type": "string",
             "format": "date-time"
           },
-          "paymentExpireTime": {
+          "paidTime": {
             "type": "string",
             "format": "date-time"
+          },
+          "cancelledTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expireTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "productCover": {
+            "type": "string"
+          },
+          "productType": {
+            "type": "string"
+          },
+          "productTypeLabel": {
+            "type": "string"
+          },
+          "orderSource": {
+            "type": "string"
+          },
+          "dealChannel": {
+            "type": "string"
+          },
+          "promoterRole": {
+            "type": "string"
+          },
+          "promoterName": {
+            "type": "string"
+          },
+          "contentAddress": {
+            "type": "string"
           }
         }
       },
@@ -472,6 +620,64 @@
         "required": [
           "eligible"
         ]
+      },
+      "VoucherOrderConfirmationVO": {
+        "description": "团购订单确认快照",
+        "properties": {
+          "productId": {
+            "type": "string"
+          },
+          "shopId": {
+            "type": "string"
+          },
+          "productTitle": {
+            "type": "string"
+          },
+          "unitAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "minQuantity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxQuantity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "merchantSubsidyAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "platformDiscountAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "payAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "availableStock": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "serverTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "paymentExpireTime": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
       }
     },
     "securitySchemes": {
