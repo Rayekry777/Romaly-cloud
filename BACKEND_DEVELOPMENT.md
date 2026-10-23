@@ -900,10 +900,12 @@ platform仅向`platform.media.product-write`身份开放复制命令，按源商
 
 VM提交`c0453a5`完成13组检查：真实权限和参数校验、陈旧版本无写入、通过后空销售状态、驳回原因归一、第二位管理员重放仍返回原审核人、异键/异指纹/相反决策冲突、通过与驳回并发单写、identity停机前置失败、三条审核Outbox经RocketMQ恰好一次进入platform Inbox与审计表、实际OpenAPI/Knife4j、Gateway内部路径隔离、product V1/V2与platform V6不变、夹具清理、上一版本回滚、当前恢复、只读根及唯一Gateway 18080均通过。两条接口标记“已实现”，阶段12仍因删除/复制/上下架、库存、销量和交易快照未完成而保持“开发中”。证据见`docs/verification/product-review-decision.json`。
 
-## 2026-10-23 product交易权威能力（开发中）
+## 2026-10-23 product交易权威能力（已实现）
 
 已实现待验收的四条内部能力：购买快照、库存预占、库存返还和支付后销量确认。购买快照只返回product自有价格、补贴、限购、库存、销售期、有效期和版本事实，不在product代替merchant判断门店活动状态，也不代替trade统计用户历史购买量。库存预占SQL保持单体的APPROVED、ON_SALE、销售期与库存条件更新，并在减至0时推进SOLD_OUT；返还保持SOLD_OUT恢复ON_SALE；销量确认只追加sold_count。
 
-调用仅允许roamly-trade的`product.trade.read`或`product.trade.write`范围，Ed25519签名绑定方法、精确路径、追踪、幂等键和正文，nonce写product自有`command_deduplication`并独立提交。三个写命令以调用方、命令类型和业务幂等键去重，相同键异数量返回409，成功回执与商品更新在同一product本地事务。未增加Flyway、业务表或跨库访问。当前本地clients 33项、product新增9项及聚合编译通过；尚未部署VM和执行真实MySQL并发、OpenAPI、故障与回滚验收，因此保持“开发中”。
+调用仅允许roamly-trade的`product.trade.read`或`product.trade.write`范围，Ed25519签名绑定方法、精确路径、追踪、幂等键和正文，nonce写product自有`command_deduplication`并独立提交。三个写命令以调用方、命令类型和业务幂等键去重，相同键异数量返回409，成功回执与商品更新在同一product本地事务。未增加Flyway、业务表或跨库访问。本地infrastructure 32项（7项环境跳过）、clients 33项和product 103项通过。
+
+首次VM部署因多构造器没有显式指定生产构造器而未健康，已自动回滚并增加唯一`@Autowired`构造器约束。第二次真实预占暴露单体Mapper在MySQL从左到右赋值规则下会对无符号库存二次做减法；处理顺序调整为先按扣减前库存判断SOLD_OUT、再扣库存，业务结果不变。最终`e3d49ce`完成12组检查：服务身份与Bearer隔离、最小购买快照、nonce重放、条件预占与售罄、业务幂等、返还与销量、状态/参数/缺失失败、双请求并发单赢家、真实MySQL回执、实际OpenAPI/Knife4j、Gateway隔离、V2不变、夹具清理、旧版本回滚、当前恢复、只读根和唯一Gateway 18080均通过。证据见`docs/verification/product-trade-authority.json`；Seata参与、trade公开下单、进程强杀、断电、多实例重试和TLS仍未验证。
 
 单体没有商户“上架”公开接口：审核通过实际保留空`sale_status`，现有公开销售治理只有下架。微服务不会新增上架业务动作；计划表中的“上下架”按真实基线收敛为已实现的下架及本内部库存状态推进。

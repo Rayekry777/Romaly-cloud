@@ -1,0 +1,44 @@
+{
+  "gitSha": "e3d49ceb5d9c8421aab77dac6f8fa1cd55c1e0bc",
+  "verifiedAt": "2026-10-23T07:49:50.991085+00:00",
+  "checks": [
+    "service identity, external bearer and method/path boundary",
+    "minimal purchase snapshot and database-backed nonce replay rejection",
+    "conditional reserve, SOLD_OUT transition and business idempotency",
+    "idempotent stock restoration and sold-count confirmation",
+    "off-sale, validation and missing-product failures leave facts unchanged",
+    "two-key concurrent reserve has one winner and no negative stock",
+    "real MySQL facts and command receipts share product database",
+    "actual OpenAPI, Knife4j policy and Gateway internal isolation",
+    "product V2 schema unchanged",
+    "all product and command fixtures cleaned",
+    "previous product rollback and current restore",
+    "read-only root, bounded logs and only Gateway port published"
+  ],
+  "allPassed": true,
+  "productImageId": "sha256:85cff96a59c1f0e20c9989e18c113f86dc0fb2963cd7fa3e50b6339362216f58",
+  "productRelease": "/home/ub001/roamly-cloud/releases/e3d49ceb5d9c8421aab77dac6f8fa1cd55c1e0bc/product",
+  "credentialPath": "/home/ub001/roamly-cloud/trade-product/credentials-v1.json",
+  "databaseMigration": {
+    "product": "V2"
+  },
+  "fixtureCount": 3,
+  "commandKeyCount": 7,
+  "deployedOpenApiVerified": true,
+  "conditionalStockVerified": true,
+  "commandIdempotencyVerified": true,
+  "concurrentReserveVerified": true,
+  "rollbackVerified": true,
+  "credentialsExposed": false,
+  "publishedPorts": [
+    18080
+  ],
+  "notVerified": [
+    "Seata global transaction participation",
+    "trade public order flow",
+    "process kill",
+    "power failure",
+    "multi-instance concurrent retry",
+    "TLS"
+  ]
+}
