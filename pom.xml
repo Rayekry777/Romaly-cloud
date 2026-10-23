@@ -28,6 +28,7 @@
     <xxl-job.version>3.4.2</xxl-job.version>
     <aws-sdk.version>2.55.14</aws-sdk.version>
     <okio.version>3.16.1</okio.version>
+    <protobuf.version>4.32.0</protobuf.version>
   </properties>
   <dependencyManagement>
     <dependencies>
@@ -43,6 +44,8 @@
       <dependency><groupId>com.xuxueli</groupId><artifactId>xxl-job-core</artifactId><version>${xxl-job.version}</version></dependency>
       <dependency><groupId>software.amazon.awssdk</groupId><artifactId>s3</artifactId><version>${aws-sdk.version}</version></dependency>
       <dependency><groupId>com.squareup.okio</groupId><artifactId>okio-jvm</artifactId><version>${okio.version}</version></dependency>
+      <dependency><groupId>com.google.protobuf</groupId><artifactId>protobuf-java</artifactId><version>${protobuf.version}</version></dependency>
+      <dependency><groupId>com.google.protobuf</groupId><artifactId>protobuf-java-util</artifactId><version>${protobuf.version}</version></dependency>
     </dependencies>
   </dependencyManagement>
   <modules>

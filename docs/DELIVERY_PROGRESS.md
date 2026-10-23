@@ -867,3 +867,5 @@ XXL-JOB逻辑备份保留七张可读取系统表和调度配置，损坏的历�
 正式下单现在在原Seata XID内同时保存`OrderCreated`和`OrderCloseScheduled`。专用发布器把订单数据库截止时间作为RocketMQ绝对投递时间，Broker确认后才确认Outbox；5秒XXL-JOB只负责唤醒投递，不承担本地延时。专用消费者以Inbox去重，并在同一Seata调用内完成条件关单、product幂等返库和`OrderClosed`，重复、提前或订单已进入终态时不会重复返库。30秒扫描继续保留为最终补偿。
 
 本地完整回归通过infrastructure 33项（7项环境跳过）、clients 34项和trade 44项；RocketMQ client、ACL、common与remoting均为5.3.1。代码还加入Delay类型Topic和生产/消费账号的最小权限bootstrap，以及5秒串行任务定义。VM真实准时投递、ACL、Broker中断恢复、product中断回滚、调度注册和容器边界尚未验收，因此不把阶段14或本子项标记为“已实现”。
+
+首次VM启动门禁自动恢复上一健康trade镜像，并从受限异常定位到RocketMQ ACL传递的Protobuf 3.20.1与OTLP的`opentelemetry-proto` 1.8.0-alpha不兼容。根依赖管理已把`protobuf-java`和`protobuf-java-util`统一为4.32.0；四个同时使用RocketMQ ACL与OTLP的服务依赖树无多版本，infrastructure 33项（7项环境跳过）、clients 34项和trade 44项再次通过。该兼容性修复尚待VM真实启动及延迟关单故障链路复验。
