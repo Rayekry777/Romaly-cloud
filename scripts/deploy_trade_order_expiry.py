@@ -138,9 +138,15 @@ def main():
             'notVerified': ['RocketMQ 15-minute delay message', 'payment-close live concurrency',
                             'process kill', 'power failure', 'multi-instance retry storm', 'TLS']}
         previous.update({'gitSha': sha, 'imageId': image, 'release': release,
+            'verifiedAt': verified_at, 'databaseMigration': 'V3',
+            'flywayVersions': ['1', '2', '3'],
+            'latestVerificationEvidence': 'docs/verification/trade-order-expiry.json',
+            'latestChecks': checks, 'fixtureRows': 0,
             'orderExpiryScanImplemented': True, 'orderExpiryScanVerified': True,
             'tradeXxlJobExecutorConfigured': True, 'tradeXxlJobExecutorRegistered': True,
-            'fullTradeDomainImplemented': False})
+            'fullTradeDomainImplemented': False,
+            'notImplemented': ['payments', 'voucher issuance', 'redemption', 'reversal',
+                               'RocketMQ delayed close']})
         with ssh.open_sftp() as sftp:
             with sftp.open(REMOTE_ROOT + '/trade-verified.json', 'w') as stream:
                 stream.write(json.dumps(previous, ensure_ascii=False, indent=2))

@@ -1,0 +1,43 @@
+{
+  "gitSha": "7b5c92218c009d5ac71c798abb2ca772b772624c",
+  "tradeImageId": "sha256:c0c83cdfc25bf6cf8645db715eb4216040f9150025b273ecb86e91d6775b6a1d",
+  "tradeRelease": "/home/ub001/roamly-cloud/releases/7b5c92218c009d5ac71c798abb2ca772b772624c/trade",
+  "verifiedAt": "2026-10-23T11:47:05.876553+00:00",
+  "checks": [
+    "trade Flyway V3 adds the reviewed expiry scan index",
+    "trade executor registered with reviewed thirty-second serial schedule",
+    "product outage rolls back order close and retains pending order",
+    "recovery atomically cancels order, restores inventory and commits OrderClosed",
+    "repeated scan does not restore stock or append OrderClosed twice",
+    "XXL-JOB failure and recovery logs are recorded and schedule remains active",
+    "previous trade rollback and current restore"
+  ],
+  "allPassed": true,
+  "jobHandler": "tradeOrderExpiry",
+  "schedule": "0/30 * * * * ? *",
+  "xxlJobGroupId": 6,
+  "xxlJobId": 10,
+  "failureLogIdPresent": true,
+  "recoveryLogIdPresent": true,
+  "repeatLogIdPresent": true,
+  "rollbackRestoreReverified": true,
+  "restoredExecutorRegisteredAt": 1792784824,
+  "databaseMigrations": {
+    "trade": "V3",
+    "product": "V2"
+  },
+  "fixtureRows": 0,
+  "readOnlyRootFilesystem": true,
+  "publishedPorts": [
+    18080
+  ],
+  "delayedMessageImplemented": false,
+  "notVerified": [
+    "RocketMQ 15-minute delay message",
+    "payment-close live concurrency",
+    "process kill",
+    "power failure",
+    "multi-instance retry storm",
+    "TLS"
+  ]
+}

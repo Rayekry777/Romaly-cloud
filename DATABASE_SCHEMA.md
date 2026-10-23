@@ -28,7 +28,7 @@ rate: basis points
 | roamly_platform | platform | media_asset、business_media_asset、operation_audit_log；V3增加点评媒体恢复状态表，V4增加经营媒体全局清理索引，V5增加动态媒体恢复状态表，V6增加团购商品媒体恢复状态表 |
 | roamly_content | content | content_section、section_follow、post、post_media、post_like、post_comment、post_comment_like、follow |
 | roamly_product | product | voucher_product、voucher_package_item、voucher_product_detail、voucher_product_tag、voucher_product_cash_rule、voucher_product_discount_rule、voucher_product_multi_use_rule |
-| roamly_trade | trade | voucher_order、user_voucher、user_voucher_qr_code、voucher_redemption |
+| roamly_trade | trade | voucher_order、user_voucher、user_voucher_qr_code、voucher_redemption；V3增加过期订单扫描复合索引 |
 | roamly_finance | finance | payment_transaction、voucher_refund、voucher_refund_item、voucher_refund_attempt、commission_rule、fund_ledger_entry、settlement_batch、settlement_item、settlement_attempt |
 | roamly_support | support | customer_service_ticket、customer_service_message、customer_service_attachment、customer_service_read_cursor、customer_service_tag、customer_service_ticket_tag、customer_service_transfer、customer_service_quick_reply |
 | roamly_discovery | discovery | shop_discovery_projection、product_discovery_projection、discovery_projection_checkpoint |
@@ -438,8 +438,8 @@ VM已核对真实历史限购SQL、确认前后目标表零写入和跨库夹具
 
 本切片不新增或修改表、列、索引、外键、账号与Flyway。trade在既有`voucher_order`保存订单ID、用户、商品、门店、标题、数量、单价、总价、商户补贴、平台优惠、实付、来源、渠道、待支付状态、售后状态、15分钟支付截止、幂等键、请求指纹与时间；`user_id + idempotency_key`唯一约束作为跨实例幂等最终边界。正式下单限购只按trade自有`voucher_order`统计所有非取消订单，不复用订单确认页会排除过期/退款券的查询。
 
-product仅通过自身`voucher_product`条件更新预占库存并写自身`command_deduplication`；条件新增快照`version`匹配，不改变结构。trade在同一本地分支向既有`event_outbox`追加带Seata XID的`OrderCreated`，全局结果明确前保持`global_outcome=UNKNOWN`。两库各自既有`undo_log`承载AT回滚，服务之间没有跨库SQL、共享连接或跨库外键。VM已验证真实业务库提交、trade分支失败的跨库回滚、末库存并发单赢家、命令回执回滚、undo与协调器活动行清理及四库夹具清理；product与trade均保持Flyway V2。本创建切片标记“已实现”，阶段14仍因过期关单与库存返还补偿未实现而保持“开发中”。
+product仅通过自身`voucher_product`条件更新预占库存并写自身`command_deduplication`；条件新增快照`version`匹配，不改变结构。trade在同一本地分支向既有`event_outbox`追加带Seata XID的`OrderCreated`，全局结果明确前保持`global_outcome=UNKNOWN`。两库各自既有`undo_log`承载AT回滚，服务之间没有跨库SQL、共享连接或跨库外键。VM已验证真实业务库提交、trade分支失败的跨库回滚、末库存并发单赢家、命令回执回滚、undo与协调器活动行清理及四库夹具清理；此下单切片运行时product与trade均为Flyway V2。本创建切片标记“已实现”，过期关单与库存返还补偿已在后续trade V3切片实现，阶段14仍因15分钟延迟关单未完成而保持“开发中”。
 
-### 阶段14过期关单补偿（开发中，trade V3）
+### 阶段14过期关单补偿（已实现，trade V3）
 
-trade按既有`voucher_order.status/payment_expire_time`筛选过期待支付订单，以条件更新推进为`CANCELED`；同一trade分支向既有`event_outbox`追加`OrderClosed`。V3只新增`idx_order_status_payment_expire(status,payment_expire_time,id)`，使30秒有限扫描按过滤与排序顺序使用同一索引，不修改字段、业务事实或约束。product复用既有库存返还SQL和`command_deduplication`，以订单ID派生稳定幂等键。两服务通过既有`undo_log`加入Seata AT事务，不新增表、列、外键或数据库账号。XXL-JOB定义只写独立`roamly_xxl_job`系统库。当前完成本地实现，VM验证前不标记“已实现”。
+trade按既有`voucher_order.status/payment_expire_time`筛选过期待支付订单，以条件更新推进为`CANCELED`；同一trade分支向既有`event_outbox`追加`OrderClosed`。V3只新增`idx_order_status_payment_expire(status,payment_expire_time,id)`，使30秒有限扫描按过滤与排序顺序使用同一索引，不修改字段、业务事实或约束。product复用既有库存返还SQL和`command_deduplication`，以订单ID派生稳定幂等键。两服务通过既有`undo_log`加入Seata AT事务，不新增表、列、外键或数据库账号。XXL-JOB定义只写独立`roamly_xxl_job`系统库。VM已验证V3迁移历史与索引列顺序、依赖中断回滚、恢复后两库原子提交、重复执行去重、夹具清理及跨版本回滚恢复，本子项标记“已实现”。
