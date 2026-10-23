@@ -31,7 +31,8 @@ def status(url, expected):
         raw = response.read()
         if response.status != expected:
             raise AssertionError(f'Expected HTTP {expected}, got {response.status}')
-        if raw and response.headers.get_content_type() == 'application/json':
+        content_type = response.headers.get_content_type()
+        if raw and (content_type == 'application/json' or content_type.endswith('+json')):
             return json.loads(raw)
         return raw or None
 
