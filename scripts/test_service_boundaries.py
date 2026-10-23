@@ -10,6 +10,8 @@ class BoundariesTest(unittest.TestCase):
     def test_review_media_recovery_table_is_platform_local_only(self):
         self.assertEqual({'platform'}, {owner for owner, tables in SERVICE_TECHNICAL.items()
                                        if 'media_review_binding_state' in tables})
+        self.assertEqual({'platform'}, {owner for owner, tables in SERVICE_TECHNICAL.items()
+                                       if 'business_media_voucher_binding_state' in tables})
 
     def test_foreign_entity_join_schema_and_direct_dependency_are_rejected(self):
         with tempfile.TemporaryDirectory() as temporary:

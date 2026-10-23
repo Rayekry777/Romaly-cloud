@@ -34,7 +34,9 @@ import com.roamly.api.platform.VoucherMediaSnapshot;
 import com.roamly.api.platform.VoucherMediaBindingSnapshot;
 import com.roamly.product.ProductMediaGateway;
 import com.roamly.product.ProductMediaChangeStore;
+import com.roamly.product.ProductDeletionRecoveryStore;
 import com.roamly.product.ProductMerchantAuthorityService;
+import com.roamly.product.ProductTradeGateway;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -55,15 +57,18 @@ class MerchantVoucherProductServiceImplTest {
     private final ProductDraftUpdateTransaction draftUpdateTransaction = mock(ProductDraftUpdateTransaction.class);
     private final ProductSubmissionTransaction submissionTransaction = mock(ProductSubmissionTransaction.class);
     private final ProductOffSaleTransaction offSaleTransaction = mock(ProductOffSaleTransaction.class);
+    private final ProductDraftDeletionTransaction deletionTransaction = mock(ProductDraftDeletionTransaction.class);
     private final ProductDraftValidator draftValidator = mock(ProductDraftValidator.class);
     private final ProductMediaChangeStore mediaChanges = mock(ProductMediaChangeStore.class);
+    private final ProductDeletionRecoveryStore deletionRecoveries = mock(ProductDeletionRecoveryStore.class);
+    private final ProductTradeGateway trade = mock(ProductTradeGateway.class);
     private MerchantVoucherProductServiceImpl service;
 
     @BeforeEach
     void setUp() {
         service = new MerchantVoucherProductServiceImpl(products, items, details, tags, cash, discount, multi,
                 authorities, media, draftTransaction, draftUpdateTransaction, submissionTransaction,
-                offSaleTransaction, draftValidator, mediaChanges,
+                offSaleTransaction, deletionTransaction, draftValidator, mediaChanges, deletionRecoveries, trade,
                 JsonMapper.builder().findAndAddModules().build());
         when(items.selectList(any())).thenReturn(List.of());
         when(details.selectList(any())).thenReturn(List.of());
@@ -212,6 +217,60 @@ class MerchantVoucherProductServiceImplTest {
         assertEquals("VOUCHER_PRODUCT_VERSION_CONFLICT", assertThrows(BusinessException.class,
                 () -> service.update(31L, request)).code());
         verifyNoInteractions(draftUpdateTransaction);
+    }
+
+    @Test
+    void deletesNeverSubmittedDraftAfterTradeAndMediaAuthorityChecks() {
+        MerchantAuthority authority = authority("TENANT", "ACTIVE", "10");
+        when(authorities.current()).thenReturn(authority);
+        when(authorities.requestId()).thenReturn("request-delete");
+        when(products.selectById(31L)).thenReturn(product(31L, 10L));
+        when(trade.hasOrders(31L)).thenReturn(false);
+        when(media.prepare("voucher-delete-31", "7", 31L, null, List.of()))
+                .thenReturn(new VoucherMediaBindingSnapshot(
+                        "31", "voucher-delete-31", "PREPARED", null, List.of()));
+        when(media.commit("voucher-delete-31", 31L)).thenReturn(new VoucherMediaBindingSnapshot(
+                "31", "voucher-delete-31", "COMMITTED", null, List.of()));
+
+        service.delete(31L);
+
+        verify(deletionTransaction).delete(
+                authority, 10L, 31L, "voucher-delete-31", "request-delete");
+        verify(deletionRecoveries).remove(31L);
+    }
+
+    @Test
+    void rejectsDraftWithOrdersBeforePreparingMedia() {
+        when(authorities.current()).thenReturn(authority("TENANT", "ACTIVE", "10"));
+        when(products.selectById(31L)).thenReturn(product(31L, 10L));
+        when(trade.hasOrders(31L)).thenReturn(true);
+
+        assertEquals("VOUCHER_PRODUCT_HAS_ORDERS",
+                assertThrows(BusinessException.class, () -> service.delete(31L)).code());
+
+        verifyNoInteractions(deletionTransaction);
+        verify(media, never()).prepare(any(), any(), anyLong(), any(), anyList());
+    }
+
+    @Test
+    void resumesCommittedDeletionBeforeReadingRemovedProduct() throws Exception {
+        MerchantAuthority authority = authority("TENANT", "ACTIVE", "10");
+        var payload = new ProductDeletionRecoveryStore.RecoveryPayload(
+                "31", "10", "7", "voucher-delete-31");
+        String fingerprint = java.util.HexFormat.of().formatHex(
+                java.security.MessageDigest.getInstance("SHA-256")
+                        .digest("31:10:7".getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        when(authorities.current()).thenReturn(authority);
+        when(deletionRecoveries.find(31L)).thenReturn(Optional.of(
+                new ProductDeletionRecoveryStore.RecoveryRecord(fingerprint, payload)));
+        when(media.commit("voucher-delete-31", 31L)).thenReturn(new VoucherMediaBindingSnapshot(
+                "31", "voucher-delete-31", "COMMITTED", null, List.of()));
+
+        service.delete(31L);
+
+        verify(deletionRecoveries).remove(31L);
+        verify(products, never()).selectById(anyLong());
+        verifyNoInteractions(trade, deletionTransaction);
     }
 
     @Test

@@ -5,6 +5,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -78,6 +79,17 @@ class MerchantVoucherProductControllerTest {
         mvc.perform(put("/v1/merchant/voucher-products/31")
                         .contentType("application/json").content("{\"version\":0}"))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void delegatesDraftDeletionAndRejectsInvalidIdentifier() throws Exception {
+        mvc.perform(delete("/v1/merchant/voucher-products/31"))
+                .andExpect(status().isNoContent());
+        verify(service).delete(31L);
+
+        mvc.perform(delete("/v1/merchant/voucher-products/not-a-number"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_ID"));
     }
 
     @Test

@@ -7,7 +7,7 @@
 - `GET /v1/shops/{shopId}/voucher-products`
 - `GET /v1/voucher-products/{productId}`
 
-商品媒体内容、商户商品只读列表与详情、空草稿创建、完整快照编辑、提交审核、主动下架、管理端查询/决策及补贴均已完成虚拟机验收。删除、复制、上架、库存命令、销量事件和交易可购快照仍未实现，不能据此标记阶段 12 完成。
+商品媒体内容、商户商品只读列表与详情、空草稿创建、完整快照编辑、提交审核、主动下架、管理端查询/决策及补贴均已完成虚拟机验收。草稿删除正在开发；复制、上架、库存命令、销量事件和交易可购快照仍未实现，不能据此标记阶段 12 完成。
 
 ## 数据与服务边界
 
@@ -121,3 +121,9 @@ VM提交`c0453a5`完成13组检查：权限、幂等头和DTO校验、陈旧版�
 单体实现把`SHA256(productId:version)`继续拼接`|OFF_SALE|reason`，但单体和微服务结构真源都把目标列定义为`char(64)`，非空原因会超过字段长度。微服务对这条完整语义串再做SHA-256，外部仍保持同键同版本同原因重放、原因或键变化冲突，仅修正内部存储表示。null原因和trim后的空原因按单体得到相同指纹，但审计原因仍分别保存为null和空字符串。定向27项及完整product 83项测试通过。
 
 VM提交`7dd94ea`完成14组检查，覆盖权限、跨店隐藏、参数、版本、状态、原因边界、重放冲突、同键并发、merchant故障关闭、platform停机与RocketMQ恢复后恰好一次消费、实际OpenAPI/Knife4j、Gateway内部隔离、Flyway版本、夹具清理、三服务回滚恢复、只读根和端口隔离。10个商品夹具与5个审计事件已清理；merchant V4、product V2和platform V6保持不变。接口标记“已实现”，未覆盖断电、多Broker故障切换和TLS，阶段12继续“开发中”。证据见`docs/verification/product-off-sale.json`。
+
+## 商户从未提交草稿删除（开发中）
+
+`DELETE /v1/merchant/voucher-products/{productId}`正在本地迁移。merchant权威会话和门店范围先于业务写入校验，product只允许`review_status=DRAFT`且`submitted_at IS NULL`；trade新增`GET /internal/v1/products/{productId}/order-existence`，只向持有`trade.product-order.read`的roamly-product返回商品ID和订单存在性，已有任意订单保持`VOUCHER_PRODUCT_HAS_ORDERS`。
+
+删除采用“platform媒体准备空集合 → product本地删除与审计/恢复事实提交 → platform媒体确认”的恢复协议。product事务覆盖六张子表、商品主表、审计Outbox和`command_deduplication`恢复凭据，不把HTTP、对象清理或RocketMQ发送放进数据库事务。确认结果未知时同一商户和门店可恢复媒体清理，完成后移除恢复凭据，后续普通重复删除保持单体404。单体基线10项及微服务clients 31项、trade 4项、platform 79项（19项环境跳过）、product 89项通过，覆盖Controller、编排、子表清理、trade最小DTO/签名与scope交叉拒绝、platform动作白名单和服务边界；VM部署、故障和回滚仍待验收。

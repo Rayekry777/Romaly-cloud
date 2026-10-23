@@ -7,7 +7,8 @@ import xml.etree.ElementTree as ET
 ROOT=Path(__file__).resolve().parents[1]
 TECHNICAL={'undo_log','event_outbox','event_consumption','command_deduplication','flyway_schema_history'}
 PROJECTIONS={'shop_discovery_projection','product_discovery_projection','discovery_projection_checkpoint'}
-SERVICE_TECHNICAL={'platform': {'media_review_binding_state', 'media_post_binding_state'}}
+SERVICE_TECHNICAL={'platform': {
+    'media_review_binding_state', 'media_post_binding_state', 'business_media_voucher_binding_state'}}
 
 
 def violations(root):

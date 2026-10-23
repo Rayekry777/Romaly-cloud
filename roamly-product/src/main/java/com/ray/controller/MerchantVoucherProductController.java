@@ -25,6 +25,7 @@ import jakarta.validation.constraints.Pattern;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -133,6 +134,31 @@ public class MerchantVoucherProductController {
     public Result<MerchantVoucherProductVO> update(@PathVariable String productId,
             @Valid @RequestBody MerchantVoucherProductUpdateDTO request) {
         return Result.ok(service.update(IdUtils.parse(productId, "productId"), request));
+    }
+
+    /** 删除从未提交且没有订单的草稿。 */
+    @DeleteMapping("/{productId}")
+    @Operation(summary = "删除团购券草稿", operationId = "deleteMerchantVoucherProduct")
+    @ApiResponses({
+        @ApiResponse(responseCode = "204", description = "删除成功"),
+        @ApiResponse(responseCode = "400", description = "商品ID格式无效",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "401", description = "未登录",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "403", description = "账号或角色无权操作",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "404", description = "商品不存在或不属于当前门店",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "409", description = "状态冲突或商品已有订单",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "500", description = "服务内部错误",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "503", description = "权威依赖暂不可用",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class)))
+    })
+    public ResponseEntity<Void> delete(@PathVariable String productId) {
+        service.delete(IdUtils.parse(productId, "productId"));
+        return ResponseEntity.noContent().build();
     }
 
     /** 校验完整事实并幂等提交平台审核。 */

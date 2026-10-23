@@ -42,7 +42,9 @@ import com.roamly.api.platform.BusinessMediaSummary;
 import com.roamly.api.platform.VoucherMediaSnapshot;
 import com.roamly.product.ProductMediaGateway;
 import com.roamly.product.ProductMediaChangeStore;
+import com.roamly.product.ProductDeletionRecoveryStore;
 import com.roamly.product.ProductMerchantAuthorityService;
+import com.roamly.product.ProductTradeGateway;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -76,8 +78,11 @@ public class MerchantVoucherProductServiceImpl implements MerchantVoucherProduct
     private final ProductDraftUpdateTransaction draftUpdateTransaction;
     private final ProductSubmissionTransaction submissionTransaction;
     private final ProductOffSaleTransaction offSaleTransaction;
+    private final ProductDraftDeletionTransaction deletionTransaction;
     private final ProductDraftValidator draftValidator;
     private final ProductMediaChangeStore mediaChanges;
+    private final ProductDeletionRecoveryStore deletionRecoveries;
+    private final ProductTradeGateway trade;
     private final JsonMapper json;
 
     public MerchantVoucherProductServiceImpl(VoucherProductMapper products, VoucherPackageItemMapper items,
@@ -86,8 +91,9 @@ public class MerchantVoucherProductServiceImpl implements MerchantVoucherProduct
             VoucherProductMultiUseRuleMapper multiUseRules, ProductMerchantAuthorityService authorities,
             ProductMediaGateway media, ProductDraftTransaction draftTransaction,
             ProductDraftUpdateTransaction draftUpdateTransaction, ProductSubmissionTransaction submissionTransaction,
-            ProductOffSaleTransaction offSaleTransaction, ProductDraftValidator draftValidator,
-            ProductMediaChangeStore mediaChanges, JsonMapper json) {
+            ProductOffSaleTransaction offSaleTransaction, ProductDraftDeletionTransaction deletionTransaction,
+            ProductDraftValidator draftValidator, ProductMediaChangeStore mediaChanges,
+            ProductDeletionRecoveryStore deletionRecoveries, ProductTradeGateway trade, JsonMapper json) {
         this.products = products;
         this.items = items;
         this.details = details;
@@ -101,8 +107,11 @@ public class MerchantVoucherProductServiceImpl implements MerchantVoucherProduct
         this.draftUpdateTransaction = draftUpdateTransaction;
         this.submissionTransaction = submissionTransaction;
         this.offSaleTransaction = offSaleTransaction;
+        this.deletionTransaction = deletionTransaction;
         this.draftValidator = draftValidator;
         this.mediaChanges = mediaChanges;
+        this.deletionRecoveries = deletionRecoveries;
+        this.trade = trade;
         this.json = json;
     }
 
@@ -205,6 +214,53 @@ public class MerchantVoucherProductServiceImpl implements MerchantVoucherProduct
 
     /** {@inheritDoc} */
     @Override
+    public void delete(Long productId) {
+        MerchantAuthority authority = requireVoucherManager();
+        long shopId = parsePositiveId(authority.shopId(), "merchant返回了非法门店ID");
+        var recovery = deletionRecoveries.find(productId);
+        if (recovery.isPresent()) {
+            ProductDeletionRecoveryStore.RecoveryRecord record = recovery.get();
+            if (!record.payload().shopId().equals(Long.toString(shopId))
+                    || !record.payload().merchantAccountId().equals(authority.id())
+                    || !record.fingerprint().equals(deleteFingerprint(productId, shopId, authority.id()))) {
+                throw BusinessException.notFound("VOUCHER_PRODUCT_NOT_FOUND", "团购券不存在");
+            }
+            ensureDeleteMediaCommitted(record.payload().operationId(), productId);
+            deletionRecoveries.remove(productId);
+            log.info("[商户建券] 草稿删除恢复完成，merchantAccountId={}，productId={}", authority.id(), productId);
+            return;
+        }
+        VoucherProduct current = products.selectById(productId);
+        if (current == null || !Long.valueOf(shopId).equals(current.getShopId())) {
+            throw BusinessException.notFound("VOUCHER_PRODUCT_NOT_FOUND", "团购券不存在");
+        }
+        if (!VoucherReviewStatus.DRAFT.name().equals(current.getReviewStatus())
+                || current.getSubmittedAt() != null) {
+            throw new BusinessException(409, "VOUCHER_PRODUCT_STATE_CONFLICT", "只有从未提交的草稿可以删除");
+        }
+        if (trade.hasOrders(productId)) {
+            throw new BusinessException(409, "VOUCHER_PRODUCT_HAS_ORDERS", "团购券已有订单不可删除");
+        }
+        String operationId = "voucher-delete-" + productId;
+        media.prepare(operationId, authority.id(), productId, null, List.of());
+        try {
+            deletionTransaction.delete(authority, shopId, productId, operationId, authorities.requestId());
+        } catch (RuntimeException failure) {
+            try {
+                media.rollback(operationId, productId);
+            } catch (RuntimeException rollbackFailure) {
+                log.warn("[商户建券] 草稿删除失败且媒体回滚待补偿，productId={}，operationId={}",
+                        productId, operationId);
+            }
+            throw failure;
+        }
+        ensureDeleteMediaCommitted(operationId, productId);
+        deletionRecoveries.remove(productId);
+        log.info("[商户建券] 草稿删除成功，merchantAccountId={}，productId={}", authority.id(), productId);
+    }
+
+    /** {@inheritDoc} */
+    @Override
     public MerchantVoucherProductVO submit(
             Long productId, String idempotencyKey, MerchantVoucherProductSubmitDTO request) {
         MerchantAuthority authority = requireVoucherManager();
@@ -260,6 +316,34 @@ public class MerchantVoucherProductServiceImpl implements MerchantVoucherProduct
                 log.warn("[商户建券] 媒体提交结果待恢复，productId={}，operationId={}", productId, operationId);
             }
             throw mediaRecoveryRequired();
+        }
+    }
+
+    private void ensureDeleteMediaCommitted(String operationId, Long productId) {
+        try {
+            if ("COMMITTED".equals(media.commit(operationId, productId).state())) return;
+        } catch (BusinessException firstFailure) {
+            try {
+                var state = media.bindingSnapshot(operationId, productId);
+                if ("COMMITTED".equals(state.state())) return;
+                if ("PREPARED".equals(state.state())
+                        && "COMMITTED".equals(media.commit(operationId, productId).state())) return;
+            } catch (RuntimeException recoveryFailure) {
+                log.warn("[商户建券] 删除后的媒体清理待恢复，productId={}，operationId={}",
+                        productId, operationId);
+            }
+            throw mediaRecoveryRequired();
+        }
+        throw mediaRecoveryRequired();
+    }
+
+    private String deleteFingerprint(Long productId, long shopId, String merchantAccountId) {
+        try {
+            return java.util.HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(
+                    (productId + ":" + shopId + ":" + merchantAccountId)
+                            .getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException exception) {
+            throw new IllegalStateException("运行环境不支持SHA-256", exception);
         }
     }
 

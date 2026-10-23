@@ -14,7 +14,7 @@
 | 网关 | 214路由的真实HTTP转发测试、内部路径拒绝、清除伪造身份头、VM健康与失败状态 | CORS、限流、实时协议、文档聚合；注册发现和可信地址已通过 |
 | identity | 13项消费者认证/账号安全/摘要/签到、管理员认证会话4项、私有资料3项、注册Outbox、管理员查询2项、管理员治理5项及受控管理员摘要；RocketMQ审计生产、platform Inbox消费与重复投递去重、XXL-JOB投递；注销/改密/角色变化/停用/重置的跨platform实例SSE失效联动 | 完整资料、其他业务域事件 |
 | merchant | 阶段9全部范围已通过VM：公开字典、真实定位、认证、账号安全、头像、内部权威会话、动态门店摘要、公开入驻、审核、员工、门店治理及消费认证点评；审核/治理实时Outbox、RocketMQ发布、platform Inbox与本实例SSE链路已完成VM验收 | 其他业务实时生产、跨实例扇出、阶段20无人值守恢复 |
-| product | 公开查询、商品媒体、商户草稿创建/编辑/提交/主动下架、管理端审核查询/决策及补贴已完成VM验收 | 删除、复制、上架、库存、销量和交易内部能力 |
+| product | 公开查询、商品媒体、商户草稿创建/编辑/提交/主动下架、管理端审核查询/决策及补贴已完成VM验收；草稿删除已完成本地实现 | 删除VM验收及复制、上架、库存、销量和交易内部能力 |
 | platform | 管理员审计查询/接收、商户申请与门店治理审计白名单、RocketMQ Inbox去重、有限死信与受限重放；媒体子项及XXL-JOB清理已通过VM；管理端票据/SSE建连13项、实时Topic到本实例SSE 9项、merchant真实业务事件链路14项、管理员会话本实例及双实例失效各14项、业务刷新双实例14项、merchant WebSocket 17项VM验收通过 | 其他业务实时生产、其他通用媒体 |
 | 运维 | SSH公钥、SHA标签和内容镜像ID、非root、仅18080、容器健康、真实回滚再恢复且账号保留 | 全组件部署、备份恢复、观测告警与阶段22交付 |
 | 观测 | 五个运行服务的Micrometer与应用Trace、Prometheus 3.14.0、Grafana 13.2.2、Alertmanager 0.34.1、Loki 3.7.8、Tempo 3.1.0/Alloy 1.20.1；HTTP、OpenFeign、identity与merchant RocketMQ、五个XXL-JOB任务Trace均已通过VM验收 | 其他业务消息生产与外部告警通知 |
@@ -807,3 +807,9 @@ VM镜像`80282de`完成12组检查，覆盖真实权限和门店隔离、完整�
 单体源码把64位基础摘要继续拼接动作和原因，却写入`char(64)`字段；微服务对完整单体语义串再做SHA-256，仅改变内部指纹存储格式，保留同键同请求重放和异请求冲突结果，并保证最长500字原因可落库。定向27项、完整product 83项及相关基础模块测试通过。首次VM运行确认product签名身份正确，但merchant当前信任配置缺少对应公钥，权威会话按设计以401拒绝且商品无写入；部署编排随后在保留merchant已验证镜像的同时装载合并后的最小公钥信任。验收SQL也改为用JSON类型区分null与字符串`null`，并核对platform最终审计列语义。
 
 正式VM提交`7dd94ea`完成14组检查：权限与校验、状态机、幂等和同键并发、merchant故障关闭、platform故障期间本地提交、RocketMQ恢复及Inbox/审计恰好一次、实际OpenAPI/Knife4j、Gateway隔离、Flyway、夹具清理、三服务旧版本回滚和当前恢复、只读根及唯一Gateway端口均通过。共创建并清理10个商品夹具、核对5个审计事件；最终三个服务健康，product和platform运行本提交SHA镜像，merchant复用已验证镜像及新信任配置。接口标记“已实现”，未验证断电、多Broker故障切换和TLS。证据见`docs/verification/product-off-sale.json`。
+
+## 2026-10-23 product商户草稿删除（开发中）
+
+已完成`DELETE /v1/merchant/voucher-products/{productId}`本地实现和OpenAPI源码契约。product继续使用merchant实时权威会话与门店范围，新增到trade的最小只读签名客户端；trade只返回订单存在性并按调用方与单一scope隔离，依赖不可用时删除失败关闭。只有从未提交且没有订单的DRAFT可删除，其他状态、跨店隐藏及错误码保持单体结果。
+
+platform既有券媒体协议以空目标集合准备并确认旧媒体释放；product本地事务删除六张子表和主表，同时保存删除审计Outbox和恢复凭据。媒体响应不确定时保留凭据供同一删除操作恢复，成功后清除，使普通重复调用继续返回404。未新增Flyway。单体基线10项、clients 31项、trade 4项、platform 79项（19项环境跳过）、product 89项及服务边界检查通过；VM三服务部署、trade/product/platform故障注入、RocketMQ消费、真实OpenAPI及旧版本回滚恢复待验收，因此接口继续标记“开发中”。

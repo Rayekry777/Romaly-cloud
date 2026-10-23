@@ -41,6 +41,11 @@ public class ProductAuditEventStore {
         append(authority, product, traceId, "MERCHANT_VOUCHER_DRAFT_UPDATED");
     }
 
+    /** 追加商户删除从未提交草稿的成功事实。 */
+    public void appendDraftDeleted(MerchantAuthority authority, VoucherProduct product, String traceId) {
+        append(authority, product, traceId, "MERCHANT_VOUCHER_DRAFT_DELETED");
+    }
+
     /** 追加商户提交商品审核的成功事实。 */
     public void appendSubmitted(MerchantAuthority authority, VoucherProduct product, String traceId) {
         append(authority, product, traceId, "MERCHANT_VOUCHER_SUBMITTED");

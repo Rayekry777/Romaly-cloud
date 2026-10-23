@@ -413,3 +413,7 @@ product更新只写既有七张商品事实表、`event_outbox`和`command_dedup
 ### product商户商品下架（已实现，无结构变化）
 
 下架命令只更新既有`voucher_product.sale_status`、`review_idempotency_key`、`review_request_fingerprint`和`version`，并在同一product本地事务追加既有`event_outbox`。`review_request_fingerprint`继续使用V1的`char(64)`；为兼容最长500字下架原因，应用对单体的完整幂等语义串再做SHA-256后存储，不扩大字段或修改既有迁移。未新增表、列、索引、外键、账号或Flyway。VM已核对真实MySQL状态、版本、幂等事实、10个商品夹具、5个Outbox事件、platform Inbox和审计事实，清理后无测试夹具残留；Flyway保持merchant V4、product V2、platform V6，三服务回滚与恢复未执行结构降级或删除数据卷。
+
+### product商户草稿删除（开发中，无结构变化）
+
+删除命令由trade自有`voucher_order`权威判断订单存在性，product不读trade数据库。满足从未提交DRAFT且无订单后，product在同一本地事务删除既有`voucher_package_item`、`voucher_product_detail`、`voucher_product_tag`、三张券型规则表和`voucher_product`，并向既有`event_outbox`追加审计事实、向既有`command_deduplication`保存platform媒体确认恢复凭据。媒体确认后删除该临时凭据，platform使用既有`business_media_voucher_binding_state`推进空目标集合并释放旧对象。未新增表、字段、索引、外键或Flyway；VM真实三库和恢复流程尚未验收。

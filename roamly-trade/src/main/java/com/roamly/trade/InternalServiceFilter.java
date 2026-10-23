@@ -19,6 +19,8 @@ import tools.jackson.databind.json.JsonMapper;
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE+10)
 public class InternalServiceFilter extends OncePerRequestFilter {
+    private static final String ELIGIBILITY_SCOPE = "trade.consumption-eligibility.read";
+    private static final String PRODUCT_ORDER_SCOPE = "trade.product-order.read";
     private record Trust(String caller,PublicKey key,Set<String> scopes) {}
     private final Map<String,Trust> keys;private final StringRedisTemplate redis;
     public InternalServiceFilter(@Value("${ray.internal.trusted-keys}") String value,StringRedisTemplate redis) {
@@ -27,8 +29,9 @@ public class InternalServiceFilter extends OncePerRequestFilter {
         for(var entry:parsed.properties()) {
             var node=entry.getValue();var scopes=new HashSet<String>();node.path("scopes").forEach(v->scopes.add(v.asString()));
             String caller=node.path("caller").asString();
-            if(!entry.getKey().matches("[A-Za-z0-9_-]{1,48}")||!caller.equals("roamly-merchant")
-                    ||!Set.of("trade.consumption-eligibility.read").containsAll(scopes)||scopes.isEmpty())
+            boolean merchant = caller.equals("roamly-merchant") && scopes.equals(Set.of(ELIGIBILITY_SCOPE));
+            boolean product = caller.equals("roamly-product") && scopes.equals(Set.of(PRODUCT_ORDER_SCOPE));
+            if(!entry.getKey().matches("[A-Za-z0-9_-]{1,48}")||!merchant&&!product)
                 throw new IllegalArgumentException("Invalid trade service identity");
             map.put(entry.getKey(),new Trust(caller,ServiceRequestProof.publicKey(node.path("publicKey").asString()),Set.copyOf(scopes)));
         } keys=Map.copyOf(map);
@@ -52,8 +55,12 @@ public class InternalServiceFilter extends OncePerRequestFilter {
         String nonce=ServiceRequestProof.verify(token,trust.key(),signed,Clock.systemUTC());
         String path=request.getRequestURI();
         if(nonce==null) { reject(response,401,"INVALID_SERVICE_IDENTITY");return; }
-        if(!path.matches("/internal/v1/consumption-eligibility/users/[1-9][0-9]*/shops/[1-9][0-9]*")
-                ||!trust.scopes().contains("trade.consumption-eligibility.read")) { reject(response,403,"SERVICE_SCOPE_DENIED");return; }
+        boolean eligibility = path.matches(
+                "/internal/v1/consumption-eligibility/users/[1-9][0-9]*/shops/[1-9][0-9]*")
+                && trust.caller().equals("roamly-merchant") && trust.scopes().contains(ELIGIBILITY_SCOPE);
+        boolean productOrder = path.matches("/internal/v1/products/[1-9][0-9]*/order-existence")
+                && trust.caller().equals("roamly-product") && trust.scopes().contains(PRODUCT_ORDER_SCOPE);
+        if(!eligibility&&!productOrder) { reject(response,403,"SERVICE_SCOPE_DENIED");return; }
         try { if(!Boolean.TRUE.equals(redis.opsForValue().setIfAbsent("roamly:trade:service-nonce:"+nonce,"1",Duration.ofSeconds(65)))) {
             reject(response,401,"SERVICE_REQUEST_REPLAYED");return; }
         } catch(org.springframework.dao.DataAccessException exception) { reject(response,503,"SERVICE_IDENTITY_UNAVAILABLE");return; }
