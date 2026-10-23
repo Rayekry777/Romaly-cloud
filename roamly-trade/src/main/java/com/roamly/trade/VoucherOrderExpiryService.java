@@ -1,7 +1,9 @@
 package com.roamly.trade;
 
+import com.roamly.api.event.DomainEvent;
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
@@ -49,5 +51,34 @@ public class VoucherOrderExpiryService {
         return new ScanResult(candidates.size(), closed, retained);
     }
 
+    /** Handles one broker-delivered close command while preserving the database expiry timestamp as authority. */
+    public ScheduledResult closeScheduled(DomainEvent event, Long orderId, LocalDateTime deliverAt) {
+        LocalDateTime now = LocalDateTime.now(clock);
+        VoucherOrderSnapshot candidate = orders.findById(orderId);
+        if (candidate != null && "PENDING_PAYMENT".equals(candidate.status())) {
+            if (candidate.paymentExpireTime() == null
+                    || !candidate.paymentExpireTime().truncatedTo(ChronoUnit.MICROS)
+                            .equals(deliverAt.truncatedTo(ChronoUnit.MICROS))) {
+                throw new IllegalArgumentException("Delayed close timestamp differs from the order authority");
+            }
+            if (now.isBefore(candidate.paymentExpireTime())) return ScheduledResult.NOT_DUE;
+        }
+        VoucherOrderExpiryTransaction.ScheduledClose result =
+                transaction.closeScheduled(event, candidate, now);
+        if (result.outcome() == VoucherOrderExpiryTransaction.ScheduledOutcome.CLOSED) {
+            try {
+                events.markGlobalCommitted(result.xid());
+            } catch (RuntimeException exception) {
+                log.warn("[订单延迟关单] 全局提交后的Outbox状态待后台恢复，orderId={}，failureType={}",
+                        orderId, exception.getClass().getSimpleName());
+            }
+            return ScheduledResult.CLOSED;
+        }
+        return result.outcome() == VoucherOrderExpiryTransaction.ScheduledOutcome.DUPLICATE
+                ? ScheduledResult.DUPLICATE : ScheduledResult.TERMINAL;
+    }
+
     public record ScanResult(int scanned, int closed, int retained) {}
+
+    public enum ScheduledResult { CLOSED, TERMINAL, DUPLICATE, NOT_DUE }
 }

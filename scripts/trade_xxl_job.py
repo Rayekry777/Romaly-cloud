@@ -7,6 +7,7 @@ from xxl_job_env import ensure_file, ensure_xxl_job_env
 
 
 SCHEDULE = '0/30 * * * * ? *'
+DELIVERY_SCHEDULE = '0/5 * * * * ? *'
 
 
 def ensure_trade_xxl_job(ssh):
@@ -45,12 +46,33 @@ def ensure_trade_xxl_job(ssh):
                     WHERE NOT EXISTS (SELECT 1 FROM xxl_job_info WHERE executor_handler='tradeOrderExpiry')
                     """, (group_id, SCHEDULE))
                 cursor.execute("""
+                    INSERT INTO xxl_job_info(job_group,job_desc,add_time,update_time,author,alarm_email,
+                      schedule_type,schedule_conf,misfire_strategy,executor_route_strategy,executor_handler,
+                      executor_param,executor_block_strategy,executor_timeout,executor_fail_retry_count,
+                      glue_type,glue_source,glue_remark,glue_updatetime,child_jobid,trigger_status,
+                      trigger_last_time,trigger_next_time)
+                    SELECT %s,'订单延迟关单消息投递',NOW(),NOW(),'roamly','',
+                      'CRON',%s,'DO_NOTHING','FIRST','tradeOrderDelayDelivery','',
+                      'SERIAL_EXECUTION',60,2,'BEAN','','初始化',NOW(),'',0,0,0
+                    WHERE NOT EXISTS (SELECT 1 FROM xxl_job_info
+                                      WHERE executor_handler='tradeOrderDelayDelivery')
+                    """, (group_id, DELIVERY_SCHEDULE))
+                cursor.execute("""
                     SELECT id,job_group,schedule_type,schedule_conf,executor_route_strategy,
                            executor_block_strategy,executor_timeout,executor_fail_retry_count
                     FROM xxl_job_info WHERE executor_handler='tradeOrderExpiry'
                     """)
                 job = cursor.fetchone()
+                cursor.execute("""
+                    SELECT job_group,schedule_type,schedule_conf,executor_route_strategy,
+                           executor_block_strategy,executor_timeout,executor_fail_retry_count
+                    FROM xxl_job_info WHERE executor_handler='tradeOrderDelayDelivery'
+                    """)
+                delivery_job = cursor.fetchone()
     expected = (group_id, 'CRON', SCHEDULE, 'FIRST', 'SERIAL_EXECUTION', 60, 2)
     if job is None or job[1:] != expected:
         raise RuntimeError('Trade order-expiry XXL-JOB definition differs from the reviewed contract')
+    delivery_expected = (group_id, 'CRON', DELIVERY_SCHEDULE, 'FIRST', 'SERIAL_EXECUTION', 60, 2)
+    if delivery_job != delivery_expected:
+        raise RuntimeError('Trade order-delay delivery XXL-JOB definition differs from the reviewed contract')
     return executor_env, group_id, job[0]

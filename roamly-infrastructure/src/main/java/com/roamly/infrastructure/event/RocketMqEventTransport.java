@@ -7,6 +7,7 @@ import io.opentelemetry.api.trace.StatusCode;
 import io.opentelemetry.context.Context;
 import io.opentelemetry.context.Scope;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.util.Objects;
 import org.apache.rocketmq.client.producer.DefaultMQProducer;
 import org.apache.rocketmq.client.producer.SendResult;
@@ -40,6 +41,11 @@ public final class RocketMqEventTransport implements BrokerEventTransport {
     /** Publishes the immutable event envelope using eventId as the stable RocketMQ key. */
     @Override
     public void send(JdbcOutbox.Delivery delivery) {
+        send(delivery, null);
+    }
+
+    /** Publishes one event for broker delivery at the supplied absolute timestamp. */
+    public void send(JdbcOutbox.Delivery delivery, Instant deliverAt) {
         Objects.requireNonNull(delivery);
         DomainEvent event = delivery.event();
         String topic = RocketMqTopics.physical(delivery.topic());
@@ -49,6 +55,7 @@ public final class RocketMqEventTransport implements BrokerEventTransport {
         message.putUserProperty("ROAMLY_EVENT_ID", event.eventId());
         message.putUserProperty("ROAMLY_EVENT_TYPE", event.eventType());
         message.putUserProperty("ROAMLY_PRODUCER", event.producerService());
+        if (deliverAt != null) message.setDeliverTimeMs(deliverAt.toEpochMilli());
         var span = telemetry.getTracer("com.roamly.infrastructure.event")
                 .spanBuilder("publish " + topic)
                 .setSpanKind(SpanKind.PRODUCER)

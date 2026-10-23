@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.times;
 
 import com.roamly.api.event.DomainEvent;
 import com.roamly.infrastructure.event.JdbcOutbox;
@@ -37,14 +38,22 @@ class TradeOrderEventStoreTest {
         store.appendCreated(order(), "request-order-9001", "seata-xid-9001");
 
         ArgumentCaptor<DomainEvent> event = ArgumentCaptor.forClass(DomainEvent.class);
-        verify(outbox).append(event.capture(), eq("roamly.domain-event"), eq("seata-xid-9001"));
-        assertEquals("OrderCreated", event.getValue().eventType());
-        assertEquals("VoucherOrder", event.getValue().aggregateType());
-        assertEquals("9001", event.getValue().aggregateId());
-        assertEquals("roamly-trade", event.getValue().producerService());
-        assertEquals("7", event.getValue().payload().path("userId").asString());
-        assertEquals(900L, event.getValue().payload().path("payAmount").asLong());
-        assertEquals(true, event.getValue().payload().path("idempotencyKey").isMissingNode());
+        ArgumentCaptor<String> topic = ArgumentCaptor.forClass(String.class);
+        verify(outbox, times(2)).append(event.capture(), topic.capture(), eq("seata-xid-9001"));
+        DomainEvent created = event.getAllValues().get(0);
+        assertEquals("OrderCreated", created.eventType());
+        assertEquals("VoucherOrder", created.aggregateType());
+        assertEquals("9001", created.aggregateId());
+        assertEquals("roamly-trade", created.producerService());
+        assertEquals("7", created.payload().path("userId").asString());
+        assertEquals(900L, created.payload().path("payAmount").asLong());
+        assertEquals(true, created.payload().path("idempotencyKey").isMissingNode());
+        assertEquals("roamly.domain-event", topic.getAllValues().get(0));
+        DomainEvent scheduled = event.getAllValues().get(1);
+        assertEquals("OrderCloseScheduled", scheduled.eventType());
+        assertEquals("9001", scheduled.payload().path("orderId").asString());
+        assertEquals("2026-10-23T08:15", scheduled.payload().path("deliverAt").asString());
+        assertEquals("roamly.order-delay", topic.getAllValues().get(1));
     }
 
     @Test

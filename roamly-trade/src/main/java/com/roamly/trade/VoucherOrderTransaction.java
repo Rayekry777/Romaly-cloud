@@ -9,6 +9,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.HexFormat;
 import org.apache.seata.core.context.RootContext;
 import org.springframework.stereotype.Component;
@@ -41,7 +42,7 @@ public class VoucherOrderTransaction {
         VoucherOrderSnapshot existing = orders.findByUserAndIdempotencyKey(userId, idempotencyKey);
         if (existing != null) return replay(existing, fingerprint);
 
-        LocalDateTime now = LocalDateTime.now(clock);
+        LocalDateTime now = LocalDateTime.now(clock).truncatedTo(ChronoUnit.MICROS);
         if (!purchasable(product, now)) {
             throw BusinessException.conflict("VOUCHER_PRODUCT_NOT_AVAILABLE", "商品当前不可购买");
         }

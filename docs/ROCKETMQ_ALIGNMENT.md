@@ -41,6 +41,8 @@
 | roamly-verification-producer | 仅Topic:roamly-domain-event的Pub | 发送验收探针 |
 | roamly-identity-audit | 仅Topic:roamly-domain-event的Pub | identity管理员审计生产器 |
 | roamly-product-audit | 仅Topic:roamly-domain-event的Pub | product操作审计生产器 |
+| roamly-trade-order-delay-producer | 仅Topic:roamly-order-delay的Pub | trade延迟关单发布器 |
+| roamly-trade-order-delay-consumer | 仅Topic:roamly-order-delay及Group:roamly-trade-order-delay-consumer的Sub | trade延迟关单消费者 |
 | roamly-verification-consumer | 仅Topic:roamly-domain-event及Group:roamly-verification-consumer的Sub | 消费验收探针 |
 | roamly-platform-audit | 仅Topic:roamly-domain-event及Group:roamly-platform-audit的Sub | platform管理员审计消费者 |
 | roamly-platform-dead-letter | 仅Topic:roamly-dead-letter的Pub | platform审计失败死信生产器 |
@@ -93,3 +95,9 @@ identity审计生产端在roamly-domain-event消息用户属性注入当前W3C�
 ## 2026-10-22 product审计生产账号（已实现）
 
 已加入只写`roamly-domain-event`的`roamly-product-audit`账号生成、只读容器环境文件和增量bootstrap逻辑。现有密钥一律保留，脚本只创建缺失角色，任何既有字段漂移继续拒绝覆盖。有限探针已验证该账号真实发布成功，跨Topic、消费和管理操作均拒绝；保留数据卷重建NameServer与Broker后再次通过，既有业务和验收账号同时保持。凭据未进入探针输出、受限日志、镜像或Git，只有Gateway继续发布18080。本账号、ACL及product空草稿审计Outbox发布均已在VM验收；其他product领域事件仍未接入。
+
+## 2026-10-23 trade延迟关单消息（本地已实现，待VM验收）
+
+`roamly-order-delay`按RocketMQ 5.3.1的Delay消息类型显式创建。trade使用两个独立账号：生产账号只能发布该Topic，消费账号只能订阅该Topic和固定消费组；账号增量迁移保留全部既有密钥并拒绝覆盖漂移文件。发布端使用绝对毫秒时间`deliverTimeMs`，其值来自订单已落库的支付截止时间。官方语义依据：https://rocketmq.apache.org/docs/featureBehavior/02delaymessage/ 。
+
+源码、单元测试、依赖树和bootstrap配置已通过本地验证。真实Topic类型、两账号正向能力与反向拒绝、到期前不可见、到期后消费、Broker重建恢复、product分支失败重试尚未在VM执行，所以本节不标记“已实现”。当前消费失败使用RocketMQ原生重试并由30秒数据库扫描兜底；固定`roamly-dead-letter`写入和人工重放仍待统一实现。

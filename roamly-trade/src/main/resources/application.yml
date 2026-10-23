@@ -2,6 +2,13 @@ server:
   port: ${SERVER_PORT:8080}
   forward-headers-strategy: none
 ray:
+  rocketmq:
+    order-delay-enabled: ${RAY_ROCKETMQ_ORDER_DELAY_ENABLED:false}
+    namesrv-addr: ${RAY_ROCKETMQ_NAMESRV_ADDR:}
+    order-delay-producer-access-key: ${RAY_ROCKETMQ_ORDER_DELAY_PRODUCER_ACCESS_KEY:}
+    order-delay-producer-secret-key: ${RAY_ROCKETMQ_ORDER_DELAY_PRODUCER_SECRET_KEY:}
+    order-delay-consumer-access-key: ${RAY_ROCKETMQ_ORDER_DELAY_CONSUMER_ACCESS_KEY:}
+    order-delay-consumer-secret-key: ${RAY_ROCKETMQ_ORDER_DELAY_CONSUMER_SECRET_KEY:}
   job:
     enabled: ${XXL_JOB_ENABLED:false}
     admin-addresses: ${XXL_JOB_ADMIN_ADDRESSES:http://xxl-job-admin:8080/xxl-job-admin}

@@ -11,6 +11,8 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
+import com.roamly.api.event.DomainEvent;
+import tools.jackson.databind.node.JsonNodeFactory;
 import org.junit.jupiter.api.Test;
 
 class VoucherOrderExpiryServiceTest {
@@ -47,6 +49,20 @@ class VoucherOrderExpiryServiceTest {
         when(transaction.close(any(), any())).thenReturn(null);
 
         assertEquals(new VoucherOrderExpiryService.ScanResult(1, 0, 0), service.scanBatch());
+    }
+
+    @Test
+    void delayedMessageUsesDatabaseDeadlineAndRecordsTerminalPaymentRace() {
+        VoucherOrderSnapshot order = order(9004L);
+        DomainEvent event = new DomainEvent("delay-9004", "OrderCloseScheduled", "VoucherOrder", "9004",
+                0, CLOCK.instant(), "trace", "roamly-trade", JsonNodeFactory.instance.objectNode());
+        when(orders.findById(9004L)).thenReturn(order);
+        when(transaction.closeScheduled(event, order, LocalDateTime.now(CLOCK)))
+                .thenReturn(new VoucherOrderExpiryTransaction.ScheduledClose(
+                        VoucherOrderExpiryTransaction.ScheduledOutcome.TERMINAL, null));
+
+        assertEquals(VoucherOrderExpiryService.ScheduledResult.TERMINAL,
+                service.closeScheduled(event, 9004L, order.paymentExpireTime()));
     }
 
     private VoucherOrderSnapshot order(Long id) {

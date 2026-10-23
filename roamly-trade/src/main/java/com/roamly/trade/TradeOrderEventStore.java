@@ -15,8 +15,10 @@ import tools.jackson.databind.json.JsonMapper;
 @Repository
 public class TradeOrderEventStore {
     static final String CREATED_EVENT_TYPE = "OrderCreated";
+    static final String CLOSE_SCHEDULED_EVENT_TYPE = "OrderCloseScheduled";
     static final String CLOSED_EVENT_TYPE = "OrderClosed";
-    static final String TOPIC = "roamly.domain-event";
+    static final String DOMAIN_TOPIC = "roamly.domain-event";
+    static final String ORDER_DELAY_TOPIC = "roamly.order-delay";
     private final JdbcOutbox outbox;
     private final JsonMapper json;
     private final Clock clock;
@@ -45,7 +47,13 @@ public class TradeOrderEventStore {
                 .put("status", order.status())
                 .put("paymentExpireTime", order.paymentExpireTime().toString());
         outbox.append(new DomainEvent(eventId, CREATED_EVENT_TYPE, "VoucherOrder", order.id().toString(),
-                0, Instant.now(clock), traceId, "roamly-trade", payload), TOPIC, xid);
+                0, Instant.now(clock), traceId, "roamly-trade", payload), DOMAIN_TOPIC, xid);
+        var schedule = json.createObjectNode()
+                .put("orderId", order.id().toString())
+                .put("deliverAt", order.paymentExpireTime().toString());
+        outbox.append(new DomainEvent(UUID.randomUUID().toString(), CLOSE_SCHEDULED_EVENT_TYPE,
+                "VoucherOrder", order.id().toString(), 0, Instant.now(clock), traceId,
+                "roamly-trade", schedule), ORDER_DELAY_TOPIC, xid);
     }
 
     /** 将不可变关单事实与订单状态保存在同一trade事务。 */
@@ -60,7 +68,7 @@ public class TradeOrderEventStore {
                 .put("status", "CANCELED")
                 .put("reason", "PAYMENT_EXPIRED");
         outbox.append(new DomainEvent(eventId, CLOSED_EVENT_TYPE, "VoucherOrder", order.id().toString(),
-                1, Instant.now(clock), traceId, "roamly-trade", payload), TOPIC, xid);
+                1, Instant.now(clock), traceId, "roamly-trade", payload), DOMAIN_TOPIC, xid);
     }
 
     /** 全局事务切面正常返回是本次请求可用的明确提交证据。 */

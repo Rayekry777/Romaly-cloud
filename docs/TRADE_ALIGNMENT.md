@@ -4,7 +4,7 @@
 
 ## 当前状态
 
-`POST /v1/voucher-products/{productId}/order-confirmations`和`POST /v1/voucher-products/{productId}/orders`均已实现并完成虚拟机真实 Gateway、Nacos、MySQL、Seata提交/回滚、并发、依赖故障和跨版本回滚验收。30秒过期扫描、Seata原子返库与`OrderClosed`也已完成VM故障恢复验收；15分钟延迟消息、支付、发券、核销和撤销尚未实现，阶段14整体继续为“开发中”。
+`POST /v1/voucher-products/{productId}/order-confirmations`和`POST /v1/voucher-products/{productId}/orders`均已实现并完成虚拟机真实 Gateway、Nacos、MySQL、Seata提交/回滚、并发、依赖故障和跨版本回滚验收。30秒过期扫描、Seata原子返库与`OrderClosed`也已完成VM故障恢复验收；15分钟RocketMQ延迟关单已完成本地实现、尚待VM真实验收。支付、发券、核销和撤销尚未实现，阶段14整体继续为“开发中”。
 
 ## 单体基线
 
@@ -48,7 +48,15 @@ trade是唯一编排方。它通过消费者Bearer调用identity会话接口，�
 
 Outbox带XID时先保持`UNKNOWN`，只有全局事务切面正常返回后才写入明确提交证据；提交证据更新失败时事件继续保留，由后续恢复任务处理，不把未知结果当成成功。消息发送不进入全局事务。本创建切片已实现。
 
-过期补偿按`payment_expire_time,id`稳定排序，每批最多100笔。trade V3增加`status + payment_expire_time + id`索引支持有限扫描。每笔使用独立Seata全局事务：trade条件关单，product以`order-expiry-restore:{sha256(orderId)}`幂等返库，trade追加聚合版本1的`OrderClosed`；任一分支失败整笔回滚并由下一轮重试，其他候选继续执行。支付已先推进状态时条件关单返回0，不返库也不追加事件。该补偿能力已标记“已实现”；`roamly.order-delay`仍未接入，因此阶段14仍不能标记“已实现”。
+过期补偿按`payment_expire_time,id`稳定排序，每批最多100笔。trade V3增加`status + payment_expire_time + id`索引支持有限扫描。每笔使用独立Seata全局事务：trade条件关单，product以`order-expiry-restore:{sha256(orderId)}`幂等返库，trade追加聚合版本1的`OrderClosed`；任一分支失败整笔回滚并由下一轮重试，其他候选继续执行。支付已先推进状态时条件关单返回0，不返库也不追加事件。该补偿能力已标记“已实现”。
+
+## 十五分钟延迟关单（本地已实现，待VM验收）
+
+正式下单的同一trade事务分支会同时保存`OrderCreated`和`OrderCloseScheduled`，二者共用Seata XID，只有全局提交后才能发布。延迟事件载荷只含订单ID和绝对`deliverAt`，其值来自已落库的`payment_expire_time`；专用发布器把该时间设置为RocketMQ消息的绝对投递时间，避免应用进程持有15分钟本地定时任务。
+
+消费者先校验Topic、事件类型、生产服务、聚合类型、订单ID和截止时间，再以`trade-order-delay + eventId`写入trade既有Inbox。Inbox、订单条件关单、product幂等返库和`OrderClosed`同处一次Seata调用；product失败时Inbox和订单状态一起回滚，Broker随后重试。重复事件、已支付/已取消订单不会二次返库，早于数据库截止时间的消息返回重试。原30秒扫描不删除，继续覆盖延迟消息丢失、积压和消费失败窗口。
+
+本地测试已覆盖双Outbox、绝对投递时间、重复/提前/终态消费和回滚边界，RocketMQ依赖统一为5.3.1。真实Delay Topic、最小权限账号、准时投递、Broker与product故障恢复、任务注册和容器隔离尚待VM验证，阶段14暂不改为“已实现”。
 
 本地聚合测试通过infrastructure 32项（7项环境测试跳过）、clients 34项、product 105项和trade 27项。依赖树确认product/trade使用Alibaba BOM解析的Seata 2.5.0，trade使用Redisson 3.52.0，未手工覆盖Seata版本。测试覆盖版本化预占、正式下单非取消订单限购口径、幂等冲突与展示重放、金额快照、XID签名、事务注解、Outbox最小载荷、锁失败、Controller 201与校验错误。
 
@@ -58,7 +66,7 @@ VM提交`f929d2c`完成11组检查：真实product/trade分支提交；trade SQL
 
 ## 后续范围
 
-- RocketMQ 15分钟延迟关单。
+- RocketMQ 15分钟延迟关单VM验收。
 - 支付、发券、核销、撤销及资金账本编排。
 - 进程强杀、断电、多实例重试和TLS。
 

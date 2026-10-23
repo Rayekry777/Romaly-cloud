@@ -861,3 +861,9 @@ XXL-JOB逻辑备份保留七张可读取系统表和调度配置，损坏的历�
 本地15项定向测试和相关模块编译通过；trade V3只增加`status + payment_expire_time + id`扫描索引，没有新增公开接口。首次VM运行已确认product中断会触发Seata完整回滚；恢复后暴露后台任务自造Trace ID与Feign观测上下文不一致，签名被product按401拒绝，部署脚本自动回滚trade。内部返库随后改为继承XXL-JOB活动Trace ID。第二次运行通过业务事实核对后撞上调度中心推进下一触发时间的短窗口，仍按门禁自动回滚；最终验收把业务故障链路与快速版本恢复拆分，并要求恢复实例产生新的执行器注册心跳。
 
 最终提交`7b5c922`构建镜像完成7组VM检查：V3索引和30秒串行任务、product中断回滚、恢复后原子关单/返库/`OrderClosed`、重复扫描、调度日志与持续启用、旧版本回滚及当前版本恢复全部通过。夹具为0，trade和product健康，只读根与唯一Gateway 18080保持。证据见`docs/verification/trade-order-expiry.json`和`trade-deployment.json`。本补偿子项标记“已实现”；15分钟RocketMQ延迟消息未实现，阶段14继续“开发中”。
+
+## 2026-10-23 trade十五分钟延迟关单（本地已实现，待VM验收）
+
+正式下单现在在原Seata XID内同时保存`OrderCreated`和`OrderCloseScheduled`。专用发布器把订单数据库截止时间作为RocketMQ绝对投递时间，Broker确认后才确认Outbox；5秒XXL-JOB只负责唤醒投递，不承担本地延时。专用消费者以Inbox去重，并在同一Seata调用内完成条件关单、product幂等返库和`OrderClosed`，重复、提前或订单已进入终态时不会重复返库。30秒扫描继续保留为最终补偿。
+
+本地完整回归通过infrastructure 33项（7项环境跳过）、clients 34项和trade 44项；RocketMQ client、ACL、common与remoting均为5.3.1。代码还加入Delay类型Topic和生产/消费账号的最小权限bootstrap，以及5秒串行任务定义。VM真实准时投递、ACL、Broker中断恢复、product中断回滚、调度注册和容器边界尚未验收，因此不把阶段14或本子项标记为“已实现”。

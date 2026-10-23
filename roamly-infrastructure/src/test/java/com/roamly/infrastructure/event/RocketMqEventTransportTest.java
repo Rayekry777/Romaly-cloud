@@ -91,6 +91,26 @@ class RocketMqEventTransportTest {
     }
 
     @Test
+    void sendsScheduledEventWithAbsoluteBrokerDeliveryTimestamp() throws Exception {
+        DefaultMQProducer producer = mock(DefaultMQProducer.class);
+        SendResult accepted = mock(SendResult.class);
+        when(accepted.getSendStatus()).thenReturn(SendStatus.SEND_OK);
+        when(producer.send(any(Message.class))).thenReturn(accepted);
+        DomainEvent event = new DomainEvent("event-delay", "OrderCloseScheduled", "VoucherOrder", "9001", 0,
+                Instant.parse("2026-10-23T08:00:00Z"), "trace-delay", "roamly-trade",
+                JsonNodeFactory.instance.objectNode());
+        Instant deliverAt = Instant.parse("2026-10-23T08:15:00Z");
+
+        new RocketMqEventTransport(producer).send(
+                new JdbcOutbox.Delivery(event, "roamly.order-delay", "lease"), deliverAt);
+
+        var captor = org.mockito.ArgumentCaptor.forClass(Message.class);
+        verify(producer).send(captor.capture());
+        assertEquals("roamly-order-delay", captor.getValue().getTopic());
+        assertEquals(deliverAt.toEpochMilli(), captor.getValue().getDeliverTimeMs());
+    }
+
+    @Test
     void mapsOnlyKnownLogicalTopics() throws Exception {
         for (String suffix : new String[]{"domain-event", "order-delay", "refund-execution", "realtime-event", "dead-letter"}) {
             String physical = RocketMqTopics.physical("roamly." + suffix);

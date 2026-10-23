@@ -20,6 +20,7 @@ import org.apache.rocketmq.client.exception.MQBrokerException;
 import org.apache.rocketmq.client.exception.MQClientException;
 import org.apache.rocketmq.client.producer.DefaultMQProducer;
 import org.apache.rocketmq.common.TopicConfig;
+import org.apache.rocketmq.common.attribute.TopicMessageType;
 import org.apache.rocketmq.common.message.Message;
 import org.apache.rocketmq.common.message.MessageExt;
 import org.apache.rocketmq.common.message.MessageQueue;
@@ -47,6 +48,9 @@ public final class RocketMqProbe {
     private static final String PLATFORM_REALTIME_CONSUMER = "roamly-platform-realtime";
     private static final String MERCHANT_REALTIME_WRITER = "roamly-merchant-realtime";
     private static final String PRODUCT_AUDIT_WRITER = "roamly-product-audit";
+    private static final String ORDER_DELAY_TOPIC = "roamly-order-delay";
+    private static final String ORDER_DELAY_WRITER = "roamly-trade-order-delay-producer";
+    private static final String ORDER_DELAY_CONSUMER = "roamly-trade-order-delay-consumer";
     private static final String PLATFORM_DEAD_LETTER_WRITER = "roamly-platform-dead-letter";
     private static final String DEAD_LETTER_REPLAYER = "roamly-dead-letter-replayer";
     private static final String DEAD_LETTER_REPLAY_GROUP = "roamly-dead-letter-replay";
@@ -123,10 +127,14 @@ public final class RocketMqProbe {
             for (String topic : List.of(TOPIC, "roamly-verification", "roamly-realtime-event", "roamly-dead-letter")) {
                 admin.createAndUpdateTopicConfig(BROKER, new TopicConfig(topic, 2, 2, 6));
             }
+            TopicConfig delayed = new TopicConfig(ORDER_DELAY_TOPIC, 2, 2, 6);
+            delayed.setTopicMessageType(TopicMessageType.DELAY);
+            admin.createAndUpdateTopicConfig(BROKER, delayed);
             ensureSubscriptionGroup(admin, GROUP);
             ensureSubscriptionGroup(admin, PLATFORM_AUDIT_CONSUMER);
             ensureSubscriptionGroup(admin, PLATFORM_REALTIME_CONSUMER);
             ensureSubscriptionGroup(admin, DEAD_LETTER_REPLAY_GROUP);
+            ensureSubscriptionGroup(admin, ORDER_DELAY_CONSUMER);
             ensureUser(admin, WRITER, credentials.required("producerPassword").asText());
             ensureUser(admin, READER, credentials.required("consumerPassword").asText());
             ensureUser(admin, AUDIT_WRITER, credentials.required("auditProducerPassword").asText());
@@ -137,6 +145,10 @@ public final class RocketMqProbe {
                     credentials.required("merchantRealtimePassword").asText());
             ensureUser(admin, PRODUCT_AUDIT_WRITER,
                     credentials.required("productAuditPassword").asText());
+            ensureUser(admin, ORDER_DELAY_WRITER,
+                    credentials.required("tradeOrderDelayProducerPassword").asText());
+            ensureUser(admin, ORDER_DELAY_CONSUMER,
+                    credentials.required("tradeOrderDelayConsumerPassword").asText());
             ensureUser(admin, PLATFORM_DEAD_LETTER_WRITER,
                     credentials.required("platformDeadLetterPassword").asText());
             ensureUser(admin, DEAD_LETTER_REPLAYER,
@@ -149,6 +161,9 @@ public final class RocketMqProbe {
                     List.of("Topic:roamly-realtime-event", "Group:" + PLATFORM_REALTIME_CONSUMER), "Sub");
             ensureAcl(admin, MERCHANT_REALTIME_WRITER, List.of("Topic:roamly-realtime-event"), "Pub");
             ensureAcl(admin, PRODUCT_AUDIT_WRITER, List.of("Topic:" + TOPIC), "Pub");
+            ensureAcl(admin, ORDER_DELAY_WRITER, List.of("Topic:" + ORDER_DELAY_TOPIC), "Pub");
+            ensureAcl(admin, ORDER_DELAY_CONSUMER,
+                    List.of("Topic:" + ORDER_DELAY_TOPIC, "Group:" + ORDER_DELAY_CONSUMER), "Sub");
             ensureAcl(admin, PLATFORM_DEAD_LETTER_WRITER, List.of("Topic:roamly-dead-letter"), "Pub");
             ensureAcl(admin, DEAD_LETTER_REPLAYER, Map.of(
                     "Topic:roamly-dead-letter", "Sub",

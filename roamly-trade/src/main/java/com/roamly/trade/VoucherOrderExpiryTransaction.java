@@ -1,6 +1,7 @@
 package com.roamly.trade;
 
 import com.ray.exception.BusinessException;
+import com.roamly.api.event.DomainEvent;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -17,12 +18,14 @@ public class VoucherOrderExpiryTransaction {
     private final VoucherOrderMapper orders;
     private final TradeStockGateway stock;
     private final TradeOrderEventStore events;
+    private final TradeOrderEventConsumptionStore consumptions;
 
     public VoucherOrderExpiryTransaction(VoucherOrderMapper orders, TradeStockGateway stock,
-            TradeOrderEventStore events) {
+            TradeOrderEventStore events, TradeOrderEventConsumptionStore consumptions) {
         this.orders = orders;
         this.stock = stock;
         this.events = events;
+        this.consumptions = consumptions;
     }
 
     /** 仅当订单仍待支付且已过期时关单；支付竞态获胜时不执行返库。 */
@@ -41,6 +44,23 @@ public class VoucherOrderExpiryTransaction {
         return new Closed(candidate.id(), xid);
     }
 
+    /** Claims the delayed event before applying its order transition in the same trade transaction. */
+    @Transactional
+    @GlobalTransactional(name = "roamly-delay-expire-voucher-order", timeoutMills = 10_000,
+            rollbackFor = Exception.class)
+    public ScheduledClose closeScheduled(DomainEvent event, VoucherOrderSnapshot candidate,
+            LocalDateTime now) {
+        if (!consumptions.record(event)) return new ScheduledClose(ScheduledOutcome.DUPLICATE, null);
+        if (candidate == null || orders.closeIfExpired(candidate.id(), now) != 1) {
+            return new ScheduledClose(ScheduledOutcome.TERMINAL, null);
+        }
+        int quantity = candidate.quantity() == null ? 1 : candidate.quantity();
+        String requestId = stock.restore(candidate.productId(), quantity, restoreKey(candidate.id()));
+        String xid = RootContext.getXID();
+        events.appendClosed(candidate, requestId, xid);
+        return new ScheduledClose(ScheduledOutcome.CLOSED, xid);
+    }
+
     static String restoreKey(Long orderId) {
         try {
             byte[] value = MessageDigest.getInstance("SHA-256")
@@ -52,4 +72,8 @@ public class VoucherOrderExpiryTransaction {
     }
 
     public record Closed(Long orderId, String xid) {}
+
+    public record ScheduledClose(ScheduledOutcome outcome, String xid) {}
+
+    public enum ScheduledOutcome { CLOSED, TERMINAL, DUPLICATE }
 }

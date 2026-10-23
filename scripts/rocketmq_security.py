@@ -80,6 +80,28 @@ def ensure_security(ssh):
             with sftp.open(product_audit_path, 'wx') as stream:
                 sftp.chmod(product_audit_path, 0o600)
                 stream.write(product_audit_password + '\n')
+        delay_producer_path = SECURITY + '/trade-order-delay-producer.secret'
+        try:
+            with sftp.open(delay_producer_path) as stream:
+                delay_producer_password = stream.read().decode().strip()
+            if not re.fullmatch(r'[0-9a-f]{64}', delay_producer_password):
+                raise RuntimeError('Invalid trade order-delay producer secret')
+        except FileNotFoundError:
+            delay_producer_password = secrets.token_hex(32)
+            with sftp.open(delay_producer_path, 'wx') as stream:
+                sftp.chmod(delay_producer_path, 0o600)
+                stream.write(delay_producer_password + '\n')
+        delay_consumer_path = SECURITY + '/trade-order-delay-consumer.secret'
+        try:
+            with sftp.open(delay_consumer_path) as stream:
+                delay_consumer_password = stream.read().decode().strip()
+            if not re.fullmatch(r'[0-9a-f]{64}', delay_consumer_password):
+                raise RuntimeError('Invalid trade order-delay consumer secret')
+        except FileNotFoundError:
+            delay_consumer_password = secrets.token_hex(32)
+            with sftp.open(delay_consumer_path, 'wx') as stream:
+                sftp.chmod(delay_consumer_path, 0o600)
+                stream.write(delay_consumer_password + '\n')
         dead_letter_path = SECURITY + '/platform-dead-letter-producer.secret'
         try:
             with sftp.open(dead_letter_path) as stream:
@@ -112,6 +134,8 @@ def ensure_security(ssh):
                 platformRealtimePassword=realtime_password,
                 merchantRealtimePassword=merchant_realtime_password,
                 productAuditPassword=product_audit_password,
+                tradeOrderDelayProducerPassword=delay_producer_password,
+                tradeOrderDelayConsumerPassword=delay_consumer_password,
                 platformDeadLetterPassword=dead_letter_password, deadLetterReplayPassword=replay_password)) + '\n',
             'producer.json': json.dumps(dict(username='roamly-verification-producer', password=credentials['producer'])) + '\n',
             'consumer.json': json.dumps(dict(username='roamly-verification-consumer', password=credentials['consumer'])) + '\n',
@@ -137,6 +161,16 @@ def ensure_security(ssh):
                 'RAY_ROCKETMQ_NAMESRV_ADDR=rocketmq-nameserver:9876\n'
                 'RAY_ROCKETMQ_AUDIT_ACCESS_KEY=roamly-product-audit\n'
                 'RAY_ROCKETMQ_AUDIT_SECRET_KEY=' + product_audit_password + '\n',
+            'trade-order-delay-producer.json': json.dumps(dict(
+                username='roamly-trade-order-delay-producer', password=delay_producer_password)) + '\n',
+            'trade-order-delay-consumer.json': json.dumps(dict(
+                username='roamly-trade-order-delay-consumer', password=delay_consumer_password)) + '\n',
+            'trade-order-delay.env': 'RAY_ROCKETMQ_ORDER_DELAY_ENABLED=true\n'
+                'RAY_ROCKETMQ_NAMESRV_ADDR=rocketmq-nameserver:9876\n'
+                'RAY_ROCKETMQ_ORDER_DELAY_PRODUCER_ACCESS_KEY=roamly-trade-order-delay-producer\n'
+                'RAY_ROCKETMQ_ORDER_DELAY_PRODUCER_SECRET_KEY=' + delay_producer_password + '\n'
+                'RAY_ROCKETMQ_ORDER_DELAY_CONSUMER_ACCESS_KEY=roamly-trade-order-delay-consumer\n'
+                'RAY_ROCKETMQ_ORDER_DELAY_CONSUMER_SECRET_KEY=' + delay_consumer_password + '\n',
             'platform-dead-letter.json': json.dumps(dict(username='roamly-platform-dead-letter', password=dead_letter_password)) + '\n',
             'platform-dead-letter.env': 'RAY_ROCKETMQ_DEAD_LETTER_ACCESS_KEY=roamly-platform-dead-letter\n'
                 'RAY_ROCKETMQ_DEAD_LETTER_SECRET_KEY=' + dead_letter_password + '\n',
@@ -155,7 +189,9 @@ def ensure_security(ssh):
                             raise RuntimeError('Existing RocketMQ bootstrap credentials differ; refusing overwrite')
                         missing = [key for key in ('auditProducerPassword', 'platformAuditPassword',
                             'platformRealtimePassword', 'merchantRealtimePassword', 'platformDeadLetterPassword',
-                            'deadLetterReplayPassword', 'productAuditPassword') if current.get(key) is None]
+                            'deadLetterReplayPassword', 'productAuditPassword',
+                            'tradeOrderDelayProducerPassword', 'tradeOrderDelayConsumerPassword')
+                            if current.get(key) is None]
                         if missing:
                             for key in missing:
                                 current[key] = desired[key]
@@ -184,5 +220,7 @@ def ensure_security(ssh):
         return dict(credentials, identityAudit=audit_password, platformAudit=platform_password,
                     platformRealtime=realtime_password, merchantRealtime=merchant_realtime_password,
                     productAudit=product_audit_password,
+                    tradeOrderDelayProducer=delay_producer_password,
+                    tradeOrderDelayConsumer=delay_consumer_password,
                     platformDeadLetter=dead_letter_password,
                     deadLetterReplay=replay_password)

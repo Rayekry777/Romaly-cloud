@@ -75,7 +75,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | content | 分区、Feed、动态发布/更新/删除/详情、用户与门店列表、关注、点赞及评论共28项公开操作已完成VM验收 | 已实现 |
 | merchant | 商户认证、入驻、员工、门店治理、地域分类、点评、媒体恢复及content专用门店摘要已完成VM验收 | 开发中 |
 | product | 公开与商户商品、媒体、审核、补贴、主动下架、库存、销量及交易权威能力均已完成VM验收；单体不存在商户上架接口 | 已实现 |
-| trade | 点评所需最近核销券权威查询、订单确认和正式下单已实现；Seata库存预占、订单快照、幂等、并发末库存及XXL-JOB过期关单原子返库已完成VM验收；延迟消息、用户券命令、核销和撤销未实现 | 开发中 |
+| trade | 点评所需最近核销券权威查询、订单确认和正式下单已实现；Seata库存预占、订单快照、幂等、并发末库存及XXL-JOB过期关单原子返库已完成VM验收；15分钟RocketMQ延迟关单已完成本地实现、待VM验收，用户券命令、核销和撤销未实现 | 开发中 |
 | finance | 支付、退款、账本、结算 | 未实现 |
 | support | 客服工单与附件 | 未实现 |
 | discovery | 店铺发现和展示投影 | 未实现 |
@@ -122,7 +122,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 11 | 内容与互动 | 已实现（28项实际OpenAPI、八张业务表、跨服务摘要、故障恢复及跨版本回滚通过） |
 | 12 | 商品、审核、库存与销量 | 已实现（公开与商户接口、审核补贴、主动下架、库存销量及交易权威能力均完成VM验收） |
 | 13 | 店铺发现投影 | 未实现 |
-| 14 | 下单、库存预占与关单 | 开发中（订单确认、正式下单、版本化库存预占、订单快照、OrderCreated Outbox、30秒过期扫描、Seata原子返库与OrderClosed已完成VM验收；15分钟RocketMQ延迟消息未实现） |
+| 14 | 下单、库存预占与关单 | 开发中（订单确认、正式下单、版本化库存预占、订单快照、OrderCreated Outbox、30秒过期扫描、Seata原子返库与OrderClosed已完成VM验收；15分钟RocketMQ延迟关单已完成本地实现、待VM验收） |
 | 15 | 支付、发券与冻结账本 | 未实现 |
 | 16 | 核销、次卡与撤销 | 未实现 |
 | 17 | 退款、租约与恢复 | 未实现 |
@@ -940,3 +940,11 @@ XXL-JOB调度配置已从逻辑备份恢复，损坏的`xxl_job_log`历史行无
 微服务每批最多扫描100笔过期订单。每笔订单由独立Seata短全局事务条件推进`PENDING_PAYMENT → CANCELED`，通过product幂等命令返还库存，并在trade同一本地分支追加`OrderClosed` Outbox；支付竞态先改变状态时条件更新为0，不发送返库命令。trade V3增加`status + payment_expire_time + id`复合索引，避免30秒任务全表扫描。XXL-JOB执行器仅在显式配置后启用，固定每30秒串行扫描，单笔失败回滚并保留到下一轮，其余订单继续处理。
 
 首次VM故障恢复发现后台线程自造的Trace ID会被Feign观测层替换，导致签名校验401；内部调用已改为继承XXL-JOB活动Trace ID。最终提交`7b5c922`构建镜像完成7组真实检查：trade V3索引、执行器注册和30秒串行配置、product停机触发Seata完整回滚、恢复后订单取消/库存返还/`OrderClosed`全局提交、重复扫描不二次返库、失败与恢复日志及调度持续启用、上一版本回滚与当前版本恢复。恢复验证等待当前实例产生新的注册心跳，避免接受旧执行器记录。夹具全部清理，trade/product健康，容器只读根保持且仅Gateway发布18080。证据见`docs/verification/trade-order-expiry.json`。本补偿子项标记“已实现”；阶段14因15分钟RocketMQ延迟关单仍未接入而继续“开发中”。
+
+## 2026-10-23 trade十五分钟延迟关单（本地已实现，待VM验收）
+
+订单创建的trade本地分支现在同时追加`OrderCreated`到`roamly.domain-event`和`OrderCloseScheduled`到`roamly.order-delay`，两条事件共用订单聚合ID、全局XID和15分钟支付截止时间。全局事务结果明确提交后，专用发布器才可领取延迟事件，并把数据库中的绝对截止时间写入RocketMQ 5.3.1消息投递时间；Broker接受后才确认Outbox。发送失败保留原eventId、租约和attempts，由5秒XXL-JOB任务再次唤醒，原30秒数据库扫描继续作为兜底。
+
+消费端只接受`roamly-trade`生产的`OrderCloseScheduled`完整信封，并在trade本地事务和Seata全局事务内先写`event_consumption`，再按数据库权威截止时间条件关单、调用product幂等返库并追加`OrderClosed`。重复eventId直接确认；未到数据库截止时间返回重试；已支付、已取消或不存在的订单只记录终态消费，不返库。为避免MySQL `DATETIME(6)`截断造成边界提前触发，新订单创建时间统一到微秒精度，消费判断也以数据库精度比较。
+
+本地完整回归通过infrastructure 33项（7项环境测试跳过）、clients 34项和trade 44项，延迟传输、双Outbox、绝对时间、重复消费、提前投递、终态订单和事务回滚均有测试；依赖树确认RocketMQ client、ACL、common和remoting统一为5.3.1。虚拟机尚未验证Delay类型Topic、专用生产/消费ACL、真实定时投递、Broker中断恢复、product中断回滚和实际XXL-JOB注册，因此本子项与阶段14仍保持“开发中”。统一固定死信Topic和人工重放也仍属后续阶段6/20范围。
