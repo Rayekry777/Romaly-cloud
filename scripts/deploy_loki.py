@@ -9,6 +9,7 @@ import urllib.parse
 
 import yaml
 
+from alloy_positions import archive_invalid_positions
 from remote import connect, execute, REMOTE_ROOT
 
 
@@ -17,7 +18,10 @@ LOKI_VERSION = '3.7.8'
 ALLOY_VERSION = '1.20.1'
 LOKI_TAG = f'grafana/loki:{LOKI_VERSION}'
 ALLOY_TAG = f'grafana/alloy:v{ALLOY_VERSION}'
-SOURCES = ['deploy/loki', 'deploy/alloy', 'scripts/deploy_loki.py']
+SOURCES = [
+    'deploy/loki', 'deploy/alloy', 'scripts/deploy_loki.py',
+    'scripts/alloy_positions.py'
+]
 
 
 def read_output(ssh, command, timeout=120):
@@ -208,6 +212,8 @@ with connect() as ssh:
             f'-v roamly-cloud_alloy-data:/var/lib/alloy/data {alloy_image} '
             "-c 'chown -R 473:473 /var/lib/alloy/data'"):
         raise RuntimeError('Alloy state volume permissions could not be initialized')
+    archived_positions = archive_invalid_positions(
+        ssh, alloy_image, read_output, execute)
 
     command = f'cd {release} && docker compose'
     created = []
@@ -343,7 +349,8 @@ with connect() as ssh:
             'source': 'loki.source.docker',
             'dockerSocketReadOnly': True,
             'composeProjectFilter': 'roamly-cloud',
-            'selfLogFeedbackExcluded': True
+            'selfLogFeedbackExcluded': True,
+            'invalidPositionsArchive': archived_positions
         },
         'markerIngestion': True,
         'lokiOperationalEndpoint': '/loki/api/v1/status/buildinfo',
