@@ -5,6 +5,7 @@ import com.roamly.api.platform.VoucherMediaSnapshot;
 import com.roamly.api.platform.VoucherMediaBindingCommand;
 import com.roamly.api.platform.VoucherMediaBindingSnapshot;
 import com.roamly.api.platform.VoucherMediaOperationCommand;
+import com.roamly.api.platform.VoucherMediaCopyCommand;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -17,6 +18,13 @@ import org.springframework.web.bind.annotation.RequestHeader;
 @FeignClient(name = "roamly-platform", contextId = "productMediaClient",
         url = "${ray.platform.product-media-url:}", configuration = ProductMediaClientConfiguration.class)
 public interface ProductMediaClient {
+
+    @PostMapping(value = "/internal/v1/voucher-media/copies", consumes = "application/json")
+    VoucherMediaBindingSnapshot copy(
+            @RequestHeader("Idempotency-Key") String idempotencyKey,
+            @RequestBody VoucherMediaCopyCommand command,
+            @RequestHeader("X-Roamly-Request-Id") String requestId,
+            @RequestHeader("traceparent") String traceparent);
 
     @PostMapping(value = "/internal/v1/voucher-media/binding-preparations", consumes = "application/json")
     VoucherMediaBindingSnapshot prepare(

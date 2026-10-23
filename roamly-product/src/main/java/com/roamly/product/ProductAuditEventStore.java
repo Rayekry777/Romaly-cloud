@@ -46,6 +46,13 @@ public class ProductAuditEventStore {
         append(authority, product, traceId, "MERCHANT_VOUCHER_DRAFT_DELETED");
     }
 
+    /** 追加商户复制商品草稿的成功事实，并保留源商品ID。 */
+    public void appendDraftCopied(MerchantAuthority authority, VoucherProduct product,
+            Long sourceProductId, String traceId) {
+        append(authority, product, traceId, "MERCHANT_VOUCHER_DRAFT_COPIED",
+                "sourceProductId=" + sourceProductId);
+    }
+
     /** 追加商户提交商品审核的成功事实。 */
     public void appendSubmitted(MerchantAuthority authority, VoucherProduct product, String traceId) {
         append(authority, product, traceId, "MERCHANT_VOUCHER_SUBMITTED");

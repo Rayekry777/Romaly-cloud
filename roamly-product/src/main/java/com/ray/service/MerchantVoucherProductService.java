@@ -25,6 +25,9 @@ public interface MerchantVoucherProductService {
     /** 删除从未提交且没有订单的草稿。 */
     void delete(Long productId);
 
+    /** 复制完整商品事实和独立媒体对象，并重置审核、销售和销量生命周期。 */
+    MerchantVoucherProductVO copy(Long productId);
+
     /** 校验完整性并按商品版本和幂等键提交审核。 */
     MerchantVoucherProductVO submit(
             Long productId, String idempotencyKey, MerchantVoucherProductSubmitDTO request);

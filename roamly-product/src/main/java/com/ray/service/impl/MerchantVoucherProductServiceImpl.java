@@ -2,6 +2,7 @@ package com.ray.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.baomidou.mybatisplus.core.incrementer.DefaultIdentifierGenerator;
 import com.ray.dto.BusinessDayHoursDTO;
 import com.ray.dto.MerchantVoucherProductCreateDTO;
 import com.ray.dto.MerchantVoucherProductOffSaleDTO;
@@ -79,6 +80,7 @@ public class MerchantVoucherProductServiceImpl implements MerchantVoucherProduct
     private final ProductSubmissionTransaction submissionTransaction;
     private final ProductOffSaleTransaction offSaleTransaction;
     private final ProductDraftDeletionTransaction deletionTransaction;
+    private final ProductCopyTransaction copyTransaction;
     private final ProductDraftValidator draftValidator;
     private final ProductMediaChangeStore mediaChanges;
     private final ProductDeletionRecoveryStore deletionRecoveries;
@@ -92,6 +94,7 @@ public class MerchantVoucherProductServiceImpl implements MerchantVoucherProduct
             ProductMediaGateway media, ProductDraftTransaction draftTransaction,
             ProductDraftUpdateTransaction draftUpdateTransaction, ProductSubmissionTransaction submissionTransaction,
             ProductOffSaleTransaction offSaleTransaction, ProductDraftDeletionTransaction deletionTransaction,
+            ProductCopyTransaction copyTransaction,
             ProductDraftValidator draftValidator, ProductMediaChangeStore mediaChanges,
             ProductDeletionRecoveryStore deletionRecoveries, ProductTradeGateway trade, JsonMapper json) {
         this.products = products;
@@ -108,6 +111,7 @@ public class MerchantVoucherProductServiceImpl implements MerchantVoucherProduct
         this.submissionTransaction = submissionTransaction;
         this.offSaleTransaction = offSaleTransaction;
         this.deletionTransaction = deletionTransaction;
+        this.copyTransaction = copyTransaction;
         this.draftValidator = draftValidator;
         this.mediaChanges = mediaChanges;
         this.deletionRecoveries = deletionRecoveries;
@@ -257,6 +261,42 @@ public class MerchantVoucherProductServiceImpl implements MerchantVoucherProduct
         ensureDeleteMediaCommitted(operationId, productId);
         deletionRecoveries.remove(productId);
         log.info("[商户建券] 草稿删除成功，merchantAccountId={}，productId={}", authority.id(), productId);
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public MerchantVoucherProductVO copy(Long productId) {
+        MerchantAuthority authority = requireVoucherManager();
+        long shopId = parsePositiveId(authority.shopId(), "merchant返回了非法门店ID");
+        VoucherProduct source = products.selectById(productId);
+        if (source == null || !Long.valueOf(shopId).equals(source.getShopId())) {
+            throw BusinessException.notFound("VOUCHER_PRODUCT_NOT_FOUND", "团购券不存在");
+        }
+        long targetId = DefaultIdentifierGenerator.getInstance().nextId(source).longValue();
+        String operationId = "voucher-copy-" + targetId;
+        List<Long> sourceDetails = read(source.getDetailMediaIdsJson(), IDS_TYPE);
+        var prepared = media.copy(operationId, authority.id(), productId, targetId,
+                id(source.getCoverMediaId()), sourceDetails.stream().map(String::valueOf).toList());
+        Long copiedCover = prepared.cover() == null ? null : parsePositiveId(prepared.cover().id(), "platform返回了非法媒体ID");
+        List<Long> copiedDetails = prepared.details().stream()
+                .map(value -> parsePositiveId(value.id(), "platform返回了非法媒体ID")).toList();
+        VoucherProduct target;
+        try {
+            target = copyTransaction.copy(authority, shopId, productId, source.getVersion(), targetId,
+                    copiedCover, copiedDetails, authorities.requestId());
+        } catch (RuntimeException failure) {
+            try {
+                media.rollback(operationId, targetId);
+            } catch (RuntimeException rollbackFailure) {
+                log.warn("[商户建券] 商品复制失败且媒体回滚待补偿，sourceProductId={}，targetProductId={}",
+                        productId, targetId);
+            }
+            throw failure;
+        }
+        ensureMediaCommitted(operationId, targetId);
+        log.info("[商户建券] 商品复制成功，merchantAccountId={}，sourceProductId={}，targetProductId={}",
+                authority.id(), productId, targetId);
+        return toView(target);
     }
 
     /** {@inheritDoc} */

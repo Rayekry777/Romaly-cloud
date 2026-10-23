@@ -11,6 +11,7 @@ import com.roamly.api.platform.VoucherMediaBindingCommand;
 import com.roamly.api.platform.VoucherMediaBindingSnapshot;
 import com.roamly.api.platform.VoucherMediaOperationCommand;
 import com.roamly.api.platform.VoucherMediaSnapshot;
+import com.roamly.api.platform.VoucherMediaCopyCommand;
 import com.roamly.infrastructure.event.JdbcCommandDeduplication;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -273,6 +274,83 @@ public class BusinessMediaService {
             return voucherBindingSnapshot(context.productId(), command.operationId(), "PREPARED",
                     context.coverId(), context.detailIds());
         });
+    }
+
+    /** 在数据库事务外复制对象，并将新媒体作为目标商品的一组独立绑定进行准备。 */
+    public VoucherMediaBindingSnapshot copyVoucher(String caller, String idempotencyKey,
+            VoucherMediaCopyCommand command) {
+        Long sourceProductId = parseId(command.sourceProductId(), "sourceProductId");
+        Long targetProductId = parseId(command.targetProductId(), "targetProductId");
+        Long accountId = parseId(command.merchantAccountId(), "merchantAccountId");
+        if (sourceProductId.equals(targetProductId)) {
+            throw BusinessException.badRequest("VOUCHER_MEDIA_INVALID", "源商品与目标商品不能相同");
+        }
+        var existing = repository.findVoucherBinding(targetProductId);
+        if (existing.isPresent() && existing.get().operationId().equals(command.operationId())) {
+            var state = existing.get();
+            return voucherBindingSnapshot(targetProductId, state.operationId(), state.state(),
+                    state.targetCoverMediaId(), parseIds(state.targetDetailMediaIds()));
+        }
+        Long sourceCover = command.sourceCoverMediaId() == null ? null
+                : parseId(command.sourceCoverMediaId(), "sourceCoverMediaId");
+        List<Long> sourceDetails = command.sourceDetailMediaIds().stream()
+                .map(value -> parseId(value, "sourceDetailMediaIds")).toList();
+        var references = new ArrayList<MediaReference>();
+        if (sourceCover != null) references.add(new MediaReference(sourceCover, BusinessMediaPurpose.VOUCHER_COVER, 0));
+        for (int index = 0; index < sourceDetails.size(); index++) {
+            references.add(new MediaReference(sourceDetails.get(index), BusinessMediaPurpose.VOUCHER_DETAIL, index));
+        }
+        var distinct = references.stream().map(MediaReference::id).collect(java.util.stream.Collectors.toSet());
+        if (distinct.size() != references.size()) {
+            throw BusinessException.badRequest("VOUCHER_MEDIA_INVALID", "源商品媒体不能重复引用");
+        }
+        Map<Long, BusinessMediaAsset> sources = repository.findAll(references.stream().map(MediaReference::id).toList(), false);
+        if (sources.size() != references.size()) {
+            throw BusinessException.notFound("VOUCHER_MEDIA_NOT_FOUND", "源商品图片不存在");
+        }
+        var created = new ArrayList<BusinessMediaAsset>();
+        try {
+            LocalDateTime expiresAt = LocalDateTime.now(clock).plusHours(retentionHours);
+            for (MediaReference reference : references) {
+                BusinessMediaAsset source = requireVoucherAsset(sources.get(reference.id()), sourceProductId, reference.purpose());
+                if (!accountId.equals(source.uploaderMerchantAccountId())) {
+                    throw BusinessException.forbidden("BUSINESS_MEDIA_NOT_OWNED", "源商品媒体不属于当前商户");
+                }
+                var object = storage.get(source.objectKey());
+                String extension = source.objectKey().contains(".")
+                        ? source.objectKey().substring(source.objectKey().lastIndexOf('.') + 1) : "bin";
+                String objectKey = newObjectKey(reference.purpose(), accountId, extension);
+                storage.put(objectKey, source.mimeType(), object.content());
+                try {
+                    created.add(repository.insertTemporary(new BusinessMediaAsset(null, accountId, reference.purpose(),
+                            BusinessMediaStatus.TEMPORARY, storage.bucketName(), objectKey, source.originalFilename(),
+                            source.mimeType(), source.byteSize(), source.width(), source.height(), null, null, null, expiresAt)));
+                } catch (RuntimeException failure) {
+                    deleteQuietly(objectKey);
+                    throw failure;
+                }
+            }
+            Long coverId = created.stream().filter(value -> value.purpose() == BusinessMediaPurpose.VOUCHER_COVER)
+                    .map(BusinessMediaAsset::id).findFirst().orElse(null);
+            List<String> detailIds = created.stream().filter(value -> value.purpose() == BusinessMediaPurpose.VOUCHER_DETAIL)
+                    .map(value -> value.id().toString()).toList();
+            return prepareVoucher(caller, idempotencyKey, new VoucherMediaBindingCommand(
+                    targetProductId.toString(), accountId.toString(), coverId == null ? null : coverId.toString(),
+                    detailIds, command.operationId()));
+        } catch (ObjectStorageException exception) {
+            cleanupCopied(created);
+            throw unavailable(exception);
+        } catch (RuntimeException exception) {
+            cleanupCopied(created);
+            throw exception;
+        }
+    }
+
+    private void cleanupCopied(List<BusinessMediaAsset> created) {
+        for (BusinessMediaAsset asset : created) {
+            repository.deleteUnboundTemporary(asset.id());
+            deleteQuietly(asset.objectKey());
+        }
     }
 
     /** product本地事务提交后确认券媒体集合，并在事务外清理被替换对象。 */

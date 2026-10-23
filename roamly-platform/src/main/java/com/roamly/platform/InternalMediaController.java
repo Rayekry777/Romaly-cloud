@@ -15,6 +15,7 @@ import com.roamly.api.platform.ReviewMediaOperationCommand;
 import com.roamly.api.platform.VoucherMediaQuery;
 import com.roamly.api.platform.VoucherMediaBindingCommand;
 import com.roamly.api.platform.VoucherMediaBindingSnapshot;
+import com.roamly.api.platform.VoucherMediaCopyCommand;
 import com.roamly.api.platform.VoucherMediaOperationCommand;
 import com.roamly.api.platform.VoucherMediaSnapshot;
 import io.swagger.v3.oas.annotations.Operation;
@@ -51,6 +52,16 @@ public class InternalMediaController {
     public InternalMediaController(BusinessMediaService service, ConsumerMediaService consumerMedia) {
         this.service = service;
         this.consumerMedia = consumerMedia;
+    }
+
+    /** 为目标商品创建与源商品字节独立的私有媒体副本。 */
+    @PostMapping(value = InternalMediaFilter.VOUCHER_COPY_PATH, consumes = "application/json", produces = "application/json")
+    @Operation(operationId = "InternalMediaController_copyVoucherMedia", summary = "幂等复制团购商品媒体")
+    public VoucherMediaBindingSnapshot copyVoucherMedia(
+            @RequestAttribute("roamly.service.caller") String caller,
+            @RequestHeader("Idempotency-Key") String idempotencyKey,
+            @Valid @RequestBody VoucherMediaCopyCommand command) {
+        return service.copyVoucher(caller, idempotencyKey, command);
     }
 
     /** 供content按关系顺序读取动态展示所需媒体字段。 */

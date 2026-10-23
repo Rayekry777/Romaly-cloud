@@ -73,6 +73,8 @@ platform自V3起另有`media_review_binding_state`，仅保存点评媒体跨服
 
 2026-10-22商户商品只读管理切片不新增DDL：product按merchant权威会话返回的`shopId`只读自有七张商品事实表，禁止读取merchant库；platform按商品保存的媒体ID只读自有`business_media_asset`并校验`BOUND`、`VOUCHER_PRODUCT`归属及封面/详情用途，禁止读取product库。VM已确认merchant V4、product V1/V2、platform V1至V5不变，真实三库事实、分页、门店隔离、媒体顺序、夹具清理及跨版本恢复通过，未执行数据库降级或删除数据卷；本子项数据边界标记“已实现”。
 
+2026-10-23商品复制子项开发中且不新增DDL：product为目标`voucher_product.id`预分配全局Long值，并在单库短事务复制既有七张商品事实表及审计Outbox；platform只在自有`business_media_asset`创建不同媒体ID和object key，并复用V6的`business_media_voucher_binding_state`协调目标绑定。两库不共享Mapper、Entity、连接或事务，真实MySQL显式ID、对象独立性和失败恢复待VM验收，当前不得标记“已实现”。
+
 2026-10-21分区动态列表复用`roamly_content.post`的`section_id/city_code/status/create_time/id`字段和既有互动计数，媒体、点赞、关注及热门评论继续读取content自有关系表；城市有效性通过merchant的`/internal/v1/cities/{cityCode}/content-availability`权威查询判断，content不复制或直读`city`。当前源码不新增DDL、索引、Flyway版本、跨库访问或投影表，VM执行计划仍核对V1至V3及13张既有表。
 
 VM提交`bb48e9b`已确认content仍为V1/V2/V3、merchant仍为V1至V4，列表专项前后四库夹具全部清理。content与merchant跨版本镜像回退未执行数据库降级，merchant业务行数保持，未删除或重建数据卷。

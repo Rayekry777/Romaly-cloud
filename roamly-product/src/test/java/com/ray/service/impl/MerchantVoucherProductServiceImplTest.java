@@ -58,6 +58,7 @@ class MerchantVoucherProductServiceImplTest {
     private final ProductSubmissionTransaction submissionTransaction = mock(ProductSubmissionTransaction.class);
     private final ProductOffSaleTransaction offSaleTransaction = mock(ProductOffSaleTransaction.class);
     private final ProductDraftDeletionTransaction deletionTransaction = mock(ProductDraftDeletionTransaction.class);
+    private final ProductCopyTransaction copyTransaction = mock(ProductCopyTransaction.class);
     private final ProductDraftValidator draftValidator = mock(ProductDraftValidator.class);
     private final ProductMediaChangeStore mediaChanges = mock(ProductMediaChangeStore.class);
     private final ProductDeletionRecoveryStore deletionRecoveries = mock(ProductDeletionRecoveryStore.class);
@@ -68,7 +69,7 @@ class MerchantVoucherProductServiceImplTest {
     void setUp() {
         service = new MerchantVoucherProductServiceImpl(products, items, details, tags, cash, discount, multi,
                 authorities, media, draftTransaction, draftUpdateTransaction, submissionTransaction,
-                offSaleTransaction, deletionTransaction, draftValidator, mediaChanges, deletionRecoveries, trade,
+                offSaleTransaction, deletionTransaction, copyTransaction, draftValidator, mediaChanges, deletionRecoveries, trade,
                 JsonMapper.builder().findAndAddModules().build());
         when(items.selectList(any())).thenReturn(List.of());
         when(details.selectList(any())).thenReturn(List.of());
@@ -250,6 +251,58 @@ class MerchantVoucherProductServiceImplTest {
 
         verifyNoInteractions(deletionTransaction);
         verify(media, never()).prepare(any(), any(), anyLong(), any(), anyList());
+    }
+
+    @Test
+    void copiesAnyOwnedProductWithIndependentMediaAndResetLifecycle() {
+        MerchantAuthority authority = authority("TENANT", "ACTIVE", "10");
+        VoucherProduct source = product(31L, 10L).setCoverMediaId(91L)
+                .setDetailMediaIdsJson("[92]").setReviewStatus("APPROVED").setSaleStatus("ON_SALE")
+                .setVersion(4).setSoldCount(8).setPlatformDiscountAmount(500L);
+        when(authorities.current()).thenReturn(authority);
+        when(authorities.requestId()).thenReturn("request-copy");
+        when(products.selectById(31L)).thenReturn(source);
+        when(media.copy(any(), org.mockito.ArgumentMatchers.eq("7"),
+                org.mockito.ArgumentMatchers.eq(31L), anyLong(),
+                org.mockito.ArgumentMatchers.eq("91"), org.mockito.ArgumentMatchers.eq(List.of("92"))))
+                .thenAnswer(invocation -> {
+                    Long target = invocation.getArgument(3);
+                    return new VoucherMediaBindingSnapshot(target.toString(), invocation.getArgument(0),
+                            "PREPARED", summary("191", "VOUCHER_COVER"),
+                            List.of(summary("192", "VOUCHER_DETAIL")));
+                });
+        when(copyTransaction.copy(org.mockito.ArgumentMatchers.eq(authority),
+                org.mockito.ArgumentMatchers.eq(10L), org.mockito.ArgumentMatchers.eq(31L),
+                org.mockito.ArgumentMatchers.eq(4), anyLong(), org.mockito.ArgumentMatchers.eq(191L),
+                org.mockito.ArgumentMatchers.eq(List.of(192L)), org.mockito.ArgumentMatchers.eq("request-copy")))
+                .thenAnswer(invocation -> new VoucherProduct().setId(invocation.getArgument(4))
+                        .setShopId(10L).setProductType("CASH").setTitle("代金券（副本）")
+                        .setCoverMediaId(191L).setDetailMediaIdsJson("[192]").setPriceAmount(4200L)
+                        .setMarketAmount(5000L).setMerchantSubsidyAmount(100L).setPlatformDiscountAmount(0L)
+                        .setFaceValueAmount(5000L).setMinimumSpendAmount(5000L).setTotalStock(100)
+                        .setAvailableStock(100).setSoldCount(0).setPurchaseLimit(1).setUsageRulesJson("[]")
+                        .setExcludedDatesJson("[]").setReservationRequired(false).setStackable(false)
+                        .setRefundAnytime(true).setRefundExpired(true).setReviewStatus("DRAFT").setVersion(0));
+        when(media.commit(any(), anyLong())).thenAnswer(invocation -> new VoucherMediaBindingSnapshot(
+                invocation.getArgument(1).toString(), invocation.getArgument(0), "COMMITTED",
+                summary("191", "VOUCHER_COVER"), List.of(summary("192", "VOUCHER_DETAIL"))));
+        when(media.summaries(anyLong(), org.mockito.ArgumentMatchers.eq("191"),
+                org.mockito.ArgumentMatchers.eq(List.of("192"))))
+                .thenReturn(new VoucherMediaSnapshot(summary("191", "VOUCHER_COVER"),
+                        List.of(summary("192", "VOUCHER_DETAIL"))));
+
+        var result = service.copy(31L);
+
+        assertEquals("代金券（副本）", result.title());
+        assertEquals(VoucherReviewStatus.DRAFT, result.reviewStatus());
+        assertEquals(0L, result.platformDiscountAmount());
+        assertEquals("191", result.coverMediaId());
+        org.mockito.ArgumentCaptor<Long> target = org.mockito.ArgumentCaptor.forClass(Long.class);
+        verify(copyTransaction).copy(org.mockito.ArgumentMatchers.eq(authority),
+                org.mockito.ArgumentMatchers.eq(10L), org.mockito.ArgumentMatchers.eq(31L),
+                org.mockito.ArgumentMatchers.eq(4), target.capture(), org.mockito.ArgumentMatchers.eq(191L),
+                org.mockito.ArgumentMatchers.eq(List.of(192L)), org.mockito.ArgumentMatchers.eq("request-copy"));
+        verify(media).commit("voucher-copy-" + target.getValue(), target.getValue());
     }
 
     @Test

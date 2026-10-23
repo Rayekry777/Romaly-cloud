@@ -16,6 +16,8 @@ class ProductAuditActionPolicyTest {
         assertTrue(AuditAppendServiceImpl.productActionAllowed(command(
                 "MERCHANT", "MERCHANT_VOUCHER_DRAFT_DELETED", "VOUCHER_PRODUCT")));
         assertTrue(AuditAppendServiceImpl.productActionAllowed(command(
+                "MERCHANT", "MERCHANT_VOUCHER_DRAFT_COPIED", "VOUCHER_PRODUCT")));
+        assertTrue(AuditAppendServiceImpl.productActionAllowed(command(
                 "ADMIN", "VOUCHER_PLATFORM_SUBSIDY_UPDATED", "VOUCHER_PRODUCT")));
         assertTrue(AuditAppendServiceImpl.productActionAllowed(command(
                 "ADMIN", "VOUCHER_APPROVED", "VOUCHER_PRODUCT")));

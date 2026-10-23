@@ -54,6 +54,11 @@ public class BusinessMediaRepository {
                 asset.byteSize(), asset.width(), asset.height(), null, null, null, asset.expiresAt());
     }
 
+    /** 补偿删除尚未绑定的复制媒体元数据。 */
+    public void deleteUnboundTemporary(Long mediaId) {
+        jdbc.update("DELETE FROM business_media_asset WHERE id=? AND status='TEMPORARY' AND owner_type IS NULL", mediaId);
+    }
+
     /** 按主键读取platform权威媒体元数据。 */
     public Optional<BusinessMediaAsset> find(Long mediaId) {
         return jdbc.query("""

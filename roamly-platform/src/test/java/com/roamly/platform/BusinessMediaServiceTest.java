@@ -14,6 +14,7 @@ import static org.mockito.Mockito.when;
 import com.roamly.api.merchant.MerchantAuthority;
 import com.roamly.api.platform.ApplicationMediaCommand;
 import com.roamly.api.platform.VoucherMediaQuery;
+import com.roamly.api.platform.VoucherMediaCopyCommand;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.time.Clock;
@@ -168,6 +169,25 @@ class BusinessMediaServiceTest {
         assertEquals("券封面.png", content.filename());
         assertEquals("VOUCHER_MEDIA_NOT_FOUND", assertThrows(BusinessException.class,
                 () -> service.readVoucherContent("21", "9")).code());
+    }
+
+    @Test
+    void copyFailsClosedBeforeMetadataWriteWhenSourceObjectIsUnavailable() {
+        BusinessMediaAsset source = new BusinessMediaAsset(9L, 8L, BusinessMediaPurpose.VOUCHER_COVER,
+                BusinessMediaStatus.BOUND, "roamly-business", "voucher/cover/8/source.png",
+                "source.png", "image/png", 2, 320, 320,
+                "VOUCHER_PRODUCT", 20L, 0, null);
+        when(repository.findAll(List.of(9L), false)).thenReturn(Map.of(9L, source));
+        doThrow(new ObjectStorageException("offline", new IllegalStateException()))
+                .when(storage).get(source.objectKey());
+
+        var error = assertThrows(BusinessException.class, () -> service.copyVoucher(
+                "roamly-product", "voucher-copy-21",
+                new VoucherMediaCopyCommand("20", "21", "8", "9", List.of(), "voucher-copy-21")));
+
+        assertEquals(503, error.status());
+        assertEquals("OBJECT_STORAGE_UNAVAILABLE", error.code());
+        verify(repository, never()).insertTemporary(any());
     }
 
     @Test

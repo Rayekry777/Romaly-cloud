@@ -93,6 +93,17 @@ class MerchantVoucherProductControllerTest {
     }
 
     @Test
+    void delegatesCopyAndKeepsCreatedStatus() throws Exception {
+        mvc.perform(post("/v1/merchant/voucher-products/31/copies"))
+                .andExpect(status().isCreated());
+        verify(service).copy(31L);
+
+        mvc.perform(post("/v1/merchant/voucher-products/not-a-number/copies"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_ID"));
+    }
+
+    @Test
     void validatesAndDelegatesSubmissionIdempotency() throws Exception {
         mvc.perform(post("/v1/merchant/voucher-products/31/submission")
                         .header("Idempotency-Key", "submit-key-31")

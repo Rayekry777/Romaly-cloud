@@ -6,6 +6,7 @@ import com.roamly.api.platform.VoucherMediaBindingSnapshot;
 import com.roamly.api.platform.VoucherMediaOperationCommand;
 import com.roamly.api.platform.VoucherMediaQuery;
 import com.roamly.api.platform.VoucherMediaSnapshot;
+import com.roamly.api.platform.VoucherMediaCopyCommand;
 import com.roamly.clients.ProductMediaClient;
 import feign.FeignException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -86,6 +87,22 @@ public class ProductMediaGateway {
         try {
             return client.prepare(operationId, new VoucherMediaBindingCommand(productId.toString(),
                     merchantAccountId, coverMediaId, detailMediaIds, operationId),
+                    context.requestId(), context.traceparent());
+        } catch (FeignException exception) {
+            throw mediaCommandFailure(exception);
+        } catch (RuntimeException exception) {
+            throw new BusinessException(503, "PRODUCT_MEDIA_SERVICE_UNAVAILABLE", "商品媒体服务暂不可用");
+        }
+    }
+
+    /** 复制源商品私有对象，并准备为目标商品的独立媒体集合。 */
+    public VoucherMediaBindingSnapshot copy(String operationId, String merchantAccountId,
+            Long sourceProductId, Long targetProductId, String coverMediaId,
+            java.util.List<String> detailMediaIds) {
+        RequestContext context = context();
+        try {
+            return client.copy(operationId, new VoucherMediaCopyCommand(sourceProductId.toString(),
+                    targetProductId.toString(), merchantAccountId, coverMediaId, detailMediaIds, operationId),
                     context.requestId(), context.traceparent());
         } catch (FeignException exception) {
             throw mediaCommandFailure(exception);

@@ -161,6 +161,29 @@ public class MerchantVoucherProductController {
         return ResponseEntity.noContent().build();
     }
 
+    /** 复制当前门店商品为生命周期重置的新草稿。 */
+    @PostMapping("/{productId}/copies")
+    @Operation(summary = "复制团购券草稿", operationId = "copyMerchantVoucherProduct")
+    @ApiResponses({
+        @ApiResponse(responseCode = "201", description = "复制成功", useReturnTypeSchema = true),
+        @ApiResponse(responseCode = "400", description = "商品ID格式无效",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "401", description = "未登录",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "403", description = "账号或角色无权操作",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "404", description = "商品或媒体不存在",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "409", description = "源商品或媒体状态已变化",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "503", description = "权威依赖或对象存储暂不可用",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class)))
+    })
+    public ResponseEntity<Result<MerchantVoucherProductVO>> copy(@PathVariable String productId) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(Result.ok(service.copy(IdUtils.parse(productId, "productId"))));
+    }
+
     /** 校验完整事实并幂等提交平台审核。 */
     @PostMapping("/{productId}/submission")
     @Operation(summary = "提交团购券审核", operationId = "submitMerchantVoucherProduct")

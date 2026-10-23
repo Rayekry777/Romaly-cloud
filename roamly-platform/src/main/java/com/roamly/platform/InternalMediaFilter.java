@@ -53,6 +53,7 @@ public class InternalMediaFilter extends OncePerRequestFilter {
     static final String VOUCHER_COMMIT_PATH = "/internal/v1/voucher-media/binding-commits";
     static final String VOUCHER_ROLLBACK_PATH = "/internal/v1/voucher-media/binding-rollbacks";
     static final String VOUCHER_SNAPSHOT_PATH = "/internal/v1/voucher-media/binding-snapshots";
+    static final String VOUCHER_COPY_PATH = "/internal/v1/voucher-media/copies";
     static final String CONTENT_PATH =
             "/internal/v1/business-media/applications/{applicationId}/media/{mediaId}/content";
     static final String PRODUCT_CONTENT_PATH =
@@ -69,12 +70,13 @@ public class InternalMediaFilter extends OncePerRequestFilter {
             RENEW_PATH, BIND_PATH, SNAPSHOT_PATH, AVATAR_BIND_PATH, AVATAR_RELEASE_PATH,
             REVIEW_PREPARE_PATH, REVIEW_COMMIT_PATH, REVIEW_ROLLBACK_PATH, REVIEW_SNAPSHOT_PATH,
             POST_SUMMARY_PATH, POST_PREPARE_PATH, POST_COMMIT_PATH, POST_ROLLBACK_PATH, POST_SNAPSHOT_PATH,
-            VOUCHER_PREPARE_PATH, VOUCHER_COMMIT_PATH, VOUCHER_ROLLBACK_PATH, VOUCHER_SNAPSHOT_PATH);
+            VOUCHER_PREPARE_PATH, VOUCHER_COMMIT_PATH, VOUCHER_ROLLBACK_PATH, VOUCHER_SNAPSHOT_PATH,
+            VOUCHER_COPY_PATH);
     private static final Set<String> COMMAND_PATHS = Set.of(
             RENEW_PATH, BIND_PATH, AVATAR_BIND_PATH, AVATAR_RELEASE_PATH,
             REVIEW_PREPARE_PATH, REVIEW_COMMIT_PATH, REVIEW_ROLLBACK_PATH,
             POST_PREPARE_PATH, POST_COMMIT_PATH, POST_ROLLBACK_PATH,
-            VOUCHER_PREPARE_PATH, VOUCHER_COMMIT_PATH, VOUCHER_ROLLBACK_PATH);
+            VOUCHER_PREPARE_PATH, VOUCHER_COMMIT_PATH, VOUCHER_ROLLBACK_PATH, VOUCHER_COPY_PATH);
     private record Trust(String caller, PublicKey key, Set<String> scopes) {}
 
     private final Map<String, Trust> keys;
@@ -150,7 +152,7 @@ public class InternalMediaFilter extends OncePerRequestFilter {
         if (nonce == null) { reject(response, 401, "INVALID_SERVICE_IDENTITY"); return; }
         String requiredScope = productContent || productSummary
                 ? "platform.media.product-read"
-                : Set.of(VOUCHER_PREPARE_PATH, VOUCHER_COMMIT_PATH, VOUCHER_ROLLBACK_PATH,
+                : Set.of(VOUCHER_PREPARE_PATH, VOUCHER_COMMIT_PATH, VOUCHER_ROLLBACK_PATH, VOUCHER_COPY_PATH,
                         VOUCHER_SNAPSHOT_PATH).contains(path)
                 ? "platform.media.product-write"
                 : POST_SUMMARY_PATH.equals(path)
