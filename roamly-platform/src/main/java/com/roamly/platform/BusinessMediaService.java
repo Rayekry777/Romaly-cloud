@@ -313,9 +313,6 @@ public class BusinessMediaService {
             LocalDateTime expiresAt = LocalDateTime.now(clock).plusHours(retentionHours);
             for (MediaReference reference : references) {
                 BusinessMediaAsset source = requireVoucherAsset(sources.get(reference.id()), sourceProductId, reference.purpose());
-                if (!accountId.equals(source.uploaderMerchantAccountId())) {
-                    throw BusinessException.forbidden("BUSINESS_MEDIA_NOT_OWNED", "源商品媒体不属于当前商户");
-                }
                 var object = storage.get(source.objectKey());
                 String extension = source.objectKey().contains(".")
                         ? source.objectKey().substring(source.objectKey().lastIndexOf('.') + 1) : "bin";
