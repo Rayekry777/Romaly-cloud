@@ -54,10 +54,12 @@ def main():
         raise SystemExit('Maven executable not found')
     subprocess.run([maven, '--no-transfer-progress', '-pl', 'roamly-platform,roamly-product,roamly-trade',
                     '-am', 'clean', 'package', '-DskipTests'], cwd=ROOT, check=True)
-    for jar in (PLATFORM_JAR, PRODUCT_JAR, TRADE_JAR):
-        require_embedded_dependencies(jar, [ROOT / 'roamly-api/target/roamly-api-1.0.0-SNAPSHOT.jar',
-            ROOT / 'roamly-infrastructure/target/roamly-infrastructure-1.0.0-SNAPSHOT.jar',
-            ROOT / 'roamly-clients/target/roamly-clients-1.0.0-SNAPSHOT.jar'])
+    common_dependencies = [ROOT / 'roamly-api/target/roamly-api-1.0.0-SNAPSHOT.jar',
+        ROOT / 'roamly-infrastructure/target/roamly-infrastructure-1.0.0-SNAPSHOT.jar']
+    client_dependency = ROOT / 'roamly-clients/target/roamly-clients-1.0.0-SNAPSHOT.jar'
+    require_embedded_dependencies(PLATFORM_JAR, common_dependencies + [client_dependency])
+    require_embedded_dependencies(PRODUCT_JAR, common_dependencies + [client_dependency])
+    require_embedded_dependencies(TRADE_JAR, common_dependencies)
     subprocess.run(['javac', '--release', '21', '-d', str(ROOT / '.runtime'),
                     str(ROOT / 'deploy/Healthcheck.java')], check=True)
 
