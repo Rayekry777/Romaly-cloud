@@ -1,0 +1,42 @@
+package com.roamly.clients;
+
+import com.roamly.api.product.ProductPurchaseSnapshot;
+import com.roamly.api.product.ProductQuantityCommand;
+import com.roamly.api.product.ProductQuantityReceipt;
+import org.springframework.cloud.openfeign.FeignClient;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+
+/** trade访问product交易权威事实的固定签名客户端。 */
+@FeignClient(name = "roamly-product", contextId = "productTradeClient",
+        url = "${ray.product.trade-url:}", configuration = ProductTradeClientConfiguration.class)
+public interface ProductTradeClient {
+    @GetMapping("/internal/v1/products/{productId}/purchase-snapshot")
+    ProductPurchaseSnapshot snapshot(@PathVariable("productId") String productId,
+            @RequestHeader("X-Roamly-Request-Id") String requestId,
+            @RequestHeader("traceparent") String traceparent);
+
+    @PostMapping("/internal/v1/products/{productId}/stock-reservations")
+    ProductQuantityReceipt reserve(@PathVariable("productId") String productId,
+            @RequestHeader("Idempotency-Key") String idempotencyKey,
+            @RequestHeader("X-Roamly-Request-Id") String requestId,
+            @RequestHeader("traceparent") String traceparent,
+            @RequestBody ProductQuantityCommand command);
+
+    @PostMapping("/internal/v1/products/{productId}/stock-restorations")
+    ProductQuantityReceipt restore(@PathVariable("productId") String productId,
+            @RequestHeader("Idempotency-Key") String idempotencyKey,
+            @RequestHeader("X-Roamly-Request-Id") String requestId,
+            @RequestHeader("traceparent") String traceparent,
+            @RequestBody ProductQuantityCommand command);
+
+    @PostMapping("/internal/v1/products/{productId}/sales-confirmations")
+    ProductQuantityReceipt confirmSold(@PathVariable("productId") String productId,
+            @RequestHeader("Idempotency-Key") String idempotencyKey,
+            @RequestHeader("X-Roamly-Request-Id") String requestId,
+            @RequestHeader("traceparent") String traceparent,
+            @RequestBody ProductQuantityCommand command);
+}

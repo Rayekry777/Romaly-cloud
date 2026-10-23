@@ -1,0 +1,103 @@
+package com.roamly.product;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import com.ray.entity.VoucherProduct;
+import com.ray.exception.BusinessException;
+import com.ray.mapper.VoucherProductMapper;
+import com.roamly.api.product.ProductQuantityCommand;
+import com.roamly.infrastructure.event.JdbcCommandDeduplication;
+import java.util.function.Supplier;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+class ProductTradeAuthorityServiceTest {
+    private final VoucherProductMapper products = mock(VoucherProductMapper.class);
+    private final JdbcCommandDeduplication commands = mock(JdbcCommandDeduplication.class);
+    private final JsonMapper json = JsonMapper.builder().build();
+    private final ProductTradeAuthorityService service =
+            new ProductTradeAuthorityService(products, commands, json);
+
+    @BeforeEach
+    @SuppressWarnings("unchecked")
+    void executeActionInsideDeduplicationBoundary() {
+        when(commands.execute(anyString(), anyString(), anyString(), anyString(), any()))
+                .thenAnswer(invocation -> ((Supplier<JsonNode>) invocation.getArgument(4)).get());
+    }
+
+    @Test
+    void returnsRawPurchaseFactsWithoutRecomputingShopAvailability() {
+        when(products.findTradeSnapshot(31L)).thenReturn(product());
+        var result = service.snapshot(31L);
+        assertEquals("31", result.productId());
+        assertEquals("10", result.shopId());
+        assertEquals(500L, result.priceAmount());
+        assertEquals("ON_SALE", result.saleStatus());
+    }
+
+    @Test
+    void reservesRestoresAndConfirmsThroughDistinctIdempotentCommands() {
+        when(products.reserveStock(31L, 2)).thenReturn(1);
+        when(products.restoreStock(31L, 2)).thenReturn(1);
+        when(products.confirmSold(31L, 2)).thenReturn(1);
+        when(products.findTradeSnapshot(31L)).thenReturn(product());
+        var command = new ProductQuantityCommand(2);
+
+        assertEquals("31", service.reserve("roamly-trade", "reserve-order-1", 31L, command).productId());
+        service.restore("roamly-trade", "restore-order-1", 31L, command);
+        service.confirmSold("roamly-trade", "sold-order-1", 31L, command);
+
+        verify(commands).execute(org.mockito.ArgumentMatchers.eq("roamly-trade"),
+                org.mockito.ArgumentMatchers.eq("PRODUCT_STOCK_RESERVE"),
+                org.mockito.ArgumentMatchers.eq("reserve-order-1"), anyString(), any());
+        verify(commands).execute(org.mockito.ArgumentMatchers.eq("roamly-trade"),
+                org.mockito.ArgumentMatchers.eq("PRODUCT_STOCK_RESTORE"),
+                org.mockito.ArgumentMatchers.eq("restore-order-1"), anyString(), any());
+        verify(commands).execute(org.mockito.ArgumentMatchers.eq("roamly-trade"),
+                org.mockito.ArgumentMatchers.eq("PRODUCT_SOLD_CONFIRM"),
+                org.mockito.ArgumentMatchers.eq("sold-order-1"), anyString(), any());
+    }
+
+    @Test
+    void distinguishesMissingProductFromUnavailableStock() {
+        when(products.reserveStock(31L, 2)).thenReturn(0);
+        when(products.findTradeSnapshot(31L)).thenReturn(null);
+        BusinessException missing = assertThrows(BusinessException.class,
+                () -> service.reserve("roamly-trade", "reserve-order-1", 31L,
+                        new ProductQuantityCommand(2)));
+        assertEquals("VOUCHER_PRODUCT_NOT_FOUND", missing.code());
+
+        when(products.findTradeSnapshot(31L)).thenReturn(product().setSaleStatus("OFF_SALE"));
+        BusinessException unavailable = assertThrows(BusinessException.class,
+                () -> service.reserve("roamly-trade", "reserve-order-2", 31L,
+                        new ProductQuantityCommand(2)));
+        assertEquals("VOUCHER_OUT_OF_STOCK", unavailable.code());
+    }
+
+    @Test
+    void translatesChangedReplayIntoStableConflict() {
+        doThrow(new JdbcCommandDeduplication.FingerprintConflict()).when(commands)
+                .execute(anyString(), anyString(), anyString(), anyString(), any());
+        BusinessException conflict = assertThrows(BusinessException.class,
+                () -> service.restore("roamly-trade", "restore-order-1", 31L,
+                        new ProductQuantityCommand(1)));
+        assertEquals("PRODUCT_COMMAND_IDEMPOTENCY_CONFLICT", conflict.code());
+    }
+
+    private VoucherProduct product() {
+        return new VoucherProduct().setId(31L).setShopId(10L).setProductType("CASH")
+                .setTitle("双人餐").setPriceAmount(500L).setMerchantSubsidyAmount(20L)
+                .setPlatformDiscountAmount(30L).setTotalUseCount(1).setPurchaseLimit(3)
+                .setAvailableStock(8).setSoldCount(2).setReviewStatus("APPROVED")
+                .setSaleStatus("ON_SALE").setValidityType("RELATIVE").setValidDays(30).setVersion(4);
+    }
+}

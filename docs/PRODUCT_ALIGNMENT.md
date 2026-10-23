@@ -137,3 +137,9 @@ VM提交`7dd94ea`完成14组检查，覆盖权限、跨店隐藏、参数、版�
 删除采用“platform媒体准备空集合 → product本地删除与审计/恢复事实提交 → platform媒体确认”的恢复协议。product事务覆盖六张子表、商品主表、审计Outbox和`command_deduplication`恢复凭据，不把HTTP、对象清理或RocketMQ发送放进数据库事务。确认结果未知时同一商户和门店可恢复媒体清理，完成后移除恢复凭据，后续普通重复删除保持单体404。单体基线10项及微服务clients 31项、trade 4项、platform 79项（19项环境跳过）、product 89项通过，覆盖Controller、编排、子表清理、trade最小DTO/签名与scope交叉拒绝、platform动作白名单和服务边界。
 
 VM提交`7bf2c29`完成12组检查，覆盖权限和跨店隐藏、状态限制、真实订单阻断、trade/platform停机失败关闭与恢复、七表删除、媒体提交、普通重放404、RocketMQ Inbox和审计恰好一次、三服务实际OpenAPI、Gateway内部隔离、Flyway、四库夹具清理、旧版本回滚、当前恢复、只读根和端口隔离。部署中发现当前清单错误回退到只读`product-media-v1`，已恢复版本化`product-media-v2`写身份并复验通过。接口标记“已实现”，VM尚未注入媒体提交响应丢失、断电、多Broker故障切换和TLS。证据见`docs/verification/product-delete.json`。
+
+## 交易域内部商品权威能力（开发中）
+
+固定内部契约为`GET /internal/v1/products/{productId}/purchase-snapshot`以及三个POST：`stock-reservations`、`stock-restorations`、`sales-confirmations`。Long ID以字符串返回，数量限制1至100；POST强制8至128位幂等键。快照不输出Entity，也不包含门店活动判断。预占条件、SOLD_OUT推进、库存返还、销量累计和版本递增均直接对齐单体Mapper。
+
+本地已完成DTO、签名OpenFeign客户端、product服务身份门禁、数据库nonce、命令去重、Mapper条件SQL和服务测试。clients 33项、product新增9项通过。VM实际签名调用、MySQL条件更新与并发、OpenAPI、Gateway隔离、容器故障和回滚尚未执行，因此仍是“开发中”。单体不存在商户上架接口，本项目不新增该业务动作。

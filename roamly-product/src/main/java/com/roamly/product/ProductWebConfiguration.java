@@ -17,6 +17,9 @@ import com.ray.vo.MerchantVoucherPackageItemVO;
 import com.ray.vo.BusinessMediaVO;
 import com.ray.vo.AdminVoucherReviewDetailVO;
 import com.ray.vo.AdminVoucherReviewListItemVO;
+import com.roamly.api.product.ProductPurchaseSnapshot;
+import com.roamly.api.product.ProductQuantityCommand;
+import com.roamly.api.product.ProductQuantityReceipt;
 import com.ray.result.PageResult;
 import io.swagger.v3.core.converter.AnnotatedType;
 import io.swagger.v3.core.converter.ModelConverters;
@@ -79,7 +82,10 @@ public class ProductWebConfiguration implements WebMvcConfigurer {
         return new OpenAPI().info(new Info().title("Roamly product API").version("1.0.0"))
                 .servers(List.of(new Server().url("/api")))
                 .components(new Components().addSecuritySchemes("BearerAuth", new SecurityScheme()
-                        .type(SecurityScheme.Type.HTTP).scheme("bearer").bearerFormat("opaque")));
+                        .type(SecurityScheme.Type.HTTP).scheme("bearer").bearerFormat("opaque"))
+                        .addSecuritySchemes("ServiceIdentity", new SecurityScheme()
+                                .type(SecurityScheme.Type.APIKEY).in(SecurityScheme.In.HEADER)
+                                .name("X-Roamly-Service-Token")));
     }
 
     @Bean
@@ -93,12 +99,15 @@ public class ProductWebConfiguration implements WebMvcConfigurer {
                     BusinessDayHoursDTO.class, MerchantVoucherProductVO.class,
                     MerchantVoucherPackageItemVO.class, BusinessMediaVO.class, PageResult.class,
                     PlatformSubsidyUpdateDTO.class, AdminVoucherReviewListItemVO.class,
-                    AdminVoucherReviewDetailVO.class)) {
+                    AdminVoucherReviewDetailVO.class, ProductPurchaseSnapshot.class,
+                    ProductQuantityCommand.class, ProductQuantityReceipt.class)) {
                 ModelConverters.getInstance().resolveAsResolvedSchema(new AnnotatedType(schema))
                         .referencedSchemas.forEach(api.getComponents()::addSchemas);
             }
             api.getPaths().forEach((path, item) -> item.readOperations().forEach(operation -> {
-                operation.setSecurity(path.startsWith("/v1/merchant/") || path.startsWith("/v1/admin/")
+                operation.setSecurity(path.startsWith("/internal/")
+                        ? List.of(new SecurityRequirement().addList("ServiceIdentity"))
+                        : path.startsWith("/v1/merchant/") || path.startsWith("/v1/admin/")
                         ? List.of(new SecurityRequirement().addList("BearerAuth")) : List.of());
                 operation.getResponses().putIfAbsent("400", error("请求参数错误"));
                 operation.getResponses().putIfAbsent("404", error("门店或商品不存在"));

@@ -419,3 +419,7 @@ product更新只写既有七张商品事实表、`event_outbox`和`command_dedup
 ### product商户草稿删除（已实现，无结构变化）
 
 删除命令由trade自有`voucher_order`权威判断订单存在性，product不读trade数据库。满足从未提交DRAFT且无订单后，product在同一本地事务删除既有`voucher_package_item`、`voucher_product_detail`、`voucher_product_tag`、三张券型规则表和`voucher_product`，并向既有`event_outbox`追加审计事实、向既有`command_deduplication`保存platform媒体确认恢复凭据。媒体确认后删除该临时凭据，platform使用既有`business_media_voucher_binding_state`推进空目标集合并释放旧对象。未新增表、字段、索引、外键或Flyway；VM已核对真实product、trade、platform与merchant数据库事实、七表删除、订单阻断、恢复凭据清理、媒体提交、Inbox与审计，并确认product/trade保持V2、platform保持V6。
+
+## 2026-10-23 product交易权威能力（开发中）
+
+本子项不新增表、列、索引、外键、数据库账号或Flyway。购买快照和三个数量命令只读写product自有`voucher_product`；服务签名nonce与命令成功回执复用product自有`command_deduplication`。库存、销售状态、销量和版本在同一product本地事务提交；trade不能写product表，product不读trade订单表。真实MySQL、并发与跨版本部署尚未验收，当前不标记已实现。

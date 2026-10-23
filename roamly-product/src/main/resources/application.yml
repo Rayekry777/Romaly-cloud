@@ -10,6 +10,7 @@ ray:
     audit-access-key: ${RAY_ROCKETMQ_AUDIT_ACCESS_KEY:}
     audit-secret-key: ${RAY_ROCKETMQ_AUDIT_SECRET_KEY:}
   internal:
+    product-trade-trusted-keys: ${RAY_INTERNAL_PRODUCT_TRADE_TRUSTED_KEYS:{}}
     caller: ${RAY_INTERNAL_MERCHANT_CALLER:roamly-product}
     key-id: ${RAY_INTERNAL_MERCHANT_KEY_ID}
     private-key: ${RAY_INTERNAL_MERCHANT_PRIVATE_KEY}
