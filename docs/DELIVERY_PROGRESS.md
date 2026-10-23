@@ -883,3 +883,7 @@ XXL-JOB逻辑备份保留七张可读取系统表和调度配置，损坏的历�
 阶段15先迁移无写入的支付准备接口。公开路径和返回结构保持单体，trade通过identity会话取得消费者ID，再以订单和用户联合条件读取自身权威事实；仅未到期的待支付订单返回当前支付模式。MOCK继续可用，WECHAT未配置和DISABLED返回明确不可用提示，接口不创建任何支付、券、销量或账本事实。
 
 单体同步增加订单行锁，修复不同支付幂等键并发形成多条成功支付记录的窗口；微服务支付确认将直接采用该规则。本地回归通过infrastructure 33项（7项环境跳过）、clients 34项和trade 51项。提交`9bc70f1`完成9组VM检查：真实Gateway与消费者会话、业务错误、订单/券/Outbox零写入、identity停机失败闭合与恢复、Flyway V3、夹具清理、上一镜像回滚和当前镜像恢复、只读根及唯一Gateway 18080均通过。实际OpenAPI成功信封正确引用`VoucherPaymentVO`，Knife4j可用；最终镜像为`sha256:708de423eeadc8112a6876a20471cd9c95f58fa5042907a750c2e5db8282f3bd`。支付准备标记“已实现”，阶段15保持“开发中”。
+
+## 2026-10-23 finance运行基线（开发中）
+
+finance占位模块已升级为独立Boot应用，配置独立`roamly_finance`数据源、V1/V2 Flyway、Nacos发现、Seata 2.5.0客户端、MyBatis-Plus、Actuator/Prometheus/OpenTelemetry和Knife4j/OpenAPI。Seata默认关闭，支付命令、退款、账本查询和结算入口均未开放。3项运行契约测试及依赖树检查通过；实际VM迁移、数据库隔离、Nacos注册、容器边界和首次部署回滚待验收，不能据此宣称资金业务完成。
