@@ -93,10 +93,18 @@ def main():
                 raise RuntimeError('Trade payment preparation deployment failed readiness')
             result = verify(ssh)
             target(ssh, previous['release'])
-            if '/v1/users/me/orders/{orderId}/payments/prepare' in actual_openapi(ssh).get('paths', {}):
-                raise RuntimeError('Previous trade release unexpectedly exposes payment preparation')
+            previous_runtime_image = capture(
+                ssh, "docker inspect roamly-cloud-trade-1 --format '{{.Image}}'")
+            if previous_runtime_image != previous['imageId']:
+                raise RuntimeError('Previous trade release image was not restored')
+            if '/v1/users/me/orders/{orderId}/payments/prepare' not in actual_openapi(ssh).get('paths', {}):
+                raise RuntimeError('Previous verified payment preparation route is unavailable')
             target(ssh, release)
             wait_healthy(ssh, 'roamly-cloud-trade-1')
+            current_runtime_image = capture(
+                ssh, "docker inspect roamly-cloud-trade-1 --format '{{.Image}}'")
+            if current_runtime_image != image:
+                raise RuntimeError('Current trade release image was not restored')
             if '/v1/users/me/orders/{orderId}/payments/prepare' not in actual_openapi(ssh).get('paths', {}):
                 raise RuntimeError('Current payment preparation route was not restored')
             host = json.loads(capture(ssh,
