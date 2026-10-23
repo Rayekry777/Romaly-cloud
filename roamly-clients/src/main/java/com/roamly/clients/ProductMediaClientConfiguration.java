@@ -20,6 +20,7 @@ public class ProductMediaClientConfiguration {
     private static final Pattern SUMMARY_PATH = Pattern.compile(
             "/internal/v1/business-media/voucher-products/[1-9][0-9]*/summaries");
     private static final java.util.Set<String> COMMAND_PATHS = java.util.Set.of(
+            "/internal/v1/voucher-media/copies",
             "/internal/v1/voucher-media/binding-preparations",
             "/internal/v1/voucher-media/binding-commits",
             "/internal/v1/voucher-media/binding-rollbacks");

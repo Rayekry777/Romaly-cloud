@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import com.roamly.infrastructure.security.ServiceRequestProof;
 import com.roamly.api.platform.VoucherMediaQuery;
 import com.roamly.api.platform.VoucherMediaBindingCommand;
+import com.roamly.api.platform.VoucherMediaCopyCommand;
 import com.sun.net.httpserver.HttpServer;
 import java.net.InetSocketAddress;
 import java.security.KeyPair;
@@ -64,7 +65,8 @@ class ProductMediaClientRuntimeTest {
                             && "GET".equals(exchange.getRequestMethod()) && body.length == 0;
                     boolean summaries = path.matches("/internal/v1/business-media/voucher-products/[1-9][0-9]*/summaries")
                             && "POST".equals(exchange.getRequestMethod()) && body.length > 0;
-                    boolean command = path.equals("/internal/v1/voucher-media/binding-preparations")
+                    boolean command = (path.equals("/internal/v1/voucher-media/binding-preparations")
+                            || path.equals("/internal/v1/voucher-media/copies"))
                             && "POST".equals(exchange.getRequestMethod()) && body.length > 0
                             && idempotencyKey != null;
                     boolean valid = (content || summaries || command)
@@ -125,6 +127,17 @@ class ProductMediaClientRuntimeTest {
                 new VoucherMediaBindingCommand("20", "7", null, java.util.List.of(),
                         "operation-12345678"),
                 "request-product-prepare", TRACE);
+        assertEquals(before + 1, CALLS.get());
+        assertEquals("PREPARED", result.state());
+        assertEquals("20", result.productId());
+    }
+
+    @Test void sendsIdempotencyBoundVoucherMediaCopy() {
+        int before = CALLS.get();
+        var result = client.copy("voucher-copy-21",
+                new VoucherMediaCopyCommand("20", "21", "7", null, java.util.List.of(),
+                        "voucher-copy-21"),
+                "request-product-copy", TRACE);
         assertEquals(before + 1, CALLS.get());
         assertEquals("PREPARED", result.state());
         assertEquals("20", result.productId());
