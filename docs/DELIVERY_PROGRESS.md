@@ -858,4 +858,4 @@ XXL-JOB逻辑备份保留七张可读取系统表和调度配置，损坏的历�
 
 单体已修复过期关单类内自调用导致事务未生效，以及返库失败仍可能保留取消状态的缺陷；手工取消也改为返库失败即回滚。微服务新增每批100笔的稳定扫描、每单独立Seata事务、product幂等返库、`OrderClosed` Outbox和trade专用XXL-JOB执行器。支付竞态由`id + PENDING_PAYMENT + payment_expire_time`条件更新裁决，未赢得状态推进的一方不返库。单笔失败只保留该订单重试，不阻断同批后续订单。
 
-本地15项定向测试和相关模块编译通过；trade V3只增加`status + payment_expire_time + id`扫描索引，没有新增公开接口。首次VM运行已确认product中断会触发Seata完整回滚；恢复后暴露后台任务自造Trace ID与Feign观测上下文不一致，签名被product按401拒绝，部署脚本自动回滚trade。内部返库现继承XXL-JOB活动Trace ID并增加2项回归，修复后的VM恢复、重复扫描、Flyway、任务日志、跨版本回滚和容器隔离待重跑。本子项保持“开发中”，15分钟RocketMQ延迟消息未实现。
+本地15项定向测试和相关模块编译通过；trade V3只增加`status + payment_expire_time + id`扫描索引，没有新增公开接口。首次VM运行已确认product中断会触发Seata完整回滚；恢复后暴露后台任务自造Trace ID与Feign观测上下文不一致，签名被product按401拒绝，部署脚本自动回滚trade。内部返库继承XXL-JOB活动Trace ID后，第二次运行已通过中断回滚、恢复关单、单次返库和重复扫描事实核对；最终调度检查撞上调度中心刚处理完任务但尚未推进下一触发时间的短窗口，再次自动回滚。验收改为有限等待下一触发时间推进，完整跨版本流程待重跑。本子项保持“开发中”，15分钟RocketMQ延迟消息未实现。

@@ -202,12 +202,17 @@ def verify(ssh):
                     raise AssertionError('Repeated scan duplicated OrderClosed')
             checks.append('repeated scan does not restore stock or append OrderClosed twice')
 
-            with xxl.cursor() as cursor:
-                cursor.execute('SELECT trigger_status,trigger_next_time FROM xxl_job_info WHERE id=%s',
-                               (job_id,))
-                active = cursor.fetchone()
-                if active[0] != 1 or active[1] <= int(time.time() * 1000):
-                    raise AssertionError('Trade expiry schedule is not active')
+            active = None
+            for _ in range(30):
+                with xxl.cursor() as cursor:
+                    cursor.execute('SELECT trigger_status,trigger_next_time FROM xxl_job_info WHERE id=%s',
+                                   (job_id,))
+                    active = cursor.fetchone()
+                if active[0] == 1 and active[1] > int(time.time() * 1000):
+                    break
+                time.sleep(1)
+            if active[0] != 1 or active[1] <= int(time.time() * 1000):
+                raise AssertionError('Trade expiry schedule did not advance to a future trigger')
             checks.append('XXL-JOB failure and recovery logs are recorded and schedule remains active')
         finally:
             try:
