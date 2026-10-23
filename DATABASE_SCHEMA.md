@@ -424,6 +424,8 @@ product更新只写既有七张商品事实表、`event_outbox`和`command_dedup
 
 本子项不新增表、列、索引、外键、数据库账号或Flyway。购买快照和三个数量命令只读写product自有`voucher_product`；服务签名nonce与命令成功回执复用product自有`command_deduplication`。库存、销售状态、销量和版本在同一product本地事务提交；trade不能写product表，product不读trade订单表。VM已验证真实MySQL条件更新、同键回执、异请求冲突、双请求并发单赢家、失败事务无成功回执、V2迁移不变、夹具清理及跨版本回滚恢复，因此标记“已实现”。
 
-### 阶段14订单确认只读切片（开发中）
+### 阶段14订单确认只读切片（已实现，无结构变化）
 
-本切片不新增表、列、索引、外键或Flyway。trade只读取自有`voucher_order`与`user_voucher`：按用户和商品汇总`PENDING_PAYMENT`、`PAID`订单数量，并排除已产生`EXPIRED`或`REFUNDED`券的订单，保持单体限购占用口径。identity、product和merchant分别提供消费者会话、商品购买快照和门店营业确认；任何服务都不跨库查询或返回Entity。源码和SQL口径测试已通过，真实VM MySQL事实与零写入仍待验收。
+本切片不新增表、列、索引、外键、数据库账号或Flyway。trade只读取自有`voucher_order`与`user_voucher`：按用户和商品汇总`PENDING_PAYMENT`、`PAID`订单数量，并排除已产生`EXPIRED`或`REFUNDED`券的订单，保持单体限购占用口径。identity、product和merchant分别提供消费者会话、商品购买快照和门店营业确认；任何服务都不跨库查询或返回Entity。
+
+VM已核对真实历史限购SQL、确认前后目标表零写入和跨库夹具清理，trade保持V2、merchant保持V4；旧版本回滚和当前恢复均未执行数据库降级或删除数据卷。订单确认子项标记“已实现”，阶段14仍因正式订单、库存事务和延迟关单未完成而保持“开发中”。

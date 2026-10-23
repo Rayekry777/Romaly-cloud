@@ -3486,6 +3486,104 @@
         ]
       }
     },
+    "/internal/v1/shops/{shopId}/trade-availability": {
+      "get": {
+        "tags": [
+          "内部门店查询"
+        ],
+        "summary": "校验门店交易可用性",
+        "operationId": "InternalShopController_tradeAvailability",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "description": "门店ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "[1-9][0-9]*"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "门店处于营业状态",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopTradeAvailability"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "门店ID格式错误",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "服务签名无效或重放",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "缺少交易门店读取范围",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "门店不存在或已停用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "服务防重放存储不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "请求参数或服务错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ServiceIdentity": []
+          }
+        ]
+      }
+    },
     "/internal/v1/shops/{shopId}/product-snapshot": {
       "get": {
         "tags": [
@@ -4894,6 +4992,19 @@
         },
         "required": [
           "version"
+        ]
+      },
+      "ShopTradeAvailability": {
+        "type": "object",
+        "description": "交易门店营业确认",
+        "properties": {
+          "shopId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          }
+        },
+        "required": [
+          "shopId"
         ]
       },
       "ShopProductSnapshot": {

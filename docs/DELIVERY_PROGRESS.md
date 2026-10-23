@@ -14,12 +14,12 @@
 | 网关 | 214路由的真实HTTP转发测试、内部路径拒绝、清除伪造身份头、VM健康与失败状态 | CORS、限流、实时协议、文档聚合；注册发现和可信地址已通过 |
 | identity | 13项消费者认证/账号安全/摘要/签到、管理员认证会话4项、私有资料3项、注册Outbox、管理员查询2项、管理员治理5项及受控管理员摘要；RocketMQ审计生产、platform Inbox消费与重复投递去重、XXL-JOB投递；注销/改密/角色变化/停用/重置的跨platform实例SSE失效联动 | 完整资料、其他业务域事件 |
 | merchant | 阶段9全部范围已通过VM：公开字典、真实定位、认证、账号安全、头像、内部权威会话、动态门店摘要、公开入驻、审核、员工、门店治理及消费认证点评；审核/治理实时Outbox、RocketMQ发布、platform Inbox与本实例SSE链路已完成VM验收 | 其他业务实时生产、跨实例扇出、阶段20无人值守恢复 |
-| product | 公开查询、商品媒体、商户草稿创建/编辑/复制/删除/提交/主动下架、管理端审核查询/决策及补贴已完成VM验收 | 上架、库存、销量和交易内部能力 |
+| product | 公开查询、商品媒体、商户草稿全流程、主动下架、管理端审核/补贴、库存、销量和交易内部能力已完成VM验收 | 单体无商户上架接口，不新增该业务动作 |
 | platform | 管理员审计查询/接收、商户申请与门店治理审计白名单、RocketMQ Inbox去重、有限死信与受限重放；媒体子项及XXL-JOB清理已通过VM；管理端票据/SSE建连13项、实时Topic到本实例SSE 9项、merchant真实业务事件链路14项、管理员会话本实例及双实例失效各14项、业务刷新双实例14项、merchant WebSocket 17项VM验收通过 | 其他业务实时生产、其他通用媒体 |
 | 运维 | SSH公钥、SHA标签和内容镜像ID、非root、仅18080、容器健康、真实回滚再恢复且账号保留 | 全组件部署、备份恢复、观测告警与阶段22交付 |
 | 观测 | 五个运行服务的Micrometer与应用Trace、Prometheus 3.14.0、Grafana 13.2.2、Alertmanager 0.34.1、Loki 3.7.8、Tempo 3.1.0/Alloy 1.20.1；HTTP、OpenFeign、identity与merchant RocketMQ、五个XXL-JOB任务Trace均已通过VM验收 | 其他业务消息生产与外部告警通知 |
 
-阶段1、5、9、11完成；2、3、4、6、7、8、10、12、20为开发中；13至19、21、22未实现。基础数据迁移和共用技术子项提前实现是依赖准备，不表示对应业务服务已经可用。
+阶段1、5、9、11、12完成；2、3、4、6、7、8、10、14、20为开发中；13、15至19、21、22未实现。基础数据迁移和共用技术子项提前实现是依赖准备，不表示对应业务服务已经可用。
 
 ## 2026-10-23 product商户商品复制（已实现）
 
@@ -828,8 +828,10 @@ platform既有券媒体协议以空目标集合准备并确认旧媒体释放；
 
 VM最终提交`e3d49ce`完成12组检查：真实签名与nonce重放、最小快照、库存售罄和恢复、销量、幂等冲突、失败无写入、双请求并发、MySQL回执、OpenAPI/Knife4j、Gateway隔离、V2、夹具清理、旧版本回滚、当前恢复和容器边界均通过。首次启动装配失败与第二次MySQL无符号下溢均自动回滚，修复后复验通过。能力标记“已实现”，但trade公开下单和Seata全局事务仍未开始；单体没有商户上架公开动作，阶段12不新增上架接口。
 
-## 2026-10-23 trade订单确认只读切片（开发中）
+## 2026-10-23 trade订单确认只读切片（已实现）
 
 阶段14从无副作用的订单确认开始。trade新增原公开路径、请求和响应模型，使用消费者Bearer校验identity会话，以专用签名分别读取product购买快照和merchant门店营业确认，再从trade自有订单与用户券汇总仍占用限购的历史数量。价格、补贴、实付、库存范围和15分钟支付窗口保持单体算法；远程调用不放进数据库或Seata事务。
 
-merchant新增仅向`roamly-trade`开放的`merchant.shop.trade-read`范围，返回最小`shopId`确认；clients新增严格方法、路径、请求上下文和无Bearer/无TX_XID约束的`ShopTradeClient`。本地完整相关回归为infrastructure 32项（7项环境跳过）、clients 34项、merchant 149项和trade 11项，通过后仍保持“开发中”。真实Gateway、Nacos、三依赖故障、MySQL历史限购、OpenAPI和回滚恢复尚未执行。
+merchant新增仅向`roamly-trade`开放的`merchant.shop.trade-read`范围，返回最小`shopId`确认；clients新增严格方法、路径、请求上下文和无Bearer/无TX_XID约束的`ShopTradeClient`。本地完整相关回归为infrastructure 32项（7项环境跳过）、clients 34项、merchant 149项和trade 11项。
+
+VM提交`7415933`完成11组检查：真实消费者会话、三项权威读取、金额和15分钟窗口、活动订单计入且退款券订单排除的历史限购、400/401/404/409、确认前后零写入、实际OpenAPI/Knife4j、Gateway内部隔离、identity/product/merchant逐一停机503与恢复、trade V2、夹具清理、旧版本回滚及当前恢复、只读根和唯一Gateway 18080。订单确认接口标记“已实现”；正式下单、Seata库存预占、延迟关单和支付仍未实现，阶段14继续“开发中”。证据见`docs/verification/trade-order-confirmation.json`。

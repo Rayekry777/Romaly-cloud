@@ -1,0 +1,45 @@
+{
+  "gitSha": "7415933e1bb97b574e20171891277cb97c169f42",
+  "verifiedAt": "2026-10-23T08:18:28.675986+00:00",
+  "checks": [
+    "real consumer session, three authorities, amounts and 15-minute window",
+    "trade history includes active order and excludes refunded voucher order",
+    "400 and consumer 401 contracts",
+    "product and merchant availability map to monolith 404",
+    "confirmation is read-only and does not reserve stock",
+    "actual OpenAPI, Knife4j and Gateway internal isolation",
+    "identity, product and merchant outages fail closed and recover",
+    "trade remains at Flyway V2",
+    "all cross-database fixtures cleaned",
+    "previous identity/merchant/trade rollback and current restore",
+    "read-only roots, bounded logs and only Gateway port published"
+  ],
+  "allPassed": true,
+  "merchantImageId": "sha256:4b512318bde71d9232ff17cf873218f61a551e3e15901b55e28f9d6b1c728966",
+  "tradeImageId": "sha256:683485d0bbfb01f1f9b5038c50c3608b912086418c77f84d0ad1817280b9b3dd",
+  "merchantRelease": "/home/ub001/roamly-cloud/releases/7415933e1bb97b574e20171891277cb97c169f42/merchant",
+  "tradeRelease": "/home/ub001/roamly-cloud/releases/7415933e1bb97b574e20171891277cb97c169f42/trade",
+  "identityRelease": "/home/ub001/roamly-cloud/releases/7415933e1bb97b574e20171891277cb97c169f42/identity",
+  "databaseMigrations": {
+    "merchant": "V4",
+    "trade": "V2"
+  },
+  "fixtureRows": 7,
+  "deployedOpenApiVerified": true,
+  "readOnlyConfirmationVerified": true,
+  "dependencyOutagesVerified": true,
+  "rollbackVerified": true,
+  "credentialsExposed": false,
+  "publishedPorts": [
+    18080
+  ],
+  "notVerified": [
+    "formal order creation",
+    "Seata stock reservation",
+    "delayed close",
+    "process kill",
+    "power failure",
+    "multi-instance concurrent retry",
+    "TLS"
+  ]
+}

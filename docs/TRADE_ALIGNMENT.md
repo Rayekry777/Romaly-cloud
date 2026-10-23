@@ -4,7 +4,7 @@
 
 ## 当前状态
 
-`POST /v1/voucher-products/{productId}/order-confirmations`处于“开发中”。本地实现和测试已完成，尚未经过虚拟机真实 Gateway、Nacos、MySQL 和依赖故障验收，因此不能标记“已实现”。正式创建订单、库存预占、15分钟延迟关单、支付、发券、核销和撤销均未包含在本切片。
+`POST /v1/voucher-products/{productId}/order-confirmations`已实现并完成虚拟机真实 Gateway、Nacos、MySQL、依赖故障和跨版本回滚验收。正式创建订单、库存预占、15分钟延迟关单、支付、发券、核销和撤销均未包含在本切片，阶段14整体仍为“开发中”。
 
 ## 单体基线
 
@@ -32,12 +32,17 @@ trade是唯一编排方。它通过消费者Bearer调用identity会话接口，�
 - `mvn -pl roamly-merchant,roamly-trade -am test`与相关聚合编译通过。
 - 依赖树确认trade只经`roamly-clients`引入Spring Cloud OpenFeign 5.0.3和Feign 13.6.1，未出现同组件多版本。
 
-## 待验收
+## 虚拟机验收
 
-- 实际消费者登录和Gateway公开路径。
-- identity、product、merchant三套最小权限签名及Nacos发现。
-- 真实trade历史订单/用户券限购SQL和零写入断言。
-- 401、400、404、409、503与单体响应对齐。
-- 实际`/v3/api-docs`、`/doc.html`和外部`/internal/**`隔离。
-- 三个依赖分别停机时失败关闭、旧镜像回滚和当前镜像恢复。
+提交`7415933`已定向部署identity、merchant和trade，并完成11组检查：真实消费者登录、三项权威读取、金额和15分钟窗口；活动订单计入且已退款券订单排除的历史限购；400、401、404和409；确认前后库存、订单及用户券零写入；实际OpenAPI、Knife4j和Gateway内部路径隔离；identity、product、merchant逐一停机时明确503且恢复；trade保持Flyway V2；跨库夹具清理；三个服务上一版本回滚及当前版本恢复；容器只读根、受限日志和仅Gateway发布18080。
+
+最终merchant镜像为`sha256:4b512318bde71d9232ff17cf873218f61a551e3e15901b55e28f9d6b1c728966`，trade镜像为`sha256:683485d0bbfb01f1f9b5038c50c3608b912086418c77f84d0ad1817280b9b3dd`。证据见`docs/verification/trade-order-confirmation.json`及两服务实际OpenAPI。
+
+## 后续范围
+
+- 正式订单创建与业务幂等键。
+- Seata库存预占及失败回滚。
+- RocketMQ 15分钟延迟关单和XXL-JOB扫描补偿。
+- 支付、发券、核销、撤销及资金账本编排。
+- 进程强杀、断电、多实例重试和TLS。
 
