@@ -10,6 +10,85 @@
     }
   ],
   "paths": {
+    "/internal/v1/products/{productId}/order-existence": {
+      "get": {
+        "tags": [
+          "内部商品订单事实"
+        ],
+        "summary": "查询商品订单存在性",
+        "operationId": "getProductOrderExistence",
+        "parameters": [
+          {
+            "name": "productId",
+            "in": "path",
+            "description": "商品ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "exclusiveMinimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "返回权威订单存在性",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductOrderExistence"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "商品ID格式无效",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TradeErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "服务身份无效或请求重放",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TradeErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "调用方、能力范围或请求上下文不允许",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TradeErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "服务身份防重放存储不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TradeErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ServiceIdentity": []
+          }
+        ]
+      }
+    },
     "/internal/v1/consumption-eligibility/users/{userId}/shops/{shopId}": {
       "get": {
         "tags": [
@@ -136,6 +215,21 @@
           "fieldErrors",
           "message"
         ]
+      },
+      "ProductOrderExistence": {
+        "type": "object",
+        "description": "商品订单存在性",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "description": "商品ID",
+            "example": "9007199254740993"
+          },
+          "hasOrders": {
+            "type": "boolean",
+            "description": "是否至少存在一笔订单"
+          }
+        }
       },
       "ConsumptionEligibility": {
         "type": "object",

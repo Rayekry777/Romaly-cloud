@@ -1,0 +1,56 @@
+{
+  "gitSha": "7bf2c2993ac1ba160e44ab17ede8e16f98e2b3ff",
+  "verifiedAt": "2026-10-23T06:59:12.081453+00:00",
+  "checks": [
+    "401/403 role and account state, cross-shop 404 and invalid ID enforced",
+    "only never-submitted DRAFT products can be deleted",
+    "trade authority blocks deletion whenever an order fact exists",
+    "trade outage fails closed before product and media writes",
+    "platform prepare outage fails before product write and endpoint restore recovers",
+    "seven product tables deleted atomically, media committed and normal replay returns 404",
+    "RocketMQ delete audit reaches platform Inbox exactly once",
+    "actual product/trade/platform OpenAPI, Knife4j and Gateway internal isolation verified",
+    "product V2, trade V2 and platform V6 remain unchanged",
+    "merchant, product, trade and platform fixtures cleaned",
+    "previous product/trade/platform rollback and current restore",
+    "read-only roots, bounded logs and only Gateway port published"
+  ],
+  "allPassed": true,
+  "productImageId": "sha256:291af5637ec6fe838c86fd07931fa1cc4206388f24d80cffa2def9e41f3f06aa",
+  "platformImageId": "sha256:3664b69c5b139184aca4c8fd8b87d8c2e8ca2dae867932c39cc41384cd8ab67e",
+  "tradeImageId": "sha256:8fe6fcc2e86b8aa38a39d5aa883a75ac7c6cf87442dd4a8afd11ab03198d1e58",
+  "merchantImageId": "sha256:fb9a7960e7673f25a17da381d8110d2386f96e57e998dbfaf4e8a613ab44d693",
+  "productRelease": "/home/ub001/roamly-cloud/releases/7bf2c2993ac1ba160e44ab17ede8e16f98e2b3ff/product",
+  "platformRelease": "/home/ub001/roamly-cloud/releases/7bf2c2993ac1ba160e44ab17ede8e16f98e2b3ff/platform",
+  "merchantRelease": "/home/ub001/roamly-cloud/releases/7bf2c2993ac1ba160e44ab17ede8e16f98e2b3ff/merchant",
+  "credentialPath": "/home/ub001/roamly-cloud/product-merchant/credentials-v1.json",
+  "tradeRelease": "/home/ub001/roamly-cloud/releases/7bf2c2993ac1ba160e44ab17ede8e16f98e2b3ff/trade",
+  "tradeCredentialPath": "/home/ub001/roamly-cloud/product-trade/credentials-v1.json",
+  "mediaCredentialPath": "/home/ub001/roamly-cloud/product-media/credentials-v2.json",
+  "databaseMigration": {
+    "merchant": "V4",
+    "product": "V2",
+    "trade": "V2",
+    "platform": "V6"
+  },
+  "createdFixtureCount": 7,
+  "createdOrderCount": 1,
+  "auditEventCount": 1,
+  "deployedOpenApiVerified": true,
+  "tradeFailClosedVerified": true,
+  "platformPrepareFailClosedVerified": true,
+  "platformInboxVerified": true,
+  "rollbackVerified": true,
+  "credentialsExposed": false,
+  "publishedPorts": [
+    18080
+  ],
+  "notVerified": [
+    "media commit response loss on VM",
+    "power failure",
+    "multi-broker failover",
+    "TLS"
+  ],
+  "diskUsePercentAfterBuildCacheCleanup": 85,
+  "failedAttemptArtifactsRemoved": true
+}

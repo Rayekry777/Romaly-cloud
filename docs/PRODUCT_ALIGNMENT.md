@@ -7,7 +7,7 @@
 - `GET /v1/shops/{shopId}/voucher-products`
 - `GET /v1/voucher-products/{productId}`
 
-商品媒体内容、商户商品只读列表与详情、空草稿创建、完整快照编辑、提交审核、主动下架、管理端查询/决策及补贴均已完成虚拟机验收。草稿删除正在开发；复制、上架、库存命令、销量事件和交易可购快照仍未实现，不能据此标记阶段 12 完成。
+商品媒体内容、商户商品只读列表与详情、空草稿创建、完整快照编辑、草稿删除、提交审核、主动下架、管理端查询/决策及补贴均已完成虚拟机验收。复制、上架、库存命令、销量事件和交易可购快照仍未实现，不能据此标记阶段 12 完成。
 
 ## 数据与服务边界
 
@@ -122,8 +122,10 @@ VM提交`c0453a5`完成13组检查：权限、幂等头和DTO校验、陈旧版�
 
 VM提交`7dd94ea`完成14组检查，覆盖权限、跨店隐藏、参数、版本、状态、原因边界、重放冲突、同键并发、merchant故障关闭、platform停机与RocketMQ恢复后恰好一次消费、实际OpenAPI/Knife4j、Gateway内部隔离、Flyway版本、夹具清理、三服务回滚恢复、只读根和端口隔离。10个商品夹具与5个审计事件已清理；merchant V4、product V2和platform V6保持不变。接口标记“已实现”，未覆盖断电、多Broker故障切换和TLS，阶段12继续“开发中”。证据见`docs/verification/product-off-sale.json`。
 
-## 商户从未提交草稿删除（开发中）
+## 商户从未提交草稿删除（已实现）
 
-`DELETE /v1/merchant/voucher-products/{productId}`正在本地迁移。merchant权威会话和门店范围先于业务写入校验，product只允许`review_status=DRAFT`且`submitted_at IS NULL`；trade新增`GET /internal/v1/products/{productId}/order-existence`，只向持有`trade.product-order.read`的roamly-product返回商品ID和订单存在性，已有任意订单保持`VOUCHER_PRODUCT_HAS_ORDERS`。
+`DELETE /v1/merchant/voucher-products/{productId}`已完成迁移。merchant权威会话和门店范围先于业务写入校验，product只允许`review_status=DRAFT`且`submitted_at IS NULL`；trade新增`GET /internal/v1/products/{productId}/order-existence`，只向持有`trade.product-order.read`的roamly-product返回商品ID和订单存在性，已有任意订单保持`VOUCHER_PRODUCT_HAS_ORDERS`。
 
-删除采用“platform媒体准备空集合 → product本地删除与审计/恢复事实提交 → platform媒体确认”的恢复协议。product事务覆盖六张子表、商品主表、审计Outbox和`command_deduplication`恢复凭据，不把HTTP、对象清理或RocketMQ发送放进数据库事务。确认结果未知时同一商户和门店可恢复媒体清理，完成后移除恢复凭据，后续普通重复删除保持单体404。单体基线10项及微服务clients 31项、trade 4项、platform 79项（19项环境跳过）、product 89项通过，覆盖Controller、编排、子表清理、trade最小DTO/签名与scope交叉拒绝、platform动作白名单和服务边界；VM部署、故障和回滚仍待验收。
+删除采用“platform媒体准备空集合 → product本地删除与审计/恢复事实提交 → platform媒体确认”的恢复协议。product事务覆盖六张子表、商品主表、审计Outbox和`command_deduplication`恢复凭据，不把HTTP、对象清理或RocketMQ发送放进数据库事务。确认结果未知时同一商户和门店可恢复媒体清理，完成后移除恢复凭据，后续普通重复删除保持单体404。单体基线10项及微服务clients 31项、trade 4项、platform 79项（19项环境跳过）、product 89项通过，覆盖Controller、编排、子表清理、trade最小DTO/签名与scope交叉拒绝、platform动作白名单和服务边界。
+
+VM提交`7bf2c29`完成12组检查，覆盖权限和跨店隐藏、状态限制、真实订单阻断、trade/platform停机失败关闭与恢复、七表删除、媒体提交、普通重放404、RocketMQ Inbox和审计恰好一次、三服务实际OpenAPI、Gateway内部隔离、Flyway、四库夹具清理、旧版本回滚、当前恢复、只读根和端口隔离。部署中发现当前清单错误回退到只读`product-media-v1`，已恢复版本化`product-media-v2`写身份并复验通过。接口标记“已实现”，VM尚未注入媒体提交响应丢失、断电、多Broker故障切换和TLS。证据见`docs/verification/product-delete.json`。
