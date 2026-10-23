@@ -5,13 +5,14 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import time
 
 import yaml
 
 from artifact_integrity import require_embedded_dependencies
 from remote import connect, execute, REMOTE_ROOT
 from trade_xxl_job import ensure_trade_xxl_job
-from verify_trade_order_expiry import verify
+from verify_trade_order_expiry import verify, verify_restored_runtime
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -100,8 +101,9 @@ def main():
                 raise RuntimeError('Trade expiry deployment failed readiness')
             result = verify(ssh)
             target(ssh, previous['release'])
+            restored_after = int(time.time())
             target(ssh, release)
-            result_after_rollback = verify(ssh)
+            restored_runtime = verify_restored_runtime(ssh, restored_after)
             host = json.loads(capture(ssh,
                 "docker inspect roamly-cloud-trade-1 --format '{{json .HostConfig}}'"))
             if not host['ReadonlyRootfs'] or host['PortBindings']:
@@ -128,7 +130,8 @@ def main():
             'failureLogIdPresent': result['failureLogId'] > 0,
             'recoveryLogIdPresent': result['recoveryLogId'] > 0,
             'repeatLogIdPresent': result['repeatLogId'] > 0,
-            'rollbackRestoreReverified': result_after_rollback['fixtureRows'] == 0,
+            'rollbackRestoreReverified': restored_runtime['fixtureRows'] == 0,
+            'restoredExecutorRegisteredAt': restored_runtime['registeredAt'],
             'databaseMigrations': {'trade': 'V3', 'product': 'V2'},
             'fixtureRows': 0, 'readOnlyRootFilesystem': True, 'publishedPorts': [18080],
             'delayedMessageImplemented': False,

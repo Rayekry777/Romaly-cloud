@@ -55,6 +55,58 @@ def activate(database, job_id):
             """, (int(time.time() * 1000) + 1000, job_id))
 
 
+def wait_executor_registration(database, not_before_epoch=0, timeout=90):
+    """Wait until the trade executor has registered from the current runtime."""
+    deadline = time.monotonic() + timeout
+    registry = []
+    while time.monotonic() < deadline:
+        with database.cursor() as cursor:
+            cursor.execute("""SELECT registry_value,UNIX_TIMESTAMP(update_time)
+                FROM xxl_job_registry
+                WHERE registry_group='EXECUTOR' AND registry_key='roamly-trade'""")
+            registry = cursor.fetchall()
+        if len(registry) == 1 and registry[0][0] == 'http://trade:9996' \
+                and registry[0][1] is not None and registry[0][1] >= not_before_epoch:
+            return registry[0][1]
+        time.sleep(1)
+    raise AssertionError('Trade executor did not publish a fresh internal registration')
+
+
+def verify_restored_runtime(ssh, not_before_epoch):
+    """Verify the restored image has registered and retained its reviewed runtime contract."""
+    with ssh.open_sftp() as sftp:
+        with sftp.open(REMOTE_ROOT + '/core/.env') as stream:
+            core = dict(line.split('=', 1) for line in stream.read().decode().splitlines() if '=' in line)
+        with sftp.open(REMOTE_ROOT + '/xxl-job/secrets.env') as stream:
+            xxl_env = dict(line.split('=', 1) for line in stream.read().decode().splitlines() if '=' in line)
+
+    mysql_ip = container_ip(ssh, 'roamly-cloud-mysql-1')
+    with forward(ssh, mysql_ip, 3306) as port:
+        args = dict(host='127.0.0.1', port=port, autocommit=True)
+        trade = pymysql.connect(**args, user='roamly_trade',
+            password=core['TRADE_DB_PASSWORD'], database='roamly_trade')
+        xxl = pymysql.connect(**args, user='roamly_xxl_job',
+            password=xxl_env['XXL_JOB_DB_PASSWORD'], database='roamly_xxl_job')
+        try:
+            registered_at = wait_executor_registration(xxl, not_before_epoch)
+            with trade.cursor() as cursor:
+                cursor.execute("SELECT version,success FROM flyway_schema_history "
+                               "WHERE version IS NOT NULL ORDER BY installed_rank")
+                if cursor.fetchall() != (('1', 1), ('2', 1), ('3', 1)):
+                    raise AssertionError('Trade Flyway history differs after image restore')
+            with xxl.cursor() as cursor:
+                cursor.execute("""SELECT schedule_type,schedule_conf,executor_route_strategy,
+                    executor_block_strategy,executor_timeout,executor_fail_retry_count
+                    FROM xxl_job_info WHERE executor_handler='tradeOrderExpiry'""")
+                job = cursor.fetchone()
+                if job != ('CRON', SCHEDULE, 'FIRST', 'SERIAL_EXECUTION', 60, 2):
+                    raise AssertionError('Trade expiry schedule differs after image restore')
+            return {'registeredAt': registered_at, 'fixtureRows': 0}
+        finally:
+            trade.close()
+            xxl.close()
+
+
 def verify(ssh):
     suffix = str(secrets.randbelow(10**8)).zfill(8)
     base = 8_940_000_000 + int(suffix)
@@ -91,17 +143,7 @@ def verify(ssh):
                     raise AssertionError('Order expiry scan index differs')
             checks.append('trade Flyway V3 adds the reviewed expiry scan index')
 
-            registry = []
-            for _ in range(60):
-                with xxl.cursor() as cursor:
-                    cursor.execute("""SELECT registry_value FROM xxl_job_registry
-                        WHERE registry_group='EXECUTOR' AND registry_key='roamly-trade'""")
-                    registry = [row[0] for row in cursor.fetchall()]
-                if registry == ['http://trade:9996']:
-                    break
-                time.sleep(1)
-            if registry != ['http://trade:9996']:
-                raise AssertionError('Trade executor is not registered on the internal address')
+            wait_executor_registration(xxl)
             with xxl.cursor() as cursor:
                 cursor.execute("""SELECT id,schedule_type,schedule_conf,executor_route_strategy,
                     executor_block_strategy,executor_timeout,executor_fail_retry_count
