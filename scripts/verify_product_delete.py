@@ -239,7 +239,19 @@ def verify(ssh, release):
             checks.append('platform prepare outage fails before product write')
 
             deleted_id = create(children=True)
-            request('DELETE', f'/v1/merchant/voucher-products/{deleted_id}', token=tenant, expected=204)
+            def delete_when_platform_ready():
+                try:
+                    request('DELETE', f'/v1/merchant/voucher-products/{deleted_id}',
+                            token=tenant, expected=204)
+                    return True
+                except AssertionError as error:
+                    if 'got 503 (PRODUCT_MEDIA_SERVICE_UNAVAILABLE)' in str(error) \
+                            or 'got 503 (PRODUCT_MEDIA_RECOVERY_REQUIRED)' in str(error):
+                        return False
+                    raise
+
+            wait_for(delete_when_platform_ready, bool,
+                     'Product did not rediscover platform media authority')
             with product_db.cursor() as cursor:
                 counts = []
                 for table in ('voucher_product', 'voucher_package_item', 'voucher_product_detail',
