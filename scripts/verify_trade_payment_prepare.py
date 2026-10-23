@@ -170,7 +170,9 @@ def verify(ssh):
                     or operation.get('security') != [{'BearerAuth': []}] \
                     or not {'200', '400', '401', '404', '409', '503'} <= set(operation['responses']):
                 raise AssertionError('Payment preparation OpenAPI differs')
-            if 'VoucherPaymentVO' not in trade_openapi.get('components', {}).get('schemas', {}):
+            success_content = operation['responses']['200'].get('content', {})
+            if 'application/json' not in success_content \
+                    or 'schema' not in success_content['application/json']:
                 raise AssertionError('Payment response schema is missing')
             with urllib.request.urlopen(f'http://127.0.0.1:{trade_port}/doc.html', timeout=15) as response:
                 if response.status != 200:
