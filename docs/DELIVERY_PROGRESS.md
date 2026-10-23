@@ -862,11 +862,11 @@ XXL-JOB逻辑备份保留七张可读取系统表和调度配置，损坏的历�
 
 最终提交`7b5c922`构建镜像完成7组VM检查：V3索引和30秒串行任务、product中断回滚、恢复后原子关单/返库/`OrderClosed`、重复扫描、调度日志与持续启用、旧版本回滚及当前版本恢复全部通过。夹具为0，trade和product健康，只读根与唯一Gateway 18080保持。证据见`docs/verification/trade-order-expiry.json`和`trade-deployment.json`。本补偿子项标记“已实现”；15分钟RocketMQ延迟消息未实现，阶段14继续“开发中”。
 
-## 2026-10-23 trade十五分钟延迟关单（本地已实现，待VM验收）
+## 2026-10-23 trade十五分钟延迟关单（已实现）
 
 正式下单现在在原Seata XID内同时保存`OrderCreated`和`OrderCloseScheduled`。专用发布器把订单数据库截止时间作为RocketMQ绝对投递时间，Broker确认后才确认Outbox；5秒XXL-JOB只负责唤醒投递，不承担本地延时。专用消费者以Inbox去重，并在同一Seata调用内完成条件关单、product幂等返库和`OrderClosed`，重复、提前或订单已进入终态时不会重复返库。30秒扫描继续保留为最终补偿。
 
-本地完整回归通过infrastructure 33项（7项环境跳过）、clients 34项和trade 44项；RocketMQ client、ACL、common与remoting均为5.3.1。代码还加入Delay类型Topic和生产/消费账号的最小权限bootstrap，以及5秒串行任务定义。VM真实准时投递、ACL、Broker中断恢复、product中断回滚、调度注册和容器边界尚未验收，因此不把阶段14或本子项标记为“已实现”。
+本地完整回归通过infrastructure 33项（7项环境跳过）、clients 34项和trade 45项；RocketMQ client、ACL、common与remoting均为5.3.1。代码还加入Delay类型Topic和生产/消费账号的最小权限bootstrap，以及5秒串行任务定义。VM真实准时投递、ACL、Broker中断恢复、product中断回滚、调度注册和容器边界均已验收，本子项及阶段14标记“已实现”。
 
 首次VM启动门禁自动恢复上一健康trade镜像，并从受限异常定位到RocketMQ ACL传递的Protobuf 3.20.1与OTLP的`opentelemetry-proto` 1.8.0-alpha不兼容。根依赖管理已把`protobuf-java`和`protobuf-java-util`统一为4.32.0；四个同时使用RocketMQ ACL与OTLP的服务依赖树无多版本，infrastructure 33项（7项环境跳过）、clients 34项和trade 44项再次通过。该兼容性修复尚待VM真实启动及延迟关单故障链路复验。
 
@@ -875,3 +875,5 @@ XXL-JOB逻辑备份保留七张可读取系统表和调度配置，损坏的历�
 第三次VM运行已证明Outbox确认、Broker绝对时间投递和消费者三次重试真实发生；未关单原因收敛到`payment_expire_time TIMESTAMP`秒精度与事件毫秒值不相等。代码现以结构真源精度生成和比较截止时间，并统一Inbox消费者名与RocketMQ消费组；业务期限仍为15分钟。旧trade已自动恢复健康，修复版本待复验。
 
 第四次运行的正常链路已得到订单取消、Inbox一条、`OrderClosed`一条和库存恢复事实，门禁误报来自脚本以小写值查询实际为`PRODUCT_STOCK_RESTORE`的product命令回执。验收查询和清理条件已对齐既有权威契约；Broker与product故障链路仍须复跑后才能完成本子项。
+
+最终提交`745a223`完成8组VM检查：5秒投递任务与30秒扫描定义、截止前不可见与截止后一次关单、Broker中断原事件恢复、product中断Seata回滚及恢复后一次提交、Inbox与返库命令双重去重、夹具清理、旧镜像回退和当前恢复、只读根及唯一Gateway 18080均通过。最终trade镜像为`sha256:74fbab6115106d76a1439fb9570e898dcb544cdb322e4616957810abc2e75688`，512MiB限制下健康；trade、product、Broker、NameServer和Gateway均健康，受限trade日志133行无ERROR/Exception或消息密钥。证据见`docs/verification/trade-order-delay.json`和`trade-deployment.json`。未验证项保留为完整15分钟墙钟等待、固定死信重放、进程强杀、断电、多实例重试风暴和TLS。

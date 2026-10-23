@@ -75,7 +75,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | content | 分区、Feed、动态发布/更新/删除/详情、用户与门店列表、关注、点赞及评论共28项公开操作已完成VM验收 | 已实现 |
 | merchant | 商户认证、入驻、员工、门店治理、地域分类、点评、媒体恢复及content专用门店摘要已完成VM验收 | 开发中 |
 | product | 公开与商户商品、媒体、审核、补贴、主动下架、库存、销量及交易权威能力均已完成VM验收；单体不存在商户上架接口 | 已实现 |
-| trade | 点评所需最近核销券权威查询、订单确认和正式下单已实现；Seata库存预占、订单快照、幂等、并发末库存及XXL-JOB过期关单原子返库已完成VM验收；15分钟RocketMQ延迟关单已完成本地实现、待VM验收，用户券命令、核销和撤销未实现 | 开发中 |
+| trade | 点评所需最近核销券权威查询、订单确认和正式下单已实现；Seata库存预占、订单快照、幂等、并发末库存、15分钟RocketMQ延迟关单及XXL-JOB过期关单原子返库已完成VM验收；用户券命令、核销和撤销未实现 | 开发中 |
 | finance | 支付、退款、账本、结算 | 未实现 |
 | support | 客服工单与附件 | 未实现 |
 | discovery | 店铺发现和展示投影 | 未实现 |
@@ -122,7 +122,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 11 | 内容与互动 | 已实现（28项实际OpenAPI、八张业务表、跨服务摘要、故障恢复及跨版本回滚通过） |
 | 12 | 商品、审核、库存与销量 | 已实现（公开与商户接口、审核补贴、主动下架、库存销量及交易权威能力均完成VM验收） |
 | 13 | 店铺发现投影 | 未实现 |
-| 14 | 下单、库存预占与关单 | 开发中（订单确认、正式下单、版本化库存预占、订单快照、OrderCreated Outbox、30秒过期扫描、Seata原子返库与OrderClosed已完成VM验收；15分钟RocketMQ延迟关单已完成本地实现、待VM验收） |
+| 14 | 下单、库存预占与关单 | 已实现（订单确认、正式下单、版本化库存预占、订单快照、OrderCreated/OrderCloseScheduled Outbox、15分钟RocketMQ延迟关单、30秒过期扫描、Seata原子返库与OrderClosed均完成VM验收） |
 | 15 | 支付、发券与冻结账本 | 未实现 |
 | 16 | 核销、次卡与撤销 | 未实现 |
 | 17 | 退款、租约与恢复 | 未实现 |
@@ -941,13 +941,13 @@ XXL-JOB调度配置已从逻辑备份恢复，损坏的`xxl_job_log`历史行无
 
 首次VM故障恢复发现后台线程自造的Trace ID会被Feign观测层替换，导致签名校验401；内部调用已改为继承XXL-JOB活动Trace ID。最终提交`7b5c922`构建镜像完成7组真实检查：trade V3索引、执行器注册和30秒串行配置、product停机触发Seata完整回滚、恢复后订单取消/库存返还/`OrderClosed`全局提交、重复扫描不二次返库、失败与恢复日志及调度持续启用、上一版本回滚与当前版本恢复。恢复验证等待当前实例产生新的注册心跳，避免接受旧执行器记录。夹具全部清理，trade/product健康，容器只读根保持且仅Gateway发布18080。证据见`docs/verification/trade-order-expiry.json`。本补偿子项标记“已实现”；阶段14因15分钟RocketMQ延迟关单仍未接入而继续“开发中”。
 
-## 2026-10-23 trade十五分钟延迟关单（本地已实现，待VM验收）
+## 2026-10-23 trade十五分钟延迟关单（已实现）
 
 订单创建的trade本地分支现在同时追加`OrderCreated`到`roamly.domain-event`和`OrderCloseScheduled`到`roamly.order-delay`，两条事件共用订单聚合ID、全局XID和15分钟支付截止时间。全局事务结果明确提交后，专用发布器才可领取延迟事件，并把数据库中的绝对截止时间写入RocketMQ 5.3.1消息投递时间；Broker接受后才确认Outbox。发送失败保留原eventId、租约和attempts，由5秒XXL-JOB任务再次唤醒，原30秒数据库扫描继续作为兜底。
 
 消费端只接受`roamly-trade`生产的`OrderCloseScheduled`完整信封，并在trade本地事务和Seata全局事务内先写`event_consumption`，再按数据库权威截止时间条件关单、调用product幂等返库并追加`OrderClosed`。重复eventId直接确认；未到数据库截止时间返回重试；已支付、已取消或不存在的订单只记录终态消费，不返库。既有MySQL `TIMESTAMP`列为秒精度，新订单和延迟事件统一按秒保存；消费者按数据库秒精度比较，也能接收修复前已提交但仍处于同一秒的小数秒事件。
 
-本地完整回归通过infrastructure 33项（7项环境测试跳过）、clients 34项和trade 44项，延迟传输、双Outbox、绝对时间、重复消费、提前投递、终态订单和事务回滚均有测试；依赖树确认RocketMQ client、ACL、common和remoting统一为5.3.1。虚拟机尚未验证Delay类型Topic、专用生产/消费ACL、真实定时投递、Broker中断恢复、product中断回滚和实际XXL-JOB注册，因此本子项与阶段14仍保持“开发中”。统一固定死信Topic和人工重放也仍属后续阶段6/20范围。
+本地完整回归通过infrastructure 33项（7项环境测试跳过）、clients 34项和trade 45项，延迟传输、双Outbox、绝对时间、重复消费、提前投递、终态订单和事务回滚均有测试；依赖树确认RocketMQ client、ACL、common和remoting统一为5.3.1。Delay类型Topic、专用生产/消费ACL、真实定时投递、Broker中断恢复、product中断回滚和实际XXL-JOB注册均已完成VM验收，本子项与阶段14标记“已实现”。统一固定死信Topic和人工重放仍属后续阶段6/20范围。
 
 首次VM启动门禁定位到运行时依赖冲突：RocketMQ ACL 5.3.1传递的Protobuf 3.20.1覆盖了Spring Boot 4.0.8 OTLP链路所用`opentelemetry-proto` 1.8.0-alpha要求的4.32.0，导致缺少`RuntimeVersion$RuntimeDomain`。根依赖管理现将`protobuf-java`和`protobuf-java-util`统一为4.32.0；identity、platform、product和trade依赖树均只解析该版本，相关聚合测试通过。真实trade启动和延迟链路仍待以此提交重新部署验证，因此状态不提前改为“已实现”。
 
@@ -956,3 +956,5 @@ XXL-JOB调度配置已从逻辑备份恢复，损坏的`xxl_job_log`历史行无
 第三次VM门禁确认Broker按绝对时间投递且消费者收到并重试，但`payment_expire_time TIMESTAMP`落库时截断小数秒，事件仍携带毫秒，微秒比较将合法消息误判为截止时间不一致。订单创建和验收夹具现统一秒精度，消费者按结构真源精度比较；Inbox消费者名同时统一为实际消费组`roamly-trade-order-delay-consumer`。业务上的15分钟期限、状态机和错误码不变，修复版本待VM复验。
 
 第四次VM门禁已实际完成准时关单、Inbox去重、`OrderClosed`和库存返还，失败仅来自验收脚本用小写命令类型查询product回执；product实际契约为`PRODUCT_STOCK_RESTORE`，与既有过期扫描证据一致。查询与夹具清理条件已修正，应用事实未回滚异常且旧镜像按门禁恢复，完整三组故障链路仍待复跑。
+
+最终提交`745a223`构建镜像完成8组VM检查：5秒投递任务与30秒扫描同时保留；短时等价夹具在截止前不可见、截止后只关单一次；Broker停机时原Outbox事件保留，恢复后按原eventId完成；product停机时Inbox、订单和返库由Seata整体回滚，恢复后Broker重试只提交一次；重复窗口不二次返库；夹具清零；上一trade镜像回退及当前镜像恢复；只读根和唯一Gateway `18080`均通过。trade、product、Broker、NameServer和Gateway最终健康，受限trade日志133行无ERROR/Exception及消息密钥命中。证据见`docs/verification/trade-order-delay.json`和`trade-deployment.json`。本子项及阶段14标记“已实现”；完整15分钟墙钟等待、固定死信重放、进程强杀、断电、多实例重试风暴和TLS仍未验证。

@@ -18,13 +18,13 @@
 
 ## 尚未接通
 
-Seata结果查询协调器已完成实现、单元测试、VM真实状态查询和真实MySQL Outbox联调；证据拆分为`seata-transactions.json`与`event-storage.json`，避免探针重跑覆盖独立数据库联调。trade正式下单的`OrderCreated`与`OrderCloseScheduled`随订单写入并以同一XID保持`UNKNOWN`，全局切面明确成功后才一起解析为`COMMITTED`；`OrderCreated`的真实提交与回滚已验收，延迟事件尚待VM验收，周期UNKNOWN恢复任务仍未完成。过期扫描与延迟消费者都追加受XID约束的`OrderClosed`聚合版本1事实；扫描链路已在VM验证只有trade关单和product返库全局提交后才解析为`COMMITTED`，延迟消费链路已完成本地实现。死信人工重放已覆盖identity管理员审计这一种事件；其他事件的重放、各业务投影版本条件和完整链路追踪仍未实现。`RocketMqEventTransport`（5.3.1）与`OutboxDispatcher`已由identity管理员审计和merchant审核/治理实时事件实际使用，platform审计Inbox和实时刷新Inbox均已真实运行。trade延迟发布器和消费者仍待真实Broker验收。
+Seata结果查询协调器已完成实现、单元测试、VM真实状态查询和真实MySQL Outbox联调；证据拆分为`seata-transactions.json`与`event-storage.json`，避免探针重跑覆盖独立数据库联调。trade正式下单的`OrderCreated`与`OrderCloseScheduled`随订单写入并以同一XID保持`UNKNOWN`，全局切面明确成功后才一起解析为`COMMITTED`；两类事件的真实提交与回滚均已验收，周期UNKNOWN恢复任务仍未完成。过期扫描与延迟消费者都追加受XID约束的`OrderClosed`聚合版本1事实；两条链路均已在VM验证只有trade关单和product返库全局提交后才解析为`COMMITTED`。死信人工重放已覆盖identity管理员审计这一种事件；其他事件的重放、各业务投影版本条件和完整链路追踪仍未实现。`RocketMqEventTransport`（5.3.1）与`OutboxDispatcher`已由identity管理员审计、merchant审核/治理实时事件和trade延迟关单实际使用，platform审计Inbox和实时刷新Inbox均已真实运行。
 
-### 2026-10-23 trade订单延迟事件（本地已实现，待VM验收）
+### 2026-10-23 trade订单延迟事件（已实现）
 
 `OrderCloseScheduled`复用trade既有`event_outbox`，逻辑Topic固定为`roamly.order-delay`、物理Topic固定为`roamly-order-delay`。发布器只领取producer=`roamly-trade`且eventType匹配的已提交行，并以载荷中的绝对截止时间调用RocketMQ延迟发送；Broker确认前不把Outbox标为`CONFIRMED`。消费者使用固定名称写既有`event_consumption`，去重插入、订单状态推进、product返库和`OrderClosed`处在同一业务调用中，回滚时不得留下成功Inbox。没有新增表、列或Flyway。
 
-当前只完成源码和本地测试。Delay Topic类型、生产/消费ACL、真实短时延迟夹具、Broker中断后的原eventId恢复、product中断时Inbox回滚以及XXL-JOB唤醒仍需VM证据。消费者当前依赖RocketMQ原生重试与原30秒扫描兜底；统一写入`roamly.dead-letter`和受限人工重放尚未实现。
+VM已验证Delay Topic类型、生产/消费ACL、真实短时延迟夹具、Broker中断后的原eventId恢复、product中断时Inbox回滚以及XXL-JOB唤醒；Inbox、订单、`OrderClosed`、库存和命令回执均只提交一次，夹具已清零。消费者当前依赖RocketMQ原生重试与原30秒扫描兜底；统一写入`roamly.dead-letter`和受限人工重放尚未实现。证据见`docs/verification/trade-order-delay.json`。
 
 ### 2026-10-15 platform实时刷新消费（已实现）
 

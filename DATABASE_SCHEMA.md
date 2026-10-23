@@ -444,8 +444,8 @@ product仅通过自身`voucher_product`条件更新预占库存并写自身`comm
 
 trade按既有`voucher_order.status/payment_expire_time`筛选过期待支付订单，以条件更新推进为`CANCELED`；同一trade分支向既有`event_outbox`追加`OrderClosed`。V3只新增`idx_order_status_payment_expire(status,payment_expire_time,id)`，使30秒有限扫描按过滤与排序顺序使用同一索引，不修改字段、业务事实或约束。product复用既有库存返还SQL和`command_deduplication`，以订单ID派生稳定幂等键。两服务通过既有`undo_log`加入Seata AT事务，不新增表、列、外键或数据库账号。XXL-JOB定义只写独立`roamly_xxl_job`系统库。VM已验证V3迁移历史与索引列顺序、依赖中断回滚、恢复后两库原子提交、重复执行去重、夹具清理及跨版本回滚恢复，本子项标记“已实现”。
 
-### 阶段14十五分钟延迟关单（本地已实现，待VM验收，无结构变化）
+### 阶段14十五分钟延迟关单（已实现，无结构变化）
 
-正式下单继续只写trade既有`voucher_order`和`event_outbox`，但同一XID下新增一条`OrderCloseScheduled` Outbox；其绝对投递时间等于订单既有`payment_expire_time`。延迟消费者复用trade既有`event_consumption`，主键`consumer_name,event_id`负责重复投递去重；该行与订单条件关单、`OrderClosed` Outbox处于同一本地分支，product仍只写自身`voucher_product`、`command_deduplication`和`undo_log`。没有新增表、列、索引、外键、数据库账号或Flyway，trade仍为V3。当前仅完成本地实现和测试，真实数据库、Broker Delay Topic、ACL及故障恢复待VM验收。
+正式下单继续只写trade既有`voucher_order`和`event_outbox`，但同一XID下新增一条`OrderCloseScheduled` Outbox；其绝对投递时间等于订单既有`payment_expire_time`。延迟消费者复用trade既有`event_consumption`，主键`consumer_name,event_id`负责重复投递去重；该行与订单条件关单、`OrderClosed` Outbox处于同一本地分支，product仍只写自身`voucher_product`、`command_deduplication`和`undo_log`。没有新增表、列、索引、外键、数据库账号或Flyway，trade仍为V3。VM已核对真实Inbox、订单、Outbox、库存与命令回执，以及Broker/product中断回滚恢复和夹具清理，本子项及阶段14标记“已实现”。
 
 `voucher_order.payment_expire_time`的结构真源为未声明小数位的MySQL `TIMESTAMP`，因此订单快照与`OrderCloseScheduled.payload.deliverAt`统一到秒精度；消费者也按秒核对数据库权威截止时间，避免驱动落库截断后把同一秒内的小数秒事件误判为篡改。`event_consumption.consumer_name`使用真实消费组`roamly-trade-order-delay-consumer`，未改变主键、列或Flyway版本。

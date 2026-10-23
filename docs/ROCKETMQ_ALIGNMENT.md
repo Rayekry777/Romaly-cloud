@@ -96,11 +96,11 @@ identity审计生产端在roamly-domain-event消息用户属性注入当前W3C�
 
 已加入只写`roamly-domain-event`的`roamly-product-audit`账号生成、只读容器环境文件和增量bootstrap逻辑。现有密钥一律保留，脚本只创建缺失角色，任何既有字段漂移继续拒绝覆盖。有限探针已验证该账号真实发布成功，跨Topic、消费和管理操作均拒绝；保留数据卷重建NameServer与Broker后再次通过，既有业务和验收账号同时保持。凭据未进入探针输出、受限日志、镜像或Git，只有Gateway继续发布18080。本账号、ACL及product空草稿审计Outbox发布均已在VM验收；其他product领域事件仍未接入。
 
-## 2026-10-23 trade延迟关单消息（本地已实现，待VM验收）
+## 2026-10-23 trade延迟关单消息（已实现）
 
 `roamly-order-delay`按RocketMQ 5.3.1的Delay消息类型显式创建。trade使用两个独立账号：生产账号只能发布该Topic，消费账号只能订阅该Topic和固定消费组；账号增量迁移保留全部既有密钥并拒绝覆盖漂移文件。发布端使用绝对毫秒时间`deliverTimeMs`，其值来自订单已落库的支付截止时间。官方语义依据：https://rocketmq.apache.org/docs/featureBehavior/02delaymessage/ 。
 
-源码、单元测试、依赖树和bootstrap配置已通过本地验证。真实Topic类型、两账号正向能力与反向拒绝、到期前不可见、到期后消费、Broker重建恢复、product分支失败重试尚未在VM执行，所以本节不标记“已实现”。当前消费失败使用RocketMQ原生重试并由30秒数据库扫描兜底；固定`roamly-dead-letter`写入和人工重放仍待统一实现。
+源码、单元测试、依赖树和bootstrap配置已通过本地验证。真实Topic类型、两账号正向能力与反向拒绝、到期前不可见、到期后消费、Broker中断恢复和product分支失败回滚重试均已在VM执行。当前消费失败使用RocketMQ原生重试并由30秒数据库扫描兜底；固定`roamly-dead-letter`写入和人工重放仍待统一实现。
 
 首次trade VM启动失败已由运行时堆栈和依赖树定位为Protobuf二进制版本冲突：RocketMQ ACL 5.3.1传递3.20.1，而Spring Boot 4.0.8的OTLP链路包含按4.32.0生成的`opentelemetry-proto` 1.8.0-alpha。根依赖管理统一`protobuf-java`与`protobuf-java-util`为4.32.0后，identity、platform、product和trade均只解析RocketMQ 5.3.1、OpenTelemetry Proto 1.8.0-alpha和Protobuf 4.32.0，相关测试通过。该修复仍须以真实镜像启动及延迟消息全链路验证闭环。
 
@@ -109,3 +109,5 @@ identity审计生产端在roamly-domain-event消息用户属性注入当前W3C�
 第三次门禁的Broker消息显示绝对时间、Tag、Key和信封均正确，Loki确认消费者按原消息执行三次；拒绝来自数据库`TIMESTAMP`秒精度与事件小数秒的错误严格比较。生产订单和验收夹具改为秒精度，消费者按数据库精度核对，并把Inbox身份统一为实际消费组。15分钟业务期限不变，旧镜像已自动恢复；新修复待完整复验。
 
 第四次门禁已证明修复后消息在到期前不可见、到期后触发关单并提交Inbox、`OrderClosed`和库存恢复；仅验收脚本错误使用小写命令类型，未读到实际`PRODUCT_STOCK_RESTORE`回执。查询和清理条件已修正，完整故障恢复仍待下一次运行闭环。
+
+最终`745a223`完成8组真实检查并保留新trade镜像：专用Delay Topic及ACL、截止前不可见和截止后一次消费、Broker中断原eventId恢复、product中断时Seata回滚Inbox/订单/返库、恢复后一次提交、双重幂等、夹具清理、旧镜像回退和当前恢复、只读根及唯一18080端口均通过。证据见`docs/verification/trade-order-delay.json`。短时等价夹具未替代完整15分钟墙钟等待；固定死信重放、进程强杀、断电、多实例重试风暴和TLS仍未验证。
