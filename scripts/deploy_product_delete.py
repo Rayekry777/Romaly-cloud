@@ -78,6 +78,8 @@ def main():
             old_merchant_release = merchant_evidence['release']
             old_trade_release = trade_evidence['release']
             compose = yaml.safe_load(sftp.open(old_product_release + '/compose.yaml').read())
+            trade_compose = yaml.safe_load(sftp.open(old_trade_release + '/compose.yaml').read())
+            compose['services']['trade'] = trade_compose['services']['trade']
             product_release = f'{REMOTE_ROOT}/releases/{sha}/product'
             platform_release = f'{REMOTE_ROOT}/releases/{sha}/platform'
             merchant_release = f'{REMOTE_ROOT}/releases/{sha}/merchant'
