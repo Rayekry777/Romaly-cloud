@@ -173,6 +173,18 @@ def verify(ssh):
             success_content = operation['responses']['200'].get('content', {})
             if not success_content or not any('schema' in value for value in success_content.values()):
                 raise AssertionError('Payment response schema is missing')
+            response_schema = next(value['schema'] for value in success_content.values()
+                                   if 'schema' in value)
+            response_ref = response_schema.get('$ref', '').rsplit('/', 1)[-1]
+            schemas = trade_openapi.get('components', {}).get('schemas', {})
+            wrapper = schemas.get(response_ref, {})
+            payment_ref = wrapper.get('properties', {}).get('data', {}).get('$ref', '').rsplit('/', 1)[-1]
+            payment = schemas.get(payment_ref, {})
+            required_fields = {'paymentMode', 'paymentAvailable', 'transactionId', 'orderId',
+                               'status', 'amount', 'paidTime', 'paymentExpireTime'}
+            if not response_ref or not payment_ref \
+                    or not required_fields <= set(payment.get('properties', {})):
+                raise AssertionError('Payment success envelope points to the wrong data schema')
             with urllib.request.urlopen(f'http://127.0.0.1:{trade_port}/doc.html', timeout=15) as response:
                 if response.status != 200:
                     raise AssertionError('Trade Knife4j is unavailable')

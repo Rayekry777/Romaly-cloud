@@ -963,4 +963,4 @@ XXL-JOB调度配置已从逻辑备份恢复，损坏的`xxl_job_log`历史行无
 
 新增单体原路径`POST /v1/users/me/orders/{orderId}/payments/prepare`和相同`VoucherPaymentVO`结构。trade先通过identity校验消费者会话，再以`orderId + userId`读取自身订单最小快照；外部不能读取他人订单。只有未超过数据库支付截止时间的`PENDING_PAYMENT`订单可以返回支付能力，`MOCK`、`WECHAT`和`DISABLED`三种模式及提示保持单体语义。该接口不创建支付记录、不改变订单、不发券、不累计销量也不写账本。
 
-单体同时修复不同支付幂等键并发时可能形成多条成功支付事实的缺陷：支付事务先以`FOR UPDATE`锁定所属订单，再检查当前幂等键和既有成功支付。微服务支付确认将以此修正后的并发规则为基线。本地回归通过infrastructure 33项（7项环境跳过）、clients 34项和trade 51项；实际OpenAPI、Gateway、身份故障及零写入仍待VM验收，因此阶段15保持“开发中”。
+单体同时修复不同支付幂等键并发时可能形成多条成功支付事实的缺陷：支付事务先以`FOR UPDATE`锁定所属订单，再检查当前幂等键和既有成功支付。微服务支付确认将以此修正后的并发规则为基线。本地回归通过infrastructure 33项（7项环境跳过）、clients 34项和trade 51项；首次VM业务与零写入检查通过后发现通用`Result<T>`固定Schema名会把支付`data`错误文档化为订单模型，现已改为按泛型生成独立Schema并加入深层引用门禁，待重新部署后再标记“已实现”。

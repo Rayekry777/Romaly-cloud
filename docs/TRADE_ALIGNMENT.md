@@ -70,7 +70,7 @@ VM提交`f929d2c`完成11组检查：真实product/trade分支提交；trade SQL
 
 公开路径、消费者Bearer、字符串订单ID、`VoucherPaymentVO`和`MOCK/WECHAT/DISABLED`模式保持单体契约。trade只读取自身`voucher_order`并以`id + user_id`隐藏他人订单；订单必须为`PENDING_PAYMENT`且当前服务时间严格早于数据库支付截止时间。准备接口无本地事务和Seata事务，不创建支付尝试、不推进订单、不发券、不累计销量、不写账本。
 
-本地测试覆盖可用与禁用模式、他人订单隐藏、非待支付和到期冲突、Mapper用户范围以及Controller路径与字符串ID；完整回归通过infrastructure 33项（7项环境跳过）、clients 34项和trade 51项。真实Gateway、identity会话、实际OpenAPI/Knife4j、零写入、依赖故障和回滚恢复仍待VM验收；阶段15和本子项继续标记“开发中”。
+本地测试覆盖可用与禁用模式、他人订单隐藏、非待支付和到期冲突、Mapper用户范围以及Controller路径与字符串ID；完整回归通过infrastructure 33项（7项环境跳过）、clients 34项和trade 51项。VM业务与零写入检查已通过，但实际OpenAPI暴露出通用`Result<T>`固定Schema名导致支付`data`错误指向订单模型；固定名已移除，门禁将继续核对成功信封到支付模型的完整引用。修复版本待VM复验，阶段15和本子项继续标记“开发中”。
 
 ## 后续范围
 
