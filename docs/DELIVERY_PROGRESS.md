@@ -938,6 +938,8 @@ trade已实现原`POST /v1/merchant/redemptions/previews/by-code`：独立商户
 
 trade已实现原消费者`POST /v1/users/me/vouchers/{voucherId}/qr-tokens`与商户`POST /v1/merchant/redemptions/previews/by-qr-token`。业务时机保持单体惰性签发：首次打开券二维码时才写既有`user_voucher_qr_code`，并发由唯一约束仲裁，后续返回同一固定HMAC令牌；扫码端验证签名、到期、用户绑定、门店范围、券状态和product展示快照，只写五分钟`QR_CODE` Redis上下文。基础设施33项（7项跳过）、clients 35项、trade 74项通过；`3e4766b`在VM完成9组真实会话、错误语义、只读性、三类依赖故障恢复、OpenAPI/Knife4j、内部隔离、夹具清理和跨版本回滚检查，最终镜像为`sha256:a66e60cb4a46d054f4630de893ddffd7bae6a1779f8f1670c10874c81655de5f`，证据为`docs/verification/trade-qr-preview.json`。两个接口标记“已实现”，阶段16仍为“开发中”。
 
-### 阶段16确认核销与次卡账本（开发中）
+### 阶段16确认核销与次卡账本（已实现子项）
 
-trade、finance、clients和共享API已完成本地实现。trade使用一次性预览摘要和双唯一约束防重，在Seata事务内锁券、按次递减、保存核销快照并追加领域/实时Outbox；finance以独立最小权限命令固化费率、金额分摊和两条不可变账本。merchant权威会话增加核销人和门店名称，product核销快照增加封面媒体ID，旧调用保留兼容构造器。完整回归已通过infrastructure 33项（7项环境跳过）、clients 36项、merchant 149项、product 106项、trade 85项和finance 26项。尚未执行VM Flyway V4、实际Gateway、Seata故障回滚、并发、金额复算、OpenAPI、夹具清理和镜像回滚，故本子项不标记“已实现”。
+trade使用一次性预览摘要和双唯一约束防重，在Seata事务内锁券、按次递减、保存核销快照并追加领域/实时Outbox；finance以独立最小权限命令固化费率、金额分摊和两条不可变账本。完整回归已通过infrastructure 33项（7项环境跳过）、clients 36项、merchant 149项、product 106项、trade 85项和finance 26项。
+
+首次VM发布因trade生产入口漏注册新Feign客户端未健康并自动恢复上一镜像；`82e5005`修复后完成11组检查。真实单次券、三次券末次余数、默认及门店费率、Redis重现后的跨键防重、Seata末端故障双库回滚、finance中断恢复、OpenAPI/Knife4j、V4索引、每次两条账本、夹具清理及四服务跨版本恢复全部通过；证据见`docs/verification/trade-redemption-confirmation.json`。本子项标记“已实现”，撤销和多实例竞争等故障范围尚未完成，阶段16仍为“开发中”。

@@ -11,7 +11,7 @@ singleMonolithBaseline: 61530c8
 
 2026-10-15已完成子项：platform管理端30秒一次性事件票据与SSE建连，`roamly-realtime-event`最小权限消费、Inbox去重、签名Redis跨实例SSE与merchant WebSocket投递，以及管理员会话跨platform实例失效均已通过本地与VM验收。其他业务域生产仍未实现。
 
-2026-10-25当前子项：RocketMQ、identity审计消息链路、Seata协调器及阶段14订单、阶段15支付均已完成VM验收。阶段16已开始：商户按券码核销预览、消费者固定二维码签发与商户扫码预览均已完成VM验收；确认核销、次卡递减、finance收入/服务费账本和Outbox已完成本地实现与定向测试，仍待VM真实Seata、金额、故障恢复和回滚验收；撤销尚未接入，所以阶段16保持“开发中”。退款结算和完整告警仍未接入。详见[交易对齐记录](docs/TRADE_ALIGNMENT.md)、[资金对齐记录](docs/FINANCE_ALIGNMENT.md)、[事件持久化记录](docs/EVENT_STORAGE.md)和[Seata对齐记录](docs/SEATA_ALIGNMENT.md)。
+2026-10-25当前子项：RocketMQ、identity审计消息链路、Seata协调器及阶段14订单、阶段15支付均已完成VM验收。阶段16已完成商户券码/二维码预览、消费者固定二维码、确认核销、次卡递减、finance收入/服务费账本和Outbox的VM验收；撤销核销尚未接入，所以阶段16仍保持“开发中”。退款结算和完整告警仍未接入。详见[交易对齐记录](docs/TRADE_ALIGNMENT.md)、[资金对齐记录](docs/FINANCE_ALIGNMENT.md)、[事件持久化记录](docs/EVENT_STORAGE.md)和[Seata对齐记录](docs/SEATA_ALIGNMENT.md)。
 
 ## 1. 维护规则
 
@@ -75,7 +75,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | content | 分区、Feed、动态发布/更新/删除/详情、用户与门店列表、关注、点赞及评论共28项公开操作已完成VM验收 | 已实现 |
 | merchant | 商户认证、入驻、员工、门店治理、地域分类、点评、媒体恢复及content专用门店摘要已完成VM验收 | 开发中 |
 | product | 公开与商户商品、媒体、审核、补贴、主动下架、库存、销量及交易权威能力均已完成VM验收；单体不存在商户上架接口 | 已实现 |
-| trade | 点评资格、订单、关单和支付已完成VM验收；核销预览与固定二维码已完成VM验收；确认核销、次卡递减、finance账本和Outbox已本地实现待VM验收；撤销未实现 | 开发中 |
+| trade | 点评资格、订单、关单、支付、核销预览、固定二维码、确认核销、次卡递减、finance账本和Outbox已完成VM验收；撤销未实现 | 开发中 |
 | finance | 运行基线、签名支付事实、成功XID门禁、V3完成支付唯一约束、成功支付、冻结账本、只读事实解析及支付/关单双向竞态已完成VM验收；退款、账本查询与结算未实现 | 开发中 |
 | support | 客服工单与附件 | 未实现 |
 | discovery | 店铺发现和展示投影 | 未实现 |
@@ -125,7 +125,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 13 | 店铺发现投影 | 未实现 |
 | 14 | 下单、库存预占与关单 | 已实现（订单确认、正式下单、版本化库存预占、订单快照、OrderCreated/OrderCloseScheduled Outbox、15分钟RocketMQ延迟关单、30秒过期扫描、Seata原子返库与OrderClosed均完成VM验收） |
 | 15 | 支付、发券与冻结账本 | 已实现（支付准备、finance支付事实、成功支付、冻结账本、trade全局编排、发券、销量、Outbox及支付/延迟关单双向竞态已完成VM验收） |
-| 16 | 核销、次卡与撤销 | 开发中（预览与固定二维码已完成VM验收；确认核销、次卡递减、finance账本及Outbox已本地实现待VM验收；撤销未实现） |
+| 16 | 核销、次卡与撤销 | 开发中（预览、固定二维码、确认核销、次卡递减、finance账本及Outbox已完成VM验收；撤销未实现） |
 | 17 | 退款、租约与恢复 | 未实现 |
 | 18 | 账本、结算与导出 | 未实现 |
 | 19 | 客服与服务等级 | 未实现 |

@@ -478,6 +478,6 @@ finance新增的支付事实解析是只读查询：先按`order_id + idempotenc
 
 本切片复用trade既有`user_voucher_qr_code`，不新增表、列、索引、数据库账号或Flyway。消费者第一次打开可用券时按`voucher_id`唯一约束惰性创建固定`token_key`、版本和到期时间，并发首次创建以唯一约束仲裁后读取胜出记录；后续返回同一HMAC签名令牌。商户扫码预览只按`token_key`读取二维码绑定关系，验证签名、到期时间、用户绑定、券状态、门店范围和商品展示快照，再写入五分钟`QR_CODE` Redis预览上下文；不更新用户券，不插入核销、账本或Outbox。VM已核对一券一行、重复签发稳定、预览前后券/二维码/核销/Outbox/账本事实不变，并清理业务与Redis夹具；trade仍保持V3。
 
-### 阶段16确认核销防重（开发中，trade V4）
+### 阶段16确认核销防重（已实现，trade V4）
 
-trade V4为`voucher_redemption`增加可空`preview_token_hash char(64)`和唯一索引`uk_voucher_redemption_preview_token`。仅保存一次性预览令牌SHA-256，不保存明文；历史行保持NULL且MySQL唯一索引允许多条NULL。该索引与既有`uk_voucher_redemption_shop_key`分别约束“同预览不能换键重复核销”和“同门店同幂等键只写一条”。`user_voucher`仍以条件更新递减剩余次数，finance仍只追加既有`fund_ledger_entry`，两库不新增外键、跨库SQL或共享Entity。空库迁移和VM前向/回滚兼容尚未验证，本节不标记“已实现”。
+trade V4为`voucher_redemption`增加可空`preview_token_hash char(64)`和唯一索引`uk_voucher_redemption_preview_token`。仅保存一次性预览令牌SHA-256，不保存明文；历史行保持NULL且MySQL唯一索引允许多条NULL。该索引与既有`uk_voucher_redemption_shop_key`分别约束“同预览不能换键重复核销”和“同门店同幂等键只写一条”。`user_voucher`仍以条件更新递减剩余次数，finance仍只追加既有`fund_ledger_entry`，两库不新增外键、跨库SQL或共享Entity。VM已验证V1至V4前向迁移、索引存在、Redis预览键重现后跨幂等键仍由数据库拒绝、旧trade镜像在V4结构上健康回退以及当前镜像恢复；未执行结构降级或删除数据卷。四库业务夹具清零，本节标记“已实现”。

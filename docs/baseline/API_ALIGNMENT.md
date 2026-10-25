@@ -121,7 +121,7 @@
 | GET | `/v1/merchant/finance/today` | finance | `FinanceController_today` | 未实现 |
 | GET | `/v1/merchant/orders` | trade | `MerchantOrderController_list` | 未实现 |
 | GET | `/v1/merchant/redemptions` | trade | `MerchantRedemptionController_list` | 未实现 |
-| POST | `/v1/merchant/redemptions` | trade | `MerchantRedemptionController_confirm` | 开发中（确认、次卡递减、finance账本及Outbox已本地实现，待VM验收） |
+| POST | `/v1/merchant/redemptions` | trade | `MerchantRedemptionController_confirm` | 已实现（单次/次卡、幂等与预览防重、Seata回滚、finance账本及Outbox已完成VM验收） |
 | POST | `/v1/merchant/redemptions/previews/by-code` | trade | `MerchantRedemptionController_preview` | 已实现 |
 | POST | `/v1/merchant/redemptions/previews/by-qr-token` | trade | `MerchantRedemptionController_previewQr` | 已实现（VM签名/到期/绑定/跨店、只读性、故障及回滚通过） |
 | GET | `/v1/merchant/redemptions/{id}` | trade | `MerchantRedemptionController_get` | 未实现 |

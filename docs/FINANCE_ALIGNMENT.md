@@ -38,8 +38,10 @@
 
 提交`986402d`最终通过10组VM门禁，finance成功支付、唯一冻结账本、失败事实、同键与跨键解析、末端故障回滚、同键恢复、实际OpenAPI和事务技术表清理均已验证。最终finance镜像为`sha256:791cd30239c237b531233d05ce9dedcb896465b5daf5e876205a54265ce5bfba`，证据见`docs/verification/trade-payment.json`；本子项标记“已实现”。
 
-## 核销收入与服务费命令（开发中）
+## 核销收入与服务费命令（已实现）
 
 finance已增加仅允许trade以独立`finance.redemption.write`范围调用的`POST /internal/v1/redemptions/recognitions`。命令强制携带活动Seata XID，以调用方、命令类型和内部幂等键固化回执；同键异业务指纹返回409。finance不读取trade库，金额、订单、券和门店ID均作为trade已锁定的不可变快照输入，只在自身库查询核销时点生效的门店费率，未命中则查询平台默认费率，仍未命中使用单体500基点默认值。
 
-分摊保持单体口径：各金额整除总次数，余数只进入最后一次；服务费先按整券`max(0, sale-merchantSubsidy) * rate / 10000`计算再按次数分摊。本次商家毛收入为顾客实付加平台优惠，预计收入再扣服务费。每次核销追加两条账本，不覆盖历史分录。完整回归中finance 26项与clients 36项通过，覆盖XID门禁、默认/门店费率、首段/末段余数、非法次数和签名scope隔离；真实VM账本、Seata回滚与跨版本恢复仍待验收，因此本节保持“开发中”。
+分摊保持单体口径：各金额整除总次数，余数只进入最后一次；服务费先按整券`max(0, sale-merchantSubsidy) * rate / 10000`计算再按次数分摊。本次商家毛收入为顾客实付加平台优惠，预计收入再扣服务费。每次核销追加两条账本，不覆盖历史分录。完整回归中finance 26项与clients 36项通过，覆盖XID门禁、默认/门店费率、首段/末段余数、非法次数和签名scope隔离。
+
+VM以默认500基点和门店650基点分别复算单次券与三次券账本，末次准确承接整除余数；每次成功核销仅追加`REDEMPTION_RECOGNIZED/CREDIT`和`SERVICE_FEE_RECOGNIZED/DEBIT`两行。注入trade末端失败后，finance账本与命令回执和trade券状态一起由Seata回滚；同一预览随后可恢复成功。finance停机时trade失败关闭且不消耗预览，恢复后原请求成功。旧finance镜像回退及当前镜像恢复、真实OpenAPI、Gateway隔离和夹具清理均通过，最终finance镜像为`sha256:1198523632a60a8d14b7be1b1bc10000fcfcb8ccf65b59b80668961e40799b01`；证据见`docs/verification/trade-redemption-confirmation.json`。本命令标记“已实现”；撤销反向账本、退款/结算竞态、多实例竞争、强杀与断电仍未验证。

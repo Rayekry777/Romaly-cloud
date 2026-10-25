@@ -4,7 +4,7 @@
 
 ## 当前状态
 
-`POST /v1/voucher-products/{productId}/order-confirmations`和`POST /v1/voucher-products/{productId}/orders`均已实现并完成虚拟机真实 Gateway、Nacos、MySQL、Seata提交/回滚、并发、依赖故障和跨版本回滚验收。15分钟RocketMQ延迟关单、30秒过期扫描、Seata原子返库与`OrderClosed`也已完成VM故障恢复验收，阶段14标记“已实现”。支付准备以及支付确认、发券、销量、冻结账本、Outbox和支付/延迟关单双向竞态均已完成VM验收，阶段15标记“已实现”。阶段16已开始，按券码核销预览、固定二维码签发与商户扫码预览均已完成VM验收；确认核销、次卡递减、finance账本和Outbox已完成本地实现，仍待VM验收；撤销尚未实现，trade服务整体仍为“开发中”。
+`POST /v1/voucher-products/{productId}/order-confirmations`和`POST /v1/voucher-products/{productId}/orders`均已实现并完成虚拟机真实 Gateway、Nacos、MySQL、Seata提交/回滚、并发、依赖故障和跨版本回滚验收。15分钟RocketMQ延迟关单、30秒过期扫描、Seata原子返库与`OrderClosed`也已完成VM故障恢复验收，阶段14标记“已实现”。支付准备以及支付确认、发券、销量、冻结账本、Outbox和支付/延迟关单双向竞态均已完成VM验收，阶段15标记“已实现”。阶段16的券码/二维码预览、固定二维码签发、确认核销、次卡递减、finance账本和Outbox均已完成VM验收；撤销尚未实现，trade服务整体仍为“开发中”。
 
 ## 单体基线
 
@@ -113,11 +113,13 @@ product新增`product.trade.read`范围内的核销展示快照，商品域统�
 
 提交`3e4766b`在VM完成9组检查：消费者惰性签发和重复稳定、归属/状态/有效期、商户扫码只写Redis上下文、格式/篡改/过期/绑定/跨店拒绝、identity/merchant/product停机失败闭合与恢复、实际OpenAPI与Knife4j、Gateway内部隔离、夹具清理、旧trade回滚和当前恢复、只读根文件系统及仅Gateway端口公开均通过。二维码密钥使用独立600权限文件，未进入Git、镜像、日志或证据；最终trade镜像为`sha256:a66e60cb4a46d054f4630de893ddffd7bae6a1779f8f1670c10874c81655de5f`，证据见`docs/verification/trade-qr-preview.json`。两个接口标记“已实现”，阶段16仍因确认核销、次卡账本和撤销未完成而保持“开发中”。
 
-## 2026-10-25 确认核销与次卡账本（开发中）
+## 2026-10-25 确认核销与次卡账本（已实现）
 
 已本地实现原`POST /v1/merchant/redemptions`。公开幂等重放先按`shop_id + idempotency_key`返回原记录，不要求Redis预览仍存在；首次确认校验五分钟预览的门店和操作人，trade V4保存预览令牌SHA-256并以唯一索引阻止同一预览用不同幂等键重复核销。Redis令牌仅在Seata成功返回后尽力删除，finance或其他分支失败时仍可用原预览重试。
 
 trade在10秒Seata短事务内锁定用户券，按`remaining_use_count`条件递减，最后一次推进`USED`并写`use_time`，此前保持`PARTIALLY_USED`；同一本地分支保存核销商品、门店、操作人、订单来源和收入快照，并追加版本随使用次数递增的`VoucherRedeemed`及实时刷新Outbox。finance按单体算法把售价、商户补贴、平台优惠、顾客实付和整券服务费分别除以总次数，余数只进入最后一次核销，追加`REDEMPTION_RECOGNIZED/CREDIT`和`SERVICE_FEE_RECOGNIZED/DEBIT`两条不可变账本。任何分支失败均不得递减券或留下账本。
 
-完整回归已通过infrastructure 33项（7项环境跳过）、clients 36项、merchant 149项、product 106项、trade 85项和finance 26项，覆盖预览解析/失效、商户归属、公开幂等重放、全局事务声明、次卡第二次使用、finance默认/门店费率与最后一次余数、内部签名范围和V4唯一索引。VM实际Gateway、Seata提交/回滚、并发、故障恢复、OpenAPI、Flyway和跨版本恢复尚未执行，因此本子项及阶段16不标记“已实现”；撤销仍属下一切片。
+完整回归已通过infrastructure 33项（7项环境跳过）、clients 36项、merchant 149项、product 106项、trade 85项和finance 26项，覆盖预览解析/失效、商户归属、公开幂等重放、全局事务声明、次卡第二次使用、finance默认/门店费率与最后一次余数、内部签名范围和V4唯一索引。
+
+首次VM候选镜像因`FinanceRedemptionClient`未进入trade应用入口白名单而启动失败，门禁自动恢复旧镜像；修复提交`82e5005`新增生产注册和回归测试。最终候选完成11组检查：单次券完整响应和默认500基点、三次券门店650基点与末次余数、相同幂等键重放、Redis键重现后的预览摘要唯一防重、末端trade分支注入失败后的trade/finance Seata回滚和原预览恢复、finance中断后失败关闭与恢复、真实OpenAPI/Knife4j和Gateway隔离、trade V4、每次核销两条不可变账本、四库夹具清理、上一四服务版本回退及当前恢复。最终trade镜像为`sha256:41e02034189e7ffd6fc0beddb4df471ccd4ef7319182fb0f865c57a06ff49f2d`，证据见`docs/verification/trade-redemption-confirmation.json`。本子项标记“已实现”；撤销、退款/结算竞态、多实例竞争、进程强杀、断电和TLS未验证，阶段16仍为“开发中”。
 

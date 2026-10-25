@@ -49,3 +49,9 @@ trade与product已引入Alibaba BOM管理的Seata starter 2.5.0，并默认以`S
 ## UNKNOWN 批量恢复基础组件（已实现）
 
 基础组件按最小年龄、最大100个不同XID扫描本服务Outbox，再逐个调用严格结果协调器。扫描不加跨实例租约；两个实例可查询同一XID，但只有首个明确结果能从`UNKNOWN`更新，后来者只能得到已解析结果。真实platform InnoDB的28项基础设施测试零跳过，覆盖同XID多事件、提交、回滚、进行中和重复解析；证据见`event-storage.json`。组件不包含定时线程，后续由服务任务或XXL-JOB触发并根据`held`数量告警。
+
+## trade确认核销与finance账本接入（已实现子项）
+
+trade是确认核销唯一编排方，以10秒全局事务锁定并递减自身用户券、保存核销快照和Outbox，再调用finance追加本次收入与服务费两条账本。finance命令强制要求活动且纳入签名的XID；Redis预览删除、文件、消息发布和展示查询均不进入全局事务。
+
+VM通过临时数据库触发器在finance分支成功后强制trade末端本地分支失败，确认trade券/核销/Outbox、finance账本/命令回执全部回滚，Seata恢复完成后原预览与幂等键可成功重试。finance停机时同样失败关闭且不消耗预览，恢复后只提交一次。证据见`docs/verification/trade-redemption-confirmation.json`。本子项不证明撤销、退款/结算竞态、多实例竞争、进程强杀、断电、网络分区或生产高可用。

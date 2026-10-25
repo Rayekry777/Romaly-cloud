@@ -106,3 +106,9 @@ product创建空草稿时，在同一本地事务追加`OperationAuditRecorded`�
 支付成功的trade本地分支与订单`PAID`和用户券同时追加三条Outbox：`PaymentSucceeded`与`VoucherIssued`写逻辑Topic `roamly.domain-event`，`PAYMENT_UPDATED`写`roamly.realtime-event`。三者使用订单聚合ID、版本1、原请求Trace和当前Seata XID；载荷只含字符串业务ID、数量、金额、状态和支付时间，不含券码、签名、Token或服务密钥。事件在全局结果明确前保持PENDING/UNKNOWN，trade切面正常返回后调用统一XID提交解析；该解析失败不反转已成功支付，由现有Outbox结果恢复机制补偿。
 
 VM已验证三库成功提交时三条Outbox全部解析为可发布状态，末端trade分支失败时Outbox、支付、券、销量和账本随全局事务一起回滚，同键与跨键重放均不新增事件。支付与延迟关单双向竞态进一步证明：支付获胜时`OrderCloseScheduled`只形成单条Inbox且不追加`OrderClosed`，关单获胜时只追加单条`OrderClosed`且不生成支付三事件；product恢复/销量命令也各自只出现允许的一种。证据见`docs/verification/trade-payment.json`和`docs/verification/trade-payment-race.json`。支付事件消费者与实时刷新最终送达仍属于后续业务生产/阶段20范围，不影响阶段15权威事实完成状态。
+
+## 2026-10-25 trade核销事件（已实现生产事实）
+
+每次确认核销由trade本地分支与券状态和`voucher_redemption`快照同时追加`VoucherRedeemed`领域事件及实时刷新事件。聚合为用户券，`aggregateVersion`使用本券本次核销序号，次卡依次为1、2、3，旧事件不能覆盖后续状态；载荷不包含完整券码、预览令牌、Token或服务密钥。Outbox带当前Seata XID，在全局结果明确前不允许发布。
+
+VM已验证单次券与三次券分别形成版本单调的Outbox；注入末端trade分支失败时，核销、券递减、finance账本和Outbox一起回滚，使用原预览恢复后只形成成功事实。夹具清理后四库无测试业务行，证据见`docs/verification/trade-redemption-confirmation.json`。本节只证明生产事实和全局提交边界，`VoucherRedeemed`业务消费者、固定死信重放、多实例竞争、强杀和断电仍未验证。

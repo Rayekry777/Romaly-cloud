@@ -10,6 +10,112 @@
     }
   ],
   "paths": {
+    "/internal/v1/redemptions/recognitions": {
+      "post": {
+        "tags": [
+          "内部核销资金"
+        ],
+        "summary": "幂等确认核销收入与服务费",
+        "operationId": "recognizeRedemptionFinance",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RedemptionRecognitionCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "核销资金快照",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RedemptionRecognitionReceipt"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求或幂等键无效",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RedemptionRecognitionReceipt"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "服务身份无效或请求重放",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RedemptionRecognitionReceipt"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "调用范围不允许",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RedemptionRecognitionReceipt"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "幂等冲突或缺少全局事务",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RedemptionRecognitionReceipt"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "防重放存储不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RedemptionRecognitionReceipt"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ServiceIdentity": []
+          }
+        ]
+      }
+    },
     "/internal/v1/payments/captures": {
       "post": {
         "tags": [
@@ -223,6 +329,118 @@
   },
   "components": {
     "schemas": {
+      "RedemptionRecognitionCommand": {
+        "description": "核销收入确认命令",
+        "properties": {
+          "redemptionId": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "orderId": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "voucherId": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "shopId": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "totalUseCount": {
+            "type": "integer",
+            "format": "int32",
+            "maximum": 9999,
+            "minimum": 1
+          },
+          "useIndex": {
+            "type": "integer",
+            "format": "int32",
+            "maximum": 9999,
+            "minimum": 1
+          },
+          "saleAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "merchantSubsidyAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "platformDiscountAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "customerPaidAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "customerPaidAmount",
+          "merchantSubsidyAmount",
+          "occurredAt",
+          "orderId",
+          "platformDiscountAmount",
+          "redemptionId",
+          "saleAmount",
+          "shopId",
+          "voucherId"
+        ]
+      },
+      "RedemptionRecognitionReceipt": {
+        "description": "核销收入确认回执",
+        "properties": {
+          "redemptionId": {
+            "type": "string"
+          },
+          "saleAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "merchantSubsidyAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "platformDiscountAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "customerPaidAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "serviceFeeBaseAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "serviceFeeRateBps": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "serviceFeeAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "estimatedIncomeAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "PaymentCaptureCommand": {
         "description": "支付事实命令",
         "properties": {

@@ -1,0 +1,57 @@
+{
+  "gitSha": "82e500508805cd0efac65406c6cf33ab19f4e687",
+  "verifiedAt": "2026-10-25T08:56:46.740144+00:00",
+  "checks": [
+    "single-use confirmation, snapshots, default fee and same-key replay",
+    "preview hash prevents cross-key reuse even when Redis key reappears",
+    "three-use decrement, last-use remainder and monotonic event versions",
+    "final trade branch failure rolls back finance/trade and same preview recovers",
+    "finance outage leaves voucher/preview retryable and recovery succeeds",
+    "actual trade/finance OpenAPI, Knife4j and Gateway internal isolation",
+    "trade Flyway V4 and durable preview unique index",
+    "two immutable finance ledger entries per successful redemption",
+    "business fixtures and generated service nonces cleaned",
+    "previous four-service rollback and current restore",
+    "read-only roots, bounded logs and only Gateway port published"
+  ],
+  "allPassed": true,
+  "imageIds": {
+    "merchant": "sha256:072c35fea10678e8423404e3ef4ea07a428eba23283c9b9bf4e8a21d2fbc18b0",
+    "product": "sha256:f7bbf64ea4b1628218d395971be7168c2e18c8414d1ca84872c502f592d647ee",
+    "finance": "sha256:1198523632a60a8d14b7be1b1bc10000fcfcb8ccf65b59b80668961e40799b01",
+    "trade": "sha256:41e02034189e7ffd6fc0beddb4df471ccd4ef7319182fb0f865c57a06ff49f2d"
+  },
+  "release": "/home/ub001/roamly-cloud/releases/82e500508805cd0efac65406c6cf33ab19f4e687/trade-redemption-confirmation",
+  "databaseMigrations": {
+    "merchant": "V4",
+    "product": "V2",
+    "trade": "V4",
+    "finance": "V3"
+  },
+  "fixtureRows": {
+    "merchant": 0,
+    "product": 0,
+    "trade": 0,
+    "finance": 0
+  },
+  "deployedOpenApiVerified": true,
+  "redemptionConfirmationVerified": true,
+  "multiUseVerified": true,
+  "redemptionLedgerVerified": true,
+  "seataRollbackVerified": true,
+  "dependencyOutageVerified": true,
+  "rollbackVerified": true,
+  "credentialsExposed": false,
+  "publishedPorts": [
+    18080
+  ],
+  "notVerified": [
+    "redemption reversal",
+    "refund race",
+    "settlement race",
+    "process kill",
+    "power failure",
+    "multi-instance contention",
+    "TLS"
+  ]
+}
