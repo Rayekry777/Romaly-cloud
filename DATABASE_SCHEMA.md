@@ -464,8 +464,8 @@ finance V3为`payment_transaction`增加存储生成列`completed_order_id`：�
 
 签名支付命令只写finance自有`payment_transaction`、成功时写一条`fund_ledger_entry(PAYMENT_FROZEN/CREDIT)`，并复用`command_deduplication`保存成功回执和内部nonce。成功分支必须存在调用方传播的Seata XID；失败Mock事实可在finance本地事务提交。VM已完成V3前向迁移、成功与部分退款双行的1062唯一冲突、失败事实/回执同事务、三服务成功提交和末端故障回滚、全部夹具清理、旧V2应用回退和当前恢复。
 
-### 阶段15支付全局编排（无结构变化，VM主链路已验收）
+### 阶段15支付全局编排（已实现，无结构变化）
 
 本切片不新增表、列、索引、账号或Flyway。trade继续只写既有`voucher_order`、`user_voucher`和`event_outbox`：订单行锁串行裁决支付与关单，`uk_user_voucher_order(order_id,sequence_no)`保证订单内每个券序号只发一次，券码及摘要唯一约束处理随机碰撞；每张券固定商品售价、商户补贴、平台优惠和顾客实付分摊，余数进入最后一张。product继续通过既有`voucher_product.sold_count/version`和`command_deduplication`幂等累计销量；finance继续通过既有V3完成支付唯一约束、支付幂等键、`business_event_id=ORDER-{orderId}`账本事实和`command_deduplication`防止重复成功与重复冻结。
 
-finance新增的支付事实解析是只读查询：先按`order_id + idempotency_key`读取首次尝试，未命中才读取该订单的完成支付生命周期；不写数据库。公开幂等键不会直接跨服务传输，trade使用`SHA-256(orderId + "|" + publicKey)`作为finance内部命令键，使不同订单可继续复用相同公开键。VM已验证三库Seata成功提交、末端故障回滚与同键恢复、唯一完成事实、两张用户券、销量、冻结账本、三类Outbox、事务技术表最终清零及夹具清理；无数据库结构变化。支付与延迟关单竞态仍属阶段15后续验收。
+finance新增的支付事实解析是只读查询：先按`order_id + idempotency_key`读取首次尝试，未命中才读取该订单的完成支付生命周期；不写数据库。公开幂等键不会直接跨服务传输，trade使用`SHA-256(orderId + "|" + publicKey)`作为finance内部命令键，使不同订单可继续复用相同公开键。VM已验证三库Seata成功提交、末端故障回滚与同键恢复、唯一完成事实、两张用户券、销量、冻结账本、三类Outbox、事务技术表最终清零及夹具清理；支付先锁订单与延迟关单先推进两种顺序也均只提交一个合法结果，且库存命令、Inbox与账本无重复。本验收未新增表、列、索引、外键或Flyway，trade保持V3、finance保持V3、product保持V2。

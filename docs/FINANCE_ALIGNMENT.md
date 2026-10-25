@@ -10,19 +10,19 @@
 
 提交`8680cef`完成11项VM验收：应用健康、实际空业务OpenAPI、Knife4j、无支付命令、Gateway内部路径拒绝、独立表集、Flyway V1/V2、finance账号跨库拒绝、Nacos单实例、首次停机回滚和当前恢复、只读根/受限日志/唯一Gateway端口。9张业务表均为空，最终镜像为`sha256:2bead72594681219f0435e266e837745c303bec48426e4362b3ba288942ef70d`。运行基线标记“已实现”；finance整体仍因所有资金业务端点未迁移而保持“开发中”。
 
-## 支付事实命令（开发中）
+## 支付事实命令（已实现）
 
 新增`POST /internal/v1/payments/captures`，只允许`roamly-trade`以`finance.payment.write`范围调用。Ed25519签名绑定精确路径、追踪、幂等键、可选XID和正文；nonce写finance自有`command_deduplication`，外部Bearer、查询串、错误方法、正文篡改和重复nonce均拒绝。HTTP继续使用字符串ID，不返回Entity或密钥。
 
 命令以`caller + PAYMENT_CAPTURE + Idempotency-Key`去重并保存原回执。`MOCK_FAILURE`只追加FAILED支付事实，不写账本；`MOCK_SUCCESS`没有活动Seata XID时以`PAYMENT_GLOBAL_TRANSACTION_REQUIRED`失败关闭，有XID时在同一本地分支追加SUCCEEDED支付事实和唯一`PAYMENT_FROZEN/CREDIT`账本。已有完成事实的跨键重放还必须匹配冻结账本门店，缺失或错误门店不会被静默接受。V3生成列和唯一索引覆盖`SUCCEEDED/PARTIALLY_REFUNDED/REFUNDED`，阻止不同幂等键并发形成第二条完成生命周期。
 
-本地infrastructure 33项（7项环境跳过）和finance 20项通过，依赖树确认Seata 2.5.0、MyBatis-Plus 3.5.17、Springdoc 3.0.3与Boot Validation 4.0.8均为单一受管版本。VM已完成签名门禁、失败事实、成功支付、冻结账本、完成生命周期唯一约束、三服务提交/回滚、实际OpenAPI、跨库拒绝、Nacos、夹具清理和跨版本恢复；支付与延迟关单竞态仍待补齐，因此阶段15继续“开发中”。
+本地infrastructure 33项（7项环境跳过）和finance 20项通过，依赖树确认Seata 2.5.0、MyBatis-Plus 3.5.17、Springdoc 3.0.3与Boot Validation 4.0.8均为单一受管版本。VM已完成签名门禁、失败事实、成功支付、冻结账本、完成生命周期唯一约束、三服务提交/回滚、实际OpenAPI、跨库拒绝、Nacos、夹具清理、支付版本间恢复和支付/延迟关单双向竞态；阶段15标记“已实现”。
 
 首次VM启动在V3校验后因finance没有显式`IdentifierGenerator` Bean而按门禁失败，上一健康镜像已恢复。finance现与content、merchant和trade一致提供可覆盖的MyBatis-Plus默认雪花生成器，并增加独立装配测试。第二次运行因验收工具未识别Actuator的结构化JSON媒体类型而在业务请求前回退；修复后提交`8169154`完整通过。最终镜像为`sha256:b3e81827d4b0b5bac432c7daf9cfb18fcca0905edc89e3ff571ccba1822eed55`，证据见`docs/verification/finance-payment-capture.json`。
 
-## 下一步
+## 后续范围
 
-部署trade、finance和product当前版本，验证同一Seata事务中的成功提交、任一分支失败回滚、支付/关单竞态、幂等重放和旧镜像回退。支付成功公开响应只能在finance、trade和product全部提交后返回。
+阶段17继续迁移退款申请、审核、事务外渠道执行、租约恢复和资金冲回；阶段18迁移账本查询、服务费和结算。支付成功公开响应继续只能在finance、trade和product全部提交后返回。
 
 ## 支付事实解析与幂等修正（已实现）
 

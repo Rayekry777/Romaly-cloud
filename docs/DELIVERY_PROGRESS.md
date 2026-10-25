@@ -888,7 +888,7 @@ XXL-JOB逻辑备份保留七张可读取系统表和调度配置，损坏的历�
 
 finance占位模块已升级为独立Boot应用，配置独立`roamly_finance`数据源、V1/V2 Flyway、Nacos发现、Seata 2.5.0客户端、MyBatis-Plus、Actuator/Prometheus/OpenTelemetry和Knife4j/OpenAPI。Seata默认关闭，支付命令、退款、账本查询和结算入口均未开放。3项运行契约测试及依赖树检查通过；提交`8680cef`完成11项VM检查，确认9张业务表为空、跨库读取被拒、Nacos单健康实例、空业务OpenAPI、文档入口、Gateway隔离、首次停机回滚与恢复、只读根和唯一Gateway端口。最终镜像为`sha256:2bead72594681219f0435e266e837745c303bec48426e4362b3ba288942ef70d`，证据见`docs/verification/finance-deployment.json`。运行基线已实现，资金业务仍未实现。
 
-## 2026-10-25 finance支付事实命令（开发中）
+## 2026-10-25 finance支付事实命令（已实现）
 
 finance已本地增加只允许trade调用的签名支付事实命令、最小请求/回执、稳定错误结构、命令幂等和数据库nonce防重放。失败Mock只追加FAILED交易；成功Mock必须有活动Seata XID，并在同一本地分支追加SUCCEEDED交易和`PAYMENT_FROZEN/CREDIT`账本。V3以生成列和唯一索引保证同一订单只有一条完成支付生命周期，覆盖成功、部分退款和已退款，避免不同幂等键绕过应用查询。
 
@@ -900,7 +900,7 @@ finance已本地增加只允许trade调用的签名支付事实命令、最小�
 
 最终提交`8169154`构建镜像完成13组VM检查：签名失败支付、幂等重放与冲突、服务身份和外部Bearer隔离、无XID成功分支失败关闭、支付与命令回执同事务、V3完成支付唯一约束、实际OpenAPI/Knife4j、Gateway内部路径隔离、finance跨库拒绝、Nacos、夹具清理、旧镜像回退和当前恢复、只读根/受限日志/唯一Gateway端口均通过。最终finance镜像为`sha256:b3e81827d4b0b5bac432c7daf9cfb18fcca0905edc89e3ff571ccba1822eed55`，证据见`docs/verification/finance-payment-capture.json`。冻结账本成功事实、Seata真实分支、trade编排、发券和销量仍未验证，本切片与阶段15继续“开发中”。
 
-## 2026-10-25 trade支付全局编排（VM主链路已验收，竞态开发中）
+## 2026-10-25 trade支付全局编排（已实现）
 
 公开支付路径、DTO、VO、状态和错误边界保持单体。trade新增finance签名客户端与只读事实解析，确保相同幂等键永远复用首次支付结果；finance命令指纹不再把Mock场景和客户端时间误判为业务身份差异，但用户、订单、门店、金额或渠道改变仍冲突。成功支付由trade在订单行锁后发起Seata，依次提交finance支付/冻结账本、trade订单/用户券/Outbox和product销量；失败Mock仅提交FAILED事实。
 
@@ -922,6 +922,10 @@ finance已本地增加只允许trade调用的签名支付事实命令、最小�
 
 第六次VM运行已经完成全部支付业务、回滚恢复和OpenAPI断言，但立即事务清理检查未通过，因此按门禁自动恢复旧服务。第七次带分类计数的复现表明三个业务库undo、协调器branch与lock都已为零，唯一记录是状态为回滚中的支付全局会话；Seata日志确认各分支和全局回滚请求均已成功，约70秒后`SyncProcessing`清除该会话。验收上限由60秒修正为120秒并仍要求六类行同时清零，不忽略或人工删除残留，业务验收待完整复跑。
 
-提交`986402d`的最终复跑通过10组检查并生成`docs/verification/trade-payment.json`：成功支付原子提交三服务事实，失败支付和两类重放符合单体语义，注入末端故障后三库回滚且原键可恢复，部署OpenAPI、Nacos、事务行清理、夹具清零、跨版本回滚恢复及容器隔离均通过。最终trade/finance镜像分别为`sha256:a0f485bc615f4aa3039ab6c7e2d0e8fd7c869ee65e1244353f7e42cc63afdd02`和`sha256:791cd30239c237b531233d05ce9dedcb896465b5daf5e876205a54265ce5bfba`。支付与延迟关单竞态尚未验证，阶段15继续“开发中”。
+提交`55d9c07`的最终复跑通过10组检查并更新`docs/verification/trade-payment.json`：成功支付原子提交三服务事实，失败支付和两类重放符合单体语义，注入末端故障后三库回滚且原键可恢复，部署OpenAPI、Nacos、事务行清理、夹具清零、支付版本间回滚恢复及容器隔离均通过。最终trade/finance镜像分别为`sha256:027d9b0897247fe07740f404d77552077ba207ab8c49f1b19afd91093912db9c`和`sha256:495444e380df6af94234e14a7d9ef3f44e9e94a03c2f6970b9ff3e514c661067`。
 
-后续安全日志版本的支付业务检查已通过，但部署工具仍把上一支付版本误当成“不含支付路由”的更早版本，跨版本门禁因此回退到`986402d`。工具现读取上一版已验证元数据：已实现支付时要求trade公开支付和finance解析路由同时存在，未实现时要求同时缺失；修复待复跑。
+随后新增`verify_trade_payment_race.py`，在真实RocketMQ延迟消息和XXL-JOB下分别固定两种锁顺序：支付先持有trade订单行时，延迟关单不返库存且最终只保留PAID全套事实；关单先条件取消时，支付返回409且不形成支付、券、销量和账本事实。两种结果的Outbox、Inbox、product命令均只写一次，三业务库undo和Seata协调表最终清零，夹具清零，证据见`docs/verification/trade-payment-race.json`。阶段15标记“已实现”。
+
+安全日志版本的支付业务检查已通过。部署工具读取上一版已验证元数据：已实现支付时要求trade公开支付和finance解析路由同时存在，未实现时要求同时缺失；`55d9c07`已完成上一支付版本回滚和当前版本恢复。
+
+竞态首次运行由安全失败码定位到Broker返回`SERVICE_NOT_AVAILABLE`。RocketMQ `store.log`确认虚拟机根分区满导致定时消息持久化失败并触发磁盘保护；清理未被任何`*-verified.json`引用的旧不可变发布目录后，磁盘占用由98%降至64%，Broker自行标记磁盘恢复可写。全过程保留10个当前已验证发布目录和全部Docker数据卷。竞态复跑通过后不再调整业务实现。

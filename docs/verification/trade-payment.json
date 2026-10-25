@@ -1,6 +1,6 @@
 {
-  "gitSha": "986402dfe06922357855622080666d2b7d4f57b8",
-  "verifiedAt": "2026-10-25T07:24:13.154888+00:00",
+  "gitSha": "55d9c07726bf45cddbb38c18a8e0fc6a1741e648",
+  "verifiedAt": "2026-10-25T07:42:23.043705+00:00",
   "checks": [
     "public success globally commits order, payment, vouchers, sales, ledger and Outbox",
     "same-key changed scenario and cross-key replay keep one completed fact",
@@ -14,10 +14,10 @@
     "read-only roots, bounded logs, Seata flags and only Gateway port published"
   ],
   "allPassed": true,
-  "tradeImageId": "sha256:a0f485bc615f4aa3039ab6c7e2d0e8fd7c869ee65e1244353f7e42cc63afdd02",
-  "financeImageId": "sha256:791cd30239c237b531233d05ce9dedcb896465b5daf5e876205a54265ce5bfba",
+  "tradeImageId": "sha256:027d9b0897247fe07740f404d77552077ba207ab8c49f1b19afd91093912db9c",
+  "financeImageId": "sha256:495444e380df6af94234e14a7d9ef3f44e9e94a03c2f6970b9ff3e514c661067",
   "productImageId": "sha256:f38a5eea2915a7e5be25caf78fc11853612b93d229316eb30d121781762c574f",
-  "release": "/home/ub001/roamly-cloud/releases/986402dfe06922357855622080666d2b7d4f57b8/payment",
+  "release": "/home/ub001/roamly-cloud/releases/55d9c07726bf45cddbb38c18a8e0fc6a1741e648/payment",
   "databaseMigrations": {
     "trade": "V3",
     "finance": "V3"

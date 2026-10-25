@@ -191,7 +191,7 @@
 | GET | `/v1/users/me/orders` | trade | `VoucherTradeController_listOrders` | 未实现 |
 | DELETE | `/v1/users/me/orders/{orderId}` | trade | `VoucherTradeController_cancel` | 未实现 |
 | GET | `/v1/users/me/orders/{orderId}` | trade | `VoucherTradeController_getOrder` | 未实现 |
-| POST | `/v1/users/me/orders/{orderId}/payments` | trade | `VoucherTradeController_pay` | 开发中（VM三服务提交/回滚、发券、销量、账本、Outbox及重放已通过；支付/关单竞态待验收） |
+| POST | `/v1/users/me/orders/{orderId}/payments` | trade | `VoucherTradeController_pay` | 已实现（VM三服务提交/回滚、发券、销量、账本、Outbox、重放及支付/关单双向竞态已通过） |
 | POST | `/v1/users/me/orders/{orderId}/payments/prepare` | trade | `VoucherTradeController_prepare` | 已实现（VM已验证身份、归属、状态、期限、零写入、OpenAPI、依赖故障与回滚恢复） |
 | PUT | `/v1/users/me/password` | identity | `UserController_changePassword` | 已实现 |
 | POST | `/v1/users/me/password-change/sms-codes` | identity | `UserController_sendPasswordChangeCode` | 已实现 |

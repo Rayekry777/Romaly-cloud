@@ -4,7 +4,7 @@
 
 ## 当前状态
 
-`POST /v1/voucher-products/{productId}/order-confirmations`和`POST /v1/voucher-products/{productId}/orders`均已实现并完成虚拟机真实 Gateway、Nacos、MySQL、Seata提交/回滚、并发、依赖故障和跨版本回滚验收。15分钟RocketMQ延迟关单、30秒过期扫描、Seata原子返库与`OrderClosed`也已完成VM故障恢复验收，阶段14标记“已实现”。支付准备以及支付确认、发券、销量、冻结账本和Outbox主链路已完成VM验收；支付与延迟关单竞态待补。核销和撤销尚未实现，trade服务整体仍为“开发中”。
+`POST /v1/voucher-products/{productId}/order-confirmations`和`POST /v1/voucher-products/{productId}/orders`均已实现并完成虚拟机真实 Gateway、Nacos、MySQL、Seata提交/回滚、并发、依赖故障和跨版本回滚验收。15分钟RocketMQ延迟关单、30秒过期扫描、Seata原子返库与`OrderClosed`也已完成VM故障恢复验收，阶段14标记“已实现”。支付准备以及支付确认、发券、销量、冻结账本、Outbox和支付/延迟关单双向竞态均已完成VM验收，阶段15标记“已实现”。核销和撤销尚未实现，trade服务整体仍为“开发中”。
 
 ## 单体基线
 
@@ -74,11 +74,10 @@ VM提交`f929d2c`完成11组检查：真实product/trade分支提交；trade SQL
 
 ## 后续范围
 
-- 支付确认、发券、销量和冻结账本的VM三服务提交/回滚、并发和实际OpenAPI验收。
-- 核销、撤销及对应资金账本编排。
+- 核销、次卡、撤销及对应资金账本编排。
 - 进程强杀、断电、多实例重试和TLS。
 
-## 支付确认（VM主链路已验收，竞态开发中）
+## 支付确认（已实现）
 
 公开路径仍为`POST /v1/users/me/orders/{orderId}/payments`，请求仍为`VoucherPaymentDTO`，响应仍为`VoucherPaymentVO`，`Idempotency-Key`仍限制8至128位。trade先查询finance首次支付事实；当前键未命中时回退订单已有完成事实。相同公开键的场景从`MOCK_FAILURE`改成`MOCK_SUCCESS`仍返回首次失败，不会创建成功支付；不同键在已有成功事实后返回同一成功支付。公开键按订单做SHA-256后才进入内部路径和finance命令，避免不同订单复用相同公开键冲突。
 
@@ -92,7 +91,9 @@ finance拆分查询后的本地回归为20项，连同infrastructure 33项（7�
 
 第六次VM运行已通过订单、券、三类Outbox、销量、冻结账本、支付重放、失败支付、末端故障全局回滚及同键恢复断言。第七次分类诊断确认业务undo和分支锁均在回滚请求内清零，只有`roamly-pay-voucher-order`全局会话保留到约70秒后的协调器后台收尾。验收改为最多等待120秒且要求最终全零，不改变支付或事务实现，仍待再次完整运行后标记完成。
 
-提交`986402d`最终通过10组VM检查并恢复当前版本：成功支付返回前订单、两张用户券、销量、finance支付与冻结账本、三类Outbox均已提交；同键改变场景和跨键重放不重复发券；末端Outbox故障回滚三服务后原键恢复成功；认证、校验、实际OpenAPI、事务行清理、夹具清零和跨版本恢复均通过。最终trade镜像为`sha256:a0f485bc615f4aa3039ab6c7e2d0e8fd7c869ee65e1244353f7e42cc63afdd02`，证据见`docs/verification/trade-payment.json`。支付与延迟关单竞态仍待补齐，阶段15保持“开发中”。
+提交`55d9c07`最终通过10组VM检查并恢复当前版本：成功支付返回前订单、两张用户券、销量、finance支付与冻结账本、三类Outbox均已提交；同键改变场景和跨键重放不重复发券；末端Outbox故障回滚三服务后原键恢复成功；认证、校验、实际OpenAPI、事务行清理、夹具清零和支付版本间回滚恢复均通过。最终trade镜像为`sha256:027d9b0897247fe07740f404d77552077ba207ab8c49f1b19afd91093912db9c`，finance镜像为`sha256:495444e380df6af94234e14a7d9ef3f44e9e94a03c2f6970b9ff3e514c661067`，证据见`docs/verification/trade-payment.json`。
 
-首次竞态夹具尚未进入支付裁决：延迟Outbox由任务领取后持续保留重试。发布器现把运行异常映射为不含地址、凭据、签名和正文的稳定失败码，便于在受限日志内区分生产者状态、Broker拒绝和客户端响应；原eventId、5秒重试与Outbox状态机不变。本地trade回归增至62项，运行原因待VM部署后确认。
+真实竞态验收继续使用同一应用版本、真实`roamly-order-delay`、专用消费组和XXL-JOB 5秒发布任务。支付优先场景在trade订单行已锁定后跨过截止点，延迟关单最终只提交Inbox而不返库存；关单优先场景先条件取消并幂等返库，支付随后以409拒绝且不形成支付、券、销量或账本事实。两种顺序的三库undo、Seata global/branch/lock行最终全部清零，夹具清零，证据见`docs/verification/trade-payment-race.json`。阶段15标记“已实现”。
+
+首次竞态夹具尚未进入支付裁决：延迟Outbox由任务领取后持续保留重试。发布器把运行异常映射为不含地址、凭据、签名和正文的稳定失败码后，VM确认`CLIENT_14`对应Broker磁盘保护下的`SERVICE_NOT_AVAILABLE`；清理未被任何验收记录引用的旧可重建发布目录后，根分区由98%降至64%，Broker自行记录`mark disk ok`并恢复写入。原eventId、5秒重试与Outbox状态机不变，未删除任何Docker数据卷。本地trade回归为62项。
 

@@ -101,8 +101,8 @@ product创建空草稿时，在同一本地事务追加`OperationAuditRecorded`�
 
 源码与单元测试已通过；专用RocketMQ最小权限账号、真实Broker故障恢复、platform落库和相同eventId重复投递均已在VM验收。Broker中断时创建仍返回201，商品与Outbox保留，恢复后原事件确认且只产生一条Inbox和审计事实。本链路标记“已实现”。当前使用1秒有限兼容轮询，迁入XXL-JOB归阶段20后续子项；断电、多Broker故障转移和TLS未在本子项验证。
 
-## 2026-10-25 trade支付成功事件（源码已实现，VM待验收）
+## 2026-10-25 trade支付成功事件（已实现）
 
 支付成功的trade本地分支与订单`PAID`和用户券同时追加三条Outbox：`PaymentSucceeded`与`VoucherIssued`写逻辑Topic `roamly.domain-event`，`PAYMENT_UPDATED`写`roamly.realtime-event`。三者使用订单聚合ID、版本1、原请求Trace和当前Seata XID；载荷只含字符串业务ID、数量、金额、状态和支付时间，不含券码、签名、Token或服务密钥。事件在全局结果明确前保持PENDING/UNKNOWN，trade切面正常返回后调用统一XID提交解析；该解析失败不反转已成功支付，由现有Outbox结果恢复机制补偿。
 
-当前只完成生产存储与本地测试，不把事件消费者、实时刷新最终送达或Broker投递计入阶段15完成条件。VM需要验证三库分支失败时三条Outbox与业务事实一起回滚、成功时全部转为可发布，以及重复公开支付不会新增事件；完成前本节保持“VM待验收”。
+VM已验证三库成功提交时三条Outbox全部解析为可发布状态，末端trade分支失败时Outbox、支付、券、销量和账本随全局事务一起回滚，同键与跨键重放均不新增事件。支付与延迟关单双向竞态进一步证明：支付获胜时`OrderCloseScheduled`只形成单条Inbox且不追加`OrderClosed`，关单获胜时只追加单条`OrderClosed`且不生成支付三事件；product恢复/销量命令也各自只出现允许的一种。证据见`docs/verification/trade-payment.json`和`docs/verification/trade-payment-race.json`。支付事件消费者与实时刷新最终送达仍属于后续业务生产/阶段20范围，不影响阶段15权威事实完成状态。
