@@ -1,29 +1,28 @@
 {
-  "gitSha": "3340db68b6c28aa29b62d56a2f206789ac08a101",
-  "imageId": "sha256:b760cf78803262d8a0dcc7729a4444e8cd1f35e840cd5cc48586ba73adc06b6d",
-  "release": "/home/ub001/roamly-cloud/releases/3340db68b6c28aa29b62d56a2f206789ac08a101/finance-admin-refund-query",
-  "verifiedAt": "2026-10-25T10:21:40.847562+00:00",
+  "gitSha": "7f31ffeaabf336b74ba9b9bc3754fa9878fdb405",
+  "imageId": "sha256:779a9f310697b20373ac81aceb155e70d29f22dd9eb05be30bf79acb97381f0d",
+  "release": "/home/ub001/roamly-cloud/releases/7f31ffeaabf336b74ba9b9bc3754fa9878fdb405/finance-admin-refund-decision",
+  "verifiedAt": "2026-10-25T10:47:31.435937+00:00",
   "checks": [
-    "admin domain authentication and REFUND_MANAGE permission enforced",
-    "global list uses created time and ID stable descending pagination",
-    "all review/execution queues and queue-over-status semantics verified",
-    "status compatibility and invalid queue validation verified",
-    "detail, timeline, missing and invalid string IDs verified",
-    "identity outage fails closed and administrator query recovers",
-    "all administrator query paths leave finance business facts unchanged",
-    "actual OpenAPI, Knife4j and Gateway internal isolation verified",
-    "finance remains V4 and cross-database reads are denied",
-    "administrator query fixtures and generated identity nonces cleaned",
-    "previous identity/finance rollback and current release restore",
+    "approval commits review, one attempt, three Outbox facts and trade facts",
+    "rejection restores vouchers, recalculates order and omits execution wakeup",
+    "late finance failure rolls back trade and the original key recovers",
+    "same-order concurrent rejections serialize and finalize aggregation",
+    "authentication, idempotency header and rejection reason are enforced",
+    "actual OpenAPI, Knife4j schemas and Gateway internal denial verified",
+    "finance V5 guard and cross-database denial verified",
+    "decision fixtures, guards and command records cleaned",
+    "previous three-service rollback and current release restore",
     "read-only roots, bounded logs and only Gateway port published"
   ],
   "allPassed": true,
-  "databaseMigration": "V4",
+  "databaseMigration": "V5",
   "flywayVersions": [
     "1",
     "2",
     "3",
-    "4"
+    "4",
+    "5"
   ],
   "businessRowCounts": {
     "voucher_refund_attempt": 0,
@@ -52,8 +51,7 @@
     "settlements"
   ],
   "notVerified": [
-    "refund approval and rejection",
-    "administrator refund creation",
+    "administrator refund creation and retry",
     "worker lease",
     "external refund channel",
     "result writeback retry and manual handling",
@@ -64,7 +62,7 @@
     "multi-instance contention",
     "TLS"
   ],
-  "latestVerificationEvidence": "docs/verification/finance-admin-refund-query.json",
+  "latestVerificationEvidence": "docs/verification/finance-admin-refund-decision.json",
   "latestChecks": [
     "single refund, string IDs, immutable snapshots and fingerprint replay",
     "positive IDs, reason enum and issued refund policy fail closed",
@@ -103,5 +101,10 @@
   "consumerRefundQueryVerified": true,
   "adminRefundQueryImplemented": true,
   "adminRefundQueryVerified": true,
-  "financeAdminIdentityKeyId": "finance-identity-admin-v1"
+  "financeAdminIdentityKeyId": "finance-identity-admin-v1",
+  "adminRefundDecisionImplemented": true,
+  "adminRefundDecisionVerified": true,
+  "refundOrderDecisionGuardVerified": true,
+  "seataRollbackVerified": true,
+  "concurrentDecisionVerified": true
 }

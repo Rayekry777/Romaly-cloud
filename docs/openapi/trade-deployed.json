@@ -1103,6 +1103,53 @@
         ]
       }
     },
+    "/internal/v1/refunds/decisions": {
+      "post": {
+        "tags": [
+          "内部退款交易命令"
+        ],
+        "summary": "同步退款人工审核结果",
+        "operationId": "applyRefundDecision",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "[A-Za-z0-9._:-]{8,128}"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefundDecisionCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefundDecisionReceipt"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ServiceIdentity": []
+          }
+        ]
+      }
+    },
     "/internal/v1/products/{productId}/order-existence": {
       "get": {
         "tags": [
@@ -2033,6 +2080,81 @@
           "refundedServiceFeeAmount": {
             "type": "integer",
             "format": "int64"
+          }
+        }
+      },
+      "RefundDecisionCommand": {
+        "description": "退款审核后的交易状态命令",
+        "properties": {
+          "refundId": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "[1-9]\\d{0,18}"
+          },
+          "orderId": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "[1-9]\\d{0,18}"
+          },
+          "decision": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "APPROVED|REJECTED"
+          },
+          "vouchers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RefundDecisionVoucher"
+            },
+            "maxItems": 50,
+            "minItems": 1
+          },
+          "refreshOrderAfterSale": {
+            "type": "boolean"
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "decidedAt",
+          "decision",
+          "orderId",
+          "refundId",
+          "vouchers"
+        ]
+      },
+      "RefundDecisionVoucher": {
+        "description": "退款审核券状态快照",
+        "properties": {
+          "voucherId": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "[1-9]\\d{0,18}"
+          },
+          "redeemed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "voucherId"
+        ]
+      },
+      "RefundDecisionReceipt": {
+        "description": "退款审核交易状态回执",
+        "properties": {
+          "refundId": {
+            "type": "string"
+          },
+          "orderId": {
+            "type": "string"
+          },
+          "decision": {
+            "type": "string"
+          },
+          "orderAfterSaleStatus": {
+            "type": "string"
           }
         }
       },

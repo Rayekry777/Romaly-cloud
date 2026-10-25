@@ -1,0 +1,55 @@
+{
+  "gitSha": "7f31ffeaabf336b74ba9b9bc3754fa9878fdb405",
+  "verifiedAt": "2026-10-25T10:47:31.435937+00:00",
+  "checks": [
+    "approval commits review, one attempt, three Outbox facts and trade facts",
+    "rejection restores vouchers, recalculates order and omits execution wakeup",
+    "late finance failure rolls back trade and the original key recovers",
+    "same-order concurrent rejections serialize and finalize aggregation",
+    "authentication, idempotency header and rejection reason are enforced",
+    "actual OpenAPI, Knife4j schemas and Gateway internal denial verified",
+    "finance V5 guard and cross-database denial verified",
+    "decision fixtures, guards and command records cleaned",
+    "previous three-service rollback and current release restore",
+    "read-only roots, bounded logs and only Gateway port published"
+  ],
+  "allPassed": true,
+  "imageIds": {
+    "identity": "sha256:9e50ba8207de04459f13a48a6ae3cd6680dc8035b3059fe35d0ceeb1f47dd8cf",
+    "trade": "sha256:3580e18edb409b236a3e57d29b4553d8a4c38e056e5fd6d2e4b46df226e1e927",
+    "finance": "sha256:779a9f310697b20373ac81aceb155e70d29f22dd9eb05be30bf79acb97381f0d"
+  },
+  "release": "/home/ub001/roamly-cloud/releases/7f31ffeaabf336b74ba9b9bc3754fa9878fdb405/finance-admin-refund-decision",
+  "databaseMigrations": {
+    "trade": "V5",
+    "finance": "V5"
+  },
+  "fixtureRows": {
+    "identity": 0,
+    "finance": 0,
+    "trade": 0
+  },
+  "deployedOpenApiVerified": true,
+  "adminRefundDecisionVerified": true,
+  "refundOrderDecisionGuardVerified": true,
+  "seataCommitVerified": true,
+  "seataRollbackVerified": true,
+  "concurrentDecisionVerified": true,
+  "rollbackVerified": true,
+  "credentialsExposed": false,
+  "publishedPorts": [
+    18080
+  ],
+  "notVerified": [
+    "administrator refund creation and retry",
+    "worker lease",
+    "external refund channel",
+    "result writeback retry and manual handling",
+    "refund ledger reversal",
+    "refund versus redemption or settlement races",
+    "process kill",
+    "power failure",
+    "multi-instance contention",
+    "TLS"
+  ]
+}

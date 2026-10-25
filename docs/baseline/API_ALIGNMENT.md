@@ -44,8 +44,8 @@
 | GET | `/v1/admin/refunds` | finance | `AdminRefundController_list` | 已实现（VM八类队列、权限、稳定分页、只读性及identity故障恢复通过） |
 | POST | `/v1/admin/refunds` | finance | `AdminRefundController_create` | 未实现 |
 | GET | `/v1/admin/refunds/{id}` | finance | `AdminRefundController_get` | 已实现（VM详情快照、权限及统一字符串ID错误通过） |
-| POST | `/v1/admin/refunds/{id}/approval` | finance | `AdminRefundController_approve` | 开发中（本地Seata双库审核实现与测试通过，待VM验收） |
-| POST | `/v1/admin/refunds/{id}/rejection` | finance | `AdminRefundController_reject` | 开发中（本地券恢复与订单售后重算测试通过，待VM验收） |
+| POST | `/v1/admin/refunds/{id}/approval` | finance | `AdminRefundController_approve` | 已实现（VM Seata双库提交/回滚、执行尝试、三类Outbox及跨版本恢复通过） |
+| POST | `/v1/admin/refunds/{id}/rejection` | finance | `AdminRefundController_reject` | 已实现（VM券恢复、订单售后重算、同订单并发及无执行唤醒通过） |
 | POST | `/v1/admin/refunds/{id}/retry` | finance | `AdminRefundController_retry` | 未实现 |
 | GET | `/v1/admin/refunds/{id}/timeline` | finance | `AdminRefundController_timeline` | 已实现（VM审核/执行时间线、权限与跨版本恢复通过） |
 | GET | `/v1/admin/settlements` | finance | `SettlementController_listAdmin` | 未实现 |

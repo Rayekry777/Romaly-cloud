@@ -22,7 +22,7 @@
 
 ## 后续范围
 
-阶段17的消费者退款申请、消费者查询及管理端只读工作台已完成VM验收；人工审批/驳回已完成本地实现并等待VM全局事务验收，事务外渠道执行、租约恢复和资金冲回仍待完成。阶段18迁移账本查询、服务费和结算。支付成功公开响应继续只能在finance、trade和product全部提交后返回。
+阶段17的消费者退款申请、消费者查询、管理端只读工作台及人工审批/驳回已完成VM验收；事务外渠道执行、租约恢复、结果回写和资金冲回仍待完成。阶段18迁移账本查询、服务费和结算。支付成功公开响应继续只能在finance、trade和product全部提交后返回。
 
 ## 支付事实解析与幂等修正（已实现）
 
@@ -76,10 +76,10 @@ V4将商品标题固化在finance退款历史中。申请成功当前只进入`R
 
 VM使用新的`finance-identity-admin-v1`不可变身份，仅授予`identity.admin.verify`，不复用消费者校验或trade退款写入私钥。凭据只保存在远端0600文件中，Compose只引用文件路径。提交`3340db6`完成12组检查：九笔退款覆盖八个审核/执行队列、财务与非财务管理员权限、稳定分页、详情和时间线、非法过滤与字符串ID、identity停机失败闭合和恢复、业务事实零写入、实际OpenAPI/Knife4j、finance V4、跨库拒绝、夹具及nonce清零、上一identity/finance版本回退和当前恢复、只读根及唯一Gateway端口。最终finance镜像为`sha256:b760cf78803262d8a0dcc7729a4444e8cd1f35e840cd5cc48586ba73adc06b6d`，证据见`docs/verification/finance-admin-refund-query.json`；三个接口及本子项标记“已实现”，阶段17整体仍为“开发中”。
 
-## 管理端退款审批与驳回（开发中）
+## 管理端退款审批与驳回（已实现子项）
 
 已本地实现原`POST /v1/admin/refunds/{id}/approval`和`POST /v1/admin/refunds/{id}/rejection`。入口沿用每请求identity实时校验`REFUND_MANAGE`，驳回说明在HTTP边界限制为1至500字符。finance发起10秒Seata短事务，先按finance V5协调行串行同订单审核，再锁退款主事实；取得协调锁后，对其他活动退款使用`FOR UPDATE`当前读，避免默认可重复读沿用等待前旧快照。非`REQUESTED`或已有执行尝试的请求返回当前事实，保持单体重复决策语义。
 
 首次有效审批调用trade最小审核命令，确认订单和券仍处于可审核状态，再原子推进`PROCESSING/MANUAL_APPROVED/WAITING_EXECUTION`、创建唯一渠道尝试，并写版本化`RefundStatusChanged`、`RefundExecutionRequested`和`REFUND_UPDATED` Outbox。驳回由trade恢复逐券状态并在需要时重算订单售后聚合，finance同步推进`REJECTED/NOT_STARTED`并把待执行明细置失败；驳回不产生渠道执行事件。合法128字符公开幂等键的内部trade/execute派生键受控在数据库128字符上限内。
 
-本地已覆盖全局事务门禁、订单优先锁顺序、审批保留券、驳回恢复`USED/UNUSED`、订单汇总、重复决策、内部签名精确路径、当前读约束和V5非破坏性迁移；六模块聚合回归223项通过，基础设施7项环境测试按设计跳过。首次VM验收已暴露旧快照并发缺陷且安全回滚，修复后的真实MySQL双库提交/末端失败回滚、同订单并发驳回、实际OpenAPI、V4旧镜像兼容和当前恢复仍待复验，因此两个公开接口暂标记“开发中”。
+六模块聚合回归223项通过，基础设施7项环境测试按设计跳过。提交`7f31ffe`的VM复验完成10组检查：真实Gateway审批/驳回、三条/两条版本化Outbox、末端finance失败后的双库回滚与原键恢复、同订单并发驳回最终汇总、实际OpenAPI、Gateway内部路径拒绝、V5与跨库拒绝、夹具清零、V4旧镜像回退和当前恢复均通过。证据见`docs/verification/finance-admin-refund-decision.json`；本子项标记“已实现”，但不代表渠道退款已执行。

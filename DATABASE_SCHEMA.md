@@ -500,8 +500,8 @@ trade V5只为`user_voucher`增加`refund_anytime`与`refund_expired`两个非�
 
 管理端列表、详情和时间线继续只读finance既有`voucher_refund`、`voucher_refund_item`和`voucher_refund_attempt`。工作队列只组合既有`decision_status`与`execution_status`，`PROCESSING`队列包含`PROCESSING/RETRY_WAITING`；列表继续按`created_time DESC,id DESC`分页并批量加载明细。没有新增或修改表、列、索引、外键、数据库账号、初始化数据或Flyway，finance结构版本保持V4。VM已对九笔覆盖全部队列的夹具执行查询前后逐行比对且零变化，并完成V4、跨库拒绝、夹具清零和双服务跨版本恢复；证据见`docs/verification/finance-admin-refund-query.json`，本节标记“已实现”。
 
-### 阶段17管理端退款审核与finance V5（开发中）
+### 阶段17管理端退款审核与finance V5（已实现子项）
 
 finance V5新增`refund_order_decision_guard`协调表，只有`order_id`主键和创建时间，不保存退款业务状态。审核事务先按不可变退款快照取得订单ID、锁协调行，再锁`voucher_refund`；取得协调锁后，对同订单其他活动退款使用`FOR UPDATE`当前读，不能沿用锁等待前由普通快照查询建立的旧视图。同订单多笔审核因此按固定顺序串行，避免并发驳回都跳过最终售后汇总。finance继续独占退款、明细、尝试和Outbox，trade继续独占订单与券；服务之间只传字符串ID、审核决定、逐券`redeemed`快照和是否需要重算订单汇总，不存在跨库SQL或共享Entity。
 
-审批通过在同一Seata全局事务中把finance推进为`PROCESSING/MANUAL_APPROVED/WAITING_EXECUTION`、生成唯一执行尝试和版本化Outbox，并由trade确认订单`REFUNDING`且券继续保持预占。驳回把finance推进为`REJECTED/NOT_STARTED`、明细置失败，由trade按快照恢复`USED/UNUSED`；没有其他活动退款时，trade使用自身券事实重算`REJECTED/PARTIALLY_REFUNDED/REFUNDED`。本地迁移和事务/锁顺序测试通过，VM前向迁移、真实提交/回滚及旧V4镜像兼容仍待验收，因此本节保持“开发中”。
+审批通过在同一Seata全局事务中把finance推进为`PROCESSING/MANUAL_APPROVED/WAITING_EXECUTION`、生成唯一执行尝试和版本化Outbox，并由trade确认订单`REFUNDING`且券继续保持预占。驳回把finance推进为`REJECTED/NOT_STARTED`、明细置失败，由trade按快照恢复`USED/UNUSED`；没有其他活动退款时，trade使用自身券事实重算`REJECTED/PARTIALLY_REFUNDED/REFUNDED`。VM已完成V5前向迁移、真实提交、末端失败双库回滚、同订单并发、finance账号跨库拒绝、夹具清零、V4旧镜像兼容和当前恢复；未执行结构降级或删除数据卷，本子项标记“已实现”。

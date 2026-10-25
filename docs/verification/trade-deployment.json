@@ -1,19 +1,20 @@
 {
-  "gitSha": "e580b727f3a1993c37e5456bb73d5fa484402ade",
-  "imageId": "sha256:02b931a552d9deeea1bd0018490bb29012a8cf5156a20cabd150befce2d82efd",
-  "release": "/home/ub001/roamly-cloud/releases/e580b727f3a1993c37e5456bb73d5fa484402ade/finance-refund-request",
-  "verifiedAt": "2026-10-25T09:54:39.143967+00:00",
+  "gitSha": "7f31ffeaabf336b74ba9b9bc3754fa9878fdb405",
+  "imageId": "sha256:3580e18edb409b236a3e57d29b4553d8a4c38e056e5fd6d2e4b46df226e1e927",
+  "release": "/home/ub001/roamly-cloud/releases/7f31ffeaabf336b74ba9b9bc3754fa9878fdb405/finance-admin-refund-decision",
+  "verifiedAt": "2026-10-25T10:47:31.435937+00:00",
   "transport": "SIGNED_HTTP_VM_NETWORK_MYSQL_REDIS_NACOS",
   "scope": "consumer and merchant authenticated public; internal service identities including finance.refund.write",
   "checks": [
-    "order refund locks sorted vouchers and totals authoritative snapshots",
-    "final finance failure rolls trade branch back and same key recovers",
-    "trade outage fails closed and the original request recovers",
-    "actual OpenAPI, Knife4j and Gateway internal isolation",
-    "trade V5, finance V4 and cross-database denial",
-    "Seata undo and coordinator rows clean after commit and rollback",
-    "business fixtures and generated service nonces cleaned",
-    "previous four-service rollback and current restore",
+    "approval commits review, one attempt, three Outbox facts and trade facts",
+    "rejection restores vouchers, recalculates order and omits execution wakeup",
+    "late finance failure rolls back trade and the original key recovers",
+    "same-order concurrent rejections serialize and finalize aggregation",
+    "authentication, idempotency header and rejection reason are enforced",
+    "actual OpenAPI, Knife4j schemas and Gateway internal denial verified",
+    "finance V5 guard and cross-database denial verified",
+    "decision fixtures, guards and command records cleaned",
+    "previous three-service rollback and current release restore",
     "read-only roots, bounded logs and only Gateway port published"
   ],
   "allPassed": true,
@@ -55,7 +56,7 @@
   "orderExpiryScanVerified": true,
   "tradeXxlJobExecutorConfigured": true,
   "tradeXxlJobExecutorRegistered": true,
-  "latestVerificationEvidence": "docs/verification/finance-refund-request.json",
+  "latestVerificationEvidence": "docs/verification/finance-admin-refund-decision.json",
   "latestChecks": [
     "order refund locks sorted vouchers and totals authoritative snapshots",
     "final finance failure rolls trade branch back and same key recovers",
@@ -88,5 +89,20 @@
   "redemptionReversalImplemented": true,
   "redemptionReversalVerified": true,
   "refundReservationImplemented": true,
-  "refundReservationVerified": true
+  "refundReservationVerified": true,
+  "rollbackVerified": true,
+  "notVerified": [
+    "administrator refund creation and retry",
+    "worker lease",
+    "external refund channel",
+    "result writeback retry and manual handling",
+    "refund ledger reversal",
+    "refund versus redemption or settlement races",
+    "process kill",
+    "power failure",
+    "multi-instance contention",
+    "TLS"
+  ],
+  "refundDecisionCommandImplemented": true,
+  "refundDecisionCommandVerified": true
 }
