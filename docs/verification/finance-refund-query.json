@@ -1,0 +1,46 @@
+{
+  "gitSha": "6bcec46030a04c04a438e230eb0f86e820c37ed0",
+  "verifiedAt": "2026-10-25T10:08:54.781172+00:00",
+  "checks": [
+    "owned list uses created time and ID stable descending pagination",
+    "status filter is case-insensitive without broad whitespace coercion",
+    "detail snapshots and chronological approval execution timeline",
+    "ownership hiding, string ID, pagination and authentication errors",
+    "identity outage fails closed and read query recovers",
+    "all refund query paths leave finance business facts unchanged",
+    "actual OpenAPI schemas, Knife4j and Gateway internal isolation",
+    "finance remains V4 and cross-database reads are denied",
+    "query fixtures and generated identity nonces cleaned",
+    "previous finance rollback and current query restore",
+    "read-only root, bounded logs and only Gateway port published"
+  ],
+  "allPassed": true,
+  "imageId": "sha256:61ed35f07aaa2d58831e8de3bc877b2c3a9d934714bffd8af85e932c101f9102",
+  "release": "/home/ub001/roamly-cloud/releases/6bcec46030a04c04a438e230eb0f86e820c37ed0/finance-refund-query",
+  "databaseMigration": "V4",
+  "fixtureRows": {
+    "identity": 0,
+    "finance": 0
+  },
+  "deployedOpenApiVerified": true,
+  "consumerRefundQueryVerified": true,
+  "identityOutageVerified": true,
+  "businessFactsReadOnlyVerified": true,
+  "rollbackVerified": true,
+  "credentialsExposed": false,
+  "publishedPorts": [
+    18080
+  ],
+  "notVerified": [
+    "refund approval",
+    "worker lease",
+    "external refund channel",
+    "result writeback retry and manual handling",
+    "refund ledger reversal",
+    "refund versus redemption or settlement races",
+    "process kill",
+    "power failure",
+    "multi-instance contention",
+    "TLS"
+  ]
+}

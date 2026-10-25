@@ -163,7 +163,7 @@ def main():
             'latestVerificationEvidence': 'docs/verification/finance-refund-query.json',
             'deployedOpenApiVerified': True, 'rollbackVerified': True,
             'readOnlyRootFilesystem': True, 'publishedPorts': [18080],
-            'checks': checks})
+            'checks': checks, 'notVerified': delivery['notVerified']})
         with ssh.open_sftp() as sftp, sftp.open(
                 f'{REMOTE_ROOT}/finance-verified.json', 'w') as stream:
             stream.write(json.dumps(current, ensure_ascii=False, indent=2))

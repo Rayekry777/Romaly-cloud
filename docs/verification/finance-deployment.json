@@ -1,22 +1,20 @@
 {
-  "gitSha": "e580b727f3a1993c37e5456bb73d5fa484402ade",
-  "imageId": "sha256:4fea731adeaab085b6f5e6d33709d03dfdfb6b4ea53f4b26c52718148ae27ce5",
-  "release": "/home/ub001/roamly-cloud/releases/e580b727f3a1993c37e5456bb73d5fa484402ade/finance-refund-request",
-  "verifiedAt": "2026-10-25T09:54:39.143967+00:00",
+  "gitSha": "6bcec46030a04c04a438e230eb0f86e820c37ed0",
+  "imageId": "sha256:61ed35f07aaa2d58831e8de3bc877b2c3a9d934714bffd8af85e932c101f9102",
+  "release": "/home/ub001/roamly-cloud/releases/6bcec46030a04c04a438e230eb0f86e820c37ed0/finance-refund-query",
+  "verifiedAt": "2026-10-25T10:08:54.781172+00:00",
   "checks": [
-    "single refund, string IDs, immutable snapshots and fingerprint replay",
-    "positive IDs, reason enum and issued refund policy fail closed",
-    "order refund locks sorted vouchers and totals authoritative snapshots",
-    "finance facts, execution attempt and three committed Outbox events",
-    "final finance failure rolls trade branch back and same key recovers",
-    "identity outage fails closed and the original request recovers",
-    "trade outage fails closed and the original request recovers",
-    "actual OpenAPI, Knife4j and Gateway internal isolation",
-    "trade V5, finance V4 and cross-database denial",
-    "Seata undo and coordinator rows clean after commit and rollback",
-    "business fixtures and generated service nonces cleaned",
-    "previous four-service rollback and current restore",
-    "read-only roots, bounded logs and only Gateway port published"
+    "owned list uses created time and ID stable descending pagination",
+    "status filter is case-insensitive without broad whitespace coercion",
+    "detail snapshots and chronological approval execution timeline",
+    "ownership hiding, string ID, pagination and authentication errors",
+    "identity outage fails closed and read query recovers",
+    "all refund query paths leave finance business facts unchanged",
+    "actual OpenAPI schemas, Knife4j and Gateway internal isolation",
+    "finance remains V4 and cross-database reads are denied",
+    "query fixtures and generated identity nonces cleaned",
+    "previous finance rollback and current query restore",
+    "read-only root, bounded logs and only Gateway port published"
   ],
   "allPassed": true,
   "databaseMigration": "V4",
@@ -53,7 +51,6 @@
     "settlements"
   ],
   "notVerified": [
-    "refund list detail and timeline",
     "refund approval",
     "worker lease",
     "external refund channel",
@@ -65,7 +62,7 @@
     "multi-instance contention",
     "TLS"
   ],
-  "latestVerificationEvidence": "docs/verification/finance-refund-request.json",
+  "latestVerificationEvidence": "docs/verification/finance-refund-query.json",
   "latestChecks": [
     "single refund, string IDs, immutable snapshots and fingerprint replay",
     "positive IDs, reason enum and issued refund policy fail closed",
@@ -99,5 +96,7 @@
   "redemptionReversalImplemented": true,
   "redemptionReversalVerified": true,
   "consumerRefundRequestImplemented": true,
-  "consumerRefundRequestVerified": true
+  "consumerRefundRequestVerified": true,
+  "consumerRefundQueryImplemented": true,
+  "consumerRefundQueryVerified": true
 }

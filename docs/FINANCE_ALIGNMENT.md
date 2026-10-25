@@ -22,7 +22,7 @@
 
 ## 后续范围
 
-阶段17的消费者退款申请子项已完成VM验收；退款查询、审核、事务外渠道执行、租约恢复和资金冲回仍待完成。阶段18迁移账本查询、服务费和结算。支付成功公开响应继续只能在finance、trade和product全部提交后返回。
+阶段17的消费者退款申请及消费者列表、详情、时间线查询已完成VM验收；审核、事务外渠道执行、租约恢复和资金冲回仍待完成。阶段18迁移账本查询、服务费和结算。支付成功公开响应继续只能在finance、trade和product全部提交后返回。
 
 ## 支付事实解析与幂等修正（已实现）
 
@@ -60,10 +60,10 @@ VM以默认500基点和门店650基点分别复算单次券与三次券账本，
 
 V4将商品标题固化在finance退款历史中。申请成功当前只进入`REQUESTED/AUTO_APPROVED/WAITING_EXECUTION`并创建待执行尝试；`RefundStatusChanged`、`RefundExecutionRequested`和`REFUND_UPDATED`均先随XID保持未知，只有全局切面成功返回后标记提交。本地finance 35项及五模块307项聚合回归通过（基础组件7项环境跳过）。提交`e580b72`在VM完成23组检查：单券与订单退款、字符串ID、历史规则与金额快照、同键重放/异请求冲突、真实V4/V5、Seata双库提交和末端finance故障回滚、identity/trade停机失败闭合与原请求恢复、实际OpenAPI/Knife4j、跨库拒绝、技术表与夹具清零、上一四服务版本回退和当前恢复均通过。最终finance镜像为`sha256:4fea731adeaab085b6f5e6d33709d03dfdfb6b4ea53f4b26c52718148ae27ce5`，证据见`docs/verification/finance-refund-request.json`。申请子项标记“已实现”；RocketMQ发布、Worker数据库租约、事务外Mock/真实渠道调用、结果回写、重试、人工处理和资金冲回尚未实现，阶段17整体保持“开发中”。
 
-## 消费者退款查询（开发中）
+## 消费者退款查询（已实现子项）
 
 已本地实现原`GET /v1/users/me/refunds`、`GET /v1/users/me/refunds/{id}`和`GET /v1/users/me/refunds/{id}/timeline`。三个入口每次先通过identity权威会话确认当前消费者；列表只查询finance自有退款主从表，按`created_time DESC,id DESC`稳定分页并批量加载逐券明细，避免逐退款N+1。状态值与单体一致：忽略大小写但不修剪非空字符，只接受`REQUESTED/PROCESSING/SUCCEEDED/FAILED/REJECTED`。
 
 详情和时间线以`id + user_id`共同过滤，不存在与越权统一返回`REFUND_NOT_FOUND`，不泄露事实是否存在。时间线只从退款事实和执行尝试投影申请、审核与渠道执行节点，按发生时间排序，不写业务表、不读取trade/product数据库，也不覆盖历史快照。HTTP ID继续使用字符串，溢出或非正ID返回`INVALID_ID`；分页约束保持`page>=1`和`1<=size<=100`。
 
-本地聚合回归通过infrastructure 33项（7项环境跳过）、clients 38项、product 106项、trade 95项和finance 40项，共312项零失败；无依赖、配置或Flyway变化。实际Gateway数据、运行时OpenAPI/Knife4j、真实MySQL只读性、identity停机失败闭合和finance跨版本恢复尚待VM验收，因此三个查询接口及本子项保持“开发中”。
+本地聚合回归通过infrastructure 33项（7项环境跳过）、clients 38项、product 106项、trade 95项和finance 40项，共312项零失败；无依赖、配置或Flyway变化。提交`6bcec46`在VM完成11组检查：真实登录、稳定分页、状态过滤、详情与审核/执行时间线、归属隐藏、非法参数、业务事实零写入、identity停机失败闭合与恢复、实际OpenAPI/Knife4j、finance V4、跨库拒绝、夹具清零、上一finance版本回退和当前恢复均通过。最终镜像为`sha256:61ed35f07aaa2d58831e8de3bc877b2c3a9d934714bffd8af85e932c101f9102`，证据见`docs/verification/finance-refund-query.json`；三个查询接口及本子项标记“已实现”。

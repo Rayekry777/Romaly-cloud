@@ -492,6 +492,6 @@ trade V5只为`user_voucher`增加`refund_anytime`与`refund_expired`两个非�
 
 本地迁移与五模块307项聚合回归已通过；VM已确认product V2、trade V5、finance V4，退款规则从product购买快照固化到trade发券事实，退款商品标题再从trade订单快照固化到finance。真实双库提交、末端finance插入故障回滚、账号跨库拒绝、技术表清零、夹具清零及上一版本回退/当前恢复均通过，证据见`docs/verification/finance-refund-request.json`。本节仅把退款申请数据切片标记“已实现”；后续Worker租约、渠道结果、资金冲回不在本节范围。独立新库假设下不执行旧生产券规则在线回填。
 
-### 阶段17消费者退款查询（开发中，无结构变化）
+### 阶段17消费者退款查询（已实现，无结构变化）
 
-退款列表、详情和时间线只读finance既有`voucher_refund`、`voucher_refund_item`和`voucher_refund_attempt`。列表按既有`user_id`、`status`、`created_time`和`id`过滤排序并批量读取明细；详情以`id + user_id`隐藏越权资源；时间线从既有申请、审核和执行时间字段投影。没有新增或修改表、列、索引、外键、账号、初始化数据或Flyway，finance继续保持V4。源码与本地回归已通过，真实数据库只读性和跨版本恢复待VM验收，因此本节保持“开发中”。
+退款列表、详情和时间线只读finance既有`voucher_refund`、`voucher_refund_item`和`voucher_refund_attempt`。列表按既有`user_id`、`status`、`created_time`和`id`过滤排序并批量读取明细；详情以`id + user_id`隐藏越权资源；时间线从既有申请、审核和执行时间字段投影。没有新增或修改表、列、索引、外键、账号、初始化数据或Flyway，finance继续保持V4。VM已对全部查询前后业务事实逐行比对且零变化，并完成V4、跨库拒绝、夹具清零、上一finance版本回退和当前恢复；证据见`docs/verification/finance-refund-query.json`，本节标记“已实现”。
