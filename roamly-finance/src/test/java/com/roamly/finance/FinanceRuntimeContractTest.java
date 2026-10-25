@@ -1,6 +1,7 @@
 package com.roamly.finance;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -43,5 +44,18 @@ class FinanceRuntimeContractTest {
         assertEquals("/api", document.getServers().getFirst().getUrl());
         assertNotNull(document.getComponents().getSecuritySchemes().get("BearerAuth"));
         assertNotNull(document.getComponents().getSecuritySchemes().get("ServiceIdentity"));
+    }
+
+    @Test
+    void completedPaymentLockAvoidsSeataUnsupportedJoinForUpdate() throws Exception {
+        String repository = Files.readString(Path.of(
+                "src/main/java/com/roamly/finance/FinancePaymentRepository.java"));
+        int methodStart = repository.indexOf("public PaymentFact findCompletedForUpdate");
+        int methodEnd = repository.indexOf("/** 查询当前幂等键事实", methodStart);
+        String lockQuery = repository.substring(methodStart, methodEnd);
+        assertTrue(lockQuery.contains("FROM payment_transaction"));
+        assertTrue(lockQuery.contains("FOR UPDATE"));
+        assertFalse(lockQuery.contains("JOIN"));
+        assertTrue(lockQuery.contains("findFrozenLedgerShopId(orderId)"));
     }
 }

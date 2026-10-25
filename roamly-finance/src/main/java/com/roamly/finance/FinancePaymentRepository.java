@@ -29,15 +29,17 @@ public class FinancePaymentRepository {
 
     /** 锁定订单已有的完成支付生命周期，防止不同幂等键重复成功。 */
     public PaymentFact findCompletedForUpdate(long orderId) {
-        return one("""
-                SELECT p.id,p.order_id,p.user_id,p.idempotency_key,p.provider,p.status,p.amount,
-                       p.failure_reason,p.created_time,l.shop_id
-                FROM payment_transaction p
-                LEFT JOIN fund_ledger_entry l ON l.business_event_id=CONCAT('ORDER-',p.order_id)
-                  AND l.entry_type='PAYMENT_FROZEN' AND l.account_side='CREDIT'
-                WHERE p.order_id=? AND p.status IN ('SUCCEEDED','PARTIALLY_REFUNDED','REFUNDED')
+        PaymentFact payment = one("""
+                SELECT id,order_id,user_id,idempotency_key,provider,status,amount,
+                       failure_reason,created_time,NULL AS shop_id
+                FROM payment_transaction
+                WHERE order_id=? AND status IN ('SUCCEEDED','PARTIALLY_REFUNDED','REFUNDED')
                 LIMIT 1 FOR UPDATE
                 """, orderId);
+        if (payment == null) return null;
+        return new PaymentFact(payment.id(), payment.orderId(), payment.userId(),
+                payment.idempotencyKey(), payment.provider(), payment.status(), payment.amount(),
+                payment.failureReason(), payment.occurredAt(), findFrozenLedgerShopId(orderId));
     }
 
     /** 查询当前幂等键事实；未命中时回退到订单已有的完成支付生命周期。 */
@@ -86,6 +88,20 @@ public class FinancePaymentRepository {
                 result.getObject("shop_id", Long.class)),
                 arguments);
         return rows.isEmpty() ? null : rows.getFirst();
+    }
+
+    /**
+     * 在支付行完成锁定后单独读取冻结账本归属。
+     * Seata 2.5.0 的MySQL锁定查询解析器不支持JOIN，因此不能把该查询合并回FOR UPDATE语句。
+     */
+    private Long findFrozenLedgerShopId(long orderId) {
+        List<Long> shops = jdbc.query("""
+                SELECT shop_id
+                FROM fund_ledger_entry
+                WHERE business_event_id=? AND entry_type='PAYMENT_FROZEN' AND account_side='CREDIT'
+                LIMIT 1
+                """, (result, row) -> result.getLong("shop_id"), "ORDER-" + orderId);
+        return shops.isEmpty() ? null : shops.getFirst();
     }
 
     /** finance保存的单笔支付事实。 */

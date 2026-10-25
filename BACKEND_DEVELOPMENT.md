@@ -986,4 +986,8 @@ XXL-JOB调度配置已从逻辑备份恢复，损坏的`xxl_job_log`历史行无
 
 VM第三次门禁证明事务外首次支付事实解析成功，但订单行锁后的二次解析被finance以403拒绝：Seata为该请求附加了当前`TX_XID`，旧白名单只允许无XID读取。不能删除二次解析，否则不同公开幂等键可在第一次读取后并发穿透。客户端现显式传入并签名当前XID；Seata可能再附加一个同值头，finance将同值重复头归一为一个逻辑XID并拒绝任何冲突值。仍拒绝外部Bearer、查询串、正文和幂等头。事务外读取继续不带XID，事务内读取加入同一短事务上下文。
 
-finance命令指纹移除仅决定Mock结果的`scenario`和客户端发生时间，保留订单、用户、门店、金额和渠道，修正“同一键改变场景应复用首次事实”的单体兼容缺陷；新增签名只读解析端点，不创建支付、账本或命令回执。源码未新增Flyway。验证通过infrastructure 33项（7项环境跳过）、clients 35项、trade 61项和finance 19项，相关模块编译成功；真实Gateway、OpenAPI、三库原子提交、分支失败回滚、支付/关单并发、镜像回滚仍待VM验证，因此阶段15继续“开发中”。
+第五次VM门禁已通过事务内只读解析并进入finance成功支付分支，随后由Seata 2.5.0的`MySQLSelectForUpdateRecognizer`拒绝`LEFT JOIN ... FOR UPDATE`并触发全局回滚。finance现先以单表`payment_transaction ... FOR UPDATE`锁定完成支付生命周期，再在同一本地/全局事务中单独读取`fund_ledger_entry`门店归属；锁顺序、完成事实唯一性和门店一致性校验不变，仅规避Seata不支持的SQL形态。失败运行已清理夹具并自动恢复上一健康镜像，修复仍待VM复验。
+
+拆分后的本地回归通过infrastructure 33项（7项环境跳过）和finance 20项，新增源码契约测试固定锁定SQL必须为单表且账本归属另行读取；无Flyway、OpenAPI或公开接口变化。
+
+finance命令指纹移除仅决定Mock结果的`scenario`和客户端发生时间，保留订单、用户、门店、金额和渠道，修正“同一键改变场景应复用首次事实”的单体兼容缺陷；新增签名只读解析端点，不创建支付、账本或命令回执。源码未新增Flyway。上一轮验证通过infrastructure 33项（7项环境跳过）、clients 35项、trade 61项和finance 19项，相关模块编译成功；拆分锁定查询后的本地与VM结果继续记录，真实Gateway、OpenAPI、三库原子提交、分支失败回滚、支付/关单并发、镜像回滚仍待完整通过，因此阶段15继续“开发中”。

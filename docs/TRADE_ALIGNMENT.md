@@ -86,3 +86,7 @@ VM提交`f929d2c`完成11组检查：真实product/trade分支提交；trade SQL
 
 用户券保持单体口径：一份一券，订单内序号唯一，12位随机券码最多重试三次，摘要只保存SHA-256；`FIXED_RANGE`使用商品固定起止，`DAYS_AFTER_PURCHASE`从支付时间计算；次卡`total_use_count`同时初始化为剩余次数。商品售价、商户补贴、平台优惠和顾客实付分别按数量均分，整除余数只加到最后一张券。完整本地回归为clients 35项、trade 61项和finance 19项，无失败；VM验证前本节不标记“已实现”。
 
+第五次VM验收已实际进入finance成功命令，证明trade事务内二次事实解析和XID签名可用；随后finance的`JOIN ... FOR UPDATE`触发Seata 2.5.0解析异常，整笔支付按全局事务失败返回。finance已改为单表锁支付生命周期并在同一事务单独读取冻结账本门店，trade编排、锁顺序和业务结果均不变。失败运行已自动恢复旧服务并清理夹具，修复版本待重新部署。
+
+finance拆分查询后的本地回归为20项，连同infrastructure 33项（7项环境跳过）全部通过；trade源码未变化，VM全链路仍待复跑。
+

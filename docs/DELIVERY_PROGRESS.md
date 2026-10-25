@@ -915,3 +915,7 @@ finance已本地增加只允许trade调用的签名支付事实命令、最小�
 受限日志和调用顺序进一步确认：事务外首次解析成功，订单行锁后的第二次解析因Seata附加当前`TX_XID`而触发旧只读白名单。二次解析用于关闭不同幂等键并发窗口，不能删除；客户端现显式传入并签名当前XID，finance允许无XID或单一已签名XID的只读解析，继续拒绝外部Bearer、正文、查询串和幂等头。更新后的infrastructure 33项（7项环境跳过）、clients 35项、trade 61项和finance 19项全部通过，真实VM修复待复跑。
 
 第四次VM复跑表明显式XID仍被拒绝，原因是Seata Feign传输层在已有头后追加了第二个同值`TX_XID`；签名值没有变化，但finance原门禁把任何重复头都视为歧义。接收端现仅兼容全部同值的重复XID并归一为一个逻辑值，冲突XID仍以403拒绝；其他身份头继续要求严格单值。上一版trade/finance已自动恢复，夹具清零，修复待复跑。
+
+第五次VM复跑已通过上述XID门禁，finance成功支付写入阶段却由Seata 2.5.0在解析`payment_transaction LEFT JOIN fund_ledger_entry ... FOR UPDATE`时抛出`SQLJoinTableSource`类型错误。该次全局事务未形成成功支付、券、销量或账本，脚本已清理夹具并恢复旧服务。修复把完成支付锁定改为单表`FOR UPDATE`，冻结账本门店在同一事务内另行查询，仍保持先锁支付事实、再核对门店的并发与业务语义；新增源码回归门禁阻止JOIN重新进入锁定SQL，待本地和VM复验。
+
+该修复本地通过infrastructure 33项（7项环境跳过）和finance 20项，finance编译成功；VM仍待复跑，因此阶段15状态不变。
