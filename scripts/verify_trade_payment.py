@@ -147,7 +147,7 @@ def verify(ssh):
                         deal_channel,status,after_sale_status,payment_expire_time,idempotency_key,
                         request_fingerprint,create_time,update_time)
                         VALUES(%s,%s,%s,%s,'支付验收次卡',500,2,1001,41,60,900,'ROAMLY','DIRECT',
-                        'PENDING_PAYMENT','NONE',DATE_ADD(NOW(),INTERVAL 15 MINUTE),%s,%s,NOW(),NOW())''',
+                        'PENDING_PAYMENT','NONE',DATE_ADD(NOW(),INTERVAL 12 HOUR),%s,%s,NOW(),NOW())''',
                         (order_id, user_id, product_id, shop_id, 'fixture-' + name + '-' + suffix,
                          hashlib.sha256(name.encode()).hexdigest()))
 

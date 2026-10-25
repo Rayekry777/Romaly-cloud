@@ -905,3 +905,5 @@ finance已本地增加只允许trade调用的签名支付事实命令、最小�
 公开支付路径、DTO、VO、状态和错误边界保持单体。trade新增finance签名客户端与只读事实解析，确保相同幂等键永远复用首次支付结果；finance命令指纹不再把Mock场景和客户端时间误判为业务身份差异，但用户、订单、门店、金额或渠道改变仍冲突。成功支付由trade在订单行锁后发起Seata，依次提交finance支付/冻结账本、trade订单/用户券/Outbox和product销量；失败Mock仅提交FAILED事实。
 
 发券实现覆盖订单数量、订单内序号幂等、12位随机券码三次碰撞重试、券码SHA-256摘要、次卡总次数、固定区间或购买后天数有效期，以及四项金额最后一券承接余数。支付Outbox包含`PaymentSucceeded`、`VoucherIssued`和实时`PAYMENT_UPDATED`，全局提交明确后才解除PENDING。当前本地infrastructure 33项（7项环境跳过）、clients 35项、trade 61项、finance 19项全部通过，聚合编译成功；尚未部署本次源码，真实三服务提交/回滚、支付与关单并发、实际OpenAPI、Nacos和镜像回滚仍待验证，阶段15继续“开发中”。
+
+首次VM验收在服务健康后由首个成功支付夹具触发门禁：验收工具使用数据库会话`NOW()+15分钟`直接写`TIMESTAMP`，与应用固定`Asia/Shanghai`读取相差8小时，订单被正确判定为`ORDER_PAYMENT_EXPIRED`。脚本已清理夹具并自动恢复上一版trade/finance；业务库、卷和中间件未删除。修复仅把直写夹具设为足够远的未来时间，不改变应用和正式下单的15分钟业务规则，待重新部署。
