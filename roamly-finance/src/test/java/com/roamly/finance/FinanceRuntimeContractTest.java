@@ -67,4 +67,15 @@ class FinanceRuntimeContractTest {
         assertFalse(lockQuery.contains("JOIN"));
         assertTrue(lockQuery.contains("findFrozenLedgerShopId(orderId)"));
     }
+
+    @Test
+    void refundDecisionChecksOtherActiveRowsWithCurrentLockingRead() throws Exception {
+        String repository = Files.readString(Path.of(
+                "src/main/java/com/roamly/finance/FinanceRefundRepository.java"));
+        int methodStart = repository.indexOf("public boolean hasOtherActiveRefund");
+        int methodEnd = repository.indexOf("public int approve", methodStart);
+        String currentRead = repository.substring(methodStart, methodEnd);
+        assertTrue(currentRead.contains("ORDER BY id FOR UPDATE"));
+        assertFalse(currentRead.contains("SELECT COUNT(*)"));
+    }
 }

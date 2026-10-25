@@ -78,8 +78,8 @@ VM使用新的`finance-identity-admin-v1`不可变身份，仅授予`identity.ad
 
 ## 管理端退款审批与驳回（开发中）
 
-已本地实现原`POST /v1/admin/refunds/{id}/approval`和`POST /v1/admin/refunds/{id}/rejection`。入口沿用每请求identity实时校验`REFUND_MANAGE`，驳回说明在HTTP边界限制为1至500字符。finance发起10秒Seata短事务，先按finance V5协调行串行同订单审核，再锁退款主事实；非`REQUESTED`或已有执行尝试的请求返回当前事实，保持单体重复决策语义。
+已本地实现原`POST /v1/admin/refunds/{id}/approval`和`POST /v1/admin/refunds/{id}/rejection`。入口沿用每请求identity实时校验`REFUND_MANAGE`，驳回说明在HTTP边界限制为1至500字符。finance发起10秒Seata短事务，先按finance V5协调行串行同订单审核，再锁退款主事实；取得协调锁后，对其他活动退款使用`FOR UPDATE`当前读，避免默认可重复读沿用等待前旧快照。非`REQUESTED`或已有执行尝试的请求返回当前事实，保持单体重复决策语义。
 
 首次有效审批调用trade最小审核命令，确认订单和券仍处于可审核状态，再原子推进`PROCESSING/MANUAL_APPROVED/WAITING_EXECUTION`、创建唯一渠道尝试，并写版本化`RefundStatusChanged`、`RefundExecutionRequested`和`REFUND_UPDATED` Outbox。驳回由trade恢复逐券状态并在需要时重算订单售后聚合，finance同步推进`REJECTED/NOT_STARTED`并把待执行明细置失败；驳回不产生渠道执行事件。合法128字符公开幂等键的内部trade/execute派生键受控在数据库128字符上限内。
 
-本地已覆盖全局事务门禁、订单优先锁顺序、审批保留券、驳回恢复`USED/UNUSED`、订单汇总、重复决策、内部签名精确路径和V5非破坏性迁移。真实MySQL双库提交/末端失败回滚、同订单并发驳回、identity/trade停机恢复、实际OpenAPI、V4旧镜像兼容和当前恢复仍待VM验收，因此两个公开接口暂标记“开发中”。
+本地已覆盖全局事务门禁、订单优先锁顺序、审批保留券、驳回恢复`USED/UNUSED`、订单汇总、重复决策、内部签名精确路径、当前读约束和V5非破坏性迁移；六模块聚合回归223项通过，基础设施7项环境测试按设计跳过。首次VM验收已暴露旧快照并发缺陷且安全回滚，修复后的真实MySQL双库提交/末端失败回滚、同订单并发驳回、实际OpenAPI、V4旧镜像兼容和当前恢复仍待复验，因此两个公开接口暂标记“开发中”。

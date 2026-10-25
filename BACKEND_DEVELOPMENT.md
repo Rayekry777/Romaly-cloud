@@ -11,7 +11,7 @@ singleMonolithBaseline: 61530c8
 
 2026-10-15已完成子项：platform管理端30秒一次性事件票据与SSE建连，`roamly-realtime-event`最小权限消费、Inbox去重、签名Redis跨实例SSE与merchant WebSocket投递，以及管理员会话跨platform实例失效均已通过本地与VM验收。其他业务域生产仍未实现。
 
-2026-10-25当前子项：RocketMQ、identity审计消息链路、Seata协调器及阶段14订单、阶段15支付均已完成VM验收。阶段16的商户券码/二维码预览、消费者固定二维码、确认核销、次卡递减、撤销、finance正反向账本和Outbox也已完成真实Gateway、双库提交/回滚、依赖故障及跨版本恢复验收，阶段16标记“已实现”。阶段17的消费者单券/订单退款申请、消费者查询以及管理端列表、详情、时间线均已完成VM验收；管理端审批/驳回、同订单审核串行化、trade券恢复与执行唤醒已完成本地实现，正等待VM全局提交/回滚、故障恢复与跨版本验收。阶段17仍因审核远程验收、事务外渠道执行、租约恢复、重试与资金冲回未全部完成而保持“开发中”。详见[交易对齐记录](docs/TRADE_ALIGNMENT.md)、[资金对齐记录](docs/FINANCE_ALIGNMENT.md)、[事件持久化记录](docs/EVENT_STORAGE.md)和[Seata对齐记录](docs/SEATA_ALIGNMENT.md)。
+2026-10-25当前子项：RocketMQ、identity审计消息链路、Seata协调器及阶段14订单、阶段15支付均已完成VM验收。阶段16的商户券码/二维码预览、消费者固定二维码、确认核销、次卡递减、撤销、finance正反向账本和Outbox也已完成真实Gateway、双库提交/回滚、依赖故障及跨版本恢复验收，阶段16标记“已实现”。阶段17的消费者单券/订单退款申请、消费者查询以及管理端列表、详情、时间线均已完成VM验收；管理端审批/驳回、trade券恢复与执行唤醒已完成本地实现。首次VM并发验收发现默认可重复读会沿用取得订单协调锁前的旧快照，现已把其他活动退款检查改为锁定当前读，待重新完成全局提交/回滚、同订单并发与跨版本验收。阶段17仍因审核远程复验、事务外渠道执行、租约恢复、重试与资金冲回未全部完成而保持“开发中”。详见[交易对齐记录](docs/TRADE_ALIGNMENT.md)、[资金对齐记录](docs/FINANCE_ALIGNMENT.md)、[事件持久化记录](docs/EVENT_STORAGE.md)和[Seata对齐记录](docs/SEATA_ALIGNMENT.md)。
 
 ## 1. 维护规则
 
@@ -66,7 +66,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 能力 | 路径 | 缺口 |
 |---|---|---|
 | 商户商品空草稿创建 | POST merchant/voucher-products | 已实现；VM已验证四券型默认值、本地事务与Outbox、RocketMQ恢复、platform Inbox去重、实际OpenAPI及镜像回滚 |
-| 管理端退款审批与驳回 | POST admin/refunds/{id}/approval、POST admin/refunds/{id}/rejection | 本地实现与定向测试通过；待VM验证Seata双库提交/回滚、同订单并发、依赖故障及跨版本恢复 |
+| 管理端退款审批与驳回 | POST admin/refunds/{id}/approval、POST admin/refunds/{id}/rejection | 本地实现与定向测试通过；首次VM并发验收发现并修正旧快照缺陷，待复验Seata双库提交/回滚、同订单并发及跨版本恢复 |
 | 兼容验证探针 | compatibility、v3/api-docs、doc.html | HTTP 验证通过，基础设施运行验证待完成；不是业务接口 |
 | 单体兼容网关 | api/v1、v1 | 214项精确路由、可信地址、Nacos和identity真实转发通过；限流、跨域、实时连接及其他业务上游待完成 |
 
@@ -159,7 +159,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 2026-09-18 | 阶段 6 子项 | 36张V2技术表、5项真实MySQL事务/幂等/租约测试 | 通过；Seata与RocketMQ未接通 |
 | 2026-09-18 | 阶段 8 子项 | 7项业务单测、4项真实运行测试、网关注册登出 | 通过；完整身份域未完成 |
 | 2026-10-25 | 阶段 17 管理端退款查询 | 46项finance回归、3项ID补充测试及VM 12组权限/队列/故障/回滚检查 | 通过；查询子项已实现，审核和执行仍未实现 |
-| 2026-10-25 | 阶段 17 管理端退款审核本地实现 | `mvn -pl roamly-finance,roamly-trade -am test` | 222项通过（基础设施7项环境跳过）；审批/驳回、双库命令、同订单锁、V5与Outbox已覆盖，待VM验收 |
+| 2026-10-25 | 阶段 17 管理端退款审核本地实现 | `mvn -pl roamly-finance,roamly-trade -am test` | 223项通过（基础设施7项环境跳过）；审批/驳回、双库命令、同订单锁、V5、当前锁定读与Outbox已覆盖，待VM复验 |
 
 ## 10. 决策与风险
 

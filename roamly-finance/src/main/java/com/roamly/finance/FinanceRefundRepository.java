@@ -107,13 +107,19 @@ public class FinanceRefundRepository {
         return count != null && count > 0;
     }
 
-    /** 是否还有同订单处于审核或执行中的其他退款。 */
+    /**
+     * 锁定并读取同订单仍处于审核或执行中的其他退款。
+     *
+     * <p>审核事务在取得订单协调锁前已读取退款快照。这里必须使用当前读，避免默认
+     * REPEATABLE READ继续看到等待协调锁前的旧状态，导致并发驳回都跳过最终汇总。
+     */
     public boolean hasOtherActiveRefund(long refundId, long orderId) {
-        Long count = jdbc.queryForObject("""
-                SELECT COUNT(*) FROM voucher_refund
+        List<Long> rows = jdbc.query("""
+                SELECT id FROM voucher_refund
                  WHERE order_id=? AND id<>? AND status IN ('REQUESTED','PROCESSING')
-                """, Long.class, orderId, refundId);
-        return count != null && count > 0;
+                 ORDER BY id FOR UPDATE
+                """, (rs, row) -> rs.getLong("id"), orderId, refundId);
+        return !rows.isEmpty();
     }
 
     public int approve(long refundId, long adminId, long amount,
