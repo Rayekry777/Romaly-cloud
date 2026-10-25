@@ -2,6 +2,8 @@ package com.roamly.clients;
 
 import com.roamly.api.trade.RefundReservationCommand;
 import com.roamly.api.trade.RefundReservationReceipt;
+import com.roamly.api.trade.RefundDecisionCommand;
+import com.roamly.api.trade.RefundDecisionReceipt;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -19,4 +21,13 @@ public interface TradeRefundClient {
             @RequestHeader("X-Roamly-Request-Id") String requestId,
             @RequestHeader("traceparent") String traceparent,
             @RequestBody RefundReservationCommand command);
+
+    /** 在finance发起的Seata事务中确认审批或释放驳回券。 */
+    @PostMapping("/internal/v1/refunds/decisions")
+    RefundDecisionReceipt decide(
+            @RequestHeader("Idempotency-Key") String idempotencyKey,
+            @RequestHeader("TX_XID") String xid,
+            @RequestHeader("X-Roamly-Request-Id") String requestId,
+            @RequestHeader("traceparent") String traceparent,
+            @RequestBody RefundDecisionCommand command);
 }

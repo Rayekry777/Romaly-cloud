@@ -58,6 +58,45 @@ public class TradeRefundRepository {
                 """, now, orderId);
     }
 
+    /** 人工审核通过后确认订单进入退款中，重复的退款中状态保持幂等。 */
+    public int confirmOrderRefunding(long orderId, LocalDateTime now) {
+        return jdbc.update("""
+                UPDATE voucher_order SET after_sale_status='REFUNDING',update_time=?
+                 WHERE id=? AND status='PAID'
+                   AND after_sale_status IN ('APPLYING','UNDER_REVIEW','APPROVED','REFUNDING')
+                """, now, orderId);
+    }
+
+    /** 驳回退款时只释放仍由该退款流程占用的券。 */
+    public int restoreVoucher(long voucherId, boolean redeemed, LocalDateTime now) {
+        return jdbc.update("""
+                UPDATE user_voucher SET status=?,update_time=?
+                 WHERE id=? AND status='REFUNDING'
+                """, redeemed ? "USED" : "UNUSED", now, voucherId);
+    }
+
+    /** trade以自有券事实重算订单售后汇总，不接受finance传入的派生状态。 */
+    public String refreshOrderAfterRejection(long orderId, LocalDateTime now) {
+        Long total = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM user_voucher WHERE order_id=?", Long.class, orderId);
+        Long refunded = jdbc.queryForObject("""
+                SELECT COUNT(*) FROM user_voucher WHERE order_id=? AND status='REFUNDED'
+                """, Long.class, orderId);
+        long all = total == null ? 0 : total;
+        long done = refunded == null ? 0 : refunded;
+        String status = done == 0 ? "REJECTED" : done >= all
+                ? "REFUNDED" : "PARTIALLY_REFUNDED";
+        int updated = jdbc.update("""
+                UPDATE voucher_order SET after_sale_status=?,update_time=?
+                 WHERE id=? AND status='PAID'
+                """, status, now, orderId);
+        if (updated != 1) {
+            throw com.ray.exception.BusinessException.conflict(
+                    "REFUND_ORDER_NOT_ELIGIBLE", "订单当前不可退款");
+        }
+        return status;
+    }
+
     private Voucher voucher(ResultSet rs) throws SQLException {
         var expiry = rs.getTimestamp("expire_time");
         return new Voucher(rs.getLong("id"), rs.getLong("user_id"), rs.getLong("order_id"),

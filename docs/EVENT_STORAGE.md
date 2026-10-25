@@ -120,3 +120,5 @@ VM已验证单次券与三次券分别形成版本单调的Outbox；注入末端
 finance退款申请在自身本地分支同步追加`RefundStatusChanged`到`roamly.domain-event`、`RefundExecutionRequested`到`roamly.refund-execution`、`REFUND_UPDATED`到`roamly.realtime-event`。三条事件共享同一退款聚合版本1和当前XID，但使用各自eventId；载荷只含退款、订单、用户、门店ID及金额/状态，不含Token、内部签名或完整业务实体。XID在全局事务返回成功前保持`UNKNOWN`，失败或未知不得发布。
 
 VM已确认三类Outbox与退款事实同一finance分支写入，真实全局提交后均为`COMMITTED/PENDING`，末端finance插入故障时trade预占与finance事实整体回滚，原幂等键可恢复；事件不在事务提交前发布。证据见`docs/verification/finance-refund-request.json`。finance RocketMQ发布适配、退款执行消费者、Inbox去重、Worker租约、失败重试、死信重放以及Broker故障恢复仍未实现，不能把“写入执行唤醒事件”描述为“渠道退款已执行”。
+
+人工审核在退款聚合原版本上加一：审批追加`RefundStatusChanged`、`RefundExecutionRequested`和`REFUND_UPDATED`，驳回只追加状态与实时刷新，不错误唤醒渠道Worker。事件与finance审核事实、执行尝试以及trade订单/券状态共享XID；全局结果明确前继续保持UNKNOWN。当前只完成本地写入与单元测试，VM Broker发布和Worker消费仍未验证，不能把审批描述为实际渠道退款成功。

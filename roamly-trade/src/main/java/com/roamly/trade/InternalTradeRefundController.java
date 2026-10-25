@@ -2,6 +2,8 @@ package com.roamly.trade;
 
 import com.roamly.api.trade.RefundReservationCommand;
 import com.roamly.api.trade.RefundReservationReceipt;
+import com.roamly.api.trade.RefundDecisionCommand;
+import com.roamly.api.trade.RefundDecisionReceipt;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -27,11 +29,13 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "内部退款交易命令")
 public class InternalTradeRefundController {
     private final TradeRefundReservationService service;
+    private final TradeRefundDecisionService decisions;
     private final HttpServletRequest servletRequest;
 
     public InternalTradeRefundController(TradeRefundReservationService service,
+            TradeRefundDecisionService decisions,
             HttpServletRequest servletRequest) {
-        this.service = service; this.servletRequest = servletRequest;
+        this.service = service; this.decisions = decisions; this.servletRequest = servletRequest;
     }
 
     @PostMapping("/reservations")
@@ -56,6 +60,16 @@ public class InternalTradeRefundController {
             @Pattern(regexp = "[A-Za-z0-9._:-]{8,128}") String idempotencyKey,
             @Valid @RequestBody RefundReservationCommand command) {
         return service.reserve((String) servletRequest.getAttribute("roamly.service.caller"),
+                idempotencyKey, command);
+    }
+
+    @PostMapping("/decisions")
+    @Operation(summary = "同步退款人工审核结果", operationId = "applyRefundDecision")
+    public RefundDecisionReceipt decide(
+            @RequestHeader("Idempotency-Key")
+            @Pattern(regexp = "[A-Za-z0-9._:-]{8,128}") String idempotencyKey,
+            @Valid @RequestBody RefundDecisionCommand command) {
+        return decisions.decide((String) servletRequest.getAttribute("roamly.service.caller"),
                 idempotencyKey, command);
     }
 }

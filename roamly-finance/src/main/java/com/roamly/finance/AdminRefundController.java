@@ -20,9 +20,14 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import org.springframework.web.bind.annotation.RestController;
 
-/** 管理端退款只读工作台入口，写审核和执行命令由后续切片提供。 */
+/** 管理端退款工作台入口；渠道重试和管理端代申请由后续切片提供。 */
 @Validated
 @RestController
 @RequestMapping("/v1/admin/refunds")
@@ -90,6 +95,23 @@ public class AdminRefundController {
     })
     public Result<List<RefundTimelineEventVO>> timeline(@PathVariable String id) {
         return Result.ok(service.timelineAdmin(parseId(id)));
+    }
+
+    @PostMapping("/{id}/approval")
+    @Operation(summary = "通过退款", operationId = "approveAdminRefund")
+    public Result<VoucherRefundVO> approve(@PathVariable String id,
+            @RequestHeader("Idempotency-Key")
+            @Pattern(regexp = "[A-Za-z0-9._:-]{8,128}") String key) {
+        return Result.ok(service.decideAdmin(parseId(id), true, null, key));
+    }
+
+    @PostMapping("/{id}/rejection")
+    @Operation(summary = "驳回退款", operationId = "rejectAdminRefund")
+    public Result<VoucherRefundVO> reject(@PathVariable String id,
+            @RequestHeader("Idempotency-Key")
+            @Pattern(regexp = "[A-Za-z0-9._:-]{8,128}") String key,
+            @RequestParam @NotBlank @Size(max = 500) String reason) {
+        return Result.ok(service.decideAdmin(parseId(id), false, reason, key));
     }
 
     private long parseId(String value) {

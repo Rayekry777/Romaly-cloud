@@ -3,6 +3,8 @@ package com.roamly.clients;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.roamly.api.trade.RefundReservationCommand;
+import com.roamly.api.trade.RefundDecisionCommand;
+import com.roamly.api.trade.RefundDecisionVoucher;
 import com.roamly.infrastructure.security.ServiceRequestProof;
 import com.sun.net.httpserver.HttpServer;
 import java.net.InetSocketAddress;
@@ -58,14 +60,20 @@ class TradeRefundClientRuntimeTest {
                             headers.getFirst(ServiceRequestProof.REQUEST_ID),
                             headers.getFirst("traceparent"), null, headers.getFirst("TX_XID"),
                             headers.getFirst("Idempotency-Key"), body);
+                    boolean reservation = "/internal/v1/refunds/reservations".equals(path)
+                            && "refund-key-001".equals(headers.getFirst("Idempotency-Key"));
+                    boolean decision = "/internal/v1/refunds/decisions".equals(path)
+                            && "decision-key-001".equals(headers.getFirst("Idempotency-Key"));
                     boolean valid = "POST".equals(exchange.getRequestMethod())
-                            && "/internal/v1/refunds/reservations".equals(path)
+                            && (reservation || decision)
                             && XID.equals(headers.getFirst("TX_XID"))
-                            && "refund-key-001".equals(headers.getFirst("Idempotency-Key"))
                             && headers.getFirst("Authorization") == null
                             && ServiceRequestProof.verify(headers.getFirst(ServiceRequestProof.TOKEN),
                                     KEYS.getPublic(), signed, Clock.systemUTC()) != null;
-                    byte[] response = """
+                    byte[] response = (decision ? """
+                            {"refundId":"91","orderId":"71","decision":"REJECTED",
+                             "orderAfterSaleStatus":"REJECTED"}
+                            """ : """
                             {"refundId":"91","orderId":"71","userId":"7","shopId":"10",
                              "productTitle":"双人餐","amount":601,"decisionStatus":"AUTO_APPROVED",
                              "items":[{"voucherId":"81","sequenceNo":1,"redeemed":false,
@@ -73,7 +81,7 @@ class TradeRefundClientRuntimeTest {
                                "merchantSubsidyAmount":20,"serviceFeeAmount":0,
                                "refundableAmount":300,"reversedIncomeAmount":0,
                                "refundedServiceFeeAmount":0}]}
-                            """.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                            """).getBytes(java.nio.charset.StandardCharsets.UTF_8);
                     exchange.getResponseHeaders().set("Content-Type", "application/json");
                     exchange.sendResponseHeaders(valid ? 200 : 401, response.length);
                     exchange.getResponseBody().write(response);
@@ -107,5 +115,19 @@ class TradeRefundClientRuntimeTest {
         assertEquals("91", receipt.refundId());
         assertEquals(601L, receipt.amount());
         assertEquals("81", receipt.items().getFirst().voucherId());
+    }
+
+    @Test
+    void signsExactDecisionCommand() {
+        var command = new RefundDecisionCommand("91", "71", "REJECTED",
+                List.of(new RefundDecisionVoucher("81", false)), true,
+                LocalDateTime.of(2026, 10, 25, 12, 0));
+
+        var receipt = client.decide("decision-key-001", XID,
+                "request-decision-91", TRACE, command);
+
+        assertEquals("91", receipt.refundId());
+        assertEquals("REJECTED", receipt.decision());
+        assertEquals("REJECTED", receipt.orderAfterSaleStatus());
     }
 }

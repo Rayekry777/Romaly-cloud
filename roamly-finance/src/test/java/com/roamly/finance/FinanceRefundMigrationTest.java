@@ -17,4 +17,17 @@ class FinanceRefundMigrationTest {
         assertTrue(!sql.contains("drop table") && !sql.contains("truncate")
                 && !sql.contains("delete from") && !sql.contains("references"));
     }
+
+    @Test
+    void addsOnlyOrderDecisionGuardWithoutDestructiveSql() throws Exception {
+        String sql;
+        try (var stream = getClass().getResourceAsStream(
+                "/db/migration/V5__refund_order_decision_guard.sql")) {
+            sql = new String(stream.readAllBytes(), StandardCharsets.UTF_8).toLowerCase();
+        }
+        assertTrue(sql.contains("create table `refund_order_decision_guard`")
+                && sql.contains("primary key (`order_id`)"));
+        assertTrue(!sql.contains("drop table") && !sql.contains("truncate")
+                && !sql.contains("delete from") && !sql.contains("references"));
+    }
 }

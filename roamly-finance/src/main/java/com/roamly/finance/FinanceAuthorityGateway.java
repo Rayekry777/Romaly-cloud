@@ -3,12 +3,15 @@ package com.roamly.finance;
 import com.roamly.api.identity.ConsumerSummary;
 import com.roamly.api.trade.RefundReservationCommand;
 import com.roamly.api.trade.RefundReservationReceipt;
+import com.roamly.api.trade.RefundDecisionCommand;
+import com.roamly.api.trade.RefundDecisionReceipt;
 import com.roamly.clients.ConsumerIdentityClient;
 import com.roamly.clients.TradeRefundClient;
 import feign.FeignException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.Collections;
 import java.util.UUID;
+import java.util.Set;
 import org.apache.seata.core.context.RootContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -76,6 +79,38 @@ public class FinanceAuthorityGateway {
                 });
             }
             log.warn("[退款申请] trade券预占失败，status={}，code={}", exception.status(), code);
+            throw new FinanceBusinessException(503, "TRADE_AUTHORITY_UNAVAILABLE",
+                    "交易服务暂不可用");
+        }
+    }
+
+    /** 在当前Seata事务中同步退款审核结果；资金与履约命令失败时关闭入口。 */
+    public RefundDecisionReceipt decideRefund(String idempotencyKey,
+            RefundDecisionCommand command) {
+        String xid = RootContext.getXID();
+        if (xid == null || xid.isBlank()) {
+            throw new FinanceBusinessException(503, "TRADE_AUTHORITY_UNAVAILABLE",
+                    "交易服务暂不可用");
+        }
+        Context context = context();
+        try {
+            return trade.decide(idempotencyKey, xid, context.requestId(),
+                    context.traceparent(), command);
+        } catch (FeignException exception) {
+            String code = reviewedCode(exception);
+            if (exception.status() == 404 && "ORDER_NOT_FOUND".equals(code)) {
+                throw FinanceBusinessException.notFound(code, "订单不存在");
+            }
+            if (exception.status() == 409 && Set.of("REFUND_ORDER_NOT_ELIGIBLE",
+                    "VOUCHER_REFUND_STATE_CONFLICT",
+                    "REFUND_DECISION_IDEMPOTENCY_CONFLICT").contains(code)) {
+                throw FinanceBusinessException.conflict(code, switch (code) {
+                    case "REFUND_ORDER_NOT_ELIGIBLE" -> "订单当前不可退款";
+                    case "REFUND_DECISION_IDEMPOTENCY_CONFLICT" -> "幂等键已用于不同退款审核命令";
+                    default -> "退款券状态已变化";
+                });
+            }
+            log.warn("[退款审核] trade状态命令失败，status={}，code={}", exception.status(), code);
             throw new FinanceBusinessException(503, "TRADE_AUTHORITY_UNAVAILABLE",
                     "交易服务暂不可用");
         }

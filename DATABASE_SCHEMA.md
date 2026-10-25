@@ -29,7 +29,7 @@ rate: basis points
 | roamly_content | content | content_section、section_follow、post、post_media、post_like、post_comment、post_comment_like、follow |
 | roamly_product | product | voucher_product、voucher_package_item、voucher_product_detail、voucher_product_tag、voucher_product_cash_rule、voucher_product_discount_rule、voucher_product_multi_use_rule |
 | roamly_trade | trade | voucher_order、user_voucher、user_voucher_qr_code、voucher_redemption；V3增加过期订单扫描复合索引，V4增加核销预览令牌唯一约束，V5增加发券时退款规则快照 |
-| roamly_finance | finance | payment_transaction、voucher_refund、voucher_refund_item、voucher_refund_attempt、commission_rule、fund_ledger_entry、settlement_batch、settlement_item、settlement_attempt；V3增加完成支付生命周期的订单唯一约束，V4增加退款商品标题快照 |
+| roamly_finance | finance | payment_transaction、voucher_refund、voucher_refund_item、voucher_refund_attempt、commission_rule、fund_ledger_entry、settlement_batch、settlement_item、settlement_attempt；V3增加完成支付生命周期的订单唯一约束，V4增加退款商品标题快照，V5增加同订单退款审核协调表 |
 | roamly_support | support | customer_service_ticket、customer_service_message、customer_service_attachment、customer_service_read_cursor、customer_service_tag、customer_service_ticket_tag、customer_service_transfer、customer_service_quick_reply |
 | roamly_discovery | discovery | shop_discovery_projection、product_discovery_projection、discovery_projection_checkpoint |
 
@@ -499,3 +499,9 @@ trade V5只为`user_voucher`增加`refund_anytime`与`refund_expired`两个非�
 ### 阶段17管理端退款只读工作台（已实现，无结构变化）
 
 管理端列表、详情和时间线继续只读finance既有`voucher_refund`、`voucher_refund_item`和`voucher_refund_attempt`。工作队列只组合既有`decision_status`与`execution_status`，`PROCESSING`队列包含`PROCESSING/RETRY_WAITING`；列表继续按`created_time DESC,id DESC`分页并批量加载明细。没有新增或修改表、列、索引、外键、数据库账号、初始化数据或Flyway，finance结构版本保持V4。VM已对九笔覆盖全部队列的夹具执行查询前后逐行比对且零变化，并完成V4、跨库拒绝、夹具清零和双服务跨版本恢复；证据见`docs/verification/finance-admin-refund-query.json`，本节标记“已实现”。
+
+### 阶段17管理端退款审核与finance V5（开发中）
+
+finance V5新增`refund_order_decision_guard`协调表，只有`order_id`主键和创建时间，不保存退款业务状态。审核事务先按不可变退款快照取得订单ID、锁协调行，再锁`voucher_refund`；同订单多笔审核因此按固定顺序串行，避免并发驳回都跳过最终售后汇总。finance继续独占退款、明细、尝试和Outbox，trade继续独占订单与券；服务之间只传字符串ID、审核决定、逐券`redeemed`快照和是否需要重算订单汇总，不存在跨库SQL或共享Entity。
+
+审批通过在同一Seata全局事务中把finance推进为`PROCESSING/MANUAL_APPROVED/WAITING_EXECUTION`、生成唯一执行尝试和版本化Outbox，并由trade确认订单`REFUNDING`且券继续保持预占。驳回把finance推进为`REJECTED/NOT_STARTED`、明细置失败，由trade按快照恢复`USED/UNUSED`；没有其他活动退款时，trade使用自身券事实重算`REJECTED/PARTIALLY_REFUNDED/REFUNDED`。本地迁移和事务/锁顺序测试通过，VM前向迁移、真实提交/回滚及旧V4镜像兼容仍待验收，因此本节保持“开发中”。

@@ -38,7 +38,8 @@ public class InternalServiceFilter extends OncePerRequestFilter {
     static final String ELIGIBILITY_SCOPE = "trade.consumption-eligibility.read";
     static final String PRODUCT_ORDER_SCOPE = "trade.product-order.read";
     static final String REFUND_WRITE_SCOPE = "trade.refund.write";
-    private static final String REFUND_PATH = "/internal/v1/refunds/reservations";
+    private static final Set<String> REFUND_PATHS = Set.of(
+            "/internal/v1/refunds/reservations", "/internal/v1/refunds/decisions");
     private static final int MAX_REFUND_BODY = 8192;
 
     private record Trust(String caller, PublicKey key, Set<String> scopes) {}
@@ -82,7 +83,7 @@ public class InternalServiceFilter extends OncePerRequestFilter {
     @Override protected void doFilterInternal(HttpServletRequest request,
             HttpServletResponse response, FilterChain chain) throws ServletException, IOException {
         String path = request.getRequestURI();
-        boolean refund = REFUND_PATH.equals(path);
+        boolean refund = REFUND_PATHS.contains(path);
         for (String name : List.of(ServiceRequestProof.TOKEN, ServiceRequestProof.CALLER,
                 ServiceRequestProof.REQUEST_ID, "traceparent")) {
             if (Collections.list(request.getHeaders(name)).size() != 1) {

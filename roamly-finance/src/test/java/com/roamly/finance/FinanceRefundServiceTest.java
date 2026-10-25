@@ -37,7 +37,8 @@ class FinanceRefundServiceTest {
                 92L, 81L, false, 500L, 300L, 30L, 20L, 0L,
                 300L, 0L, "PENDING", 0L, 0L)));
         var service = new FinanceRefundService(authorities,
-                mock(FinanceAdminAuthorityService.class), transaction, repository, events);
+                mock(FinanceAdminAuthorityService.class), transaction,
+                mock(AdminRefundDecisionTransaction.class), repository, events);
 
         var view = service.requestOrder(new ConsumerRefundDTO(71L, List.of(81L),
                 "PLAN_CHANGED", "行程变化"), "refund-key-001");
@@ -61,6 +62,7 @@ class FinanceRefundServiceTest {
         when(repository.findItemsByRefundIds(List.of(91L))).thenReturn(Map.of(91L, List.of(item)));
         var service = new FinanceRefundService(authorities,
                 mock(FinanceAdminAuthorityService.class), mock(FinanceRefundTransaction.class),
+                mock(AdminRefundDecisionTransaction.class),
                 repository, mock(FinanceRefundEventStore.class));
 
         var page = service.list("requested", 1, 20);
@@ -78,6 +80,7 @@ class FinanceRefundServiceTest {
         when(authorities.requireConsumer()).thenReturn(new ConsumerSummary("7", "用户", null));
         var service = new FinanceRefundService(authorities,
                 mock(FinanceAdminAuthorityService.class), mock(FinanceRefundTransaction.class),
+                mock(AdminRefundDecisionTransaction.class),
                 repository, mock(FinanceRefundEventStore.class));
 
         FinanceBusinessException error = assertThrows(FinanceBusinessException.class,
@@ -99,6 +102,7 @@ class FinanceRefundServiceTest {
         when(repository.findRefundForUser(91L, 7L)).thenReturn(null);
         var service = new FinanceRefundService(authorities,
                 mock(FinanceAdminAuthorityService.class), mock(FinanceRefundTransaction.class),
+                mock(AdminRefundDecisionTransaction.class),
                 repository, mock(FinanceRefundEventStore.class));
 
         FinanceBusinessException error = assertThrows(FinanceBusinessException.class,
@@ -120,6 +124,7 @@ class FinanceRefundServiceTest {
                 LocalDateTime.of(2026, 10, 25, 12, 2))));
         var service = new FinanceRefundService(authorities,
                 mock(FinanceAdminAuthorityService.class), mock(FinanceRefundTransaction.class),
+                mock(AdminRefundDecisionTransaction.class),
                 repository, mock(FinanceRefundEventStore.class));
 
         var timeline = service.timeline(91L);
@@ -144,7 +149,7 @@ class FinanceRefundServiceTest {
         when(repository.findRefund(91L)).thenReturn(refund);
         when(repository.findItems(91L)).thenReturn(List.of(item()));
         var service = new FinanceRefundService(authorities, admins,
-                mock(FinanceRefundTransaction.class), repository,
+                mock(FinanceRefundTransaction.class), mock(AdminRefundDecisionTransaction.class), repository,
                 mock(FinanceRefundEventStore.class));
 
         var page = service.listAdmin("REJECTED", " processing ", 1, 20);
@@ -164,7 +169,7 @@ class FinanceRefundServiceTest {
         when(admins.current()).thenReturn(new AdminAuthority(
                 "9", "PLATFORM_ADMIN", List.of("REFUND_MANAGE")));
         var service = new FinanceRefundService(mock(FinanceAuthorityGateway.class), admins,
-                mock(FinanceRefundTransaction.class), repository,
+                mock(FinanceRefundTransaction.class), mock(AdminRefundDecisionTransaction.class), repository,
                 mock(FinanceRefundEventStore.class));
 
         FinanceBusinessException error = assertThrows(FinanceBusinessException.class,
@@ -172,6 +177,29 @@ class FinanceRefundServiceTest {
 
         assertEquals("INVALID_REFUND_QUEUE", error.code());
         verify(repository, never()).findAdminRefunds(eq(null), anyString(), eq(1), eq(20));
+    }
+
+    @Test
+    void approvesAdminRefundAndResolvesOutboxOnlyAfterGlobalSuccess() {
+        var admins = mock(FinanceAdminAuthorityService.class);
+        var decisions = mock(AdminRefundDecisionTransaction.class);
+        var repository = mock(FinanceRefundRepository.class);
+        var events = mock(FinanceRefundEventStore.class);
+        when(admins.current()).thenReturn(new AdminAuthority(
+                "9", "PLATFORM_ADMIN", List.of("REFUND_MANAGE")));
+        when(admins.requestId()).thenReturn("request-approval-91");
+        when(decisions.decide(91L, 9L, true, null,
+                "approve-key-001", "request-approval-91"))
+                .thenReturn(new AdminRefundDecisionTransaction.Outcome(91L, true, "xid-901"));
+        when(repository.findRefund(91L)).thenReturn(refund(
+                7L, LocalDateTime.of(2026, 10, 25, 12, 0)));
+        var service = new FinanceRefundService(mock(FinanceAuthorityGateway.class), admins,
+                mock(FinanceRefundTransaction.class), decisions, repository, events);
+
+        var view = service.decideAdmin(91L, true, null, "approve-key-001");
+
+        assertEquals("91", view.id());
+        verify(events).markGlobalCommitted("xid-901");
     }
 
     private FinanceRefundRepository.Refund refund(long userId, LocalDateTime requestedAt) {

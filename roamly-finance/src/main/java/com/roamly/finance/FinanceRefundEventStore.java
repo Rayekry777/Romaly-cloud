@@ -5,6 +5,8 @@ import com.roamly.api.trade.RefundReservationReceipt;
 import com.roamly.infrastructure.event.JdbcOutbox;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -43,6 +45,38 @@ public class FinanceRefundEventStore {
                 .put("refundId", Long.toString(refundId)).put("userId", receipt.userId());
         outbox.append(new DomainEvent(UUID.randomUUID().toString(), "REFUND_UPDATED",
                 "VoucherRefund", Long.toString(refundId), 1, now, traceId,
+                "roamly-finance", realtime), "roamly.realtime-event", xid);
+    }
+
+    /** 人工审核事实与执行唤醒共享原XID，只有全局提交后才可发布。 */
+    public void appendDecision(FinanceRefundRepository.Refund refund, long adminId,
+            boolean approve, String reason, String traceId, String xid, LocalDateTime decidedAt) {
+        Instant now = decidedAt.toInstant(ZoneOffset.ofHours(8));
+        int version = refund.version() + 1;
+        String status = approve ? "PROCESSING" : "REJECTED";
+        String decision = approve ? "MANUAL_APPROVED" : "REJECTED";
+        String execution = approve ? "WAITING_EXECUTION" : "NOT_STARTED";
+        var payload = json.createObjectNode().put("refundId", Long.toString(refund.id()))
+                .put("orderId", Long.toString(refund.orderId()))
+                .put("userId", Long.toString(refund.userId()))
+                .put("shopId", Long.toString(refund.shopId())).put("amount", refund.amount())
+                .put("status", status).put("decisionStatus", decision)
+                .put("executionStatus", execution).put("reviewerAdminId", Long.toString(adminId));
+        if (reason != null) payload.put("reviewNote", reason);
+        outbox.append(new DomainEvent(UUID.randomUUID().toString(), "RefundStatusChanged",
+                "VoucherRefund", Long.toString(refund.id()), version, now, traceId,
+                "roamly-finance", payload), "roamly.domain-event", xid);
+        if (approve) {
+            outbox.append(new DomainEvent(UUID.randomUUID().toString(),
+                    "RefundExecutionRequested", "VoucherRefund", Long.toString(refund.id()),
+                    version, now, traceId, "roamly-finance", payload.deepCopy()),
+                    "roamly.refund-execution", xid);
+        }
+        var realtime = json.createObjectNode().put("event", "REFUND_UPDATED")
+                .put("refundId", Long.toString(refund.id()))
+                .put("userId", Long.toString(refund.userId()));
+        outbox.append(new DomainEvent(UUID.randomUUID().toString(), "REFUND_UPDATED",
+                "VoucherRefund", Long.toString(refund.id()), version, now, traceId,
                 "roamly-finance", realtime), "roamly.realtime-event", xid);
     }
 

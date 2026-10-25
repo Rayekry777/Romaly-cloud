@@ -3,6 +3,7 @@ package com.roamly.finance;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -27,6 +28,8 @@ class AdminRefundControllerTest {
         when(service.timelineAdmin(91L)).thenReturn(List.of(new RefundTimelineEventVO(
                 "APPLICATION_CREATED", "已提交退款申请", "AUTO_APPROVED", "行程变化",
                 LocalDateTime.of(2026, 10, 25, 12, 0))));
+        when(service.decideAdmin(91L, true, null, "approve-key-001")).thenReturn(view());
+        when(service.decideAdmin(91L, false, "凭证不足", "reject-key-001")).thenReturn(view());
         var validator = new LocalValidatorFactoryBean();
         validator.afterPropertiesSet();
         MockMvc mvc = MockMvcBuilders.standaloneSetup(new AdminRefundController(service))
@@ -49,6 +52,13 @@ class AdminRefundControllerTest {
         mvc.perform(get("/v1/admin/refunds/not-a-number/timeline"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_ID"));
+        mvc.perform(post("/v1/admin/refunds/91/approval")
+                        .header("Idempotency-Key", "approve-key-001"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.id").value("91"));
+        mvc.perform(post("/v1/admin/refunds/91/rejection")
+                        .header("Idempotency-Key", "reject-key-001")
+                        .param("reason", "凭证不足"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.id").value("91"));
     }
 
     private VoucherRefundVO view() {

@@ -7,6 +7,9 @@ import static org.mockito.Mockito.when;
 
 import com.roamly.api.trade.RefundReservationCommand;
 import com.roamly.api.trade.RefundReservationReceipt;
+import com.roamly.api.trade.RefundDecisionCommand;
+import com.roamly.api.trade.RefundDecisionReceipt;
+import com.roamly.api.trade.RefundDecisionVoucher;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -25,10 +28,31 @@ class InternalTradeRefundControllerTest {
         when(request.getAttribute("roamly.service.caller")).thenReturn("roamly-finance");
         when(service.reserve("roamly-finance", "refund-key-001", command)).thenReturn(expected);
 
-        var actual = new InternalTradeRefundController(service, request)
+        var actual = new InternalTradeRefundController(service,
+                mock(TradeRefundDecisionService.class), request)
                 .reserve("refund-key-001", command);
 
         assertEquals(expected, actual);
         verify(service).reserve("roamly-finance", "refund-key-001", command);
+    }
+
+    @Test
+    void delegatesDecisionWithAuthenticatedCaller() {
+        var reservations = mock(TradeRefundReservationService.class);
+        var decisions = mock(TradeRefundDecisionService.class);
+        var request = mock(HttpServletRequest.class);
+        var command = new RefundDecisionCommand("91", "71", "REJECTED",
+                List.of(new RefundDecisionVoucher("81", false)), true,
+                LocalDateTime.of(2026, 10, 25, 12, 0));
+        var expected = new RefundDecisionReceipt("91", "71", "REJECTED", "REJECTED");
+        when(request.getAttribute("roamly.service.caller")).thenReturn("roamly-finance");
+        when(decisions.decide("roamly-finance", "decision-key-001", command))
+                .thenReturn(expected);
+
+        var actual = new InternalTradeRefundController(reservations, decisions, request)
+                .decide("decision-key-001", command);
+
+        assertEquals(expected, actual);
+        verify(decisions).decide("roamly-finance", "decision-key-001", command);
     }
 }

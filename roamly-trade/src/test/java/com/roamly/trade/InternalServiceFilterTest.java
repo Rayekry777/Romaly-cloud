@@ -53,7 +53,10 @@ class InternalServiceFilterTest {
                 "/internal/v1/products/31/order-existence");
         assertAllowed(filter, merchant, "merchant-trade-review-v1", "roamly-merchant",
                 "/internal/v1/consumption-eligibility/users/7/shops/10");
-        assertRefundAllowed(filter, finance, "finance-trade-refund-v1");
+        assertRefundAllowed(filter, finance, "finance-trade-refund-v1",
+                "/internal/v1/refunds/reservations", "refund-key-001");
+        assertRefundAllowed(filter, finance, "finance-trade-refund-v1",
+                "/internal/v1/refunds/decisions", "decision-key-001");
         assertDenied(filter, product, "product-trade-order-v1", "roamly-product",
                 "/internal/v1/consumption-eligibility/users/7/shops/10");
         assertDenied(filter, merchant, "merchant-trade-review-v1", "roamly-merchant",
@@ -79,8 +82,7 @@ class InternalServiceFilterTest {
     }
 
     private void assertRefundAllowed(InternalServiceFilter filter, KeyPair keys,
-            String keyId) throws Exception {
-        String path = "/internal/v1/refunds/reservations";
+            String keyId, String path, String idempotencyKey) throws Exception {
         byte[] body = "{\"refundId\":\"91\",\"userId\":\"7\"}"
                 .getBytes(StandardCharsets.UTF_8);
         MockHttpServletRequest request = new MockHttpServletRequest("POST", path);
@@ -89,10 +91,10 @@ class InternalServiceFilterTest {
         request.addHeader(ServiceRequestProof.REQUEST_ID, "request-" + keyId);
         request.addHeader("traceparent", TRACE);
         request.addHeader("TX_XID", "192.168.126.129:8091:501");
-        request.addHeader("Idempotency-Key", "refund-key-001");
+        request.addHeader("Idempotency-Key", idempotencyKey);
         var signed = new ServiceRequestProof.Request("roamly-trade", "roamly-finance",
                 "POST", path, null, "request-" + keyId, TRACE, null,
-                "192.168.126.129:8091:501", "refund-key-001", body);
+                "192.168.126.129:8091:501", idempotencyKey, body);
         request.addHeader(ServiceRequestProof.TOKEN, ServiceRequestProof.sign(
                 encoded(keys.getPrivate().getEncoded()), keyId, signed, Clock.systemUTC()));
         MockHttpServletResponse response = new MockHttpServletResponse();

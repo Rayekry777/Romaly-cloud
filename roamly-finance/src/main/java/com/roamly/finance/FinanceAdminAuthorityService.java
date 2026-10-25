@@ -59,7 +59,7 @@ public class FinanceAdminAuthorityService {
         }
     }
 
-    private String requestId() {
+    public String requestId() {
         String value = request.getHeader("X-Roamly-Request-Id");
         return value != null && value.matches("[A-Za-z0-9._:-]{1,128}")
                 ? value : UUID.randomUUID().toString();

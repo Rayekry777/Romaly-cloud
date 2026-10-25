@@ -27,15 +27,17 @@ public class FinanceRefundService {
     private final FinanceAuthorityGateway authorities;
     private final FinanceAdminAuthorityService adminAuthorities;
     private final FinanceRefundTransaction transaction;
+    private final AdminRefundDecisionTransaction decisions;
     private final FinanceRefundRepository refunds;
     private final FinanceRefundEventStore events;
 
     public FinanceRefundService(FinanceAuthorityGateway authorities,
             FinanceAdminAuthorityService adminAuthorities,
-            FinanceRefundTransaction transaction, FinanceRefundRepository refunds,
+            FinanceRefundTransaction transaction, AdminRefundDecisionTransaction decisions,
+            FinanceRefundRepository refunds,
             FinanceRefundEventStore events) {
         this.authorities = authorities; this.adminAuthorities = adminAuthorities;
-        this.transaction = transaction;
+        this.transaction = transaction; this.decisions = decisions;
         this.refunds = refunds; this.events = events;
     }
 
@@ -123,6 +125,21 @@ public class FinanceRefundService {
             throw FinanceBusinessException.notFound("REFUND_NOT_FOUND", "退款记录不存在");
         }
         return timeline(refund);
+    }
+
+    /** 人工审批或驳回退款，并在全局提交后返回最新finance事实。 */
+    public VoucherRefundVO decideAdmin(long refundId, boolean approve, String reason,
+            String idempotencyKey) {
+        var admin = adminAuthorities.current();
+        long adminId = positiveAdmin(admin.id());
+        var outcome = decisions.decide(refundId, adminId, approve, reason,
+                idempotencyKey, adminAuthorities.requestId());
+        if (outcome.changed()) events.markGlobalCommitted(outcome.xid());
+        FinanceRefundRepository.Refund refund = refunds.findRefund(outcome.refundId());
+        if (refund == null) {
+            throw new FinanceBusinessException(500, "REFUND_FACT_MISSING", "退款记录不存在");
+        }
+        return toView(refund);
     }
 
     private List<RefundTimelineEventVO> timeline(FinanceRefundRepository.Refund refund) {
@@ -237,6 +254,17 @@ public class FinanceRefundService {
         } catch (RuntimeException exception) {
             throw new FinanceBusinessException(503, "CONSUMER_AUTH_SERVICE_UNAVAILABLE",
                     "消费者认证服务暂不可用");
+        }
+    }
+
+    private long positiveAdmin(String value) {
+        try {
+            long parsed = Long.parseLong(value);
+            if (parsed < 1) throw new NumberFormatException();
+            return parsed;
+        } catch (RuntimeException exception) {
+            throw new FinanceBusinessException(503, "ADMIN_AUTH_SERVICE_UNAVAILABLE",
+                    "管理员认证服务暂不可用");
         }
     }
 

@@ -81,6 +81,72 @@ public class FinanceRefundRepository {
         return rows.isEmpty() ? null : rows.getFirst();
     }
 
+    /** 锁定退款主事实，串行化审核、执行领取和结果回写。 */
+    public Refund lockRefund(long id) {
+        List<Refund> rows = jdbc.query("SELECT * FROM voucher_refund WHERE id=? FOR UPDATE",
+                (rs, row) -> refund(rs), id);
+        return rows.isEmpty() ? null : rows.getFirst();
+    }
+
+    /** 在锁退款前固定取得订单级协调锁，避免同订单并发驳回遗漏最终汇总。 */
+    public void lockRefundOrder(long orderId) {
+        jdbc.update("""
+                INSERT INTO refund_order_decision_guard(order_id) VALUES (?)
+                ON DUPLICATE KEY UPDATE created_time=refund_order_decision_guard.created_time
+                """, orderId);
+        jdbc.queryForObject("""
+                SELECT order_id FROM refund_order_decision_guard WHERE order_id=? FOR UPDATE
+                """, Long.class, orderId);
+    }
+
+    /** 当前退款是否已拥有渠道尝试；用于保持单体的重复审核行为。 */
+    public boolean hasAttempt(long refundId) {
+        Long count = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM voucher_refund_attempt WHERE refund_id=?", Long.class,
+                refundId);
+        return count != null && count > 0;
+    }
+
+    /** 是否还有同订单处于审核或执行中的其他退款。 */
+    public boolean hasOtherActiveRefund(long refundId, long orderId) {
+        Long count = jdbc.queryForObject("""
+                SELECT COUNT(*) FROM voucher_refund
+                 WHERE order_id=? AND id<>? AND status IN ('REQUESTED','PROCESSING')
+                """, Long.class, orderId, refundId);
+        return count != null && count > 0;
+    }
+
+    public int approve(long refundId, long adminId, long amount,
+            String reviewNote, int expectedVersion, LocalDateTime now) {
+        return jdbc.update("""
+                UPDATE voucher_refund
+                   SET status='PROCESSING',decision_status='MANUAL_APPROVED',
+                       execution_status='WAITING_EXECUTION',approved_amount=?,approved_time=?,
+                       current_handler_id=?,reviewer_admin_id=?,review_note=?,version=version+1,
+                       updated_time=?
+                 WHERE id=? AND status='REQUESTED' AND version=?
+                """, amount, now, adminId, adminId, reviewNote, now, refundId, expectedVersion);
+    }
+
+    public int reject(long refundId, long adminId, String reason,
+            int expectedVersion, LocalDateTime now) {
+        return jdbc.update("""
+                UPDATE voucher_refund
+                   SET status='REJECTED',decision_status='REJECTED',
+                       execution_status='NOT_STARTED',reject_reason=?,processed_time=?,
+                       current_handler_id=?,reviewer_admin_id=?,review_note=?,version=version+1,
+                       updated_time=?
+                 WHERE id=? AND status='REQUESTED' AND version=?
+                """, reason, now, adminId, adminId, reason, now, refundId, expectedVersion);
+    }
+
+    public int failPendingItems(long refundId, LocalDateTime now) {
+        return jdbc.update("""
+                UPDATE voucher_refund_item SET status='FAILED',updated_time=?
+                 WHERE refund_id=? AND status='PENDING'
+                """, now, refundId);
+    }
+
     /** 按消费者归属查询退款事实，缺失与越权使用同一空结果。 */
     public Refund findRefundForUser(long id, long userId) {
         List<Refund> rows = jdbc.query("SELECT * FROM voucher_refund WHERE id=? AND user_id=?",

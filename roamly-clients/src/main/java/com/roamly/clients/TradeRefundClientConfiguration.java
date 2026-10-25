@@ -14,7 +14,8 @@ import org.springframework.context.annotation.Bean;
 
 /** 将finance退款写入限制为一个精确路径、带XID正文和独立服务身份。 */
 public class TradeRefundClientConfiguration {
-    private static final String PATH = "/internal/v1/refunds/reservations";
+    private static final List<String> PATHS = List.of(
+            "/internal/v1/refunds/reservations", "/internal/v1/refunds/decisions");
 
     @Bean Retryer tradeRefundRetryer() { return Retryer.NEVER_RETRY; }
     @Bean Logger.Level tradeRefundLoggerLevel() { return Logger.Level.NONE; }
@@ -30,7 +31,7 @@ public class TradeRefundClientConfiguration {
         URI uri = URI.create(template.url());
         String key = header(template, "Idempotency-Key");
         String xid = header(template, "TX_XID");
-        if (!"POST".equals(template.method()) || !PATH.equals(uri.getRawPath())
+        if (!"POST".equals(template.method()) || !PATHS.contains(uri.getRawPath())
                 || uri.getRawQuery() != null || template.body() == null || key == null || xid == null
                 || header(template, "Authorization") != null
                 || !key.matches("[A-Za-z0-9._:-]{8,128}")

@@ -137,3 +137,9 @@ finance以确定性内部键`reversal:{redemptionId}`锁定原`REDEMPTION_RECOGN
 
 V5在发券时固化`refund_anytime/refund_expired`，避免退款时跨服务读取product或用当前规则改写历史资格。回执只返回finance落退款快照所需的ID、商品标题、金额分摊和决策状态，不返回Entity或券码。命令以调用方、类型、幂等键和请求指纹去重，同键异请求稳定冲突。本地trade 95项、clients 38项及相关聚合回归通过；提交`e580b72`完成VM最小权限签名、V5迁移、Seata提交/末端finance失败回滚、identity/trade停机恢复、实际OpenAPI、Gateway内部隔离、夹具与技术表清零及四服务跨版本恢复。证据见`docs/verification/finance-refund-request.json`。该预占子项标记“已实现”，阶段17整体仍因执行Worker和资金结果缺失保持“开发中”。
 
+## 阶段17退款审核交易状态命令（开发中）
+
+新增`POST /internal/v1/refunds/decisions`，复用finance专用`trade.refund.write`身份但将签名绑定新的精确路径、XID、幂等键和正文。trade始终先锁订单，再按券ID升序锁券。审批只确认订单进入`REFUNDING`，不释放券；驳回只从`REFUNDING`恢复为申请快照指定的`USED/UNUSED`。finance确认不存在其他活动退款时，trade从自有全部券事实重算订单`REJECTED/PARTIALLY_REFUNDED/REFUNDED`，不接受finance传入派生状态。
+
+命令必须存在活动Seata XID，同键同指纹返回首次回执、同键异指纹冲突；外部Bearer、查询串、非POST和错误服务范围继续拒绝。Controller、过滤器、真实Feign签名和状态服务定向测试均已通过。VM实际双库提交/回滚、故障恢复、内部路径隔离和跨版本验收未完成，因此本内部能力保持“开发中”。
+
