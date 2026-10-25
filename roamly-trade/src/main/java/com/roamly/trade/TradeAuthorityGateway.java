@@ -123,7 +123,8 @@ public class TradeAuthorityGateway {
             return finance.resolve(orderId.toString(), resolutionKey,
                     context.requestId(), context.traceparent());
         } catch (FeignException exception) {
-            log.warn("[订单支付] finance支付事实查询失败，status={}", exception.status());
+            log.warn("[订单支付] finance支付事实查询失败，status={}，code={}",
+                    exception.status(), reviewedCode(exception));
             throw new BusinessException(503, "FINANCE_AUTHORITY_UNAVAILABLE", "支付服务暂不可用");
         }
     }
