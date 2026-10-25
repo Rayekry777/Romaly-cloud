@@ -167,6 +167,7 @@ def main():
                             'multi-instance retry', 'TLS']}
         previous.update({'gitSha': sha, 'imageId': image, 'release': release,
             'verifiedAt': verified_at,
+            'checks': checks,
             'latestVerificationEvidence': 'docs/verification/finance-payment-capture.json',
             'latestChecks': checks, 'databaseMigration': 'V3',
             'flywayVersions': restored['flywayVersions'],
@@ -177,7 +178,11 @@ def main():
             'tradeIntegrationImplemented': False,
             'fullFinanceDomainImplemented': False,
             'notImplemented': ['successful payment orchestration', 'refunds',
-                               'ledger queries', 'settlements']})
+                               'ledger queries', 'settlements'],
+            'notVerified': ['successful payment branch', 'Seata branch participation',
+                            'trade payment orchestration', 'voucher issuance',
+                            'sales confirmation', 'PAYMENT_FROZEN success fact',
+                            'process kill', 'power failure', 'multi-instance retry', 'TLS']})
         with ssh.open_sftp() as sftp, \
                 sftp.open(REMOTE_ROOT + '/finance-verified.json', 'w') as stream:
             stream.write(json.dumps(previous, ensure_ascii=False, indent=2))

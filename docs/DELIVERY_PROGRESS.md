@@ -897,3 +897,5 @@ finance已本地增加只允许trade调用的签名支付事实命令、最小�
 首次VM启动门禁确认V3已通过校验，但应用缺少`IdentifierGenerator` Bean，finance在开放端口前停止且脚本自动恢复`8680cef`健康镜像。修复补入与其他写服务一致的可覆盖默认雪花生成器和装配测试；没有回退迁移、清表或删除卷，修复版本待重新部署。
 
 修复镜像随后已健康启动，但首轮验收在业务请求前把Actuator的`application/*+json`响应误按字节流处理，脚本再次恢复上一健康镜像。验收工具现同时接受标准JSON和结构化JSON媒体类型；本轮不能计为业务通过，待新提交完整复跑。
+
+最终提交`8169154`构建镜像完成13组VM检查：签名失败支付、幂等重放与冲突、服务身份和外部Bearer隔离、无XID成功分支失败关闭、支付与命令回执同事务、V3完成支付唯一约束、实际OpenAPI/Knife4j、Gateway内部路径隔离、finance跨库拒绝、Nacos、夹具清理、旧镜像回退和当前恢复、只读根/受限日志/唯一Gateway端口均通过。最终finance镜像为`sha256:b3e81827d4b0b5bac432c7daf9cfb18fcca0905edc89e3ff571ccba1822eed55`，证据见`docs/verification/finance-payment-capture.json`。冻结账本成功事实、Seata真实分支、trade编排、发券和销量仍未验证，本切片与阶段15继续“开发中”。

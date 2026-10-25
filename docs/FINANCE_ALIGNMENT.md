@@ -16,10 +16,10 @@
 
 命令以`caller + PAYMENT_CAPTURE + Idempotency-Key`去重并保存原回执。`MOCK_FAILURE`只追加FAILED支付事实，不写账本；`MOCK_SUCCESS`没有活动Seata XID时以`PAYMENT_GLOBAL_TRANSACTION_REQUIRED`失败关闭，有XID时在同一本地分支追加SUCCEEDED支付事实和唯一`PAYMENT_FROZEN/CREDIT`账本。已有完成事实的跨键重放还必须匹配冻结账本门店，缺失或错误门店不会被静默接受。V3生成列和唯一索引覆盖`SUCCEEDED/PARTIALLY_REFUNDED/REFUNDED`，阻止不同幂等键并发形成第二条完成生命周期。
 
-本地infrastructure 33项（7项环境跳过）和finance 16项通过，依赖树确认Seata 2.5.0、MyBatis-Plus 3.5.17、Springdoc 3.0.3与Boot Validation 4.0.8均为单一受管版本。VM前向迁移、签名HTTP、失败事实、数据库唯一约束和回滚恢复待部署验收；成功支付分支、Seata真实参与、trade订单推进、发券、product销量和公开支付响应仍未完成，因此本能力和阶段15都保持“开发中”。
+本地infrastructure 33项（7项环境跳过）和finance 16项通过，依赖树确认Seata 2.5.0、MyBatis-Plus 3.5.17、Springdoc 3.0.3与Boot Validation 4.0.8均为单一受管版本。VM已完成13组检查：签名失败支付事实、确定性重放和异请求冲突，匿名/正文/外部Bearer门禁，无XID成功请求失败关闭，支付与命令回执同事务，V3完成生命周期唯一冲突，实际OpenAPI/Knife4j、Gateway隔离、跨库拒绝、Nacos、夹具清理、旧镜像回退、当前恢复和只读容器均通过。成功支付分支、Seata真实参与、trade订单推进、发券、product销量和公开支付响应仍未完成，因此支付事实命令整体和阶段15仍保持“开发中”。
 
-首次VM启动在V3校验后因finance没有显式`IdentifierGenerator` Bean而按门禁失败，上一健康镜像已恢复。finance现与content、merchant和trade一致提供可覆盖的MyBatis-Plus默认雪花生成器，并增加独立装配测试；修复版本待重新提交和部署。
+首次VM启动在V3校验后因finance没有显式`IdentifierGenerator` Bean而按门禁失败，上一健康镜像已恢复。finance现与content、merchant和trade一致提供可覆盖的MyBatis-Plus默认雪花生成器，并增加独立装配测试。第二次运行因验收工具未识别Actuator的结构化JSON媒体类型而在业务请求前回退；修复后提交`8169154`完整通过。最终镜像为`sha256:b3e81827d4b0b5bac432c7daf9cfb18fcca0905edc89e3ff571ccba1822eed55`，证据见`docs/verification/finance-payment-capture.json`。
 
 ## 下一步
 
-完成VM边界验收后，由trade在同一Seata事务内推进订单、调用本支付命令、发券并调用product确认销量。支付成功公开响应只能在finance、trade和product全部提交后返回。
+下一切片由trade在同一Seata事务内推进订单、调用本支付命令、发券并调用product确认销量。支付成功公开响应只能在finance、trade和product全部提交后返回。

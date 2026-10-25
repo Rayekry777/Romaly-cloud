@@ -9,8 +9,257 @@
       "url": "/api"
     }
   ],
-  "paths": {},
+  "paths": {
+    "/internal/v1/payments/captures": {
+      "post": {
+        "tags": [
+          "内部支付事实"
+        ],
+        "summary": "幂等保存支付事实与成功冻结账本",
+        "operationId": "capturePaymentFact",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaymentCaptureCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "支付事实回执",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentCaptureReceipt"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求或幂等键无效",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentCaptureReceipt"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "服务身份无效或请求重放",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentCaptureReceipt"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "调用范围不允许",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentCaptureReceipt"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "幂等冲突或成功支付缺少全局事务",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentCaptureReceipt"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "防重放存储不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentCaptureReceipt"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ServiceIdentity": []
+          }
+        ]
+      }
+    }
+  },
   "components": {
+    "schemas": {
+      "PaymentCaptureCommand": {
+        "description": "支付事实命令",
+        "properties": {
+          "orderId": {
+            "type": "string",
+            "description": "订单ID",
+            "example": "9000000001",
+            "minLength": 1,
+            "pattern": "[1-9][0-9]{0,18}"
+          },
+          "userId": {
+            "type": "string",
+            "description": "消费者ID",
+            "example": "7000000001",
+            "minLength": 1,
+            "pattern": "[1-9][0-9]{0,18}"
+          },
+          "shopId": {
+            "type": "string",
+            "description": "订单门店快照ID",
+            "example": "4000000001",
+            "minLength": 1,
+            "pattern": "[1-9][0-9]{0,18}"
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "支付金额，单位分",
+            "example": 9900,
+            "minimum": 0
+          },
+          "provider": {
+            "type": "string",
+            "description": "支付渠道",
+            "enum": [
+              "MOCK"
+            ],
+            "minLength": 1,
+            "pattern": "MOCK"
+          },
+          "scenario": {
+            "type": "string",
+            "description": "Mock支付结果",
+            "enum": [
+              "MOCK_SUCCESS",
+              "MOCK_FAILURE"
+            ],
+            "minLength": 1,
+            "pattern": "MOCK_SUCCESS|MOCK_FAILURE"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "支付事实发生时间"
+          }
+        },
+        "required": [
+          "amount",
+          "occurredAt",
+          "orderId",
+          "provider",
+          "scenario",
+          "shopId",
+          "userId"
+        ]
+      },
+      "PaymentCaptureReceipt": {
+        "description": "支付事实回执",
+        "properties": {
+          "transactionId": {
+            "type": "string",
+            "description": "支付交易ID",
+            "example": "9100000001"
+          },
+          "orderId": {
+            "type": "string",
+            "description": "订单ID",
+            "example": "9000000001"
+          },
+          "provider": {
+            "type": "string",
+            "description": "支付渠道",
+            "enum": [
+              "MOCK"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "description": "支付状态",
+            "enum": [
+              "FAILED",
+              "SUCCEEDED",
+              "PARTIALLY_REFUNDED",
+              "REFUNDED"
+            ]
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "支付金额，单位分",
+            "example": 9900
+          },
+          "failureReason": {
+            "type": "string",
+            "description": "失败原因，成功时为空"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "支付事实发生时间"
+          }
+        }
+      },
+      "FinanceErrorResult": {
+        "description": "资金服务错误响应",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "fieldErrors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FinanceFieldError"
+            }
+          }
+        }
+      },
+      "FinanceFieldError": {
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "securitySchemes": {
       "BearerAuth": {
         "type": "http",

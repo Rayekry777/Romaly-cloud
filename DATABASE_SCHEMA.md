@@ -458,8 +458,8 @@ trade按既有`voucher_order.status/payment_expire_time`筛选过期待支付订
 
 finance应用只加载`roamly-finance/src/main/resources/db/migration`，数据源固定为`roamly_finance`和同名受限账号。V1仍拥有9张资金业务表，V2仍拥有`undo_log`、Outbox、Inbox和命令去重表；本切片不增加迁移、不创建种子数据，也不访问trade或product数据库。VM已确认表集精确匹配、Flyway V1/V2成功、9张业务表均为空，finance账号读取`roamly_trade.voucher_order`被MySQL以1142拒绝。
 
-### 阶段15 finance支付事实与V3（开发中）
+### 阶段15 finance支付事实与V3（结构已实现，业务编排开发中）
 
 finance V3为`payment_transaction`增加存储生成列`completed_order_id`：仅当状态为`SUCCEEDED`、`PARTIALLY_REFUNDED`或`REFUNDED`时映射`order_id`，其他尝试保持NULL；唯一索引`uk_payment_transaction_completed_order`确保不同业务幂等键也不能为同一订单形成两条完成支付生命周期。失败支付仍允许按不同幂等键追加，不改变单体业务状态机。
 
-签名支付命令只写finance自有`payment_transaction`、成功时写一条`fund_ledger_entry(PAYMENT_FROZEN/CREDIT)`，并复用`command_deduplication`保存成功回执和内部nonce。成功分支必须存在调用方传播的Seata XID；失败Mock事实可在finance本地事务提交。当前源码、本地测试和迁移已完成，VM前向迁移、数据库唯一约束和真实HTTP待验收；trade订单/券、product销量和finance成功分支的真实全局提交尚未实现。
+签名支付命令只写finance自有`payment_transaction`、成功时写一条`fund_ledger_entry(PAYMENT_FROZEN/CREDIT)`，并复用`command_deduplication`保存成功回执和内部nonce。成功分支必须存在调用方传播的Seata XID；失败Mock事实可在finance本地事务提交。VM已完成V3前向迁移、成功与部分退款双行的1062唯一冲突、失败事实/回执同事务、全部夹具清理、旧V2应用回退和当前恢复。trade订单/券、product销量和finance成功分支的真实全局提交尚未实现。

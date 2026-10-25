@@ -11,7 +11,7 @@ singleMonolithBaseline: 61530c8
 
 2026-10-15已完成子项：platform管理端30秒一次性事件票据与SSE建连，`roamly-realtime-event`最小权限消费、Inbox去重、签名Redis跨实例SSE与merchant WebSocket投递，以及管理员会话跨platform实例失效均已通过本地与VM验收。其他业务域生产仍未实现。
 
-2026-10-25当前子项：RocketMQ 5.3.1内网基础部署、ACL 2.0、逻辑Topic映射，以及 identity 管理员审计的 Outbox→Broker→platform Inbox→审计事实链路已实现。Broker故障恢复、相同eventId重复投递、固定死信及受限人工重放均通过；重复发布或重复重放仍保持一条Inbox和审计事实。Seata 2.5.0协调器、双资源提交/SQL失败回滚/超时回滚、严格结果查询、真实Outbox证据和UNKNOWN有限恢复基础组件均已验收。阶段14订单已完成，阶段15支付准备和finance独立运行基线已完成VM验收；finance支付事实命令、失败事实、成功分支XID门禁、完成支付唯一约束和冻结账本写入已完成本地实现，VM与真实Seata成功分支待验收。trade支付确认、发券、销量、核销、退款结算和完整告警仍未接入。详见[交易对齐记录](docs/TRADE_ALIGNMENT.md)、[资金对齐记录](docs/FINANCE_ALIGNMENT.md)、[事件持久化记录](docs/EVENT_STORAGE.md)和[Seata对齐记录](docs/SEATA_ALIGNMENT.md)。
+2026-10-25当前子项：RocketMQ 5.3.1内网基础部署、ACL 2.0、逻辑Topic映射，以及 identity 管理员审计的 Outbox→Broker→platform Inbox→审计事实链路已实现。Broker故障恢复、相同eventId重复投递、固定死信及受限人工重放均通过；重复发布或重复重放仍保持一条Inbox和审计事实。Seata 2.5.0协调器、双资源提交/SQL失败回滚/超时回滚、严格结果查询、真实Outbox证据和UNKNOWN有限恢复基础组件均已验收。阶段14订单已完成；阶段15支付准备、finance运行基线、签名支付事实失败路径、成功XID门禁和完成支付唯一约束已完成VM验收。冻结账本成功分支已有源码但尚未在真实Seata支付事务提交；trade支付确认、发券、销量、核销、退款结算和完整告警仍未接入。详见[交易对齐记录](docs/TRADE_ALIGNMENT.md)、[资金对齐记录](docs/FINANCE_ALIGNMENT.md)、[事件持久化记录](docs/EVENT_STORAGE.md)和[Seata对齐记录](docs/SEATA_ALIGNMENT.md)。
 
 ## 1. 维护规则
 
@@ -76,7 +76,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | merchant | 商户认证、入驻、员工、门店治理、地域分类、点评、媒体恢复及content专用门店摘要已完成VM验收 | 开发中 |
 | product | 公开与商户商品、媒体、审核、补贴、主动下架、库存、销量及交易权威能力均已完成VM验收；单体不存在商户上架接口 | 已实现 |
 | trade | 点评所需最近核销券权威查询、订单确认和正式下单已实现；Seata库存预占、订单快照、幂等、并发末库存、15分钟RocketMQ延迟关单及XXL-JOB过期关单原子返库已完成VM验收；支付准备已完成VM验收，支付确认、用户券命令、核销和撤销未实现 | 开发中 |
-| finance | 独立Boot4运行基线已完成VM验收；签名支付事实命令、失败事实、成功XID门禁、完成支付唯一约束与冻结账本写入已本地实现，VM及真实成功分支待验收；退款、账本查询与结算未实现 | 开发中 |
+| finance | 运行基线、签名支付事实失败路径、成功XID门禁、V3完成支付唯一约束已完成VM验收；冻结账本成功分支已有源码但真实Seata提交未验证；退款、账本查询与结算未实现 | 开发中 |
 | support | 客服工单与附件 | 未实现 |
 | discovery | 店铺发现和展示投影 | 未实现 |
 
@@ -96,7 +96,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 服务初始 V1 | 从单体结构真源拆分 51 张表到独立数据库 | 已实现 |
 | 服务技术表 V2 | undo log、Outbox、消费去重、命令去重；真实数据库门控验证通过 | 已实现 |
 | merchant V3 | 单体已接受开发种子中的城市、区县与门店分类固定字典 | 已实现（VM V1→V3与2/6/16条数据已验收） |
-| finance V3 | 完成支付生命周期按订单唯一，覆盖成功、部分退款和已退款状态 | 开发中（空库与VM前向迁移待验收） |
+| finance V3 | 完成支付生命周期按订单唯一，覆盖成功、部分退款和已退款状态 | 已实现（VM前向迁移、唯一冲突及旧镜像回退通过） |
 | discovery V1 | 门店与商品展示投影、检查点 | 未实现 |
 
 ## 6. 配置与敏感信息
@@ -124,7 +124,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 12 | 商品、审核、库存与销量 | 已实现（公开与商户接口、审核补贴、主动下架、库存销量及交易权威能力均完成VM验收） |
 | 13 | 店铺发现投影 | 未实现 |
 | 14 | 下单、库存预占与关单 | 已实现（订单确认、正式下单、版本化库存预占、订单快照、OrderCreated/OrderCloseScheduled Outbox、15分钟RocketMQ延迟关单、30秒过期扫描、Seata原子返库与OrderClosed均完成VM验收） |
-| 15 | 支付、发券与冻结账本 | 开发中（支付准备和finance运行基线已完成VM验收；finance支付事实、XID门禁与冻结账本分支已本地实现，VM及trade全局编排待完成；发券与销量未实现） |
+| 15 | 支付、发券与冻结账本 | 开发中（支付准备、finance失败事实/XID门禁/V3已完成VM验收；成功支付、冻结账本、trade全局编排、发券与销量未完成真实验收） |
 | 16 | 核销、次卡与撤销 | 未实现 |
 | 17 | 退款、租约与恢复 | 未实现 |
 | 18 | 账本、结算与导出 | 未实现 |
@@ -971,3 +971,9 @@ XXL-JOB调度配置已从逻辑备份恢复，损坏的`xxl_job_log`历史行无
 `roamly-finance`由占位聚合模块升级为独立Boot 4.0.8应用，固定使用`roamly_finance`数据库和`roamly_finance`账号，启用自身V1/V2 Flyway、MyBatis-Plus、Nacos发现、Seata 2.5.0客户端配置、Actuator/Prometheus/OpenTelemetry及Knife4j/OpenAPI。Seata默认关闭，只有部署环境显式启用后才参与全局事务；数据库清理始终禁用。
 
 本切片不提供支付、退款、账本或结算Controller，也不写任何资金事实。3项运行契约测试和依赖树检查通过；提交`8680cef`构建镜像后完成11项VM验收：健康、空业务OpenAPI、Knife4j、无支付命令、Gateway内部路径拒绝、独立表集、Flyway V1/V2、finance账号跨库拒绝、Nacos单实例、首次停机回滚和当前恢复、只读根/受限日志/唯一Gateway端口均通过。9张资金业务表保持空，最终镜像为`sha256:2bead72594681219f0435e266e837745c303bec48426e4362b3ba288942ef70d`。运行基线标记“已实现”，finance与阶段15因业务能力未完成继续标记“开发中”。
+
+## 2026-10-25 finance支付事实边界（开发中）
+
+新增只允许`roamly-trade`调用的`POST /internal/v1/payments/captures`。失败Mock支付事实、业务幂等回执和nonce都只写finance库；成功分支必须携带活动Seata XID，并在源码中与唯一`PAYMENT_FROZEN/CREDIT`账本同一本地分支。V3生成列和唯一索引把成功、部分退款、已退款统一视为一个完成支付生命周期，避免不同幂等键生成第二条完成事实。
+
+本地infrastructure 33项（7项环境跳过）和finance 16项通过。首次VM启动暴露缺少Long ID生成器并自动恢复旧镜像，第二次仅暴露验收工具对结构化JSON响应的解析缺口；修复后的`8169154`完成13组VM检查，覆盖签名与Bearer隔离、失败事实、幂等、XID门禁、V3唯一冲突、OpenAPI、数据库隔离、夹具清理、旧镜像回退和当前恢复。最终镜像为`sha256:b3e81827d4b0b5bac432c7daf9cfb18fcca0905edc89e3ff571ccba1822eed55`。成功支付Seata分支、冻结账本事实、trade订单推进、发券和销量未验证，因此接口与阶段15仍为“开发中”。
