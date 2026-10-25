@@ -175,6 +175,8 @@ def main():
             'deployedOpenApiVerified': True, 'refundPolicySnapshotVerified': True,
             'consumerRefundRequestVerified': True, 'seataRollbackVerified': True,
             'dependencyOutageVerified': True, 'rollbackVerified': True,
+            'verifiedMetadataSynchronized': True,
+            'historicalCapabilityEvidencePreserved': True,
             'credentialsExposed': False, 'publishedPorts': [18080],
             'notVerified': [
                 'refund list detail and timeline', 'refund approval', 'worker lease',
@@ -182,16 +184,40 @@ def main():
                 'refund ledger reversal', 'refund versus redemption or settlement races',
                 'process kill', 'power failure', 'multi-instance contention', 'TLS']
         }
+        common_checks = ['previous four-service rollback and current restore',
+                         'read-only roots, bounded logs and only Gateway port published']
         updates = {
-            'identity': {'financeRefundConsumerTrustVerified': True},
-            'product': {'refundPolicySnapshotVerified': True},
-            'trade': {'refundReservationImplemented': True, 'refundReservationVerified': True},
-            'finance': {'consumerRefundRequestImplemented': True,
-                        'consumerRefundRequestVerified': True}
+            'identity': {
+                'financeRefundConsumerTrustVerified': True,
+                'latestVerificationEvidence': 'docs/verification/finance-refund-request.json',
+                'latestChecks': [
+                    'finance consumer session identity accepted only with dedicated scope',
+                    'identity outage fails closed and the original refund request recovers',
+                    *common_checks[:1]]},
+            'product': {
+                'databaseMigration': 'V2', 'refundPolicySnapshotVerified': True,
+                'latestVerificationEvidence': 'docs/verification/finance-refund-request.json',
+                'latestChecks': [*product_result['checks'], *common_checks]},
+            'trade': {
+                'databaseMigration': 'V5', 'flywayVersions': ['1', '2', '3', '4', '5'],
+                'refundReservationImplemented': True, 'refundReservationVerified': True,
+                'latestVerificationEvidence': 'docs/verification/finance-refund-request.json',
+                'latestChecks': [*refund_result['checks'], *common_checks]},
+            'finance': {
+                'databaseMigration': 'V4', 'flywayVersions': ['1', '2', '3', '4'],
+                'consumerRefundRequestImplemented': True,
+                'consumerRefundRequestVerified': True,
+                'latestVerificationEvidence': 'docs/verification/finance-refund-request.json',
+                'latestChecks': [*refund_result['checks'], *common_checks]}
         }
         for name in SERVICES:
-            current = evidence[name]
+            documented = json.loads((ROOT / f'docs/verification/{name}-deployment.json')
+                                    .read_text(encoding='utf-8'))
+            current = {**evidence[name], **documented}
             current.update({'gitSha': sha, 'imageId': images[name], 'release': release,
+                            'verifiedAt': verified_at, 'deployedOpenApiVerified': True,
+                            'rollbackVerified': True, 'readOnlyRootFilesystem': True,
+                            'publishedPorts': [18080], 'checks': updates[name]['latestChecks'],
                             **updates[name]})
             with ssh.open_sftp() as sftp, sftp.open(
                     f'{REMOTE_ROOT}/{name}-verified.json', 'w') as stream:

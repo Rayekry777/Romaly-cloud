@@ -115,8 +115,8 @@ VM已验证单次券与三次券分别形成版本单调的Outbox；注入末端
 
 撤销新增`VoucherRedemptionReversed`领域事件和`REDEMPTION_REVERSED`实时事件，仍与trade券恢复及核销状态处于同一Seata本地分支。领域聚合继续使用`UserVoucher`，版本由永久`voucher_redemption`事实数加已撤销次数推导并在券行锁内读取，不依赖可能被清理的Outbox；因此“核销1→撤销2→重核销3”保持单调。载荷只含核销、券、订单、门店ID、剩余次数和状态，不含完整券码、撤销凭据、Token或密钥。VM已验证次卡核销后撤销产生版本3、公开重放不新增Outbox、末端trade失败时Outbox与双库事实整体回滚，证据见`docs/verification/trade-redemption-reversal.json`；业务消费者最终送达仍属于后续业务生产范围。
 
-## 阶段17退款申请Outbox（开发中）
+## 阶段17退款申请Outbox（已实现事实写入）
 
 finance退款申请在自身本地分支同步追加`RefundStatusChanged`到`roamly.domain-event`、`RefundExecutionRequested`到`roamly.refund-execution`、`REFUND_UPDATED`到`roamly.realtime-event`。三条事件共享同一退款聚合版本1和当前XID，但使用各自eventId；载荷只含退款、订单、用户、门店ID及金额/状态，不含Token、内部签名或完整业务实体。XID在全局事务返回成功前保持`UNKNOWN`，失败或未知不得发布。
 
-当前仅完成Outbox事实和本地测试；finance RocketMQ发布适配、退款执行消费者、Inbox去重、Worker租约、失败重试、死信重放以及VM Broker故障恢复均未实现，不能把“写入执行唤醒事件”描述为“渠道退款已执行”。
+VM已确认三类Outbox与退款事实同一finance分支写入，真实全局提交后均为`COMMITTED/PENDING`，末端finance插入故障时trade预占与finance事实整体回滚，原幂等键可恢复；事件不在事务提交前发布。证据见`docs/verification/finance-refund-request.json`。finance RocketMQ发布适配、退款执行消费者、Inbox去重、Worker租约、失败重试、死信重放以及Broker故障恢复仍未实现，不能把“写入执行唤醒事件”描述为“渠道退款已执行”。

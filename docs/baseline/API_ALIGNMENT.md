@@ -201,7 +201,7 @@
 | GET | `/v1/users/me/profile` | identity | `UserController_currentProfile` | 已实现 |
 | PUT | `/v1/users/me/profile` | identity | `UserController_updateProfile` | 已实现 |
 | GET | `/v1/users/me/refunds` | finance | `VoucherRefundController_list` | 未实现 |
-| POST | `/v1/users/me/refunds` | finance | `VoucherRefundController_requestOrder` | 开发中（本地代码、契约与测试通过，VM待验收） |
+| POST | `/v1/users/me/refunds` | finance | `VoucherRefundController_requestOrder` | 已实现（VM订单退款、幂等、Seata回滚、依赖故障及跨版本恢复通过） |
 | GET | `/v1/users/me/refunds/{id}` | finance | `VoucherRefundController_get` | 未实现 |
 | GET | `/v1/users/me/refunds/{id}/timeline` | finance | `VoucherRefundController_timeline` | 未实现 |
 | DELETE | `/v1/users/me/section-follows/{sectionId}` | content | `SectionFollowController_unfollowSection` | 已实现（VM幂等取消、权限、故障及回滚恢复通过） |
@@ -209,7 +209,7 @@
 | GET | `/v1/users/me/vouchers` | trade | `VoucherTradeController_listVouchers` | 未实现 |
 | GET | `/v1/users/me/vouchers/{userVoucherId}` | trade | `VoucherTradeController_getVoucher` | 未实现 |
 | POST | `/v1/users/me/vouchers/{voucherId}/qr-tokens` | trade | `VoucherQrTokenController_issue` | 已实现（VM惰性签发、重复稳定、权限、故障及回滚通过） |
-| POST | `/v1/users/me/vouchers/{voucherId}/refunds` | finance | `VoucherRefundController_request` | 开发中（本地代码、契约与测试通过，VM待验收） |
+| POST | `/v1/users/me/vouchers/{voucherId}/refunds` | finance | `VoucherRefundController_request` | 已实现（VM单券退款、历史规则快照、Seata回滚、依赖故障及跨版本恢复通过） |
 | GET | `/v1/users/{userId}` | identity | `UserController_user` | 已实现 |
 | GET | `/v1/users/{userId}/common-following` | content | `FollowController_common` | 已实现 |
 | GET | `/v1/users/{userId}/posts` | content | `listUserPosts` | 已实现（VM公开/登录视角、三库卡片、故障关闭及回滚通过） |

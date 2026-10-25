@@ -1,8 +1,8 @@
 {
-  "gitSha": "3cf503f1110df3519dc1f9c6ce1f199b11f8c7ec",
-  "imageId": "sha256:67c16bb7c95c896cc681e690cd616cc39f7d12ce94af9c612f0c3230c9906db9",
+  "gitSha": "e580b727f3a1993c37e5456bb73d5fa484402ade",
+  "imageId": "sha256:9e50ba8207de04459f13a48a6ae3cd6680dc8035b3059fe35d0ceeb1f47dd8cf",
   "gatewayGitSha": "e278a40df435ae99c00a3994ddd119805900f832",
-  "release": "/home/ub001/roamly-cloud/releases/3cf503f1110df3519dc1f9c6ce1f199b11f8c7ec/identity",
+  "release": "/home/ub001/roamly-cloud/releases/e580b727f3a1993c37e5456bb73d5fa484402ade/finance-refund-request",
   "externalUrl": "http://192.168.126.129:18080/api/v1/auth",
   "publishedService": "gateway",
   "verified": [
@@ -44,5 +44,23 @@
   "contentConsumerIdentityTrusted": true,
   "consumerContentProfileImplemented": true,
   "consumerContentProfileScope": "identity.consumer.content-profile",
-  "consumerContentProfileVerified": true
+  "consumerContentProfileVerified": true,
+  "verifiedAt": "2026-10-25T09:54:39.143967+00:00",
+  "productAdminVerificationTrusted": true,
+  "productAdminVerificationScope": "identity.admin.verify",
+  "productAdminVerificationScopes": [
+    "identity.admin.verify",
+    "identity.admin.summary"
+  ],
+  "tradeConsumerVerificationTrusted": true,
+  "tradeTrustConfigGitSha": "7415933e1bb97b574e20171891277cb97c169f42",
+  "recoveredAt": "2026-10-23T10:51:39.344726+00:00",
+  "recoveryReason": "rebuilt verified identity artifact with latest verified merged trust configuration",
+  "financeRefundConsumerTrustVerified": true,
+  "latestVerificationEvidence": "docs/verification/finance-refund-request.json",
+  "latestChecks": [
+    "finance consumer session identity accepted only with dedicated scope",
+    "identity outage fails closed and the original refund request recovers",
+    "previous four-service rollback and current restore"
+  ]
 }

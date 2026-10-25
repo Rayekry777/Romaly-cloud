@@ -996,6 +996,113 @@
         ]
       }
     },
+    "/internal/v1/refunds/reservations": {
+      "post": {
+        "tags": [
+          "内部退款交易命令"
+        ],
+        "summary": "预占消费者退款券",
+        "operationId": "reserveConsumerRefundVouchers",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "[A-Za-z0-9._:-]{8,128}"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefundReservationCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "预占成功或幂等重放",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefundReservationReceipt"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ID、券集合或幂等键无效",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TradeErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "服务身份无效或请求重放",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TradeErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "调用方、范围或事务上下文不允许",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TradeErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "订单不存在或不属于消费者",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TradeErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "订单、券、规则或幂等状态冲突",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TradeErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "服务身份防重放存储不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TradeErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ServiceIdentity": []
+          }
+        ]
+      }
+    },
     "/internal/v1/products/{productId}/order-existence": {
       "get": {
         "tags": [
@@ -1776,6 +1883,45 @@
           "code"
         ]
       },
+      "RefundReservationCommand": {
+        "description": "消费者退款券预占命令",
+        "properties": {
+          "refundId": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "[1-9]\\d{0,18}"
+          },
+          "userId": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "[1-9]\\d{0,18}"
+          },
+          "orderId": {
+            "type": "string",
+            "pattern": "[1-9]\\d{0,18}"
+          },
+          "voucherIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "[1-9]\\d{0,18}"
+            },
+            "maxItems": 50,
+            "minItems": 1
+          },
+          "requestedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "refundId",
+          "requestedAt",
+          "userId",
+          "voucherIds"
+        ]
+      },
       "FieldError": {
         "type": "object",
         "properties": {
@@ -1809,6 +1955,86 @@
           "fieldErrors",
           "message"
         ]
+      },
+      "RefundReservationReceipt": {
+        "description": "退款券预占回执",
+        "properties": {
+          "refundId": {
+            "type": "string"
+          },
+          "orderId": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "string"
+          },
+          "shopId": {
+            "type": "string"
+          },
+          "productTitle": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "decisionStatus": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RefundVoucherSnapshot"
+            }
+          }
+        }
+      },
+      "RefundVoucherSnapshot": {
+        "description": "退款券交易快照",
+        "properties": {
+          "voucherId": {
+            "type": "string"
+          },
+          "sequenceNo": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "redeemed": {
+            "type": "boolean"
+          },
+          "saleAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "customerPaidAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "platformSubsidyAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "merchantSubsidyAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "serviceFeeAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "refundableAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "reversedIncomeAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "refundedServiceFeeAmount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
       },
       "ProductOrderExistence": {
         "type": "object",
