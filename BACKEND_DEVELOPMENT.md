@@ -11,7 +11,7 @@ singleMonolithBaseline: 61530c8
 
 2026-10-15已完成子项：platform管理端30秒一次性事件票据与SSE建连，`roamly-realtime-event`最小权限消费、Inbox去重、签名Redis跨实例SSE与merchant WebSocket投递，以及管理员会话跨platform实例失效均已通过本地与VM验收。其他业务域生产仍未实现。
 
-2026-10-25当前子项：RocketMQ、identity审计消息链路、Seata协调器及阶段14订单、阶段15支付均已完成VM验收。阶段16的商户券码/二维码预览、消费者固定二维码、确认核销、次卡递减、撤销、finance正反向账本和Outbox也已完成真实Gateway、双库提交/回滚、依赖故障及跨版本恢复验收，阶段16标记“已实现”。阶段17的消费者单券/订单退款申请以及列表、详情、时间线查询均已完成VM验收：退款写链路通过真实Gateway、V5/V4迁移、Seata双库提交/回滚和四服务恢复；只读链路通过真实分页过滤、归属隐藏、时间线、业务事实零写入、identity故障闭合和finance跨版本恢复。阶段17仍因审核、事务外渠道执行、租约恢复、重试与资金冲回未接入而保持“开发中”。详见[交易对齐记录](docs/TRADE_ALIGNMENT.md)、[资金对齐记录](docs/FINANCE_ALIGNMENT.md)、[事件持久化记录](docs/EVENT_STORAGE.md)和[Seata对齐记录](docs/SEATA_ALIGNMENT.md)。
+2026-10-25当前子项：RocketMQ、identity审计消息链路、Seata协调器及阶段14订单、阶段15支付均已完成VM验收。阶段16的商户券码/二维码预览、消费者固定二维码、确认核销、次卡递减、撤销、finance正反向账本和Outbox也已完成真实Gateway、双库提交/回滚、依赖故障及跨版本恢复验收，阶段16标记“已实现”。阶段17的消费者单券/订单退款申请以及列表、详情、时间线查询均已完成VM验收；管理端退款列表、详情和时间线已完成本地实现与17项定向测试，正等待独立服务身份、真实权限和数据库队列的VM验收。阶段17仍因管理端只读验收、审核、事务外渠道执行、租约恢复、重试与资金冲回未全部完成而保持“开发中”。详见[交易对齐记录](docs/TRADE_ALIGNMENT.md)、[资金对齐记录](docs/FINANCE_ALIGNMENT.md)、[事件持久化记录](docs/EVENT_STORAGE.md)和[Seata对齐记录](docs/SEATA_ALIGNMENT.md)。
 
 ## 1. 维护规则
 

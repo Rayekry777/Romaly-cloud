@@ -961,3 +961,7 @@ trade已完成公开撤销入口、权限/门店范围、核销与券行锁、�
 已完成消费者退款列表、详情和时间线三个原公开接口的本地实现。finance每次以identity权威会话确定消费者，列表按创建时间与ID稳定倒序、可按单体状态枚举过滤，并一次批量读取逐券明细；详情和时间线使用`refundId + userId`隐藏越权资源。时间线只读`voucher_refund`和`voucher_refund_attempt`投影，不产生业务写入或跨库查询。字符串ID、分页约束、状态错误、404归属隐藏和时间线节点保持单体契约。
 
 本地聚合回归通过infrastructure 33项（7项环境跳过）、clients 38项、product 106项、trade 95项和finance 40项，共312项零失败；没有依赖、配置、迁移或数据库结构变化。提交`6bcec46`完成11组VM检查，覆盖真实Gateway与登录、分页/过滤/归属/时间线、非法参数、真实MySQL业务事实零写入、identity停机恢复、实际OpenAPI/Knife4j、V4与跨库拒绝、夹具清零、上一finance版本回退及当前恢复。最终finance镜像为`sha256:61ed35f07aaa2d58831e8de3bc877b2c3a9d934714bffd8af85e932c101f9102`，证据见`docs/verification/finance-refund-query.json`。三个查询接口标记“已实现”；阶段17因审核、Worker、渠道执行、重试和资金冲回未完成继续“开发中”。
+
+### 阶段17管理端退款只读工作台（开发中）
+
+已完成管理端退款列表、详情和时间线的本地实现。finance使用单独的管理员服务身份向identity实时校验`REFUND_MANAGE`，列表保持queue优先于status以及八类审核/执行队列语义，详情和时间线只读finance自有事实。17项定向测试通过，首次编译发现finance模块未引入Lombok后改为沿用本模块原生SLF4J，没有新增依赖。虚拟机真实权限、SQL、OpenAPI、identity中断恢复和版本回滚尚未执行，因此三个接口仍标记“开发中”，写审核和渠道执行不在本提交范围。

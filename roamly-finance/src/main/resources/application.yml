@@ -56,6 +56,10 @@ ray:
     caller: ${RAY_INTERNAL_CALLER:roamly-finance}
     key-id: ${RAY_INTERNAL_KEY_ID:unconfigured}
     private-key: ${RAY_INTERNAL_PRIVATE_KEY:unconfigured}
+    identity:
+      caller: ${RAY_INTERNAL_IDENTITY_ADMIN_CALLER:roamly-finance}
+      key-id: ${RAY_INTERNAL_IDENTITY_ADMIN_KEY_ID:unconfigured}
+      private-key: ${RAY_INTERNAL_IDENTITY_ADMIN_PRIVATE_KEY:unconfigured}
     trade-refund:
       caller: ${RAY_INTERNAL_TRADE_REFUND_CALLER:roamly-finance}
       key-id: ${RAY_INTERNAL_TRADE_REFUND_KEY_ID:unconfigured}

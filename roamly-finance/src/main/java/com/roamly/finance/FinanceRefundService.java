@@ -19,20 +19,23 @@ import java.util.Map;
 import java.util.Set;
 import org.springframework.stereotype.Service;
 
-/** 消费者退款公开编排与只读查询；identity始终提供当前消费者权威身份。 */
+/** 消费者退款编排及消费者、管理端只读查询；identity始终提供权威身份。 */
 @Service
 public class FinanceRefundService {
     private static final Set<String> REFUND_STATUSES = Set.of(
             "REQUESTED", "PROCESSING", "SUCCEEDED", "FAILED", "REJECTED");
     private final FinanceAuthorityGateway authorities;
+    private final FinanceAdminAuthorityService adminAuthorities;
     private final FinanceRefundTransaction transaction;
     private final FinanceRefundRepository refunds;
     private final FinanceRefundEventStore events;
 
     public FinanceRefundService(FinanceAuthorityGateway authorities,
+            FinanceAdminAuthorityService adminAuthorities,
             FinanceRefundTransaction transaction, FinanceRefundRepository refunds,
             FinanceRefundEventStore events) {
-        this.authorities = authorities; this.transaction = transaction;
+        this.authorities = authorities; this.adminAuthorities = adminAuthorities;
+        this.transaction = transaction;
         this.refunds = refunds; this.events = events;
     }
 
@@ -84,6 +87,45 @@ public class FinanceRefundService {
         if (refund == null) {
             throw FinanceBusinessException.notFound("REFUND_NOT_FOUND", "退款记录不存在");
         }
+        return timeline(refund);
+    }
+
+    /** 按状态或独立审核执行队列分页查询管理端退款工作台。 */
+    public PageResult<VoucherRefundVO> listAdmin(String status, String queue, int page, int size) {
+        adminAuthorities.current();
+        String normalizedQueue = normalizeQueue(queue);
+        String normalizedStatus = normalizedQueue == null ? normalizeStatus(status) : null;
+        FinanceRefundRepository.RefundPage result = refunds.findAdminRefunds(
+                normalizedStatus, normalizedQueue, page, size);
+        Map<Long, List<FinanceRefundRepository.Item>> items = refunds.findItemsByRefundIds(
+                result.items().stream().map(FinanceRefundRepository.Refund::id).toList());
+        List<VoucherRefundVO> views = result.items().stream()
+                .map(refund -> toView(refund, items.getOrDefault(refund.id(), List.of())))
+                .toList();
+        return new PageResult<>(views, page, size, result.total());
+    }
+
+    /** 查询管理员可见的退款详情。 */
+    public VoucherRefundVO getAdmin(long refundId) {
+        adminAuthorities.current();
+        FinanceRefundRepository.Refund refund = refunds.findRefund(refundId);
+        if (refund == null) {
+            throw FinanceBusinessException.notFound("REFUND_NOT_FOUND", "退款记录不存在");
+        }
+        return toView(refund);
+    }
+
+    /** 查询管理员可见的退款时间线。 */
+    public List<RefundTimelineEventVO> timelineAdmin(long refundId) {
+        adminAuthorities.current();
+        FinanceRefundRepository.Refund refund = refunds.findRefund(refundId);
+        if (refund == null) {
+            throw FinanceBusinessException.notFound("REFUND_NOT_FOUND", "退款记录不存在");
+        }
+        return timeline(refund);
+    }
+
+    private List<RefundTimelineEventVO> timeline(FinanceRefundRepository.Refund refund) {
         List<RefundTimelineEventVO> timeline = new ArrayList<>();
         addTimeline(timeline, "APPLICATION_CREATED", "已提交退款申请",
                 refund.decisionStatus(), refund.description(), refund.requestedTime());
@@ -155,6 +197,18 @@ public class FinanceRefundService {
         String normalized = status.toUpperCase(Locale.ROOT);
         if (!REFUND_STATUSES.contains(normalized)) {
             throw FinanceBusinessException.badRequest("INVALID_STATUS", "退款状态无效");
+        }
+        return normalized;
+    }
+
+    private String normalizeQueue(String queue) {
+        if (queue == null || queue.isBlank()) return null;
+        String normalized = queue.trim().toUpperCase(Locale.ROOT);
+        if (!Set.of("PENDING_REVIEW", "WAITING_EXECUTION", "PROCESSING", "FAILED",
+                "MANUAL_REQUIRED", "PARTIAL_SUCCESS", "SUCCESS", "REJECTED")
+                .contains(normalized)) {
+            throw FinanceBusinessException.badRequest(
+                    "INVALID_REFUND_QUEUE", "退款工作队列无效");
         }
         return normalized;
     }

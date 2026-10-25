@@ -10,6 +10,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.ray.dto.ConsumerRefundDTO;
+import com.roamly.api.identity.AdminAuthority;
 import com.roamly.api.identity.ConsumerSummary;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -35,7 +36,8 @@ class FinanceRefundServiceTest {
         when(repository.findItems(91L)).thenReturn(List.of(new FinanceRefundRepository.Item(
                 92L, 81L, false, 500L, 300L, 30L, 20L, 0L,
                 300L, 0L, "PENDING", 0L, 0L)));
-        var service = new FinanceRefundService(authorities, transaction, repository, events);
+        var service = new FinanceRefundService(authorities,
+                mock(FinanceAdminAuthorityService.class), transaction, repository, events);
 
         var view = service.requestOrder(new ConsumerRefundDTO(71L, List.of(81L),
                 "PLAN_CHANGED", "行程变化"), "refund-key-001");
@@ -57,7 +59,8 @@ class FinanceRefundServiceTest {
         when(repository.findRefunds(7L, "REQUESTED", 1, 20))
                 .thenReturn(new FinanceRefundRepository.RefundPage(List.of(refund), 1));
         when(repository.findItemsByRefundIds(List.of(91L))).thenReturn(Map.of(91L, List.of(item)));
-        var service = new FinanceRefundService(authorities, mock(FinanceRefundTransaction.class),
+        var service = new FinanceRefundService(authorities,
+                mock(FinanceAdminAuthorityService.class), mock(FinanceRefundTransaction.class),
                 repository, mock(FinanceRefundEventStore.class));
 
         var page = service.list("requested", 1, 20);
@@ -73,7 +76,8 @@ class FinanceRefundServiceTest {
         var authorities = mock(FinanceAuthorityGateway.class);
         var repository = mock(FinanceRefundRepository.class);
         when(authorities.requireConsumer()).thenReturn(new ConsumerSummary("7", "用户", null));
-        var service = new FinanceRefundService(authorities, mock(FinanceRefundTransaction.class),
+        var service = new FinanceRefundService(authorities,
+                mock(FinanceAdminAuthorityService.class), mock(FinanceRefundTransaction.class),
                 repository, mock(FinanceRefundEventStore.class));
 
         FinanceBusinessException error = assertThrows(FinanceBusinessException.class,
@@ -93,7 +97,8 @@ class FinanceRefundServiceTest {
         var repository = mock(FinanceRefundRepository.class);
         when(authorities.requireConsumer()).thenReturn(new ConsumerSummary("7", "用户", null));
         when(repository.findRefundForUser(91L, 7L)).thenReturn(null);
-        var service = new FinanceRefundService(authorities, mock(FinanceRefundTransaction.class),
+        var service = new FinanceRefundService(authorities,
+                mock(FinanceAdminAuthorityService.class), mock(FinanceRefundTransaction.class),
                 repository, mock(FinanceRefundEventStore.class));
 
         FinanceBusinessException error = assertThrows(FinanceBusinessException.class,
@@ -113,7 +118,8 @@ class FinanceRefundServiceTest {
         when(repository.findAttempts(91L)).thenReturn(List.of(new FinanceRefundRepository.Attempt(
                 "FAILED", "渠道超时", 1, LocalDateTime.of(2026, 10, 25, 12, 1),
                 LocalDateTime.of(2026, 10, 25, 12, 2))));
-        var service = new FinanceRefundService(authorities, mock(FinanceRefundTransaction.class),
+        var service = new FinanceRefundService(authorities,
+                mock(FinanceAdminAuthorityService.class), mock(FinanceRefundTransaction.class),
                 repository, mock(FinanceRefundEventStore.class));
 
         var timeline = service.timeline(91L);
@@ -122,6 +128,50 @@ class FinanceRefundServiceTest {
                 "EXECUTION_RESULT"), timeline.stream().map(event -> event.type()).toList());
         assertEquals("退款执行失败", timeline.getLast().title());
         assertEquals("渠道超时", timeline.getLast().description());
+    }
+
+    @Test
+    void listsAdminProcessingQueueAndReadsAnyRefundOwnership() {
+        var authorities = mock(FinanceAuthorityGateway.class);
+        var admins = mock(FinanceAdminAuthorityService.class);
+        var repository = mock(FinanceRefundRepository.class);
+        when(admins.current()).thenReturn(new AdminAuthority(
+                "9", "PLATFORM_ADMIN", List.of("REFUND_MANAGE")));
+        var refund = refund(77L, LocalDateTime.of(2026, 10, 25, 12, 0));
+        when(repository.findAdminRefunds(null, "PROCESSING", 1, 20))
+                .thenReturn(new FinanceRefundRepository.RefundPage(List.of(refund), 1));
+        when(repository.findItemsByRefundIds(List.of(91L))).thenReturn(Map.of(91L, List.of(item())));
+        when(repository.findRefund(91L)).thenReturn(refund);
+        when(repository.findItems(91L)).thenReturn(List.of(item()));
+        var service = new FinanceRefundService(authorities, admins,
+                mock(FinanceRefundTransaction.class), repository,
+                mock(FinanceRefundEventStore.class));
+
+        var page = service.listAdmin("REJECTED", " processing ", 1, 20);
+        var detail = service.getAdmin(91L);
+
+        assertEquals(1, page.total());
+        assertEquals("91", detail.id());
+        assertEquals("77", Long.toString(refund.userId()));
+        verify(repository).findAdminRefunds(null, "PROCESSING", 1, 20);
+        verify(admins, org.mockito.Mockito.times(2)).current();
+    }
+
+    @Test
+    void rejectsUnknownAdminQueueBeforeReadingFinanceFacts() {
+        var admins = mock(FinanceAdminAuthorityService.class);
+        var repository = mock(FinanceRefundRepository.class);
+        when(admins.current()).thenReturn(new AdminAuthority(
+                "9", "PLATFORM_ADMIN", List.of("REFUND_MANAGE")));
+        var service = new FinanceRefundService(mock(FinanceAuthorityGateway.class), admins,
+                mock(FinanceRefundTransaction.class), repository,
+                mock(FinanceRefundEventStore.class));
+
+        FinanceBusinessException error = assertThrows(FinanceBusinessException.class,
+                () -> service.listAdmin(null, "CONNECTED", 1, 20));
+
+        assertEquals("INVALID_REFUND_QUEUE", error.code());
+        verify(repository, never()).findAdminRefunds(eq(null), anyString(), eq(1), eq(20));
     }
 
     private FinanceRefundRepository.Refund refund(long userId, LocalDateTime requestedAt) {

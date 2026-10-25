@@ -94,6 +94,40 @@ public class FinanceRefundRepository {
         List<Object> parameters = new ArrayList<>();
         parameters.add(userId);
         if (status != null) parameters.add(status);
+        return findRefundPage(predicate, parameters, page, size);
+    }
+
+    /** 按平台状态或工作队列查询全局退款工作台。 */
+    public RefundPage findAdminRefunds(String status, String queue, int page, int size) {
+        String predicate = "1=1";
+        List<Object> parameters = new ArrayList<>();
+        if (queue != null) {
+            switch (queue) {
+                case "PENDING_REVIEW" -> {
+                    predicate = "decision_status=?"; parameters.add("PENDING_REVIEW");
+                }
+                case "WAITING_EXECUTION", "FAILED", "MANUAL_REQUIRED", "PARTIAL_SUCCESS",
+                        "SUCCESS" -> {
+                    predicate = "execution_status=?"; parameters.add(queue);
+                }
+                case "PROCESSING" -> {
+                    predicate = "execution_status IN (?,?)";
+                    parameters.add("PROCESSING"); parameters.add("RETRY_WAITING");
+                }
+                case "REJECTED" -> {
+                    predicate = "decision_status=?"; parameters.add("REJECTED");
+                }
+                default -> throw new IllegalArgumentException("Unsupported refund queue");
+            }
+        } else if (status != null) {
+            predicate = "status=?";
+            parameters.add(status);
+        }
+        return findRefundPage(predicate, parameters, page, size);
+    }
+
+    private RefundPage findRefundPage(String predicate, List<Object> parameters,
+            int page, int size) {
         Long total = jdbc.queryForObject("SELECT COUNT(*) FROM voucher_refund WHERE " + predicate,
                 Long.class, parameters.toArray());
         parameters.add(size);

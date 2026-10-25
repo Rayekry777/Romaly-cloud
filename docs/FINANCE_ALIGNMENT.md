@@ -67,3 +67,9 @@ V4将商品标题固化在finance退款历史中。申请成功当前只进入`R
 详情和时间线以`id + user_id`共同过滤，不存在与越权统一返回`REFUND_NOT_FOUND`，不泄露事实是否存在。时间线只从退款事实和执行尝试投影申请、审核与渠道执行节点，按发生时间排序，不写业务表、不读取trade/product数据库，也不覆盖历史快照。HTTP ID继续使用字符串，溢出或非正ID返回`INVALID_ID`；分页约束保持`page>=1`和`1<=size<=100`。
 
 本地聚合回归通过infrastructure 33项（7项环境跳过）、clients 38项、product 106项、trade 95项和finance 40项，共312项零失败；无依赖、配置或Flyway变化。提交`6bcec46`在VM完成11组检查：真实登录、稳定分页、状态过滤、详情与审核/执行时间线、归属隐藏、非法参数、业务事实零写入、identity停机失败闭合与恢复、实际OpenAPI/Knife4j、finance V4、跨库拒绝、夹具清零、上一finance版本回退和当前恢复均通过。最终镜像为`sha256:61ed35f07aaa2d58831e8de3bc877b2c3a9d934714bffd8af85e932c101f9102`，证据见`docs/verification/finance-refund-query.json`；三个查询接口及本子项标记“已实现”。
+
+## 管理端退款只读工作台（开发中）
+
+已本地实现原`GET /v1/admin/refunds`、`GET /v1/admin/refunds/{id}`和`GET /v1/admin/refunds/{id}/timeline`。每个请求通过独立`identity.admin.verify`服务身份实时校验管理员会话和`REFUND_MANAGE`权限，不直接信任Gateway或外部Bearer。列表保持单体的queue优先语义，并按审核/执行字段形成`PENDING_REVIEW`、`WAITING_EXECUTION`、`PROCESSING`（含`RETRY_WAITING`）、`FAILED`、`MANUAL_REQUIRED`、`PARTIAL_SUCCESS`、`SUCCESS`和`REJECTED`队列；未传queue时沿用退款状态过滤和稳定倒序分页。
+
+详情与时间线允许具备权限的管理员查看任意退款，但不存在事实继续返回`REFUND_NOT_FOUND`。三条路径只读finance自有退款主从表和执行尝试，不调用trade/product投影，不写业务事实。定向17项测试已通过，覆盖Bearer传播、权限、identity失败关闭、队列优先、字符串ID、分页及三条Controller契约；VM权限、真实SQL队列、OpenAPI、故障恢复与跨版本回滚尚未执行，因此本子项保持“开发中”。审核通过、驳回、失败重试和管理员创建退款不属于本提交。

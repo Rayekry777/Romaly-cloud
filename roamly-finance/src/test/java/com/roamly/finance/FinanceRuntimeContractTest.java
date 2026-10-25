@@ -5,11 +5,14 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.roamly.clients.IdentityClient;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import org.junit.jupiter.api.Test;
 import org.mybatis.spring.annotation.MapperScan;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.cloud.openfeign.EnableFeignClients;
 import org.springframework.mock.env.MockEnvironment;
 
 /** 固定finance运行边界、数据库归属和文档契约。 */
@@ -20,6 +23,10 @@ class FinanceRuntimeContractTest {
         MapperScan scan = FinanceApplication.class.getAnnotation(MapperScan.class);
         assertNotNull(scan);
         assertEquals("com.roamly.finance", scan.value()[0]);
+        EnableFeignClients clients = FinanceApplication.class.getAnnotation(
+                EnableFeignClients.class);
+        assertNotNull(clients);
+        assertTrue(Arrays.asList(clients.clients()).contains(IdentityClient.class));
     }
 
     @Test
@@ -31,6 +38,8 @@ class FinanceRuntimeContractTest {
         assertTrue(configuration.contains("enabled: ${SEATA_ENABLED:false}"));
         assertTrue(configuration.contains("clean-disabled: true"));
         assertTrue(configuration.contains("RAY_INTERNAL_PAYMENT_TRUSTED_KEYS"));
+        assertTrue(configuration.contains("RAY_INTERNAL_IDENTITY_ADMIN_KEY_ID"));
+        assertTrue(configuration.contains("RAY_INTERNAL_IDENTITY_ADMIN_PRIVATE_KEY"));
         String migration = Files.readString(Path.of(
                 "src/main/resources/db/migration/V3__single_completed_payment_per_order.sql"));
         assertTrue(migration.contains("PARTIALLY_REFUNDED"));
