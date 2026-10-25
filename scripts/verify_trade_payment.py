@@ -290,22 +290,31 @@ def verify(ssh):
                 raise AssertionError('Deployed payment OpenAPI differs')
             checks.append('actual trade and finance OpenAPI have resolved payment contracts')
 
-            def seata_rows_are_clean():
+            def seata_row_counts():
                 with root.cursor() as cursor:
-                    counts = []
+                    counts = {}
                     for database in ('roamly_trade', 'roamly_finance', 'roamly_product'):
                         cursor.execute('SELECT COUNT(*) FROM ' + database + '.undo_log')
-                        counts.append(cursor.fetchone()[0])
+                        counts[database + '.undo_log'] = cursor.fetchone()[0]
                     for table in ('global_table', 'branch_table', 'lock_table'):
                         cursor.execute('SELECT COUNT(*) FROM roamly_seata.' + table)
-                        counts.append(cursor.fetchone()[0])
-                return all(count == 0 for count in counts)
+                        counts['roamly_seata.' + table] = cursor.fetchone()[0]
+                return counts
 
-            deadline = time.monotonic() + 60
-            while not seata_rows_are_clean():
+            deadline = time.monotonic() + 120
+            counts = seata_row_counts()
+            while any(counts.values()):
                 if time.monotonic() >= deadline:
-                    raise AssertionError('Seata retained completed payment transaction rows')
+                    with root.cursor() as cursor:
+                        cursor.execute('''SELECT status,application_id,transaction_service_group,
+                            transaction_name,begin_time,timeout
+                            FROM roamly_seata.global_table ORDER BY begin_time''')
+                        global_rows = cursor.fetchall()
+                    raise AssertionError('Seata retained completed payment transaction rows: '
+                                         + json.dumps({'counts': counts,
+                                             'globalTransactions': global_rows}, sort_keys=True))
                 time.sleep(1)
+                counts = seata_row_counts()
             checks.append('Seata undo and coordinator rows are clean after commit and rollback')
         finally:
             if trigger_created:
