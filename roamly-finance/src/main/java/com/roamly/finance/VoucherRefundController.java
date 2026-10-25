@@ -96,8 +96,7 @@ public class VoucherRefundController {
         @ApiResponse(responseCode = "503", description = "消费者身份服务不可用",
                 content = @Content(schema = @Schema(implementation = FinanceErrorResult.class)))
     })
-    public Result<VoucherRefundVO> get(
-            @PathVariable @Pattern(regexp = "[1-9]\\d{0,18}") String id) {
+    public Result<VoucherRefundVO> get(@PathVariable String id) {
         return Result.ok(service.get(parseId(id, "refundId")));
     }
 
@@ -114,8 +113,7 @@ public class VoucherRefundController {
         @ApiResponse(responseCode = "503", description = "消费者身份服务不可用",
                 content = @Content(schema = @Schema(implementation = FinanceErrorResult.class)))
     })
-    public Result<List<RefundTimelineEventVO>> timeline(
-            @PathVariable @Pattern(regexp = "[1-9]\\d{0,18}") String id) {
+    public Result<List<RefundTimelineEventVO>> timeline(@PathVariable String id) {
         return Result.ok(service.timeline(parseId(id, "refundId")));
     }
 

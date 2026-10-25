@@ -114,6 +114,9 @@ class VoucherRefundControllerTest {
         mvc.perform(get("/v1/users/me/refunds/9999999999999999999"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_ID"));
+        mvc.perform(get("/v1/users/me/refunds/not-a-number/timeline"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_ID"));
     }
 
     private VoucherRefundVO view() {
