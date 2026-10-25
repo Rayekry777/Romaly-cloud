@@ -919,3 +919,5 @@ finance已本地增加只允许trade调用的签名支付事实命令、最小�
 第五次VM复跑已通过上述XID门禁，finance成功支付写入阶段却由Seata 2.5.0在解析`payment_transaction LEFT JOIN fund_ledger_entry ... FOR UPDATE`时抛出`SQLJoinTableSource`类型错误。该次全局事务未形成成功支付、券、销量或账本，脚本已清理夹具并恢复旧服务。修复把完成支付锁定改为单表`FOR UPDATE`，冻结账本门店在同一事务内另行查询，仍保持先锁支付事实、再核对门店的并发与业务语义；新增源码回归门禁阻止JOIN重新进入锁定SQL，待本地和VM复验。
 
 该修复本地通过infrastructure 33项（7项环境跳过）和finance 20项，finance编译成功；VM仍待复跑，因此阶段15状态不变。
+
+第六次VM运行已经完成全部支付业务、回滚恢复和OpenAPI断言，但立即检查时finance尚保留Seata异步清理中的一条`undo_log`，因此按旧门禁自动恢复旧服务。随后只读检查确认三个业务库undo与协调器global/branch/lock均归零。验收工具改为最多等待60秒并要求六类行同时清零；这只修正观测时机，不忽略或删除残留，业务验收仍待完整复跑后通过。

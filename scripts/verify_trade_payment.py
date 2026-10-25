@@ -3,6 +3,7 @@ from datetime import datetime, timedelta
 import hashlib
 import json
 import secrets
+import time
 import urllib.error
 import urllib.request
 
@@ -289,12 +290,23 @@ def verify(ssh):
                 raise AssertionError('Deployed payment OpenAPI differs')
             checks.append('actual trade and finance OpenAPI have resolved payment contracts')
 
-            with root.cursor() as cursor:
-                for database in ('roamly_trade', 'roamly_finance', 'roamly_product'):
-                    cursor.execute('SELECT COUNT(*) FROM ' + database + '.undo_log')
-                    if cursor.fetchone()[0] != 0:
-                        raise AssertionError(database + ' retained Seata undo rows')
-            checks.append('Seata undo rows are clean after commit and rollback')
+            def seata_rows_are_clean():
+                with root.cursor() as cursor:
+                    counts = []
+                    for database in ('roamly_trade', 'roamly_finance', 'roamly_product'):
+                        cursor.execute('SELECT COUNT(*) FROM ' + database + '.undo_log')
+                        counts.append(cursor.fetchone()[0])
+                    for table in ('global_table', 'branch_table', 'lock_table'):
+                        cursor.execute('SELECT COUNT(*) FROM roamly_seata.' + table)
+                        counts.append(cursor.fetchone()[0])
+                return all(count == 0 for count in counts)
+
+            deadline = time.monotonic() + 60
+            while not seata_rows_are_clean():
+                if time.monotonic() >= deadline:
+                    raise AssertionError('Seata retained completed payment transaction rows')
+                time.sleep(1)
+            checks.append('Seata undo and coordinator rows are clean after commit and rollback')
         finally:
             if trigger_created:
                 try:
