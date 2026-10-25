@@ -54,6 +54,8 @@ IDEA：identity必须显式注入INTERNAL_TRUSTED_KEYS_JSON；测试脚本自动
 
 最终验收：identity运行`21f56d9`，双范围探针版本`63bd4d7`。`identity.admin.verify`与`identity.admin.summary`完成7项真实Nacos/OpenFeign检查，并在回滚恢复后重复通过；公开认证与管理员治理回归保持。证据见`docs/verification/identity-admin-summary.json`、`identity-deployment.json`、`identity-rollback.json`及`identity-audit-operations.json`。该能力已由merchant管理端入驻列表与详情使用；审批和驳回仍未实现。
 
+finance管理端退款只读工作台使用独立`finance-identity-admin-v1`身份，仅包含`identity.admin.verify`，不复用消费者会话或trade退款命令私钥。VM已验证财务角色通过、无权限角色403、identity停机时finance明确503、恢复后原管理员会话继续可用，以及双服务前后版本恢复；凭据只存在远端0600文件，证据见`docs/verification/finance-admin-refund-query.json`和`identity-deployment.json`。
+
 ## 管理员按ID权威复验（已实现）
 
 - `GET /internal/v1/admins/{adminId}/authority`只接受持有`identity.admin.verify`的服务身份，显式拒绝外部Bearer。它用于一次性SSE票据消费后重新读取账号事实，不能从票据中的旧权限快照恢复授权。

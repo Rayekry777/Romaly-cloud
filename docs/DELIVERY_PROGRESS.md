@@ -962,10 +962,10 @@ trade已完成公开撤销入口、权限/门店范围、核销与券行锁、�
 
 本地聚合回归通过infrastructure 33项（7项环境跳过）、clients 38项、product 106项、trade 95项和finance 40项，共312项零失败；没有依赖、配置、迁移或数据库结构变化。提交`6bcec46`完成11组VM检查，覆盖真实Gateway与登录、分页/过滤/归属/时间线、非法参数、真实MySQL业务事实零写入、identity停机恢复、实际OpenAPI/Knife4j、V4与跨库拒绝、夹具清零、上一finance版本回退及当前恢复。最终finance镜像为`sha256:61ed35f07aaa2d58831e8de3bc877b2c3a9d934714bffd8af85e932c101f9102`，证据见`docs/verification/finance-refund-query.json`。三个查询接口标记“已实现”；阶段17因审核、Worker、渠道执行、重试和资金冲回未完成继续“开发中”。
 
-### 阶段17管理端退款只读工作台（开发中）
+### 阶段17管理端退款只读工作台（已实现子项）
 
-已完成管理端退款列表、详情和时间线的本地实现。finance使用单独的管理员服务身份向identity实时校验`REFUND_MANAGE`，列表保持queue优先于status以及八类审核/执行队列语义，详情和时间线只读finance自有事实。17项定向测试通过，首次编译发现finance模块未引入Lombok后改为沿用本模块原生SLF4J，没有新增依赖。虚拟机真实权限、SQL、OpenAPI、identity中断恢复和版本回滚尚未执行，因此三个接口仍标记“开发中”，写审核和渠道执行不在本提交范围。
+已完成管理端退款列表、详情和时间线。finance使用单独的管理员服务身份向identity实时校验`REFUND_MANAGE`，列表保持queue优先于status以及八类审核/执行队列语义，详情和时间线只读finance自有事实。17项定向测试通过，首次编译发现finance模块未引入Lombok后改为沿用本模块原生SLF4J，没有新增依赖。
 
 部署前契约复核发现路径ID的正则注解会把字母ID提前转换成`VALIDATION_FAILED`，与单体统一`INVALID_ID`错误码不一致。finance现让管理端及消费者详情/时间线都直接进入既有字符串ID解析器；补充3项Controller测试通过，未改变合法ID、分页、权限或数据库行为。
 
-已增加独立VM部署与验收工具：新finance管理员身份只含`identity.admin.verify`范围，凭据留在远端0600文件；定向更新identity配置和finance镜像后，自动验证八类工作队列、权限、故障恢复、OpenAPI、数据只读性、数据库边界及前后版本恢复。三个Python文件语法检查通过，实际远程执行和证据归档待下一提交。
+独立VM工具使用只含`identity.admin.verify`范围的finance管理员身份，凭据留在远端0600文件。提交`3340db6`构建并部署finance镜像后完成12组检查：八类工作队列、权限拒绝、分页/过滤/详情/时间线、统一`INVALID_ID`、identity中断恢复、业务事实零写入、实际OpenAPI/Knife4j、V4与跨库拒绝、夹具及nonce清零、上一双服务版本回退和当前恢复、只读根与唯一Gateway端口全部通过。最终finance镜像为`sha256:b760cf78803262d8a0dcc7729a4444e8cd1f35e840cd5cc48586ba73adc06b6d`；证据见`docs/verification/finance-admin-refund-query.json`。三个查询接口标记“已实现”，审核、渠道执行和资金冲回仍未实现。

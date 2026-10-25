@@ -496,6 +496,6 @@ trade V5只为`user_voucher`增加`refund_anytime`与`refund_expired`两个非�
 
 退款列表、详情和时间线只读finance既有`voucher_refund`、`voucher_refund_item`和`voucher_refund_attempt`。列表按既有`user_id`、`status`、`created_time`和`id`过滤排序并批量读取明细；详情以`id + user_id`隐藏越权资源；时间线从既有申请、审核和执行时间字段投影。没有新增或修改表、列、索引、外键、账号、初始化数据或Flyway，finance继续保持V4。VM已对全部查询前后业务事实逐行比对且零变化，并完成V4、跨库拒绝、夹具清零、上一finance版本回退和当前恢复；证据见`docs/verification/finance-refund-query.json`，本节标记“已实现”。
 
-### 阶段17管理端退款只读工作台（开发中，无结构变化）
+### 阶段17管理端退款只读工作台（已实现，无结构变化）
 
-管理端列表、详情和时间线继续只读finance既有`voucher_refund`、`voucher_refund_item`和`voucher_refund_attempt`。工作队列只组合既有`decision_status`与`execution_status`，`PROCESSING`队列包含`PROCESSING/RETRY_WAITING`；列表继续按`created_time DESC,id DESC`分页并批量加载明细。没有新增或修改表、列、索引、外键、数据库账号、初始化数据或Flyway，finance结构版本保持V4。源码与定向测试已完成，真实MySQL零写入、跨库拒绝和镜像回滚待VM验收后再标记“已实现”。
+管理端列表、详情和时间线继续只读finance既有`voucher_refund`、`voucher_refund_item`和`voucher_refund_attempt`。工作队列只组合既有`decision_status`与`execution_status`，`PROCESSING`队列包含`PROCESSING/RETRY_WAITING`；列表继续按`created_time DESC,id DESC`分页并批量加载明细。没有新增或修改表、列、索引、外键、数据库账号、初始化数据或Flyway，finance结构版本保持V4。VM已对九笔覆盖全部队列的夹具执行查询前后逐行比对且零变化，并完成V4、跨库拒绝、夹具清零和双服务跨版本恢复；证据见`docs/verification/finance-admin-refund-query.json`，本节标记“已实现”。

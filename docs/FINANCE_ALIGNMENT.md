@@ -22,7 +22,7 @@
 
 ## 后续范围
 
-阶段17的消费者退款申请及消费者列表、详情、时间线查询已完成VM验收；审核、事务外渠道执行、租约恢复和资金冲回仍待完成。阶段18迁移账本查询、服务费和结算。支付成功公开响应继续只能在finance、trade和product全部提交后返回。
+阶段17的消费者退款申请、消费者查询及管理端只读工作台已完成VM验收；审核、事务外渠道执行、租约恢复和资金冲回仍待完成。阶段18迁移账本查询、服务费和结算。支付成功公开响应继续只能在finance、trade和product全部提交后返回。
 
 ## 支付事实解析与幂等修正（已实现）
 
@@ -68,10 +68,10 @@ V4将商品标题固化在finance退款历史中。申请成功当前只进入`R
 
 本地聚合回归通过infrastructure 33项（7项环境跳过）、clients 38项、product 106项、trade 95项和finance 40项，共312项零失败；无依赖、配置或Flyway变化。提交`6bcec46`在VM完成11组检查：真实登录、稳定分页、状态过滤、详情与审核/执行时间线、归属隐藏、非法参数、业务事实零写入、identity停机失败闭合与恢复、实际OpenAPI/Knife4j、finance V4、跨库拒绝、夹具清零、上一finance版本回退和当前恢复均通过。最终镜像为`sha256:61ed35f07aaa2d58831e8de3bc877b2c3a9d934714bffd8af85e932c101f9102`，证据见`docs/verification/finance-refund-query.json`；三个查询接口及本子项标记“已实现”。
 
-## 管理端退款只读工作台（开发中）
+## 管理端退款只读工作台（已实现子项）
 
 已本地实现原`GET /v1/admin/refunds`、`GET /v1/admin/refunds/{id}`和`GET /v1/admin/refunds/{id}/timeline`。每个请求通过独立`identity.admin.verify`服务身份实时校验管理员会话和`REFUND_MANAGE`权限，不直接信任Gateway或外部Bearer。列表保持单体的queue优先语义，并按审核/执行字段形成`PENDING_REVIEW`、`WAITING_EXECUTION`、`PROCESSING`（含`RETRY_WAITING`）、`FAILED`、`MANUAL_REQUIRED`、`PARTIAL_SUCCESS`、`SUCCESS`和`REJECTED`队列；未传queue时沿用退款状态过滤和稳定倒序分页。
 
-详情与时间线允许具备权限的管理员查看任意退款，但不存在事实继续返回`REFUND_NOT_FOUND`。三条路径只读finance自有退款主从表和执行尝试，不调用trade/product投影，不写业务事实。路径ID由统一解析器处理，字母、非正数和溢出值均返回单体兼容的`INVALID_ID`，不会被通用参数校验改写错误码；该修正也同步覆盖已迁移的消费者详情与时间线。定向17项及补充3项Controller测试已通过，覆盖Bearer传播、权限、identity失败关闭、队列优先、字符串ID、分页及三条Controller契约；VM权限、真实SQL队列、OpenAPI、故障恢复与跨版本回滚尚未执行，因此本子项保持“开发中”。审核通过、驳回、失败重试和管理员创建退款不属于本提交。
+详情与时间线允许具备权限的管理员查看任意退款，但不存在事实继续返回`REFUND_NOT_FOUND`。三条路径只读finance自有退款主从表和执行尝试，不调用trade/product投影，不写业务事实。路径ID由统一解析器处理，字母、非正数和溢出值均返回单体兼容的`INVALID_ID`，不会被通用参数校验改写错误码；该修正也同步覆盖已迁移的消费者详情与时间线。定向17项及补充3项Controller测试已通过，覆盖Bearer传播、权限、identity失败关闭、队列优先、字符串ID、分页及三条Controller契约。审核通过、驳回、失败重试和管理员创建退款不属于本子项。
 
-VM工具使用新的`finance-identity-admin-v1`不可变身份，仅授予`identity.admin.verify`，不复用消费者校验或trade退款写入私钥。凭据只生成在远端0600文件中，Compose只引用文件路径。验收会创建九类退款事实覆盖八个审核/执行队列，核对权限、分页、详情、时间线、identity中断恢复、业务事实零写入、实际OpenAPI、V4、跨库拒绝、夹具清理和上一版本回滚；工具已通过Python语法检查，尚未执行。
+VM使用新的`finance-identity-admin-v1`不可变身份，仅授予`identity.admin.verify`，不复用消费者校验或trade退款写入私钥。凭据只保存在远端0600文件中，Compose只引用文件路径。提交`3340db6`完成12组检查：九笔退款覆盖八个审核/执行队列、财务与非财务管理员权限、稳定分页、详情和时间线、非法过滤与字符串ID、identity停机失败闭合和恢复、业务事实零写入、实际OpenAPI/Knife4j、finance V4、跨库拒绝、夹具及nonce清零、上一identity/finance版本回退和当前恢复、只读根及唯一Gateway端口。最终finance镜像为`sha256:b760cf78803262d8a0dcc7729a4444e8cd1f35e840cd5cc48586ba73adc06b6d`，证据见`docs/verification/finance-admin-refund-query.json`；三个接口及本子项标记“已实现”，阶段17整体仍为“开发中”。

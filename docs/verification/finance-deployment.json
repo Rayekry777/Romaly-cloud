@@ -1,20 +1,21 @@
 {
-  "gitSha": "6bcec46030a04c04a438e230eb0f86e820c37ed0",
-  "imageId": "sha256:61ed35f07aaa2d58831e8de3bc877b2c3a9d934714bffd8af85e932c101f9102",
-  "release": "/home/ub001/roamly-cloud/releases/6bcec46030a04c04a438e230eb0f86e820c37ed0/finance-refund-query",
-  "verifiedAt": "2026-10-25T10:08:54.781172+00:00",
+  "gitSha": "3340db68b6c28aa29b62d56a2f206789ac08a101",
+  "imageId": "sha256:b760cf78803262d8a0dcc7729a4444e8cd1f35e840cd5cc48586ba73adc06b6d",
+  "release": "/home/ub001/roamly-cloud/releases/3340db68b6c28aa29b62d56a2f206789ac08a101/finance-admin-refund-query",
+  "verifiedAt": "2026-10-25T10:21:40.847562+00:00",
   "checks": [
-    "owned list uses created time and ID stable descending pagination",
-    "status filter is case-insensitive without broad whitespace coercion",
-    "detail snapshots and chronological approval execution timeline",
-    "ownership hiding, string ID, pagination and authentication errors",
-    "identity outage fails closed and read query recovers",
-    "all refund query paths leave finance business facts unchanged",
-    "actual OpenAPI schemas, Knife4j and Gateway internal isolation",
+    "admin domain authentication and REFUND_MANAGE permission enforced",
+    "global list uses created time and ID stable descending pagination",
+    "all review/execution queues and queue-over-status semantics verified",
+    "status compatibility and invalid queue validation verified",
+    "detail, timeline, missing and invalid string IDs verified",
+    "identity outage fails closed and administrator query recovers",
+    "all administrator query paths leave finance business facts unchanged",
+    "actual OpenAPI, Knife4j and Gateway internal isolation verified",
     "finance remains V4 and cross-database reads are denied",
-    "query fixtures and generated identity nonces cleaned",
-    "previous finance rollback and current query restore",
-    "read-only root, bounded logs and only Gateway port published"
+    "administrator query fixtures and generated identity nonces cleaned",
+    "previous identity/finance rollback and current release restore",
+    "read-only roots, bounded logs and only Gateway port published"
   ],
   "allPassed": true,
   "databaseMigration": "V4",
@@ -51,7 +52,8 @@
     "settlements"
   ],
   "notVerified": [
-    "refund approval",
+    "refund approval and rejection",
+    "administrator refund creation",
     "worker lease",
     "external refund channel",
     "result writeback retry and manual handling",
@@ -62,7 +64,7 @@
     "multi-instance contention",
     "TLS"
   ],
-  "latestVerificationEvidence": "docs/verification/finance-refund-query.json",
+  "latestVerificationEvidence": "docs/verification/finance-admin-refund-query.json",
   "latestChecks": [
     "single refund, string IDs, immutable snapshots and fingerprint replay",
     "positive IDs, reason enum and issued refund policy fail closed",
@@ -98,5 +100,8 @@
   "consumerRefundRequestImplemented": true,
   "consumerRefundRequestVerified": true,
   "consumerRefundQueryImplemented": true,
-  "consumerRefundQueryVerified": true
+  "consumerRefundQueryVerified": true,
+  "adminRefundQueryImplemented": true,
+  "adminRefundQueryVerified": true,
+  "financeAdminIdentityKeyId": "finance-identity-admin-v1"
 }

@@ -11,7 +11,7 @@ singleMonolithBaseline: 61530c8
 
 2026-10-15已完成子项：platform管理端30秒一次性事件票据与SSE建连，`roamly-realtime-event`最小权限消费、Inbox去重、签名Redis跨实例SSE与merchant WebSocket投递，以及管理员会话跨platform实例失效均已通过本地与VM验收。其他业务域生产仍未实现。
 
-2026-10-25当前子项：RocketMQ、identity审计消息链路、Seata协调器及阶段14订单、阶段15支付均已完成VM验收。阶段16的商户券码/二维码预览、消费者固定二维码、确认核销、次卡递减、撤销、finance正反向账本和Outbox也已完成真实Gateway、双库提交/回滚、依赖故障及跨版本恢复验收，阶段16标记“已实现”。阶段17的消费者单券/订单退款申请以及列表、详情、时间线查询均已完成VM验收；管理端退款列表、详情和时间线已完成本地实现与17项定向测试，正等待独立服务身份、真实权限和数据库队列的VM验收。阶段17仍因管理端只读验收、审核、事务外渠道执行、租约恢复、重试与资金冲回未全部完成而保持“开发中”。详见[交易对齐记录](docs/TRADE_ALIGNMENT.md)、[资金对齐记录](docs/FINANCE_ALIGNMENT.md)、[事件持久化记录](docs/EVENT_STORAGE.md)和[Seata对齐记录](docs/SEATA_ALIGNMENT.md)。
+2026-10-25当前子项：RocketMQ、identity审计消息链路、Seata协调器及阶段14订单、阶段15支付均已完成VM验收。阶段16的商户券码/二维码预览、消费者固定二维码、确认核销、次卡递减、撤销、finance正反向账本和Outbox也已完成真实Gateway、双库提交/回滚、依赖故障及跨版本恢复验收，阶段16标记“已实现”。阶段17的消费者单券/订单退款申请、消费者查询以及管理端列表、详情、时间线均已完成VM验收；管理端只读链路通过最小权限服务身份、八类工作队列、identity故障闭合、业务事实零写入和双服务跨版本恢复。阶段17仍因审核、事务外渠道执行、租约恢复、重试与资金冲回未全部完成而保持“开发中”。详见[交易对齐记录](docs/TRADE_ALIGNMENT.md)、[资金对齐记录](docs/FINANCE_ALIGNMENT.md)、[事件持久化记录](docs/EVENT_STORAGE.md)和[Seata对齐记录](docs/SEATA_ALIGNMENT.md)。
 
 ## 1. 维护规则
 
@@ -59,6 +59,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 商户商品只读管理 | GET merchant/voucher-products、GET merchant/voucher-products/{productId} | 14组VM检查通过：真实分页、角色和门店隔离、三库事实、媒体顺序、依赖故障、回滚恢复与容器隔离 |
 | 消费者退款申请2项 | POST users/me/refunds、POST users/me/vouchers/{voucherId}/refunds | 单券/订单退款、历史规则快照、幂等、Seata双库提交/回滚、依赖故障及四服务跨版本恢复已完成VM验收 |
 | 消费者退款查询3项 | GET users/me/refunds、GET users/me/refunds/{id}、GET users/me/refunds/{id}/timeline | 稳定分页、状态过滤、归属隐藏、时间线、只读性、身份故障及finance跨版本恢复已完成VM验收 |
+| 管理端退款查询3项 | GET admin/refunds、GET admin/refunds/{id}、GET admin/refunds/{id}/timeline | `REFUND_MANAGE`、八类审核/执行队列、只读性、身份故障及identity/finance跨版本恢复已完成VM验收 |
 
 ### 开发中
 
@@ -78,7 +79,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | merchant | 商户认证、入驻、员工、门店治理、地域分类、点评、媒体恢复及content专用门店摘要已完成VM验收 | 开发中 |
 | product | 公开与商户商品、媒体、审核、补贴、主动下架、库存、销量及交易权威能力均已完成VM验收；单体不存在商户上架接口 | 已实现 |
 | trade | 点评资格、订单、关单、支付、核销预览、固定二维码、确认核销、次卡递减、撤销、退款预占、finance正反向账本和Outbox已完成VM验收；订单/券/核销查询等其余接口仍待迁移 | 开发中 |
-| finance | 运行基线、支付与核销账本、消费者退款申请及查询、trade券预占、退款主从事实与执行唤醒Outbox已完成VM验收；审核、执行Worker、渠道结果、资金冲回、账本查询与结算未实现 | 开发中 |
+| finance | 运行基线、支付与核销账本、消费者退款申请/查询、管理端退款只读工作台、trade券预占、退款主从事实与执行唤醒Outbox已完成VM验收；审核、执行Worker、渠道结果、资金冲回、账本查询与结算未实现 | 开发中 |
 | support | 客服工单与附件 | 未实现 |
 | discovery | 店铺发现和展示投影 | 未实现 |
 
@@ -130,7 +131,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 14 | 下单、库存预占与关单 | 已实现（订单确认、正式下单、版本化库存预占、订单快照、OrderCreated/OrderCloseScheduled Outbox、15分钟RocketMQ延迟关单、30秒过期扫描、Seata原子返库与OrderClosed均完成VM验收） |
 | 15 | 支付、发券与冻结账本 | 已实现（支付准备、finance支付事实、成功支付、冻结账本、trade全局编排、发券、销量、Outbox及支付/延迟关单双向竞态已完成VM验收） |
 | 16 | 核销、次卡与撤销 | 已实现（预览、固定二维码、确认核销、次卡递减、撤销、finance正反向账本、Outbox、双库回滚、依赖故障及跨版本恢复均完成VM验收） |
-| 17 | 退款、租约与恢复 | 开发中（消费者单券/订单申请、列表、详情、时间线、trade券预占、finance退款事实与Outbox已完成VM验收；审核、Worker租约、渠道结果、重试和资金冲回待完成） |
+| 17 | 退款、租约与恢复 | 开发中（消费者单券/订单申请与查询、管理端只读工作台、trade券预占、finance退款事实与Outbox已完成VM验收；审核、Worker租约、渠道结果、重试和资金冲回待完成） |
 | 18 | 账本、结算与导出 | 未实现 |
 | 19 | 客服与服务等级 | 未实现 |
 | 20 | 任务与观测 | 开发中（XXL-JOB Admin、当前五个任务及其独立根Trace、六个运行服务指标、Prometheus、Grafana、Alertmanager内网路由、Loki/Alloy集中日志、Tempo/Alloy OTLP接收基础、Gateway→merchant、Gateway→content→identity、Gateway→platform→identity、merchant→trade链路及两条RocketMQ传播已实现；其他业务消息、尚未迁移服务追踪与外部告警通知未实现） |
@@ -155,6 +156,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 2026-09-18 | 阶段 5 | 密钥登录、目录权限、只开放18080、网关/identity真实HTTP及历史版本恢复 | 通过；未删除卷或回退数据库 |
 | 2026-09-18 | 阶段 6 子项 | 36张V2技术表、5项真实MySQL事务/幂等/租约测试 | 通过；Seata与RocketMQ未接通 |
 | 2026-09-18 | 阶段 8 子项 | 7项业务单测、4项真实运行测试、网关注册登出 | 通过；完整身份域未完成 |
+| 2026-10-25 | 阶段 17 管理端退款查询 | 46项finance回归、3项ID补充测试及VM 12组权限/队列/故障/回滚检查 | 通过；查询子项已实现，审核和执行仍未实现 |
 
 ## 10. 决策与风险
 

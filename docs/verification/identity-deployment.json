@@ -2,7 +2,7 @@
   "gitSha": "e580b727f3a1993c37e5456bb73d5fa484402ade",
   "imageId": "sha256:9e50ba8207de04459f13a48a6ae3cd6680dc8035b3059fe35d0ceeb1f47dd8cf",
   "gatewayGitSha": "e278a40df435ae99c00a3994ddd119805900f832",
-  "release": "/home/ub001/roamly-cloud/releases/e580b727f3a1993c37e5456bb73d5fa484402ade/finance-refund-request",
+  "release": "/home/ub001/roamly-cloud/releases/3340db68b6c28aa29b62d56a2f206789ac08a101/finance-admin-refund-query",
   "externalUrl": "http://192.168.126.129:18080/api/v1/auth",
   "publishedService": "gateway",
   "verified": [
@@ -45,7 +45,7 @@
   "consumerContentProfileImplemented": true,
   "consumerContentProfileScope": "identity.consumer.content-profile",
   "consumerContentProfileVerified": true,
-  "verifiedAt": "2026-10-25T09:54:39.143967+00:00",
+  "verifiedAt": "2026-10-25T10:21:40.847562+00:00",
   "productAdminVerificationTrusted": true,
   "productAdminVerificationScope": "identity.admin.verify",
   "productAdminVerificationScopes": [
@@ -62,5 +62,9 @@
     "finance consumer session identity accepted only with dedicated scope",
     "identity outage fails closed and the original refund request recovers",
     "previous four-service rollback and current restore"
+  ],
+  "financeAdminVerificationTrusted": true,
+  "financeAdminVerificationScopes": [
+    "identity.admin.verify"
   ]
 }
