@@ -115,6 +115,110 @@
           }
         ]
       }
+    },
+    "/internal/v1/payments/orders/{orderId}/resolutions/{idempotencyKey}": {
+      "get": {
+        "tags": [
+          "内部支付事实"
+        ],
+        "summary": "查询可复用的订单支付事实",
+        "operationId": "resolvePaymentFact",
+        "parameters": [
+          {
+            "name": "orderId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "idempotencyKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "支付事实查询结果",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentResolutionReceipt"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "订单ID或幂等键无效",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentResolutionReceipt"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "服务身份无效或请求重放",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentResolutionReceipt"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "调用范围不允许",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentResolutionReceipt"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "防重放存储不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentResolutionReceipt"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "支付事实或幂等冲突",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ServiceIdentity": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -229,6 +333,18 @@
             "type": "string",
             "format": "date-time",
             "description": "支付事实发生时间"
+          }
+        }
+      },
+      "PaymentResolutionReceipt": {
+        "description": "订单支付事实查询结果",
+        "properties": {
+          "resolved": {
+            "type": "boolean",
+            "description": "是否已有可复用的支付事实"
+          },
+          "payment": {
+            "$ref": "#/components/schemas/PaymentCaptureReceipt"
           }
         }
       },

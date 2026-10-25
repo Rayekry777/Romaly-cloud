@@ -1,0 +1,48 @@
+{
+  "gitSha": "986402dfe06922357855622080666d2b7d4f57b8",
+  "verifiedAt": "2026-10-25T07:24:13.154888+00:00",
+  "checks": [
+    "public success globally commits order, payment, vouchers, sales, ledger and Outbox",
+    "same-key changed scenario and cross-key replay keep one completed fact",
+    "Mock failure persists only FAILED finance fact",
+    "final trade branch failure rolls back finance, trade and product then same-key recovers",
+    "public authentication and request validation fail closed",
+    "actual trade and finance OpenAPI have resolved payment contracts",
+    "Seata undo and coordinator rows are clean after commit and rollback",
+    "current finance instance visible through Nacos before payment",
+    "previous trade/finance rollback and current restore",
+    "read-only roots, bounded logs, Seata flags and only Gateway port published"
+  ],
+  "allPassed": true,
+  "tradeImageId": "sha256:a0f485bc615f4aa3039ab6c7e2d0e8fd7c869ee65e1244353f7e42cc63afdd02",
+  "financeImageId": "sha256:791cd30239c237b531233d05ce9dedcb896465b5daf5e876205a54265ce5bfba",
+  "productImageId": "sha256:f38a5eea2915a7e5be25caf78fc11853612b93d229316eb30d121781762c574f",
+  "release": "/home/ub001/roamly-cloud/releases/986402dfe06922357855622080666d2b7d4f57b8/payment",
+  "databaseMigrations": {
+    "trade": "V3",
+    "finance": "V3"
+  },
+  "fixtureRows": 0,
+  "deployedOpenApiVerified": true,
+  "successfulPaymentVerified": true,
+  "failedPaymentVerified": true,
+  "paymentReplayVerified": true,
+  "seataThreeServiceCommitVerified": true,
+  "seataThreeServiceRollbackVerified": true,
+  "voucherIssuanceVerified": true,
+  "salesConfirmationVerified": true,
+  "frozenLedgerVerified": true,
+  "paymentOutboxVerified": true,
+  "rollbackVerified": true,
+  "credentialsExposed": false,
+  "publishedPorts": [
+    18080
+  ],
+  "notVerified": [
+    "payment versus delayed-close race",
+    "process kill",
+    "power failure",
+    "multi-instance retry storm",
+    "TLS"
+  ]
+}

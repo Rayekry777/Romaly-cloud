@@ -4,7 +4,7 @@
 
 ## 当前状态
 
-`POST /v1/voucher-products/{productId}/order-confirmations`和`POST /v1/voucher-products/{productId}/orders`均已实现并完成虚拟机真实 Gateway、Nacos、MySQL、Seata提交/回滚、并发、依赖故障和跨版本回滚验收。15分钟RocketMQ延迟关单、30秒过期扫描、Seata原子返库与`OrderClosed`也已完成VM故障恢复验收，阶段14标记“已实现”。支付准备已完成VM验收；支付确认、发券、销量、冻结账本和Outbox已完成源码与本地测试，正在等待VM三服务全局事务验收。核销和撤销尚未实现，trade服务整体仍为“开发中”。
+`POST /v1/voucher-products/{productId}/order-confirmations`和`POST /v1/voucher-products/{productId}/orders`均已实现并完成虚拟机真实 Gateway、Nacos、MySQL、Seata提交/回滚、并发、依赖故障和跨版本回滚验收。15分钟RocketMQ延迟关单、30秒过期扫描、Seata原子返库与`OrderClosed`也已完成VM故障恢复验收，阶段14标记“已实现”。支付准备以及支付确认、发券、销量、冻结账本和Outbox主链路已完成VM验收；支付与延迟关单竞态待补。核销和撤销尚未实现，trade服务整体仍为“开发中”。
 
 ## 单体基线
 
@@ -78,7 +78,7 @@ VM提交`f929d2c`完成11组检查：真实product/trade分支提交；trade SQL
 - 核销、撤销及对应资金账本编排。
 - 进程强杀、断电、多实例重试和TLS。
 
-## 支付确认（源码已实现，VM待验收）
+## 支付确认（VM主链路已验收，竞态开发中）
 
 公开路径仍为`POST /v1/users/me/orders/{orderId}/payments`，请求仍为`VoucherPaymentDTO`，响应仍为`VoucherPaymentVO`，`Idempotency-Key`仍限制8至128位。trade先查询finance首次支付事实；当前键未命中时回退订单已有完成事实。相同公开键的场景从`MOCK_FAILURE`改成`MOCK_SUCCESS`仍返回首次失败，不会创建成功支付；不同键在已有成功事实后返回同一成功支付。公开键按订单做SHA-256后才进入内部路径和finance命令，避免不同订单复用相同公开键冲突。
 
@@ -91,4 +91,6 @@ VM提交`f929d2c`完成11组检查：真实product/trade分支提交；trade SQL
 finance拆分查询后的本地回归为20项，连同infrastructure 33项（7项环境跳过）全部通过；trade源码未变化，VM全链路仍待复跑。
 
 第六次VM运行已通过订单、券、三类Outbox、销量、冻结账本、支付重放、失败支付、末端故障全局回滚及同键恢复断言。第七次分类诊断确认业务undo和分支锁均在回滚请求内清零，只有`roamly-pay-voucher-order`全局会话保留到约70秒后的协调器后台收尾。验收改为最多等待120秒且要求最终全零，不改变支付或事务实现，仍待再次完整运行后标记完成。
+
+提交`986402d`最终通过10组VM检查并恢复当前版本：成功支付返回前订单、两张用户券、销量、finance支付与冻结账本、三类Outbox均已提交；同键改变场景和跨键重放不重复发券；末端Outbox故障回滚三服务后原键恢复成功；认证、校验、实际OpenAPI、事务行清理、夹具清零和跨版本恢复均通过。最终trade镜像为`sha256:a0f485bc615f4aa3039ab6c7e2d0e8fd7c869ee65e1244353f7e42cc63afdd02`，证据见`docs/verification/trade-payment.json`。支付与延迟关单竞态仍待补齐，阶段15保持“开发中”。
 

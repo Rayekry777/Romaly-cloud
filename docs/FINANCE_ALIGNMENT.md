@@ -16,7 +16,7 @@
 
 命令以`caller + PAYMENT_CAPTURE + Idempotency-Key`去重并保存原回执。`MOCK_FAILURE`只追加FAILED支付事实，不写账本；`MOCK_SUCCESS`没有活动Seata XID时以`PAYMENT_GLOBAL_TRANSACTION_REQUIRED`失败关闭，有XID时在同一本地分支追加SUCCEEDED支付事实和唯一`PAYMENT_FROZEN/CREDIT`账本。已有完成事实的跨键重放还必须匹配冻结账本门店，缺失或错误门店不会被静默接受。V3生成列和唯一索引覆盖`SUCCEEDED/PARTIALLY_REFUNDED/REFUNDED`，阻止不同幂等键并发形成第二条完成生命周期。
 
-本地infrastructure 33项（7项环境跳过）和finance 16项通过，依赖树确认Seata 2.5.0、MyBatis-Plus 3.5.17、Springdoc 3.0.3与Boot Validation 4.0.8均为单一受管版本。VM已完成13组检查：签名失败支付事实、确定性重放和异请求冲突，匿名/正文/外部Bearer门禁，无XID成功请求失败关闭，支付与命令回执同事务，V3完成生命周期唯一冲突，实际OpenAPI/Knife4j、Gateway隔离、跨库拒绝、Nacos、夹具清理、旧镜像回退、当前恢复和只读容器均通过。后续切片已补齐trade支付全局编排源码，但成功支付的真实三服务Seata提交仍待VM验证，因此支付事实命令整体和阶段15继续“开发中”。
+本地infrastructure 33项（7项环境跳过）和finance 20项通过，依赖树确认Seata 2.5.0、MyBatis-Plus 3.5.17、Springdoc 3.0.3与Boot Validation 4.0.8均为单一受管版本。VM已完成签名门禁、失败事实、成功支付、冻结账本、完成生命周期唯一约束、三服务提交/回滚、实际OpenAPI、跨库拒绝、Nacos、夹具清理和跨版本恢复；支付与延迟关单竞态仍待补齐，因此阶段15继续“开发中”。
 
 首次VM启动在V3校验后因finance没有显式`IdentifierGenerator` Bean而按门禁失败，上一健康镜像已恢复。finance现与content、merchant和trade一致提供可覆盖的MyBatis-Plus默认雪花生成器，并增加独立装配测试。第二次运行因验收工具未识别Actuator的结构化JSON媒体类型而在业务请求前回退；修复后提交`8169154`完整通过。最终镜像为`sha256:b3e81827d4b0b5bac432c7daf9cfb18fcca0905edc89e3ff571ccba1822eed55`，证据见`docs/verification/finance-payment-capture.json`。
 
@@ -24,7 +24,7 @@
 
 部署trade、finance和product当前版本，验证同一Seata事务中的成功提交、任一分支失败回滚、支付/关单竞态、幂等重放和旧镜像回退。支付成功公开响应只能在finance、trade和product全部提交后返回。
 
-## 支付事实解析与幂等修正（源码已实现，VM待验收）
+## 支付事实解析与幂等修正（已实现）
 
 新增签名只读路径`GET /internal/v1/payments/orders/{orderId}/resolutions/{resolutionKey}`，只允许原trade服务身份访问，不接收外部Bearer、请求体、查询串或`Idempotency-Key`头。事务外第一次解析不带XID；订单行锁后的第二次解析必须携带格式合法且纳入Ed25519签名的当前XID，以关闭不同公开幂等键的并发窗口。Seata传输层可能追加同值XID头，接收端只把全部同值头视为一个逻辑XID，任意冲突值仍以403拒绝。它先读取当前订单和内部键的首次支付尝试，未命中再读取该订单唯一完成生命周期；未命中以`resolved=false`返回，不创建支付、账本、nonce以外的业务事实或命令回执。
 
@@ -35,3 +35,5 @@
 拆分后本地infrastructure 33项（7项环境跳过）和finance 20项通过，新增源码契约测试确保锁定方法不含JOIN并继续读取账本门店；无数据库迁移和HTTP契约变化。
 
 第六次VM运行证明拆分SQL后成功支付、冻结账本、失败事实和注入回滚均已通过业务断言；末尾即时清理检查未通过，运行仍按门禁回退。第七次分类诊断确认finance、trade、product的undo及协调器branch/lock均为零，仅支付全局会话以回滚中状态保留约70秒后由Seata后台自然清除。验收改为最多等待120秒且仍要求六类行最终全零，不执行人工删除，正式通过仍以复跑证据为准。
+
+提交`986402d`最终通过10组VM门禁，finance成功支付、唯一冻结账本、失败事实、同键与跨键解析、末端故障回滚、同键恢复、实际OpenAPI和事务技术表清理均已验证。最终finance镜像为`sha256:791cd30239c237b531233d05ce9dedcb896465b5daf5e876205a54265ce5bfba`，证据见`docs/verification/trade-payment.json`；本子项标记“已实现”。
