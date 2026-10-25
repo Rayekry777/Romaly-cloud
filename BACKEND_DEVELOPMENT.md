@@ -996,4 +996,6 @@ VM第三次门禁证明事务外首次支付事实解析成功，但订单行锁
 
 竞态验收准备发现当前trade的延迟Outbox会被XXL-JOB领取但Broker发送以`IllegalStateException`保留重试。为避免为了诊断输出Broker地址、签名、凭据或请求正文，延迟发布器新增白名单化失败码，只暴露Broker未接受、发送中断、生产者未运行或RocketMQ客户端响应码。infrastructure 33项（7项环境跳过）、clients 35项和trade 62项通过；本变更不改变重试、业务状态、OpenAPI、Flyway或消息载荷，待部署后继续收敛运行原因。
 
+安全失败码版本首次部署通过支付业务门禁，但跨版本步骤仍固定断言“上一版不含支付路由”；当前上一版已是支付验收版本，导致工具误报并恢复`986402d`。部署门禁现根据上一版`paymentOrchestrationVerified`证据判断支付路由应存在或缺失，继续要求trade与finance路由成对一致，不放宽回滚或当前版本恢复检查。
+
 finance命令指纹移除仅决定Mock结果的`scenario`和客户端发生时间，保留订单、用户、门店、金额和渠道，修正“同一键改变场景应复用首次事实”的单体兼容缺陷；新增签名只读解析端点，不创建支付、账本或命令回执。源码未新增Flyway。验证通过infrastructure 33项（7项环境跳过）、clients 35项、trade 61项和finance 20项；真实Gateway、OpenAPI、三库原子提交、分支失败回滚和镜像回滚均已通过，支付/关单并发仍待补齐，因此阶段15继续“开发中”。

@@ -157,6 +157,7 @@ def main():
             stream.write(yaml.safe_dump(compose, sort_keys=False))
 
         previous = {'trade': evidence['trade']['release'], 'finance': evidence['finance']['release']}
+        previous_has_payment = bool(evidence['trade'].get('paymentOrchestrationVerified'))
         try:
             command = f'cd {release} && docker compose --env-file {REMOTE_ROOT}/core/.env'
             if execute(ssh, command + ' config --quiet && ' + command
@@ -169,9 +170,11 @@ def main():
             target(ssh, previous['finance'], 'finance')
             previous_trade = actual_openapi(ssh, 'roamly-cloud-trade-1')
             previous_finance = actual_openapi(ssh, 'roamly-cloud-finance-1')
-            if '/v1/users/me/orders/{orderId}/payments' in previous_trade.get('paths', {}) \
-                    or any('/resolutions/' in path for path in previous_finance.get('paths', {})):
-                raise RuntimeError('Previous releases unexpectedly expose current payment routes')
+            previous_routes_present = '/v1/users/me/orders/{orderId}/payments' \
+                    in previous_trade.get('paths', {}) and any(
+                        '/resolutions/' in path for path in previous_finance.get('paths', {}))
+            if previous_routes_present != previous_has_payment:
+                raise RuntimeError('Previous payment routes differ from verified release metadata')
             target(ssh, release, 'finance')
             target(ssh, release, 'trade')
             time.sleep(2)
