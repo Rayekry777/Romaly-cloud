@@ -4,7 +4,7 @@
 
 ## 当前状态
 
-`POST /v1/voucher-products/{productId}/order-confirmations`和`POST /v1/voucher-products/{productId}/orders`均已实现并完成虚拟机真实 Gateway、Nacos、MySQL、Seata提交/回滚、并发、依赖故障和跨版本回滚验收。15分钟RocketMQ延迟关单、30秒过期扫描、Seata原子返库与`OrderClosed`也已完成VM故障恢复验收，阶段14标记“已实现”。支付准备以及支付确认、发券、销量、冻结账本、Outbox和支付/延迟关单双向竞态均已完成VM验收，阶段15标记“已实现”。阶段16已开始，按券码核销预览已完成VM验收；固定二维码签发与商户扫码预览已完成本地实现并等待VM验收；确认核销、次卡账本和撤销尚未实现，trade服务整体仍为“开发中”。
+`POST /v1/voucher-products/{productId}/order-confirmations`和`POST /v1/voucher-products/{productId}/orders`均已实现并完成虚拟机真实 Gateway、Nacos、MySQL、Seata提交/回滚、并发、依赖故障和跨版本回滚验收。15分钟RocketMQ延迟关单、30秒过期扫描、Seata原子返库与`OrderClosed`也已完成VM故障恢复验收，阶段14标记“已实现”。支付准备以及支付确认、发券、销量、冻结账本、Outbox和支付/延迟关单双向竞态均已完成VM验收，阶段15标记“已实现”。阶段16已开始，按券码核销预览、固定二维码签发与商户扫码预览均已完成VM验收；确认核销、次卡账本和撤销尚未实现，trade服务整体仍为“开发中”。
 
 ## 单体基线
 
@@ -105,9 +105,11 @@ product新增`product.trade.read`范围内的核销展示快照，商品域统�
 
 提交`f62e955`完成9组VM检查：真实商户会话、券码摘要、已下架商品展示、五分钟Redis上下文、券/核销/账本/Outbox零写入、400/401/403/404/409、merchant与product停机失败闭合及恢复、实际OpenAPI、Gateway内部隔离、夹具清理、旧merchant/product/trade回滚和当前恢复全部通过。最终product与trade镜像分别为`sha256:9c6763240378aaa543621de4ee8c86e1fa11bc2a88695298467a93cb86b21b66`和`sha256:eabdf483560593c87d984c93525de88f44368ea21cffd6114df28c612a5dcde9`；证据见`docs/verification/trade-redemption-preview.json`。本接口标记“已实现”，阶段16因其余核销能力保持“开发中”。
 
-## 2026-10-25 固定二维码与扫码预览（开发中）
+## 2026-10-25 固定二维码与扫码预览（已实现）
 
 保持单体的惰性签发时机：支付成功只发券，消费者首次调用`POST /v1/users/me/vouchers/{voucherId}/qr-tokens`时才创建`user_voucher_qr_code`，以后返回同一固定令牌。trade实时校验消费者、券归属、`UNUSED/PARTIALLY_USED`状态和有效期；二维码使用`rq1.tokenKey.signature`，HMAC载荷固定包含tokenKey、voucherId、userId、版本和UTC到期秒，密钥不得进入响应或日志。并发首次签发由既有`voucher_id`唯一约束仲裁，不重复创建二维码。
 
-`POST /v1/merchant/redemptions/previews/by-qr-token`先以恒定时间比较验证完整二维码签名和过期时间，再校验二维码用户绑定、商户门店范围、券状态与有效期，最后复用product核销展示快照和五分钟Redis上下文，方式记为`QR_CODE`。扫码预览不更新券、二维码、核销、账本或Outbox。基础设施33项（7项按环境跳过）、clients 35项、trade 74项通过；VM密钥注入、实际Gateway/OpenAPI、数据库只读性、依赖故障和跨版本回滚尚未验证，因此两个接口仍标记“开发中”。
+`POST /v1/merchant/redemptions/previews/by-qr-token`先以恒定时间比较验证完整二维码签名和过期时间，再校验二维码用户绑定、商户门店范围、券状态与有效期，最后复用product核销展示快照和五分钟Redis上下文，方式记为`QR_CODE`。扫码预览不更新券、二维码、核销、账本或Outbox。基础设施33项（7项按环境跳过）、clients 35项、trade 74项通过。
+
+提交`3e4766b`在VM完成9组检查：消费者惰性签发和重复稳定、归属/状态/有效期、商户扫码只写Redis上下文、格式/篡改/过期/绑定/跨店拒绝、identity/merchant/product停机失败闭合与恢复、实际OpenAPI与Knife4j、Gateway内部隔离、夹具清理、旧trade回滚和当前恢复、只读根文件系统及仅Gateway端口公开均通过。二维码密钥使用独立600权限文件，未进入Git、镜像、日志或证据；最终trade镜像为`sha256:a66e60cb4a46d054f4630de893ddffd7bae6a1779f8f1670c10874c81655de5f`，证据见`docs/verification/trade-qr-preview.json`。两个接口标记“已实现”，阶段16仍因确认核销、次卡账本和撤销未完成而保持“开发中”。
 

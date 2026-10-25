@@ -404,4 +404,4 @@ def verify(ssh, qr_secret):
             for database in (identity, merchant, product, trade, finance):
                 database.close()
     checks.append('all database and Redis fixtures cleaned')
-    return {'checks': checks, 'tradeOpenapi': trade_openapi, 'fixtureRows': 11}
+    return {'checks': checks, 'tradeOpenapi': trade_openapi, 'fixtureRows': 13}

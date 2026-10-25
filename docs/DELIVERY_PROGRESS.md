@@ -934,6 +934,6 @@ finance已本地增加只允许trade调用的签名支付事实命令、最小�
 
 trade已实现原`POST /v1/merchant/redemptions/previews/by-code`：独立商户会话签名调用、券码SHA-256检索、门店隐藏、状态与有效期校验、product核销展示快照和五分钟Redis预览上下文。product而非trade生成券型、权益、有效期和使用规则文案，且不因商品后来下架拒绝已发券履约。预览不修改任何业务表或Outbox。clients 35项、product 106项、trade 67项通过；`f62e955`在VM完成9组真实检查、依赖故障恢复及跨版本回滚，证据为`docs/verification/trade-redemption-preview.json`。该接口标记“已实现”，阶段16仍为“开发中”。
 
-### 阶段16固定二维码与扫码预览（开发中子项）
+### 阶段16固定二维码与扫码预览（已实现子项）
 
-trade已本地实现原消费者`POST /v1/users/me/vouchers/{voucherId}/qr-tokens`与商户`POST /v1/merchant/redemptions/previews/by-qr-token`。业务时机保持单体惰性签发：首次打开券二维码时才写既有`user_voucher_qr_code`，并发由唯一约束仲裁，后续返回同一固定HMAC令牌；扫码端验证签名、到期、用户绑定、门店范围、券状态和product展示快照，只写五分钟`QR_CODE` Redis上下文。基础设施33项（7项跳过）、clients 35项、trade 74项通过；VM密钥、真实接口、只读性、故障恢复和跨版本回滚待验收，暂不标记“已实现”。
+trade已实现原消费者`POST /v1/users/me/vouchers/{voucherId}/qr-tokens`与商户`POST /v1/merchant/redemptions/previews/by-qr-token`。业务时机保持单体惰性签发：首次打开券二维码时才写既有`user_voucher_qr_code`，并发由唯一约束仲裁，后续返回同一固定HMAC令牌；扫码端验证签名、到期、用户绑定、门店范围、券状态和product展示快照，只写五分钟`QR_CODE` Redis上下文。基础设施33项（7项跳过）、clients 35项、trade 74项通过；`3e4766b`在VM完成9组真实会话、错误语义、只读性、三类依赖故障恢复、OpenAPI/Knife4j、内部隔离、夹具清理和跨版本回滚检查，最终镜像为`sha256:a66e60cb4a46d054f4630de893ddffd7bae6a1779f8f1670c10874c81655de5f`，证据为`docs/verification/trade-qr-preview.json`。两个接口标记“已实现”，阶段16仍为“开发中”。

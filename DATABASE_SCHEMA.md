@@ -474,6 +474,6 @@ finance新增的支付事实解析是只读查询：先按`order_id + idempotenc
 
 本切片不新增表、列、索引、数据库账号或Flyway。trade只按`user_voucher.voucher_code_hmac`唯一索引读取券ID、商品ID、门店ID、末四位、剩余次数、状态和有效期，不读取或返回完整券码；product只按主键读取自身`voucher_product`并生成核销展示快照。唯一新增状态是trade独立Redis逻辑库中的`roamly:redemption:preview:{token}`临时键，值仅含券、门店、商户账号ID和核销方式，TTL固定五分钟，不是业务事实。预览不更新`user_voucher`，也不插入`voucher_redemption`、`fund_ledger_entry`或`event_outbox`。VM已验证业务行和Redis夹具全部清理，trade保持V3、product保持V2、merchant保持V4。
 
-### 阶段16固定二维码与扫码预览（开发中，无结构变化）
+### 阶段16固定二维码与扫码预览（已实现，无结构变化）
 
-本切片复用trade既有`user_voucher_qr_code`，不新增表、列、索引、数据库账号或Flyway。消费者第一次打开可用券时按`voucher_id`唯一约束惰性创建固定`token_key`、版本和到期时间，并发首次创建以唯一约束仲裁后读取胜出记录；后续返回同一HMAC签名令牌。商户扫码预览只按`token_key`读取二维码绑定关系，验证签名、到期时间、用户绑定、券状态、门店范围和商品展示快照，再写入五分钟`QR_CODE` Redis预览上下文；不更新用户券，不插入核销、账本或Outbox。当前已完成本地回归，待VM核对既有表约束、只读性与夹具清理后再标记“已实现”。
+本切片复用trade既有`user_voucher_qr_code`，不新增表、列、索引、数据库账号或Flyway。消费者第一次打开可用券时按`voucher_id`唯一约束惰性创建固定`token_key`、版本和到期时间，并发首次创建以唯一约束仲裁后读取胜出记录；后续返回同一HMAC签名令牌。商户扫码预览只按`token_key`读取二维码绑定关系，验证签名、到期时间、用户绑定、券状态、门店范围和商品展示快照，再写入五分钟`QR_CODE` Redis预览上下文；不更新用户券，不插入核销、账本或Outbox。VM已核对一券一行、重复签发稳定、预览前后券/二维码/核销/Outbox/账本事实不变，并清理业务与Redis夹具；trade仍保持V3。

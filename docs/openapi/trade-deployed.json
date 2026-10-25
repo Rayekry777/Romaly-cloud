@@ -233,6 +233,102 @@
         ]
       }
     },
+    "/v1/users/me/vouchers/{voucherId}/qr-tokens": {
+      "post": {
+        "tags": [
+          "用户券二维码"
+        ],
+        "summary": "获取固定券二维码",
+        "operationId": "issueVoucherQrToken",
+        "parameters": [
+          {
+            "name": "voucherId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "签发或读取成功",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoucherQrTokenVO"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "券ID无效",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "消费者登录无效或已过期",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "用户券不存在",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "券状态或有效期不允许核销",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "消费者认证服务暂不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
     "/v1/users/me/orders/{orderId}/payments": {
       "post": {
         "tags": [
@@ -420,6 +516,112 @@
           },
           "503": {
             "description": "消费者认证服务不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/merchant/redemptions/previews/by-qr-token": {
+      "post": {
+        "tags": [
+          "商户核销"
+        ],
+        "summary": "固定二维码核销预览",
+        "operationId": "previewMerchantRedemptionByQrToken",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoucherQrTokenPreviewDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "预览成功",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoucherRedemptionPreviewVO"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "二维码格式错误",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "商户登录无效或已过期",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "商户尚未激活",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "券不存在或不属于当前门店",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "二维码、券状态或有效期不允许核销",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "商户、商品或预览存储暂不可用",
             "content": {
               "*/*": {
                 "schema": {
@@ -945,6 +1147,35 @@
           }
         }
       },
+      "ResultVoucherQrTokenVO": {
+        "type": "object",
+        "description": "统一成功响应",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/VoucherQrTokenVO"
+          }
+        }
+      },
+      "VoucherQrTokenVO": {
+        "description": "固定券二维码",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "二维码内容，不包含裸券ID"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "券二维码有效截止时间"
+          }
+        }
+      },
       "VoucherPaymentDTO": {
         "properties": {
           "scenario": {
@@ -1037,19 +1268,17 @@
           }
         }
       },
-      "VoucherRedemptionPreviewDTO": {
-        "description": "券码核销预览请求",
+      "VoucherQrTokenPreviewDTO": {
+        "description": "固定二维码预览请求",
         "properties": {
-          "code": {
+          "token": {
             "type": "string",
-            "description": "十二位券码",
-            "example": "123456789012",
-            "minLength": 1,
-            "pattern": "\\d{12}"
+            "description": "rq1 固定二维码内容",
+            "minLength": 1
           }
         },
         "required": [
-          "code"
+          "token"
         ]
       },
       "ResultVoucherRedemptionPreviewVO": {
@@ -1106,6 +1335,21 @@
             "format": "date-time"
           }
         }
+      },
+      "VoucherRedemptionPreviewDTO": {
+        "description": "券码核销预览请求",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "十二位券码",
+            "example": "123456789012",
+            "minLength": 1,
+            "pattern": "\\d{12}"
+          }
+        },
+        "required": [
+          "code"
+        ]
       },
       "FieldError": {
         "type": "object",
