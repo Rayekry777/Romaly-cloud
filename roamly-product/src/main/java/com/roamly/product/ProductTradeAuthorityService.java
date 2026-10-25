@@ -53,7 +53,8 @@ public class ProductTradeAuthorityService {
         return new ProductRedemptionSnapshot(product.getId().toString(), product.getShopId().toString(),
                 product.getTitle(), type == null ? null : type.name(), type == null ? null : type.label(),
                 benefitText(product, type), VoucherProductPresentation.validityText(product),
-                VoucherProductPresentation.usageRules(product));
+                VoucherProductPresentation.usageRules(product),
+                product.getCoverMediaId() == null ? null : product.getCoverMediaId().toString());
     }
 
     public ProductQuantityReceipt reserve(String caller, String key, Long productId,

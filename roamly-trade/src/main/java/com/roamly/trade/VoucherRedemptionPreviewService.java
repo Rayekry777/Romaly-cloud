@@ -10,31 +10,25 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
-import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.HexFormat;
-import java.util.UUID;
-import org.springframework.dao.DataAccessException;
-import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
 /** 商户核销预览：只读权威业务事实，仅保存五分钟临时确认上下文。 */
 @Service
 public class VoucherRedemptionPreviewService {
-    private static final String PREVIEW_PREFIX = "roamly:redemption:preview:";
-    private static final Duration PREVIEW_TTL = Duration.ofMinutes(5);
     private final TradeVoucherRepository vouchers;
     private final TradeAuthorityGateway authorities;
-    private final StringRedisTemplate redis;
+    private final RedemptionPreviewStore previews;
     private final Clock clock;
     private final VoucherQrTokenService qrTokens;
 
     public VoucherRedemptionPreviewService(TradeVoucherRepository vouchers,
-            TradeAuthorityGateway authorities, StringRedisTemplate redis, Clock clock,
+            TradeAuthorityGateway authorities, RedemptionPreviewStore previews, Clock clock,
             VoucherQrTokenService qrTokens) {
         this.vouchers = vouchers;
         this.authorities = authorities;
-        this.redis = redis;
+        this.previews = previews;
         this.clock = clock;
         this.qrTokens = qrTokens;
     }
@@ -65,14 +59,8 @@ public class VoucherRedemptionPreviewService {
     private VoucherRedemptionPreviewVO create(MerchantAuthority operator,
             TradeVoucherRepository.RedemptionVoucher voucher, String method) {
         ProductRedemptionSnapshot product = authorities.redemptionProduct(voucher.productId());
-        String token = UUID.randomUUID().toString().replace("-", "");
-        String context = voucher.id() + "|" + operator.shopId() + "|" + operator.id() + "|" + method;
-        try {
-            redis.opsForValue().set(PREVIEW_PREFIX + token, context, PREVIEW_TTL);
-        } catch (DataAccessException exception) {
-            throw new BusinessException(503, "REDEMPTION_PREVIEW_UNAVAILABLE", "核销预览服务暂不可用");
-        }
-        LocalDateTime expiresAt = LocalDateTime.now(clock).plus(PREVIEW_TTL);
+        String token = previews.create(voucher.id(), operator.shopId(), operator.id(), method);
+        LocalDateTime expiresAt = LocalDateTime.now(clock).plus(RedemptionPreviewStore.TTL);
         return new VoucherRedemptionPreviewVO(token, Long.toString(voucher.id()), voucher.codeLast4(),
                 product == null ? null : product.title(), product == null ? null : product.productType(),
                 product == null ? null : product.productTypeLabel(),

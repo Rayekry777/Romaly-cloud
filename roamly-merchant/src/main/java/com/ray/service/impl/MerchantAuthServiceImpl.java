@@ -193,9 +193,13 @@ public class MerchantAuthServiceImpl implements MerchantAuthService {
         MerchantAccount account = requireCurrentAccount();
         MerchantRole role = MerchantRole.valueOf(account.getRole());
         MerchantAccountStatus status = MerchantAccountStatus.valueOf(account.getStatus());
+        Shop shop = account.getShopId() == null ? null : shopMapper.selectById(account.getShopId());
         return new MerchantAuthority(account.getId().toString(), role.name(), status.name(),
                 account.getShopId() == null ? null : account.getShopId().toString(),
-                MerchantPermissionCatalog.permissionsFor(role, status));
+                MerchantPermissionCatalog.permissionsFor(role, status),
+                account.getNickname() == null || account.getNickname().isBlank()
+                        ? "商户员工" : account.getNickname(),
+                shop == null ? null : shop.getName());
     }
 
     /** 只注销当前商户端 Token。 */

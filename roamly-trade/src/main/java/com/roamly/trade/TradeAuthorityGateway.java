@@ -10,8 +10,11 @@ import com.roamly.api.product.ProductQuantityReceipt;
 import com.roamly.api.finance.PaymentCaptureCommand;
 import com.roamly.api.finance.PaymentCaptureReceipt;
 import com.roamly.api.finance.PaymentResolutionReceipt;
+import com.roamly.api.finance.RedemptionRecognitionCommand;
+import com.roamly.api.finance.RedemptionRecognitionReceipt;
 import com.roamly.clients.ConsumerIdentityClient;
 import com.roamly.clients.FinancePaymentClient;
+import com.roamly.clients.FinanceRedemptionClient;
 import com.roamly.clients.ProductTradeClient;
 import com.roamly.clients.ShopTradeClient;
 import com.roamly.clients.MerchantClient;
@@ -34,17 +37,20 @@ public class TradeAuthorityGateway {
     private final ProductTradeClient products;
     private final ShopTradeClient shops;
     private final FinancePaymentClient finance;
+    private final FinanceRedemptionClient financeRedemption;
     private final MerchantClient merchants;
     private final HttpServletRequest request;
     private final JsonMapper json = JsonMapper.builder().build();
 
     public TradeAuthorityGateway(ConsumerIdentityClient identity, ProductTradeClient products,
-            ShopTradeClient shops, FinancePaymentClient finance, MerchantClient merchants,
+            ShopTradeClient shops, FinancePaymentClient finance, FinanceRedemptionClient financeRedemption,
+            MerchantClient merchants,
             HttpServletRequest request) {
         this.identity = identity;
         this.products = products;
         this.shops = shops;
         this.finance = finance;
+        this.financeRedemption = financeRedemption;
         this.merchants = merchants;
         this.request = request;
     }
@@ -203,6 +209,27 @@ public class TradeAuthorityGateway {
         } catch (FeignException exception) {
             log.warn("[订单支付] product销量确认失败，productId={}，status={}", productId, exception.status());
             throw new BusinessException(503, "PRODUCT_AUTHORITY_UNAVAILABLE", "商品服务暂不可用");
+        }
+    }
+
+    /** 在当前Seata事务中提交一次不可变核销收入与服务费事实。 */
+    public RedemptionRecognitionReceipt recognizeRedemption(String idempotencyKey,
+            RedemptionRecognitionCommand command) {
+        String xid = RootContext.getXID();
+        if (xid == null || xid.isBlank()) {
+            throw new BusinessException(503, "FINANCE_AUTHORITY_UNAVAILABLE", "核销财务服务暂不可用");
+        }
+        Context context = context();
+        try {
+            return financeRedemption.recognize(idempotencyKey, xid, context.requestId(),
+                    context.traceparent(), command);
+        } catch (FeignException exception) {
+            String code = reviewedCode(exception);
+            if (exception.status() == 409 && "REDEMPTION_IDEMPOTENCY_CONFLICT".equals(code)) {
+                throw BusinessException.conflict(code, "核销财务幂等键已用于不同请求");
+            }
+            log.warn("[核销确认] finance收入确认失败，status={}，code={}", exception.status(), code);
+            throw new BusinessException(503, "FINANCE_AUTHORITY_UNAVAILABLE", "核销财务服务暂不可用");
         }
     }
 

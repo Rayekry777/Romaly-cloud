@@ -21,24 +21,20 @@ import java.time.ZoneId;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.data.redis.core.ValueOperations;
 
 class VoucherRedemptionPreviewServiceTest {
     private static final Clock CLOCK = Clock.fixed(
             Instant.parse("2026-10-25T08:30:00Z"), ZoneId.of("Asia/Shanghai"));
     private final TradeVoucherRepository vouchers = mock(TradeVoucherRepository.class);
     private final TradeAuthorityGateway authorities = mock(TradeAuthorityGateway.class);
-    private final StringRedisTemplate redis = mock(StringRedisTemplate.class);
+    private final RedemptionPreviewStore previews = mock(RedemptionPreviewStore.class);
     private final VoucherQrTokenService qrTokens = mock(VoucherQrTokenService.class);
-    @SuppressWarnings("unchecked")
-    private final ValueOperations<String, String> values = mock(ValueOperations.class);
     private VoucherRedemptionPreviewService service;
 
     @BeforeEach
     void setUp() {
-        when(redis.opsForValue()).thenReturn(values);
-        service = new VoucherRedemptionPreviewService(vouchers, authorities, redis, CLOCK, qrTokens);
+        service = new VoucherRedemptionPreviewService(vouchers, authorities, previews, CLOCK, qrTokens);
+        when(previews.create(any(Long.class), any(), any(), any())).thenReturn("preview-token");
     }
 
     @Test
@@ -57,8 +53,7 @@ class VoucherRedemptionPreviewServiceTest {
         assertEquals("9012", result.codeLast4());
         assertEquals(2, result.remainingUseCount());
         assertEquals(LocalDateTime.of(2026, 10, 25, 16, 35), result.expiresAt());
-        verify(values).set(org.mockito.ArgumentMatchers.startsWith("roamly:redemption:preview:"),
-                eq("81|10|71|MANUAL_CODE"), eq(java.time.Duration.ofMinutes(5)));
+        verify(previews).create(81L, "10", "71", "MANUAL_CODE");
     }
 
     @Test
@@ -75,7 +70,6 @@ class VoucherRedemptionPreviewServiceTest {
         when(vouchers.findByCodeHash(any())).thenReturn(voucher("UNUSED", 1,
                 LocalDateTime.of(2026, 10, 25, 16, 31), null));
         assertCode("VOUCHER_NOT_IN_VALIDITY");
-        verifyNoInteractions(values);
     }
 
     @Test
@@ -102,8 +96,7 @@ class VoucherRedemptionPreviewServiceTest {
         var result = service.previewByQrToken(new VoucherQrTokenPreviewDTO("rq1.locator.signature"));
 
         assertEquals("81", result.voucherId());
-        verify(values).set(org.mockito.ArgumentMatchers.startsWith("roamly:redemption:preview:"),
-                eq("81|10|71|QR_CODE"), eq(java.time.Duration.ofMinutes(5)));
+        verify(previews).create(81L, "10", "71", "QR_CODE");
 
         when(qrTokens.resolve("rq1.changed.signature"))
                 .thenReturn(new VoucherQrTokenService.Resolution(81L, 52L));

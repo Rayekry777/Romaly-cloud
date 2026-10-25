@@ -128,13 +128,66 @@ class InternalFinancePaymentFilterTest {
         assertEquals(403, rejected.getStatus());
     }
 
+    @Test
+    void isolatesRedemptionScopeFromPaymentScope() throws Exception {
+        FinanceInternalRequestNonceRepository nonces = mock(FinanceInternalRequestNonceRepository.class);
+        when(nonces.claim(anyString(), anyString())).thenReturn(true);
+        String path = "/internal/v1/redemptions/recognitions";
+        String body = """
+                {"redemptionId":"91","orderId":"71","voucherId":"81","shopId":"10",
+                 "totalUseCount":3,"useIndex":1,"saleAmount":1001,"merchantSubsidyAmount":101,
+                 "platformDiscountAmount":61,"customerPaidAmount":839,
+                 "occurredAt":"2026-10-25T10:30:15"}
+                """;
+        var allowed = signedCommand(path, body, "redemption-91", "trade-redemption-v1");
+        var response = new MockHttpServletResponse();
+        var chain = new MockFilterChain();
+
+        filter(nonces, InternalFinancePaymentFilter.REDEMPTION_SCOPE)
+                .doFilter(allowed, response, chain);
+
+        assertNotNull(chain.getRequest());
+        var denied = signedCommand(path, body, "redemption-92", "trade-finance-v1");
+        var deniedResponse = new MockHttpServletResponse();
+        filter(nonces, InternalFinancePaymentFilter.WRITE_SCOPE)
+                .doFilter(denied, deniedResponse, new MockFilterChain());
+        assertEquals(403, deniedResponse.getStatus());
+    }
+
     private InternalFinancePaymentFilter filter(FinanceInternalRequestNonceRepository nonces) {
+        return filter(nonces, InternalFinancePaymentFilter.WRITE_SCOPE);
+    }
+
+    private InternalFinancePaymentFilter filter(FinanceInternalRequestNonceRepository nonces,
+            String scope) {
         var trust = JsonMapper.builder().build().createObjectNode();
-        var key = trust.putObject("trade-finance-v1");
+        String keyId = InternalFinancePaymentFilter.REDEMPTION_SCOPE.equals(scope)
+                ? "trade-redemption-v1" : "trade-finance-v1";
+        var key = trust.putObject(keyId);
         key.put("caller", "roamly-trade");
         key.put("publicKey", Base64.getEncoder().encodeToString(keys.getPublic().getEncoded()));
-        key.putArray("scopes").add("finance.payment.write");
+        key.putArray("scopes").add(scope);
         return new InternalFinancePaymentFilter(trust.toString(), nonces);
+    }
+
+    private MockHttpServletRequest signedCommand(String path, String body, String key,
+            String keyId) {
+        byte[] bytes = body.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        var request = new MockHttpServletRequest("POST", path);
+        request.setContent(bytes);
+        request.setContentType("application/json");
+        request.addHeader(ServiceRequestProof.CALLER, "roamly-trade");
+        request.addHeader(ServiceRequestProof.REQUEST_ID, "request-finance-redemption-91");
+        request.addHeader("traceparent", TRACE);
+        request.addHeader("Idempotency-Key", key);
+        request.addHeader("TX_XID", "192.168.126.129:8091:401");
+        var signed = new ServiceRequestProof.Request("roamly-finance", "roamly-trade", "POST",
+                path, null, "request-finance-redemption-91", TRACE, null,
+                "192.168.126.129:8091:401", key, bytes);
+        request.addHeader(ServiceRequestProof.TOKEN, ServiceRequestProof.sign(
+                Base64.getEncoder().encodeToString(keys.getPrivate().getEncoded()),
+                keyId, signed, Clock.systemUTC()));
+        return request;
     }
 
     private MockHttpServletRequest request(String body, String idempotencyKey, String xid) {

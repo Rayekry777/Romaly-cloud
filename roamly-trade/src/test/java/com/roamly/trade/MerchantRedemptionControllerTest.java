@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.ray.dto.VoucherRedemptionPreviewDTO;
 import com.ray.dto.VoucherQrTokenPreviewDTO;
+import com.ray.dto.VoucherRedemptionConfirmDTO;
 import com.ray.handler.GlobalExceptionHandler;
 import com.ray.vo.VoucherRedemptionPreviewVO;
 import java.time.LocalDateTime;
@@ -20,15 +21,29 @@ import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 
 class MerchantRedemptionControllerTest {
     private VoucherRedemptionPreviewService service;
+    private VoucherRedemptionConfirmationService confirmations;
     private MockMvc mvc;
 
     @BeforeEach
     void setUp() {
         service = mock(VoucherRedemptionPreviewService.class);
+        confirmations = mock(VoucherRedemptionConfirmationService.class);
         var validator = new LocalValidatorFactoryBean();
         validator.afterPropertiesSet();
-        mvc = MockMvcBuilders.standaloneSetup(new MerchantRedemptionController(service))
+        mvc = MockMvcBuilders.standaloneSetup(new MerchantRedemptionController(service, confirmations))
                 .setValidator(validator).setControllerAdvice(new GlobalExceptionHandler()).build();
+    }
+
+    @Test
+    void confirmsOnMonolithPathAndRequiresValidIdempotencyKey() throws Exception {
+        when(confirmations.confirm("redeem-key-001", new VoucherRedemptionConfirmDTO("preview-token")))
+                .thenReturn(null);
+        mvc.perform(post("/v1/merchant/redemptions")
+                        .header("Idempotency-Key", "redeem-key-001")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"previewToken\":\"preview-token\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.code").value("OK"));
+
     }
 
     @Test

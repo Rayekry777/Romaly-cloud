@@ -2,9 +2,11 @@ package com.roamly.trade;
 
 import com.ray.dto.VoucherRedemptionPreviewDTO;
 import com.ray.dto.VoucherQrTokenPreviewDTO;
+import com.ray.dto.VoucherRedemptionConfirmDTO;
 import com.ray.result.ErrorResult;
 import com.ray.result.Result;
 import com.ray.vo.VoucherRedemptionPreviewVO;
+import com.ray.vo.VoucherRedemptionVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -16,10 +18,11 @@ import jakarta.validation.Valid;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** 商户核销公开接口；当前仅开放无业务写入的券码预览。 */
+/** 商户核销公开接口；预览无副作用，确认使用幂等键写入一次核销事实。 */
 @Validated
 @RestController
 @RequestMapping("/v1/merchant/redemptions")
@@ -27,9 +30,36 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "商户核销")
 public class MerchantRedemptionController {
     private final VoucherRedemptionPreviewService service;
+    private final VoucherRedemptionConfirmationService confirmations;
 
-    public MerchantRedemptionController(VoucherRedemptionPreviewService service) {
+    public MerchantRedemptionController(VoucherRedemptionPreviewService service,
+            VoucherRedemptionConfirmationService confirmations) {
         this.service = service;
+        this.confirmations = confirmations;
+    }
+
+    @PostMapping
+    @Operation(summary = "确认核销", operationId = "confirmMerchantRedemption")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "核销成功或幂等重放", useReturnTypeSchema = true),
+        @ApiResponse(responseCode = "400", description = "参数或预览令牌格式错误",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "401", description = "商户登录无效或已过期",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "403", description = "预览不属于当前操作人",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "404", description = "券不存在或不属于当前门店",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "409", description = "预览、券状态或幂等键冲突",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "503", description = "权威依赖或分布式事务暂不可用",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class)))
+    })
+    public Result<VoucherRedemptionVO> confirm(
+            @RequestHeader("Idempotency-Key")
+            @jakarta.validation.constraints.Pattern(regexp = "^[A-Za-z0-9._:-]{8,128}$") String key,
+            @Valid @RequestBody VoucherRedemptionConfirmDTO request) {
+        return Result.ok(confirmations.confirm(key, request));
     }
 
     @PostMapping("/previews/by-code")

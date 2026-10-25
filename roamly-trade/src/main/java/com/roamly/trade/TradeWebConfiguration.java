@@ -4,11 +4,14 @@ import com.ray.dto.VoucherOrderCreateDTO;
 import com.ray.dto.VoucherPaymentDTO;
 import com.ray.dto.VoucherRedemptionPreviewDTO;
 import com.ray.dto.VoucherQrTokenPreviewDTO;
+import com.ray.dto.VoucherRedemptionConfirmDTO;
 import com.ray.result.ErrorResult;
 import com.ray.vo.VoucherOrderConfirmationVO;
 import com.ray.vo.VoucherOrderVO;
 import com.ray.vo.VoucherRedemptionPreviewVO;
 import com.ray.vo.VoucherQrTokenVO;
+import com.ray.vo.VoucherRedemptionVO;
+import com.ray.vo.RedemptionIncomeBreakdownVO;
 import io.swagger.v3.core.converter.AnnotatedType;
 import io.swagger.v3.core.converter.ModelConverters;
 import io.swagger.v3.oas.models.*;
@@ -44,7 +47,9 @@ public class TradeWebConfiguration implements WebMvcConfigurer {
         return api -> {
             for (Class<?> schema : List.of(ErrorResult.class, VoucherOrderCreateDTO.class, VoucherPaymentDTO.class,
                     VoucherRedemptionPreviewDTO.class, VoucherOrderConfirmationVO.class, VoucherOrderVO.class,
-                    VoucherQrTokenPreviewDTO.class, VoucherRedemptionPreviewVO.class, VoucherQrTokenVO.class)) {
+                    VoucherQrTokenPreviewDTO.class, VoucherRedemptionConfirmDTO.class,
+                    VoucherRedemptionPreviewVO.class, VoucherQrTokenVO.class,
+                    VoucherRedemptionVO.class, RedemptionIncomeBreakdownVO.class)) {
                 ModelConverters.getInstance().resolveAsResolvedSchema(new AnnotatedType(schema))
                         .referencedSchemas.forEach(api.getComponents()::addSchemas);
             }

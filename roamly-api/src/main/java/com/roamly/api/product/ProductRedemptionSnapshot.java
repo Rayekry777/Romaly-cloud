@@ -12,4 +12,13 @@ public record ProductRedemptionSnapshot(
         String productTypeLabel,
         String benefitText,
         String validityText,
-        String usageRules) {}
+        String usageRules,
+        String coverMediaId) {
+    /** 兼容只需要文本展示的既有核销预览调用。 */
+    public ProductRedemptionSnapshot(String productId, String shopId, String title,
+            String productType, String productTypeLabel, String benefitText,
+            String validityText, String usageRules) {
+        this(productId, shopId, title, productType, productTypeLabel,
+                benefitText, validityText, usageRules, null);
+    }
+}

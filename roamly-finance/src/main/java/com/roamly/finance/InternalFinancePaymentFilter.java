@@ -30,12 +30,14 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 import tools.jackson.databind.json.JsonMapper;
 
-/** 校验trade调用finance支付命令的身份、范围、正文签名和nonce。 */
+/** 校验trade调用finance支付与核销命令的身份、范围、正文签名和nonce。 */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE + 8)
 public class InternalFinancePaymentFilter extends OncePerRequestFilter {
     static final String WRITE_SCOPE = "finance.payment.write";
+    static final String REDEMPTION_SCOPE = "finance.redemption.write";
     private static final String CAPTURE_PATH = "/internal/v1/payments/captures";
+    private static final String RECOGNITION_PATH = "/internal/v1/redemptions/recognitions";
     private static final Pattern RESOLUTION_PATH = Pattern.compile(
             "/internal/v1/payments/orders/[1-9][0-9]{0,18}/resolutions/[a-f0-9]{64}");
     private static final int MAX_BODY_BYTES = 2048;
@@ -61,8 +63,8 @@ public class InternalFinancePaymentFilter extends OncePerRequestFilter {
             node.path("scopes").forEach(scope -> scopes.add(scope.asString()));
             String caller = node.path("caller").asString();
             if (!entry.getKey().matches("[A-Za-z0-9_-]{1,48}")
-                    || !"roamly-trade".equals(caller)
-                    || !Set.of(WRITE_SCOPE).equals(scopes)) {
+                    || !"roamly-trade".equals(caller) || scopes.size() != 1
+                    || !Set.of(WRITE_SCOPE, REDEMPTION_SCOPE).containsAll(scopes)) {
                 throw new IllegalArgumentException("Invalid finance payment service identity");
             }
             values.put(entry.getKey(), new Trust(caller,
@@ -75,7 +77,8 @@ public class InternalFinancePaymentFilter extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String path = request.getRequestURI();
-        return !CAPTURE_PATH.equals(path) && !RESOLUTION_PATH.matcher(path).matches();
+        return !CAPTURE_PATH.equals(path) && !RECOGNITION_PATH.equals(path)
+                && !RESOLUTION_PATH.matcher(path).matches();
     }
 
     @Override
@@ -90,14 +93,16 @@ public class InternalFinancePaymentFilter extends OncePerRequestFilter {
         }
         String path = request.getRequestURI();
         boolean capture = CAPTURE_PATH.equals(path);
+        boolean recognition = RECOGNITION_PATH.equals(path);
+        boolean command = capture || recognition;
         int idempotencyHeaders = Collections.list(request.getHeaders("Idempotency-Key")).size();
-        if (capture && idempotencyHeaders != 1 || !capture && idempotencyHeaders != 0) {
+        if (command && idempotencyHeaders != 1 || !command && idempotencyHeaders != 0) {
             reject(response, 400, "INVALID_IDEMPOTENCY_KEY");
             return;
         }
         List<String> xids = Collections.list(request.getHeaders("TX_XID"));
         String xid = xids.isEmpty() ? null : xids.getFirst();
-        boolean allowedMethod = capture ? "POST".equals(request.getMethod()) : "GET".equals(request.getMethod());
+        boolean allowedMethod = command ? "POST".equals(request.getMethod()) : "GET".equals(request.getMethod());
         if (!allowedMethod || request.getQueryString() != null
                 || request.getHeader("Authorization") != null || xids.stream().distinct().count() > 1
                 || xid != null && !xid.matches("[A-Za-z0-9:._-]{1,128}")) {
@@ -105,7 +110,7 @@ public class InternalFinancePaymentFilter extends OncePerRequestFilter {
             return;
         }
         String idempotencyKey = request.getHeader("Idempotency-Key");
-        if (capture && !idempotencyKey.matches("[A-Za-z0-9._:-]{8,128}")) {
+        if (command && !idempotencyKey.matches("[A-Za-z0-9._:-]{8,128}")) {
             reject(response, 400, "INVALID_IDEMPOTENCY_KEY");
             return;
         }
@@ -121,7 +126,7 @@ public class InternalFinancePaymentFilter extends OncePerRequestFilter {
             reject(response, 413, "FINANCE_COMMAND_TOO_LARGE");
             return;
         }
-        if (!capture && body.length != 0) {
+        if (!command && body.length != 0) {
             reject(response, 403, "SERVICE_SCOPE_DENIED");
             return;
         }
@@ -134,7 +139,8 @@ public class InternalFinancePaymentFilter extends OncePerRequestFilter {
             reject(response, 401, "INVALID_SERVICE_IDENTITY");
             return;
         }
-        if (!trust.scopes().contains(WRITE_SCOPE)) {
+        String requiredScope = recognition ? REDEMPTION_SCOPE : WRITE_SCOPE;
+        if (!trust.scopes().contains(requiredScope)) {
             reject(response, 403, "SERVICE_SCOPE_DENIED");
             return;
         }
