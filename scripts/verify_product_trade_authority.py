@@ -135,6 +135,8 @@ def verify(ssh, credentials_path):
                         DATE_SUB(NOW(),INTERVAL 1 DAY),DATE_ADD(NOW(),INTERVAL 1 DAY),
                         'DAYS_AFTER_PURCHASE',30,'[]','[]','APPROVED',%s,4)''',
                         (value, stock, status))
+                cursor.execute('''UPDATE voucher_product
+                    SET refund_anytime=1,refund_expired=1 WHERE id=%s''', (product_id,))
 
             # Missing identity and forbidden contexts fail before controller execution.
             request = urllib.request.Request(base + f'/internal/v1/products/{product_id}/purchase-snapshot')
@@ -155,7 +157,9 @@ def verify(ssh, credentials_path):
             if snapshot['productId'] != str(product_id) or snapshot['shopId'] != '77' \
                     or snapshot['priceAmount'] != 500 or snapshot['availableStock'] != 2 \
                     or snapshot['merchantSubsidyAmount'] != 20 \
-                    or snapshot['platformDiscountAmount'] != 30:
+                    or snapshot['platformDiscountAmount'] != 30 \
+                    or snapshot.get('refundAnytime') is not True \
+                    or snapshot.get('refundExpired') is not True:
                 raise AssertionError('Purchase snapshot differs from product facts')
             # Reusing one signed token with its original request ID must be rejected.
             headers = {'X-Roamly-Caller': CALLER, 'X-Roamly-Request-Id': request_id,
