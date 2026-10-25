@@ -200,10 +200,10 @@
 | GET | `/v1/users/me/posts` | content | `listMyPosts` | 已实现（VM本人页、权限、分页及跨版本回滚通过） |
 | GET | `/v1/users/me/profile` | identity | `UserController_currentProfile` | 已实现 |
 | PUT | `/v1/users/me/profile` | identity | `UserController_updateProfile` | 已实现 |
-| GET | `/v1/users/me/refunds` | finance | `VoucherRefundController_list` | 未实现 |
+| GET | `/v1/users/me/refunds` | finance | `VoucherRefundController_list` | 开发中（源码与本地回归完成，待VM验收） |
 | POST | `/v1/users/me/refunds` | finance | `VoucherRefundController_requestOrder` | 已实现（VM订单退款、幂等、Seata回滚、依赖故障及跨版本恢复通过） |
-| GET | `/v1/users/me/refunds/{id}` | finance | `VoucherRefundController_get` | 未实现 |
-| GET | `/v1/users/me/refunds/{id}/timeline` | finance | `VoucherRefundController_timeline` | 未实现 |
+| GET | `/v1/users/me/refunds/{id}` | finance | `VoucherRefundController_get` | 开发中（源码与本地回归完成，待VM验收） |
+| GET | `/v1/users/me/refunds/{id}/timeline` | finance | `VoucherRefundController_timeline` | 开发中（源码与本地回归完成，待VM验收） |
 | DELETE | `/v1/users/me/section-follows/{sectionId}` | content | `SectionFollowController_unfollowSection` | 已实现（VM幂等取消、权限、故障及回滚恢复通过） |
 | PUT | `/v1/users/me/section-follows/{sectionId}` | content | `SectionFollowController_followSection` | 已实现（VM并发幂等、权限、故障及回滚恢复通过） |
 | GET | `/v1/users/me/vouchers` | trade | `VoucherTradeController_listVouchers` | 未实现 |

@@ -9,7 +9,9 @@ import com.roamly.api.finance.RedemptionReversalCommand;
 import com.roamly.api.finance.RedemptionReversalReceipt;
 import com.ray.dto.ConsumerRefundDTO;
 import com.ray.dto.VoucherRefundDTO;
+import com.ray.result.PageResult;
 import com.ray.result.Result;
+import com.ray.vo.RefundTimelineEventVO;
 import com.ray.vo.VoucherRefundItemVO;
 import com.ray.vo.VoucherRefundVO;
 import io.swagger.v3.core.converter.AnnotatedType;
@@ -63,6 +65,7 @@ public class FinanceWebConfiguration implements WebMvcConfigurer {
                     RedemptionRecognitionCommand.class, RedemptionRecognitionReceipt.class,
                     RedemptionReversalCommand.class, RedemptionReversalReceipt.class,
                     ConsumerRefundDTO.class, VoucherRefundDTO.class, Result.class,
+                    PageResult.class, RefundTimelineEventVO.class,
                     VoucherRefundItemVO.class, VoucherRefundVO.class,
                     FinanceErrorResult.class,
                     FinanceFieldError.class)) {

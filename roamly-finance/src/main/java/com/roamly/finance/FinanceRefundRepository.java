@@ -5,7 +5,11 @@ import com.roamly.api.trade.RefundVoucherSnapshot;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
@@ -13,8 +17,11 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class FinanceRefundRepository {
     private final JdbcTemplate jdbc;
+
+    /** 创建只访问finance数据库的退款仓储。 */
     public FinanceRefundRepository(JdbcTemplate jdbc) { this.jdbc = jdbc; }
 
+    /** 写入退款主事实。 */
     public int insertRefund(long id, RefundReservationReceipt receipt, String reason,
             String description, String paymentProvider, String idempotencyKey,
             LocalDateTime now) {
@@ -33,6 +40,7 @@ public class FinanceRefundRepository {
                 receipt.amount(), paymentProvider, idempotencyKey, now, now, now, now);
     }
 
+    /** 写入一张券的退款金额快照。 */
     public int insertItem(long id, long refundId, RefundVoucherSnapshot item) {
         return jdbc.update("""
                 INSERT INTO voucher_refund_item
@@ -47,6 +55,7 @@ public class FinanceRefundRepository {
                 item.reversedIncomeAmount(), item.refundedServiceFeeAmount());
     }
 
+    /** 创建等待Worker领取的渠道执行尝试。 */
     public int insertAttempt(long id, long refundId, String idempotencyKey,
             long amount, String scenario) {
         return jdbc.update("""
@@ -56,6 +65,7 @@ public class FinanceRefundRepository {
                 """, id, refundId, idempotencyKey, scenario, amount);
     }
 
+    /** 查询订单最近一条支付渠道事实。 */
     public String findPaymentProvider(long orderId) {
         List<String> rows = jdbc.query("""
                 SELECT provider FROM payment_transaction WHERE order_id=?
@@ -64,15 +74,64 @@ public class FinanceRefundRepository {
         return rows.isEmpty() ? null : rows.getFirst();
     }
 
+    /** 按主键查询退款事实。 */
     public Refund findRefund(long id) {
         List<Refund> rows = jdbc.query("SELECT * FROM voucher_refund WHERE id=?",
                 (rs, row) -> refund(rs), id);
         return rows.isEmpty() ? null : rows.getFirst();
     }
 
+    /** 按消费者归属查询退款事实，缺失与越权使用同一空结果。 */
+    public Refund findRefundForUser(long id, long userId) {
+        List<Refund> rows = jdbc.query("SELECT * FROM voucher_refund WHERE id=? AND user_id=?",
+                (rs, row) -> refund(rs), id, userId);
+        return rows.isEmpty() ? null : rows.getFirst();
+    }
+
+    /** 按消费者、可选状态和创建时间倒序分页。 */
+    public RefundPage findRefunds(long userId, String status, int page, int size) {
+        String predicate = status == null ? "user_id=?" : "user_id=? AND status=?";
+        List<Object> parameters = new ArrayList<>();
+        parameters.add(userId);
+        if (status != null) parameters.add(status);
+        Long total = jdbc.queryForObject("SELECT COUNT(*) FROM voucher_refund WHERE " + predicate,
+                Long.class, parameters.toArray());
+        parameters.add(size);
+        parameters.add((long) (page - 1) * size);
+        List<Refund> rows = jdbc.query("SELECT * FROM voucher_refund WHERE " + predicate
+                        + " ORDER BY created_time DESC,id DESC LIMIT ? OFFSET ?",
+                (rs, row) -> refund(rs), parameters.toArray());
+        return new RefundPage(rows, total == null ? 0 : total);
+    }
+
+    /** 查询一笔退款的逐券明细。 */
     public List<Item> findItems(long refundId) {
         return jdbc.query("SELECT * FROM voucher_refund_item WHERE refund_id=? ORDER BY id",
                 (rs, row) -> item(rs), refundId);
+    }
+
+    /** 批量查询一页退款的逐券明细，避免列表逐行访问数据库。 */
+    public Map<Long, List<Item>> findItemsByRefundIds(List<Long> refundIds) {
+        if (refundIds.isEmpty()) return Map.of();
+        String placeholders = String.join(",", Collections.nCopies(refundIds.size(), "?"));
+        List<ItemRow> rows = jdbc.query("SELECT * FROM voucher_refund_item WHERE refund_id IN ("
+                        + placeholders + ") ORDER BY refund_id,id",
+                (rs, row) -> new ItemRow(rs.getLong("refund_id"), item(rs)), refundIds.toArray());
+        Map<Long, List<Item>> grouped = new LinkedHashMap<>();
+        rows.forEach(row -> grouped.computeIfAbsent(row.refundId(), ignored -> new ArrayList<>())
+                .add(row.item()));
+        grouped.replaceAll((ignored, items) -> List.copyOf(items));
+        return Map.copyOf(grouped);
+    }
+
+    /** 按创建顺序读取一笔退款的全部渠道尝试。 */
+    public List<Attempt> findAttempts(long refundId) {
+        return jdbc.query("""
+                SELECT status,failure_message,retry_count,started_time,finished_time
+                  FROM voucher_refund_attempt WHERE refund_id=? ORDER BY created_time,id
+                """, (rs, row) -> new Attempt(rs.getString("status"),
+                rs.getString("failure_message"), rs.getInt("retry_count"),
+                time(rs, "started_time"), time(rs, "finished_time")), refundId);
     }
 
     private Refund refund(ResultSet rs) throws SQLException {
@@ -87,7 +146,8 @@ public class FinanceRefundRepository {
                 time(rs, "execution_started_time"), time(rs, "last_failure_time"),
                 rs.getInt("retry_count"), nullableLong(rs, "current_handler_id"),
                 nullableLong(rs, "reviewer_admin_id"), rs.getString("review_note"),
-                rs.getInt("version"), time(rs, "requested_time"), time(rs, "processed_time"));
+                rs.getInt("version"), time(rs, "requested_time"), time(rs, "processed_time"),
+                time(rs, "approved_time"));
     }
 
     private Item item(ResultSet rs) throws SQLException {
@@ -115,10 +175,20 @@ public class FinanceRefundRepository {
             String executionStatus, Long ticketId, LocalDateTime executionStartedTime,
             LocalDateTime lastFailureTime, int retryCount, Long currentHandlerId,
             Long reviewerAdminId, String reviewNote, int version,
-            LocalDateTime requestedTime, LocalDateTime processedTime) {}
+            LocalDateTime requestedTime, LocalDateTime processedTime,
+            LocalDateTime approvedTime) {}
 
     public record Item(long id, long voucherId, boolean redeemed, long saleAmount,
             long customerPaidAmount, long platformSubsidyAmount, long merchantSubsidyAmount,
             long serviceFeeAmount, long refundableAmount, long refundAmount, String status,
             long reversedIncomeAmount, long refundedServiceFeeAmount) {}
+
+    public record RefundPage(List<Refund> items, long total) {
+        public RefundPage { items = List.copyOf(items); }
+    }
+
+    public record Attempt(String status, String failureMessage, int retryCount,
+            LocalDateTime startedTime, LocalDateTime finishedTime) {}
+
+    private record ItemRow(long refundId, Item item) {}
 }

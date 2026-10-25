@@ -2,19 +2,28 @@ package com.roamly.finance;
 
 import com.ray.dto.ConsumerRefundDTO;
 import com.ray.dto.VoucherRefundDTO;
+import com.ray.result.PageResult;
+import com.ray.vo.RefundTimelineEventVO;
 import com.ray.vo.VoucherRefundItemVO;
 import com.ray.vo.VoucherRefundVO;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import org.springframework.stereotype.Service;
 
-/** 消费者退款公开编排；identity在全局事务外校验，业务写入在短事务内完成。 */
+/** 消费者退款公开编排与只读查询；identity始终提供当前消费者权威身份。 */
 @Service
 public class FinanceRefundService {
+    private static final Set<String> REFUND_STATUSES = Set.of(
+            "REQUESTED", "PROCESSING", "SUCCEEDED", "FAILED", "REJECTED");
     private final FinanceAuthorityGateway authorities;
     private final FinanceRefundTransaction transaction;
     private final FinanceRefundRepository refunds;
@@ -27,6 +36,7 @@ public class FinanceRefundService {
         this.refunds = refunds; this.events = events;
     }
 
+    /** 申请一张已发券的消费者退款。 */
     public VoucherRefundVO requestSingle(long voucherId, VoucherRefundDTO request,
             String idempotencyKey) {
         if (request.quantity() == null || request.quantity() != 1) {
@@ -37,9 +47,62 @@ public class FinanceRefundService {
                 idempotencyKey, "SINGLE");
     }
 
+    /** 按订单内指定券集合申请消费者退款。 */
     public VoucherRefundVO requestOrder(ConsumerRefundDTO request, String idempotencyKey) {
         return create(request.orderId(), request.voucherIds(), request.reasonCode(),
                 request.description(), idempotencyKey, "ORDER");
+    }
+
+    /** 按创建时间倒序分页查询当前消费者的退款。 */
+    public PageResult<VoucherRefundVO> list(String status, int page, int size) {
+        long userId = positive(authorities.requireConsumer().id());
+        String normalized = normalizeStatus(status);
+        FinanceRefundRepository.RefundPage result = refunds.findRefunds(
+                userId, normalized, page, size);
+        Map<Long, List<FinanceRefundRepository.Item>> items = refunds.findItemsByRefundIds(
+                result.items().stream().map(FinanceRefundRepository.Refund::id).toList());
+        List<VoucherRefundVO> views = result.items().stream()
+                .map(refund -> toView(refund, items.getOrDefault(refund.id(), List.of())))
+                .toList();
+        return new PageResult<>(views, page, size, result.total());
+    }
+
+    /** 查询当前消费者可见的退款详情，越权与不存在统一返回404。 */
+    public VoucherRefundVO get(long refundId) {
+        long userId = positive(authorities.requireConsumer().id());
+        FinanceRefundRepository.Refund refund = refunds.findRefundForUser(refundId, userId);
+        if (refund == null) {
+            throw FinanceBusinessException.notFound("REFUND_NOT_FOUND", "退款记录不存在");
+        }
+        return toView(refund);
+    }
+
+    /** 从退款事实和渠道尝试投影当前消费者可见的时间线。 */
+    public List<RefundTimelineEventVO> timeline(long refundId) {
+        long userId = positive(authorities.requireConsumer().id());
+        FinanceRefundRepository.Refund refund = refunds.findRefundForUser(refundId, userId);
+        if (refund == null) {
+            throw FinanceBusinessException.notFound("REFUND_NOT_FOUND", "退款记录不存在");
+        }
+        List<RefundTimelineEventVO> timeline = new ArrayList<>();
+        addTimeline(timeline, "APPLICATION_CREATED", "已提交退款申请",
+                refund.decisionStatus(), refund.description(), refund.requestedTime());
+        if (refund.approvedTime() != null) {
+            addTimeline(timeline, "REVIEW_COMPLETED", "退款审核完成",
+                    refund.decisionStatus(), refund.reviewNote(), refund.approvedTime());
+        } else if ("REJECTED".equals(refund.decisionStatus())) {
+            addTimeline(timeline, "REVIEW_REJECTED", "退款审核未通过",
+                    refund.decisionStatus(), refund.rejectReason(), refund.processedTime());
+        }
+        for (FinanceRefundRepository.Attempt attempt : refunds.findAttempts(refund.id())) {
+            addTimeline(timeline, "EXECUTION_STARTED", "退款渠道开始处理", "PROCESSING",
+                    "第 " + Math.max(1, attempt.retryCount()) + " 次 Mock 执行",
+                    attempt.startedTime());
+            addTimeline(timeline, "EXECUTION_RESULT", executionTitle(attempt.status()),
+                    attempt.status(), attempt.failureMessage(), attempt.finishedTime());
+        }
+        timeline.sort(Comparator.comparing(RefundTimelineEventVO::occurredAt));
+        return List.copyOf(timeline);
     }
 
     private VoucherRefundVO create(Long orderId, List<Long> voucherIds, String reason,
@@ -62,7 +125,12 @@ public class FinanceRefundService {
     }
 
     private VoucherRefundVO toView(FinanceRefundRepository.Refund refund) {
-        List<VoucherRefundItemVO> items = refunds.findItems(refund.id()).stream()
+        return toView(refund, refunds.findItems(refund.id()));
+    }
+
+    private VoucherRefundVO toView(FinanceRefundRepository.Refund refund,
+            List<FinanceRefundRepository.Item> refundItems) {
+        List<VoucherRefundItemVO> items = refundItems.stream()
                 .map(item -> new VoucherRefundItemVO(Long.toString(item.id()),
                         Long.toString(item.voucherId()), item.redeemed(), item.saleAmount(),
                         item.customerPaidAmount(), item.platformSubsidyAmount(),
@@ -80,6 +148,31 @@ public class FinanceRefundService {
                 nullable(refund.ticketId()), refund.executionStartedTime(), refund.lastFailureTime(),
                 refund.retryCount(), nullable(refund.currentHandlerId()),
                 nullable(refund.reviewerAdminId()), refund.reviewNote(), refund.version(), items);
+    }
+
+    private String normalizeStatus(String status) {
+        if (status == null || status.isBlank()) return null;
+        String normalized = status.toUpperCase(Locale.ROOT);
+        if (!REFUND_STATUSES.contains(normalized)) {
+            throw FinanceBusinessException.badRequest("INVALID_STATUS", "退款状态无效");
+        }
+        return normalized;
+    }
+
+    private void addTimeline(List<RefundTimelineEventVO> timeline, String type, String title,
+            String status, String description, LocalDateTime occurredAt) {
+        if (occurredAt != null) {
+            timeline.add(new RefundTimelineEventVO(type, title, status, description, occurredAt));
+        }
+    }
+
+    private String executionTitle(String status) {
+        return switch (status == null ? "" : status) {
+            case "SUCCESS" -> "退款执行成功";
+            case "MANUAL_REQUIRED" -> "退款转人工处理";
+            case "FAILED", "RETRY_WAITING" -> "退款执行失败";
+            default -> "退款渠道状态更新";
+        };
     }
 
     private long positive(String value) {

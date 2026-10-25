@@ -955,3 +955,9 @@ trade已完成公开撤销入口、权限/门店范围、核销与券行锁、�
 已新增消费者单券/订单退款公开入口、finance到identity会话校验、finance到trade签名退款预占、trade固定锁顺序和发券时退款规则快照，以及finance退款主表、逐券明细、执行尝试与三类Outbox。订单、券、金额、门店和退款规则均由trade权威回执提供，finance不读取trade/product数据库；历史商品标题由finance V4固化。公开与内部命令均实现同键同指纹重放、同键异请求冲突。
 
 本地完整回归通过infrastructure 33项（7项环境跳过）、clients 38项、product 106项、trade 95项和finance 35项，共307项零失败。源码提交`f181654`后，部署验收提交`e580b72`完成23组VM检查：真实服务身份、商品退款规则快照、单券/订单退款、幂等冲突、V5/V4、双库提交与末端finance失败回滚、identity/trade停机恢复、实际OpenAPI/Knife4j、Gateway内部隔离、跨库拒绝、技术表和夹具清零、上一四服务版本回退及当前恢复均通过。最终product/trade/finance镜像分别为`sha256:76a99a53f1848cc09511fa078dd64b59e4e92707725fb74e9c1fbaeb02364b1a`、`sha256:02b931a552d9deeea1bd0018490bb29012a8cf5156a20cabd150befce2d82efd`和`sha256:4fea731adeaab085b6f5e6d33709d03dfdfb6b4ea53f4b26c52718148ae27ce5`，证据见`docs/verification/finance-refund-request.json`。退款申请子项标记“已实现”；退款查询、审核、Worker租约、渠道执行、重试、结果回写和资金冲回仍未实现，因此阶段17整体保持“开发中”。
+
+### 阶段17消费者退款查询（开发中）
+
+已完成消费者退款列表、详情和时间线三个原公开接口的本地实现。finance每次以identity权威会话确定消费者，列表按创建时间与ID稳定倒序、可按单体状态枚举过滤，并一次批量读取逐券明细；详情和时间线使用`refundId + userId`隐藏越权资源。时间线只读`voucher_refund`和`voucher_refund_attempt`投影，不产生业务写入或跨库查询。字符串ID、分页约束、状态错误、404归属隐藏和时间线节点保持单体契约。
+
+本地聚合回归通过infrastructure 33项（7项环境跳过）、clients 38项、product 106项、trade 95项和finance 40项，共312项零失败；没有依赖、配置、迁移或数据库结构变化。实际Gateway、部署OpenAPI/Knife4j、真实MySQL只读性、identity中断恢复和finance跨版本回滚仍待VM验证，因此本子项不提前标记“已实现”。
