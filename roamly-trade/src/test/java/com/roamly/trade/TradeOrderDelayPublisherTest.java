@@ -50,4 +50,15 @@ class TradeOrderDelayPublisherTest {
                 new TradeOrderDelayPublisher(outbox, transport).publishNext());
         verify(outbox).retry(delivery, Duration.ofSeconds(5));
     }
+
+    @Test
+    void failureCodesDoNotExposeTransportMessages() {
+        assertEquals("BROKER_NOT_ACCEPTED", TradeOrderDelayPublisher.failureCode(
+                new IllegalStateException("RocketMQ broker did not accept event")));
+        assertEquals("PRODUCER_NOT_RUNNING", TradeOrderDelayPublisher.failureCode(
+                new IllegalStateException("The producer service state not OK, CREATE_JUST")));
+        assertEquals("CLIENT_17", TradeOrderDelayPublisher.failureCode(
+                new IllegalStateException("RocketMQ event send failed",
+                        new org.apache.rocketmq.client.exception.MQClientException(17, "secret-bearing"))));
+    }
 }

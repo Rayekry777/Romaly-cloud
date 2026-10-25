@@ -994,4 +994,6 @@ VM第三次门禁证明事务外首次支付事实解析成功，但订单行锁
 
 提交`986402d`最终完成10组VM检查：成功支付在返回前原子提交订单、支付、两张次卡券、销量、冻结账本及三类Outbox；同键改变场景和跨键请求复用唯一完成事实；失败Mock只保存FAILED事实；末端trade分支故障回滚finance、trade和product后可用原键恢复；实际OpenAPI、Nacos当前实例、三库undo及协调器活动行清零、上一镜像回滚、当前镜像恢复、只读根、受限日志和唯一Gateway端口均通过。最终trade镜像为`sha256:a0f485bc615f4aa3039ab6c7e2d0e8fd7c869ee65e1244353f7e42cc63afdd02`，finance镜像为`sha256:791cd30239c237b531233d05ce9dedcb896465b5daf5e876205a54265ce5bfba`，证据见`docs/verification/trade-payment.json`。支付与延迟关单竞态、进程强杀、断电、多实例重试风暴和TLS仍未验证，阶段15保持“开发中”。
 
+竞态验收准备发现当前trade的延迟Outbox会被XXL-JOB领取但Broker发送以`IllegalStateException`保留重试。为避免为了诊断输出Broker地址、签名、凭据或请求正文，延迟发布器新增白名单化失败码，只暴露Broker未接受、发送中断、生产者未运行或RocketMQ客户端响应码。infrastructure 33项（7项环境跳过）、clients 35项和trade 62项通过；本变更不改变重试、业务状态、OpenAPI、Flyway或消息载荷，待部署后继续收敛运行原因。
+
 finance命令指纹移除仅决定Mock结果的`scenario`和客户端发生时间，保留订单、用户、门店、金额和渠道，修正“同一键改变场景应复用首次事实”的单体兼容缺陷；新增签名只读解析端点，不创建支付、账本或命令回执。源码未新增Flyway。验证通过infrastructure 33项（7项环境跳过）、clients 35项、trade 61项和finance 20项；真实Gateway、OpenAPI、三库原子提交、分支失败回滚和镜像回滚均已通过，支付/关单并发仍待补齐，因此阶段15继续“开发中”。

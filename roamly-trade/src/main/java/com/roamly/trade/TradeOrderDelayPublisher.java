@@ -7,6 +7,7 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.rocketmq.client.exception.MQClientException;
 import org.apache.rocketmq.client.producer.DefaultMQProducer;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -61,10 +62,33 @@ public class TradeOrderDelayPublisher {
             return PublishResult.CONFIRMED;
         } catch (RuntimeException exception) {
             outbox.retry(delivery, Duration.ofSeconds(5));
-            log.warn("[订单延迟关单] 投递保留待重试，eventId={}，failureType={}",
-                    delivery.event().eventId(), exception.getClass().getSimpleName());
+            log.warn("[订单延迟关单] 投递保留待重试，eventId={}，failureCode={}",
+                    delivery.event().eventId(), failureCode(exception));
             return PublishResult.RETAINED;
         }
+    }
+
+    /** 将消息异常收敛为不包含地址、凭据、签名或请求正文的稳定诊断码。 */
+    static String failureCode(RuntimeException exception) {
+        if ("RocketMQ broker did not accept event".equals(exception.getMessage())) {
+            return "BROKER_NOT_ACCEPTED";
+        }
+        if ("RocketMQ event send interrupted".equals(exception.getMessage())) {
+            return "SEND_INTERRUPTED";
+        }
+        if (exception.getMessage() != null
+                && exception.getMessage().startsWith("The producer service state not OK")) {
+            return "PRODUCER_NOT_RUNNING";
+        }
+        if ("RocketMQ event send failed".equals(exception.getMessage())) {
+            Throwable cause = exception.getCause();
+            if (cause instanceof MQClientException client) {
+                return "CLIENT_" + client.getResponseCode();
+            }
+            return cause == null ? "SEND_FAILED"
+                    : "SEND_FAILED_" + cause.getClass().getSimpleName();
+        }
+        return "PUBLISHER_" + exception.getClass().getSimpleName();
     }
 
     public enum PublishResult { EMPTY, CONFIRMED, RETAINED }
