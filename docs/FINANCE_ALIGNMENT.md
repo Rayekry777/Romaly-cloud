@@ -16,7 +16,9 @@
 
 命令以`caller + PAYMENT_CAPTURE + Idempotency-Key`去重并保存原回执。`MOCK_FAILURE`只追加FAILED支付事实，不写账本；`MOCK_SUCCESS`没有活动Seata XID时以`PAYMENT_GLOBAL_TRANSACTION_REQUIRED`失败关闭，有XID时在同一本地分支追加SUCCEEDED支付事实和唯一`PAYMENT_FROZEN/CREDIT`账本。已有完成事实的跨键重放还必须匹配冻结账本门店，缺失或错误门店不会被静默接受。V3生成列和唯一索引覆盖`SUCCEEDED/PARTIALLY_REFUNDED/REFUNDED`，阻止不同幂等键并发形成第二条完成生命周期。
 
-本地infrastructure 33项（7项环境跳过）和finance 15项通过，依赖树确认Seata 2.5.0、MyBatis-Plus 3.5.17、Springdoc 3.0.3与Boot Validation 4.0.8均为单一受管版本。VM前向迁移、签名HTTP、失败事实、数据库唯一约束和回滚恢复待部署验收；成功支付分支、Seata真实参与、trade订单推进、发券、product销量和公开支付响应仍未完成，因此本能力和阶段15都保持“开发中”。
+本地infrastructure 33项（7项环境跳过）和finance 16项通过，依赖树确认Seata 2.5.0、MyBatis-Plus 3.5.17、Springdoc 3.0.3与Boot Validation 4.0.8均为单一受管版本。VM前向迁移、签名HTTP、失败事实、数据库唯一约束和回滚恢复待部署验收；成功支付分支、Seata真实参与、trade订单推进、发券、product销量和公开支付响应仍未完成，因此本能力和阶段15都保持“开发中”。
+
+首次VM启动在V3校验后因finance没有显式`IdentifierGenerator` Bean而按门禁失败，上一健康镜像已恢复。finance现与content、merchant和trade一致提供可覆盖的MyBatis-Plus默认雪花生成器，并增加独立装配测试；修复版本待重新提交和部署。
 
 ## 下一步
 

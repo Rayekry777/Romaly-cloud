@@ -892,4 +892,6 @@ finance占位模块已升级为独立Boot应用，配置独立`roamly_finance`�
 
 finance已本地增加只允许trade调用的签名支付事实命令、最小请求/回执、稳定错误结构、命令幂等和数据库nonce防重放。失败Mock只追加FAILED交易；成功Mock必须有活动Seata XID，并在同一本地分支追加SUCCEEDED交易和`PAYMENT_FROZEN/CREDIT`账本。V3以生成列和唯一索引保证同一订单只有一条完成支付生命周期，覆盖成功、部分退款和已退款，避免不同幂等键绕过应用查询。
 
-本地infrastructure 33项（7项环境跳过）和finance 15项通过，编译成功；依赖树确认Seata 2.5.0、MyBatis-Plus 3.5.17、Springdoc 3.0.3与Boot Validation 4.0.8单版本。远程最小权限身份、实际签名HTTP、V3、失败事实、成功门禁、唯一约束、OpenAPI、Gateway隔离和跨版本恢复脚本已完成，待源码提交后在VM执行。成功支付Seata分支、trade支付编排、发券、销量和公开响应未实现，本切片及阶段15不提前标记“已实现”。
+本地infrastructure 33项（7项环境跳过）和finance 16项通过，编译成功；依赖树确认Seata 2.5.0、MyBatis-Plus 3.5.17、Springdoc 3.0.3与Boot Validation 4.0.8单版本。远程最小权限身份、实际签名HTTP、V3、失败事实、成功门禁、唯一约束、OpenAPI、Gateway隔离和跨版本恢复脚本已完成，待源码提交后在VM执行。成功支付Seata分支、trade支付编排、发券、销量和公开响应未实现，本切片及阶段15不提前标记“已实现”。
+
+首次VM启动门禁确认V3已通过校验，但应用缺少`IdentifierGenerator` Bean，finance在开放端口前停止且脚本自动恢复`8680cef`健康镜像。修复补入与其他写服务一致的可覆盖默认雪花生成器和装配测试；没有回退迁移、清表或删除卷，修复版本待重新部署。
