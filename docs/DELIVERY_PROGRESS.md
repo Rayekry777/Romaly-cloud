@@ -887,3 +887,9 @@ XXL-JOB逻辑备份保留七张可读取系统表和调度配置，损坏的历�
 ## 2026-10-23 finance运行基线（已实现）
 
 finance占位模块已升级为独立Boot应用，配置独立`roamly_finance`数据源、V1/V2 Flyway、Nacos发现、Seata 2.5.0客户端、MyBatis-Plus、Actuator/Prometheus/OpenTelemetry和Knife4j/OpenAPI。Seata默认关闭，支付命令、退款、账本查询和结算入口均未开放。3项运行契约测试及依赖树检查通过；提交`8680cef`完成11项VM检查，确认9张业务表为空、跨库读取被拒、Nacos单健康实例、空业务OpenAPI、文档入口、Gateway隔离、首次停机回滚与恢复、只读根和唯一Gateway端口。最终镜像为`sha256:2bead72594681219f0435e266e837745c303bec48426e4362b3ba288942ef70d`，证据见`docs/verification/finance-deployment.json`。运行基线已实现，资金业务仍未实现。
+
+## 2026-10-25 finance支付事实命令（开发中）
+
+finance已本地增加只允许trade调用的签名支付事实命令、最小请求/回执、稳定错误结构、命令幂等和数据库nonce防重放。失败Mock只追加FAILED交易；成功Mock必须有活动Seata XID，并在同一本地分支追加SUCCEEDED交易和`PAYMENT_FROZEN/CREDIT`账本。V3以生成列和唯一索引保证同一订单只有一条完成支付生命周期，覆盖成功、部分退款和已退款，避免不同幂等键绕过应用查询。
+
+本地infrastructure 33项（7项环境跳过）和finance 15项通过，编译成功；依赖树确认Seata 2.5.0、MyBatis-Plus 3.5.17、Springdoc 3.0.3与Boot Validation 4.0.8单版本。远程最小权限身份、实际签名HTTP、V3、失败事实、成功门禁、唯一约束、OpenAPI、Gateway隔离和跨版本恢复脚本已完成，待源码提交后在VM执行。成功支付Seata分支、trade支付编排、发券、销量和公开响应未实现，本切片及阶段15不提前标记“已实现”。

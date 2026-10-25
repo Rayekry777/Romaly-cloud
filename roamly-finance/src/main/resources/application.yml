@@ -51,6 +51,9 @@ seata:
 mybatis-plus:
   configuration:
     map-underscore-to-camel-case: true
+ray:
+  internal:
+    payment-trusted-keys: ${RAY_INTERNAL_PAYMENT_TRUSTED_KEYS:{}}
 springdoc:
   swagger-ui:
     enabled: false

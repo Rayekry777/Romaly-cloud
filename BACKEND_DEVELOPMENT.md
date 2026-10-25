@@ -3,7 +3,7 @@
 本文档约束 Roamly-cloud 的架构、接口状态、数据演进和阶段验收。运行时 OpenAPI 是 HTTP 契约真源；各服务 Flyway 历史是数据库结构真源。
 
 version: 1
-updatedAt: 2026-10-23
+updatedAt: 2026-10-25
 scope: Roamly 单体到独立微服务的等价迁移
 reviewStatus: confirmed
 implementationStatus: 开发中
@@ -11,7 +11,7 @@ singleMonolithBaseline: 61530c8
 
 2026-10-15已完成子项：platform管理端30秒一次性事件票据与SSE建连，`roamly-realtime-event`最小权限消费、Inbox去重、签名Redis跨实例SSE与merchant WebSocket投递，以及管理员会话跨platform实例失效均已通过本地与VM验收。其他业务域生产仍未实现。
 
-2026-10-23当前子项：RocketMQ 5.3.1内网基础部署、ACL 2.0、逻辑Topic映射，以及 identity 管理员审计的 Outbox→Broker→platform Inbox→审计事实链路已实现。Broker故障恢复、相同eventId重复投递、固定死信及受限人工重放均通过；重复发布或重复重放仍保持一条Inbox和审计事实。Seata 2.5.0协调器、双资源提交/SQL失败回滚/超时回滚、严格结果查询、真实Outbox证据和UNKNOWN有限恢复基础组件均已验收。阶段14订单已完成，阶段15支付准备和finance独立运行基线已完成VM验收；支付确认、发券、冻结账本、核销、退款结算和完整告警仍未接入。详见[交易对齐记录](docs/TRADE_ALIGNMENT.md)、[资金对齐记录](docs/FINANCE_ALIGNMENT.md)、[事件持久化记录](docs/EVENT_STORAGE.md)和[Seata对齐记录](docs/SEATA_ALIGNMENT.md)。
+2026-10-25当前子项：RocketMQ 5.3.1内网基础部署、ACL 2.0、逻辑Topic映射，以及 identity 管理员审计的 Outbox→Broker→platform Inbox→审计事实链路已实现。Broker故障恢复、相同eventId重复投递、固定死信及受限人工重放均通过；重复发布或重复重放仍保持一条Inbox和审计事实。Seata 2.5.0协调器、双资源提交/SQL失败回滚/超时回滚、严格结果查询、真实Outbox证据和UNKNOWN有限恢复基础组件均已验收。阶段14订单已完成，阶段15支付准备和finance独立运行基线已完成VM验收；finance支付事实命令、失败事实、成功分支XID门禁、完成支付唯一约束和冻结账本写入已完成本地实现，VM与真实Seata成功分支待验收。trade支付确认、发券、销量、核销、退款结算和完整告警仍未接入。详见[交易对齐记录](docs/TRADE_ALIGNMENT.md)、[资金对齐记录](docs/FINANCE_ALIGNMENT.md)、[事件持久化记录](docs/EVENT_STORAGE.md)和[Seata对齐记录](docs/SEATA_ALIGNMENT.md)。
 
 ## 1. 维护规则
 
@@ -76,7 +76,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | merchant | 商户认证、入驻、员工、门店治理、地域分类、点评、媒体恢复及content专用门店摘要已完成VM验收 | 开发中 |
 | product | 公开与商户商品、媒体、审核、补贴、主动下架、库存、销量及交易权威能力均已完成VM验收；单体不存在商户上架接口 | 已实现 |
 | trade | 点评所需最近核销券权威查询、订单确认和正式下单已实现；Seata库存预占、订单快照、幂等、并发末库存、15分钟RocketMQ延迟关单及XXL-JOB过期关单原子返库已完成VM验收；支付准备已完成VM验收，支付确认、用户券命令、核销和撤销未实现 | 开发中 |
-| finance | 独立Boot4运行基线、专属数据库、Flyway、Nacos、Seata客户端配置和内部文档已完成VM验收；支付、退款、账本与结算业务仍未实现 | 开发中 |
+| finance | 独立Boot4运行基线已完成VM验收；签名支付事实命令、失败事实、成功XID门禁、完成支付唯一约束与冻结账本写入已本地实现，VM及真实成功分支待验收；退款、账本查询与结算未实现 | 开发中 |
 | support | 客服工单与附件 | 未实现 |
 | discovery | 店铺发现和展示投影 | 未实现 |
 
@@ -96,6 +96,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 服务初始 V1 | 从单体结构真源拆分 51 张表到独立数据库 | 已实现 |
 | 服务技术表 V2 | undo log、Outbox、消费去重、命令去重；真实数据库门控验证通过 | 已实现 |
 | merchant V3 | 单体已接受开发种子中的城市、区县与门店分类固定字典 | 已实现（VM V1→V3与2/6/16条数据已验收） |
+| finance V3 | 完成支付生命周期按订单唯一，覆盖成功、部分退款和已退款状态 | 开发中（空库与VM前向迁移待验收） |
 | discovery V1 | 门店与商品展示投影、检查点 | 未实现 |
 
 ## 6. 配置与敏感信息
@@ -123,7 +124,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 12 | 商品、审核、库存与销量 | 已实现（公开与商户接口、审核补贴、主动下架、库存销量及交易权威能力均完成VM验收） |
 | 13 | 店铺发现投影 | 未实现 |
 | 14 | 下单、库存预占与关单 | 已实现（订单确认、正式下单、版本化库存预占、订单快照、OrderCreated/OrderCloseScheduled Outbox、15分钟RocketMQ延迟关单、30秒过期扫描、Seata原子返库与OrderClosed均完成VM验收） |
-| 15 | 支付、发券与冻结账本 | 开发中（支付准备只读接口和finance运行基线已完成VM验收；支付确认、发券、销量和冻结账本未实现） |
+| 15 | 支付、发券与冻结账本 | 开发中（支付准备和finance运行基线已完成VM验收；finance支付事实、XID门禁与冻结账本分支已本地实现，VM及trade全局编排待完成；发券与销量未实现） |
 | 16 | 核销、次卡与撤销 | 未实现 |
 | 17 | 退款、租约与恢复 | 未实现 |
 | 18 | 账本、结算与导出 | 未实现 |

@@ -2,7 +2,7 @@
 
 结构基线为单体 ray-server/src/main/resources/schema-init.sql。本工程使用各服务独立 Flyway 迁移；9 个服务库已在隔离虚拟机执行并验证通用 V1、V2，platform已前向验证至V6，merchant已前向验证V4。
 
-updatedAt: 2026-10-22
+updatedAt: 2026-10-25
 baselineBusinessTables: 51
 migrationStrategy: independent-database-per-service
 physicalForeignKeys: false
@@ -29,7 +29,7 @@ rate: basis points
 | roamly_content | content | content_section、section_follow、post、post_media、post_like、post_comment、post_comment_like、follow |
 | roamly_product | product | voucher_product、voucher_package_item、voucher_product_detail、voucher_product_tag、voucher_product_cash_rule、voucher_product_discount_rule、voucher_product_multi_use_rule |
 | roamly_trade | trade | voucher_order、user_voucher、user_voucher_qr_code、voucher_redemption；V3增加过期订单扫描复合索引 |
-| roamly_finance | finance | payment_transaction、voucher_refund、voucher_refund_item、voucher_refund_attempt、commission_rule、fund_ledger_entry、settlement_batch、settlement_item、settlement_attempt |
+| roamly_finance | finance | payment_transaction、voucher_refund、voucher_refund_item、voucher_refund_attempt、commission_rule、fund_ledger_entry、settlement_batch、settlement_item、settlement_attempt；V3增加完成支付生命周期的订单唯一约束 |
 | roamly_support | support | customer_service_ticket、customer_service_message、customer_service_attachment、customer_service_read_cursor、customer_service_tag、customer_service_ticket_tag、customer_service_transfer、customer_service_quick_reply |
 | roamly_discovery | discovery | shop_discovery_projection、product_discovery_projection、discovery_projection_checkpoint |
 
@@ -457,3 +457,9 @@ trade按既有`voucher_order.status/payment_expire_time`筛选过期待支付订
 ### 阶段15 finance运行基线（已实现，无结构变化）
 
 finance应用只加载`roamly-finance/src/main/resources/db/migration`，数据源固定为`roamly_finance`和同名受限账号。V1仍拥有9张资金业务表，V2仍拥有`undo_log`、Outbox、Inbox和命令去重表；本切片不增加迁移、不创建种子数据，也不访问trade或product数据库。VM已确认表集精确匹配、Flyway V1/V2成功、9张业务表均为空，finance账号读取`roamly_trade.voucher_order`被MySQL以1142拒绝。
+
+### 阶段15 finance支付事实与V3（开发中）
+
+finance V3为`payment_transaction`增加存储生成列`completed_order_id`：仅当状态为`SUCCEEDED`、`PARTIALLY_REFUNDED`或`REFUNDED`时映射`order_id`，其他尝试保持NULL；唯一索引`uk_payment_transaction_completed_order`确保不同业务幂等键也不能为同一订单形成两条完成支付生命周期。失败支付仍允许按不同幂等键追加，不改变单体业务状态机。
+
+签名支付命令只写finance自有`payment_transaction`、成功时写一条`fund_ledger_entry(PAYMENT_FROZEN/CREDIT)`，并复用`command_deduplication`保存成功回执和内部nonce。成功分支必须存在调用方传播的Seata XID；失败Mock事实可在finance本地事务提交。当前源码、本地测试和迁移已完成，VM前向迁移、数据库唯一约束和真实HTTP待验收；trade订单/券、product销量和finance成功分支的真实全局提交尚未实现。

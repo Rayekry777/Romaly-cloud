@@ -1,11 +1,21 @@
 package com.roamly.finance;
 
+import com.roamly.api.finance.PaymentCaptureCommand;
+import com.roamly.api.finance.PaymentCaptureReceipt;
+import io.swagger.v3.core.converter.AnnotatedType;
+import io.swagger.v3.core.converter.ModelConverters;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
+import io.swagger.v3.oas.models.media.Content;
+import io.swagger.v3.oas.models.media.MediaType;
+import io.swagger.v3.oas.models.media.Schema;
+import io.swagger.v3.oas.models.responses.ApiResponse;
+import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import io.swagger.v3.oas.models.servers.Server;
 import java.util.List;
+import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
@@ -34,6 +44,30 @@ public class FinanceWebConfiguration implements WebMvcConfigurer {
                                 .name("X-Roamly-Service-Token")));
     }
 
+    /** 补齐内部支付命令的稳定模型、安全声明和错误响应。 */
+    @Bean
+    public OpenApiCustomizer financeContracts() {
+        return api -> {
+            for (Class<?> schema : List.of(PaymentCaptureCommand.class,
+                    PaymentCaptureReceipt.class, FinanceErrorResult.class,
+                    FinanceFieldError.class)) {
+                ModelConverters.getInstance().resolveAsResolvedSchema(new AnnotatedType(schema))
+                        .referencedSchemas.forEach(api.getComponents()::addSchemas);
+            }
+            api.getPaths().forEach((path, item) -> item.readOperations().forEach(operation -> {
+                operation.setSecurity(path.startsWith("/internal/")
+                        ? List.of(new SecurityRequirement().addList("ServiceIdentity"))
+                        : List.of());
+                ensureError(operation.getResponses(), "400", "请求参数或幂等键无效");
+                ensureError(operation.getResponses(), "401", "服务身份无效或请求重放");
+                ensureError(operation.getResponses(), "403", "调用范围不允许");
+                ensureError(operation.getResponses(), "409", "支付事实或幂等冲突");
+                ensureError(operation.getResponses(), "500", "服务器内部错误");
+                ensureError(operation.getResponses(), "503", "防重放存储暂不可用");
+            }));
+        };
+    }
+
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(notFound()).addPathPatterns("/swagger-ui/**", "/swagger-ui.html");
@@ -60,5 +94,19 @@ public class FinanceWebConfiguration implements WebMvcConfigurer {
                 return false;
             }
         };
+    }
+
+    private ApiResponse error(String description) {
+        return new ApiResponse().description(description).content(new Content().addMediaType(
+                "application/json", new MediaType().schema(
+                        new Schema<>().$ref("#/components/schemas/FinanceErrorResult"))));
+    }
+
+    private void ensureError(io.swagger.v3.oas.models.responses.ApiResponses responses,
+            String status, String description) {
+        ApiResponse response = responses.computeIfAbsent(status, ignored -> error(description));
+        if (response.getContent() == null || response.getContent().isEmpty()) {
+            response.setContent(error(description).getContent());
+        }
     }
 }

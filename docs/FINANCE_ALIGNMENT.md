@@ -6,10 +6,18 @@
 
 数据源只允许使用`roamly_finance`和同名账号。应用只加载finance迁移目录，V1包含9张资金业务表，V2包含`undo_log`、`event_outbox`、`event_consumption`和`command_deduplication`。禁止读取trade订单表、product商品表或共享Mapper、Entity和数据库凭据。
 
-当前没有支付、退款、账本或结算业务端点，OpenAPI业务路径为空。Seata配置默认关闭，后续支付确认内部命令接入时才由测试部署显式启用；外部渠道调用仍必须在全局事务之外。
+运行基线提交时没有支付、退款、账本或结算业务端点，OpenAPI业务路径为空。Seata配置默认关闭，只有参与支付全局编排的部署才可显式启用；外部渠道调用仍必须在全局事务之外。
 
 提交`8680cef`完成11项VM验收：应用健康、实际空业务OpenAPI、Knife4j、无支付命令、Gateway内部路径拒绝、独立表集、Flyway V1/V2、finance账号跨库拒绝、Nacos单实例、首次停机回滚和当前恢复、只读根/受限日志/唯一Gateway端口。9张业务表均为空，最终镜像为`sha256:2bead72594681219f0435e266e837745c303bec48426e4362b3ba288942ef70d`。运行基线标记“已实现”；finance整体仍因所有资金业务端点未迁移而保持“开发中”。
 
+## 支付事实命令（开发中）
+
+新增`POST /internal/v1/payments/captures`，只允许`roamly-trade`以`finance.payment.write`范围调用。Ed25519签名绑定精确路径、追踪、幂等键、可选XID和正文；nonce写finance自有`command_deduplication`，外部Bearer、查询串、错误方法、正文篡改和重复nonce均拒绝。HTTP继续使用字符串ID，不返回Entity或密钥。
+
+命令以`caller + PAYMENT_CAPTURE + Idempotency-Key`去重并保存原回执。`MOCK_FAILURE`只追加FAILED支付事实，不写账本；`MOCK_SUCCESS`没有活动Seata XID时以`PAYMENT_GLOBAL_TRANSACTION_REQUIRED`失败关闭，有XID时在同一本地分支追加SUCCEEDED支付事实和唯一`PAYMENT_FROZEN/CREDIT`账本。已有完成事实的跨键重放还必须匹配冻结账本门店，缺失或错误门店不会被静默接受。V3生成列和唯一索引覆盖`SUCCEEDED/PARTIALLY_REFUNDED/REFUNDED`，阻止不同幂等键并发形成第二条完成生命周期。
+
+本地infrastructure 33项（7项环境跳过）和finance 15项通过，依赖树确认Seata 2.5.0、MyBatis-Plus 3.5.17、Springdoc 3.0.3与Boot Validation 4.0.8均为单一受管版本。VM前向迁移、签名HTTP、失败事实、数据库唯一约束和回滚恢复待部署验收；成功支付分支、Seata真实参与、trade订单推进、发券、product销量和公开支付响应仍未完成，因此本能力和阶段15都保持“开发中”。
+
 ## 下一步
 
-下一切片增加只允许trade调用的支付事实与`PAYMENT_FROZEN`幂等命令，再由trade在同一Seata事务内推进订单、发券并调用product确认销量。支付成功公开响应只能在finance、trade和product全部提交后返回。
+完成VM边界验收后，由trade在同一Seata事务内推进订单、调用本支付命令、发券并调用product确认销量。支付成功公开响应只能在finance、trade和product全部提交后返回。

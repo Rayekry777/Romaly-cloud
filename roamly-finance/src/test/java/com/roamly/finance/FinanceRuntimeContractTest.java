@@ -29,6 +29,11 @@ class FinanceRuntimeContractTest {
         assertTrue(configuration.contains("username: roamly_finance"));
         assertTrue(configuration.contains("enabled: ${SEATA_ENABLED:false}"));
         assertTrue(configuration.contains("clean-disabled: true"));
+        assertTrue(configuration.contains("RAY_INTERNAL_PAYMENT_TRUSTED_KEYS"));
+        String migration = Files.readString(Path.of(
+                "src/main/resources/db/migration/V3__single_completed_payment_per_order.sql"));
+        assertTrue(migration.contains("PARTIALLY_REFUNDED"));
+        assertTrue(migration.contains("uk_payment_transaction_completed_order"));
     }
 
     @Test
