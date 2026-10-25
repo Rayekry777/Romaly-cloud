@@ -127,7 +127,7 @@
 | GET | `/v1/merchant/redemptions/{id}` | trade | `MerchantRedemptionController_get` | 未实现 |
 | GET | `/v1/merchant/redemptions/{id}/income-breakdown` | trade | `MerchantRedemptionController_income` | 未实现 |
 | PUT | `/v1/merchant/redemptions/{id}/note` | trade | `MerchantRedemptionController_updateNote` | 未实现 |
-| POST | `/v1/merchant/redemptions/{id}/reversal` | trade | `MerchantRedemptionController_reverse` | 开发中（代码/OpenAPI/本地回归完成；已结算/退款门禁、券恢复、反向账本和跨库回滚待VM验收） |
+| POST | `/v1/merchant/redemptions/{id}/reversal` | trade | `MerchantRedemptionController_reverse` | 已实现（VM权限、单次/次卡恢复、退款/结算门禁、反向账本、Seata回滚、依赖故障及跨版本恢复通过） |
 | GET | `/v1/merchant/reference/cities` | merchant | `MerchantReferenceController_cities` | 未实现 |
 | GET | `/v1/merchant/reference/shop-types` | merchant | `MerchantReferenceController_shopTypes` | 未实现 |
 | GET | `/v1/merchant/settlements` | finance | `SettlementController_listMerchant` | 未实现 |

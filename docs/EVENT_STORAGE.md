@@ -113,4 +113,4 @@ VM已验证三库成功提交时三条Outbox全部解析为可发布状态，末
 
 VM已验证单次券与三次券分别形成版本单调的Outbox；注入末端trade分支失败时，核销、券递减、finance账本和Outbox一起回滚，使用原预览恢复后只形成成功事实。夹具清理后四库无测试业务行，证据见`docs/verification/trade-redemption-confirmation.json`。本节只证明生产事实和全局提交边界，`VoucherRedeemed`业务消费者、固定死信重放、多实例竞争、强杀和断电仍未验证。
 
-撤销本地实现新增`VoucherRedemptionReversed`领域事件和`REDEMPTION_REVERSED`实时事件，仍与trade券恢复及核销状态处于同一Seata本地分支。领域聚合继续使用`UserVoucher`，版本由永久`voucher_redemption`事实数加已撤销次数推导并在券行锁内读取，不依赖可能被清理的Outbox；因此“核销1→撤销2→重核销3”保持单调。载荷只含核销、券、订单、门店ID、剩余次数和状态，不含完整券码、撤销凭据、Token或密钥。VM发布、重复消费和回滚证据尚未完成，本子项保持“开发中”。
+撤销新增`VoucherRedemptionReversed`领域事件和`REDEMPTION_REVERSED`实时事件，仍与trade券恢复及核销状态处于同一Seata本地分支。领域聚合继续使用`UserVoucher`，版本由永久`voucher_redemption`事实数加已撤销次数推导并在券行锁内读取，不依赖可能被清理的Outbox；因此“核销1→撤销2→重核销3”保持单调。载荷只含核销、券、订单、门店ID、剩余次数和状态，不含完整券码、撤销凭据、Token或密钥。VM已验证次卡核销后撤销产生版本3、公开重放不新增Outbox、末端trade失败时Outbox与双库事实整体回滚，证据见`docs/verification/trade-redemption-reversal.json`；业务消费者最终送达仍属于后续业务生产范围。

@@ -10,6 +10,112 @@
     }
   ],
   "paths": {
+    "/internal/v1/redemptions/reversals": {
+      "post": {
+        "tags": [
+          "内部核销资金"
+        ],
+        "summary": "幂等冲回核销收入与服务费",
+        "operationId": "reverseRedemptionFinance",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RedemptionReversalCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "核销反向资金快照",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RedemptionReversalReceipt"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求或幂等键无效",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RedemptionReversalReceipt"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "服务身份无效或请求重放",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RedemptionReversalReceipt"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "调用范围不允许",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RedemptionReversalReceipt"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "已结算、退款中、原账本缺失或幂等冲突",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RedemptionReversalReceipt"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "防重放存储不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RedemptionReversalReceipt"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ServiceIdentity": []
+          }
+        ]
+      }
+    },
     "/internal/v1/redemptions/recognitions": {
       "post": {
         "tags": [
@@ -329,6 +435,62 @@
   },
   "components": {
     "schemas": {
+      "RedemptionReversalCommand": {
+        "description": "核销撤销账本命令",
+        "properties": {
+          "redemptionId": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "orderId": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "voucherId": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "shopId": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "occurredAt",
+          "orderId",
+          "redemptionId",
+          "shopId",
+          "voucherId"
+        ]
+      },
+      "RedemptionReversalReceipt": {
+        "description": "核销撤销账本回执",
+        "properties": {
+          "redemptionId": {
+            "type": "string"
+          },
+          "reversedIncomeAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "returnedServiceFeeAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "RedemptionRecognitionCommand": {
         "description": "核销收入确认命令",
         "properties": {

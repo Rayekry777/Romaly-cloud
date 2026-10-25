@@ -482,6 +482,6 @@ finance新增的支付事实解析是只读查询：先按`order_id + idempotenc
 
 trade V4为`voucher_redemption`增加可空`preview_token_hash char(64)`和唯一索引`uk_voucher_redemption_preview_token`。仅保存一次性预览令牌SHA-256，不保存明文；历史行保持NULL且MySQL唯一索引允许多条NULL。该索引与既有`uk_voucher_redemption_shop_key`分别约束“同预览不能换键重复核销”和“同门店同幂等键只写一条”。`user_voucher`仍以条件更新递减剩余次数，finance仍只追加既有`fund_ledger_entry`，两库不新增外键、跨库SQL或共享Entity。VM已验证V1至V4前向迁移、索引存在、Redis预览键重现后跨幂等键仍由数据库拒绝、旧trade镜像在V4结构上健康回退以及当前镜像恢复；未执行结构降级或删除数据卷。四库业务夹具清零，本节标记“已实现”。
 
-### 阶段16核销撤销（开发中，无新增DDL）
+### 阶段16核销撤销（已实现，无新增DDL）
 
-撤销复用trade既有`voucher_redemption.status/reversal_reason/reversed_by_account_id/reversed_time`和`user_voucher.remaining_use_count/status/use_time`，在核销行与券行`FOR UPDATE`后条件更新；不新增列、索引、表或Flyway版本。用户券事件版本从永久核销记录数与已撤销次数计算，不依赖Outbox保留周期。finance复用既有`fund_ledger_entry`追加`REDEMPTION_REVERSED`和`SERVICE_FEE_REVERSED`，并只读自身`voucher_refund/voucher_refund_item/settlement_item`作为失败关闭门禁。两库仍无跨库SQL、外键或共享Entity；真实VM结构与事务事实待验收。
+撤销复用trade既有`voucher_redemption.status/reversal_reason/reversed_by_account_id/reversed_time`和`user_voucher.remaining_use_count/status/use_time`，在核销行与券行`FOR UPDATE`后条件更新；不新增列、索引、表或Flyway版本。用户券事件版本从永久核销记录数与已撤销次数计算，不依赖Outbox保留周期。finance复用既有`fund_ledger_entry`追加`REDEMPTION_REVERSED`和`SERVICE_FEE_REVERSED`，并只读自身`voucher_refund/voucher_refund_item/settlement_item`作为失败关闭门禁。VM已确认trade保持V4、finance保持V3、两库无跨库SQL/外键/共享Entity，提交与注入回滚后`undo_log`及协调器活动行均清零，业务夹具清零；证据见`docs/verification/trade-redemption-reversal.json`。

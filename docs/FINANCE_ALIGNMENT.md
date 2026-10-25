@@ -46,10 +46,10 @@ finance已增加仅允许trade以独立`finance.redemption.write`范围调用的
 
 VM以默认500基点和门店650基点分别复算单次券与三次券账本，末次准确承接整除余数；每次成功核销仅追加`REDEMPTION_RECOGNIZED/CREDIT`和`SERVICE_FEE_RECOGNIZED/DEBIT`两行。注入trade末端失败后，finance账本与命令回执和trade券状态一起由Seata回滚；同一预览随后可恢复成功。finance停机时trade失败关闭且不消耗预览，恢复后原请求成功。旧finance镜像回退及当前镜像恢复、真实OpenAPI、Gateway隔离和夹具清理均通过，最终finance镜像为`sha256:1198523632a60a8d14b7be1b1bc10000fcfcb8ccf65b59b80668961e40799b01`；证据见`docs/verification/trade-redemption-confirmation.json`。本命令标记“已实现”；撤销反向账本、退款/结算竞态、多实例竞争、强杀与断电仍未验证。
 
-## 核销撤销反向账本命令（开发中）
+## 核销撤销反向账本命令（已实现）
 
 新增同一`finance.redemption.write`最小范围下的`POST /internal/v1/redemptions/reversals`，强制要求活动Seata XID、精确路径、签名正文和内部幂等键。finance先锁定原核销毛收入与服务费账本，再校验不可变订单/券/门店ID、退款申请/执行状态和结算明细；任一事实缺失、退款中或已结算都返回稳定409，不能降级成功。
 
 通过校验后只追加两条反向分录：商户核销收入以负金额`REDEMPTION_REVERSED/DEBIT`冲回，服务费以正金额`SERVICE_FEE_REVERSED/CREDIT`返还。金额、费率和计费基数均取原账本快照，不读取trade库或当前商品规则；命令回执继续由`command_deduplication`保存，同一核销使用确定性键，因此重复公开请求不会重复记账。
 
-本地finance 29项、clients 37项及聚合编译通过，覆盖原账本反向、退款门禁、内部签名范围、控制器契约和重复命令基础规则。真实MySQL行锁顺序、结算/退款竞态、Seata跨库回滚、finance停机恢复和镜像回滚仍待VM验收；退款服务实现时必须沿用“先锁核销账本事实，再推进退款事实”的相同顺序。
+本地finance 29项、clients 37项及聚合编译通过，覆盖原账本反向、退款门禁、内部签名范围、控制器契约和重复命令基础规则。提交`879ffb8`在VM验证真实MySQL原账本锁、退款/结算状态门禁、等额正反分录、确定性重放、Seata跨库提交与末端故障回滚、finance停机恢复、实际OpenAPI、Gateway隔离、夹具清理和双服务跨版本恢复；最终finance镜像为`sha256:e763271b01d401e6d7417f626f72989b74780d565463d12afdfbcea9a8c9d25a`，证据见`docs/verification/trade-redemption-reversal.json`。本命令标记“已实现”；退款与结算服务实现时必须沿用“先锁核销账本事实，再推进退款或结算事实”的相同顺序，并补做真实并发竞态、多实例、强杀、断电和TLS验收。
