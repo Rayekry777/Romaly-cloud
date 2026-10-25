@@ -1,6 +1,7 @@
 package com.roamly.clients;
 
 import com.roamly.api.product.ProductPurchaseSnapshot;
+import com.roamly.api.product.ProductRedemptionSnapshot;
 import com.roamly.api.product.ProductQuantityCommand;
 import com.roamly.api.product.ProductQuantityReceipt;
 import org.springframework.cloud.openfeign.FeignClient;
@@ -16,6 +17,11 @@ import org.springframework.web.bind.annotation.RequestHeader;
 public interface ProductTradeClient {
     @GetMapping("/internal/v1/products/{productId}/purchase-snapshot")
     ProductPurchaseSnapshot snapshot(@PathVariable("productId") String productId,
+            @RequestHeader("X-Roamly-Request-Id") String requestId,
+            @RequestHeader("traceparent") String traceparent);
+
+    @GetMapping("/internal/v1/products/{productId}/redemption-snapshot")
+    ProductRedemptionSnapshot redemptionSnapshot(@PathVariable("productId") String productId,
             @RequestHeader("X-Roamly-Request-Id") String requestId,
             @RequestHeader("traceparent") String traceparent);
 

@@ -54,6 +54,24 @@ class ProductTradeAuthorityServiceTest {
     }
 
     @Test
+    void returnsProductOwnedRedemptionPresentationWithoutSaleStateGate() {
+        VoucherProduct product = product().setSaleStatus("OFF_SALE")
+                .setFaceValueAmount(1000L).setMinimumSpendAmount(2500L)
+                .setReservationRequired(true).setReservationNotice("提前一天")
+                .setStackable(false).setRefundAnytime(true).setRefundExpired(false);
+        when(products.findTradeSnapshot(31L)).thenReturn(product);
+
+        var result = service.redemptionSnapshot(31L);
+
+        assertEquals("OFF_SALE", product.getSaleStatus());
+        assertEquals("代金券", result.productTypeLabel());
+        assertEquals("面值 10.00 元，最低消费 25.00 元", result.benefitText());
+        assertEquals("购买后 30 天内有效", result.validityText());
+        assertEquals("请在商户设置的可用日期和时段内使用；需提前预约（提前一天）；不可与店内优惠叠加；支持随时退",
+                result.usageRules());
+    }
+
+    @Test
     void reservesRestoresAndConfirmsThroughDistinctIdempotentCommands() {
         when(products.reserveStock(31L, 2, null)).thenReturn(1);
         when(products.restoreStock(31L, 2)).thenReturn(1);

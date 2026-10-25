@@ -14,6 +14,7 @@ import com.ray.handler.GlobalExceptionHandler;
 import com.roamly.api.product.ProductPurchaseSnapshot;
 import com.roamly.api.product.ProductQuantityCommand;
 import com.roamly.api.product.ProductQuantityReceipt;
+import com.roamly.api.product.ProductRedemptionSnapshot;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
@@ -36,11 +37,16 @@ class InternalProductTradeControllerTest {
         when(service.snapshot(31L)).thenReturn(new ProductPurchaseSnapshot("31", "10", "CASH", "套餐", null,
                 500L, 20L, 30L, 1, 3, 8, "APPROVED", "ON_SALE",
                 null, null, "RELATIVE", null, null, 30, 4));
+        when(service.redemptionSnapshot(31L)).thenReturn(new ProductRedemptionSnapshot(
+                "31", "10", "套餐", "CASH", "代金券", "面值 10.00 元",
+                "购买后 30 天内有效", "不可叠加"));
         when(service.reserve(eq("roamly-trade"), eq("reserve-order-31"), eq(31L), any()))
                 .thenReturn(new ProductQuantityReceipt("31", 2, 6, 2, "ON_SALE", 5));
 
         mvc.perform(get("/internal/v1/products/31/purchase-snapshot"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.productId").value("31"));
+        mvc.perform(get("/internal/v1/products/31/redemption-snapshot"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.productTypeLabel").value("代金券"));
         mvc.perform(post("/internal/v1/products/31/stock-reservations")
                         .requestAttr("roamly.service.caller", "roamly-trade")
                         .header("Idempotency-Key", "reserve-order-31")

@@ -469,3 +469,7 @@ finance V3为`payment_transaction`增加存储生成列`completed_order_id`：�
 本切片不新增表、列、索引、账号或Flyway。trade继续只写既有`voucher_order`、`user_voucher`和`event_outbox`：订单行锁串行裁决支付与关单，`uk_user_voucher_order(order_id,sequence_no)`保证订单内每个券序号只发一次，券码及摘要唯一约束处理随机碰撞；每张券固定商品售价、商户补贴、平台优惠和顾客实付分摊，余数进入最后一张。product继续通过既有`voucher_product.sold_count/version`和`command_deduplication`幂等累计销量；finance继续通过既有V3完成支付唯一约束、支付幂等键、`business_event_id=ORDER-{orderId}`账本事实和`command_deduplication`防止重复成功与重复冻结。
 
 finance新增的支付事实解析是只读查询：先按`order_id + idempotency_key`读取首次尝试，未命中才读取该订单的完成支付生命周期；不写数据库。公开幂等键不会直接跨服务传输，trade使用`SHA-256(orderId + "|" + publicKey)`作为finance内部命令键，使不同订单可继续复用相同公开键。VM已验证三库Seata成功提交、末端故障回滚与同键恢复、唯一完成事实、两张用户券、销量、冻结账本、三类Outbox、事务技术表最终清零及夹具清理；支付先锁订单与延迟关单先推进两种顺序也均只提交一个合法结果，且库存命令、Inbox与账本无重复。本验收未新增表、列、索引、外键或Flyway，trade保持V3、finance保持V3、product保持V2。
+
+### 阶段16券码核销预览（开发中，无结构变化）
+
+本切片不新增表、列、索引、数据库账号或Flyway。trade只按`user_voucher.voucher_code_hmac`唯一索引读取券ID、商品ID、门店ID、末四位、剩余次数、状态和有效期，不读取或返回完整券码；product只按主键读取自身`voucher_product`并生成核销展示快照。唯一新增状态是trade独立Redis逻辑库中的`roamly:redemption:preview:{token}`临时键，值仅含券、门店、商户账号ID和核销方式，TTL固定五分钟，不是业务事实。预览不更新`user_voucher`，也不插入`voucher_redemption`、`fund_ledger_entry`或`event_outbox`。

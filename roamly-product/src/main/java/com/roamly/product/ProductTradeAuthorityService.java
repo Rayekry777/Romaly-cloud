@@ -4,6 +4,7 @@ import com.ray.entity.VoucherProduct;
 import com.ray.exception.BusinessException;
 import com.ray.mapper.VoucherProductMapper;
 import com.roamly.api.product.ProductPurchaseSnapshot;
+import com.roamly.api.product.ProductRedemptionSnapshot;
 import com.roamly.api.product.ProductQuantityCommand;
 import com.roamly.api.product.ProductQuantityReceipt;
 import com.roamly.infrastructure.event.JdbcCommandDeduplication;
@@ -16,6 +17,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import tools.jackson.databind.json.JsonMapper;
+import com.ray.enums.VoucherProductType;
+import com.ray.utils.converter.VoucherProductPresentation;
+import java.util.Locale;
 
 /** 向trade提供商品购买快照以及库存、销量的唯一写入口。 */
 @Service
@@ -39,6 +43,17 @@ public class ProductTradeAuthorityService {
 
     public ProductPurchaseSnapshot snapshot(Long productId) {
         return toSnapshot(require(productId));
+    }
+
+    /** 读取已发券核销所需展示事实，不以当前上下架或库存状态判断履约资格。 */
+    public ProductRedemptionSnapshot redemptionSnapshot(Long productId) {
+        VoucherProduct product = require(productId);
+        VoucherProductType type = product.getProductType() == null
+                ? null : VoucherProductType.valueOf(product.getProductType());
+        return new ProductRedemptionSnapshot(product.getId().toString(), product.getShopId().toString(),
+                product.getTitle(), type == null ? null : type.name(), type == null ? null : type.label(),
+                benefitText(product, type), VoucherProductPresentation.validityText(product),
+                VoucherProductPresentation.usageRules(product));
     }
 
     public ProductQuantityReceipt reserve(String caller, String key, Long productId,
@@ -110,6 +125,22 @@ public class ProductTradeAuthorityService {
                 product.getReviewStatus(), product.getSaleStatus(), product.getSaleBeginTime(),
                 product.getSaleEndTime(), product.getValidityType(), product.getValidBeginTime(),
                 product.getValidEndTime(), product.getValidDays(), product.getVersion());
+    }
+
+    private String benefitText(VoucherProduct product, VoucherProductType type) {
+        if (type == null) return null;
+        return switch (type) {
+            case CASH -> "面值 " + yuan(product.getFaceValueAmount()) + " 元"
+                    + (product.getMinimumSpendAmount() == null ? ""
+                    : "，最低消费 " + yuan(product.getMinimumSpendAmount()) + " 元");
+            case DISCOUNT -> "到店核销";
+            case MULTI_USE -> "共 " + (product.getTotalUseCount() == null ? 1 : product.getTotalUseCount()) + " 次";
+            case PACKAGE -> "按套餐明细使用";
+        };
+    }
+
+    private String yuan(Long amount) {
+        return amount == null ? "0.00" : String.format(Locale.ROOT, "%.2f", amount / 100.0);
     }
 
     private String sha256(String value) {

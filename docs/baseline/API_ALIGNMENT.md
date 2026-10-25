@@ -122,7 +122,7 @@
 | GET | `/v1/merchant/orders` | trade | `MerchantOrderController_list` | 未实现 |
 | GET | `/v1/merchant/redemptions` | trade | `MerchantRedemptionController_list` | 未实现 |
 | POST | `/v1/merchant/redemptions` | trade | `MerchantRedemptionController_confirm` | 未实现 |
-| POST | `/v1/merchant/redemptions/previews/by-code` | trade | `MerchantRedemptionController_preview` | 未实现 |
+| POST | `/v1/merchant/redemptions/previews/by-code` | trade | `MerchantRedemptionController_preview` | 开发中（本地实现，待VM验收） |
 | POST | `/v1/merchant/redemptions/previews/by-qr-token` | trade | `MerchantRedemptionController_previewQr` | 未实现 |
 | GET | `/v1/merchant/redemptions/{id}` | trade | `MerchantRedemptionController_get` | 未实现 |
 | GET | `/v1/merchant/redemptions/{id}/income-breakdown` | trade | `MerchantRedemptionController_income` | 未实现 |

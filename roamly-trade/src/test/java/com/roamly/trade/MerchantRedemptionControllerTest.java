@@ -1,0 +1,57 @@
+package com.roamly.trade;
+
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.ray.dto.VoucherRedemptionPreviewDTO;
+import com.ray.handler.GlobalExceptionHandler;
+import com.ray.vo.VoucherRedemptionPreviewVO;
+import java.time.LocalDateTime;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
+
+class MerchantRedemptionControllerTest {
+    private VoucherRedemptionPreviewService service;
+    private MockMvc mvc;
+
+    @BeforeEach
+    void setUp() {
+        service = mock(VoucherRedemptionPreviewService.class);
+        var validator = new LocalValidatorFactoryBean();
+        validator.afterPropertiesSet();
+        mvc = MockMvcBuilders.standaloneSetup(new MerchantRedemptionController(service))
+                .setValidator(validator).setControllerAdvice(new GlobalExceptionHandler()).build();
+    }
+
+    @Test
+    void keepsMonolithPathEnvelopeAndStringVoucherId() throws Exception {
+        when(service.preview(new VoucherRedemptionPreviewDTO("123456789012"))).thenReturn(
+                new VoucherRedemptionPreviewVO("preview-token", "81", "9012", "双人餐",
+                        "CASH", "代金券", "面值 10.00 元", "购买后 30 天内有效", "不可叠加",
+                        1, LocalDateTime.of(2026, 10, 25, 16, 35)));
+
+        mvc.perform(post("/v1/merchant/redemptions/previews/by-code")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"code\":\"123456789012\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value("OK"))
+                .andExpect(jsonPath("$.data.voucherId").value("81"))
+                .andExpect(jsonPath("$.data.productTypeLabel").value("代金券"));
+    }
+
+    @Test
+    void rejectsNonTwelveDigitCodeBeforeAuthorityCalls() throws Exception {
+        mvc.perform(post("/v1/merchant/redemptions/previews/by-code")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"code\":\"123\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+                .andExpect(jsonPath("$.fieldErrors[0].field").value("code"));
+    }
+}

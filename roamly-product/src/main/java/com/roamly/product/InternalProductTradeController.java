@@ -1,6 +1,7 @@
 package com.roamly.product;
 
 import com.roamly.api.product.ProductPurchaseSnapshot;
+import com.roamly.api.product.ProductRedemptionSnapshot;
 import com.roamly.api.product.ProductQuantityCommand;
 import com.roamly.api.product.ProductQuantityReceipt;
 import io.swagger.v3.oas.annotations.Operation;
@@ -45,6 +46,12 @@ public class InternalProductTradeController {
     @Operation(operationId = "getProductPurchaseSnapshot", summary = "读取交易商品购买快照")
     public ProductPurchaseSnapshot snapshot(@PathVariable @Positive Long productId) {
         return service.snapshot(productId);
+    }
+
+    @GetMapping("/{productId}/redemption-snapshot")
+    @Operation(operationId = "getProductRedemptionSnapshot", summary = "读取核销商品展示快照")
+    public ProductRedemptionSnapshot redemptionSnapshot(@PathVariable @Positive Long productId) {
+        return service.redemptionSnapshot(productId);
     }
 
     @PostMapping("/{productId}/stock-reservations")

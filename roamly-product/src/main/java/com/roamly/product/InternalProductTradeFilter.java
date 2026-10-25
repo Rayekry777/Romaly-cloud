@@ -37,7 +37,7 @@ public class InternalProductTradeFilter extends OncePerRequestFilter {
     static final String READ_SCOPE = "product.trade.read";
     static final String WRITE_SCOPE = "product.trade.write";
     private static final Pattern SNAPSHOT = Pattern.compile(
-            "/internal/v1/products/[1-9][0-9]*/purchase-snapshot");
+            "/internal/v1/products/[1-9][0-9]*/(?:purchase|redemption)-snapshot");
     private static final Pattern RESERVE = Pattern.compile(
             "/internal/v1/products/[1-9][0-9]*/stock-reservations");
     private static final Pattern RESTORE = Pattern.compile(

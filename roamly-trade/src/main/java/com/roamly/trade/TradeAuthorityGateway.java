@@ -3,6 +3,8 @@ package com.roamly.trade;
 import com.ray.exception.BusinessException;
 import com.roamly.api.identity.ConsumerSummary;
 import com.roamly.api.product.ProductPurchaseSnapshot;
+import com.roamly.api.product.ProductRedemptionSnapshot;
+import com.roamly.api.merchant.MerchantAuthority;
 import com.roamly.api.product.ProductQuantityCommand;
 import com.roamly.api.product.ProductQuantityReceipt;
 import com.roamly.api.finance.PaymentCaptureCommand;
@@ -12,6 +14,7 @@ import com.roamly.clients.ConsumerIdentityClient;
 import com.roamly.clients.FinancePaymentClient;
 import com.roamly.clients.ProductTradeClient;
 import com.roamly.clients.ShopTradeClient;
+import com.roamly.clients.MerchantClient;
 import feign.FeignException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.Collections;
@@ -31,16 +34,56 @@ public class TradeAuthorityGateway {
     private final ProductTradeClient products;
     private final ShopTradeClient shops;
     private final FinancePaymentClient finance;
+    private final MerchantClient merchants;
     private final HttpServletRequest request;
     private final JsonMapper json = JsonMapper.builder().build();
 
     public TradeAuthorityGateway(ConsumerIdentityClient identity, ProductTradeClient products,
-            ShopTradeClient shops, FinancePaymentClient finance, HttpServletRequest request) {
+            ShopTradeClient shops, FinancePaymentClient finance, MerchantClient merchants,
+            HttpServletRequest request) {
         this.identity = identity;
         this.products = products;
         this.shops = shops;
         this.finance = finance;
+        this.merchants = merchants;
         this.request = request;
+    }
+
+    /** 校验独立商户会话、账号状态和门店归属；失败时不退化为本地身份判断。 */
+    public MerchantAuthority requireMerchantOperator() {
+        Context context = context();
+        try {
+            MerchantAuthority authority = merchants.session(bearer(), context.requestId(), context.traceparent());
+            if (!"ACTIVE".equals(authority.status()) || authority.shopId() == null) {
+                throw new BusinessException(403, "MERCHANT_ACTIVATION_REQUIRED", "商户账号尚未激活");
+            }
+            Long.parseLong(authority.id());
+            Long.parseLong(authority.shopId());
+            return authority;
+        } catch (BusinessException exception) {
+            throw exception;
+        } catch (FeignException exception) {
+            if (exception.status() == 401 && "UNAUTHORIZED".equals(reviewedCode(exception))) {
+                throw new BusinessException(401, "UNAUTHORIZED", "登录已失效，请重新登录");
+            }
+            log.warn("[核销预览] merchant会话调用失败，status={}", exception.status());
+            throw new BusinessException(503, "MERCHANT_AUTH_SERVICE_UNAVAILABLE", "商户认证服务暂不可用");
+        } catch (RuntimeException exception) {
+            log.warn("[核销预览] merchant权威摘要无效");
+            throw new BusinessException(503, "MERCHANT_AUTH_SERVICE_UNAVAILABLE", "商户认证服务暂不可用");
+        }
+    }
+
+    /** 读取product核销展示快照；历史商品缺失时保持单体的空展示字段语义。 */
+    public ProductRedemptionSnapshot redemptionProduct(Long productId) {
+        Context context = context();
+        try {
+            return products.redemptionSnapshot(productId.toString(), context.requestId(), context.traceparent());
+        } catch (FeignException exception) {
+            if (exception.status() == 404) return null;
+            log.warn("[核销预览] product展示快照调用失败，status={}", exception.status());
+            throw new BusinessException(503, "PRODUCT_AUTHORITY_UNAVAILABLE", "商品服务暂不可用");
+        }
     }
 
     /** 校验消费者会话并返回字符串ID摘要。 */

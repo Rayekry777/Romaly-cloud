@@ -4,7 +4,7 @@
 
 ## 当前状态
 
-`POST /v1/voucher-products/{productId}/order-confirmations`和`POST /v1/voucher-products/{productId}/orders`均已实现并完成虚拟机真实 Gateway、Nacos、MySQL、Seata提交/回滚、并发、依赖故障和跨版本回滚验收。15分钟RocketMQ延迟关单、30秒过期扫描、Seata原子返库与`OrderClosed`也已完成VM故障恢复验收，阶段14标记“已实现”。支付准备以及支付确认、发券、销量、冻结账本、Outbox和支付/延迟关单双向竞态均已完成VM验收，阶段15标记“已实现”。核销和撤销尚未实现，trade服务整体仍为“开发中”。
+`POST /v1/voucher-products/{productId}/order-confirmations`和`POST /v1/voucher-products/{productId}/orders`均已实现并完成虚拟机真实 Gateway、Nacos、MySQL、Seata提交/回滚、并发、依赖故障和跨版本回滚验收。15分钟RocketMQ延迟关单、30秒过期扫描、Seata原子返库与`OrderClosed`也已完成VM故障恢复验收，阶段14标记“已实现”。支付准备以及支付确认、发券、销量、冻结账本、Outbox和支付/延迟关单双向竞态均已完成VM验收，阶段15标记“已实现”。阶段16已开始，按券码核销预览已完成本地实现和测试，等待VM验收；二维码预览、确认核销、次卡账本和撤销尚未实现，trade服务整体仍为“开发中”。
 
 ## 单体基线
 
@@ -96,4 +96,10 @@ finance拆分查询后的本地回归为20项，连同infrastructure 33项（7�
 真实竞态验收继续使用同一应用版本、真实`roamly-order-delay`、专用消费组和XXL-JOB 5秒发布任务。支付优先场景在trade订单行已锁定后跨过截止点，延迟关单最终只提交Inbox而不返库存；关单优先场景先条件取消并幂等返库，支付随后以409拒绝且不形成支付、券、销量或账本事实。两种顺序的三库undo、Seata global/branch/lock行最终全部清零，夹具清零，证据见`docs/verification/trade-payment-race.json`。阶段15标记“已实现”。
 
 首次竞态夹具尚未进入支付裁决：延迟Outbox由任务领取后持续保留重试。发布器把运行异常映射为不含地址、凭据、签名和正文的稳定失败码后，VM确认`CLIENT_14`对应Broker磁盘保护下的`SERVICE_NOT_AVAILABLE`；清理未被任何验收记录引用的旧可重建发布目录后，根分区由98%降至64%，Broker自行记录`mark disk ok`并恢复写入。原eventId、5秒重试与Outbox状态机不变，未删除任何Docker数据卷。本地trade回归为62项。
+
+## 2026-10-25 券码核销预览（开发中）
+
+阶段16首个切片保持单体`POST /v1/merchant/redemptions/previews/by-code`路径、十二位券码校验、成功信封、字符串券ID和错误码。trade先通过独立签名MerchantClient实时校验商户Token、`ACTIVE`状态与门店，再只按SHA-256摘要读取自身`user_voucher`最小事实；其他门店券以404隐藏，非`UNUSED/PARTIALLY_USED`券和有效期外券分别返回原409错误。
+
+product新增`product.trade.read`范围内的核销展示快照，商品域统一生成券型标签、权益、有效期和使用规则文案，不用当前上下架或库存拒绝已经发放的券。trade只保存`voucherId|shopId|accountId|MANUAL_CODE`五分钟Redis临时上下文；不写用户券、核销记录、账本、Outbox或跨库事实。clients 35项、product 106项和trade 67项测试通过，实际VM、OpenAPI、真实商户Token、Redis TTL、依赖故障和回滚仍待验证，因此本接口和阶段16继续“开发中”。
 

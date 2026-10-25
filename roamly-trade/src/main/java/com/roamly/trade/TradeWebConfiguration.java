@@ -2,9 +2,11 @@ package com.roamly.trade;
 
 import com.ray.dto.VoucherOrderCreateDTO;
 import com.ray.dto.VoucherPaymentDTO;
+import com.ray.dto.VoucherRedemptionPreviewDTO;
 import com.ray.result.ErrorResult;
 import com.ray.vo.VoucherOrderConfirmationVO;
 import com.ray.vo.VoucherOrderVO;
+import com.ray.vo.VoucherRedemptionPreviewVO;
 import io.swagger.v3.core.converter.AnnotatedType;
 import io.swagger.v3.core.converter.ModelConverters;
 import io.swagger.v3.oas.models.*;
@@ -39,7 +41,8 @@ public class TradeWebConfiguration implements WebMvcConfigurer {
     @Bean public OpenApiCustomizer tradeContracts() {
         return api -> {
             for (Class<?> schema : List.of(ErrorResult.class, VoucherOrderCreateDTO.class, VoucherPaymentDTO.class,
-                    VoucherOrderConfirmationVO.class, VoucherOrderVO.class)) {
+                    VoucherRedemptionPreviewDTO.class, VoucherOrderConfirmationVO.class, VoucherOrderVO.class,
+                    VoucherRedemptionPreviewVO.class)) {
                 ModelConverters.getInstance().resolveAsResolvedSchema(new AnnotatedType(schema))
                         .referencedSchemas.forEach(api.getComponents()::addSchemas);
             }
@@ -51,7 +54,8 @@ public class TradeWebConfiguration implements WebMvcConfigurer {
                                 .addList("BearerAuth")));
                 if (!path.startsWith("/internal/")) {
                     operation.getResponses().putIfAbsent("400", error("请求参数错误"));
-                    operation.getResponses().putIfAbsent("401", error("消费者登录无效或已过期"));
+                    operation.getResponses().putIfAbsent("401", error(path.startsWith("/v1/merchant/")
+                            ? "商户登录无效或已过期" : "消费者登录无效或已过期"));
                     operation.getResponses().putIfAbsent("500", error("服务器内部错误"));
                     operation.getResponses().putIfAbsent("503", error("权威依赖暂不可用"));
                 }

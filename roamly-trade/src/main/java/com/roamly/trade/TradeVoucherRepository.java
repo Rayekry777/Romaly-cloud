@@ -1,6 +1,7 @@
 package com.roamly.trade;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
@@ -45,10 +46,33 @@ public class TradeVoucherRepository {
                 voucher.issuedAt(), voucher.issuedAt());
     }
 
+    /** 按不可逆券码摘要读取核销所需最小事实，不返回完整券码。 */
+    public RedemptionVoucher findByCodeHash(String codeHash) {
+        List<RedemptionVoucher> rows = jdbc.query("""
+                SELECT id,product_id,shop_id,voucher_code_last4,remaining_use_count,status,
+                       valid_begin_time,expire_time
+                  FROM user_voucher
+                 WHERE voucher_code_hmac=?
+                """, (result, row) -> new RedemptionVoucher(result.getLong("id"),
+                        result.getLong("product_id"), result.getLong("shop_id"),
+                        result.getString("voucher_code_last4"),
+                        result.getObject("remaining_use_count", Integer.class), result.getString("status"),
+                        result.getTimestamp("valid_begin_time") == null ? null
+                                : result.getTimestamp("valid_begin_time").toLocalDateTime(),
+                        result.getTimestamp("expire_time") == null ? null
+                                : result.getTimestamp("expire_time").toLocalDateTime()), codeHash);
+        return rows.isEmpty() ? null : rows.getFirst();
+    }
+
     /** 单张券的持久化快照。 */
     public record IssuedVoucher(long userId, long orderId, int sequence, long productId,
             long shopId, String code, String codeHash, String codeLast4, int totalUseCount,
             long saleAmount, long merchantSubsidyAmount, long platformDiscountAmount,
             long customerPaidAmount, LocalDateTime validFrom, LocalDateTime expireTime,
             LocalDateTime issuedAt) {}
+
+    /** 核销预览只读券事实。 */
+    public record RedemptionVoucher(long id, long productId, long shopId, String codeLast4,
+            Integer remainingUseCount, String status, LocalDateTime validFrom,
+            LocalDateTime expireTime) {}
 }

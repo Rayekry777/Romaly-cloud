@@ -19,9 +19,9 @@ public class MerchantClientConfiguration {
     @Bean Logger.Level merchantLoggerLevel() { return Logger.Level.NONE; }
 
     @Bean RequestInterceptor merchantSigner(
-            @Value("${ray.internal.caller}") String caller,
-            @Value("${ray.internal.key-id}") String keyId,
-            @Value("${ray.internal.private-key}") String key) {
+            @Value("${ray.internal.merchant-session.caller:${ray.internal.caller}}") String caller,
+            @Value("${ray.internal.merchant-session.key-id:${ray.internal.key-id}}") String keyId,
+            @Value("${ray.internal.merchant-session.private-key:${ray.internal.private-key}}") String key) {
         return template -> {
             URI uri = URI.create(template.url());
             if (!uri.getRawPath().equals("/internal/v1/merchants/session")) {

@@ -16,7 +16,7 @@ import org.springframework.context.annotation.Bean;
 /** 只允许trade调用四个商品交易权威端点。 */
 public class ProductTradeClientConfiguration {
     private static final Pattern SNAPSHOT = Pattern.compile(
-            "/internal/v1/products/[1-9][0-9]*/purchase-snapshot");
+            "/internal/v1/products/[1-9][0-9]*/(?:purchase|redemption)-snapshot");
     private static final Pattern COMMAND = Pattern.compile(
             "/internal/v1/products/[1-9][0-9]*/(stock-reservations|stock-restorations|sales-confirmations)");
 
