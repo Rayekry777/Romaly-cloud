@@ -943,3 +943,7 @@ trade已实现原消费者`POST /v1/users/me/vouchers/{voucherId}/qr-tokens`与�
 trade使用一次性预览摘要和双唯一约束防重，在Seata事务内锁券、按次递减、保存核销快照并追加领域/实时Outbox；finance以独立最小权限命令固化费率、金额分摊和两条不可变账本。完整回归已通过infrastructure 33项（7项环境跳过）、clients 36项、merchant 149项、product 106项、trade 85项和finance 26项。
 
 首次VM发布因trade生产入口漏注册新Feign客户端未健康并自动恢复上一镜像；`82e5005`修复后完成11组检查。真实单次券、三次券末次余数、默认及门店费率、Redis重现后的跨键防重、Seata末端故障双库回滚、finance中断恢复、OpenAPI/Knife4j、V4索引、每次两条账本、夹具清理及四服务跨版本恢复全部通过；证据见`docs/verification/trade-redemption-confirmation.json`。本子项标记“已实现”，撤销和多实例竞争等故障范围尚未完成，阶段16仍为“开发中”。
+
+### 阶段16核销撤销与反向账本（开发中）
+
+trade已完成公开撤销入口、权限/门店范围、核销与券行锁、单次及次卡次数恢复、状态快照、单调事件版本和Outbox；finance已完成原账本锁定、退款/结算门禁、确定性内部幂等及两条反向账本。单体同步修复并发重复撤销和退款申请竞态，退款申请按券ID有序锁同一券行。微服务本地完整回归为infrastructure 33项（7项环境跳过）、clients 37项、trade 90项、finance 29项，单体专项6项通过。VM部署、真实双库提交/回滚、依赖故障、OpenAPI及跨版本恢复尚未执行，不能标记已实现。

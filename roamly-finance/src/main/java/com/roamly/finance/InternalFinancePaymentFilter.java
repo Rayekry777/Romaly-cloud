@@ -38,6 +38,7 @@ public class InternalFinancePaymentFilter extends OncePerRequestFilter {
     static final String REDEMPTION_SCOPE = "finance.redemption.write";
     private static final String CAPTURE_PATH = "/internal/v1/payments/captures";
     private static final String RECOGNITION_PATH = "/internal/v1/redemptions/recognitions";
+    private static final String REVERSAL_PATH = "/internal/v1/redemptions/reversals";
     private static final Pattern RESOLUTION_PATH = Pattern.compile(
             "/internal/v1/payments/orders/[1-9][0-9]{0,18}/resolutions/[a-f0-9]{64}");
     private static final int MAX_BODY_BYTES = 2048;
@@ -78,6 +79,7 @@ public class InternalFinancePaymentFilter extends OncePerRequestFilter {
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String path = request.getRequestURI();
         return !CAPTURE_PATH.equals(path) && !RECOGNITION_PATH.equals(path)
+                && !REVERSAL_PATH.equals(path)
                 && !RESOLUTION_PATH.matcher(path).matches();
     }
 
@@ -94,7 +96,8 @@ public class InternalFinancePaymentFilter extends OncePerRequestFilter {
         String path = request.getRequestURI();
         boolean capture = CAPTURE_PATH.equals(path);
         boolean recognition = RECOGNITION_PATH.equals(path);
-        boolean command = capture || recognition;
+        boolean reversal = REVERSAL_PATH.equals(path);
+        boolean command = capture || recognition || reversal;
         int idempotencyHeaders = Collections.list(request.getHeaders("Idempotency-Key")).size();
         if (command && idempotencyHeaders != 1 || !command && idempotencyHeaders != 0) {
             reject(response, 400, "INVALID_IDEMPOTENCY_KEY");
@@ -139,7 +142,7 @@ public class InternalFinancePaymentFilter extends OncePerRequestFilter {
             reject(response, 401, "INVALID_SERVICE_IDENTITY");
             return;
         }
-        String requiredScope = recognition ? REDEMPTION_SCOPE : WRITE_SCOPE;
+        String requiredScope = recognition || reversal ? REDEMPTION_SCOPE : WRITE_SCOPE;
         if (!trust.scopes().contains(requiredScope)) {
             reject(response, 403, "SERVICE_SCOPE_DENIED");
             return;

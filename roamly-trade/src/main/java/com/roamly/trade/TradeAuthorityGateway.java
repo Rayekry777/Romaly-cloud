@@ -12,6 +12,8 @@ import com.roamly.api.finance.PaymentCaptureReceipt;
 import com.roamly.api.finance.PaymentResolutionReceipt;
 import com.roamly.api.finance.RedemptionRecognitionCommand;
 import com.roamly.api.finance.RedemptionRecognitionReceipt;
+import com.roamly.api.finance.RedemptionReversalCommand;
+import com.roamly.api.finance.RedemptionReversalReceipt;
 import com.roamly.clients.ConsumerIdentityClient;
 import com.roamly.clients.FinancePaymentClient;
 import com.roamly.clients.FinanceRedemptionClient;
@@ -229,6 +231,34 @@ public class TradeAuthorityGateway {
                 throw BusinessException.conflict(code, "核销财务幂等键已用于不同请求");
             }
             log.warn("[核销确认] finance收入确认失败，status={}，code={}", exception.status(), code);
+            throw new BusinessException(503, "FINANCE_AUTHORITY_UNAVAILABLE", "核销财务服务暂不可用");
+        }
+    }
+
+    /** 在当前Seata事务中校验结算/退款边界并追加核销反向账本。 */
+    public RedemptionReversalReceipt reverseRedemption(String idempotencyKey,
+            RedemptionReversalCommand command) {
+        String xid = RootContext.getXID();
+        if (xid == null || xid.isBlank()) {
+            throw new BusinessException(503, "FINANCE_AUTHORITY_UNAVAILABLE", "核销财务服务暂不可用");
+        }
+        Context context = context();
+        try {
+            return financeRedemption.reverse(idempotencyKey, xid, context.requestId(),
+                    context.traceparent(), command);
+        } catch (FeignException exception) {
+            String code = reviewedCode(exception);
+            if (exception.status() == 409 && "REDEMPTION_ALREADY_SETTLED".equals(code)) {
+                throw BusinessException.conflict(code, "核销已进入结算，不能撤销");
+            }
+            if (exception.status() == 409 && "REDEMPTION_REFUND_CONFLICT".equals(code)) {
+                throw BusinessException.conflict(code, "核销关联券正在退款或已退款，不能撤销");
+            }
+            if (exception.status() == 409 && ("REDEMPTION_LEDGER_FACT_MISSING".equals(code)
+                    || "REDEMPTION_REVERSAL_IDEMPOTENCY_CONFLICT".equals(code))) {
+                throw BusinessException.conflict(code, "核销撤销资金事实冲突");
+            }
+            log.warn("[核销撤销] finance反向账本失败，status={}，code={}", exception.status(), code);
             throw new BusinessException(503, "FINANCE_AUTHORITY_UNAVAILABLE", "核销财务服务暂不可用");
         }
     }

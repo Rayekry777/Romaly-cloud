@@ -37,6 +37,25 @@ public class TradeRedemptionEventStore {
                 "VoucherRedemption", Long.toString(redemption.id()), 1, Instant.now(clock),
                 traceId, "roamly-trade", realtime), "roamly.realtime-event", xid);
     }
+
+    /** 将撤销事实与券状态恢复保存在同一trade本地/Seata分支。 */
+    public void appendReversed(TradeRedemptionRepository.Redemption redemption, int remaining,
+            int aggregateVersion, String traceId, String xid) {
+        var payload = json.createObjectNode().put("redemptionId", Long.toString(redemption.id()))
+                .put("voucherId", Long.toString(redemption.voucherId()))
+                .put("orderId", Long.toString(redemption.orderId()))
+                .put("shopId", Long.toString(redemption.shopId()))
+                .put("remainingUseCount", remaining).put("status", "REVERSED");
+        outbox.append(new DomainEvent(UUID.randomUUID().toString(), "VoucherRedemptionReversed",
+                "UserVoucher", Long.toString(redemption.voucherId()), aggregateVersion,
+                Instant.now(clock), traceId, "roamly-trade", payload), "roamly.domain-event", xid);
+        var realtime = json.createObjectNode().put("event", "REDEMPTION_REVERSED")
+                .put("redemptionId", Long.toString(redemption.id()))
+                .put("shopId", Long.toString(redemption.shopId()));
+        outbox.append(new DomainEvent(UUID.randomUUID().toString(), "REDEMPTION_REVERSED",
+                "VoucherRedemption", Long.toString(redemption.id()), 2, Instant.now(clock),
+                traceId, "roamly-trade", realtime), "roamly.realtime-event", xid);
+    }
     public void markGlobalCommitted(String xid) {
         if (xid != null && !xid.isBlank()) outbox.resolveGlobalOutcome(xid,
                 JdbcOutbox.GlobalOutcome.COMMITTED, "seata-global-transaction-returned-success");

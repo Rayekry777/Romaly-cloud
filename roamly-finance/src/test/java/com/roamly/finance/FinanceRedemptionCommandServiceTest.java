@@ -3,6 +3,7 @@ package com.roamly.finance;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -11,6 +12,7 @@ import static org.mockito.Mockito.when;
 
 import com.baomidou.mybatisplus.core.incrementer.IdentifierGenerator;
 import com.roamly.api.finance.RedemptionRecognitionCommand;
+import com.roamly.api.finance.RedemptionReversalCommand;
 import com.roamly.infrastructure.event.JdbcCommandDeduplication;
 import java.time.LocalDateTime;
 import java.util.function.Supplier;
@@ -109,6 +111,44 @@ class FinanceRedemptionCommandServiceTest {
                 () -> service.recognize("roamly-trade", "redemption-91", invalid));
 
         assertEquals("INVALID_REDEMPTION_USE_INDEX", error.code());
+    }
+
+    @Test
+    void reversesOriginalImmutableLedgerWithOppositeDirections() {
+        RootContext.bind("192.168.126.129:8091:404");
+        var recognized = new FinanceRedemptionRepository.LedgerEntry(10, 71, 81, 299, 500, 300);
+        var fee = new FinanceRedemptionRepository.LedgerEntry(10, 71, 81, 15, 500, 300);
+        when(repository.lockRecognized(91)).thenReturn(recognized);
+        when(repository.lockServiceFee(91)).thenReturn(fee);
+        when(repository.insertReversedIncome(901, recognized, 91, time())).thenReturn(1);
+        when(repository.insertReversedServiceFee(902, fee, 91, time())).thenReturn(1);
+
+        var receipt = service.reverse("roamly-trade", "reversal:91",
+                new RedemptionReversalCommand("91", "71", "81", "10", time()));
+
+        assertEquals(-299L, receipt.reversedIncomeAmount());
+        assertEquals(15L, receipt.returnedServiceFeeAmount());
+        verify(repository).insertReversedIncome(901, recognized, 91, time());
+        verify(repository).insertReversedServiceFee(902, fee, 91, time());
+    }
+
+    @Test
+    void rejectsRefundingVoucherAfterLockingFactsAndBeforeAppendingLedger() {
+        RootContext.bind("192.168.126.129:8091:405");
+        var recognized = new FinanceRedemptionRepository.LedgerEntry(10, 71, 81, 299, 500, 300);
+        var fee = new FinanceRedemptionRepository.LedgerEntry(10, 71, 81, 15, 500, 300);
+        when(repository.lockRecognized(91)).thenReturn(recognized);
+        when(repository.lockServiceFee(91)).thenReturn(fee);
+        when(repository.hasBlockingRefund(81)).thenReturn(true);
+
+        var error = assertThrows(FinanceBusinessException.class, () -> service.reverse(
+                "roamly-trade", "reversal:91",
+                new RedemptionReversalCommand("91", "71", "81", "10", time())));
+
+        assertEquals("REDEMPTION_REFUND_CONFLICT", error.code());
+        verify(repository).lockRecognized(91);
+        verify(repository).lockServiceFee(91);
+        verify(repository, never()).insertReversedIncome(anyLong(), any(), anyLong(), any());
     }
 
     private RedemptionRecognitionCommand command(int index) {

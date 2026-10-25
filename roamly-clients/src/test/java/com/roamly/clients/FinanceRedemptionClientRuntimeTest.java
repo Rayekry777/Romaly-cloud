@@ -3,6 +3,7 @@ package com.roamly.clients;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.roamly.api.finance.RedemptionRecognitionCommand;
+import com.roamly.api.finance.RedemptionReversalCommand;
 import com.roamly.infrastructure.security.ServiceRequestProof;
 import com.sun.net.httpserver.HttpServer;
 import java.net.InetSocketAddress;
@@ -56,20 +57,27 @@ class FinanceRedemptionClientRuntimeTest {
                             exchange.getRequestMethod(), path, null,
                             headers.getFirst(ServiceRequestProof.REQUEST_ID), headers.getFirst("traceparent"),
                             null, headers.getFirst("TX_XID"), headers.getFirst("Idempotency-Key"), body);
+                    boolean recognition = "/internal/v1/redemptions/recognitions".equals(path)
+                            && "redemption-91".equals(headers.getFirst("Idempotency-Key"));
+                    boolean reversal = "/internal/v1/redemptions/reversals".equals(path)
+                            && "reversal:91".equals(headers.getFirst("Idempotency-Key"));
                     boolean valid = "POST".equals(exchange.getRequestMethod())
-                            && "/internal/v1/redemptions/recognitions".equals(path)
-                            && "redemption-91".equals(headers.getFirst("Idempotency-Key"))
+                            && (recognition || reversal)
                             && XID.equals(headers.getFirst("TX_XID"))
                             && headers.getFirst("Authorization") == null
                             && ServiceRequestProof.verify(headers.getFirst(ServiceRequestProof.TOKEN),
                                     KEYS.getPublic(), signed, Clock.systemUTC()) != null;
-                    byte[] response = """
+                    byte[] response = (reversal ? """
+                            {"redemptionId":"91","reversedIncomeAmount":-299,
+                             "returnedServiceFeeAmount":15,
+                             "occurredAt":"2026-10-25T11:30:15"}
+                            """ : """
                             {"redemptionId":"91","saleAmount":333,"merchantSubsidyAmount":33,
                              "platformDiscountAmount":20,"customerPaidAmount":279,
                              "serviceFeeBaseAmount":300,"serviceFeeRateBps":500,
                              "serviceFeeAmount":15,"estimatedIncomeAmount":284,
                              "occurredAt":"2026-10-25T10:30:15"}
-                            """.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                            """).getBytes(java.nio.charset.StandardCharsets.UTF_8);
                     exchange.getResponseHeaders().set("Content-Type", "application/json");
                     exchange.sendResponseHeaders(valid ? 200 : 401, response.length);
                     exchange.getResponseBody().write(response);
@@ -106,5 +114,18 @@ class FinanceRedemptionClientRuntimeTest {
 
         assertEquals("91", receipt.redemptionId());
         assertEquals(284L, receipt.estimatedIncomeAmount());
+    }
+
+    @Test
+    void signsReversalWithSameDedicatedScopeAndExactPath() {
+        LocalDateTime time = LocalDateTime.of(2026, 10, 25, 11, 30, 15);
+        var command = new RedemptionReversalCommand("91", "71", "81", "10", time);
+
+        var receipt = client.reverse("reversal:91", XID,
+                "request-reversal-91", TRACE, command);
+
+        assertEquals("91", receipt.redemptionId());
+        assertEquals(-299L, receipt.reversedIncomeAmount());
+        assertEquals(15L, receipt.returnedServiceFeeAmount());
     }
 }

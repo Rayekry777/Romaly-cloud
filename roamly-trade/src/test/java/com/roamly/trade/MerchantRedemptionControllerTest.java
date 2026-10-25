@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.ray.dto.VoucherRedemptionPreviewDTO;
 import com.ray.dto.VoucherQrTokenPreviewDTO;
 import com.ray.dto.VoucherRedemptionConfirmDTO;
+import com.ray.dto.VoucherRedemptionReversalDTO;
 import com.ray.handler.GlobalExceptionHandler;
 import com.ray.vo.VoucherRedemptionPreviewVO;
 import java.time.LocalDateTime;
@@ -22,16 +23,36 @@ import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 class MerchantRedemptionControllerTest {
     private VoucherRedemptionPreviewService service;
     private VoucherRedemptionConfirmationService confirmations;
+    private VoucherRedemptionReversalService reversals;
     private MockMvc mvc;
 
     @BeforeEach
     void setUp() {
         service = mock(VoucherRedemptionPreviewService.class);
         confirmations = mock(VoucherRedemptionConfirmationService.class);
+        reversals = mock(VoucherRedemptionReversalService.class);
         var validator = new LocalValidatorFactoryBean();
         validator.afterPropertiesSet();
-        mvc = MockMvcBuilders.standaloneSetup(new MerchantRedemptionController(service, confirmations))
+        mvc = MockMvcBuilders.standaloneSetup(
+                        new MerchantRedemptionController(service, confirmations, reversals))
                 .setValidator(validator).setControllerAdvice(new GlobalExceptionHandler()).build();
+    }
+
+    @Test
+    void reversesOnMonolithPathAndRequiresReason() throws Exception {
+        when(reversals.reverse(91L, "reverse-key-001",
+                new VoucherRedemptionReversalDTO("顾客确认撤销"))).thenReturn(null);
+        mvc.perform(post("/v1/merchant/redemptions/91/reversal")
+                        .header("Idempotency-Key", "reverse-key-001")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"reason\":\"顾客确认撤销\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.code").value("OK"));
+
+        mvc.perform(post("/v1/merchant/redemptions/91/reversal")
+                        .header("Idempotency-Key", "reverse-key-001")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
     }
 
     @Test

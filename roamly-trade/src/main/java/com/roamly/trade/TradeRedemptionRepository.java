@@ -20,6 +20,9 @@ public class TradeRedemptionRepository {
         return one("SELECT * FROM voucher_redemption WHERE preview_token_hash=?", hash);
     }
     public Redemption findById(long id) { return one("SELECT * FROM voucher_redemption WHERE id=?", id); }
+    public Redemption lockById(long id) {
+        return one("SELECT * FROM voucher_redemption WHERE id=? FOR UPDATE", id);
+    }
 
     public Voucher findVoucher(long id) { return voucher(false, id); }
     public Voucher lockVoucher(long id) { return voucher(true, id); }
@@ -41,6 +44,32 @@ public class TradeRedemptionRepository {
                 UPDATE user_voucher SET remaining_use_count=?,status=?,use_time=?,update_time=?
                  WHERE id=? AND remaining_use_count=? AND status IN ('UNUSED','PARTIALLY_USED')
                 """, after, status, after == 0 ? now : null, now, id, before);
+    }
+
+    /** 撤销一次使用；券行已由调用方锁定，条件仍防止错误状态被恢复。 */
+    public int restoreVoucher(long id, int before, int after, String status, LocalDateTime now) {
+        return jdbc.update("""
+                UPDATE user_voucher SET remaining_use_count=?,status=?,use_time=NULL,update_time=?
+                 WHERE id=? AND remaining_use_count=? AND status IN ('USED','PARTIALLY_USED')
+                """, after, status, now, id, before);
+    }
+
+    /** 从永久核销事实计算版本，不依赖可清理的Outbox；调用方必须已锁定券行。 */
+    public int nextVoucherEventVersion(long voucherId) {
+        Long current = jdbc.queryForObject("""
+                SELECT COUNT(*) + COALESCE(SUM(status='REVERSED'),0)
+                  FROM voucher_redemption WHERE voucher_id=?
+                """, Long.class, voucherId);
+        return Math.toIntExact((current == null ? 0L : current) + 1L);
+    }
+
+    public int reverse(long id, long operatorId, String reason, LocalDateTime now) {
+        return jdbc.update("""
+                UPDATE voucher_redemption
+                   SET status='REVERSED',reversal_reason=?,reversed_by_account_id=?,
+                       reversed_time=?,update_time=?
+                 WHERE id=? AND status='SUCCEEDED'
+                """, reason, operatorId, now, now, id);
     }
 
     public int insert(Redemption value) {

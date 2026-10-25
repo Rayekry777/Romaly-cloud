@@ -14,7 +14,9 @@ import org.springframework.context.annotation.Bean;
 
 /** 将finance核销写入限制为一个路径、一种方法和一套独立服务身份。 */
 public class FinanceRedemptionClientConfiguration {
-    private static final String PATH = "/internal/v1/redemptions/recognitions";
+    private static final List<String> PATHS = List.of(
+            "/internal/v1/redemptions/recognitions",
+            "/internal/v1/redemptions/reversals");
 
     @Bean Retryer financeRedemptionRetryer() { return Retryer.NEVER_RETRY; }
     @Bean Logger.Level financeRedemptionLoggerLevel() { return Logger.Level.NONE; }
@@ -30,7 +32,7 @@ public class FinanceRedemptionClientConfiguration {
         URI uri = URI.create(template.url());
         String key = header(template, "Idempotency-Key");
         String xid = header(template, "TX_XID");
-        if (!"POST".equals(template.method()) || !PATH.equals(uri.getRawPath())
+        if (!"POST".equals(template.method()) || !PATHS.contains(uri.getRawPath())
                 || uri.getRawQuery() != null || template.body() == null || key == null || xid == null
                 || header(template, "Authorization") != null
                 || !xid.matches("[A-Za-z0-9:._-]{1,128}")) {

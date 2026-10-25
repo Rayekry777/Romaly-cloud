@@ -52,6 +52,7 @@ public class VoucherRedemptionTransaction {
         int before = voucher.remainingUseCount();
         if (before < 1 || before > total) throw notRedeemable();
         int useIndex = total - before + 1;
+        int eventVersion = repository.nextVoucherEventVersion(voucher.id());
         long redemptionId = identifiers.nextId(this).longValue();
         RedemptionRecognitionReceipt receipt = authorities.recognizeRedemption(
                 "redemption:" + redemptionId,
@@ -79,7 +80,7 @@ public class VoucherRedemptionTransaction {
             throw new BusinessException(500, "REDEMPTION_CREATE_FAILED", "核销记录创建失败");
         }
         String xid = RootContext.getXID();
-        events.append(redemption, after, useIndex, authorities.requestId(), xid);
+        events.append(redemption, after, eventVersion, authorities.requestId(), xid);
         return new Outcome(redemption, voucher, order, after, xid);
     }
 

@@ -152,6 +152,18 @@ class InternalFinancePaymentFilterTest {
         filter(nonces, InternalFinancePaymentFilter.WRITE_SCOPE)
                 .doFilter(denied, deniedResponse, new MockFilterChain());
         assertEquals(403, deniedResponse.getStatus());
+
+        String reversalPath = "/internal/v1/redemptions/reversals";
+        String reversalBody = """
+                {"redemptionId":"91","orderId":"71","voucherId":"81","shopId":"10",
+                 "occurredAt":"2026-10-25T11:30:15"}
+                """;
+        var reversal = signedCommand(reversalPath, reversalBody, "reversal:91",
+                "trade-redemption-v1");
+        var reversalChain = new MockFilterChain();
+        filter(nonces, InternalFinancePaymentFilter.REDEMPTION_SCOPE)
+                .doFilter(reversal, new MockHttpServletResponse(), reversalChain);
+        assertNotNull(reversalChain.getRequest());
     }
 
     private InternalFinancePaymentFilter filter(FinanceInternalRequestNonceRepository nonces) {

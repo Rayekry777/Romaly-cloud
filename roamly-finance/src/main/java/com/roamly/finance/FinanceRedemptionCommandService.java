@@ -3,6 +3,8 @@ package com.roamly.finance;
 import com.baomidou.mybatisplus.core.incrementer.IdentifierGenerator;
 import com.roamly.api.finance.RedemptionRecognitionCommand;
 import com.roamly.api.finance.RedemptionRecognitionReceipt;
+import com.roamly.api.finance.RedemptionReversalCommand;
+import com.roamly.api.finance.RedemptionReversalReceipt;
 import com.roamly.infrastructure.event.JdbcCommandDeduplication;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -19,7 +21,8 @@ import tools.jackson.databind.json.JsonMapper;
 /** 幂等计算单次核销分摊，并在Seata分支内追加收入与服务费账本。 */
 @Service
 public class FinanceRedemptionCommandService {
-    private static final String COMMAND_TYPE = "REDEMPTION_RECOGNIZE";
+    private static final String RECOGNIZE_COMMAND = "REDEMPTION_RECOGNIZE";
+    private static final String REVERSE_COMMAND = "REDEMPTION_REVERSE";
     private static final int DEFAULT_SERVICE_FEE_RATE_BPS = 500;
     private final FinanceRedemptionRepository redemptions;
     private final JdbcCommandDeduplication commands;
@@ -51,17 +54,14 @@ public class FinanceRedemptionCommandService {
         if (request.useIndex() > request.totalUseCount()) {
             throw new FinanceBusinessException(400, "INVALID_REDEMPTION_USE_INDEX", "核销次数无效");
         }
-        if (RootContext.getXID() == null) {
-            throw FinanceBusinessException.conflict("REDEMPTION_GLOBAL_TRANSACTION_REQUIRED",
-                    "核销收入必须在全局事务中提交");
-        }
+        requireGlobalTransaction();
         String fingerprint = sha256(String.join("|", request.redemptionId(), request.orderId(),
                 request.voucherId(), request.shopId(), request.totalUseCount().toString(),
                 request.useIndex().toString(), request.saleAmount().toString(),
                 request.merchantSubsidyAmount().toString(), request.platformDiscountAmount().toString(),
                 request.customerPaidAmount().toString()));
         try {
-            var result = commands.execute(caller, COMMAND_TYPE, idempotencyKey, fingerprint,
+            var result = commands.execute(caller, RECOGNIZE_COMMAND, idempotencyKey, fingerprint,
                     () -> json.valueToTree(recognizeNew(redemptionId, orderId, voucherId,
                             shopId, request)));
             return json.treeToValue(result, RedemptionRecognitionReceipt.class);
@@ -69,6 +69,57 @@ public class FinanceRedemptionCommandService {
             throw FinanceBusinessException.conflict("REDEMPTION_IDEMPOTENCY_CONFLICT",
                     "幂等键已用于不同核销请求");
         }
+    }
+
+    /** 校验退款和结算边界后，按原不可变账本等额追加核销反向分录。 */
+    public RedemptionReversalReceipt reverse(String caller, String idempotencyKey,
+            RedemptionReversalCommand request) {
+        long redemptionId = identifier(request.redemptionId(), "redemptionId");
+        long orderId = identifier(request.orderId(), "orderId");
+        long voucherId = identifier(request.voucherId(), "voucherId");
+        long shopId = identifier(request.shopId(), "shopId");
+        requireGlobalTransaction();
+        String fingerprint = sha256(String.join("|", request.redemptionId(), request.orderId(),
+                request.voucherId(), request.shopId()));
+        try {
+            var result = commands.execute(caller, REVERSE_COMMAND, idempotencyKey, fingerprint,
+                    () -> json.valueToTree(reverseNew(redemptionId, orderId, voucherId,
+                            shopId, request)));
+            return json.treeToValue(result, RedemptionReversalReceipt.class);
+        } catch (JdbcCommandDeduplication.FingerprintConflict exception) {
+            throw FinanceBusinessException.conflict("REDEMPTION_REVERSAL_IDEMPOTENCY_CONFLICT",
+                    "幂等键已用于不同核销撤销请求");
+        }
+    }
+
+    private RedemptionReversalReceipt reverseNew(long redemptionId, long orderId,
+            long voucherId, long shopId, RedemptionReversalCommand request) {
+        FinanceRedemptionRepository.LedgerEntry recognized = redemptions.lockRecognized(redemptionId);
+        FinanceRedemptionRepository.LedgerEntry fee = redemptions.lockServiceFee(redemptionId);
+        if (recognized == null || fee == null
+                || recognized.shopId() != shopId || recognized.orderId() != orderId
+                || recognized.voucherId() != voucherId || fee.shopId() != shopId
+                || fee.orderId() != orderId || fee.voucherId() != voucherId) {
+            throw FinanceBusinessException.conflict("REDEMPTION_LEDGER_FACT_MISSING",
+                    "核销原始账本不完整");
+        }
+        if (redemptions.hasBlockingRefund(voucherId)) {
+            throw FinanceBusinessException.conflict("REDEMPTION_REFUND_CONFLICT",
+                    "核销关联券正在退款或已退款，不能撤销");
+        }
+        if (redemptions.isSettled(redemptionId)) {
+            throw FinanceBusinessException.conflict("REDEMPTION_ALREADY_SETTLED",
+                    "核销已进入结算，不能撤销");
+        }
+        var occurredAt = request.occurredAt().truncatedTo(ChronoUnit.SECONDS);
+        if (redemptions.insertReversedIncome(identifiers.nextId(this).longValue(), recognized,
+                redemptionId, occurredAt) != 1
+                || redemptions.insertReversedServiceFee(identifiers.nextId(this).longValue(), fee,
+                redemptionId, occurredAt) != 1) {
+            throw new IllegalStateException("Redemption reversal ledger insert returned no row");
+        }
+        return new RedemptionReversalReceipt(Long.toString(redemptionId),
+                -Math.abs(recognized.amount()), Math.abs(fee.amount()), occurredAt);
     }
 
     private RedemptionRecognitionReceipt recognizeNew(long redemptionId, long orderId,
@@ -100,6 +151,13 @@ public class FinanceRedemptionCommandService {
     private long splitPart(long amount, int parts, int index) {
         long base = amount / parts;
         return index == parts ? base + amount % parts : base;
+    }
+
+    private void requireGlobalTransaction() {
+        if (RootContext.getXID() == null) {
+            throw FinanceBusinessException.conflict("REDEMPTION_GLOBAL_TRANSACTION_REQUIRED",
+                    "核销资金必须在全局事务中提交");
+        }
     }
 
     private long identifier(String value, String field) {

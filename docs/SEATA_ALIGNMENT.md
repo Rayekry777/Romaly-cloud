@@ -55,3 +55,9 @@ trade与product已引入Alibaba BOM管理的Seata starter 2.5.0，并默认以`S
 trade是确认核销唯一编排方，以10秒全局事务锁定并递减自身用户券、保存核销快照和Outbox，再调用finance追加本次收入与服务费两条账本。finance命令强制要求活动且纳入签名的XID；Redis预览删除、文件、消息发布和展示查询均不进入全局事务。
 
 VM通过临时数据库触发器在finance分支成功后强制trade末端本地分支失败，确认trade券/核销/Outbox、finance账本/命令回执全部回滚，Seata恢复完成后原预览与幂等键可成功重试。finance停机时同样失败关闭且不消耗预览，恢复后只提交一次。证据见`docs/verification/trade-redemption-confirmation.json`。本子项不证明撤销、退款/结算竞态、多实例竞争、进程强杀、断电、网络分区或生产高可用。
+
+## trade撤销核销与finance反向账本接入（开发中）
+
+trade是撤销唯一编排方，在10秒全局事务中锁核销与券，调用finance锁定原账本并追加等额反向分录，再条件恢复券次数、推进核销为`REVERSED`并写Outbox。公开重放与finance确定性命令键共同阻止重复恢复和重复记账；退款、结算、权限或权威依赖异常均失败关闭。单体同步采用核销行锁和用户券行锁，退款申请按券ID固定顺序锁同一用户券，避免退款与撤销交错造成双重冲回。
+
+本地聚合测试已通过；真实双库提交、trade末端故障回滚、finance中断恢复、退款/结算竞态、Seata清理和跨版本恢复尚待VM验证，因此不能标记已实现。

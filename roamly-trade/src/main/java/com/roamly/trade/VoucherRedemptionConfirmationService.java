@@ -68,12 +68,12 @@ public class VoucherRedemptionConfirmationService {
         if (voucher == null) throw BusinessException.notFound("VOUCHER_NOT_FOUND", "券不存在");
         return voucher.productId();
     }
-    private VoucherRedemptionVO view(TradeRedemptionRepository.Redemption redemption,
+    VoucherRedemptionVO view(TradeRedemptionRepository.Redemption redemption,
             TradeRedemptionRepository.Voucher voucher, TradeRedemptionRepository.OrderFact order) {
         int remaining = voucher == null ? 0 : voucher.remainingUseCount();
         return view(redemption, voucher, order, remaining);
     }
-    private VoucherRedemptionVO view(TradeRedemptionRepository.Redemption redemption,
+    VoucherRedemptionVO view(TradeRedemptionRepository.Redemption redemption,
             TradeRedemptionRepository.Voucher voucher, TradeRedemptionRepository.OrderFact order,
             int remaining) {
         if (voucher == null || order == null) throw BusinessException.conflict(

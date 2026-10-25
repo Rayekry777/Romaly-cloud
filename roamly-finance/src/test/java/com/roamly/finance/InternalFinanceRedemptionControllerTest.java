@@ -9,6 +9,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.roamly.api.finance.RedemptionRecognitionCommand;
 import com.roamly.api.finance.RedemptionRecognitionReceipt;
+import com.roamly.api.finance.RedemptionReversalCommand;
+import com.roamly.api.finance.RedemptionReversalReceipt;
 import java.time.LocalDateTime;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -38,5 +40,26 @@ class InternalFinanceRedemptionControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.redemptionId").value("91"))
                 .andExpect(jsonPath("$.estimatedIncomeAmount").value(284));
+    }
+
+    @Test
+    void acceptsValidatedReversalCommand() throws Exception {
+        var service = mock(FinanceRedemptionCommandService.class);
+        LocalDateTime time = LocalDateTime.of(2026, 10, 25, 11, 30, 15);
+        var command = new RedemptionReversalCommand("91", "71", "81", "10", time);
+        when(service.reverse(eq("roamly-trade"), eq("reversal:91"), eq(command)))
+                .thenReturn(new RedemptionReversalReceipt("91", -299L, 15L, time));
+        MockMvc mvc = MockMvcBuilders.standaloneSetup(
+                new InternalFinanceRedemptionController(service)).build();
+
+        mvc.perform(post("/internal/v1/redemptions/reversals")
+                .requestAttr("roamly.service.caller", "roamly-trade")
+                .header("Idempotency-Key", "reversal:91")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(JsonMapper.builder().build().writeValueAsBytes(command)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.redemptionId").value("91"))
+                .andExpect(jsonPath("$.reversedIncomeAmount").value(-299))
+                .andExpect(jsonPath("$.returnedServiceFeeAmount").value(15));
     }
 }

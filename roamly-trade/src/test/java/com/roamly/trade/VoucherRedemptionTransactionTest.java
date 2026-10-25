@@ -57,6 +57,7 @@ class VoucherRedemptionTransactionTest {
                         300L, 500, 15L, 284L, now));
         when(repository.decrementVoucher(81, 2, 1, now)).thenReturn(1);
         when(repository.insert(any())).thenReturn(1);
+        when(repository.nextVoucherEventVersion(81)).thenReturn(2);
 
         var outcome = transaction.redeem(81, operator(), product(), "MANUAL_CODE",
                 "redeem-key-001", "hash");
