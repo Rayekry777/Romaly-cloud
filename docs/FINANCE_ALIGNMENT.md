@@ -73,3 +73,5 @@ V4将商品标题固化在finance退款历史中。申请成功当前只进入`R
 已本地实现原`GET /v1/admin/refunds`、`GET /v1/admin/refunds/{id}`和`GET /v1/admin/refunds/{id}/timeline`。每个请求通过独立`identity.admin.verify`服务身份实时校验管理员会话和`REFUND_MANAGE`权限，不直接信任Gateway或外部Bearer。列表保持单体的queue优先语义，并按审核/执行字段形成`PENDING_REVIEW`、`WAITING_EXECUTION`、`PROCESSING`（含`RETRY_WAITING`）、`FAILED`、`MANUAL_REQUIRED`、`PARTIAL_SUCCESS`、`SUCCESS`和`REJECTED`队列；未传queue时沿用退款状态过滤和稳定倒序分页。
 
 详情与时间线允许具备权限的管理员查看任意退款，但不存在事实继续返回`REFUND_NOT_FOUND`。三条路径只读finance自有退款主从表和执行尝试，不调用trade/product投影，不写业务事实。路径ID由统一解析器处理，字母、非正数和溢出值均返回单体兼容的`INVALID_ID`，不会被通用参数校验改写错误码；该修正也同步覆盖已迁移的消费者详情与时间线。定向17项及补充3项Controller测试已通过，覆盖Bearer传播、权限、identity失败关闭、队列优先、字符串ID、分页及三条Controller契约；VM权限、真实SQL队列、OpenAPI、故障恢复与跨版本回滚尚未执行，因此本子项保持“开发中”。审核通过、驳回、失败重试和管理员创建退款不属于本提交。
+
+VM工具使用新的`finance-identity-admin-v1`不可变身份，仅授予`identity.admin.verify`，不复用消费者校验或trade退款写入私钥。凭据只生成在远端0600文件中，Compose只引用文件路径。验收会创建九类退款事实覆盖八个审核/执行队列，核对权限、分页、详情、时间线、identity中断恢复、业务事实零写入、实际OpenAPI、V4、跨库拒绝、夹具清理和上一版本回滚；工具已通过Python语法检查，尚未执行。

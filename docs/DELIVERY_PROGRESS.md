@@ -967,3 +967,5 @@ trade已完成公开撤销入口、权限/门店范围、核销与券行锁、�
 已完成管理端退款列表、详情和时间线的本地实现。finance使用单独的管理员服务身份向identity实时校验`REFUND_MANAGE`，列表保持queue优先于status以及八类审核/执行队列语义，详情和时间线只读finance自有事实。17项定向测试通过，首次编译发现finance模块未引入Lombok后改为沿用本模块原生SLF4J，没有新增依赖。虚拟机真实权限、SQL、OpenAPI、identity中断恢复和版本回滚尚未执行，因此三个接口仍标记“开发中”，写审核和渠道执行不在本提交范围。
 
 部署前契约复核发现路径ID的正则注解会把字母ID提前转换成`VALIDATION_FAILED`，与单体统一`INVALID_ID`错误码不一致。finance现让管理端及消费者详情/时间线都直接进入既有字符串ID解析器；补充3项Controller测试通过，未改变合法ID、分页、权限或数据库行为。
+
+已增加独立VM部署与验收工具：新finance管理员身份只含`identity.admin.verify`范围，凭据留在远端0600文件；定向更新identity配置和finance镜像后，自动验证八类工作队列、权限、故障恢复、OpenAPI、数据只读性、数据库边界及前后版本恢复。三个Python文件语法检查通过，实际远程执行和证据归档待下一提交。
