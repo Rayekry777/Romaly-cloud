@@ -930,6 +930,6 @@ finance已本地增加只允许trade调用的签名支付事实命令、最小�
 
 竞态首次运行由安全失败码定位到Broker返回`SERVICE_NOT_AVAILABLE`。RocketMQ `store.log`确认虚拟机根分区满导致定时消息持久化失败并触发磁盘保护；清理未被任何`*-verified.json`引用的旧不可变发布目录后，磁盘占用由98%降至64%，Broker自行标记磁盘恢复可写。全过程保留10个当前已验证发布目录和全部Docker数据卷。竞态复跑通过后不再调整业务实现。
 
-### 阶段16券码核销预览（开发中）
+### 阶段16券码核销预览（已实现子项）
 
-trade已本地实现原`POST /v1/merchant/redemptions/previews/by-code`：独立商户会话签名调用、券码SHA-256检索、门店隐藏、状态与有效期校验、product核销展示快照和五分钟Redis预览上下文。product而非trade生成券型、权益、有效期和使用规则文案，且不因商品后来下架拒绝已发券履约。预览不修改任何业务表或Outbox。clients 35项、product 106项、trade 67项通过；尚未部署VM，接口保持“开发中”。
+trade已实现原`POST /v1/merchant/redemptions/previews/by-code`：独立商户会话签名调用、券码SHA-256检索、门店隐藏、状态与有效期校验、product核销展示快照和五分钟Redis预览上下文。product而非trade生成券型、权益、有效期和使用规则文案，且不因商品后来下架拒绝已发券履约。预览不修改任何业务表或Outbox。clients 35项、product 106项、trade 67项通过；`f62e955`在VM完成9组真实检查、依赖故障恢复及跨版本回滚，证据为`docs/verification/trade-redemption-preview.json`。该接口标记“已实现”，阶段16仍为“开发中”。
