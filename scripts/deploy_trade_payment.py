@@ -6,6 +6,7 @@ import re
 import shutil
 import subprocess
 import time
+import urllib.parse
 import urllib.request
 
 import yaml
@@ -13,6 +14,7 @@ import yaml
 from artifact_integrity import require_embedded_dependencies
 from remote import connect, execute, REMOTE_ROOT
 from trade_finance_env import ensure_trade_finance_env
+from verify_nacos import call as nacos_call
 from verify_trade_payment import verify
 from vm_tunnel import container_ip, forward
 
@@ -46,6 +48,33 @@ def actual_openapi(ssh, container):
     with forward(ssh, container_ip(ssh, container), 8080) as port:
         with urllib.request.urlopen(f'http://127.0.0.1:{port}/v3/api-docs', timeout=20) as response:
             return json.loads(response.read())
+
+
+def wait_for_finance_discovery(ssh, timeout=90):
+    """Wait until Nacos exposes only the current healthy finance container."""
+    with ssh.open_sftp() as sftp, sftp.open(REMOTE_ROOT + '/nacos/client.env') as stream:
+        credentials = dict(line.split('=', 1) for line in stream.read().decode().splitlines()
+                           if '=' in line)
+    expected_ip = container_ip(ssh, 'roamly-cloud-finance-1')
+    query = urllib.parse.urlencode({'serviceName': 'roamly-finance', 'groupName': 'ROAMLY',
+                                    'namespaceId': 'roamly-dev', 'healthyOnly': 'true'})
+    deadline = time.monotonic() + timeout
+    with forward(ssh, container_ip(ssh, 'roamly-cloud-nacos-1'), 8848) as port:
+        base = f'http://127.0.0.1:{port}/nacos'
+        _, login = nacos_call(base, 'POST', '/v3/auth/user/login',
+                              {'username': credentials['NACOS_USERNAME'],
+                               'password': credentials['NACOS_PASSWORD']})
+        while time.monotonic() < deadline:
+            _, instances = nacos_call(base, 'GET', '/v1/ns/instance/list?' + query,
+                                      token=login['accessToken'])
+            hosts = [host for host in instances.get('hosts', []) if host.get('healthy')]
+            if len(hosts) == 1 and hosts[0].get('ip') == expected_ip \
+                    and hosts[0].get('port') == 8080:
+                # Give the long-lived trade subscription time to observe the registry revision.
+                time.sleep(5)
+                return
+            time.sleep(2)
+    raise RuntimeError('Current finance instance was not exclusively discoverable before timeout')
 
 
 def append_env_file(service, path):
@@ -133,6 +162,7 @@ def main():
             if execute(ssh, command + ' config --quiet && ' + command
                        + ' up -d --no-deps --wait --wait-timeout 240 finance trade'):
                 raise RuntimeError('Payment deployment failed readiness')
+            wait_for_finance_discovery(ssh)
             result = verify(ssh)
 
             target(ssh, previous['trade'], 'trade')
@@ -178,7 +208,8 @@ def main():
             raise
 
         verified_at = datetime.now(timezone.utc).isoformat()
-        checks = result['checks'] + ['previous trade/finance rollback and current restore',
+        checks = result['checks'] + ['current finance instance visible through Nacos before payment',
+            'previous trade/finance rollback and current restore',
             'read-only roots, bounded logs, Seata flags and only Gateway port published']
         delivery = {'gitSha': sha, 'verifiedAt': verified_at, 'checks': checks, 'allPassed': True,
             'tradeImageId': images['trade'], 'financeImageId': images['finance'],

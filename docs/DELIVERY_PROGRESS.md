@@ -907,3 +907,5 @@ finance已本地增加只允许trade调用的签名支付事实命令、最小�
 发券实现覆盖订单数量、订单内序号幂等、12位随机券码三次碰撞重试、券码SHA-256摘要、次卡总次数、固定区间或购买后天数有效期，以及四项金额最后一券承接余数。支付Outbox包含`PaymentSucceeded`、`VoucherIssued`和实时`PAYMENT_UPDATED`，全局提交明确后才解除PENDING。当前本地infrastructure 33项（7项环境跳过）、clients 35项、trade 61项、finance 19项全部通过，聚合编译成功；尚未部署本次源码，真实三服务提交/回滚、支付与关单并发、实际OpenAPI、Nacos和镜像回滚仍待验证，阶段15继续“开发中”。
 
 首次VM验收在服务健康后由首个成功支付夹具触发门禁：验收工具使用数据库会话`NOW()+15分钟`直接写`TIMESTAMP`，与应用固定`Asia/Shanghai`读取相差8小时，订单被正确判定为`ORDER_PAYMENT_EXPIRED`。脚本已清理夹具并自动恢复上一版trade/finance；业务库、卷和中间件未删除。修复仅把直写夹具设为足够远的未来时间，不改变应用和正式下单的15分钟业务规则，待重新部署。
+
+第二次VM验收中，新trade与finance容器均通过健康检查，finance也随后完成Nacos注册，但部署工具在trade的长连接订阅收到新注册版本前立即发起首个支付，因而按设计返回`FINANCE_AUTHORITY_UNAVAILABLE`。脚本再次清理全部夹具并自动恢复上一版trade/finance，未删除业务数据或卷。部署门禁现要求Nacos只返回当前finance容器的单一健康实例，并额外等待trade订阅传播后才允许业务验收；修复版本待完整复跑。
