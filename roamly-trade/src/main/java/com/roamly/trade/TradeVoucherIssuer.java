@@ -39,7 +39,10 @@ public class TradeVoucherIssuer {
                         split(order.totalAmount(), quantity, sequence),
                         split(order.merchantSubsidyAmount(), quantity, sequence),
                         split(order.platformDiscountAmount(), quantity, sequence),
-                        split(order.payAmount(), quantity, sequence), validity.from(), validity.until(), paidTime);
+                        split(order.payAmount(), quantity, sequence),
+                        Boolean.TRUE.equals(product.refundAnytime()),
+                        Boolean.TRUE.equals(product.refundExpired()),
+                        validity.from(), validity.until(), paidTime);
                 try {
                     issued = vouchers.insert(voucher) == 1;
                 } catch (DuplicateKeyException exception) {

@@ -131,3 +131,9 @@ finance以确定性内部键`reversal:{redemptionId}`锁定原`REDEMPTION_RECOGN
 
 本地聚合回归通过infrastructure 33项（7项环境跳过）、clients 37项、trade 90项和finance 29项；单体同时增加核销/券行锁、退款门禁以及退款申请按券ID有序加锁，修复并发重复恢复和退款/撤销双重冲回窗口。提交`879ffb8`在VM完成12组检查：核销员权限拒绝、单次券和次卡恢复、公开重放、两条不可变反向账本、退款/结算门禁、末端trade故障双库回滚、finance停机失败关闭与恢复、事件版本3、实际OpenAPI/Knife4j、Gateway内部隔离、Flyway版本不变、Seata技术表清理、夹具清理、上一双服务版本回退及当前恢复均通过。最终trade镜像为`sha256:ab78a1227714edac76267219699dd900f46204e9f101ce4e935261b12a8849b4`，证据见`docs/verification/trade-redemption-reversal.json`。本接口与阶段16标记“已实现”；退款/结算能力实现后的真实并发竞态、进程强杀、断电、多实例竞争和TLS仍待后续阶段验证。
 
+## 阶段17消费者退款预占（开发中）
+
+新增签名内部命令`POST /internal/v1/refunds/reservations`，仅允许`roamly-finance`持有`trade.refund.write`范围调用，并强制绑定活动XID、幂等键、正文、追踪上下文和精确路径。trade从自有订单与用户券权威判断归属、已支付状态、未使用状态、发券时退款规则和申请时有效期；单券入口可由不可变券归属解析订单，多券必须显式指定同一订单。锁顺序固定为订单优先、券ID升序，成功后将选中券置为`REFUNDING`并推进订单售后聚合。
+
+V5在发券时固化`refund_anytime/refund_expired`，避免退款时跨服务读取product或用当前规则改写历史资格。回执只返回finance落退款快照所需的ID、商品标题、金额分摊和决策状态，不返回Entity或券码。命令以调用方、类型、幂等键和请求指纹去重，同键异请求稳定冲突。本地trade 95项、clients 38项及相关聚合回归通过；真实签名、V5迁移、Seata提交/回滚、依赖故障和跨版本恢复尚待VM验证。
+

@@ -28,8 +28,8 @@ rate: basis points
 | roamly_platform | platform | media_asset、business_media_asset、operation_audit_log；V3增加点评媒体恢复状态表，V4增加经营媒体全局清理索引，V5增加动态媒体恢复状态表，V6增加团购商品媒体恢复状态表 |
 | roamly_content | content | content_section、section_follow、post、post_media、post_like、post_comment、post_comment_like、follow |
 | roamly_product | product | voucher_product、voucher_package_item、voucher_product_detail、voucher_product_tag、voucher_product_cash_rule、voucher_product_discount_rule、voucher_product_multi_use_rule |
-| roamly_trade | trade | voucher_order、user_voucher、user_voucher_qr_code、voucher_redemption；V3增加过期订单扫描复合索引 |
-| roamly_finance | finance | payment_transaction、voucher_refund、voucher_refund_item、voucher_refund_attempt、commission_rule、fund_ledger_entry、settlement_batch、settlement_item、settlement_attempt；V3增加完成支付生命周期的订单唯一约束 |
+| roamly_trade | trade | voucher_order、user_voucher、user_voucher_qr_code、voucher_redemption；V3增加过期订单扫描复合索引，V4增加核销预览令牌唯一约束，V5增加发券时退款规则快照 |
+| roamly_finance | finance | payment_transaction、voucher_refund、voucher_refund_item、voucher_refund_attempt、commission_rule、fund_ledger_entry、settlement_batch、settlement_item、settlement_attempt；V3增加完成支付生命周期的订单唯一约束，V4增加退款商品标题快照 |
 | roamly_support | support | customer_service_ticket、customer_service_message、customer_service_attachment、customer_service_read_cursor、customer_service_tag、customer_service_ticket_tag、customer_service_transfer、customer_service_quick_reply |
 | roamly_discovery | discovery | shop_discovery_projection、product_discovery_projection、discovery_projection_checkpoint |
 
@@ -485,3 +485,9 @@ trade V4为`voucher_redemption`增加可空`preview_token_hash char(64)`和唯�
 ### 阶段16核销撤销（已实现，无新增DDL）
 
 撤销复用trade既有`voucher_redemption.status/reversal_reason/reversed_by_account_id/reversed_time`和`user_voucher.remaining_use_count/status/use_time`，在核销行与券行`FOR UPDATE`后条件更新；不新增列、索引、表或Flyway版本。用户券事件版本从永久核销记录数与已撤销次数计算，不依赖Outbox保留周期。finance复用既有`fund_ledger_entry`追加`REDEMPTION_REVERSED`和`SERVICE_FEE_REVERSED`，并只读自身`voucher_refund/voucher_refund_item/settlement_item`作为失败关闭门禁。VM已确认trade保持V4、finance保持V3、两库无跨库SQL/外键/共享Entity，提交与注入回滚后`undo_log`及协调器活动行均清零，业务夹具清零；证据见`docs/verification/trade-redemption-reversal.json`。
+
+### 阶段17消费者退款申请（开发中）
+
+trade V5只为`user_voucher`增加`refund_anytime`与`refund_expired`两个非空布尔快照，发券时从product购买快照固化；后续退款资格不读取商品当前状态，也不让展示投影覆盖历史规则。finance V4只为`voucher_refund`增加可空`product_title`，申请时由trade订单快照提供。退款预占固定先锁订单、再按券ID升序锁券，trade只写自身券状态和订单售后聚合；finance只写自身退款主表、逐券明细、执行尝试和Outbox。两库不增加外键、跨库SQL、共享Mapper或共享Entity。
+
+本地迁移与聚合回归已通过；实际MySQL V5/V4迁移、列默认值、索引保持、双库提交/回滚、账号隔离和旧镜像兼容尚未在VM验证，因此本节不能标记“已实现”。独立新库假设下不执行旧生产券规则在线回填。

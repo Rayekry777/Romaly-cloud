@@ -12,6 +12,9 @@ import com.ray.vo.VoucherRedemptionPreviewVO;
 import com.ray.vo.VoucherQrTokenVO;
 import com.ray.vo.VoucherRedemptionVO;
 import com.ray.vo.RedemptionIncomeBreakdownVO;
+import com.roamly.api.trade.RefundReservationCommand;
+import com.roamly.api.trade.RefundReservationReceipt;
+import com.roamly.api.trade.RefundVoucherSnapshot;
 import io.swagger.v3.core.converter.AnnotatedType;
 import io.swagger.v3.core.converter.ModelConverters;
 import io.swagger.v3.oas.models.*;
@@ -49,7 +52,9 @@ public class TradeWebConfiguration implements WebMvcConfigurer {
                     VoucherRedemptionPreviewDTO.class, VoucherOrderConfirmationVO.class, VoucherOrderVO.class,
                     VoucherQrTokenPreviewDTO.class, VoucherRedemptionConfirmDTO.class,
                     VoucherRedemptionPreviewVO.class, VoucherQrTokenVO.class,
-                    VoucherRedemptionVO.class, RedemptionIncomeBreakdownVO.class)) {
+                    VoucherRedemptionVO.class, RedemptionIncomeBreakdownVO.class,
+                    RefundReservationCommand.class, RefundReservationReceipt.class,
+                    RefundVoucherSnapshot.class)) {
                 ModelConverters.getInstance().resolveAsResolvedSchema(new AnnotatedType(schema))
                         .referencedSchemas.forEach(api.getComponents()::addSchemas);
             }

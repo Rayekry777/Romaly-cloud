@@ -53,7 +53,17 @@ mybatis-plus:
     map-underscore-to-camel-case: true
 ray:
   internal:
+    caller: ${RAY_INTERNAL_CALLER:roamly-finance}
+    key-id: ${RAY_INTERNAL_KEY_ID:unconfigured}
+    private-key: ${RAY_INTERNAL_PRIVATE_KEY:unconfigured}
+    trade-refund:
+      caller: ${RAY_INTERNAL_TRADE_REFUND_CALLER:roamly-finance}
+      key-id: ${RAY_INTERNAL_TRADE_REFUND_KEY_ID:unconfigured}
+      private-key: ${RAY_INTERNAL_TRADE_REFUND_PRIVATE_KEY:unconfigured}
     payment-trusted-keys: ${RAY_INTERNAL_PAYMENT_TRUSTED_KEYS:{}}
+  refund:
+    mock:
+      outcome: ${RAY_REFUND_MOCK_OUTCOME:SUCCESS}
 springdoc:
   swagger-ui:
     enabled: false

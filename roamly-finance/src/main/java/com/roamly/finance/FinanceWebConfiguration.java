@@ -7,6 +7,11 @@ import com.roamly.api.finance.RedemptionRecognitionCommand;
 import com.roamly.api.finance.RedemptionRecognitionReceipt;
 import com.roamly.api.finance.RedemptionReversalCommand;
 import com.roamly.api.finance.RedemptionReversalReceipt;
+import com.ray.dto.ConsumerRefundDTO;
+import com.ray.dto.VoucherRefundDTO;
+import com.ray.result.Result;
+import com.ray.vo.VoucherRefundItemVO;
+import com.ray.vo.VoucherRefundVO;
 import io.swagger.v3.core.converter.AnnotatedType;
 import io.swagger.v3.core.converter.ModelConverters;
 import io.swagger.v3.oas.models.Components;
@@ -57,6 +62,8 @@ public class FinanceWebConfiguration implements WebMvcConfigurer {
                     PaymentCaptureReceipt.class, PaymentResolutionReceipt.class,
                     RedemptionRecognitionCommand.class, RedemptionRecognitionReceipt.class,
                     RedemptionReversalCommand.class, RedemptionReversalReceipt.class,
+                    ConsumerRefundDTO.class, VoucherRefundDTO.class, Result.class,
+                    VoucherRefundItemVO.class, VoucherRefundVO.class,
                     FinanceErrorResult.class,
                     FinanceFieldError.class)) {
                 ModelConverters.getInstance().resolveAsResolvedSchema(new AnnotatedType(schema))
@@ -65,7 +72,7 @@ public class FinanceWebConfiguration implements WebMvcConfigurer {
             api.getPaths().forEach((path, item) -> item.readOperations().forEach(operation -> {
                 operation.setSecurity(path.startsWith("/internal/")
                         ? List.of(new SecurityRequirement().addList("ServiceIdentity"))
-                        : List.of());
+                        : List.of(new SecurityRequirement().addList("BearerAuth")));
                 ensureError(operation.getResponses(), "400", "请求参数或幂等键无效");
                 ensureError(operation.getResponses(), "401", "服务身份无效或请求重放");
                 ensureError(operation.getResponses(), "403", "调用范围不允许");

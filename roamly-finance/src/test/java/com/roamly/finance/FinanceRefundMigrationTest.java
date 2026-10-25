@@ -1,0 +1,20 @@
+package com.roamly.finance;
+
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import java.nio.charset.StandardCharsets;
+import org.junit.jupiter.api.Test;
+
+/** 固定退款历史只增加商品标题快照，不引入跨库外键或破坏性迁移。 */
+class FinanceRefundMigrationTest {
+    @Test
+    void addsProductTitleSnapshotWithoutDestructiveSql() throws Exception {
+        String sql;
+        try (var stream = getClass().getResourceAsStream(
+                "/db/migration/V4__refund_product_snapshot.sql")) {
+            sql = new String(stream.readAllBytes(), StandardCharsets.UTF_8).toLowerCase();
+        }
+        assertTrue(sql.contains("product_title"));
+        assertTrue(!sql.contains("drop table") && !sql.contains("truncate")
+                && !sql.contains("delete from") && !sql.contains("references"));
+    }
+}

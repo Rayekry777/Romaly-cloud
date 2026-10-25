@@ -22,7 +22,7 @@
 
 ## 后续范围
 
-阶段17继续迁移退款申请、审核、事务外渠道执行、租约恢复和资金冲回；阶段18迁移账本查询、服务费和结算。支付成功公开响应继续只能在finance、trade和product全部提交后返回。
+阶段17已开始迁移消费者退款申请；审核、事务外渠道执行、租约恢复和资金冲回仍待完成。阶段18迁移账本查询、服务费和结算。支付成功公开响应继续只能在finance、trade和product全部提交后返回。
 
 ## 支付事实解析与幂等修正（已实现）
 
@@ -53,3 +53,9 @@ VM以默认500基点和门店650基点分别复算单次券与三次券账本，
 通过校验后只追加两条反向分录：商户核销收入以负金额`REDEMPTION_REVERSED/DEBIT`冲回，服务费以正金额`SERVICE_FEE_REVERSED/CREDIT`返还。金额、费率和计费基数均取原账本快照，不读取trade库或当前商品规则；命令回执继续由`command_deduplication`保存，同一核销使用确定性键，因此重复公开请求不会重复记账。
 
 本地finance 29项、clients 37项及聚合编译通过，覆盖原账本反向、退款门禁、内部签名范围、控制器契约和重复命令基础规则。提交`879ffb8`在VM验证真实MySQL原账本锁、退款/结算状态门禁、等额正反分录、确定性重放、Seata跨库提交与末端故障回滚、finance停机恢复、实际OpenAPI、Gateway隔离、夹具清理和双服务跨版本恢复；最终finance镜像为`sha256:e763271b01d401e6d7417f626f72989b74780d565463d12afdfbcea9a8c9d25a`，证据见`docs/verification/trade-redemption-reversal.json`。本命令标记“已实现”；退款与结算服务实现时必须沿用“先锁核销账本事实，再推进退款或结算事实”的相同顺序，并补做真实并发竞态、多实例、强杀、断电和TLS验收。
+
+## 消费者退款申请（开发中）
+
+已本地实现原`POST /v1/users/me/vouchers/{voucherId}/refunds`与`POST /v1/users/me/refunds`。finance先在全局事务外调用identity校验当前消费者，再以10秒Seata事务调用trade预占券；trade回执通过ID集合、金额合计、用户、订单和自动审核状态的防御性校验后，finance在自身分支写`voucher_refund`、`voucher_refund_item`、`voucher_refund_attempt`和三类Outbox。相同公开幂等键与相同请求指纹返回首次退款，不同请求稳定409；订单、券、金额和规则不由finance重算。
+
+V4将商品标题固化在finance退款历史中。申请成功当前只进入`REQUESTED/AUTO_APPROVED/WAITING_EXECUTION`并创建待执行尝试；`RefundStatusChanged`、`RefundExecutionRequested`和`REFUND_UPDATED`均先随XID保持未知，只有全局切面成功返回后标记提交。RocketMQ发布、Worker数据库租约、事务外Mock/真实渠道调用、结果回写、重试、人工处理和资金冲回尚未实现。本地finance 35项及五模块307项聚合回归通过（基础组件7项环境跳过）；VM实际迁移、Gateway、OpenAPI、双库回滚和跨版本恢复尚待验收。

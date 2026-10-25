@@ -949,3 +949,9 @@ trade使用一次性预览摘要和双唯一约束防重，在Seata事务内锁�
 trade已完成公开撤销入口、权限/门店范围、核销与券行锁、单次及次卡次数恢复、状态快照、单调事件版本和Outbox；finance已完成原账本锁定、退款/结算门禁、确定性内部幂等及两条反向账本。单体同步修复并发重复撤销和退款申请竞态，退款申请按券ID有序锁同一券行。微服务本地完整回归为infrastructure 33项（7项环境跳过）、clients 37项、trade 90项、finance 29项，单体专项6项通过。
 
 提交`879ffb8`在VM完成12组检查：核销员拒绝、单次与次卡恢复、幂等重放、不可变反向账本、退款/结算门禁、末端trade故障的Seata双库回滚、finance停机恢复、版本3事件、真实OpenAPI/Knife4j、Gateway内部隔离、Flyway不变、技术表/夹具清理、上一双服务版本回退及当前恢复均通过。最终trade/finance镜像分别为`sha256:ab78a1227714edac76267219699dd900f46204e9f101ce4e935261b12a8849b4`和`sha256:e763271b01d401e6d7417f626f72989b74780d565463d12afdfbcea9a8c9d25a`，证据见`docs/verification/trade-redemption-reversal.json`。阶段16标记“已实现”；退款/结算落地后的真实并发竞态、强杀、断电、多实例和TLS留待阶段17/18及运行验收。
+
+### 阶段17消费者退款申请（开发中，本地切片）
+
+已新增消费者单券/订单退款公开入口、finance到identity会话校验、finance到trade签名退款预占、trade固定锁顺序和发券时退款规则快照，以及finance退款主表、逐券明细、执行尝试与三类Outbox。订单、券、金额、门店和退款规则均由trade权威回执提供，finance不读取trade/product数据库；历史商品标题由finance V4固化。公开与内部命令均实现同键同指纹重放、同键异请求冲突。
+
+本地完整回归通过infrastructure 33项（7项环境跳过）、clients 38项、product 106项、trade 95项和finance 35项，共307项零失败。阶段17仍未完成VM真实Flyway、服务身份、Gateway/OpenAPI、Seata双库提交/回滚、依赖故障和镜像恢复；退款查询、审核、Worker租约、渠道执行、重试、结果回写和资金冲回也未实现，因此本记录只证明首个本地切片，阶段状态保持“开发中”。

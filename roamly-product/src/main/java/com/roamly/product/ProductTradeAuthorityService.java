@@ -125,7 +125,8 @@ public class ProductTradeAuthorityService {
                 product.getTotalUseCount(), product.getPurchaseLimit(), product.getAvailableStock(),
                 product.getReviewStatus(), product.getSaleStatus(), product.getSaleBeginTime(),
                 product.getSaleEndTime(), product.getValidityType(), product.getValidBeginTime(),
-                product.getValidEndTime(), product.getValidDays(), product.getVersion());
+                product.getValidEndTime(), product.getValidDays(), product.getRefundAnytime(),
+                product.getRefundExpired(), product.getVersion());
     }
 
     private String benefitText(VoucherProduct product, VoucherProductType type) {

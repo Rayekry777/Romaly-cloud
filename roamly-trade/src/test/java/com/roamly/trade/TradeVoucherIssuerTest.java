@@ -32,6 +32,8 @@ class TradeVoucherIssuerTest {
         assertEquals(500L, rows.getAllValues().get(0).saleAmount());
         assertEquals(501L, rows.getAllValues().get(1).saleAmount());
         assertEquals(3, rows.getAllValues().get(0).totalUseCount());
+        assertTrue(rows.getAllValues().get(0).refundAnytime());
+        assertFalse(rows.getAllValues().get(0).refundExpired());
         assertEquals(paid.plusDays(30), rows.getAllValues().get(1).expireTime());
     }
 
@@ -55,6 +57,6 @@ class TradeVoucherIssuerTest {
     private ProductPurchaseSnapshot product() {
         return new ProductPurchaseSnapshot("8", "10", "MULTI_USE", "次卡", null,
                 500L, 20L, 30L, 3, 5, 8, "APPROVED", "ON_SALE", null, null,
-                "DAYS_AFTER_PURCHASE", null, null, 30, 4);
+                "DAYS_AFTER_PURCHASE", null, null, 30, true, false, 4);
     }
 }

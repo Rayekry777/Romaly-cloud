@@ -35,14 +35,16 @@ public class TradeVoucherRepository {
                 INSERT INTO user_voucher
                   (user_id,order_id,sequence_no,product_id,shop_id,voucher_code,voucher_code_hmac,
                    voucher_code_last4,total_use_count,remaining_use_count,sale_amount,
-                   merchant_subsidy_amount,platform_discount_amount,customer_paid_amount,status,
+                   merchant_subsidy_amount,platform_discount_amount,customer_paid_amount,
+                   refund_anytime,refund_expired,status,
                    valid_begin_time,expire_time,create_time,update_time)
-                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,'UNUSED',?,?,?,?)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'UNUSED',?,?,?,?)
                 """, voucher.userId(), voucher.orderId(), voucher.sequence(), voucher.productId(),
                 voucher.shopId(), voucher.code(), voucher.codeHash(), voucher.codeLast4(),
                 voucher.totalUseCount(), voucher.totalUseCount(), voucher.saleAmount(),
                 voucher.merchantSubsidyAmount(), voucher.platformDiscountAmount(),
-                voucher.customerPaidAmount(), voucher.validFrom(), voucher.expireTime(),
+                voucher.customerPaidAmount(), voucher.refundAnytime(), voucher.refundExpired(),
+                voucher.validFrom(), voucher.expireTime(),
                 voucher.issuedAt(), voucher.issuedAt());
     }
 
@@ -131,8 +133,8 @@ public class TradeVoucherRepository {
     public record IssuedVoucher(long userId, long orderId, int sequence, long productId,
             long shopId, String code, String codeHash, String codeLast4, int totalUseCount,
             long saleAmount, long merchantSubsidyAmount, long platformDiscountAmount,
-            long customerPaidAmount, LocalDateTime validFrom, LocalDateTime expireTime,
-            LocalDateTime issuedAt) {}
+            long customerPaidAmount, boolean refundAnytime, boolean refundExpired,
+            LocalDateTime validFrom, LocalDateTime expireTime, LocalDateTime issuedAt) {}
 
     /** 核销预览只读券事实。 */
     public record RedemptionVoucher(long id, long userId, long productId, long shopId, String codeLast4,

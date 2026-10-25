@@ -1,12 +1,28 @@
 package com.roamly.trade;
 
 import com.roamly.infrastructure.security.ServiceRequestProof;
-import jakarta.servlet.*;
-import jakarta.servlet.http.*;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ReadListener;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.ServletInputStream;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequestWrapper;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.BufferedReader;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.security.PublicKey;
-import java.time.*;
-import java.util.*;
+import java.time.Clock;
+import java.time.Duration;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
@@ -15,62 +31,152 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 import tools.jackson.databind.json.JsonMapper;
 
-/** 对trade内部接口执行调用方、签名、范围和nonce防重放校验。 */
+/** 对trade内部查询和退款命令执行调用方、签名、范围及nonce校验。 */
 @Component
-@Order(Ordered.HIGHEST_PRECEDENCE+10)
+@Order(Ordered.HIGHEST_PRECEDENCE + 10)
 public class InternalServiceFilter extends OncePerRequestFilter {
-    private static final String ELIGIBILITY_SCOPE = "trade.consumption-eligibility.read";
-    private static final String PRODUCT_ORDER_SCOPE = "trade.product-order.read";
-    private record Trust(String caller,PublicKey key,Set<String> scopes) {}
-    private final Map<String,Trust> keys;private final StringRedisTemplate redis;
-    public InternalServiceFilter(@Value("${ray.internal.trusted-keys}") String value,StringRedisTemplate redis) {
-        this.redis=redis;var parsed=JsonMapper.builder().build().readTree(value);var map=new HashMap<String,Trust>();
-        if(!parsed.isObject()||parsed.size()==0) throw new IllegalArgumentException("At least one trusted service key is required");
-        for(var entry:parsed.properties()) {
-            var node=entry.getValue();var scopes=new HashSet<String>();node.path("scopes").forEach(v->scopes.add(v.asString()));
-            String caller=node.path("caller").asString();
-            boolean merchant = caller.equals("roamly-merchant") && scopes.equals(Set.of(ELIGIBILITY_SCOPE));
-            boolean product = caller.equals("roamly-product") && scopes.equals(Set.of(PRODUCT_ORDER_SCOPE));
-            if(!entry.getKey().matches("[A-Za-z0-9_-]{1,48}")||!merchant&&!product)
-                throw new IllegalArgumentException("Invalid trade service identity");
-            map.put(entry.getKey(),new Trust(caller,ServiceRequestProof.publicKey(node.path("publicKey").asString()),Set.copyOf(scopes)));
-        } keys=Map.copyOf(map);
-    }
-    @Override protected boolean shouldNotFilter(HttpServletRequest request) { return !request.getRequestURI().startsWith("/internal"); }
-    @Override protected void doFilterInternal(HttpServletRequest request,HttpServletResponse response,FilterChain chain)
-            throws ServletException,IOException {
-        String token=request.getHeader(ServiceRequestProof.TOKEN);
-        for(String name:List.of(ServiceRequestProof.TOKEN,ServiceRequestProof.CALLER,ServiceRequestProof.REQUEST_ID,"traceparent"))
-            if(Collections.list(request.getHeaders(name)).size()!=1) { reject(response,401,"INVALID_SERVICE_IDENTITY");return; }
-        response.setHeader(ServiceRequestProof.REQUEST_ID,request.getHeader(ServiceRequestProof.REQUEST_ID));
-        response.setHeader("traceparent",request.getHeader("traceparent"));
-        if(!request.getMethod().equals("GET")||request.getInputStream().read()!=-1
-                ||hasAny(request,"Authorization","TX_XID","Idempotency-Key")) {
-            reject(response,403,"SERVICE_SCOPE_DENIED");return;
+    static final String ELIGIBILITY_SCOPE = "trade.consumption-eligibility.read";
+    static final String PRODUCT_ORDER_SCOPE = "trade.product-order.read";
+    static final String REFUND_WRITE_SCOPE = "trade.refund.write";
+    private static final String REFUND_PATH = "/internal/v1/refunds/reservations";
+    private static final int MAX_REFUND_BODY = 8192;
+
+    private record Trust(String caller, PublicKey key, Set<String> scopes) {}
+    private final Map<String, Trust> keys;
+    private final StringRedisTemplate redis;
+
+    public InternalServiceFilter(@Value("${ray.internal.trusted-keys}") String value,
+            StringRedisTemplate redis) {
+        this.redis = redis;
+        var parsed = JsonMapper.builder().build().readTree(value);
+        var map = new HashMap<String, Trust>();
+        if (!parsed.isObject() || parsed.size() == 0) {
+            throw new IllegalArgumentException("At least one trusted service key is required");
         }
-        String[] fields=token.split("\\.",-1);Trust trust=fields.length==5?keys.get(fields[1]):null;
-        if(trust==null||!trust.caller().equals(request.getHeader(ServiceRequestProof.CALLER))) { reject(response,401,"INVALID_SERVICE_IDENTITY");return; }
-        var signed=new ServiceRequestProof.Request("roamly-trade",trust.caller(),request.getMethod(),request.getRequestURI(),
-            request.getQueryString(),request.getHeader(ServiceRequestProof.REQUEST_ID),request.getHeader("traceparent"),null,null,null,null);
-        String nonce=ServiceRequestProof.verify(token,trust.key(),signed,Clock.systemUTC());
-        String path=request.getRequestURI();
-        if(nonce==null) { reject(response,401,"INVALID_SERVICE_IDENTITY");return; }
+        for (var entry : parsed.properties()) {
+            var node = entry.getValue();
+            var scopes = new HashSet<String>();
+            node.path("scopes").forEach(v -> scopes.add(v.asString()));
+            String caller = node.path("caller").asString();
+            boolean merchant = caller.equals("roamly-merchant")
+                    && scopes.equals(Set.of(ELIGIBILITY_SCOPE));
+            boolean product = caller.equals("roamly-product")
+                    && scopes.equals(Set.of(PRODUCT_ORDER_SCOPE));
+            boolean finance = caller.equals("roamly-finance")
+                    && scopes.equals(Set.of(REFUND_WRITE_SCOPE));
+            if (!entry.getKey().matches("[A-Za-z0-9_-]{1,48}")
+                    || !merchant && !product && !finance) {
+                throw new IllegalArgumentException("Invalid trade service identity");
+            }
+            map.put(entry.getKey(), new Trust(caller,
+                    ServiceRequestProof.publicKey(node.path("publicKey").asString()),
+                    Set.copyOf(scopes)));
+        }
+        keys = Map.copyOf(map);
+    }
+
+    @Override protected boolean shouldNotFilter(HttpServletRequest request) {
+        return !request.getRequestURI().startsWith("/internal");
+    }
+
+    @Override protected void doFilterInternal(HttpServletRequest request,
+            HttpServletResponse response, FilterChain chain) throws ServletException, IOException {
+        String path = request.getRequestURI();
+        boolean refund = REFUND_PATH.equals(path);
+        for (String name : List.of(ServiceRequestProof.TOKEN, ServiceRequestProof.CALLER,
+                ServiceRequestProof.REQUEST_ID, "traceparent")) {
+            if (Collections.list(request.getHeaders(name)).size() != 1) {
+                reject(response, 401, "INVALID_SERVICE_IDENTITY"); return;
+            }
+        }
+        response.setHeader(ServiceRequestProof.REQUEST_ID,
+                request.getHeader(ServiceRequestProof.REQUEST_ID));
+        response.setHeader("traceparent", request.getHeader("traceparent"));
+        int idempotencyHeaders = Collections.list(request.getHeaders("Idempotency-Key")).size();
+        int xidHeaders = Collections.list(request.getHeaders("TX_XID")).size();
+        if (request.getQueryString() != null || hasAny(request, "Authorization")
+                || refund && (!"POST".equals(request.getMethod())
+                    || idempotencyHeaders != 1 || xidHeaders != 1)
+                || !refund && (!"GET".equals(request.getMethod())
+                    || idempotencyHeaders != 0 || xidHeaders != 0)) {
+            reject(response, 403, "SERVICE_SCOPE_DENIED"); return;
+        }
+        String idempotencyKey = refund ? request.getHeader("Idempotency-Key") : null;
+        String xid = refund ? request.getHeader("TX_XID") : null;
+        if (refund && (!idempotencyKey.matches("[A-Za-z0-9._:-]{8,128}")
+                || !xid.matches("[A-Za-z0-9:._-]{1,128}"))) {
+            reject(response, 400, "INVALID_REFUND_COMMAND_CONTEXT"); return;
+        }
+
+        String token = request.getHeader(ServiceRequestProof.TOKEN);
+        String[] fields = token.split("\\.", -1);
+        Trust trust = fields.length == 5 ? keys.get(fields[1]) : null;
+        if (trust == null || !trust.caller().equals(request.getHeader(ServiceRequestProof.CALLER))) {
+            reject(response, 401, "INVALID_SERVICE_IDENTITY"); return;
+        }
+        byte[] body = request.getInputStream().readNBytes(refund ? MAX_REFUND_BODY + 1 : 1);
+        if ((!refund && body.length != 0) || body.length > MAX_REFUND_BODY) {
+            reject(response, refund ? 413 : 403,
+                    refund ? "REFUND_COMMAND_TOO_LARGE" : "SERVICE_SCOPE_DENIED"); return;
+        }
+        var signed = new ServiceRequestProof.Request("roamly-trade", trust.caller(),
+                request.getMethod(), path, null, request.getHeader(ServiceRequestProof.REQUEST_ID),
+                request.getHeader("traceparent"), null, xid, idempotencyKey, body);
+        String nonce = ServiceRequestProof.verify(token, trust.key(), signed, Clock.systemUTC());
+        if (nonce == null) { reject(response, 401, "INVALID_SERVICE_IDENTITY"); return; }
+
         boolean eligibility = path.matches(
                 "/internal/v1/consumption-eligibility/users/[1-9][0-9]*/shops/[1-9][0-9]*")
-                && trust.caller().equals("roamly-merchant") && trust.scopes().contains(ELIGIBILITY_SCOPE);
+                && trust.caller().equals("roamly-merchant")
+                && trust.scopes().contains(ELIGIBILITY_SCOPE);
         boolean productOrder = path.matches("/internal/v1/products/[1-9][0-9]*/order-existence")
-                && trust.caller().equals("roamly-product") && trust.scopes().contains(PRODUCT_ORDER_SCOPE);
-        if(!eligibility&&!productOrder) { reject(response,403,"SERVICE_SCOPE_DENIED");return; }
-        try { if(!Boolean.TRUE.equals(redis.opsForValue().setIfAbsent("roamly:trade:service-nonce:"+nonce,"1",Duration.ofSeconds(65)))) {
-            reject(response,401,"SERVICE_REQUEST_REPLAYED");return; }
-        } catch(org.springframework.dao.DataAccessException exception) { reject(response,503,"SERVICE_IDENTITY_UNAVAILABLE");return; }
-        chain.doFilter(request,response);
+                && trust.caller().equals("roamly-product")
+                && trust.scopes().contains(PRODUCT_ORDER_SCOPE);
+        boolean refundWrite = refund && trust.caller().equals("roamly-finance")
+                && trust.scopes().contains(REFUND_WRITE_SCOPE);
+        if (!eligibility && !productOrder && !refundWrite) {
+            reject(response, 403, "SERVICE_SCOPE_DENIED"); return;
+        }
+        try {
+            if (!Boolean.TRUE.equals(redis.opsForValue().setIfAbsent(
+                    "roamly:trade:service-nonce:" + nonce, "1", Duration.ofSeconds(65)))) {
+                reject(response, 401, "SERVICE_REQUEST_REPLAYED"); return;
+            }
+        } catch (org.springframework.dao.DataAccessException exception) {
+            reject(response, 503, "SERVICE_IDENTITY_UNAVAILABLE"); return;
+        }
+        request.setAttribute("roamly.service.caller", trust.caller());
+        chain.doFilter(refund ? withBody(request, body) : request, response);
     }
-    private boolean hasAny(HttpServletRequest request,String... names) {
-        return Arrays.stream(names).anyMatch(name->request.getHeaders(name).hasMoreElements());
+
+    private HttpServletRequestWrapper withBody(HttpServletRequest request, byte[] body) {
+        return new HttpServletRequestWrapper(request) {
+            @Override public ServletInputStream getInputStream() {
+                var input = new ByteArrayInputStream(body);
+                return new ServletInputStream() {
+                    @Override public int read() { return input.read(); }
+                    @Override public boolean isFinished() { return input.available() == 0; }
+                    @Override public boolean isReady() { return true; }
+                    @Override public void setReadListener(ReadListener listener) {
+                        throw new UnsupportedOperationException("Synchronous trade command only");
+                    }
+                };
+            }
+            @Override public BufferedReader getReader() {
+                return new BufferedReader(new InputStreamReader(
+                        getInputStream(), StandardCharsets.UTF_8));
+            }
+        };
     }
-    private void reject(HttpServletResponse response,int status,String code)throws IOException {
-        response.setStatus(status);response.setContentType("application/json");response.setCharacterEncoding("UTF-8");
-        response.getWriter().write("{\"code\":\""+code+"\",\"message\":\"内部服务请求未通过验证\",\"fieldErrors\":[]}");
+
+    private boolean hasAny(HttpServletRequest request, String... names) {
+        return Arrays.stream(names).anyMatch(name -> request.getHeaders(name).hasMoreElements());
+    }
+
+    private void reject(HttpServletResponse response, int status, String code) throws IOException {
+        response.setStatus(status); response.setContentType("application/json");
+        response.setCharacterEncoding("UTF-8");
+        response.getWriter().write("{\"code\":\"" + code
+                + "\",\"message\":\"内部服务请求未通过验证\",\"fieldErrors\":[]}");
     }
 }

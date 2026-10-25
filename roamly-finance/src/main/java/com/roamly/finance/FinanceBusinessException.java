@@ -21,4 +21,19 @@ public class FinanceBusinessException extends RuntimeException {
     public static FinanceBusinessException conflict(String code, String message) {
         return new FinanceBusinessException(409, code, message);
     }
+
+    /** 创建400请求错误。 */
+    public static FinanceBusinessException badRequest(String code, String message) {
+        return new FinanceBusinessException(400, code, message);
+    }
+
+    /** 创建401认证错误。 */
+    public static FinanceBusinessException unauthorized(String code, String message) {
+        return new FinanceBusinessException(401, code, message);
+    }
+
+    /** 创建404资源隐藏错误。 */
+    public static FinanceBusinessException notFound(String code, String message) {
+        return new FinanceBusinessException(404, code, message);
+    }
 }

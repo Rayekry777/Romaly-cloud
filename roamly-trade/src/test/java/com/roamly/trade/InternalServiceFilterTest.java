@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 import com.roamly.infrastructure.security.ServiceRequestProof;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.util.Base64;
 import org.junit.jupiter.api.Test;
@@ -27,6 +28,7 @@ class InternalServiceFilterTest {
     void isolatesMerchantEligibilityAndProductOrderScopes() throws Exception {
         KeyPair merchant = keys();
         KeyPair product = keys();
+        KeyPair finance = keys();
         var trust = JsonMapper.builder().build().createObjectNode();
         trust.putObject("merchant-trade-review-v1")
                 .put("caller", "roamly-merchant")
@@ -36,6 +38,10 @@ class InternalServiceFilterTest {
                 .put("caller", "roamly-product")
                 .put("publicKey", encoded(product.getPublic().getEncoded()))
                 .putArray("scopes").add("trade.product-order.read");
+        trust.putObject("finance-trade-refund-v1")
+                .put("caller", "roamly-finance")
+                .put("publicKey", encoded(finance.getPublic().getEncoded()))
+                .putArray("scopes").add("trade.refund.write");
         StringRedisTemplate redis = mock(StringRedisTemplate.class);
         @SuppressWarnings("unchecked")
         ValueOperations<String, String> values = mock(ValueOperations.class);
@@ -47,9 +53,12 @@ class InternalServiceFilterTest {
                 "/internal/v1/products/31/order-existence");
         assertAllowed(filter, merchant, "merchant-trade-review-v1", "roamly-merchant",
                 "/internal/v1/consumption-eligibility/users/7/shops/10");
+        assertRefundAllowed(filter, finance, "finance-trade-refund-v1");
         assertDenied(filter, product, "product-trade-order-v1", "roamly-product",
                 "/internal/v1/consumption-eligibility/users/7/shops/10");
         assertDenied(filter, merchant, "merchant-trade-review-v1", "roamly-merchant",
+                "/internal/v1/products/31/order-existence");
+        assertDenied(filter, finance, "finance-trade-refund-v1", "roamly-finance",
                 "/internal/v1/products/31/order-existence");
     }
 
@@ -67,6 +76,33 @@ class InternalServiceFilterTest {
         MockHttpServletResponse response = new MockHttpServletResponse();
         filter.doFilter(request(keys, keyId, caller, path), response, new MockFilterChain());
         assertEquals(403, response.getStatus());
+    }
+
+    private void assertRefundAllowed(InternalServiceFilter filter, KeyPair keys,
+            String keyId) throws Exception {
+        String path = "/internal/v1/refunds/reservations";
+        byte[] body = "{\"refundId\":\"91\",\"userId\":\"7\"}"
+                .getBytes(StandardCharsets.UTF_8);
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", path);
+        request.setContent(body);
+        request.addHeader(ServiceRequestProof.CALLER, "roamly-finance");
+        request.addHeader(ServiceRequestProof.REQUEST_ID, "request-" + keyId);
+        request.addHeader("traceparent", TRACE);
+        request.addHeader("TX_XID", "192.168.126.129:8091:501");
+        request.addHeader("Idempotency-Key", "refund-key-001");
+        var signed = new ServiceRequestProof.Request("roamly-trade", "roamly-finance",
+                "POST", path, null, "request-" + keyId, TRACE, null,
+                "192.168.126.129:8091:501", "refund-key-001", body);
+        request.addHeader(ServiceRequestProof.TOKEN, ServiceRequestProof.sign(
+                encoded(keys.getPrivate().getEncoded()), keyId, signed, Clock.systemUTC()));
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        MockFilterChain chain = new MockFilterChain();
+
+        filter.doFilter(request, response, chain);
+
+        assertNotNull(chain.getRequest());
+        assertEquals(new String(body, StandardCharsets.UTF_8),
+                new String(chain.getRequest().getInputStream().readAllBytes(), StandardCharsets.UTF_8));
     }
 
     private MockHttpServletRequest request(KeyPair keys, String keyId, String caller, String path) {
