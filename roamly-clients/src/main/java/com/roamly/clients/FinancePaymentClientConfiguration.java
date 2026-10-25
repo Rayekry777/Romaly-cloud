@@ -37,7 +37,7 @@ public class FinancePaymentClientConfiguration {
         String key = header(template, "Idempotency-Key");
         String xid = header(template, "TX_XID");
         if ((!read && !command) || uri.getRawQuery() != null || read && template.body() != null
-                || read && (key != null || xid != null) || command && key == null
+                || read && key != null || command && key == null
                 || header(template, "Authorization") != null
                 || xid != null && !xid.matches("[A-Za-z0-9:._-]{1,128}")) {
             throw new IllegalArgumentException("Finance payment client request not allowed");

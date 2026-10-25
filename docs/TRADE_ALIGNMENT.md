@@ -82,7 +82,7 @@ VM提交`f929d2c`完成11组检查：真实product/trade分支提交；trade SQL
 
 公开路径仍为`POST /v1/users/me/orders/{orderId}/payments`，请求仍为`VoucherPaymentDTO`，响应仍为`VoucherPaymentVO`，`Idempotency-Key`仍限制8至128位。trade先查询finance首次支付事实；当前键未命中时回退订单已有完成事实。相同公开键的场景从`MOCK_FAILURE`改成`MOCK_SUCCESS`仍返回首次失败，不会创建成功支付；不同键在已有成功事实后返回同一成功支付。公开键按订单做SHA-256后才进入内部路径和finance命令，避免不同订单复用相同公开键冲突。
 
-新支付由trade发起`roamly-pay-voucher-order`十秒全局事务。锁顺序固定为trade订单行、finance支付/账本、trade券实例、product销量：订单必须仍为`PENDING_PAYMENT`且未到截止时间；成功分支写finance支付和冻结账本、条件推进订单、按数量发券、幂等确认销量，并追加`PaymentSucceeded`、`VoucherIssued`和`PAYMENT_UPDATED` Outbox；失败分支只保留finance FAILED事实。任一成功分支写入失败均抛出异常触发全局回滚，不允许返回“支付成功但券或账本稍后补”。
+新支付由trade发起`roamly-pay-voucher-order`十秒全局事务。锁顺序固定为trade订单行、finance支付/账本、trade券实例、product销量：订单锁定后再次读取finance事实以关闭不同幂等键的并发窗口，该只读请求显式绑定并签名当前XID；订单必须仍为`PENDING_PAYMENT`且未到截止时间；成功分支写finance支付和冻结账本、条件推进订单、按数量发券、幂等确认销量，并追加`PaymentSucceeded`、`VoucherIssued`和`PAYMENT_UPDATED` Outbox；失败分支只保留finance FAILED事实。任一成功分支写入失败均抛出异常触发全局回滚，不允许返回“支付成功但券或账本稍后补”。
 
 用户券保持单体口径：一份一券，订单内序号唯一，12位随机券码最多重试三次，摘要只保存SHA-256；`FIXED_RANGE`使用商品固定起止，`DAYS_AFTER_PURCHASE`从支付时间计算；次卡`total_use_count`同时初始化为剩余次数。商品售价、商户补贴、平台优惠和顾客实付分别按数量均分，整除余数只加到最后一张券。完整本地回归为clients 35项、trade 61项和finance 19项，无失败；VM验证前本节不标记“已实现”。
 

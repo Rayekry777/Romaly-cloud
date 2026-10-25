@@ -984,4 +984,6 @@ XXL-JOB调度配置已从逻辑备份恢复，损坏的`xxl_job_log`历史行无
 
 新支付进入10秒Seata短全局事务：trade以`FOR UPDATE`锁定所属订单并再次解析支付事实，finance追加`SUCCEEDED`和唯一`PAYMENT_FROZEN/CREDIT`，trade条件推进`PENDING_PAYMENT→PAID`并按订单数量补齐`user_voucher`，product幂等增加销量，trade同一本地分支追加`PaymentSucceeded`、`VoucherIssued`和`PAYMENT_UPDATED` Outbox。任一分支失败全部回滚；失败Mock只形成FAILED支付事实，不推进订单、发券、销量或账本。有效期、次卡总次数和四项金额按单体口径保存，金额除不尽的余数进入最后一张券。
 
+VM第三次门禁证明事务外首次支付事实解析成功，但订单行锁后的二次解析被finance以403拒绝：Seata为该请求附加了当前`TX_XID`，旧白名单只允许无XID读取。不能删除二次解析，否则不同公开幂等键可在第一次读取后并发穿透。客户端现显式传入并签名当前XID，finance只允许零个或一个格式合法且参与签名的XID；仍拒绝外部Bearer、查询串、正文和幂等头。事务外读取继续不带XID，事务内读取加入同一短事务上下文。
+
 finance命令指纹移除仅决定Mock结果的`scenario`和客户端发生时间，保留订单、用户、门店、金额和渠道，修正“同一键改变场景应复用首次事实”的单体兼容缺陷；新增签名只读解析端点，不创建支付、账本或命令回执。源码未新增Flyway。验证通过infrastructure 33项（7项环境跳过）、clients 35项、trade 61项和finance 19项，相关模块编译成功；真实Gateway、OpenAPI、三库原子提交、分支失败回滚、支付/关单并发、镜像回滚仍待VM验证，因此阶段15继续“开发中”。

@@ -120,7 +120,7 @@ public class TradeAuthorityGateway {
     public PaymentResolutionReceipt resolvePayment(Long orderId, String resolutionKey) {
         Context context = context();
         try {
-            return finance.resolve(orderId.toString(), resolutionKey,
+            return finance.resolve(orderId.toString(), resolutionKey, RootContext.getXID(),
                     context.requestId(), context.traceparent());
         } catch (FeignException exception) {
             log.warn("[订单支付] finance支付事实查询失败，status={}，code={}",

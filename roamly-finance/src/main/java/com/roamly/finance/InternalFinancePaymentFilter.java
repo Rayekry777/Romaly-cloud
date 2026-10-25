@@ -100,7 +100,6 @@ public class InternalFinancePaymentFilter extends OncePerRequestFilter {
         boolean allowedMethod = capture ? "POST".equals(request.getMethod()) : "GET".equals(request.getMethod());
         if (!allowedMethod || request.getQueryString() != null
                 || request.getHeader("Authorization") != null || xids.size() > 1
-                || !capture && xid != null
                 || xid != null && !xid.matches("[A-Za-z0-9:._-]{1,128}")) {
             reject(response, 403, "SERVICE_SCOPE_DENIED");
             return;

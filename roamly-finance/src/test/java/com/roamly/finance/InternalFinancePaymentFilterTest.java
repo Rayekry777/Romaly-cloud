@@ -80,28 +80,33 @@ class InternalFinancePaymentFilterTest {
     }
 
     @Test
-    void allowsSignedReadWithoutXidOrIdempotencyHeader() throws Exception {
+    void allowsSignedReadWithOrWithoutXidAndWithoutIdempotencyHeader() throws Exception {
         FinanceInternalRequestNonceRepository nonces = mock(FinanceInternalRequestNonceRepository.class);
         when(nonces.claim(anyString(), anyString())).thenReturn(true);
         InternalFinancePaymentFilter filter = filter(nonces);
         String key = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
         String path = "/internal/v1/payments/orders/31/resolutions/" + key;
-        var request = new MockHttpServletRequest("GET", path);
-        request.addHeader(ServiceRequestProof.CALLER, "roamly-trade");
-        request.addHeader(ServiceRequestProof.REQUEST_ID, "request-finance-resolution-31");
-        request.addHeader("traceparent", TRACE);
-        var signed = new ServiceRequestProof.Request("roamly-finance", "roamly-trade", "GET",
-                path, null, "request-finance-resolution-31", TRACE, null, null, null, new byte[0]);
-        request.addHeader(ServiceRequestProof.TOKEN, ServiceRequestProof.sign(
-                Base64.getEncoder().encodeToString(keys.getPrivate().getEncoded()),
-                "trade-finance-v1", signed, Clock.systemUTC()));
-        var response = new MockHttpServletResponse();
-        var chain = new MockFilterChain();
+        for (String xid : new String[] {null, "192.168.126.129:8091:301"}) {
+            String requestId = xid == null ? "request-finance-resolution-31"
+                    : "request-finance-resolution-31-global";
+            var request = new MockHttpServletRequest("GET", path);
+            request.addHeader(ServiceRequestProof.CALLER, "roamly-trade");
+            request.addHeader(ServiceRequestProof.REQUEST_ID, requestId);
+            request.addHeader("traceparent", TRACE);
+            if (xid != null) request.addHeader("TX_XID", xid);
+            var signed = new ServiceRequestProof.Request("roamly-finance", "roamly-trade", "GET",
+                    path, null, requestId, TRACE, null, xid, null, new byte[0]);
+            request.addHeader(ServiceRequestProof.TOKEN, ServiceRequestProof.sign(
+                    Base64.getEncoder().encodeToString(keys.getPrivate().getEncoded()),
+                    "trade-finance-v1", signed, Clock.systemUTC()));
+            var response = new MockHttpServletResponse();
+            var chain = new MockFilterChain();
 
-        filter.doFilter(request, response, chain);
+            filter.doFilter(request, response, chain);
 
-        assertNotNull(chain.getRequest());
-        assertEquals("roamly-trade", chain.getRequest().getAttribute("roamly.service.caller"));
+            assertNotNull(chain.getRequest());
+            assertEquals("roamly-trade", chain.getRequest().getAttribute("roamly.service.caller"));
+        }
     }
 
     private InternalFinancePaymentFilter filter(FinanceInternalRequestNonceRepository nonces) {

@@ -64,7 +64,7 @@ class FinancePaymentClientRuntimeTest {
                             null, xid, key, body);
                     boolean read = "GET".equals(exchange.getRequestMethod())
                             && path.endsWith("/resolutions/" + KEY) && body.length == 0
-                            && key == null && xid == null;
+                            && key == null && (xid == null || "10.0.0.1:8091:12345".equals(xid));
                     boolean command = "POST".equals(exchange.getRequestMethod())
                             && path.equals("/internal/v1/payments/captures") && body.length > 0
                             && "payment-command-31".equals(key)
@@ -104,11 +104,13 @@ class FinancePaymentClientRuntimeTest {
     @Test
     void signsResolutionAndCaptureWithSeparatedContexts() {
         int before = CALLS.get();
-        assertFalse(client.resolve("31", KEY, "request-resolution-31", TRACE).resolved());
+        assertFalse(client.resolve("31", KEY, null, "request-resolution-31", TRACE).resolved());
+        assertFalse(client.resolve("31", KEY, "10.0.0.1:8091:12345",
+                "request-resolution-31-global", TRACE).resolved());
         var command = new PaymentCaptureCommand("31", "7", "4", 9900L, "MOCK",
                 "MOCK_SUCCESS", LocalDateTime.of(2026, 10, 25, 10, 30, 15));
         assertEquals("SUCCEEDED", client.capture("payment-command-31", "10.0.0.1:8091:12345",
                 "request-capture-31", TRACE, command).status());
-        assertEquals(before + 2, CALLS.get());
+        assertEquals(before + 3, CALLS.get());
     }
 }

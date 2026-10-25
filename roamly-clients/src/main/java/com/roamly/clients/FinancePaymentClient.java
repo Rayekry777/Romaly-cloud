@@ -18,6 +18,7 @@ public interface FinancePaymentClient {
     PaymentResolutionReceipt resolve(
             @PathVariable("orderId") String orderId,
             @PathVariable("resolutionKey") String resolutionKey,
+            @RequestHeader(value = "TX_XID", required = false) String xid,
             @RequestHeader("X-Roamly-Request-Id") String requestId,
             @RequestHeader("traceparent") String traceparent);
 
