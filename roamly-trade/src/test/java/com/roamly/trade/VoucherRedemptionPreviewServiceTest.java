@@ -10,6 +10,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.ray.dto.VoucherRedemptionPreviewDTO;
+import com.ray.dto.VoucherQrTokenPreviewDTO;
 import com.ray.exception.BusinessException;
 import com.roamly.api.merchant.MerchantAuthority;
 import com.roamly.api.product.ProductRedemptionSnapshot;
@@ -29,6 +30,7 @@ class VoucherRedemptionPreviewServiceTest {
     private final TradeVoucherRepository vouchers = mock(TradeVoucherRepository.class);
     private final TradeAuthorityGateway authorities = mock(TradeAuthorityGateway.class);
     private final StringRedisTemplate redis = mock(StringRedisTemplate.class);
+    private final VoucherQrTokenService qrTokens = mock(VoucherQrTokenService.class);
     @SuppressWarnings("unchecked")
     private final ValueOperations<String, String> values = mock(ValueOperations.class);
     private VoucherRedemptionPreviewService service;
@@ -36,7 +38,7 @@ class VoucherRedemptionPreviewServiceTest {
     @BeforeEach
     void setUp() {
         when(redis.opsForValue()).thenReturn(values);
-        service = new VoucherRedemptionPreviewService(vouchers, authorities, redis, CLOCK);
+        service = new VoucherRedemptionPreviewService(vouchers, authorities, redis, CLOCK, qrTokens);
     }
 
     @Test
@@ -64,7 +66,7 @@ class VoucherRedemptionPreviewServiceTest {
         when(authorities.requireMerchantOperator()).thenReturn(
                 new MerchantAuthority("71", "OWNER", "ACTIVE", "10", List.of()));
         when(vouchers.findByCodeHash(any())).thenReturn(new TradeVoucherRepository.RedemptionVoucher(
-                81L, 31L, 11L, "9012", 1, "UNUSED", null, null));
+                81L, 51L, 31L, 11L, "9012", 1, "UNUSED", null, null));
         assertCode("VOUCHER_NOT_FOUND");
 
         when(vouchers.findByCodeHash(any())).thenReturn(voucher("USED", 0, null, null));
@@ -89,6 +91,27 @@ class VoucherRedemptionPreviewServiceTest {
         assertEquals(null, result.productTitle());
     }
 
+    @Test
+    void createsQrPreviewOnlyAfterSignatureAndUserBindingValidation() {
+        when(qrTokens.resolve("rq1.locator.signature"))
+                .thenReturn(new VoucherQrTokenService.Resolution(81L, 51L));
+        when(vouchers.findForRedemption(81L)).thenReturn(voucher("UNUSED", 1, null, null));
+        when(authorities.requireMerchantOperator()).thenReturn(
+                new MerchantAuthority("71", "VERIFIER", "ACTIVE", "10", List.of()));
+
+        var result = service.previewByQrToken(new VoucherQrTokenPreviewDTO("rq1.locator.signature"));
+
+        assertEquals("81", result.voucherId());
+        verify(values).set(org.mockito.ArgumentMatchers.startsWith("roamly:redemption:preview:"),
+                eq("81|10|71|QR_CODE"), eq(java.time.Duration.ofMinutes(5)));
+
+        when(qrTokens.resolve("rq1.changed.signature"))
+                .thenReturn(new VoucherQrTokenService.Resolution(81L, 52L));
+        BusinessException invalid = assertThrows(BusinessException.class,
+                () -> service.previewByQrToken(new VoucherQrTokenPreviewDTO("rq1.changed.signature")));
+        assertEquals("QR_TOKEN_INVALID", invalid.code());
+    }
+
     private void assertCode(String code) {
         BusinessException exception = assertThrows(BusinessException.class,
                 () -> service.preview(new VoucherRedemptionPreviewDTO("123456789012")));
@@ -98,6 +121,6 @@ class VoucherRedemptionPreviewServiceTest {
     private TradeVoucherRepository.RedemptionVoucher voucher(String status, Integer remaining,
             LocalDateTime from, LocalDateTime until) {
         return new TradeVoucherRepository.RedemptionVoucher(
-                81L, 31L, 10L, "9012", remaining, status, from, until);
+                81L, 51L, 31L, 10L, "9012", remaining, status, from, until);
     }
 }

@@ -1,6 +1,7 @@
 package com.roamly.trade;
 
 import com.ray.dto.VoucherRedemptionPreviewDTO;
+import com.ray.dto.VoucherQrTokenPreviewDTO;
 import com.ray.exception.BusinessException;
 import com.ray.vo.VoucherRedemptionPreviewVO;
 import com.roamly.api.merchant.MerchantAuthority;
@@ -26,13 +27,16 @@ public class VoucherRedemptionPreviewService {
     private final TradeAuthorityGateway authorities;
     private final StringRedisTemplate redis;
     private final Clock clock;
+    private final VoucherQrTokenService qrTokens;
 
     public VoucherRedemptionPreviewService(TradeVoucherRepository vouchers,
-            TradeAuthorityGateway authorities, StringRedisTemplate redis, Clock clock) {
+            TradeAuthorityGateway authorities, StringRedisTemplate redis, Clock clock,
+            VoucherQrTokenService qrTokens) {
         this.vouchers = vouchers;
         this.authorities = authorities;
         this.redis = redis;
         this.clock = clock;
+        this.qrTokens = qrTokens;
     }
 
     /** 按券码生成一次核销预览；不修改用户券、核销记录或账本。 */
@@ -40,9 +44,29 @@ public class VoucherRedemptionPreviewService {
         MerchantAuthority operator = authorities.requireMerchantOperator();
         var voucher = vouchers.findByCodeHash(sha256(request.code()));
         validate(operator, voucher);
+        return create(operator, voucher, "MANUAL_CODE");
+    }
+
+    /** 验证固定二维码并生成一次核销预览；二维码和券事实均不改变。 */
+    public VoucherRedemptionPreviewVO previewByQrToken(VoucherQrTokenPreviewDTO request) {
+        VoucherQrTokenService.Resolution resolution = qrTokens.resolve(request.token());
+        var voucher = vouchers.findForRedemption(resolution.voucherId());
+        if (voucher == null) {
+            throw BusinessException.notFound("VOUCHER_NOT_FOUND", "券不存在");
+        }
+        if (voucher.userId() != resolution.userId()) {
+            throw BusinessException.conflict("QR_TOKEN_INVALID", "二维码绑定关系无效");
+        }
+        MerchantAuthority operator = authorities.requireMerchantOperator();
+        validate(operator, voucher);
+        return create(operator, voucher, "QR_CODE");
+    }
+
+    private VoucherRedemptionPreviewVO create(MerchantAuthority operator,
+            TradeVoucherRepository.RedemptionVoucher voucher, String method) {
         ProductRedemptionSnapshot product = authorities.redemptionProduct(voucher.productId());
         String token = UUID.randomUUID().toString().replace("-", "");
-        String context = voucher.id() + "|" + operator.shopId() + "|" + operator.id() + "|MANUAL_CODE";
+        String context = voucher.id() + "|" + operator.shopId() + "|" + operator.id() + "|" + method;
         try {
             redis.opsForValue().set(PREVIEW_PREFIX + token, context, PREVIEW_TTL);
         } catch (DataAccessException exception) {

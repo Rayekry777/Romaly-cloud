@@ -123,7 +123,7 @@
 | GET | `/v1/merchant/redemptions` | trade | `MerchantRedemptionController_list` | 未实现 |
 | POST | `/v1/merchant/redemptions` | trade | `MerchantRedemptionController_confirm` | 未实现 |
 | POST | `/v1/merchant/redemptions/previews/by-code` | trade | `MerchantRedemptionController_preview` | 已实现 |
-| POST | `/v1/merchant/redemptions/previews/by-qr-token` | trade | `MerchantRedemptionController_previewQr` | 未实现 |
+| POST | `/v1/merchant/redemptions/previews/by-qr-token` | trade | `MerchantRedemptionController_previewQr` | 开发中（本地实现，待VM验收） |
 | GET | `/v1/merchant/redemptions/{id}` | trade | `MerchantRedemptionController_get` | 未实现 |
 | GET | `/v1/merchant/redemptions/{id}/income-breakdown` | trade | `MerchantRedemptionController_income` | 未实现 |
 | PUT | `/v1/merchant/redemptions/{id}/note` | trade | `MerchantRedemptionController_updateNote` | 未实现 |
@@ -208,7 +208,7 @@
 | PUT | `/v1/users/me/section-follows/{sectionId}` | content | `SectionFollowController_followSection` | 已实现（VM并发幂等、权限、故障及回滚恢复通过） |
 | GET | `/v1/users/me/vouchers` | trade | `VoucherTradeController_listVouchers` | 未实现 |
 | GET | `/v1/users/me/vouchers/{userVoucherId}` | trade | `VoucherTradeController_getVoucher` | 未实现 |
-| POST | `/v1/users/me/vouchers/{voucherId}/qr-tokens` | trade | `RealtimeEventController_qr` | 未实现 |
+| POST | `/v1/users/me/vouchers/{voucherId}/qr-tokens` | trade | `VoucherQrTokenController_issue` | 开发中（本地实现，待VM验收） |
 | POST | `/v1/users/me/vouchers/{voucherId}/refunds` | finance | `VoucherRefundController_request` | 未实现 |
 | GET | `/v1/users/{userId}` | identity | `UserController_user` | 已实现 |
 | GET | `/v1/users/{userId}/common-following` | content | `FollowController_common` | 已实现 |

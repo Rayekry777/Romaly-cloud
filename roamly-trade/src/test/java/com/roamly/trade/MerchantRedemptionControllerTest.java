@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.ray.dto.VoucherRedemptionPreviewDTO;
+import com.ray.dto.VoucherQrTokenPreviewDTO;
 import com.ray.handler.GlobalExceptionHandler;
 import com.ray.vo.VoucherRedemptionPreviewVO;
 import java.time.LocalDateTime;
@@ -53,5 +54,24 @@ class MerchantRedemptionControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
                 .andExpect(jsonPath("$.fieldErrors[0].field").value("code"));
+    }
+
+    @Test
+    void keepsMonolithQrPreviewPathAndValidatesToken() throws Exception {
+        when(service.previewByQrToken(new VoucherQrTokenPreviewDTO("rq1.locator.signature")))
+                .thenReturn(new VoucherRedemptionPreviewVO("preview-token", "81", "9012", "双人餐",
+                        "CASH", "代金券", "面值 10.00 元", "购买后 30 天内有效", "不可叠加",
+                        1, LocalDateTime.of(2026, 10, 25, 16, 35)));
+
+        mvc.perform(post("/v1/merchant/redemptions/previews/by-qr-token")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"token\":\"rq1.locator.signature\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.previewToken").value("preview-token"));
+
+        mvc.perform(post("/v1/merchant/redemptions/previews/by-qr-token")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"token\":\"\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
     }
 }

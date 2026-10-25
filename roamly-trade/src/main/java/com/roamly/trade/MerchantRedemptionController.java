@@ -1,6 +1,7 @@
 package com.roamly.trade;
 
 import com.ray.dto.VoucherRedemptionPreviewDTO;
+import com.ray.dto.VoucherQrTokenPreviewDTO;
 import com.ray.result.ErrorResult;
 import com.ray.result.Result;
 import com.ray.vo.VoucherRedemptionPreviewVO;
@@ -51,5 +52,27 @@ public class MerchantRedemptionController {
     public Result<VoucherRedemptionPreviewVO> preview(
             @Valid @RequestBody VoucherRedemptionPreviewDTO request) {
         return Result.ok(service.preview(request));
+    }
+
+    @PostMapping("/previews/by-qr-token")
+    @Operation(summary = "固定二维码核销预览", operationId = "previewMerchantRedemptionByQrToken")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "预览成功", useReturnTypeSchema = true),
+        @ApiResponse(responseCode = "400", description = "二维码格式错误",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "401", description = "商户登录无效或已过期",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "403", description = "商户尚未激活",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "404", description = "券不存在或不属于当前门店",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "409", description = "二维码、券状态或有效期不允许核销",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "503", description = "商户、商品或预览存储暂不可用",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class)))
+    })
+    public Result<VoucherRedemptionPreviewVO> previewQr(
+            @Valid @RequestBody VoucherQrTokenPreviewDTO request) {
+        return Result.ok(service.previewByQrToken(request));
     }
 }
