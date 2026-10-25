@@ -26,6 +26,6 @@
 
 ## 支付事实解析与幂等修正（源码已实现，VM待验收）
 
-新增签名只读路径`GET /internal/v1/payments/orders/{orderId}/resolutions/{resolutionKey}`，只允许原trade服务身份访问，不接收外部Bearer、请求体、查询串或`Idempotency-Key`头。事务外第一次解析不带XID；订单行锁后的第二次解析必须携带格式合法且纳入Ed25519签名的当前XID，以关闭不同公开幂等键的并发窗口。它先读取当前订单和内部键的首次支付尝试，未命中再读取该订单唯一完成生命周期；未命中以`resolved=false`返回，不创建支付、账本、nonce以外的业务事实或命令回执。
+新增签名只读路径`GET /internal/v1/payments/orders/{orderId}/resolutions/{resolutionKey}`，只允许原trade服务身份访问，不接收外部Bearer、请求体、查询串或`Idempotency-Key`头。事务外第一次解析不带XID；订单行锁后的第二次解析必须携带格式合法且纳入Ed25519签名的当前XID，以关闭不同公开幂等键的并发窗口。Seata传输层可能追加同值XID头，接收端只把全部同值头视为一个逻辑XID，任意冲突值仍以403拒绝。它先读取当前订单和内部键的首次支付尝试，未命中再读取该订单唯一完成生命周期；未命中以`resolved=false`返回，不创建支付、账本、nonce以外的业务事实或命令回执。
 
 `PAYMENT_CAPTURE`命令指纹现只绑定订单、用户、门店、金额和渠道，不再绑定Mock场景与客户端时间。原因是单体先按订单和幂等键返回首次事实：同一键第一次失败后，即使调用方把场景改成成功也必须继续返回失败。命令去重表仍保存首次完整回执；订单、用户、门店、金额或渠道不一致仍由指纹或支付事实兼容检查拒绝。finance本地回归现为19项，签名客户端真实HTTP测试已纳入clients 35项；远程实际OpenAPI和成功事务待验收。

@@ -96,10 +96,10 @@ public class InternalFinancePaymentFilter extends OncePerRequestFilter {
             return;
         }
         List<String> xids = Collections.list(request.getHeaders("TX_XID"));
-        String xid = xids.size() == 1 ? xids.getFirst() : null;
+        String xid = xids.isEmpty() ? null : xids.getFirst();
         boolean allowedMethod = capture ? "POST".equals(request.getMethod()) : "GET".equals(request.getMethod());
         if (!allowedMethod || request.getQueryString() != null
-                || request.getHeader("Authorization") != null || xids.size() > 1
+                || request.getHeader("Authorization") != null || xids.stream().distinct().count() > 1
                 || xid != null && !xid.matches("[A-Za-z0-9:._-]{1,128}")) {
             reject(response, 403, "SERVICE_SCOPE_DENIED");
             return;

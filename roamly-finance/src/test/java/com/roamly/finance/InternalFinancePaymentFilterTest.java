@@ -93,7 +93,10 @@ class InternalFinancePaymentFilterTest {
             request.addHeader(ServiceRequestProof.CALLER, "roamly-trade");
             request.addHeader(ServiceRequestProof.REQUEST_ID, requestId);
             request.addHeader("traceparent", TRACE);
-            if (xid != null) request.addHeader("TX_XID", xid);
+            if (xid != null) {
+                request.addHeader("TX_XID", xid);
+                request.addHeader("TX_XID", xid);
+            }
             var signed = new ServiceRequestProof.Request("roamly-finance", "roamly-trade", "GET",
                     path, null, requestId, TRACE, null, xid, null, new byte[0]);
             request.addHeader(ServiceRequestProof.TOKEN, ServiceRequestProof.sign(
@@ -107,6 +110,22 @@ class InternalFinancePaymentFilterTest {
             assertNotNull(chain.getRequest());
             assertEquals("roamly-trade", chain.getRequest().getAttribute("roamly.service.caller"));
         }
+
+        var conflicting = new MockHttpServletRequest("GET", path);
+        conflicting.addHeader(ServiceRequestProof.CALLER, "roamly-trade");
+        conflicting.addHeader(ServiceRequestProof.REQUEST_ID, "request-finance-resolution-conflict");
+        conflicting.addHeader("traceparent", TRACE);
+        conflicting.addHeader("TX_XID", "192.168.126.129:8091:302");
+        conflicting.addHeader("TX_XID", "192.168.126.129:8091:303");
+        var conflictingSigned = new ServiceRequestProof.Request("roamly-finance", "roamly-trade",
+                "GET", path, null, "request-finance-resolution-conflict", TRACE, null,
+                "192.168.126.129:8091:302", null, new byte[0]);
+        conflicting.addHeader(ServiceRequestProof.TOKEN, ServiceRequestProof.sign(
+                Base64.getEncoder().encodeToString(keys.getPrivate().getEncoded()),
+                "trade-finance-v1", conflictingSigned, Clock.systemUTC()));
+        var rejected = new MockHttpServletResponse();
+        filter.doFilter(conflicting, rejected, new MockFilterChain());
+        assertEquals(403, rejected.getStatus());
     }
 
     private InternalFinancePaymentFilter filter(FinanceInternalRequestNonceRepository nonces) {
