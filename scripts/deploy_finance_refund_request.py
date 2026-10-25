@@ -117,7 +117,7 @@ def main():
                        + ' up -d --no-deps --wait --wait-timeout 240 ' + ' '.join(SERVICES)):
                 raise RuntimeError('Refund deployment failed readiness')
             wait_for_discovery(ssh, SERVICES)
-            product_result = verify_product_snapshot(ssh, environment['productTradeCredentials'])
+            product_result = verify_product_snapshot(ssh, environment['tradeProductCredentials'])
             refund_result = verify_refunds(ssh)
 
             for name in reversed(SERVICES):

@@ -6,11 +6,16 @@ from product_trade_env import ensure_product_trade_env
 from remote import REMOTE_ROOT
 from service_identity_keys import generate
 from trade_order_confirmation_env import ensure_trade_order_confirmation_env
+from trade_product_env import ensure_trade_product_env
 
 
 def ensure_finance_refund_env(client):
     order_env = ensure_trade_order_confirmation_env(client)
-    trade_receiver, _, _, product_trade_credentials = ensure_product_trade_env(client)
+    product_receiver, product_caller, trade_product_credentials = ensure_trade_product_env(client)
+    if product_receiver != order_env['productReceiver'] \
+            or product_caller != order_env['productCaller']:
+        raise RuntimeError('Trade product identity chain differs')
+    trade_receiver, _, _, _ = ensure_product_trade_env(client)
     directory = REMOTE_ROOT + '/finance-refund'
     with client.open_sftp() as sftp:
         try:
@@ -88,5 +93,5 @@ def ensure_finance_refund_env(client):
         'tradeReceiver': trade_receiver,
         'financeCaller': caller,
         'credentials': credentials_path,
-        'productTradeCredentials': product_trade_credentials
+        'tradeProductCredentials': trade_product_credentials
     }
