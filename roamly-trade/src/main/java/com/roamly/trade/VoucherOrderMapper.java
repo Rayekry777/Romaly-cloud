@@ -38,6 +38,23 @@ public interface VoucherOrderMapper {
             """)
     VoucherOrderSnapshot findOwnedById(@Param("id") Long id, @Param("userId") Long userId);
 
+    /** 锁定所属订单，串行裁决支付、关单和不同幂等键的并发请求。 */
+    @Select("""
+            SELECT id,user_id,product_id,shop_id,product_title,quantity,unit_price,total_amount,
+              merchant_subsidy_amount,platform_discount_amount,pay_amount,order_source,deal_channel,
+              status,after_sale_status,payment_expire_time,idempotency_key,request_fingerprint,
+              create_time,pay_time,update_time,NULL AS product_type,NULL AS cover_media_id
+            FROM voucher_order WHERE id=#{id} AND user_id=#{userId} FOR UPDATE
+            """)
+    VoucherOrderSnapshot findOwnedForUpdate(@Param("id") Long id, @Param("userId") Long userId);
+
+    /** 只有待支付订单能原子推进为已支付。 */
+    @Update("""
+            UPDATE voucher_order SET status='PAID',pay_time=#{paidTime},update_time=#{paidTime}
+            WHERE id=#{id} AND status='PENDING_PAYMENT'
+            """)
+    int markPaid(@Param("id") Long id, @Param("paidTime") LocalDateTime paidTime);
+
     /** Reads one order from the trade authority database for delayed-close handling. */
     @Select("""
             SELECT id,user_id,product_id,shop_id,product_title,quantity,unit_price,total_amount,

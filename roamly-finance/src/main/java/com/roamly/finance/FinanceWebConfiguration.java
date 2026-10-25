@@ -2,6 +2,7 @@ package com.roamly.finance;
 
 import com.roamly.api.finance.PaymentCaptureCommand;
 import com.roamly.api.finance.PaymentCaptureReceipt;
+import com.roamly.api.finance.PaymentResolutionReceipt;
 import io.swagger.v3.core.converter.AnnotatedType;
 import io.swagger.v3.core.converter.ModelConverters;
 import io.swagger.v3.oas.models.Components;
@@ -49,7 +50,7 @@ public class FinanceWebConfiguration implements WebMvcConfigurer {
     public OpenApiCustomizer financeContracts() {
         return api -> {
             for (Class<?> schema : List.of(PaymentCaptureCommand.class,
-                    PaymentCaptureReceipt.class, FinanceErrorResult.class,
+                    PaymentCaptureReceipt.class, PaymentResolutionReceipt.class, FinanceErrorResult.class,
                     FinanceFieldError.class)) {
                 ModelConverters.getInstance().resolveAsResolvedSchema(new AnnotatedType(schema))
                         .referencedSchemas.forEach(api.getComponents()::addSchemas);

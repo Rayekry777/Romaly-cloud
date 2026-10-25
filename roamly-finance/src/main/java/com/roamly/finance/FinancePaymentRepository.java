@@ -40,6 +40,21 @@ public class FinancePaymentRepository {
                 """, orderId);
     }
 
+    /** 查询当前幂等键事实；未命中时回退到订单已有的完成支付生命周期。 */
+    public PaymentFact findResolution(long orderId, String idempotencyKey) {
+        PaymentFact keyed = findByOrderAndKey(orderId, idempotencyKey);
+        if (keyed != null) return keyed;
+        return one("""
+                SELECT p.id,p.order_id,p.user_id,p.idempotency_key,p.provider,p.status,p.amount,
+                       p.failure_reason,p.created_time,l.shop_id
+                FROM payment_transaction p
+                LEFT JOIN fund_ledger_entry l ON l.business_event_id=CONCAT('ORDER-',p.order_id)
+                  AND l.entry_type='PAYMENT_FROZEN' AND l.account_side='CREDIT'
+                WHERE p.order_id=? AND p.status IN ('SUCCEEDED','PARTIALLY_REFUNDED','REFUNDED')
+                LIMIT 1
+                """, orderId);
+    }
+
     /** 追加一条支付尝试事实。 */
     public int insertPayment(long id, long orderId, long userId, String idempotencyKey,
             String provider, String status, long amount, String failureReason, LocalDateTime occurredAt) {

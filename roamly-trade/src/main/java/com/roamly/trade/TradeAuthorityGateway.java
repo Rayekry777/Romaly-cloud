@@ -5,13 +5,18 @@ import com.roamly.api.identity.ConsumerSummary;
 import com.roamly.api.product.ProductPurchaseSnapshot;
 import com.roamly.api.product.ProductQuantityCommand;
 import com.roamly.api.product.ProductQuantityReceipt;
+import com.roamly.api.finance.PaymentCaptureCommand;
+import com.roamly.api.finance.PaymentCaptureReceipt;
+import com.roamly.api.finance.PaymentResolutionReceipt;
 import com.roamly.clients.ConsumerIdentityClient;
+import com.roamly.clients.FinancePaymentClient;
 import com.roamly.clients.ProductTradeClient;
 import com.roamly.clients.ShopTradeClient;
 import feign.FeignException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.Collections;
 import java.util.UUID;
+import java.time.LocalDateTime;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.apache.seata.core.context.RootContext;
@@ -25,14 +30,16 @@ public class TradeAuthorityGateway {
     private final ConsumerIdentityClient identity;
     private final ProductTradeClient products;
     private final ShopTradeClient shops;
+    private final FinancePaymentClient finance;
     private final HttpServletRequest request;
     private final JsonMapper json = JsonMapper.builder().build();
 
     public TradeAuthorityGateway(ConsumerIdentityClient identity, ProductTradeClient products,
-            ShopTradeClient shops, HttpServletRequest request) {
+            ShopTradeClient shops, FinancePaymentClient finance, HttpServletRequest request) {
         this.identity = identity;
         this.products = products;
         this.shops = shops;
+        this.finance = finance;
         this.request = request;
     }
 
@@ -105,6 +112,52 @@ public class TradeAuthorityGateway {
                 throw BusinessException.conflict("ORDER_IDEMPOTENCY_CONFLICT", "Idempotency-Key 已用于其他下单请求");
             }
             log.warn("[团购下单] product库存预占失败，status={}", exception.status());
+            throw new BusinessException(503, "PRODUCT_AUTHORITY_UNAVAILABLE", "商品服务暂不可用");
+        }
+    }
+
+    /** 只读查询当前支付幂等键或订单既有完成支付事实。 */
+    public PaymentResolutionReceipt resolvePayment(Long orderId, String resolutionKey) {
+        Context context = context();
+        try {
+            return finance.resolve(orderId.toString(), resolutionKey,
+                    context.requestId(), context.traceparent());
+        } catch (FeignException exception) {
+            log.warn("[订单支付] finance支付事实查询失败，status={}", exception.status());
+            throw new BusinessException(503, "FINANCE_AUTHORITY_UNAVAILABLE", "支付服务暂不可用");
+        }
+    }
+
+    /** 在当前Seata事务中向finance提交一次支付事实。 */
+    public PaymentCaptureReceipt capturePayment(VoucherOrderSnapshot order, String scenario,
+            String resolutionKey, LocalDateTime occurredAt) {
+        Context context = context();
+        var command = new PaymentCaptureCommand(order.id().toString(), order.userId().toString(),
+                order.shopId().toString(), order.payAmount(), "MOCK", scenario, occurredAt);
+        try {
+            return finance.capture(resolutionKey, RootContext.getXID(), context.requestId(),
+                    context.traceparent(), command);
+        } catch (FeignException exception) {
+            String code = reviewedCode(exception);
+            if (exception.status() == 409 && "PAYMENT_IDEMPOTENCY_CONFLICT".equals(code)) {
+                throw BusinessException.conflict(code, "幂等键已用于不同支付请求");
+            }
+            if (exception.status() == 409 && "PAYMENT_FACT_CONFLICT".equals(code)) {
+                throw BusinessException.conflict("ORDER_STATUS_CONFLICT", "订单已有不一致的支付事实");
+            }
+            log.warn("[订单支付] finance支付命令失败，status={}，code={}", exception.status(), code);
+            throw new BusinessException(503, "FINANCE_AUTHORITY_UNAVAILABLE", "支付服务暂不可用");
+        }
+    }
+
+    /** 在当前Seata事务中幂等累计订单商品销量。 */
+    public void confirmSold(Long productId, int quantity, String idempotencyKey) {
+        Context context = context();
+        try {
+            products.confirmSold(productId.toString(), idempotencyKey, RootContext.getXID(),
+                    context.requestId(), context.traceparent(), new ProductQuantityCommand(quantity, null));
+        } catch (FeignException exception) {
+            log.warn("[订单支付] product销量确认失败，productId={}，status={}", productId, exception.status());
             throw new BusinessException(503, "PRODUCT_AUTHORITY_UNAVAILABLE", "商品服务暂不可用");
         }
     }

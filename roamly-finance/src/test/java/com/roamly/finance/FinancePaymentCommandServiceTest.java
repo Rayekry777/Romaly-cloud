@@ -10,12 +10,15 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.times;
 
 import com.baomidou.mybatisplus.core.incrementer.IdentifierGenerator;
 import com.roamly.api.finance.PaymentCaptureCommand;
 import com.roamly.infrastructure.event.JdbcCommandDeduplication;
 import java.time.LocalDateTime;
 import java.util.function.Supplier;
+import java.util.concurrent.atomic.AtomicReference;
+import org.mockito.ArgumentCaptor;
 import org.apache.seata.core.context.RootContext;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -135,6 +138,43 @@ class FinancePaymentCommandServiceTest {
                 () -> service.capture("roamly-trade", "payment-key-006", command("MOCK_FAILURE")));
 
         assertEquals("PAYMENT_IDEMPOTENCY_CONFLICT", error.code());
+    }
+
+    @Test
+    void fingerprintKeepsFirstFactWhenOnlyScenarioOrClientTimeChanges() {
+        var stored = new AtomicReference<JsonNode>();
+        org.mockito.Mockito.doAnswer(invocation -> {
+                    if (stored.get() == null) {
+                        Supplier<JsonNode> action = invocation.getArgument(4);
+                        stored.set(action.get());
+                    }
+                    return stored.get();
+                }).when(commands).execute(anyString(), anyString(), anyString(), anyString(), any());
+        var first = service.capture("roamly-trade", "payment-key-008", command("MOCK_FAILURE"));
+        var replay = service.capture("roamly-trade", "payment-key-008",
+                new PaymentCaptureCommand("31", "7", "4", 9900L, "MOCK",
+                        "MOCK_SUCCESS", time().plusMinutes(2)));
+
+        var fingerprints = ArgumentCaptor.forClass(String.class);
+        verify(commands, times(2)).execute(anyString(), anyString(), anyString(),
+                fingerprints.capture(), any());
+        assertEquals(fingerprints.getAllValues().get(0), fingerprints.getAllValues().get(1));
+        assertEquals("FAILED", first.status());
+        assertEquals("FAILED", replay.status());
+    }
+
+    @Test
+    void resolvesKeyedFactWithoutCreatingAnotherPayment() {
+        var existing = new FinancePaymentRepository.PaymentFact(401L, 31L, 7L,
+                "payment-key-009", "MOCK", "FAILED", 9900L, "模拟支付失败", time(), null);
+        when(payments.findResolution(31L, "payment-key-009")).thenReturn(existing);
+
+        var resolution = service.resolve("31", "payment-key-009");
+
+        assertEquals(true, resolution.resolved());
+        assertEquals("FAILED", resolution.payment().status());
+        verify(payments, never()).insertPayment(any(Long.class), any(Long.class), any(Long.class),
+                anyString(), anyString(), anyString(), any(Long.class), any(), any());
     }
 
     private PaymentCaptureCommand command(String scenario) {

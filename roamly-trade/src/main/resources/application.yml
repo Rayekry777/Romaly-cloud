@@ -38,6 +38,10 @@ ray:
       caller: ${RAY_INTERNAL_SHOP_TRADE_CALLER:${RAY_INTERNAL_CALLER}}
       key-id: ${RAY_INTERNAL_SHOP_TRADE_KEY_ID:${RAY_INTERNAL_KEY_ID}}
       private-key: ${RAY_INTERNAL_SHOP_TRADE_PRIVATE_KEY:${INTERNAL_PRIVATE_KEY}}
+    finance-payment:
+      caller: ${RAY_INTERNAL_FINANCE_PAYMENT_CALLER:${RAY_INTERNAL_CALLER}}
+      key-id: ${RAY_INTERNAL_FINANCE_PAYMENT_KEY_ID:${RAY_INTERNAL_KEY_ID}}
+      private-key: ${RAY_INTERNAL_FINANCE_PAYMENT_PRIVATE_KEY:${INTERNAL_PRIVATE_KEY}}
 spring:
   application:
     name: roamly-trade
@@ -59,6 +63,10 @@ spring:
             readTimeout: 3000
             loggerLevel: none
           shopTradeClient:
+            connectTimeout: 2000
+            readTimeout: 3000
+            loggerLevel: none
+          financePaymentClient:
             connectTimeout: 2000
             readTimeout: 3000
             loggerLevel: none

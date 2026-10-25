@@ -3,6 +3,7 @@ package com.roamly.finance;
 import com.baomidou.mybatisplus.core.incrementer.IdentifierGenerator;
 import com.roamly.api.finance.PaymentCaptureCommand;
 import com.roamly.api.finance.PaymentCaptureReceipt;
+import com.roamly.api.finance.PaymentResolutionReceipt;
 import com.roamly.infrastructure.event.JdbcCommandDeduplication;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -49,9 +50,10 @@ public class FinancePaymentCommandService {
         long userId = identifier(request.userId(), "userId");
         long shopId = identifier(request.shopId(), "shopId");
         var occurredAt = request.occurredAt().truncatedTo(ChronoUnit.SECONDS);
+        // 单体以“订单 + 幂等键”复用首次支付事实；重放时改变Mock场景或客户端时间
+        // 不能把首次失败改写为成功，也不能误报为另一笔支付请求。
         String fingerprint = sha256(String.join("|", request.orderId(), request.userId(),
-                request.shopId(), request.amount().toString(), request.provider(),
-                request.scenario(), occurredAt.toString()));
+                request.shopId(), request.amount().toString(), request.provider()));
         try {
             var result = commands.execute(caller, COMMAND_TYPE, idempotencyKey, fingerprint,
                     () -> json.valueToTree(captureNew(orderId, userId, shopId,
@@ -61,6 +63,16 @@ public class FinancePaymentCommandService {
             throw FinanceBusinessException.conflict("PAYMENT_IDEMPOTENCY_CONFLICT",
                     "幂等键已用于不同支付请求");
         }
+    }
+
+    /** 只读解析当前幂等键或订单既有完成支付，不创建支付或账本事实。 */
+    public PaymentResolutionReceipt resolve(String orderIdValue, String idempotencyKey) {
+        long orderId = identifier(orderIdValue, "orderId");
+        var fact = payments.findResolution(orderId, idempotencyKey);
+        if (fact == null) return new PaymentResolutionReceipt(false, null);
+        var receipt = new PaymentCaptureReceipt(Long.toString(fact.id()), Long.toString(fact.orderId()),
+                fact.provider(), fact.status(), fact.amount(), fact.failureReason(), fact.occurredAt());
+        return new PaymentResolutionReceipt(true, receipt);
     }
 
     private PaymentCaptureReceipt captureNew(long orderId, long userId, long shopId,

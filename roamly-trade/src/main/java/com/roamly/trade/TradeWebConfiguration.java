@@ -1,6 +1,7 @@
 package com.roamly.trade;
 
 import com.ray.dto.VoucherOrderCreateDTO;
+import com.ray.dto.VoucherPaymentDTO;
 import com.ray.result.ErrorResult;
 import com.ray.vo.VoucherOrderConfirmationVO;
 import com.ray.vo.VoucherOrderVO;
@@ -37,7 +38,7 @@ public class TradeWebConfiguration implements WebMvcConfigurer {
     }
     @Bean public OpenApiCustomizer tradeContracts() {
         return api -> {
-            for (Class<?> schema : List.of(ErrorResult.class, VoucherOrderCreateDTO.class,
+            for (Class<?> schema : List.of(ErrorResult.class, VoucherOrderCreateDTO.class, VoucherPaymentDTO.class,
                     VoucherOrderConfirmationVO.class, VoucherOrderVO.class)) {
                 ModelConverters.getInstance().resolveAsResolvedSchema(new AnnotatedType(schema))
                         .referencedSchemas.forEach(api.getComponents()::addSchemas);

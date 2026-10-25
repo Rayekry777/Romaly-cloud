@@ -21,6 +21,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
@@ -34,7 +35,9 @@ import tools.jackson.databind.json.JsonMapper;
 @Order(Ordered.HIGHEST_PRECEDENCE + 8)
 public class InternalFinancePaymentFilter extends OncePerRequestFilter {
     static final String WRITE_SCOPE = "finance.payment.write";
-    private static final String PATH = "/internal/v1/payments/captures";
+    private static final String CAPTURE_PATH = "/internal/v1/payments/captures";
+    private static final Pattern RESOLUTION_PATH = Pattern.compile(
+            "/internal/v1/payments/orders/[1-9][0-9]{0,18}/resolutions/[a-f0-9]{64}");
     private static final int MAX_BODY_BYTES = 2048;
 
     private record Trust(String caller, PublicKey key, Set<String> scopes) {}
@@ -71,7 +74,8 @@ public class InternalFinancePaymentFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return !PATH.equals(request.getRequestURI());
+        String path = request.getRequestURI();
+        return !CAPTURE_PATH.equals(path) && !RESOLUTION_PATH.matcher(path).matches();
     }
 
     @Override
@@ -84,20 +88,25 @@ public class InternalFinancePaymentFilter extends OncePerRequestFilter {
                 return;
             }
         }
-        if (Collections.list(request.getHeaders("Idempotency-Key")).size() != 1) {
+        String path = request.getRequestURI();
+        boolean capture = CAPTURE_PATH.equals(path);
+        int idempotencyHeaders = Collections.list(request.getHeaders("Idempotency-Key")).size();
+        if (capture && idempotencyHeaders != 1 || !capture && idempotencyHeaders != 0) {
             reject(response, 400, "INVALID_IDEMPOTENCY_KEY");
             return;
         }
         List<String> xids = Collections.list(request.getHeaders("TX_XID"));
         String xid = xids.size() == 1 ? xids.getFirst() : null;
-        if (!"POST".equals(request.getMethod()) || request.getQueryString() != null
+        boolean allowedMethod = capture ? "POST".equals(request.getMethod()) : "GET".equals(request.getMethod());
+        if (!allowedMethod || request.getQueryString() != null
                 || request.getHeader("Authorization") != null || xids.size() > 1
+                || !capture && xid != null
                 || xid != null && !xid.matches("[A-Za-z0-9:._-]{1,128}")) {
             reject(response, 403, "SERVICE_SCOPE_DENIED");
             return;
         }
         String idempotencyKey = request.getHeader("Idempotency-Key");
-        if (!idempotencyKey.matches("[A-Za-z0-9._:-]{8,128}")) {
+        if (capture && !idempotencyKey.matches("[A-Za-z0-9._:-]{8,128}")) {
             reject(response, 400, "INVALID_IDEMPOTENCY_KEY");
             return;
         }
@@ -113,8 +122,12 @@ public class InternalFinancePaymentFilter extends OncePerRequestFilter {
             reject(response, 413, "FINANCE_COMMAND_TOO_LARGE");
             return;
         }
+        if (!capture && body.length != 0) {
+            reject(response, 403, "SERVICE_SCOPE_DENIED");
+            return;
+        }
         var signed = new ServiceRequestProof.Request("roamly-finance", trust.caller(),
-                request.getMethod(), PATH, null,
+                request.getMethod(), path, null,
                 request.getHeader(ServiceRequestProof.REQUEST_ID), request.getHeader("traceparent"),
                 null, xid, idempotencyKey, body);
         String nonce = ServiceRequestProof.verify(token, trust.key(), signed, Clock.systemUTC());

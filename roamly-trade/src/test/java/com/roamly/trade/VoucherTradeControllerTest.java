@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.ray.handler.GlobalExceptionHandler;
 import com.ray.vo.VoucherOrderConfirmationVO;
 import com.ray.vo.VoucherOrderVO;
+import com.ray.dto.VoucherPaymentDTO;
 import java.time.LocalDateTime;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -101,5 +102,29 @@ class VoucherTradeControllerTest {
         mvc.perform(post("/v1/users/me/orders/not-a-number/payments/prepare"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_ID"));
+    }
+
+    @Test
+    void paysWithMonolithPathBodyAndRequiredIdempotencyKey() throws Exception {
+        LocalDateTime paid = LocalDateTime.of(2026, 10, 25, 10, 30, 15);
+        LocalDateTime expires = LocalDateTime.of(2026, 10, 25, 10, 45);
+        when(payments.pay(9001L, new VoucherPaymentDTO("MOCK_SUCCESS"), "payment-key-51"))
+                .thenReturn(new com.ray.vo.VoucherPaymentVO("MOCK", true, "", null,
+                        "8001", "9001", "SUCCEEDED", 900L, paid, expires));
+
+        mvc.perform(post("/v1/users/me/orders/9001/payments")
+                        .header("Idempotency-Key", "payment-key-51")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"scenario\":\"MOCK_SUCCESS\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.transactionId").value("8001"))
+                .andExpect(jsonPath("$.data.orderId").value("9001"))
+                .andExpect(jsonPath("$.data.status").value("SUCCEEDED"));
+
+        mvc.perform(post("/v1/users/me/orders/9001/payments")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"scenario\":\"MOCK_SUCCESS\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_PARAMETER"));
     }
 }

@@ -3,6 +3,7 @@ package com.roamly.trade;
 import com.roamly.clients.ConsumerIdentityClient;
 import com.roamly.clients.ProductTradeClient;
 import com.roamly.clients.ShopTradeClient;
+import com.roamly.clients.FinancePaymentClient;
 import java.time.Clock;
 import java.time.ZoneId;
 import org.mybatis.spring.annotation.MapperScan;
@@ -14,7 +15,8 @@ import org.springframework.context.annotation.Bean;
 /** 拥有订单、用户券与核销事实的交易服务。 */
 @SpringBootApplication(scanBasePackages = {"com.roamly.trade", "com.ray"})
 @MapperScan("com.roamly.trade")
-@EnableFeignClients(clients = {ConsumerIdentityClient.class, ProductTradeClient.class, ShopTradeClient.class})
+@EnableFeignClients(clients = {ConsumerIdentityClient.class, ProductTradeClient.class,
+        ShopTradeClient.class, FinancePaymentClient.class})
 public class TradeApplication {
     public static void main(String[] args) { SpringApplication.run(TradeApplication.class,args); }
 

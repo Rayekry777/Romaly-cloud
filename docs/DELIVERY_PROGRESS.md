@@ -899,3 +899,9 @@ finance已本地增加只允许trade调用的签名支付事实命令、最小�
 修复镜像随后已健康启动，但首轮验收在业务请求前把Actuator的`application/*+json`响应误按字节流处理，脚本再次恢复上一健康镜像。验收工具现同时接受标准JSON和结构化JSON媒体类型；本轮不能计为业务通过，待新提交完整复跑。
 
 最终提交`8169154`构建镜像完成13组VM检查：签名失败支付、幂等重放与冲突、服务身份和外部Bearer隔离、无XID成功分支失败关闭、支付与命令回执同事务、V3完成支付唯一约束、实际OpenAPI/Knife4j、Gateway内部路径隔离、finance跨库拒绝、Nacos、夹具清理、旧镜像回退和当前恢复、只读根/受限日志/唯一Gateway端口均通过。最终finance镜像为`sha256:b3e81827d4b0b5bac432c7daf9cfb18fcca0905edc89e3ff571ccba1822eed55`，证据见`docs/verification/finance-payment-capture.json`。冻结账本成功事实、Seata真实分支、trade编排、发券和销量仍未验证，本切片与阶段15继续“开发中”。
+
+## 2026-10-25 trade支付全局编排（源码已实现，VM待验收）
+
+公开支付路径、DTO、VO、状态和错误边界保持单体。trade新增finance签名客户端与只读事实解析，确保相同幂等键永远复用首次支付结果；finance命令指纹不再把Mock场景和客户端时间误判为业务身份差异，但用户、订单、门店、金额或渠道改变仍冲突。成功支付由trade在订单行锁后发起Seata，依次提交finance支付/冻结账本、trade订单/用户券/Outbox和product销量；失败Mock仅提交FAILED事实。
+
+发券实现覆盖订单数量、订单内序号幂等、12位随机券码三次碰撞重试、券码SHA-256摘要、次卡总次数、固定区间或购买后天数有效期，以及四项金额最后一券承接余数。支付Outbox包含`PaymentSucceeded`、`VoucherIssued`和实时`PAYMENT_UPDATED`，全局提交明确后才解除PENDING。当前本地infrastructure 33项（7项环境跳过）、clients 35项、trade 61项、finance 19项全部通过，聚合编译成功；尚未部署本次源码，真实三服务提交/回滚、支付与关单并发、实际OpenAPI、Nacos和镜像回滚仍待验证，阶段15继续“开发中”。

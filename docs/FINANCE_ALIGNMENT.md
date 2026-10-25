@@ -16,10 +16,16 @@
 
 命令以`caller + PAYMENT_CAPTURE + Idempotency-Key`去重并保存原回执。`MOCK_FAILURE`只追加FAILED支付事实，不写账本；`MOCK_SUCCESS`没有活动Seata XID时以`PAYMENT_GLOBAL_TRANSACTION_REQUIRED`失败关闭，有XID时在同一本地分支追加SUCCEEDED支付事实和唯一`PAYMENT_FROZEN/CREDIT`账本。已有完成事实的跨键重放还必须匹配冻结账本门店，缺失或错误门店不会被静默接受。V3生成列和唯一索引覆盖`SUCCEEDED/PARTIALLY_REFUNDED/REFUNDED`，阻止不同幂等键并发形成第二条完成生命周期。
 
-本地infrastructure 33项（7项环境跳过）和finance 16项通过，依赖树确认Seata 2.5.0、MyBatis-Plus 3.5.17、Springdoc 3.0.3与Boot Validation 4.0.8均为单一受管版本。VM已完成13组检查：签名失败支付事实、确定性重放和异请求冲突，匿名/正文/外部Bearer门禁，无XID成功请求失败关闭，支付与命令回执同事务，V3完成生命周期唯一冲突，实际OpenAPI/Knife4j、Gateway隔离、跨库拒绝、Nacos、夹具清理、旧镜像回退、当前恢复和只读容器均通过。成功支付分支、Seata真实参与、trade订单推进、发券、product销量和公开支付响应仍未完成，因此支付事实命令整体和阶段15仍保持“开发中”。
+本地infrastructure 33项（7项环境跳过）和finance 16项通过，依赖树确认Seata 2.5.0、MyBatis-Plus 3.5.17、Springdoc 3.0.3与Boot Validation 4.0.8均为单一受管版本。VM已完成13组检查：签名失败支付事实、确定性重放和异请求冲突，匿名/正文/外部Bearer门禁，无XID成功请求失败关闭，支付与命令回执同事务，V3完成生命周期唯一冲突，实际OpenAPI/Knife4j、Gateway隔离、跨库拒绝、Nacos、夹具清理、旧镜像回退、当前恢复和只读容器均通过。后续切片已补齐trade支付全局编排源码，但成功支付的真实三服务Seata提交仍待VM验证，因此支付事实命令整体和阶段15继续“开发中”。
 
 首次VM启动在V3校验后因finance没有显式`IdentifierGenerator` Bean而按门禁失败，上一健康镜像已恢复。finance现与content、merchant和trade一致提供可覆盖的MyBatis-Plus默认雪花生成器，并增加独立装配测试。第二次运行因验收工具未识别Actuator的结构化JSON媒体类型而在业务请求前回退；修复后提交`8169154`完整通过。最终镜像为`sha256:b3e81827d4b0b5bac432c7daf9cfb18fcca0905edc89e3ff571ccba1822eed55`，证据见`docs/verification/finance-payment-capture.json`。
 
 ## 下一步
 
-下一切片由trade在同一Seata事务内推进订单、调用本支付命令、发券并调用product确认销量。支付成功公开响应只能在finance、trade和product全部提交后返回。
+部署trade、finance和product当前版本，验证同一Seata事务中的成功提交、任一分支失败回滚、支付/关单竞态、幂等重放和旧镜像回退。支付成功公开响应只能在finance、trade和product全部提交后返回。
+
+## 支付事实解析与幂等修正（源码已实现，VM待验收）
+
+新增签名只读路径`GET /internal/v1/payments/orders/{orderId}/resolutions/{resolutionKey}`，只允许原trade服务身份访问，不接收外部Bearer、XID、请求体、查询串或`Idempotency-Key`头。它先读取当前订单和内部键的首次支付尝试，未命中再读取该订单唯一完成生命周期；未命中以`resolved=false`返回，不创建支付、账本、nonce以外的业务事实或命令回执。
+
+`PAYMENT_CAPTURE`命令指纹现只绑定订单、用户、门店、金额和渠道，不再绑定Mock场景与客户端时间。原因是单体先按订单和幂等键返回首次事实：同一键第一次失败后，即使调用方把场景改成成功也必须继续返回失败。命令去重表仍保存首次完整回执；订单、用户、门店、金额或渠道不一致仍由指纹或支付事实兼容检查拒绝。finance本地回归现为19项，签名客户端真实HTTP测试已纳入clients 35项；远程实际OpenAPI和成功事务待验收。

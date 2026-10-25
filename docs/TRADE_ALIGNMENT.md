@@ -4,7 +4,7 @@
 
 ## 当前状态
 
-`POST /v1/voucher-products/{productId}/order-confirmations`和`POST /v1/voucher-products/{productId}/orders`均已实现并完成虚拟机真实 Gateway、Nacos、MySQL、Seata提交/回滚、并发、依赖故障和跨版本回滚验收。15分钟RocketMQ延迟关单、30秒过期扫描、Seata原子返库与`OrderClosed`也已完成VM故障恢复验收，阶段14标记“已实现”。支付、发券、核销和撤销尚未实现，trade服务整体仍为“开发中”。
+`POST /v1/voucher-products/{productId}/order-confirmations`和`POST /v1/voucher-products/{productId}/orders`均已实现并完成虚拟机真实 Gateway、Nacos、MySQL、Seata提交/回滚、并发、依赖故障和跨版本回滚验收。15分钟RocketMQ延迟关单、30秒过期扫描、Seata原子返库与`OrderClosed`也已完成VM故障恢复验收，阶段14标记“已实现”。支付准备已完成VM验收；支付确认、发券、销量、冻结账本和Outbox已完成源码与本地测试，正在等待VM三服务全局事务验收。核销和撤销尚未实现，trade服务整体仍为“开发中”。
 
 ## 单体基线
 
@@ -74,6 +74,15 @@ VM提交`f929d2c`完成11组检查：真实product/trade分支提交；trade SQL
 
 ## 后续范围
 
-- 支付确认、发券、核销、撤销及资金账本编排。
+- 支付确认、发券、销量和冻结账本的VM三服务提交/回滚、并发和实际OpenAPI验收。
+- 核销、撤销及对应资金账本编排。
 - 进程强杀、断电、多实例重试和TLS。
+
+## 支付确认（源码已实现，VM待验收）
+
+公开路径仍为`POST /v1/users/me/orders/{orderId}/payments`，请求仍为`VoucherPaymentDTO`，响应仍为`VoucherPaymentVO`，`Idempotency-Key`仍限制8至128位。trade先查询finance首次支付事实；当前键未命中时回退订单已有完成事实。相同公开键的场景从`MOCK_FAILURE`改成`MOCK_SUCCESS`仍返回首次失败，不会创建成功支付；不同键在已有成功事实后返回同一成功支付。公开键按订单做SHA-256后才进入内部路径和finance命令，避免不同订单复用相同公开键冲突。
+
+新支付由trade发起`roamly-pay-voucher-order`十秒全局事务。锁顺序固定为trade订单行、finance支付/账本、trade券实例、product销量：订单必须仍为`PENDING_PAYMENT`且未到截止时间；成功分支写finance支付和冻结账本、条件推进订单、按数量发券、幂等确认销量，并追加`PaymentSucceeded`、`VoucherIssued`和`PAYMENT_UPDATED` Outbox；失败分支只保留finance FAILED事实。任一成功分支写入失败均抛出异常触发全局回滚，不允许返回“支付成功但券或账本稍后补”。
+
+用户券保持单体口径：一份一券，订单内序号唯一，12位随机券码最多重试三次，摘要只保存SHA-256；`FIXED_RANGE`使用商品固定起止，`DAYS_AFTER_PURCHASE`从支付时间计算；次卡`total_use_count`同时初始化为剩余次数。商品售价、商户补贴、平台优惠和顾客实付分别按数量均分，整除余数只加到最后一张券。完整本地回归为clients 35项、trade 61项和finance 19项，无失败；VM验证前本节不标记“已实现”。
 

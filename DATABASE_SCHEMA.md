@@ -462,4 +462,10 @@ finance应用只加载`roamly-finance/src/main/resources/db/migration`，数据�
 
 finance V3为`payment_transaction`增加存储生成列`completed_order_id`：仅当状态为`SUCCEEDED`、`PARTIALLY_REFUNDED`或`REFUNDED`时映射`order_id`，其他尝试保持NULL；唯一索引`uk_payment_transaction_completed_order`确保不同业务幂等键也不能为同一订单形成两条完成支付生命周期。失败支付仍允许按不同幂等键追加，不改变单体业务状态机。
 
-签名支付命令只写finance自有`payment_transaction`、成功时写一条`fund_ledger_entry(PAYMENT_FROZEN/CREDIT)`，并复用`command_deduplication`保存成功回执和内部nonce。成功分支必须存在调用方传播的Seata XID；失败Mock事实可在finance本地事务提交。VM已完成V3前向迁移、成功与部分退款双行的1062唯一冲突、失败事实/回执同事务、全部夹具清理、旧V2应用回退和当前恢复。trade订单/券、product销量和finance成功分支的真实全局提交尚未实现。
+签名支付命令只写finance自有`payment_transaction`、成功时写一条`fund_ledger_entry(PAYMENT_FROZEN/CREDIT)`，并复用`command_deduplication`保存成功回执和内部nonce。成功分支必须存在调用方传播的Seata XID；失败Mock事实可在finance本地事务提交。VM已完成V3前向迁移、成功与部分退款双行的1062唯一冲突、失败事实/回执同事务、全部夹具清理、旧V2应用回退和当前恢复。trade订单/券、product销量和finance成功分支的全局编排源码已由后续子项补齐，真实VM三库提交仍待验收。
+
+### 阶段15支付全局编排（无结构变化，VM待验收）
+
+本切片不新增表、列、索引、账号或Flyway。trade继续只写既有`voucher_order`、`user_voucher`和`event_outbox`：订单行锁串行裁决支付与关单，`uk_user_voucher_order(order_id,sequence_no)`保证订单内每个券序号只发一次，券码及摘要唯一约束处理随机碰撞；每张券固定商品售价、商户补贴、平台优惠和顾客实付分摊，余数进入最后一张。product继续通过既有`voucher_product.sold_count/version`和`command_deduplication`幂等累计销量；finance继续通过既有V3完成支付唯一约束、支付幂等键、`business_event_id=ORDER-{orderId}`账本事实和`command_deduplication`防止重复成功与重复冻结。
+
+finance新增的支付事实解析是只读查询：先按`order_id + idempotency_key`读取首次尝试，未命中才读取该订单的完成支付生命周期；不写数据库。公开幂等键不会直接跨服务传输，trade使用`SHA-256(orderId + "|" + publicKey)`作为finance内部命令键，使不同订单可继续复用相同公开键。源码和本地测试已完成，三库Seata提交/回滚及数据库夹具清理仍待VM验证，因此数据库状态不提前标记为完整业务验收完成。

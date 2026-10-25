@@ -11,7 +11,7 @@ singleMonolithBaseline: 61530c8
 
 2026-10-15已完成子项：platform管理端30秒一次性事件票据与SSE建连，`roamly-realtime-event`最小权限消费、Inbox去重、签名Redis跨实例SSE与merchant WebSocket投递，以及管理员会话跨platform实例失效均已通过本地与VM验收。其他业务域生产仍未实现。
 
-2026-10-25当前子项：RocketMQ 5.3.1内网基础部署、ACL 2.0、逻辑Topic映射，以及 identity 管理员审计的 Outbox→Broker→platform Inbox→审计事实链路已实现。Broker故障恢复、相同eventId重复投递、固定死信及受限人工重放均通过；重复发布或重复重放仍保持一条Inbox和审计事实。Seata 2.5.0协调器、双资源提交/SQL失败回滚/超时回滚、严格结果查询、真实Outbox证据和UNKNOWN有限恢复基础组件均已验收。阶段14订单已完成；阶段15支付准备、finance运行基线、签名支付事实失败路径、成功XID门禁和完成支付唯一约束已完成VM验收。冻结账本成功分支已有源码但尚未在真实Seata支付事务提交；trade支付确认、发券、销量、核销、退款结算和完整告警仍未接入。详见[交易对齐记录](docs/TRADE_ALIGNMENT.md)、[资金对齐记录](docs/FINANCE_ALIGNMENT.md)、[事件持久化记录](docs/EVENT_STORAGE.md)和[Seata对齐记录](docs/SEATA_ALIGNMENT.md)。
+2026-10-25当前子项：RocketMQ 5.3.1内网基础部署、ACL 2.0、逻辑Topic映射，以及 identity 管理员审计的 Outbox→Broker→platform Inbox→审计事实链路已实现。Broker故障恢复、相同eventId重复投递、固定死信及受限人工重放均通过；重复发布或重复重放仍保持一条Inbox和审计事实。Seata 2.5.0协调器、双资源提交/SQL失败回滚/超时回滚、严格结果查询、真实Outbox证据和UNKNOWN有限恢复基础组件均已验收。阶段14订单已完成；阶段15支付准备、finance运行基线、签名支付事实失败路径、成功XID门禁和完成支付唯一约束已完成VM验收。trade支付确认、finance成功支付与冻结账本、用户券、product销量及支付Outbox的完整全局事务源码和本地测试已完成，正在等待VM真实三服务提交/回滚验收；核销、退款结算和完整告警仍未接入。详见[交易对齐记录](docs/TRADE_ALIGNMENT.md)、[资金对齐记录](docs/FINANCE_ALIGNMENT.md)、[事件持久化记录](docs/EVENT_STORAGE.md)和[Seata对齐记录](docs/SEATA_ALIGNMENT.md)。
 
 ## 1. 维护规则
 
@@ -75,8 +75,8 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | content | 分区、Feed、动态发布/更新/删除/详情、用户与门店列表、关注、点赞及评论共28项公开操作已完成VM验收 | 已实现 |
 | merchant | 商户认证、入驻、员工、门店治理、地域分类、点评、媒体恢复及content专用门店摘要已完成VM验收 | 开发中 |
 | product | 公开与商户商品、媒体、审核、补贴、主动下架、库存、销量及交易权威能力均已完成VM验收；单体不存在商户上架接口 | 已实现 |
-| trade | 点评所需最近核销券权威查询、订单确认和正式下单已实现；Seata库存预占、订单快照、幂等、并发末库存、15分钟RocketMQ延迟关单及XXL-JOB过期关单原子返库已完成VM验收；支付准备已完成VM验收，支付确认、用户券命令、核销和撤销未实现 | 开发中 |
-| finance | 运行基线、签名支付事实失败路径、成功XID门禁、V3完成支付唯一约束已完成VM验收；冻结账本成功分支已有源码但真实Seata提交未验证；退款、账本查询与结算未实现 | 开发中 |
+| trade | 点评所需最近核销券权威查询、订单确认和正式下单已实现；Seata库存预占、订单快照、幂等、并发末库存、15分钟RocketMQ延迟关单及XXL-JOB过期关单原子返库已完成VM验收；支付准备已完成VM验收，支付确认、发券、销量和Outbox源码/本地测试已完成但VM全局事务待验收，核销和撤销未实现 | 开发中 |
+| finance | 运行基线、签名支付事实失败路径、成功XID门禁、V3完成支付唯一约束已完成VM验收；成功支付、冻结账本和只读事实解析已完成源码/本地测试但真实三服务Seata提交待验收；退款、账本查询与结算未实现 | 开发中 |
 | support | 客服工单与附件 | 未实现 |
 | discovery | 店铺发现和展示投影 | 未实现 |
 
@@ -124,7 +124,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 12 | 商品、审核、库存与销量 | 已实现（公开与商户接口、审核补贴、主动下架、库存销量及交易权威能力均完成VM验收） |
 | 13 | 店铺发现投影 | 未实现 |
 | 14 | 下单、库存预占与关单 | 已实现（订单确认、正式下单、版本化库存预占、订单快照、OrderCreated/OrderCloseScheduled Outbox、15分钟RocketMQ延迟关单、30秒过期扫描、Seata原子返库与OrderClosed均完成VM验收） |
-| 15 | 支付、发券与冻结账本 | 开发中（支付准备、finance失败事实/XID门禁/V3已完成VM验收；成功支付、冻结账本、trade全局编排、发券与销量未完成真实验收） |
+| 15 | 支付、发券与冻结账本 | 开发中（支付准备、finance失败事实/XID门禁/V3已完成VM验收；成功支付、冻结账本、trade全局编排、发券、销量和Outbox已完成源码与本地测试，待VM真实提交/回滚验收） |
 | 16 | 核销、次卡与撤销 | 未实现 |
 | 17 | 退款、租约与恢复 | 未实现 |
 | 18 | 账本、结算与导出 | 未实现 |
@@ -977,3 +977,11 @@ XXL-JOB调度配置已从逻辑备份恢复，损坏的`xxl_job_log`历史行无
 新增只允许`roamly-trade`调用的`POST /internal/v1/payments/captures`。失败Mock支付事实、业务幂等回执和nonce都只写finance库；成功分支必须携带活动Seata XID，并在源码中与唯一`PAYMENT_FROZEN/CREDIT`账本同一本地分支。V3生成列和唯一索引把成功、部分退款、已退款统一视为一个完成支付生命周期，避免不同幂等键生成第二条完成事实。
 
 本地infrastructure 33项（7项环境跳过）和finance 16项通过。首次VM启动暴露缺少Long ID生成器并自动恢复旧镜像，第二次仅暴露验收工具对结构化JSON响应的解析缺口；修复后的`8169154`完成13组VM检查，覆盖签名与Bearer隔离、失败事实、幂等、XID门禁、V3唯一冲突、OpenAPI、数据库隔离、夹具清理、旧镜像回退和当前恢复。最终镜像为`sha256:b3e81827d4b0b5bac432c7daf9cfb18fcca0905edc89e3ff571ccba1822eed55`。成功支付Seata分支、冻结账本事实、trade订单推进、发券和销量未验证，因此接口与阶段15仍为“开发中”。
+
+## 2026-10-25 trade支付全局编排（源码已实现，VM待验收）
+
+新增原公开路径`POST /v1/users/me/orders/{orderId}/payments`和单体一致的请求、响应及幂等键约束。trade先以消费者会话和订单归属读取自身事实，再通过专用Ed25519客户端只读解析finance的“当前键事实或订单完成事实”；首次事实优先于状态、期限和Mock场景判断，因此相同键把失败改成成功仍返回首次失败，不会误报冲突或重复发券。公开幂等键按订单派生为64位内部键，既避免不同订单共用公开键相互冲突，也不向日志或路径暴露原键。
+
+新支付进入10秒Seata短全局事务：trade以`FOR UPDATE`锁定所属订单并再次解析支付事实，finance追加`SUCCEEDED`和唯一`PAYMENT_FROZEN/CREDIT`，trade条件推进`PENDING_PAYMENT→PAID`并按订单数量补齐`user_voucher`，product幂等增加销量，trade同一本地分支追加`PaymentSucceeded`、`VoucherIssued`和`PAYMENT_UPDATED` Outbox。任一分支失败全部回滚；失败Mock只形成FAILED支付事实，不推进订单、发券、销量或账本。有效期、次卡总次数和四项金额按单体口径保存，金额除不尽的余数进入最后一张券。
+
+finance命令指纹移除仅决定Mock结果的`scenario`和客户端发生时间，保留订单、用户、门店、金额和渠道，修正“同一键改变场景应复用首次事实”的单体兼容缺陷；新增签名只读解析端点，不创建支付、账本或命令回执。源码未新增Flyway。验证通过infrastructure 33项（7项环境跳过）、clients 35项、trade 61项和finance 19项，相关模块编译成功；真实Gateway、OpenAPI、三库原子提交、分支失败回滚、支付/关单并发、镜像回滚仍待VM验证，因此阶段15继续“开发中”。

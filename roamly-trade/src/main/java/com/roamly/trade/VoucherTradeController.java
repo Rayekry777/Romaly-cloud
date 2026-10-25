@@ -1,6 +1,7 @@
 package com.roamly.trade;
 
 import com.ray.dto.VoucherOrderCreateDTO;
+import com.ray.dto.VoucherPaymentDTO;
 import com.ray.result.ErrorResult;
 import com.ray.result.Result;
 import com.ray.utils.converter.IdUtils;
@@ -119,5 +120,29 @@ public class VoucherTradeController {
     public Result<com.ray.vo.VoucherPaymentVO> preparePayment(
             @Parameter(description = "订单ID", required = true) @PathVariable String orderId) {
         return Result.ok(payments.prepare(IdUtils.parse(orderId, "orderId")));
+    }
+
+    /** 根据服务端支付模式提交支付；成功返回前全部权威事实必须已全局提交。 */
+    @PostMapping("/v1/users/me/orders/{orderId}/payments")
+    @Operation(summary = "支付团购订单", operationId = "payMyVoucherOrder")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "支付结果", useReturnTypeSchema = true),
+        @ApiResponse(responseCode = "400", description = "订单ID、支付场景或幂等键无效",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "401", description = "消费者登录无效或已过期",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "404", description = "订单不存在",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "409", description = "订单状态、期限或幂等冲突",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "503", description = "身份、商品、资金或事务服务不可用",
+                content = @Content(schema = @Schema(implementation = ErrorResult.class)))
+    })
+    public Result<com.ray.vo.VoucherPaymentVO> pay(
+            @Parameter(description = "订单ID", required = true) @PathVariable String orderId,
+            @Valid @RequestBody VoucherPaymentDTO request,
+            @RequestHeader("Idempotency-Key")
+            @Pattern(regexp = "[A-Za-z0-9._:-]{8,128}") String idempotencyKey) {
+        return Result.ok(payments.pay(IdUtils.parse(orderId, "orderId"), request, idempotencyKey));
     }
 }

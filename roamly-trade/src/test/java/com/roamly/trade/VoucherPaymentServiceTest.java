@@ -5,11 +5,18 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 
+import com.ray.dto.VoucherPaymentDTO;
 import com.ray.exception.BusinessException;
+import com.roamly.api.finance.PaymentCaptureReceipt;
+import com.roamly.api.finance.PaymentResolutionReceipt;
 import com.roamly.api.identity.ConsumerSummary;
+import com.roamly.api.product.ProductPurchaseSnapshot;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -82,6 +89,59 @@ class VoucherPaymentServiceTest {
         BusinessException expired = assertThrows(BusinessException.class, () -> service.prepare(91L));
 
         assertEquals("ORDER_PAYMENT_EXPIRED", expired.code());
+    }
+
+    @Test
+    void replaysFirstFinanceFactBeforeOrderStatusChecks() {
+        VoucherPaymentTransaction transaction = mock(VoucherPaymentTransaction.class);
+        TradeOrderEventStore events = mock(TradeOrderEventStore.class);
+        VoucherPaymentService payment = new VoucherPaymentService(
+                authorities, orders, properties, CLOCK, transaction, events);
+        VoucherOrderSnapshot canceled = order("CANCELED", LocalDateTime.of(2026, 10, 23, 15, 55));
+        when(orders.findOwnedById(91L, 7L)).thenReturn(canceled);
+        var failed = new PaymentCaptureReceipt("801", "91", "MOCK", "FAILED", 900L,
+                "模拟支付失败", LocalDateTime.of(2026, 10, 23, 15, 50));
+        when(authorities.resolvePayment(any(), any()))
+                .thenReturn(new PaymentResolutionReceipt(true, failed));
+
+        var result = payment.pay(91L, new VoucherPaymentDTO("MOCK_SUCCESS"), "payment-key-91");
+
+        assertEquals("FAILED", result.status());
+        verify(transaction, never()).pay(anyLong(), anyLong(), any(), any(), any());
+    }
+
+    @Test
+    void delegatesNewSuccessToGlobalTransactionWithProductAuthoritySnapshot() {
+        VoucherPaymentTransaction transaction = mock(VoucherPaymentTransaction.class);
+        TradeOrderEventStore events = mock(TradeOrderEventStore.class);
+        VoucherPaymentService payment = new VoucherPaymentService(
+                authorities, orders, properties, CLOCK, transaction, events);
+        VoucherOrderSnapshot pending = order("PENDING_PAYMENT", LocalDateTime.of(2026, 10, 23, 16, 15));
+        when(orders.findOwnedById(91L, 7L)).thenReturn(pending);
+        when(authorities.resolvePayment(any(), any()))
+                .thenReturn(new PaymentResolutionReceipt(false, null));
+        ProductPurchaseSnapshot product = new ProductPurchaseSnapshot("31", "10", "CASH", "套餐",
+                null, 500L, 20L, 30L, 1, 3, 8, "APPROVED", "ON_SALE", null, null,
+                "DAYS_AFTER_PURCHASE", null, null, 30, 4);
+        when(authorities.product(31L)).thenReturn(product);
+        var receipt = new PaymentCaptureReceipt("801", "91", "MOCK", "SUCCEEDED", 900L,
+                null, LocalDateTime.of(2026, 10, 23, 16, 0));
+        VoucherOrderSnapshot paid = new VoucherOrderSnapshot(pending.id(), pending.userId(), pending.productId(),
+                pending.shopId(), pending.productTitle(), pending.quantity(), pending.unitPrice(), pending.totalAmount(),
+                pending.merchantSubsidyAmount(), pending.platformDiscountAmount(), pending.payAmount(),
+                pending.orderSource(), pending.dealChannel(), "PAID", pending.afterSaleStatus(),
+                pending.paymentExpireTime(), pending.idempotencyKey(), pending.requestFingerprint(),
+                pending.createTime(), LocalDateTime.of(2026, 10, 23, 16, 0),
+                LocalDateTime.of(2026, 10, 23, 16, 0), null, null);
+        String key = VoucherPaymentService.resolutionKey(91L, "payment-key-91");
+        when(transaction.pay(91L, 7L, "MOCK_SUCCESS", key, product))
+                .thenReturn(new VoucherPaymentTransaction.Outcome(receipt, paid, "xid-91"));
+
+        var result = payment.pay(91L, new VoucherPaymentDTO("MOCK_SUCCESS"), "payment-key-91");
+
+        assertEquals("SUCCEEDED", result.status());
+        assertEquals(paid.payTime(), result.paidTime());
+        verify(events).markGlobalCommitted("xid-91");
     }
 
     private VoucherOrderSnapshot order(String status, LocalDateTime expiresAt) {

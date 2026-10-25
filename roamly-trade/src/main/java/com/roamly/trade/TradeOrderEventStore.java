@@ -5,6 +5,7 @@ import com.roamly.infrastructure.event.JdbcOutbox;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.UUID;
+import com.roamly.api.finance.PaymentCaptureReceipt;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
@@ -17,8 +18,12 @@ public class TradeOrderEventStore {
     static final String CREATED_EVENT_TYPE = "OrderCreated";
     static final String CLOSE_SCHEDULED_EVENT_TYPE = "OrderCloseScheduled";
     static final String CLOSED_EVENT_TYPE = "OrderClosed";
+    static final String PAYMENT_SUCCEEDED_EVENT_TYPE = "PaymentSucceeded";
+    static final String VOUCHER_ISSUED_EVENT_TYPE = "VoucherIssued";
+    static final String REALTIME_EVENT_TYPE = "PAYMENT_UPDATED";
     static final String DOMAIN_TOPIC = "roamly.domain-event";
     static final String ORDER_DELAY_TOPIC = "roamly.order-delay";
+    static final String REALTIME_TOPIC = "roamly.realtime-event";
     private final JdbcOutbox outbox;
     private final JsonMapper json;
     private final Clock clock;
@@ -69,6 +74,38 @@ public class TradeOrderEventStore {
                 .put("reason", "PAYMENT_EXPIRED");
         outbox.append(new DomainEvent(eventId, CLOSED_EVENT_TYPE, "VoucherOrder", order.id().toString(),
                 1, Instant.now(clock), traceId, "roamly-trade", payload), DOMAIN_TOPIC, xid);
+    }
+
+    /** 将支付成功、发券和实时刷新意图与订单状态保存在同一trade分支。 */
+    public void appendPaid(VoucherOrderSnapshot order, PaymentCaptureReceipt payment,
+            String traceId, String xid) {
+        var paymentPayload = json.createObjectNode()
+                .put("orderId", order.id().toString())
+                .put("userId", order.userId().toString())
+                .put("shopId", order.shopId().toString())
+                .put("transactionId", payment.transactionId())
+                .put("amount", payment.amount())
+                .put("status", payment.status())
+                .put("paidTime", order.payTime().toString());
+        outbox.append(new DomainEvent(UUID.randomUUID().toString(), PAYMENT_SUCCEEDED_EVENT_TYPE,
+                "VoucherOrder", order.id().toString(), 1, Instant.now(clock), traceId,
+                "roamly-trade", paymentPayload), DOMAIN_TOPIC, xid);
+        var voucherPayload = json.createObjectNode()
+                .put("orderId", order.id().toString())
+                .put("userId", order.userId().toString())
+                .put("productId", order.productId().toString())
+                .put("shopId", order.shopId().toString())
+                .put("quantity", order.quantity());
+        outbox.append(new DomainEvent(UUID.randomUUID().toString(), VOUCHER_ISSUED_EVENT_TYPE,
+                "VoucherOrder", order.id().toString(), 1, Instant.now(clock), traceId,
+                "roamly-trade", voucherPayload), DOMAIN_TOPIC, xid);
+        var realtimePayload = json.createObjectNode()
+                .put("event", REALTIME_EVENT_TYPE)
+                .put("orderId", order.id().toString())
+                .put("shopId", order.shopId().toString());
+        outbox.append(new DomainEvent(UUID.randomUUID().toString(), REALTIME_EVENT_TYPE,
+                "VoucherOrder", order.id().toString(), 1, Instant.now(clock), traceId,
+                "roamly-trade", realtimePayload), REALTIME_TOPIC, xid);
     }
 
     /** 全局事务切面正常返回是本次请求可用的明确提交证据。 */

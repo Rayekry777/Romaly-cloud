@@ -100,3 +100,9 @@ W3C traceparent由共享传输层写入RocketMQ用户属性，不加入或改写
 product创建空草稿时，在同一本地事务追加`OperationAuditRecorded`到逻辑Topic `roamly.domain-event`。事件固定生产者为`roamly-product`、聚合为`VoucherProduct`，载荷只允许`MERCHANT_VOUCHER_DRAFT_CREATED / VOUCHER_PRODUCT / MERCHANT`。事务外发布器按生产者和事件类型领取，Broker失败保留原eventId并延迟重试。platform共享审计消费组按事件类型校验固定生产者，并继续用既有Inbox与审计事实同事务去重。
 
 源码与单元测试已通过；专用RocketMQ最小权限账号、真实Broker故障恢复、platform落库和相同eventId重复投递均已在VM验收。Broker中断时创建仍返回201，商品与Outbox保留，恢复后原事件确认且只产生一条Inbox和审计事实。本链路标记“已实现”。当前使用1秒有限兼容轮询，迁入XXL-JOB归阶段20后续子项；断电、多Broker故障转移和TLS未在本子项验证。
+
+## 2026-10-25 trade支付成功事件（源码已实现，VM待验收）
+
+支付成功的trade本地分支与订单`PAID`和用户券同时追加三条Outbox：`PaymentSucceeded`与`VoucherIssued`写逻辑Topic `roamly.domain-event`，`PAYMENT_UPDATED`写`roamly.realtime-event`。三者使用订单聚合ID、版本1、原请求Trace和当前Seata XID；载荷只含字符串业务ID、数量、金额、状态和支付时间，不含券码、签名、Token或服务密钥。事件在全局结果明确前保持PENDING/UNKNOWN，trade切面正常返回后调用统一XID提交解析；该解析失败不反转已成功支付，由现有Outbox结果恢复机制补偿。
+
+当前只完成生产存储与本地测试，不把事件消费者、实时刷新最终送达或Broker投递计入阶段15完成条件。VM需要验证三库分支失败时三条Outbox与业务事实一起回滚、成功时全部转为可发布，以及重复公开支付不会新增事件；完成前本节保持“VM待验收”。
