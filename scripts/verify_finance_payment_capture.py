@@ -75,9 +75,11 @@ def request_status(url, expected):
         response = error
     with response:
         raw, status = response.read(), response.status
+        content_type = response.headers.get_content_type()
     if status != expected:
         raise AssertionError(f'Expected HTTP {expected}, got {status}')
-    return json.loads(raw) if raw and response.headers.get_content_type() == 'application/json' else raw
+    return json.loads(raw) if raw and (content_type == 'application/json'
+                                       or content_type.endswith('+json')) else raw
 
 
 def verify_refs(document):
