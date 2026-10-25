@@ -203,6 +203,9 @@ def verify(ssh, qr_secret):
                     VALUES(%s,%s,%s,1,%s),(%s,%s,%s,1,%s)''',
                     (expired_id, user_ids[0], expired_key, past,
                      mismatch_id, user_ids[1], mismatch_key, future))
+                cursor.execute('SELECT voucher_id,expire_time FROM user_voucher_qr_code '
+                               'WHERE voucher_id IN (%s,%s)', (expired_id, mismatch_id))
+                stored_expiry = dict(cursor.fetchall())
 
             issue_path = f'/v1/users/me/vouchers/{voucher_id}/qr-tokens'
             issued = request('POST', issue_path, token=consumer_tokens[0])['data']
@@ -283,13 +286,24 @@ def verify(ssh, qr_secret):
             checks.append('merchant QR preview writes only five-minute QR_CODE context')
 
             tampered = issued['token'][:-1] + ('A' if issued['token'][-1] != 'A' else 'B')
-            expired = sign(qr_secret, expired_key, expired_id, user_ids[0], 1, past)
-            mismatch = sign(qr_secret, mismatch_key, mismatch_id, user_ids[1], 1, future)
-            if request('POST', preview_path, {'token': 'invalid'}, merchant_token, expected=400)['code'] != 'QR_TOKEN_INVALID' \
-                    or request('POST', preview_path, {'token': tampered}, merchant_token, expected=409)['code'] != 'QR_TOKEN_INVALID' \
-                    or request('POST', preview_path, {'token': expired}, merchant_token, expected=409)['code'] != 'QR_TOKEN_EXPIRED' \
-                    or request('POST', preview_path, {'token': mismatch}, merchant_token, expected=409)['code'] != 'QR_TOKEN_INVALID':
-                raise AssertionError('QR validation error differs')
+            expired = sign(qr_secret, expired_key, expired_id, user_ids[0], 1,
+                           stored_expiry[expired_id])
+            mismatch = sign(qr_secret, mismatch_key, mismatch_id, user_ids[1], 1,
+                            stored_expiry[mismatch_id])
+            error_codes = {
+                'malformed': request('POST', preview_path, {'token': 'invalid'}, merchant_token,
+                                     expected=400)['code'],
+                'tampered': request('POST', preview_path, {'token': tampered}, merchant_token,
+                                    expected=409)['code'],
+                'expired': request('POST', preview_path, {'token': expired}, merchant_token,
+                                   expected=409)['code'],
+                'mismatch': request('POST', preview_path, {'token': mismatch}, merchant_token,
+                                    expected=409)['code'],
+            }
+            expected_codes = {'malformed': 'QR_TOKEN_INVALID', 'tampered': 'QR_TOKEN_INVALID',
+                              'expired': 'QR_TOKEN_EXPIRED', 'mismatch': 'QR_TOKEN_INVALID'}
+            if error_codes != expected_codes:
+                raise AssertionError('QR validation codes differ: ' + json.dumps(error_codes, sort_keys=True))
             with trade.cursor() as cursor:
                 cursor.execute('UPDATE user_voucher SET shop_id=%s WHERE id=%s', (other_shop, voucher_id))
             if request('POST', preview_path, {'token': issued['token']}, merchant_token, expected=404)['code'] != 'VOUCHER_NOT_FOUND':
