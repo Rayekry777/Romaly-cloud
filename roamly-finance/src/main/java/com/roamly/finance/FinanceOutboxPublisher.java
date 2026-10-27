@@ -19,7 +19,8 @@ import tools.jackson.databind.json.JsonMapper;
 @ConditionalOnProperty(name = "ray.rocketmq.finance-producer-enabled", havingValue = "true")
 public class FinanceOutboxPublisher {
     static final List<String> EVENT_TYPES = List.of(
-            "RefundStatusChanged", "RefundExecutionRequested", "REFUND_UPDATED");
+            "RefundStatusChanged", "RefundExecutionRequested", "REFUND_UPDATED",
+            "SettlementStatusChanged", "SETTLEMENT_UPDATED");
     private final JdbcOutbox outbox;
     private final RocketMqEventTransport transport;
 

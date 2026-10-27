@@ -78,6 +78,10 @@ ray:
     lease-seconds: ${RAY_REFUND_LEASE_SECONDS:30}
     mock:
       outcome: ${RAY_REFUND_MOCK_OUTCOME:SUCCESS}
+  settlement:
+    lease-seconds: ${RAY_SETTLEMENT_LEASE_SECONDS:30}
+    mock:
+      outcome: ${RAY_SETTLEMENT_MOCK_OUTCOME:SUCCESS}
   rocketmq:
     namesrv-addr: ${RAY_ROCKETMQ_NAMESRV_ADDR:}
     finance-producer-enabled: ${RAY_ROCKETMQ_FINANCE_PRODUCER_ENABLED:false}

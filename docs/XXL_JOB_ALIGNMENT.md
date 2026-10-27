@@ -35,3 +35,7 @@ merchant新增`merchantApplicationSubmissionRecovery`，按错开点评任务的
 identity、platform和merchant的五个现有处理器已统一接入`XxlJobTrace`。每次执行创建独立根Span，名称固定为`execute <handler>`，仅附带调度系统和处理器名两个低基数字段；任务报告保留待重试、媒体删除失败或抛出异常时标记错误。XXL-JOB Admin不传递W3C上下文，因此不把该Span描述为Admin请求的子Span。
 
 VM运行`286c8b1`的三个服务，五个处理器的成功根Span均已从Tempo查询；SeaweedFS中断期间`platformMediaCleanup`同时产生错误状态，恢复后的任务成功且媒体事实与对象状态收敛。Trace无受限属性、测试对象名或凭据，Prometheus六目标、运行错误和唯一Gateway 18080端口门禁通过。证据见`docs/verification/xxl-job-tracing.json`。
+
+## finance T+1结算任务（本地完成，VM待验收）
+
+finance执行器新增`financeSettlementGeneration`，CRON固定`0 0 2 * * ? *`，首节点路由、串行阻塞、300秒超时和一次调度重试。默认参数为空时使用`Asia/Shanghai`当前日期；受控验收可传ISO日期重放指定结算日，但门店/日期及账本唯一约束阻止重复建批和重复出款。任务单轮最多生成100个门店并扫描100个可运行/过期租约尝试。源码契约已通过，真实Admin定义、执行器注册、02:00时区行为、失败日志和恢复仍待VM验证。

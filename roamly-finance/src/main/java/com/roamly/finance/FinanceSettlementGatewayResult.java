@@ -1,0 +1,7 @@
+package com.roamly.finance;
+
+/** 结算渠道规范化结果。 */
+public record FinanceSettlementGatewayResult(Status status, String providerReference,
+        String failureReason) {
+    public enum Status { SUCCESS, RETRYABLE_FAILURE }
+}

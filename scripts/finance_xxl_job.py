@@ -1,4 +1,4 @@
-"""Provision the finance executor and bounded refund recovery jobs."""
+"""Provision the finance executor and bounded finance jobs."""
 import pymysql
 
 from remote import REMOTE_ROOT
@@ -8,6 +8,7 @@ from xxl_job_env import ensure_file, ensure_xxl_job_env
 
 OUTBOX_SCHEDULE = '0/5 * * * * ? *'
 EXECUTION_SCHEDULE = '0/10 * * * * ? *'
+SETTLEMENT_SCHEDULE = '0 0 2 * * ? *'
 
 
 def ensure_finance_xxl_job(ssh):
@@ -37,7 +38,9 @@ def ensure_finance_xxl_job(ssh):
                 group_id = cursor.fetchone()[0]
                 definitions = (
                     ('financeOutboxDelivery', '退款事件Outbox投递', OUTBOX_SCHEDULE, 60, 2),
-                    ('financeRefundExecution', '退款执行租约与失败恢复', EXECUTION_SCHEDULE, 120, 2))
+                    ('financeRefundExecution', '退款执行租约与失败恢复', EXECUTION_SCHEDULE, 120, 2),
+                    ('financeSettlementGeneration', 'T+1结算批次生成与首次执行',
+                     SETTLEMENT_SCHEDULE, 300, 1))
                 job_ids = {}
                 for handler, description, schedule, timeout, retries in definitions:
                     cursor.execute("""

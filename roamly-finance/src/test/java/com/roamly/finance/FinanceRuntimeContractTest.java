@@ -105,4 +105,18 @@ class FinanceRuntimeContractTest {
         assertFalse(repository.contains("roamly_trade"));
         assertFalse(repository.contains("roamly_merchant"));
     }
+
+    @Test
+    void settlementGenerationHasGlobalLedgerGuardAndDailySchedule() throws Exception {
+        String migration = Files.readString(Path.of(
+                "src/main/resources/db/migration/V8__settlement_execution_guard.sql"));
+        assertTrue(migration.contains("UNIQUE INDEX `uk_settlement_item_ledger_entry`"));
+        assertTrue(migration.contains("(`ledger_entry_id`)"));
+        String job = Files.readString(Path.of(
+                "src/main/java/com/roamly/finance/FinanceSettlementGenerationJob.java"));
+        assertTrue(job.contains("@XxlJob(\"financeSettlementGeneration\")"));
+        String provisioning = Files.readString(Path.of("../scripts/finance_xxl_job.py"));
+        assertTrue(provisioning.contains("SETTLEMENT_SCHEDULE = '0 0 2 * * ? *'"));
+        assertTrue(provisioning.contains("'SERIAL_EXECUTION'"));
+    }
 }
