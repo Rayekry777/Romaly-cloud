@@ -22,11 +22,29 @@ def wait_for(label, query, accepted, timeout=150):
     raise AssertionError(label + ' timed out; last=' + repr(last))
 
 
-def activate(database, job_id, parameter=''):
+def trigger_job(database, job_id, parameter='', expected_code=200, timeout=150):
     with database.cursor() as cursor:
+        cursor.execute('SELECT COALESCE(MAX(id),0) FROM xxl_job_log WHERE job_id=%s',
+                       (job_id,))
+        before = cursor.fetchone()[0]
         cursor.execute("""UPDATE xxl_job_info SET trigger_status=1,executor_param=%s,
             trigger_next_time=%s,update_time=NOW() WHERE id=%s""",
-            (parameter, int(time.time() * 1000) + 1000, job_id))
+            (parameter, int(time.time() * 1000) + 5000, job_id))
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        with database.cursor() as cursor:
+            cursor.execute("""SELECT id,trigger_code,handle_code,executor_address
+                FROM xxl_job_log WHERE job_id=%s AND id>%s AND handle_code<>0
+                ORDER BY id LIMIT 1""", (job_id, before))
+            row = cursor.fetchone()
+        if row:
+            if row[1] != 200 or row[2] != expected_code:
+                raise AssertionError('Unexpected XXL-JOB result: ' + repr(row))
+            if row[3] != 'http://finance:9995':
+                raise AssertionError('XXL-JOB used unexpected finance executor')
+            return row
+        time.sleep(1)
+    raise AssertionError('XXL-JOB trigger timed out for job ' + str(job_id))
 
 
 def insert_ledgers(database, base, shop_id, settlement_date):
@@ -122,7 +140,7 @@ def verify(ssh, stop_broker, start_broker):
             shop_id = prefix + 80
             ledger_ids = insert_ledgers(finance, prefix, shop_id, settlement_date)
             fixtures.append((shop_id, settlement_date, ledger_ids))
-            activate(xxl, job[0], settlement_date.isoformat())
+            trigger_job(xxl, job[0], settlement_date.isoformat())
             generated = wait_for('settlement generation',
                 lambda: batch_state(finance, shop_id, settlement_date),
                 lambda row: row is not None and row[1] == 'SUCCEEDED', 120)
@@ -140,8 +158,7 @@ def verify(ssh, stop_broker, start_broker):
                     raise AssertionError('Settlement item amount direction differs')
             checks.append('previous-day eligibility, amount direction and first Mock success')
 
-            activate(xxl, job[0], settlement_date.isoformat())
-            time.sleep(5)
+            trigger_job(xxl, job[0], settlement_date.isoformat())
             repeated = batch_state(finance, shop_id, settlement_date)
             if repeated != generated:
                 raise AssertionError('Duplicate generation changed settlement facts')
@@ -160,7 +177,7 @@ def verify(ssh, stop_broker, start_broker):
                     (expired_attempt, expired_batch,
                      'settlement:' + str(expired_shop) + ':' + settlement_date.isoformat()))
             fixtures.append((expired_shop, settlement_date, ()))
-            activate(xxl, job[0], settlement_date.isoformat())
+            trigger_job(xxl, job[0], settlement_date.isoformat())
             recovered = wait_for('expired settlement lease',
                 lambda: batch_state(finance, expired_shop, settlement_date),
                 lambda row: row is not None and row[1] == 'SUCCEEDED', 90)
@@ -168,22 +185,28 @@ def verify(ssh, stop_broker, start_broker):
                 raise AssertionError('Expired settlement lease recovery differs')
             checks.append('expired processing lease recovers with original idempotency key')
 
-            stop_broker()
             outage_date = settlement_date + timedelta(days=1)
             outage_shop = prefix + 82
             outage_ledgers = insert_ledgers(finance, prefix + 10, outage_shop, outage_date)
             fixtures.append((outage_shop, outage_date, outage_ledgers))
-            activate(xxl, job[0], outage_date.isoformat())
+            with xxl.cursor() as cursor:
+                cursor.execute("UPDATE xxl_job_info SET trigger_status=0,trigger_next_time=0 "
+                               "WHERE id=%s", (outbox_job[0],))
+            trigger_job(xxl, job[0], outage_date.isoformat())
             outage_batch = wait_for('broker outage settlement',
                 lambda: batch_state(finance, outage_shop, outage_date),
                 lambda row: row is not None and row[1] == 'SUCCEEDED', 90)
-            activate(xxl, outbox_job[0])
+            pending = outbox_state(finance, outage_batch[0])
+            if len(pending) != 2 or any(row[2:] != ('PENDING', 0) for row in pending):
+                raise AssertionError('Disabled Outbox task changed settlement events')
+            stop_broker()
+            trigger_job(xxl, outbox_job[0], expected_code=500)
             retained = wait_for('settlement outbox retained',
                 lambda: outbox_state(finance, outage_batch[0]),
                 lambda rows: len(rows) == 2 and any(row[3] >= 1 for row in rows)
                     and any(row[2] != 'CONFIRMED' for row in rows), 70)
             start_broker()
-            activate(xxl, outbox_job[0])
+            trigger_job(xxl, outbox_job[0])
             confirmed = wait_for('settlement outbox recovery',
                 lambda: outbox_state(finance, outage_batch[0]),
                 lambda rows: len(rows) == 2 and all(row[2] == 'CONFIRMED' for row in rows), 120)
