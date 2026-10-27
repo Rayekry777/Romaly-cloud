@@ -10,7 +10,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import org.junit.jupiter.api.Test;
-import org.mybatis.spring.annotation.MapperScan;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.cloud.openfeign.EnableFeignClients;
 import org.springframework.mock.env.MockEnvironment;
@@ -18,11 +17,10 @@ import org.springframework.mock.env.MockEnvironment;
 /** 固定finance运行边界、数据库归属和文档契约。 */
 class FinanceRuntimeContractTest {
     @Test
-    void applicationOwnsOnlyFinanceMapperNamespace() {
+    void applicationDoesNotRegisterPortsAsMyBatisMappers() {
         assertNotNull(FinanceApplication.class.getAnnotation(SpringBootApplication.class));
-        MapperScan scan = FinanceApplication.class.getAnnotation(MapperScan.class);
-        assertNotNull(scan);
-        assertEquals("com.roamly.finance", scan.value()[0]);
+        assertFalse(FinanceApplication.class.isAnnotationPresent(
+                org.mybatis.spring.annotation.MapperScan.class));
         EnableFeignClients clients = FinanceApplication.class.getAnnotation(
                 EnableFeignClients.class);
         assertNotNull(clients);

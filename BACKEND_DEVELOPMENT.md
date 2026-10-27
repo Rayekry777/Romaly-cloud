@@ -1023,3 +1023,5 @@ finance现以条件更新领取`voucher_refund_attempt`，租约默认30秒并�
 阶段17定向部署门禁现覆盖SUCCESS、FAIL_ONCE、DELAYED、ALWAYS_FAIL四种渠道结果、过期租约、末端finance故障的Seata双库回滚与恢复、Broker中断时原Outbox保留、同eventId重复消费、finance实时事件进入platform Inbox、实际OpenAPI、Gateway内部路径拒绝、双服务旧版回滚和当前版恢复。工具只使用高位独立夹具并按精确ID清理；死信查询、进程强杀、断电和多实例租约仍明确不在本次门禁内。工具源码和Python语法已校验，真实运行结果尚未产生，阶段状态不变。
 
 首次VM启动在任何业务夹具写入前失败并自动恢复上一trade/finance镜像。受限日志定位为`FinanceOutboxPublisher`同时存在运行构造器和包级测试构造器，而Spring Boot 4运行时不再替其推断唯一注入入口，因而尝试无参构造。运行构造器现显式标记`@Autowired`，新增反射回归锁定该装配契约；这不改变Outbox、RocketMQ、事务或业务状态。待本地测试和VM复跑，状态保持“开发中”。
+
+第二次VM启动继续在夹具前被门禁拒绝并恢复旧镜像。finance历史遗留的包级`@MapperScan("com.roamly.finance")`会把新建的渠道端口接口误注册为MyBatis代理，导致真实Mock实现与假Mapper形成两个`FinanceRefundGateway` Bean；finance实际持久化全部使用JdbcTemplate且目录内没有Mapper，因此移除无效扫描，并以运行契约测试禁止端口接口再次被扫描。该修复只消除错误容器装配，不改变SQL、事务或业务规则，待复跑。
