@@ -6,6 +6,7 @@ import com.roamly.clients.ShopTradeClient;
 import com.roamly.clients.FinancePaymentClient;
 import com.roamly.clients.FinanceRedemptionClient;
 import com.roamly.clients.MerchantClient;
+import com.roamly.clients.IdentityClient;
 import java.time.Clock;
 import java.time.ZoneId;
 import org.mybatis.spring.annotation.MapperScan;
@@ -19,7 +20,7 @@ import org.springframework.context.annotation.Bean;
 @MapperScan("com.roamly.trade")
 @EnableFeignClients(clients = {ConsumerIdentityClient.class, ProductTradeClient.class,
         ShopTradeClient.class, FinancePaymentClient.class, FinanceRedemptionClient.class,
-        MerchantClient.class})
+        MerchantClient.class, IdentityClient.class})
 public class TradeApplication {
     public static void main(String[] args) { SpringApplication.run(TradeApplication.class,args); }
 

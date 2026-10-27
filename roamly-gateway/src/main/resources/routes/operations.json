@@ -451,6 +451,18 @@
   },
   {
     "method": "POST",
+    "path": "/v1/admin/orders/export",
+    "operationId": "TradeExport_orders",
+    "owner": "trade"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/redemptions/export",
+    "operationId": "TradeExport_redemptions",
+    "owner": "trade"
+  },
+  {
+    "method": "POST",
     "path": "/v1/admin/{resource}/export",
     "operationId": "SettlementController_export",
     "owner": "platform"

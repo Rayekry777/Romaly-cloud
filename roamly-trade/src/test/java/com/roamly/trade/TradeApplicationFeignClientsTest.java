@@ -3,6 +3,7 @@ package com.roamly.trade;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.roamly.clients.FinanceRedemptionClient;
+import com.roamly.clients.IdentityClient;
 import org.junit.jupiter.api.Test;
 import org.springframework.cloud.openfeign.EnableFeignClients;
 
@@ -14,6 +15,7 @@ class TradeApplicationFeignClientsTest {
         EnableFeignClients annotation = TradeApplication.class.getAnnotation(EnableFeignClients.class);
 
         assertThat(annotation).isNotNull();
-        assertThat(annotation.clients()).contains(FinanceRedemptionClient.class);
+        assertThat(annotation.clients()).contains(FinanceRedemptionClient.class,
+                IdentityClient.class);
     }
 }

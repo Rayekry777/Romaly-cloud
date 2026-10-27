@@ -151,3 +151,11 @@ V5在发券时固化`refund_anytime/refund_expired`，避免退款时跨服务�
 
 结果完成时间不参与业务指纹，避免数据库结果事务恢复时因观察时间变化把同一渠道结果误判为幂等冲突；首次成功时间仍用于券和订单事实。Feign签名运行时、Controller委托、XID门禁、固定锁顺序、成功与人工处理测试已通过。该内部命令仍待VM实际OpenAPI、最小服务身份、Seata回滚和跨版本恢复验收，状态保持“开发中”。
 
+## 阶段18订单与核销同步导出（开发中）
+
+- `POST /v1/admin/orders/export`与`POST /v1/admin/redemptions/export`由Gateway字面精确路由到trade；platform通配导出不再读取这两类trade事实。
+- 两类资源均实时要求`TRADE_READ`，管理员Bearer只用于identity权威会话校验，trade使用独立最小`identity.admin.verify`服务身份签名；失败关闭，不信任Gateway注入角色。
+- 订单列保持`id,userId,shopId,productId,productTitle,quantity,payAmount,status,createTime,payTime`，核销列保持`id,voucherId,shopId,merchantAccountId,useCount,status,redeemedTime,reversedTime,reversalReason`。
+- 查询只读trade自有`voucher_order`与`voucher_redemption`，按主键升序读取10001行以执行10000行同步上限，不跨库、不写事实；XLSX文本单元格拦截公式前缀。
+- 当前源码、OpenAPI声明和本地定向测试已完成；真实VM最小权限、数据库边界、故障恢复和回滚验收待执行，因此状态为“开发中”。
+

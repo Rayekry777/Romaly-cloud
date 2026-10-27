@@ -19,7 +19,7 @@
 | 运维 | SSH公钥、SHA标签和内容镜像ID、非root、仅18080、容器健康、真实回滚再恢复且账号保留 | 全组件部署、备份恢复、观测告警与阶段22交付 |
 | 观测 | 五个运行服务的Micrometer与应用Trace、Prometheus 3.14.0、Grafana 13.2.2、Alertmanager 0.34.1、Loki 3.7.8、Tempo 3.1.0/Alloy 1.20.1；HTTP、OpenFeign、identity与merchant RocketMQ、五个XXL-JOB任务Trace均已通过VM验收 | 其他业务消息生产与外部告警通知 |
 
-阶段1、5、9、11、12、14至17完成；2、3、4、6、7、8、10、18、20为开发中；13、19、21、22未实现。阶段18已完成finance资金结算能力及自有导出、platform审计导出、merchant入驻申请导出和product商品导出；trade资源导出仍未实现。基础数据迁移和共用技术子项提前实现是依赖准备，不表示对应业务服务已经可用。
+阶段1、5、9、11、12、14至17完成；2、3、4、6、7、8、10、18、20为开发中；13、19、21、22未实现。阶段18已完成finance资金结算能力及自有导出、platform审计导出、merchant入驻申请导出和product商品导出；trade订单与核销导出已完成本地实现，VM验收待执行。基础数据迁移和共用技术子项提前实现是依赖准备，不表示对应业务服务已经可用。
 
 ## 2026-10-23 product商户商品复制（已实现）
 
@@ -1041,3 +1041,7 @@ VM门禁以精确夹具验证四种渠道结果、租约过期、Seata末端回�
 已本地实现`vouchers`、`voucher-products`和`voucher_products`三别名同步XLSX导出。Gateway以三条字面精确路由将请求归product，其他资源继续由platform通配兜底；product在读数据前实时校验`VOUCHER_REVIEW`，只读自有`voucher_product`并以10001行探测10000行上限。列集、别名文件名、字符串ID、XLSX响应和公式注入防护已与单体对齐。
 
 本地定向测试为Gateway 5项和product导出4项；完整回归为infrastructure 33项（7项环境跳过）、clients 41项、Gateway 5项和product 110项，零失败。无新增依赖或DDL，product结构仍为V2。提交`d09043c`完成10组VM检查，覆盖权限、三别名真实XLSX、10001行、platform兜底归属、identity故障恢复、实际OpenAPI、V2与跨库拒绝、夹具清零、双服务回退/恢复和容器隔离；证据见`docs/verification/product-export.json`，本子项标记“已实现”。
+
+### 阶段18 trade订单与核销同步导出（开发中子项）
+
+已本地实现`orders`与`redemptions`两类同步XLSX导出。Gateway以两条字面精确路由将请求归trade，未知资源继续由platform通配兜底；trade在读数据前使用独立管理员服务身份向identity实时校验`TRADE_READ`，只读自有`voucher_order`与`voucher_redemption`并以10001行探测10000行上限。列集、字符串ID、文件名、错误语义及公式注入防护与单体一致。定向测试为Gateway 5项、trade 9项；完整回归为infrastructure 33项（7项环境跳过）、clients 41项、Gateway 5项和trade 114项，零失败。无新增依赖或DDL，trade结构保持V5。真实VM鉴权凭据、XLSX、超限、故障恢复、OpenAPI、跨库拒绝、夹具清理及跨版本回退恢复尚待验收，本子项保持“开发中”。

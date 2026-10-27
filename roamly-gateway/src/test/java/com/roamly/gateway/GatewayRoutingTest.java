@@ -121,9 +121,15 @@ class GatewayRoutingTest {
             assertEquals("product", JSON.readTree(response.body()).path("owner").asString(),
                     resource);
         }
-        var orders = request("POST", "/api/v1/admin/orders/export");
-        assertEquals(200, orders.statusCode());
-        assertEquals("platform", JSON.readTree(orders.body()).path("owner").asString());
+        for (String resource : new String[]{"orders", "redemptions"}) {
+            var response = request("POST", "/api/v1/admin/" + resource + "/export");
+            assertEquals(200, response.statusCode(), resource);
+            assertEquals("trade", JSON.readTree(response.body()).path("owner").asString(),
+                    resource);
+        }
+        var generic = request("POST", "/api/v1/admin/support-tickets/export");
+        assertEquals(200, generic.statusCode());
+        assertEquals("platform", JSON.readTree(generic.body()).path("owner").asString());
     }
 
     @Test void publicConsumerMediaUsesOnlyTheReviewedStaticShape() throws Exception {
