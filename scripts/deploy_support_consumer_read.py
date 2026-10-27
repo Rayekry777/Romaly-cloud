@@ -116,9 +116,15 @@ def main():
             target_pair(ssh, previous_release)
             wait_for_discovery(ssh, ('identity', 'support'))
             previous_api = actual_openapi(ssh, 'support')
-            if previous_api.get('paths'):
-                raise RuntimeError(
-                    'Previous support baseline unexpectedly exposes business routes')
+            previous_paths = previous_api.get('paths', {})
+            if previous_paths.get('/v1/users/me/customer-service/tickets', {}).get(
+                    'get', {}).get('operationId') != 'listMyCustomerServiceTickets' \
+                    or previous_paths.get(
+                        '/v1/users/me/customer-service/tickets/{id}', {}).get(
+                        'get', {}).get('operationId') != 'getMyCustomerServiceTicket' \
+                    or '/v1/users/me/customer-service/tickets/{id}/messages' \
+                    in previous_paths:
+                raise RuntimeError('Previous support consumer read release differs')
 
             target_pair(ssh, release)
             wait_for_discovery(ssh, ('identity', 'support'))
@@ -127,8 +133,11 @@ def main():
             if paths.get('/v1/users/me/customer-service/tickets', {}).get(
                     'get', {}).get('operationId') != 'listMyCustomerServiceTickets' \
                     or paths.get('/v1/users/me/customer-service/tickets/{id}', {}).get(
-                        'get', {}).get('operationId') != 'getMyCustomerServiceTicket':
-                raise RuntimeError('Current support consumer read routes were not restored')
+                        'get', {}).get('operationId') != 'getMyCustomerServiceTicket' \
+                    or paths.get(
+                        '/v1/users/me/customer-service/tickets/{id}/messages', {}).get(
+                        'get', {}).get('operationId') != 'listMyCustomerServiceMessages':
+                raise RuntimeError('Current support consumer routes were not restored')
 
             host = json.loads(capture(
                 ssh, "docker inspect roamly-cloud-support-1 "
@@ -173,13 +182,15 @@ def main():
             'deployedOpenApiVerified': True,
             'consumerTicketReadImplemented': True,
             'consumerTicketReadVerified': True,
+            'consumerMessageCursorImplemented': True,
+            'consumerMessageCursorVerified': True,
             'identityOutageVerified': True,
             'businessFactsReadOnlyVerified': True,
             'rollbackVerified': True,
             'credentialsExposed': False,
             'publishedPorts': [18080],
             'notVerified': [
-                'consumer ticket creation reply message cursor close reopen',
+                'consumer ticket creation reply close reopen',
                 'merchant tickets', 'administrator workbench',
                 'attachment upload and content download', 'tag and transfer writes',
                 'SLA scheduled tasks', 'process kill', 'power failure',
@@ -198,15 +209,17 @@ def main():
             'flywayVersions': ['1', '2'],
             'consumerTicketReadImplemented': True,
             'consumerTicketReadVerified': True,
+            'consumerMessageCursorImplemented': True,
+            'consumerMessageCursorVerified': True,
             'latestVerificationEvidence':
-                'docs/verification/support-consumer-read.json',
+                'docs/verification/support-consumer-messages.json',
             'deployedOpenApiVerified': True,
             'rollbackVerified': True,
             'readOnlyRootFilesystem': True,
             'publishedPorts': [18080],
             'checks': checks,
             'notImplemented': [
-                'consumer ticket commands and message cursor', 'merchant tickets',
+                'consumer ticket create reply close and reopen', 'merchant tickets',
                 'administrator workbench', 'attachment commands and content',
                 'tag and transfer writes', 'SLA tasks'],
             'notVerified': delivery['notVerified']
@@ -217,7 +230,7 @@ def main():
         (ROOT / 'docs/verification/support-deployment.json').write_text(
             json.dumps(current, ensure_ascii=False, indent=2) + '\n',
             encoding='utf-8')
-        (ROOT / 'docs/verification/support-consumer-read.json').write_text(
+        (ROOT / 'docs/verification/support-consumer-messages.json').write_text(
             json.dumps(delivery, ensure_ascii=False, indent=2) + '\n',
             encoding='utf-8')
         (ROOT / 'docs/openapi/support-deployed.json').write_text(

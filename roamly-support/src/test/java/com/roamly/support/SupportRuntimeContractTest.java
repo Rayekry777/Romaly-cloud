@@ -10,6 +10,9 @@ import java.nio.file.Path;
 import java.util.Map;
 import java.util.Arrays;
 import com.roamly.clients.ConsumerIdentityClient;
+import com.baomidou.mybatisplus.core.incrementer.IdentifierGenerator;
+import com.baomidou.mybatisplus.core.incrementer.DefaultIdentifierGenerator;
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.cloud.openfeign.EnableFeignClients;
@@ -63,5 +66,16 @@ class SupportRuntimeContractTest {
                     files.map(path -> path.getFileName().toString())
                             .collect(java.util.stream.Collectors.toSet()));
         }
+    }
+
+    @Test
+    void providesPositiveLongIdentifierGenerator() {
+        new ApplicationContextRunner()
+                .withUserConfiguration(SupportIdentifierConfiguration.class)
+                .run(context -> {
+                    IdentifierGenerator generator = context.getBean(IdentifierGenerator.class);
+                    assertTrue(generator instanceof DefaultIdentifierGenerator);
+                    assertTrue(generator.nextId(this).longValue() > 0);
+                });
     }
 }

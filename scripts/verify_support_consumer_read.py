@@ -199,8 +199,7 @@ def verify(ssh):
                         ('customer_service_message', 'id', message_ids),
                         ('customer_service_attachment', 'id', attachment_ids),
                         ('customer_service_tag', 'id', [tag_id]),
-                        ('customer_service_ticket_tag', 'id', [relation_id]),
-                        ('customer_service_read_cursor', 'id', [cursor_id])):
+                        ('customer_service_ticket_tag', 'id', [relation_id])):
                         placeholders = ','.join(['%s'] * len(ids))
                         cursor.execute(f'SELECT * FROM `{table}` WHERE `{column}` IN '
                                        f'({placeholders}) ORDER BY `{column}`', tuple(ids))
@@ -234,6 +233,71 @@ def verify(ssh):
                     or 'contentUrl' in attachments[0]:
                 raise AssertionError('Support bound attachment contract differs')
             checks.append('detail exposes latest public messages and bound contentPath only')
+
+            latest = request('GET',
+                f'/v1/users/me/customer-service/tickets/{ticket_ids[0]}/messages?limit=20',
+                token)['data']
+            if [message['id'] for message in latest['items']] != [
+                    str(message_ids[0]), str(message_ids[1]), str(message_ids[3])] \
+                    or latest['oldestMessageId'] != str(message_ids[0]) \
+                    or latest['newestMessageId'] != str(message_ids[3]) \
+                    or latest['hasMore']:
+                raise AssertionError('Support latest message cursor page differs')
+            before_page = request('GET',
+                f'/v1/users/me/customer-service/tickets/{ticket_ids[0]}/messages'
+                f'?before_message_id={message_ids[3]}&limit=2', token)['data']
+            if [message['id'] for message in before_page['items']] != [
+                    str(message_ids[0]), str(message_ids[1])] \
+                    or before_page['hasMore']:
+                raise AssertionError('Support before cursor ordering differs')
+            after_page = request('GET',
+                f'/v1/users/me/customer-service/tickets/{ticket_ids[0]}/messages'
+                f'?after_message_id={message_ids[0]}&limit=1', token)['data']
+            if [message['id'] for message in after_page['items']] != [
+                    str(message_ids[1])] or not after_page['hasMore']:
+                raise AssertionError('Support after cursor pagination differs')
+            empty_page = request('GET',
+                f'/v1/users/me/customer-service/tickets/{ticket_ids[0]}/messages'
+                f'?after_message_id={message_ids[3]}&limit=20', token)['data']
+            if empty_page != {'items': [], 'oldestMessageId': None,
+                              'newestMessageId': None, 'hasMore': False}:
+                raise AssertionError('Support empty cursor page differs')
+            with support.cursor() as cursor:
+                cursor.execute('''SELECT COUNT(*),MAX(last_read_message_id)
+                    FROM customer_service_read_cursor
+                    WHERE ticket_id=%s AND reader_type='CONSUMER' AND reader_id=%s''',
+                    (ticket_ids[0], user_ids[0]))
+                count, newest = cursor.fetchone()
+            if count != 1 or newest != message_ids[3]:
+                raise AssertionError('Support read cursor did not advance monotonically')
+            after_read = request('GET',
+                '/v1/users/me/customer-service/tickets?page=1&size=20', token)['data']
+            if after_read['items'][0]['unreadCount'] != 0:
+                raise AssertionError('Support unread projection did not observe cursor advance')
+            checks.append('latest before after empty cursor pages and monotonic read advance')
+
+            conflict = request('GET',
+                f'/v1/users/me/customer-service/tickets/{ticket_ids[0]}/messages'
+                f'?before_message_id={message_ids[2]}&after_message_id={message_ids[0]}',
+                token, 400)
+            foreign_messages = request('GET',
+                f'/v1/users/me/customer-service/tickets/{ticket_ids[1]}/messages',
+                token, 404)
+            invalid_cursor = request('GET',
+                f'/v1/users/me/customer-service/tickets/{ticket_ids[0]}/messages'
+                '?before_message_id=invalid', token, 400)
+            invalid_limit = request('GET',
+                f'/v1/users/me/customer-service/tickets/{ticket_ids[0]}/messages?limit=101',
+                token, 400)
+            request('GET',
+                f'/v1/users/me/customer-service/tickets/{ticket_ids[0]}/messages',
+                expected=401)
+            if conflict.get('code') != 'MESSAGE_CURSOR_CONFLICT' \
+                    or foreign_messages.get('code') != 'TICKET_NOT_FOUND' \
+                    or invalid_cursor.get('code') != 'INVALID_ID' \
+                    or invalid_limit.get('code') != 'VALIDATION_FAILED':
+                raise AssertionError('Support message cursor errors differ')
+            checks.append('message cursor conflict ownership validation and auth errors')
 
             for hidden_id in (ticket_ids[1], base + 999):
                 hidden = request('GET',
@@ -280,7 +344,9 @@ def verify(ssh):
                 ('/v1/users/me/customer-service/tickets', 'get'):
                     'listMyCustomerServiceTickets',
                 ('/v1/users/me/customer-service/tickets/{id}', 'get'):
-                    'getMyCustomerServiceTicket'}
+                    'getMyCustomerServiceTicket',
+                ('/v1/users/me/customer-service/tickets/{id}/messages', 'get'):
+                    'listMyCustomerServiceMessages'}
             actual = {(path, method): operation.get('operationId')
                       for path, value in paths.items()
                       for method, operation in value.items()
@@ -296,7 +362,7 @@ def verify(ssh):
                     raise AssertionError('Support consumer operation security differs')
                 responses = set(operation.get('responses', {}))
                 required = {'200', '400', '401', '503'}
-                if path.endswith('/{id}'):
+                if '/{id}' in path:
                     required.add('404')
                 if not required <= responses:
                     raise AssertionError('Support documented response statuses differ')

@@ -8,7 +8,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.ray.result.PageResult;
+import com.ray.vo.CustomerServiceMessagePageVO;
 import com.ray.vo.CustomerServiceTicketVO;
+import com.baomidou.mybatisplus.core.incrementer.IdentifierGenerator;
 import com.roamly.api.identity.ConsumerSummary;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
@@ -19,13 +21,15 @@ class SupportTicketServiceImplTest {
     private SupportConsumerAuthority authority;
     private SupportTicketRepository repository;
     private SupportTicketServiceImpl service;
+    private IdentifierGenerator identifiers;
 
     @BeforeEach
     void setUp() {
         authority = mock(SupportConsumerAuthority.class);
         repository = mock(SupportTicketRepository.class);
+        identifiers = mock(IdentifierGenerator.class);
         when(authority.require()).thenReturn(new ConsumerSummary("7", "用户", null));
-        service = new SupportTicketServiceImpl(authority, repository);
+        service = new SupportTicketServiceImpl(authority, repository, identifiers);
     }
 
     @Test
@@ -61,5 +65,29 @@ class SupportTicketServiceImplTest {
         when(repository.findConsumer(7L, 99L)).thenReturn(expected);
 
         assertSame(expected, service.getForConsumer(99L));
+    }
+
+    @Test
+    void rejectsConflictingMessageCursorsAfterOwnershipCheck() {
+        when(repository.ownedByConsumer(7L, 99L)).thenReturn(true);
+
+        SupportBusinessException error = assertThrows(SupportBusinessException.class,
+                () -> service.messagesForConsumer(99L, 10L, 11L, 30));
+
+        assertEquals(400, error.status());
+        assertEquals("MESSAGE_CURSOR_CONFLICT", error.code());
+    }
+
+    @Test
+    void advancesReadCursorToNewestReturnedMessage() {
+        var page = new CustomerServiceMessagePageVO(
+                List.of(mock(com.ray.vo.CustomerServiceMessageVO.class)),
+                "11", "12", false);
+        when(repository.ownedByConsumer(7L, 99L)).thenReturn(true);
+        when(repository.messagePage(99L, null, 10L, 30)).thenReturn(page);
+        when(identifiers.nextId(service)).thenReturn(88L);
+
+        assertSame(page, service.messagesForConsumer(99L, null, 10L, 30));
+        verify(repository).advanceConsumerCursor(88L, 99L, 7L, 12L);
     }
 }

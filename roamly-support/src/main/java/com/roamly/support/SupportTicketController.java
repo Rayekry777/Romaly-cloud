@@ -3,6 +3,7 @@ package com.roamly.support;
 import com.ray.result.PageResult;
 import com.ray.result.Result;
 import com.ray.vo.CustomerServiceTicketVO;
+import com.ray.vo.CustomerServiceMessagePageVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -69,5 +70,33 @@ public class SupportTicketController {
             @Parameter(description = "客服工单字符串ID", required = true)
             @PathVariable String id) {
         return Result.ok(service.getForConsumer(SupportIds.parse(id, "id")));
+    }
+
+    /** 游标查询当前消费者拥有工单的公开消息。 */
+    @GetMapping("/v1/users/me/customer-service/tickets/{id}/messages")
+    @Operation(summary = "游标查询消费者客服消息",
+            operationId = "listMyCustomerServiceMessages")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "查询成功并推进已读游标"),
+        @ApiResponse(responseCode = "400", description = "ID、游标或条数错误",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class))),
+        @ApiResponse(responseCode = "401", description = "消费者登录无效或已过期",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class))),
+        @ApiResponse(responseCode = "404", description = "工单不存在或不属于当前消费者",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class))),
+        @ApiResponse(responseCode = "503", description = "消费者认证服务不可用",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class)))
+    })
+    public Result<CustomerServiceMessagePageVO> messages(
+            @PathVariable String id,
+            @Parameter(description = "加载此消息之前的历史消息")
+            @RequestParam(name = "before_message_id", required = false) String before,
+            @Parameter(description = "加载此消息之后的新消息")
+            @RequestParam(name = "after_message_id", required = false) String after,
+            @RequestParam(defaultValue = "30") @Min(1) @Max(100) int limit) {
+        return Result.ok(service.messagesForConsumer(
+                SupportIds.parse(id, "id"),
+                SupportIds.parseNullable(before, "before_message_id"),
+                SupportIds.parseNullable(after, "after_message_id"), limit));
     }
 }

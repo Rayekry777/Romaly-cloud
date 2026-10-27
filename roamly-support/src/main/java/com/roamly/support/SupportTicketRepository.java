@@ -3,6 +3,7 @@ package com.roamly.support;
 import com.ray.result.PageResult;
 import com.ray.vo.CustomerServiceAttachmentVO;
 import com.ray.vo.CustomerServiceMessageVO;
+import com.ray.vo.CustomerServiceMessagePageVO;
 import com.ray.vo.CustomerServiceTagVO;
 import com.ray.vo.CustomerServiceTicketVO;
 import java.sql.ResultSet;
@@ -58,6 +59,66 @@ public class SupportTicketRepository {
                 WHERE id=? AND applicant_type='CONSUMER' AND applicant_id=? LIMIT 1
                 """.formatted(TICKET_COLUMNS), this::ticketRow, ticketId, userId);
         return rows.isEmpty() ? null : view(rows.getFirst(), userId, true);
+    }
+
+    /** 判断工单是否严格属于当前消费者申请人。 */
+    public boolean ownedByConsumer(long userId, long ticketId) {
+        Long count = jdbc.queryForObject("""
+                SELECT COUNT(*) FROM customer_service_ticket
+                WHERE id=? AND applicant_type='CONSUMER' AND applicant_id=?
+                """, Long.class, ticketId, userId);
+        return count != null && count == 1;
+    }
+
+    /** 按单体游标语义读取公开消息，最终始终按ID正序返回。 */
+    public CustomerServiceMessagePageVO messagePage(
+            long ticketId, Long beforeId, Long afterId, int limit) {
+        String cursor = beforeId != null ? " AND id<?"
+                : afterId != null ? " AND id>?" : "";
+        boolean ascending = afterId != null;
+        List<Object> arguments = new ArrayList<>();
+        arguments.add(ticketId);
+        if (beforeId != null) {
+            arguments.add(beforeId);
+        } else if (afterId != null) {
+            arguments.add(afterId);
+        }
+        arguments.add(limit + 1);
+        List<MessageRow> fetched = new ArrayList<>(jdbc.query("""
+                SELECT id,ticket_id,sender_type,sender_id,visibility,message_type,
+                       content,create_time
+                FROM customer_service_message
+                WHERE ticket_id=? AND visibility='PUBLIC'%s
+                ORDER BY id %s LIMIT ?
+                """.formatted(cursor, ascending ? "ASC" : "DESC"),
+                this::messageRow, arguments.toArray()));
+        boolean hasMore = fetched.size() > limit;
+        if (hasMore) {
+            fetched.removeLast();
+        }
+        if (!ascending) {
+            Collections.reverse(fetched);
+        }
+        List<CustomerServiceMessageVO> items = fetched.stream()
+                .map(message -> messageView(message, ticketId)).toList();
+        return new CustomerServiceMessagePageVO(items,
+                fetched.isEmpty() ? null : Long.toString(fetched.getFirst().id()),
+                fetched.isEmpty() ? null : Long.toString(fetched.getLast().id()),
+                hasMore);
+    }
+
+    /** 幂等单调推进消费者已读游标，旧并发请求不能覆盖新位置。 */
+    public void advanceConsumerCursor(
+            long id, long ticketId, long userId, long messageId) {
+        jdbc.update("""
+                INSERT INTO customer_service_read_cursor(
+                    id,ticket_id,reader_type,reader_id,last_read_message_id)
+                VALUES (?,?,'CONSUMER',?,?)
+                ON DUPLICATE KEY UPDATE
+                    last_read_message_id=GREATEST(
+                        last_read_message_id,VALUES(last_read_message_id)),
+                    update_time=CURRENT_TIMESTAMP
+                """, id, ticketId, userId, messageId);
     }
 
     private CustomerServiceTicketVO view(TicketRow ticket, long userId,
@@ -120,11 +181,15 @@ public class SupportTicketRepository {
                 ORDER BY id DESC LIMIT 20
                 """, this::messageRow, ticketId));
         Collections.reverse(fetched);
-        return fetched.stream().map(message -> new CustomerServiceMessageVO(
+        return fetched.stream().map(message -> messageView(message, ticketId)).toList();
+    }
+
+    private CustomerServiceMessageVO messageView(MessageRow message, long ticketId) {
+        return new CustomerServiceMessageVO(
                 Long.toString(message.id()), Long.toString(message.ticketId()),
                 message.senderType(), SupportIds.format(message.senderId()),
                 message.visibility(), message.messageType(), message.content(),
-                message.createTime(), attachments(message.id(), ticketId))).toList();
+                message.createTime(), attachments(message.id(), ticketId));
     }
 
     private List<CustomerServiceAttachmentVO> attachments(long messageId, long ticketId) {

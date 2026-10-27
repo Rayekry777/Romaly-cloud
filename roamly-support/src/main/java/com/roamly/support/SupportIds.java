@@ -21,6 +21,11 @@ public final class SupportIds {
         }
     }
 
+    /** 解析可空正整数字符串ID。 */
+    public static Long parseNullable(String value, String field) {
+        return value == null || value.isBlank() ? null : parse(value, field);
+    }
+
     /** 将可空Long安全输出为字符串。 */
     public static String format(Long value) {
         return value == null ? null : value.toString();

@@ -4,6 +4,7 @@ import com.ray.result.PageResult;
 import com.ray.result.Result;
 import com.ray.vo.CustomerServiceAttachmentVO;
 import com.ray.vo.CustomerServiceMessageVO;
+import com.ray.vo.CustomerServiceMessagePageVO;
 import com.ray.vo.CustomerServiceTagVO;
 import com.ray.vo.CustomerServiceTicketVO;
 import io.swagger.v3.core.converter.AnnotatedType;
@@ -80,7 +81,8 @@ public class SupportWebConfiguration implements WebMvcConfigurer {
             for (Class<?> schema : List.of(
                     SupportErrorResult.class, SupportFieldError.class,
                     Result.class, PageResult.class, CustomerServiceTicketVO.class,
-                    CustomerServiceMessageVO.class, CustomerServiceAttachmentVO.class,
+                    CustomerServiceMessageVO.class, CustomerServiceMessagePageVO.class,
+                    CustomerServiceAttachmentVO.class,
                     CustomerServiceTagVO.class)) {
                 ModelConverters.getInstance().resolveAsResolvedSchema(new AnnotatedType(schema))
                         .referencedSchemas.forEach(api.getComponents()::addSchemas);
