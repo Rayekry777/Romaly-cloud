@@ -93,3 +93,9 @@ VM使用新的`finance-identity-admin-v1`不可变身份，仅授予`identity.ad
 本地测试已覆盖过期租约、成功/等待/人工三条分支、事务编排顺序、固定Mock单号、Broker发送失败保留、Inbox重复再唤醒和非法生产者拒绝。退款消费者固定使用与RocketMQ订阅组及ACL完全一致的`roamly-finance-refund-consumer`组名，本地Inbox去重名称仍为`roamly-finance-refund-execution`，两者职责不混用。
 
 提交`31a3d8c`在VM完成11组检查，覆盖四种Mock渠道结果、实际尝试与退款重试计数口径、过期租约恢复、Seata末端故障双库回滚与原键恢复、Broker中断期间Outbox保留及恢复、重复消息单Inbox/单结果/三账本、platform实时Inbox、专用ACL、实际OpenAPI、内部路径隔离、夹具清理和双服务跨版本恢复。最终trade与finance镜像分别为`sha256:a67c4d4af01e684871bce901552489a2c221f3c637712ade06b93d62ef0dfb63`和`sha256:6766179cbbfd3f67955e7120609fd77c81f60e54f7566e8719c1d23d22c1f79b`，证据见`docs/verification/finance-refund-execution.json`；本节标记“已实现”。毒消息死信查询/人工重放、进程强杀、断电、多实例争抢和TLS属于后续韧性验收。
+
+## 管理端服务费与账本查询（开发中）
+
+已本地迁移管理端服务费规则查询/更新、资金账本分页和平台资金总览四个原公开接口。入口统一实时校验`COMMISSION_MANAGE`；规则更新按作用域锁定最新行，校验版本后只追加新规则，并与幂等回执同事务提交。账本继续只读finance自有`fund_ledger_entry`，结果ID序列化为字符串，金额保持整数分。
+
+该切片未新增依赖或Flyway，复用V1业务表和V2命令去重表。本地finance上游73项零失败；远端MySQL、实际OpenAPI、认证故障关闭、并发版本冲突和回滚恢复待验收。

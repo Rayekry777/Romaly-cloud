@@ -993,3 +993,9 @@ VM门禁以精确夹具验证四种渠道结果、租约过期、Seata末端回�
 第二次启动发现finance旧的包级MyBatis扫描把`FinanceRefundGateway`端口误注册为假Mapper，与真实Mock实现冲突；旧镜像再次自动恢复。finance没有Mapper接口，已移除无效扫描并补运行契约，等待复跑。
 
 执行器注册环境变量、退款主表重试计数和RocketMQ订阅组三处运行偏差依次被门禁发现并分别修复，所有失败运行均清理夹具并自动恢复上一健康版本。最终提交`31a3d8c`通过11组VM检查：四种渠道结果、过期租约、Seata回滚及原键恢复、Broker中断保留与恢复、重复eventId单Inbox/单结果/三账本、platform实时Inbox、专用ACL、实际OpenAPI、内部路径拒绝、只读根、唯一18080端口及双服务旧版回滚/当前恢复。trade与finance镜像分别为`sha256:a67c4d4af01e684871bce901552489a2c221f3c637712ade06b93d62ef0dfb63`和`sha256:6766179cbbfd3f67955e7120609fd77c81f60e54f7566e8719c1d23d22c1f79b`，证据见`docs/verification/finance-refund-execution.json`。本子项及阶段17标记“已实现”。
+
+### 阶段18管理端服务费与账本查询（开发中）
+
+已完成服务费规则查询/更新、不可变账本稳定分页和平台资金总览四个管理端接口的本地实现。finance通过identity实时校验`COMMISSION_MANAGE`，服务费更新增加版本并发门禁和持久幂等回执；单体同步修复了接收版本/幂等键却未使用的缺陷。
+
+本地回归为infrastructure 33项（7项环境跳过）、clients 40项、finance 73项，零失败。本切片不新增Flyway；VM部署、实际OpenAPI、真实MySQL并发与跨版本恢复未验收，不标记已实现。

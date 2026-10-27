@@ -511,3 +511,7 @@ finance V5新增`refund_order_decision_guard`协调表，只有`order_id`主键�
 本切片复用finance V1既有`voucher_refund_attempt.lease_owner/lease_until/next_retry_at/retry_count`完成短租约、过期恢复和重试，复用`voucher_refund`、`voucher_refund_item`和`payment_transaction`保存结果，不新增或修改表、列、索引、外键、账号或Flyway。执行尝试表的`retry_count`表示实际渠道调用次数，领取租约时递增；退款主表的同名字段表示已安排的重试次数，首次成功保持0，只在待定或可重试失败结果后同步。trade继续只写既有`user_voucher`和`voucher_order`，finance账号不读取trade数据库，trade账号不读取finance数据库。
 
 成功结果向`fund_ledger_entry`追加唯一业务事件：退款主冲回使用`REFUND-{refundId}/REFUND_REVERSED/DEBIT`，已核销逐券收入冲回使用`REFUND-ITEM-{refundId}-{itemId}/REFUND_REVENUE_REVERSED/DEBIT`，服务费返还使用同逐券事件的`SERVICE_FEE_REFUNDED/CREDIT`。既有`business_event_id + entry_type + account_side`唯一约束提供数据库幂等，历史账本不更新。RocketMQ Inbox、Outbox和命令去重继续复用V2技术表；XXL-JOB调度只写独立系统库。VM已验证真实MySQL三类唯一账本、Seata末端故障双库回滚、Broker恢复、重复事件去重和夹具清零，证据见`docs/verification/finance-refund-execution.json`；本节标记“已实现”。
+
+### 阶段18管理端服务费与账本查询（开发中，无新增DDL）
+
+本切片只读finance V1既有`fund_ledger_entry`，且只追加/关闭既有`commission_rule`历史规则；幂等更新复用V2 `command_deduplication`。不新增表、列、索引、外键、数据库账号或Flyway，finance保持V5。账本查询以`occurred_time,id`倒序，平台总览按分录类型在finance单库汇总；不读trade、merchant或discovery库，不把投影用于资金判断。真实MySQL结构、账号隔离和夹具清理待VM验收。

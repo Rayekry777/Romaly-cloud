@@ -135,7 +135,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 15 | 支付、发券与冻结账本 | 已实现（支付准备、finance支付事实、成功支付、冻结账本、trade全局编排、发券、销量、Outbox及支付/延迟关单双向竞态已完成VM验收） |
 | 16 | 核销、次卡与撤销 | 已实现（预览、固定二维码、确认核销、次卡递减、撤销、finance正反向账本、Outbox、双库回滚、依赖故障及跨版本恢复均完成VM验收） |
 | 17 | 退款、租约与恢复 | 已实现（申请/查询/审核、Worker租约、事务外Mock、重试、结果回写、资金冲回、RocketMQ和XXL-JOB均完成VM验收） |
-| 18 | 账本、结算与导出 | 未实现 |
+| 18 | 账本、结算与导出 | 开发中（管理端服务费与账本查询切片） |
 | 19 | 客服与服务等级 | 未实现 |
 | 20 | 任务与观测 | 开发中（XXL-JOB Admin、当前五个任务及其独立根Trace、六个运行服务指标、Prometheus、Grafana、Alertmanager内网路由、Loki/Alloy集中日志、Tempo/Alloy OTLP接收基础、Gateway→merchant、Gateway→content→identity、Gateway→platform→identity、merchant→trade链路及两条RocketMQ传播已实现；其他业务消息、尚未迁移服务追踪与外部告警通知未实现） |
 | 21 | 单体与微服务全量对齐验收 | 未实现 |
@@ -1032,3 +1032,11 @@ finance现以条件更新领取`voucher_refund_attempt`，租约默认30秒并�
 重试计数修复后的VM运行确认SUCCESS金额、券、订单、支付和三条账本均正确，但事件由XXL-JOB扫描完成，finance Inbox仍为0。根因是消费者运行组误用本地Inbox名称`roamly-finance-refund-execution`，与已建立的订阅组及最小权限ACL身份`roamly-finance-refund-consumer`不一致。当前统一运行消费组，保留Inbox名称不变以延续去重事实；待本地测试和VM复跑。
 
 最终提交`31a3d8c`通过11组VM门禁：SUCCESS、FAIL_ONCE、DELAYED和三次失败转人工四种结果，过期PROCESSING租约恢复，末端finance故障下Seata回滚及原键恢复，Broker停止期间原Outbox保留并在恢复后完成，同eventId重复投递仍保持一个Inbox、一次渠道成功和三条冲回账本，finance实时事件进入platform Inbox，实际OpenAPI、Gateway内部路径拒绝、专用RocketMQ ACL、只读根、唯一18080端口及双服务跨版本恢复全部通过。trade/finance镜像分别为`sha256:a67c4d4af01e684871bce901552489a2c221f3c637712ade06b93d62ef0dfb63`和`sha256:6766179cbbfd3f67955e7120609fd77c81f60e54f7566e8719c1d23d22c1f79b`，夹具与技术记录清零，证据见`docs/verification/finance-refund-execution.json`。毒消息死信查询/人工重放、真实进程强杀、断电、多实例租约竞争和TLS未验证，不影响阶段17业务结果对齐结论。
+
+## 2026-10-27 阶段18管理端服务费与账本查询（开发中）
+
+finance已本地实现原`GET/PUT /v1/admin/commission-rules`、`GET /v1/admin/ledger-entries`和`GET /v1/admin/finance/summary`。每次请求通过identity权威会话实时校验`COMMISSION_MANAGE`，不信任Gateway透传权限。账本按`occurred_time DESC,id DESC`稳定分页，平台总览直接在finance库按单体分录口径汇总。
+
+服务费更新复用`command_deduplication`，相同键同请求返回原回执，异请求返回409；同作用域最新规则在本地事务中锁定，`version`不匹配拒绝覆盖。单体的“已接受版本和幂等键却未使用”缺陷已同步修正。
+
+本地聚合回归通过infrastructure 33项（7项环境跳过）、clients 40项和finance 73项。本切片未新增Flyway，finance继续为V5；实际MySQL并发、OpenAPI、权限拒绝、跨版本回滚和夹具清理待VM验收，因此本切片保持“开发中”。
