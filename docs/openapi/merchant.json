@@ -15,6 +15,199 @@
     }
   ],
   "paths": {
+    "/v1/shops/{shopId}/reviews/me": {
+      "put": {
+        "tags": [
+          "商户点评"
+        ],
+        "summary": "更新我的商户点评",
+        "operationId": "ShopReviewController_update",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShopReviewUpdateDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "更新成功",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求字段无效",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "消费者会话无效",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "门店、点评或媒体不存在",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "点评或媒体状态冲突",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务内部错误",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "依赖服务不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "商户点评"
+        ],
+        "summary": "删除我的商户点评",
+        "operationId": "ShopReviewController_delete",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "删除成功或点评已不存在"
+          },
+          "400": {
+            "description": "商户ID无效",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "消费者会话无效",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "门店不存在或已停用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "点评或媒体状态冲突",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务内部错误",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "依赖服务不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
     "/v1/merchant/application": {
       "get": {
         "tags": [
@@ -441,6 +634,225 @@
             "description": "商户登录无效或已过期",
             "content": {
               "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/shops/{shopId}/reviews": {
+      "get": {
+        "tags": [
+          "商户点评"
+        ],
+        "summary": "查询商户点评",
+        "operationId": "ShopReviewController_list",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "description": "商户ID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1,
+              "minimum": 1
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 10,
+              "maximum": 100,
+              "minimum": 1
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "LATEST"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "查询成功",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ID、分页或排序无效",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "门店不存在或已停用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务内部错误",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "身份或媒体服务不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      },
+      "post": {
+        "tags": [
+          "商户点评"
+        ],
+        "summary": "发布商户点评",
+        "operationId": "ShopReviewController_create",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShopReviewCreateDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "创建成功",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求字段无效",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "消费者会话无效",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "尚无真实核销资格或媒体越权",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "门店或媒体不存在",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "点评已存在或媒体状态冲突",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务内部错误",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "依赖服务不可用",
+            "content": {
+              "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResult"
                 }
@@ -1545,6 +1957,93 @@
           }
         },
         "security": []
+      }
+    },
+    "/v1/admin/{resource}/export": {
+      "post": {
+        "tags": [
+          "管理端商户申请审核"
+        ],
+        "summary": "导出商户入驻申请",
+        "operationId": "MerchantApplicationExportController_export",
+        "parameters": [
+          {
+            "name": "resource",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "XLSX文件",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "资源不支持或超过10000行",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "管理员登录无效或已过期",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "管理员缺少入驻审核权限",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "管理员认证服务不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "请求参数或服务错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
       }
     },
     "/v1/admin/shops/{shopId}/suspension": {
@@ -3074,6 +3573,488 @@
         ]
       }
     },
+    "/internal/v1/shops/{shopId}/trade-availability": {
+      "get": {
+        "tags": [
+          "内部门店查询"
+        ],
+        "summary": "校验门店交易可用性",
+        "operationId": "InternalShopController_tradeAvailability",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "description": "门店ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "[1-9][0-9]*"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "门店处于营业状态",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopTradeAvailability"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "门店ID格式错误",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "服务签名无效或重放",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "缺少交易门店读取范围",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "门店不存在或已停用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "服务防重放存储不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "请求参数或服务错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ServiceIdentity": []
+          }
+        ]
+      }
+    },
+    "/internal/v1/shops/{shopId}/product-snapshot": {
+      "get": {
+        "tags": [
+          "内部门店查询"
+        ],
+        "summary": "查询商品关联门店快照",
+        "operationId": "InternalShopController_productSnapshot",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "description": "门店ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "[1-9][0-9]*"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "门店商品快照",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopProductSnapshot"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "门店ID格式错误",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "服务签名无效或重放",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "缺少商品门店读取范围",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "门店不存在",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "服务防重放存储不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "请求参数或服务错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ServiceIdentity": []
+          }
+        ]
+      }
+    },
+    "/internal/v1/shops/{shopId}/content-summary": {
+      "get": {
+        "tags": [
+          "内部门店查询"
+        ],
+        "summary": "查询动态关联门店摘要",
+        "operationId": "InternalShopController_contentSummary",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "description": "门店ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "[1-9][0-9]*"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "门店摘要",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopContentSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "门店ID格式错误",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "服务签名无效或重放",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "缺少门店内容读取范围",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "门店不存在",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "服务防重放存储不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ServiceIdentity": []
+          }
+        ]
+      }
+    },
+    "/internal/v1/shops/{shopId}/content-availability": {
+      "get": {
+        "tags": [
+          "内部门店查询"
+        ],
+        "summary": "校验门店动态列表可用性",
+        "operationId": "InternalShopController_contentAvailability",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "description": "门店ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "[1-9][0-9]*"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "门店处于营业状态",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopContentAvailability"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "门店ID格式错误",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "服务签名无效或重放",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "缺少门店内容读取范围",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "门店不存在或已停用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "服务防重放存储不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ServiceIdentity": []
+          }
+        ]
+      }
+    },
+    "/internal/v1/shops/product-review-snapshots": {
+      "get": {
+        "tags": [
+          "内部门店查询"
+        ],
+        "summary": "批量查询商品审核门店快照",
+        "operationId": "InternalShopController_productReviewSnapshots",
+        "parameters": [
+          {
+            "name": "shopIds",
+            "in": "query",
+            "description": "逗号分隔的1至100个门店ID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "审核门店快照",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ShopProductReviewSnapshot"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "门店ID集合无效",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "服务签名无效或重放",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "缺少商品门店读取范围",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "服务防重放存储不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "请求参数或服务错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ServiceIdentity": []
+          }
+        ]
+      }
+    },
     "/internal/v1/merchants/session": {
       "get": {
         "tags": [
@@ -3150,10 +4131,390 @@
           }
         ]
       }
+    },
+    "/internal/v1/content/post-placement": {
+      "get": {
+        "tags": [
+          "内部内容位置"
+        ],
+        "summary": "解析动态发布位置",
+        "operationId": "InternalContentPlacementController_resolve",
+        "parameters": [
+          {
+            "name": "shopVisit",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "userCityCode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 16,
+              "minLength": 0
+            }
+          },
+          {
+            "name": "shopId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "longitude",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "format": "double",
+              "maximum": 180.0,
+              "minimum": -180.0
+            }
+          },
+          {
+            "name": "latitude",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "format": "double",
+              "maximum": 90.0,
+              "minimum": -90.0
+            }
+          },
+          {
+            "name": "locationLabel",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 128,
+              "minLength": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "位置快照",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostPlacementSnapshot"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "位置参数错误",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "门店不存在或已停用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "地域配置错误",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "商户登录无效或已过期",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ServiceIdentity": []
+          }
+        ]
+      }
+    },
+    "/internal/v1/cities/{cityCode}/content-availability": {
+      "get": {
+        "tags": [
+          "内部内容位置"
+        ],
+        "summary": "查询内容筛选城市",
+        "operationId": "InternalContentPlacementController_city",
+        "parameters": [
+          {
+            "name": "cityCode",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "[0-9]{6}"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "启用城市快照",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CityContentSnapshot"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "城市不存在或已停用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数或服务错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "请求参数或服务错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "商户登录无效或已过期",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ServiceIdentity": []
+          }
+        ]
+      }
     }
   },
   "components": {
     "schemas": {
+      "ShopReviewUpdateDTO": {
+        "type": "object",
+        "description": "更新当前用户商户点评",
+        "properties": {
+          "score": {
+            "type": "integer",
+            "format": "int32",
+            "description": "评分，1到5分",
+            "maximum": 5,
+            "minimum": 1
+          },
+          "content": {
+            "type": "string",
+            "description": "点评正文，去除首尾空白后1到2000字",
+            "maxLength": 2000,
+            "minLength": 0
+          },
+          "mediaIds": {
+            "type": "array",
+            "description": "完整目标媒体ID",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^[1-9]\\d*$"
+            },
+            "maxItems": 9,
+            "minItems": 0,
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "content",
+          "score"
+        ]
+      },
+      "ErrorResult": {
+        "description": "统一错误响应",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "fieldErrors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FieldErrorDetail"
+            }
+          }
+        }
+      },
+      "FieldErrorDetail": {
+        "description": "字段校验错误",
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "Result": {
+        "type": "object",
+        "description": "统一成功响应",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/ShopReviewVO"
+          }
+        }
+      },
+      "ReviewMediaVO": {
+        "type": "object",
+        "description": "商户点评图片",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "description": "图片资源地址"
+          },
+          "mimeType": {
+            "type": "string",
+            "description": "图片MIME类型"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int64",
+            "description": "文件字节数"
+          },
+          "width": {
+            "type": "integer",
+            "format": "int32",
+            "description": "图片像素宽度"
+          },
+          "height": {
+            "type": "integer",
+            "format": "int32",
+            "description": "图片像素高度"
+          }
+        }
+      },
+      "ShopReviewVO": {
+        "type": "object",
+        "description": "商户点评",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "shopId": {
+            "type": "string"
+          },
+          "author": {
+            "$ref": "#/components/schemas/UserVO"
+          },
+          "score": {
+            "type": "integer",
+            "format": "int32",
+            "maximum": 5,
+            "minimum": 1
+          },
+          "content": {
+            "type": "string"
+          },
+          "media": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewMediaVO"
+            }
+          },
+          "verifiedConsumption": {
+            "type": "boolean"
+          },
+          "editable": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "NORMAL",
+              "HIDDEN",
+              "DELETED"
+            ]
+          },
+          "createdTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedTime": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "UserVO": {
+        "type": "object",
+        "description": "用户摘要",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "nickName": {
+            "type": "string"
+          },
+          "icon": {
+            "type": "string"
+          }
+        }
+      },
       "BusinessDayHoursDTO": {
         "type": "object",
         "description": "某一天的营业安排",
@@ -3323,201 +4684,6 @@
           "version"
         ]
       },
-      "ErrorResult": {
-        "description": "统一错误响应",
-        "properties": {
-          "code": {
-            "type": "string"
-          },
-          "message": {
-            "type": "string"
-          },
-          "fieldErrors": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/FieldErrorDetail"
-            }
-          }
-        }
-      },
-      "FieldErrorDetail": {
-        "description": "字段校验错误",
-        "properties": {
-          "field": {
-            "type": "string"
-          },
-          "message": {
-            "type": "string"
-          }
-        }
-      },
-      "BusinessMediaVO": {
-        "type": "object",
-        "description": "私有经营媒体摘要",
-        "properties": {
-          "id": {
-            "type": "string",
-            "description": "经营媒体 ID"
-          },
-          "purpose": {
-            "type": "string",
-            "description": "媒体用途",
-            "enum": [
-              "LICENSE",
-              "GALLERY",
-              "VOUCHER_COVER",
-              "VOUCHER_DETAIL",
-              "MERCHANT_AVATAR"
-            ]
-          },
-          "purposeLabel": {
-            "type": "string"
-          },
-          "originalFilename": {
-            "type": "string"
-          },
-          "mimeType": {
-            "type": "string"
-          },
-          "byteSize": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "width": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "height": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "contentPath": {
-            "type": "string",
-            "description": "鉴权内容读取路径"
-          },
-          "expiresAt": {
-            "type": "string",
-            "format": "date-time"
-          }
-        }
-      },
-      "MerchantApplicationVO": {
-        "type": "object",
-        "description": "当前商户入驻申请",
-        "properties": {
-          "id": {
-            "type": "string",
-            "description": "申请 ID"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "DRAFT",
-              "PENDING",
-              "APPROVED",
-              "REJECTED"
-            ]
-          },
-          "statusLabel": {
-            "type": "string"
-          },
-          "shopName": {
-            "type": "string"
-          },
-          "licenseNumber": {
-            "type": "string"
-          },
-          "legalRepresentative": {
-            "type": "string"
-          },
-          "contactName": {
-            "type": "string"
-          },
-          "contactPhone": {
-            "type": "string"
-          },
-          "shopTypeId": {
-            "type": "string"
-          },
-          "cityCode": {
-            "type": "string"
-          },
-          "district": {
-            "type": "string"
-          },
-          "address": {
-            "type": "string"
-          },
-          "longitude": {
-            "type": "number"
-          },
-          "latitude": {
-            "type": "number"
-          },
-          "businessHours": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/BusinessDayHoursDTO"
-            }
-          },
-          "licenseMedia": {
-            "$ref": "#/components/schemas/BusinessMediaVO"
-          },
-          "galleryMedia": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/BusinessMediaVO"
-            }
-          },
-          "settlementAccountName": {
-            "type": "string"
-          },
-          "settlementBankName": {
-            "type": "string"
-          },
-          "settlementAccountSuffix": {
-            "type": "string"
-          },
-          "rejectionReason": {
-            "type": "string"
-          },
-          "version": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "submittedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "reviewedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "createTime": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "updateTime": {
-            "type": "string",
-            "format": "date-time"
-          }
-        }
-      },
-      "Result": {
-        "type": "object",
-        "description": "统一成功响应",
-        "properties": {
-          "code": {
-            "type": "string"
-          },
-          "message": {
-            "type": "string"
-          },
-          "data": {
-            "$ref": "#/components/schemas/MerchantApplicationVO"
-          }
-        }
-      },
       "MerchantPhoneChangeDTO": {
         "type": "object",
         "description": "商户手机号换绑请求",
@@ -3615,6 +4781,42 @@
         },
         "required": [
           "mediaId"
+        ]
+      },
+      "ShopReviewCreateDTO": {
+        "type": "object",
+        "description": "创建商户点评",
+        "properties": {
+          "score": {
+            "type": "integer",
+            "format": "int32",
+            "description": "评分，1到5分",
+            "example": 5,
+            "maximum": 5,
+            "minimum": 1
+          },
+          "content": {
+            "type": "string",
+            "description": "点评正文，去除首尾空白后1到2000字",
+            "maxLength": 2000,
+            "minLength": 0
+          },
+          "mediaIds": {
+            "type": "array",
+            "description": "临时点评媒体ID",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^[1-9]\\d*$"
+            },
+            "maxItems": 9,
+            "minItems": 0,
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "content",
+          "score"
         ]
       },
       "MerchantStaffInvitationCreateDTO": {
@@ -3879,6 +5081,142 @@
           "version"
         ]
       },
+      "ShopTradeAvailability": {
+        "type": "object",
+        "description": "交易门店营业确认",
+        "properties": {
+          "shopId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          }
+        },
+        "required": [
+          "shopId"
+        ]
+      },
+      "ShopProductSnapshot": {
+        "type": "object",
+        "description": "商品展示所需的门店权威快照",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "typeId": {
+            "type": "string"
+          },
+          "cover": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "score": {
+            "type": "integer",
+            "format": "int32",
+            "maximum": 50,
+            "minimum": 0
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "score",
+          "status"
+        ]
+      },
+      "ShopContentSummary": {
+        "type": "object",
+        "description": "动态关联门店摘要",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "typeId": {
+            "type": "string"
+          },
+          "cover": {
+            "type": "string",
+            "description": "门店图片字段的首个非空地址"
+          },
+          "address": {
+            "type": "string"
+          },
+          "score": {
+            "type": "integer",
+            "format": "int32",
+            "maximum": 50,
+            "minimum": 0
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "score"
+        ]
+      },
+      "ShopContentAvailability": {
+        "type": "object",
+        "description": "活动门店确认结果",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "ShopProductReviewSnapshot": {
+        "type": "object",
+        "description": "商品审核展示所需的门店和商户主账号快照",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "typeId": {
+            "type": "string"
+          },
+          "cover": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "score": {
+            "type": "integer",
+            "format": "int32",
+            "maximum": 50,
+            "minimum": 0
+          },
+          "status": {
+            "type": "string"
+          },
+          "merchantAccountId": {
+            "type": "string"
+          },
+          "merchantName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "score",
+          "status"
+        ]
+      },
       "MerchantAuthority": {
         "type": "object",
         "description": "商户最小权威会话",
@@ -3905,6 +5243,18 @@
             "items": {
               "type": "string"
             }
+          },
+          "operatorName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "shopName": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
@@ -3913,6 +5263,36 @@
           "role",
           "status"
         ]
+      },
+      "PostPlacementSnapshot": {
+        "type": "object",
+        "description": "动态发布位置快照",
+        "properties": {
+          "shopId": {
+            "type": "string"
+          },
+          "cityCode": {
+            "type": "string"
+          },
+          "districtCode": {
+            "type": "string"
+          },
+          "locationLabel": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "cityCode"
+        ]
+      },
+      "CityContentSnapshot": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 16
+          }
+        }
       }
     },
     "securitySchemes": {

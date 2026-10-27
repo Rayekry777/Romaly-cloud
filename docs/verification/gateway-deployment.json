@@ -1,8 +1,8 @@
 {
-  "gitSha": "0ebee564de184d64cf7665d80acbdc6b9bcad90c",
-  "imageId": "sha256:489ecc1855a5a4bc29cadb36fd07b6ae54291204072b8d5cc5a2169de79177d7",
+  "gitSha": "1845289b63d9f817086a6c6bdcd2499ef32a62c2",
+  "imageId": "sha256:80bc59a95c3b53815913ec63ff88580dc6b349b9a76d0ba0622fa9b9220ce5ee",
   "baseImage": "mcr.microsoft.com/openjdk/jdk@sha256:803c332e11faff2e697b5edd901488628c8ee6347f737d956ddfa1f7e17e7157",
-  "release": "/home/ub001/roamly-cloud/releases/0ebee564de184d64cf7665d80acbdc6b9bcad90c/finance-export",
+  "release": "/home/ub001/roamly-cloud/releases/1845289b63d9f817086a6c6bdcd2499ef32a62c2/merchant-application-export",
   "gatewayPort": 18080,
   "checks": {
     "publicActuator": 404,
@@ -19,7 +19,7 @@
   "merchantWebSocketRouteImplemented": true,
   "merchantWebSocketRouteVerified": true,
   "merchantWebSocketRouteVerifiedAt": "2026-10-15T14:23:06.320658+00:00",
-  "verifiedAt": "2026-10-27T08:24:57.371493+00:00",
+  "verifiedAt": "2026-10-27T08:47:51.354380+00:00",
   "financeExportExactRoutesVerified": true,
   "rollbackVerified": true,
   "readOnlyRootFilesystem": true,
@@ -27,15 +27,16 @@
     18080
   ],
   "latestChecks": [
-    "authentication and per-resource administrator permission",
-    "six exact routes return valid XLSX with authoritative rows and aliases",
-    "unmigrated order export remains outside finance ownership",
-    "identity outage fails closed and export recovers",
+    "authentication and MERCHANT_APPLICATION_REVIEW permission",
+    "three exact routes return valid XLSX with authoritative application",
+    "unmigrated order export remains on platform generic route",
+    "identity outage fails closed and application export recovers",
     "real MySQL 10001-row dataset is rejected without partial XLSX",
     "actual OpenAPI binary response, security, errors and internal isolation",
-    "finance remains V8 and cross-database reads are denied",
-    "administrator, nonce and all finance export fixtures cleaned",
-    "previous finance and gateway releases lack exact export, current restored",
+    "merchant remains V4 and cross-database reads are denied",
+    "administrator, nonce and application export fixtures cleaned",
+    "previous merchant and gateway lack exact export, current restored",
     "read-only roots, bounded logs and only Gateway port published"
-  ]
+  ],
+  "merchantApplicationExportExactRoutesVerified": true
 }
