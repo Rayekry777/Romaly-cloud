@@ -25,6 +25,8 @@ class FinanceRuntimeContractTest {
                 EnableFeignClients.class);
         assertNotNull(clients);
         assertTrue(Arrays.asList(clients.clients()).contains(IdentityClient.class));
+        assertEquals("roamly-finance-refund-consumer",
+                RocketMqFinanceRefundConfiguration.CONSUMER_GROUP);
     }
 
     @Test

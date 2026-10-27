@@ -1027,3 +1027,5 @@ finance现以条件更新领取`voucher_refund_attempt`，租约默认30秒并�
 第二次VM启动继续在夹具前被门禁拒绝并恢复旧镜像。finance历史遗留的包级`@MapperScan("com.roamly.finance")`会把新建的渠道端口接口误注册为MyBatis代理，导致真实Mock实现与假Mapper形成两个`FinanceRefundGateway` Bean；finance实际持久化全部使用JdbcTemplate且目录内没有Mapper，因此移除无效扫描，并以运行契约测试禁止端口接口再次被扫描。该修复只消除错误容器装配，不改变SQL、事务或业务规则，待复跑。
 
 执行器注册修复后，VM首个SUCCESS夹具暴露退款主表重试数被领取动作提前写成1。当前将两个计数口径分离：执行尝试表继续在每次取得租约时累计真实渠道调用次数；退款主表只在待定或可重试失败后累计已安排重试，首次成功保持0。验收仍按原业务口径执行，不通过修改预期掩盖偏差；修复待本地回归和VM复跑。
+
+重试计数修复后的VM运行确认SUCCESS金额、券、订单、支付和三条账本均正确，但事件由XXL-JOB扫描完成，finance Inbox仍为0。根因是消费者运行组误用本地Inbox名称`roamly-finance-refund-execution`，与已建立的订阅组及最小权限ACL身份`roamly-finance-refund-consumer`不一致。当前统一运行消费组，保留Inbox名称不变以延续去重事实；待本地测试和VM复跑。

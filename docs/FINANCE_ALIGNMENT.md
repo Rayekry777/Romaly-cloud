@@ -90,4 +90,4 @@ VM使用新的`finance-identity-admin-v1`不可变身份，仅授予`identity.ad
 
 成功结果要求trade回执与退款ID、订单ID、结果、订单聚合状态和全额标志相互一致，再完成finance退款、逐券金额、支付状态及不可变冲回账本。可重试失败未耗尽时保留`PROCESSING/RETRY_WAITING`并设置10秒重试时间；第三次失败推进`FAILED/MANUAL_REQUIRED`和逐券失败，trade订单推进`REFUND_FAILED`，券仍保持`REFUNDING`。`PENDING`不会耗尽人工次数。结果Outbox只有全局提交明确返回后才可发布。
 
-本地测试已覆盖过期租约、成功/等待/人工三条分支、事务编排顺序、固定Mock单号、Broker发送失败保留、Inbox重复再唤醒和非法生产者拒绝。真实VM、Broker与Seata故障恢复尚未验收，本节保持“开发中”。
+本地测试已覆盖过期租约、成功/等待/人工三条分支、事务编排顺序、固定Mock单号、Broker发送失败保留、Inbox重复再唤醒和非法生产者拒绝。退款消费者固定使用与RocketMQ订阅组及ACL完全一致的`roamly-finance-refund-consumer`组名，本地Inbox去重名称仍为`roamly-finance-refund-execution`，两者职责不混用。真实VM、Broker与Seata故障恢复尚未验收，本节保持“开发中”。

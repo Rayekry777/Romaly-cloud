@@ -19,6 +19,8 @@ import tools.jackson.databind.json.JsonMapper;
 @Configuration(proxyBeanMethods = false)
 @ConditionalOnProperty(name = "ray.rocketmq.refund-consumer-enabled", havingValue = "true")
 public class RocketMqFinanceRefundConfiguration {
+    static final String CONSUMER_GROUP = "roamly-finance-refund-consumer";
+
     @Bean JdbcInbox financeRefundInbox(JdbcTemplate jdbc, PlatformTransactionManager tx) {
         return new JdbcInbox(jdbc, tx);
     }
@@ -55,7 +57,7 @@ public class RocketMqFinanceRefundConfiguration {
             @Value("${ray.rocketmq.refund-consumer-secret-key}") String secretKey,
             FinanceRefundExecutionConsumer listener) {
         DefaultMQPushConsumer consumer = new DefaultMQPushConsumer(
-                "roamly-finance-refund-execution",
+                CONSUMER_GROUP,
                 new AclClientRPCHook(new SessionCredentials(accessKey, secretKey)));
         consumer.setNamesrvAddr(namesrv); consumer.setInstanceName("roamly-finance-refund-execution");
         consumer.setVipChannelEnabled(false);
