@@ -1,0 +1,43 @@
+{
+  "gitSha": "962b128704161b2eb38fbedffb40abc508a9ecb1",
+  "verifiedAt": "2026-10-27T09:14:43.415820+00:00",
+  "checks": [
+    "authentication and TRADE_READ permission",
+    "two exact routes return valid XLSX with authoritative trade facts",
+    "unknown export resource remains on platform generic route",
+    "identity outage fails closed and trade export recovers",
+    "real MySQL 10001-row dataset is rejected without partial XLSX",
+    "actual OpenAPI, Knife4j, security, errors and internal isolation",
+    "trade remains V5 and cross-database reads are denied",
+    "administrator, nonce, order and redemption fixtures cleaned",
+    "previous identity/trade/gateway rollback and current release restore",
+    "read-only roots, bounded logs and only Gateway port published"
+  ],
+  "allPassed": true,
+  "tradeImageId": "sha256:0ba040919fbd5cf77463e057da1768a1ce9b8a20a76b8d91ba39b131fe2bac39",
+  "gatewayImageId": "sha256:51ceda52b679f73faed191fd447cf738db9d95b0d6c41fd76d054d89e988a289",
+  "identityImageId": "sha256:9e50ba8207de04459f13a48a6ae3cd6680dc8035b3059fe35d0ceeb1f47dd8cf",
+  "release": "/home/ub001/roamly-cloud/releases/962b128704161b2eb38fbedffb40abc508a9ecb1/trade-export",
+  "databaseMigration": "V5",
+  "fixtureRows": {
+    "orders": 0,
+    "redemptions": 0,
+    "identityAdmins": 0
+  },
+  "deployedOpenApiVerified": true,
+  "tradeExportVerified": true,
+  "rowLimitVerified": true,
+  "formulaGuardVerified": true,
+  "authorityOutageVerified": true,
+  "rollbackVerified": true,
+  "credentialsExposed": false,
+  "publishedPorts": [
+    18080
+  ],
+  "notVerified": [
+    "process kill",
+    "power failure",
+    "multi-instance contention",
+    "TLS"
+  ]
+}

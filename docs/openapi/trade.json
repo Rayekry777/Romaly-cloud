@@ -1,0 +1,2540 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Roamly trade API",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "/api"
+    }
+  ],
+  "paths": {
+    "/v1/voucher-products/{productId}/orders": {
+      "post": {
+        "tags": [
+          "团购订单与券包"
+        ],
+        "summary": "创建团购订单",
+        "operationId": "createVoucherProductOrder",
+        "parameters": [
+          {
+            "name": "productId",
+            "in": "path",
+            "description": "团购商品ID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "[A-Za-z0-9._:-]{8,128}"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoucherOrderCreateDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "创建成功",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoucherOrderVO"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "商品ID、数量或幂等键无效",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "消费者登录无效或已过期",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "商品不存在",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "库存、限购、状态、锁或幂等冲突",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "协调、身份、商品或门店服务不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/voucher-products/{productId}/order-confirmations": {
+      "post": {
+        "tags": [
+          "团购订单与券包"
+        ],
+        "summary": "确认团购订单",
+        "operationId": "confirmVoucherProductOrder",
+        "parameters": [
+          {
+            "name": "productId",
+            "in": "path",
+            "description": "团购商品ID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoucherOrderCreateDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "确认成功",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoucherOrderConfirmationVO"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "商品ID、数量或金额无效",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "消费者登录无效或已过期",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "商品不存在或当前不可购买",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "库存或限购冲突",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "身份、商品或门店权威服务不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/users/me/vouchers/{voucherId}/qr-tokens": {
+      "post": {
+        "tags": [
+          "用户券二维码"
+        ],
+        "summary": "获取固定券二维码",
+        "operationId": "issueVoucherQrToken",
+        "parameters": [
+          {
+            "name": "voucherId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "签发或读取成功",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoucherQrTokenVO"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "券ID无效",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "消费者登录无效或已过期",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "用户券不存在",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "券状态或有效期不允许核销",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "消费者认证服务暂不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/users/me/orders/{orderId}/payments": {
+      "post": {
+        "tags": [
+          "团购订单与券包"
+        ],
+        "summary": "支付团购订单",
+        "operationId": "payMyVoucherOrder",
+        "parameters": [
+          {
+            "name": "orderId",
+            "in": "path",
+            "description": "订单ID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "[A-Za-z0-9._:-]{8,128}"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoucherPaymentDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "支付结果",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoucherPaymentVO"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "订单ID、支付场景或幂等键无效",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "消费者登录无效或已过期",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "订单不存在",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "订单状态、期限或幂等冲突",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "身份、商品、资金或事务服务不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/users/me/orders/{orderId}/payments/prepare": {
+      "post": {
+        "tags": [
+          "团购订单与券包"
+        ],
+        "summary": "准备团购订单支付",
+        "operationId": "prepareMyVoucherPayment",
+        "parameters": [
+          {
+            "name": "orderId",
+            "in": "path",
+            "description": "订单ID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "支付能力",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoucherPaymentVO"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "订单ID无效",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "消费者登录无效或已过期",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "订单不存在",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "订单状态或支付期限冲突",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "消费者认证服务不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/merchant/redemptions": {
+      "post": {
+        "tags": [
+          "商户核销"
+        ],
+        "summary": "确认核销",
+        "operationId": "confirmMerchantRedemption",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._:-]{8,128}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoucherRedemptionConfirmDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "核销成功或幂等重放",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoucherRedemptionVO"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数或预览令牌格式错误",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "商户登录无效或已过期",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "预览不属于当前操作人",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "券不存在或不属于当前门店",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "预览、券状态或幂等键冲突",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "权威依赖或分布式事务暂不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/merchant/redemptions/{id}/reversal": {
+      "post": {
+        "tags": [
+          "商户核销"
+        ],
+        "summary": "撤销核销",
+        "operationId": "reverseMerchantRedemption",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._:-]{8,128}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoucherRedemptionReversalDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "撤销成功或幂等重放",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoucherRedemptionVO"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数或幂等键无效",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "商户登录无效或已过期",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "核销员无权撤销",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "核销记录不存在或不属于当前门店",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "已结算、退款中或核销事实冲突",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "权威依赖或分布式事务暂不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/merchant/redemptions/previews/by-qr-token": {
+      "post": {
+        "tags": [
+          "商户核销"
+        ],
+        "summary": "固定二维码核销预览",
+        "operationId": "previewMerchantRedemptionByQrToken",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoucherQrTokenPreviewDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "预览成功",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoucherRedemptionPreviewVO"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "二维码格式错误",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "商户登录无效或已过期",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "商户尚未激活",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "券不存在或不属于当前门店",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "二维码、券状态或有效期不允许核销",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "商户、商品或预览存储暂不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/merchant/redemptions/previews/by-code": {
+      "post": {
+        "tags": [
+          "商户核销"
+        ],
+        "summary": "券码核销预览",
+        "operationId": "previewMerchantRedemptionByCode",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoucherRedemptionPreviewDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "预览成功",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoucherRedemptionPreviewVO"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "券码格式错误",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "商户登录无效或已过期",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "商户尚未激活",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "券不存在或不属于当前门店",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "券状态或有效期不允许核销",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "商户、商品或预览存储暂不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/admin/{resource}/export": {
+      "post": {
+        "tags": [
+          "交易管理导出"
+        ],
+        "summary": "导出订单或核销数据",
+        "operationId": "exportAdminTradeResource",
+        "parameters": [
+          {
+            "name": "resource",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "XLSX文件",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "资源不支持或超过10000行",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "管理员登录无效或已过期",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "管理员缺少交易只读权限",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "管理员认证服务不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/internal/v1/refunds/results": {
+      "post": {
+        "tags": [
+          "内部退款交易命令"
+        ],
+        "summary": "同步退款渠道执行结果",
+        "operationId": "applyRefundExecutionResult",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "[A-Za-z0-9._:-]{8,128}"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefundExecutionResultCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefundExecutionResultReceipt"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ServiceIdentity": []
+          }
+        ]
+      }
+    },
+    "/internal/v1/refunds/reservations": {
+      "post": {
+        "tags": [
+          "内部退款交易命令"
+        ],
+        "summary": "预占消费者退款券",
+        "operationId": "reserveConsumerRefundVouchers",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "[A-Za-z0-9._:-]{8,128}"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefundReservationCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "预占成功或幂等重放",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefundReservationReceipt"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ID、券集合或幂等键无效",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TradeErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "服务身份无效或请求重放",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TradeErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "调用方、范围或事务上下文不允许",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TradeErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "订单不存在或不属于消费者",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TradeErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "订单、券、规则或幂等状态冲突",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TradeErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "服务身份防重放存储不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TradeErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ServiceIdentity": []
+          }
+        ]
+      }
+    },
+    "/internal/v1/refunds/decisions": {
+      "post": {
+        "tags": [
+          "内部退款交易命令"
+        ],
+        "summary": "同步退款人工审核结果",
+        "operationId": "applyRefundDecision",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "[A-Za-z0-9._:-]{8,128}"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefundDecisionCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefundDecisionReceipt"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ServiceIdentity": []
+          }
+        ]
+      }
+    },
+    "/internal/v1/products/{productId}/order-existence": {
+      "get": {
+        "tags": [
+          "内部商品订单事实"
+        ],
+        "summary": "查询商品订单存在性",
+        "operationId": "getProductOrderExistence",
+        "parameters": [
+          {
+            "name": "productId",
+            "in": "path",
+            "description": "商品ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "exclusiveMinimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "返回权威订单存在性",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductOrderExistence"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "商品ID格式无效",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TradeErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "服务身份无效或请求重放",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TradeErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "调用方、能力范围或请求上下文不允许",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TradeErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "服务身份防重放存储不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TradeErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ServiceIdentity": []
+          }
+        ]
+      }
+    },
+    "/internal/v1/finance/shops/{shopId}/days/{date}/redemptions": {
+      "get": {
+        "tags": [
+          "内部资金核销查询"
+        ],
+        "summary": "查询门店自然日核销汇总",
+        "operationId": "getInternalMerchantDailyRedemptions",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "exclusiveMinimum": 0
+            }
+          },
+          {
+            "name": "date",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "查询成功",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MerchantDailyRedemptionSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "门店ID或日期无效",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MerchantDailyRedemptionSummary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "服务身份无效或请求重放",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MerchantDailyRedemptionSummary"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "调用范围不允许",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MerchantDailyRedemptionSummary"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "服务身份防重放存储不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MerchantDailyRedemptionSummary"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ServiceIdentity": []
+          }
+        ]
+      }
+    },
+    "/internal/v1/consumption-eligibility/users/{userId}/shops/{shopId}": {
+      "get": {
+        "tags": [
+          "内部消费认证"
+        ],
+        "summary": "查询消费认证资格",
+        "operationId": "getConsumptionEligibility",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "description": "消费者ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "exclusiveMinimum": 0
+            }
+          },
+          {
+            "name": "shopId",
+            "in": "path",
+            "description": "门店ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "exclusiveMinimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "返回权威核销资格",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsumptionEligibility"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "消费者或门店ID格式无效",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TradeErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "服务身份无效或请求重放",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TradeErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "调用方、能力范围或请求上下文不允许",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TradeErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "服务身份防重放存储不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TradeErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ServiceIdentity": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "VoucherOrderCreateDTO": {
+        "description": "创建团购订单请求",
+        "properties": {
+          "quantity": {
+            "type": "integer",
+            "format": "int32",
+            "description": "购买数量",
+            "example": 2,
+            "maximum": 99,
+            "minimum": 1
+          }
+        },
+        "required": [
+          "quantity"
+        ]
+      },
+      "ErrorResult": {
+        "description": "统一错误响应",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "fieldErrors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FieldErrorDetail"
+            }
+          }
+        }
+      },
+      "FieldErrorDetail": {
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "ResultVoucherOrderVO": {
+        "type": "object",
+        "description": "统一成功响应",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/VoucherOrderVO"
+          }
+        }
+      },
+      "VoucherOrderVO": {
+        "description": "团购订单",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "orderNo": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "string"
+          },
+          "shopId": {
+            "type": "string"
+          },
+          "productId": {
+            "type": "string"
+          },
+          "productTitle": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unitAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "merchantSubsidyAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "platformDiscountAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "payAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "status": {
+            "type": "string"
+          },
+          "createdTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "paidTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "cancelledTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expireTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "productCover": {
+            "type": "string"
+          },
+          "productType": {
+            "type": "string"
+          },
+          "productTypeLabel": {
+            "type": "string"
+          },
+          "orderSource": {
+            "type": "string"
+          },
+          "dealChannel": {
+            "type": "string"
+          },
+          "promoterRole": {
+            "type": "string"
+          },
+          "promoterName": {
+            "type": "string"
+          },
+          "contentAddress": {
+            "type": "string"
+          }
+        }
+      },
+      "ResultVoucherOrderConfirmationVO": {
+        "type": "object",
+        "description": "统一成功响应",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/VoucherOrderConfirmationVO"
+          }
+        }
+      },
+      "VoucherOrderConfirmationVO": {
+        "description": "团购订单确认快照",
+        "properties": {
+          "productId": {
+            "type": "string"
+          },
+          "shopId": {
+            "type": "string"
+          },
+          "productTitle": {
+            "type": "string"
+          },
+          "unitAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "minQuantity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxQuantity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "merchantSubsidyAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "platformDiscountAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "payAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "availableStock": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "serverTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "paymentExpireTime": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ResultVoucherQrTokenVO": {
+        "type": "object",
+        "description": "统一成功响应",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/VoucherQrTokenVO"
+          }
+        }
+      },
+      "VoucherQrTokenVO": {
+        "description": "固定券二维码",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "二维码内容，不包含裸券ID"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "券二维码有效截止时间"
+          }
+        }
+      },
+      "VoucherPaymentDTO": {
+        "properties": {
+          "scenario": {
+            "type": "string",
+            "pattern": "MOCK_SUCCESS|MOCK_FAILURE"
+          }
+        }
+      },
+      "ResultVoucherPaymentVO": {
+        "type": "object",
+        "description": "统一成功响应",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/VoucherPaymentVO"
+          }
+        }
+      },
+      "VoucherPaymentParams": {
+        "type": "object",
+        "description": "微信支付参数",
+        "properties": {
+          "timeStamp": {
+            "type": "string"
+          },
+          "nonceStr": {
+            "type": "string"
+          },
+          "package": {
+            "type": "string"
+          },
+          "signType": {
+            "type": "string"
+          },
+          "paySign": {
+            "type": "string"
+          }
+        }
+      },
+      "VoucherPaymentVO": {
+        "type": "object",
+        "description": "团购支付结果",
+        "properties": {
+          "paymentMode": {
+            "type": "string",
+            "description": "服务端选择的支付模式",
+            "enum": [
+              "MOCK",
+              "WECHAT",
+              "DISABLED"
+            ]
+          },
+          "paymentAvailable": {
+            "type": "boolean",
+            "description": "当前支付渠道是否可用"
+          },
+          "unavailableMessage": {
+            "type": "string",
+            "description": "渠道不可用时的用户提示"
+          },
+          "paymentParams": {
+            "$ref": "#/components/schemas/VoucherPaymentParams",
+            "description": "微信JSAPI参数；未配置时为空"
+          },
+          "transactionId": {
+            "type": "string"
+          },
+          "orderId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "paidTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "paymentExpireTime": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "VoucherRedemptionConfirmDTO": {
+        "description": "核销确认请求",
+        "properties": {
+          "previewToken": {
+            "type": "string",
+            "description": "核销预览令牌",
+            "example": "f52a2ddc69c345e7933162edb467ea33",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "previewToken"
+        ]
+      },
+      "RedemptionIncomeBreakdownVO": {
+        "description": "核销收入明细",
+        "properties": {
+          "saleAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "merchantSubsidyAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "platformDiscountAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "customerPaidAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "serviceFeeBaseAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "serviceFeeRateBps": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "serviceFeeAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "estimatedIncomeAmount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "ResultVoucherRedemptionVO": {
+        "type": "object",
+        "description": "统一成功响应",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/VoucherRedemptionVO"
+          }
+        }
+      },
+      "VoucherRedemptionVO": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "voucherId": {
+            "type": "string"
+          },
+          "orderId": {
+            "type": "string"
+          },
+          "productId": {
+            "type": "string"
+          },
+          "shopId": {
+            "type": "string"
+          },
+          "operatorId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "statusLabel": {
+            "type": "string"
+          },
+          "useCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "remainingUseCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "voucherCode": {
+            "type": "string"
+          },
+          "productTitle": {
+            "type": "string"
+          },
+          "productCover": {
+            "type": "string"
+          },
+          "shopName": {
+            "type": "string"
+          },
+          "operatorName": {
+            "type": "string"
+          },
+          "redemptionMethod": {
+            "type": "string"
+          },
+          "merchantNote": {
+            "type": "string"
+          },
+          "income": {
+            "$ref": "#/components/schemas/RedemptionIncomeBreakdownVO"
+          },
+          "canReverse": {
+            "type": "boolean"
+          },
+          "canAssistRefund": {
+            "type": "boolean"
+          },
+          "refundId": {
+            "type": "string"
+          },
+          "orderSource": {
+            "type": "string"
+          },
+          "dealChannel": {
+            "type": "string"
+          },
+          "promoterRole": {
+            "type": "string"
+          },
+          "promoterName": {
+            "type": "string"
+          },
+          "contentAddress": {
+            "type": "string"
+          },
+          "orderTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "paidTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "redeemedTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reversedTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reversalReason": {
+            "type": "string"
+          }
+        }
+      },
+      "VoucherRedemptionReversalDTO": {
+        "type": "object",
+        "description": "核销撤销请求",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "VoucherQrTokenPreviewDTO": {
+        "description": "固定二维码预览请求",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "rq1 固定二维码内容",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "token"
+        ]
+      },
+      "ResultVoucherRedemptionPreviewVO": {
+        "type": "object",
+        "description": "统一成功响应",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/VoucherRedemptionPreviewVO"
+          }
+        }
+      },
+      "VoucherRedemptionPreviewVO": {
+        "description": "核销预览",
+        "properties": {
+          "previewToken": {
+            "type": "string"
+          },
+          "voucherId": {
+            "type": "string"
+          },
+          "codeLast4": {
+            "type": "string"
+          },
+          "productTitle": {
+            "type": "string"
+          },
+          "productType": {
+            "type": "string"
+          },
+          "productTypeLabel": {
+            "type": "string"
+          },
+          "benefitText": {
+            "type": "string"
+          },
+          "validityText": {
+            "type": "string"
+          },
+          "usageRules": {
+            "type": "string"
+          },
+          "remainingUseCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "VoucherRedemptionPreviewDTO": {
+        "description": "券码核销预览请求",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "十二位券码",
+            "example": "123456789012",
+            "minLength": 1,
+            "pattern": "\\d{12}"
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "RefundExecutionResultCommand": {
+        "type": "object",
+        "description": "退款渠道执行结果交易命令",
+        "properties": {
+          "refundId": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "[1-9]\\d{0,18}"
+          },
+          "orderId": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "[1-9]\\d{0,18}"
+          },
+          "result": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "SUCCEEDED|MANUAL_REQUIRED"
+          },
+          "voucherIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "[1-9]\\d{0,18}"
+            },
+            "maxItems": 50,
+            "minItems": 1
+          },
+          "completedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "completedAt",
+          "orderId",
+          "refundId",
+          "result",
+          "voucherIds"
+        ]
+      },
+      "RefundExecutionResultReceipt": {
+        "type": "object",
+        "description": "退款渠道执行结果交易回执",
+        "properties": {
+          "refundId": {
+            "type": "string"
+          },
+          "orderId": {
+            "type": "string"
+          },
+          "result": {
+            "type": "string"
+          },
+          "orderAfterSaleStatus": {
+            "type": "string"
+          },
+          "fullyRefunded": {
+            "type": "boolean"
+          }
+        }
+      },
+      "RefundReservationCommand": {
+        "description": "消费者退款券预占命令",
+        "properties": {
+          "refundId": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "[1-9]\\d{0,18}"
+          },
+          "userId": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "[1-9]\\d{0,18}"
+          },
+          "orderId": {
+            "type": "string",
+            "pattern": "[1-9]\\d{0,18}"
+          },
+          "voucherIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "[1-9]\\d{0,18}"
+            },
+            "maxItems": 50,
+            "minItems": 1
+          },
+          "requestedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "refundId",
+          "requestedAt",
+          "userId",
+          "voucherIds"
+        ]
+      },
+      "FieldError": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "TradeErrorResult": {
+        "type": "object",
+        "description": "错误响应",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "fieldErrors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FieldError"
+            }
+          }
+        },
+        "required": [
+          "code",
+          "fieldErrors",
+          "message"
+        ]
+      },
+      "RefundReservationReceipt": {
+        "description": "退款券预占回执",
+        "properties": {
+          "refundId": {
+            "type": "string"
+          },
+          "orderId": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "string"
+          },
+          "shopId": {
+            "type": "string"
+          },
+          "productTitle": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "decisionStatus": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RefundVoucherSnapshot"
+            }
+          }
+        }
+      },
+      "RefundVoucherSnapshot": {
+        "description": "退款券交易快照",
+        "properties": {
+          "voucherId": {
+            "type": "string"
+          },
+          "sequenceNo": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "redeemed": {
+            "type": "boolean"
+          },
+          "saleAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "customerPaidAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "platformSubsidyAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "merchantSubsidyAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "serviceFeeAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "refundableAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "reversedIncomeAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "refundedServiceFeeAmount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "RefundDecisionCommand": {
+        "description": "退款审核后的交易状态命令",
+        "properties": {
+          "refundId": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "[1-9]\\d{0,18}"
+          },
+          "orderId": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "[1-9]\\d{0,18}"
+          },
+          "decision": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "APPROVED|REJECTED"
+          },
+          "vouchers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RefundDecisionVoucher"
+            },
+            "maxItems": 50,
+            "minItems": 1
+          },
+          "refreshOrderAfterSale": {
+            "type": "boolean"
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "decidedAt",
+          "decision",
+          "orderId",
+          "refundId",
+          "vouchers"
+        ]
+      },
+      "RefundDecisionVoucher": {
+        "description": "退款审核券状态快照",
+        "properties": {
+          "voucherId": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "[1-9]\\d{0,18}"
+          },
+          "redeemed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "voucherId"
+        ]
+      },
+      "RefundDecisionReceipt": {
+        "description": "退款审核交易状态回执",
+        "properties": {
+          "refundId": {
+            "type": "string"
+          },
+          "orderId": {
+            "type": "string"
+          },
+          "decision": {
+            "type": "string"
+          },
+          "orderAfterSaleStatus": {
+            "type": "string"
+          }
+        }
+      },
+      "ProductOrderExistence": {
+        "type": "object",
+        "description": "商品订单存在性",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "description": "商品ID",
+            "example": "9007199254740993"
+          },
+          "hasOrders": {
+            "type": "boolean",
+            "description": "是否至少存在一笔订单"
+          }
+        }
+      },
+      "MerchantDailyRedemptionSummary": {
+        "description": "门店自然日核销权威汇总",
+        "properties": {
+          "redeemedVoucherCount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "去重后的已核销券数",
+            "minimum": 0
+          },
+          "redemptionCount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "累计核销次数",
+            "minimum": 0
+          },
+          "saleAmount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "商品售价合计，单位分"
+          },
+          "merchantSubsidyAmount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "商户补贴合计，单位分"
+          },
+          "platformSubsidyAmount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "平台补贴合计，单位分"
+          },
+          "customerPaidAmount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "消费者实付合计，单位分"
+          },
+          "serviceFeeAmount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "服务费合计，单位分"
+          },
+          "estimatedIncomeAmount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "预计收入合计，单位分"
+          }
+        }
+      },
+      "ConsumptionEligibility": {
+        "type": "object",
+        "description": "消费认证资格",
+        "properties": {
+          "eligible": {
+            "type": "boolean"
+          },
+          "latestRedeemedVoucherId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[1-9][0-9]*$"
+          }
+        },
+        "required": [
+          "eligible"
+        ]
+      }
+    },
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "opaque"
+      },
+      "ServiceIdentity": {
+        "type": "apiKey",
+        "name": "X-Roamly-Service-Token",
+        "in": "header"
+      }
+    }
+  }
+}

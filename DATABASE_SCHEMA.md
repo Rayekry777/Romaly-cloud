@@ -552,6 +552,6 @@ merchant导出只读本库V1既有`merchant_application`的`id`、`merchant_acco
 
 product导出只读本库V1既有`voucher_product`的`id`、`shop_id`、`product_type`、`title`、`price_amount`、`total_stock`、`available_stock`、`sold_count`、`review_status`和`sale_status`，按主键升序最多读取10001行，以额外一行判定单次10000行上限。没有新增或修改表、列、索引、外键、数据库账号、初始化数据或Flyway，product继续保持V2；不读取merchant、identity、platform或其他业务库，不写业务或技术事实。VM已验证真实商品事实、10001行拒绝、V2、product账号跨identity库1142拒绝、全部夹具清零及product/Gateway旧镜像回退和当前恢复，证据见`docs/verification/product-export.json`，状态为“已实现”。
 
-### 阶段18 trade交易同步导出（开发中，无新增DDL）
+### 阶段18 trade交易同步导出（已实现子项，无新增DDL）
 
-trade导出只读本库V1既有`voucher_order`与`voucher_redemption`，分别按主键升序最多读取10001行，以额外一行判定单次10000行上限。没有新增或修改表、列、索引、外键、数据库账号、初始化数据或Flyway，trade继续保持V5；不读取identity或其他业务库，不写业务或技术事实。源码、实时`TRADE_READ`授权、精确Gateway路由和本地测试已完成，真实MySQL、跨库拒绝、旧镜像回退与当前恢复仍待VM验收，因此本节保持“开发中”。
+trade导出只读本库V1既有`voucher_order`与`voucher_redemption`，分别按主键升序最多读取10001行，以额外一行判定单次10000行上限。没有新增或修改表、列、索引、外键、数据库账号、初始化数据或Flyway，trade继续保持V5；不读取identity或其他业务库，不写业务或技术事实。VM已验证两类真实事实、10001行拒绝、V5、trade账号跨identity库1142拒绝、全部夹具清零及identity/trade/Gateway旧镜像回退和当前恢复，证据见`docs/verification/trade-export.json`，状态为“已实现”。

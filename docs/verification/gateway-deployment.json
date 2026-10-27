@@ -1,8 +1,8 @@
 {
-  "gitSha": "d09043c5946f4c7541c37dafbd2cb63748f9d224",
-  "imageId": "sha256:0c2a82b3d6aed0e428f3d4b0340fe40dedece501cb88bebfd0653d5a239279c3",
+  "gitSha": "962b128704161b2eb38fbedffb40abc508a9ecb1",
+  "imageId": "sha256:51ceda52b679f73faed191fd447cf738db9d95b0d6c41fd76d054d89e988a289",
   "baseImage": "mcr.microsoft.com/openjdk/jdk@sha256:803c332e11faff2e697b5edd901488628c8ee6347f737d956ddfa1f7e17e7157",
-  "release": "/home/ub001/roamly-cloud/releases/d09043c5946f4c7541c37dafbd2cb63748f9d224/product-export",
+  "release": "/home/ub001/roamly-cloud/releases/962b128704161b2eb38fbedffb40abc508a9ecb1/trade-export",
   "gatewayPort": 18080,
   "checks": {
     "publicActuator": 404,
@@ -19,7 +19,7 @@
   "merchantWebSocketRouteImplemented": true,
   "merchantWebSocketRouteVerified": true,
   "merchantWebSocketRouteVerifiedAt": "2026-10-15T14:23:06.320658+00:00",
-  "verifiedAt": "2026-10-27T08:59:14.638001+00:00",
+  "verifiedAt": "2026-10-27T09:14:43.415820+00:00",
   "financeExportExactRoutesVerified": true,
   "rollbackVerified": true,
   "readOnlyRootFilesystem": true,
@@ -27,17 +27,18 @@
     18080
   ],
   "latestChecks": [
-    "authentication and VOUCHER_REVIEW permission",
-    "three exact routes return valid XLSX with authoritative product",
-    "unmigrated order export remains on platform generic route",
-    "identity outage fails closed and product export recovers",
+    "authentication and TRADE_READ permission",
+    "two exact routes return valid XLSX with authoritative trade facts",
+    "unknown export resource remains on platform generic route",
+    "identity outage fails closed and trade export recovers",
     "real MySQL 10001-row dataset is rejected without partial XLSX",
-    "actual OpenAPI binary response, security, errors and internal isolation",
-    "product remains V2 and cross-database reads are denied",
-    "administrator, nonce and product export fixtures cleaned",
-    "previous product and gateway lack exact export, current restored",
+    "actual OpenAPI, Knife4j, security, errors and internal isolation",
+    "trade remains V5 and cross-database reads are denied",
+    "administrator, nonce, order and redemption fixtures cleaned",
+    "previous identity/trade/gateway rollback and current release restore",
     "read-only roots, bounded logs and only Gateway port published"
   ],
   "merchantApplicationExportExactRoutesVerified": true,
-  "productExportExactRoutesVerified": true
+  "productExportExactRoutesVerified": true,
+  "tradeExportExactRoutesVerified": true
 }

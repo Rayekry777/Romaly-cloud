@@ -1,17 +1,20 @@
 {
-  "gitSha": "27c6d29b8776965f9fe04fe43afe0b38c99dcd7b",
-  "imageId": "sha256:ea08ec754231d0f59f65e30058f04ce7bfcf9cba226ced711329ced2e9dfd462",
-  "release": "/home/ub001/roamly-cloud/releases/27c6d29b8776965f9fe04fe43afe0b38c99dcd7b/finance-merchant-today",
-  "verifiedAt": "2026-10-27T07:12:00.815816+00:00",
+  "gitSha": "962b128704161b2eb38fbedffb40abc508a9ecb1",
+  "imageId": "sha256:0ba040919fbd5cf77463e057da1768a1ce9b8a20a76b8d91ba39b131fe2bac39",
+  "release": "/home/ub001/roamly-cloud/releases/962b128704161b2eb38fbedffb40abc508a9ecb1/trade-export",
+  "verifiedAt": "2026-10-27T09:14:43.415820+00:00",
   "transport": "SIGNED_HTTP_VM_NETWORK_MYSQL_REDIS_NACOS",
   "scope": "consumer and merchant authenticated public; internal service identities including finance.refund.write and trade.finance-summary.read",
   "checks": [
-    "authentication, activation and invalid-date errors verified",
-    "business-day amounts, multi-use count, refund de-dup and shop isolation verified",
-    "trade outage fails closed and query recovers",
-    "actual finance/trade OpenAPI and Gateway internal isolation verified",
-    "finance V6 index and cross-database denial verified",
-    "previous trade/finance rollback kept V6 and current release restored",
+    "authentication and TRADE_READ permission",
+    "two exact routes return valid XLSX with authoritative trade facts",
+    "unknown export resource remains on platform generic route",
+    "identity outage fails closed and trade export recovers",
+    "real MySQL 10001-row dataset is rejected without partial XLSX",
+    "actual OpenAPI, Knife4j, security, errors and internal isolation",
+    "trade remains V5 and cross-database reads are denied",
+    "administrator, nonce, order and redemption fixtures cleaned",
+    "previous identity/trade/gateway rollback and current release restore",
     "read-only roots, bounded logs and only Gateway port published"
   ],
   "allPassed": true,
@@ -26,9 +29,7 @@
   "fixtureRows": 0,
   "deployedOpenApiVerified": true,
   "readOnlyRootFilesystem": true,
-  "publishedPorts": [
-    18080
-  ],
+  "publishedPorts": [],
   "temporaryCredentialsStored": false,
   "openTelemetryConfigured": true,
   "tradeTracingVerified": true,
@@ -53,14 +54,17 @@
   "orderExpiryScanVerified": true,
   "tradeXxlJobExecutorConfigured": true,
   "tradeXxlJobExecutorRegistered": true,
-  "latestVerificationEvidence": "docs/verification/finance-merchant-today.json",
+  "latestVerificationEvidence": "docs/verification/trade-export.json",
   "latestChecks": [
-    "authentication, activation and invalid-date errors verified",
-    "business-day amounts, multi-use count, refund de-dup and shop isolation verified",
-    "trade outage fails closed and query recovers",
-    "actual finance/trade OpenAPI and Gateway internal isolation verified",
-    "finance V6 index and cross-database denial verified",
-    "previous trade/finance rollback kept V6 and current release restored",
+    "authentication and TRADE_READ permission",
+    "two exact routes return valid XLSX with authoritative trade facts",
+    "unknown export resource remains on platform generic route",
+    "identity outage fails closed and trade export recovers",
+    "real MySQL 10001-row dataset is rejected without partial XLSX",
+    "actual OpenAPI, Knife4j, security, errors and internal isolation",
+    "trade remains V5 and cross-database reads are denied",
+    "administrator, nonce, order and redemption fixtures cleaned",
+    "previous identity/trade/gateway rollback and current release restore",
     "read-only roots, bounded logs and only Gateway port published"
   ],
   "orderDelayImplemented": true,
@@ -87,10 +91,9 @@
   "refundReservationVerified": true,
   "rollbackVerified": true,
   "notVerified": [
-    "poison-message dead-letter query and manual replay",
-    "process kill during external call",
+    "process kill",
     "power failure",
-    "multi-instance lease contention",
+    "multi-instance contention",
     "TLS"
   ],
   "refundDecisionCommandImplemented": true,
@@ -99,5 +102,7 @@
   "refundExecutionResultCommandVerified": true,
   "financeDailySummaryImplemented": true,
   "financeDailySummaryVerified": true,
-  "financeSummaryIdentityKeyId": "finance-trade-summary-v1"
+  "financeSummaryIdentityKeyId": "finance-trade-summary-v1",
+  "tradeExportImplemented": true,
+  "tradeExportVerified": true
 }
