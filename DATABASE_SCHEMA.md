@@ -543,3 +543,7 @@ finance导出只读本库V1既有`voucher_refund`、`fund_ledger_entry`和`settl
 ### 阶段18 platform审计同步导出（已实现子项，无新增DDL）
 
 platform导出只读本库V1既有`operation_audit_log`，按主键升序最多读取10001行，以额外一行判定单次10000行上限。没有新增或修改表、列、索引、外键、账号、初始化数据或Flyway，platform继续保持V6；不读取identity数据库或其他业务库，不写审计或技术事实。VM已验证真实审计事实、10001行拒绝、V6、platform账号跨identity库1142拒绝、全部夹具清零及旧镜像回退/当前恢复，证据见`docs/verification/platform-audit-export.json`，状态为“已实现”。
+
+### 阶段18 merchant入驻申请同步导出（开发中，无新增DDL）
+
+merchant导出只读本库V1既有`merchant_application`的`id`、`merchant_account_id`、`status`、`shop_name`、`city_code`、`submitted_at`和`reviewed_at`，按主键升序最多读取10001行，以额外一行判定单次10000行上限。没有新增或修改表、列、索引、外键、账号、初始化数据或Flyway，merchant继续保持V4；不读取identity、platform或其他业务库，不写业务或技术事实。真实数据库边界和跨库拒绝待VM验收。

@@ -63,3 +63,9 @@ merchant独占写入`merchant_application`和`merchant_account`，只读取自�
 ### 2026-10-15 审核实时刷新生产（已实现）
 
 批准或驳回首次提交时，同一本地事务追加`MERCHANT_REVIEWED` Outbox；批准携带新门店字符串ID，驳回保持shopId为null，resourceId均为申请ID。精确重放继续补齐会话失效和审计，但不重复写业务行或实时事件。VM已用真实驳回命令验证SSE字段、空shopId契约、Outbox确认和精确重放不重复；同一轮故障恢复还验证platform Inbox去重与恢复消息送达。本子项标记“已实现”，审核业务规则、公开接口和数据库结构均未改变。
+
+### 2026-10-27 入驻申请同步导出（开发中）
+
+单体通配导出中的`merchant-applications`、`merchant_applications`和`applications`归merchant本地实现。Gateway以三条POST字面路径精确覆盖，未迁移资源继续进入platform通配入口。Service先校验资源白名单，再复用同请求已有权威管理员结果或向identity要求`MERCHANT_APPLICATION_REVIEW`，并再次核对权限；只读取merchant自有`merchant_application`七个字段，不访问identity或platform数据库。
+
+查询按ID稳定读取10001行判断10000行上限；XLSX保持单体列顺序、中文标题、字符串ID、别名文件名和二进制媒体类型，并执行XML转义和公式前缀保护。完整回归通过infrastructure 33项（7项环境跳过）、clients 41项、Gateway 5项和merchant 156项，零失败；无新增Flyway、依赖、跨库SQL或共享Entity。实际OpenAPI、真实MySQL超限、identity故障、跨库拒绝、夹具清理和merchant/Gateway回滚恢复待VM验收，不能标记已实现。

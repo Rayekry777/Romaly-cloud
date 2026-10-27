@@ -67,7 +67,7 @@
 | POST | `/v1/admin/voucher-reviews/{productId}/approval` | product | `AdminVoucherReviewController_approve` | 已实现 |
 | PUT | `/v1/admin/voucher-reviews/{productId}/platform-subsidy` | product | `updateAdminVoucherPlatformSubsidy` | 已实现（identity权威鉴权、product本地版本事务、RocketMQ管理员审计与VM回滚验收通过） |
 | POST | `/v1/admin/voucher-reviews/{productId}/rejection` | product | `AdminVoucherReviewController_reject` | 已实现 |
-| POST | `/v1/admin/{resource}/export` | platform通配；finance精确承接退款/账本/结算 | `SettlementController_export` | 开发中（finance六路径与platform审计三别名均已VM；merchant/product/trade资源未实现） |
+| POST | `/v1/admin/{resource}/export` | platform通配；finance精确承接退款/账本/结算；merchant精确承接入驻申请 | `SettlementController_export` | 开发中（finance六路径与platform审计三别名均已VM；merchant入驻申请三别名已本地、待VM；product/trade资源未实现） |
 | POST | `/v1/auth/password-sessions` | identity | `AuthController_passwordLogin` | 已实现 |
 | POST | `/v1/auth/registrations` | identity | `AuthController_register` | 已实现 |
 | DELETE | `/v1/auth/session` | identity | `AuthController_logout` | 已实现 |

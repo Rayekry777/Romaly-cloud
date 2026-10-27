@@ -415,6 +415,24 @@
   },
   {
     "method": "POST",
+    "path": "/v1/admin/merchant-applications/export",
+    "operationId": "MerchantApplicationExport_merchantApplications",
+    "owner": "merchant"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/merchant_applications/export",
+    "operationId": "MerchantApplicationExport_merchantApplicationsLegacy",
+    "owner": "merchant"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/applications/export",
+    "operationId": "MerchantApplicationExport_applications",
+    "owner": "merchant"
+  },
+  {
+    "method": "POST",
     "path": "/v1/admin/{resource}/export",
     "operationId": "SettlementController_export",
     "owner": "platform"

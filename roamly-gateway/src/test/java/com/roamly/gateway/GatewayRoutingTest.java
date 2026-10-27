@@ -99,12 +99,19 @@ class GatewayRoutingTest {
         assertEquals(200,request("GET","/v1/cities").statusCode());
     }
 
-    @Test void financeExportAliasesUseExactOwnerBeforeGenericExportRoute() throws Exception {
+    @Test void domainExportAliasesUseExactOwnersBeforeGenericExportRoute() throws Exception {
         for (String resource : new String[]{"refunds", "ledger", "ledger-entries",
                 "ledger_entries", "settlements", "settlement"}) {
             var response = request("POST", "/api/v1/admin/" + resource + "/export");
             assertEquals(200, response.statusCode(), resource);
             assertEquals("finance", JSON.readTree(response.body()).path("owner").asString(),
+                    resource);
+        }
+        for (String resource : new String[]{"merchant-applications",
+                "merchant_applications", "applications"}) {
+            var response = request("POST", "/api/v1/admin/" + resource + "/export");
+            assertEquals(200, response.statusCode(), resource);
+            assertEquals("merchant", JSON.readTree(response.body()).path("owner").asString(),
                     resource);
         }
         var orders = request("POST", "/api/v1/admin/orders/export");
