@@ -50,7 +50,7 @@ def verify(ssh):
                 rows = [
                     (accounts[0], phones[0], 'TENANT', 'ACTIVE', shops[0]),
                     (accounts[1], phones[1], 'MANAGER', 'ACTIVE', shops[1]),
-                    (accounts[2], phones[2], 'TENANT', 'ACTIVE', None),
+                    (accounts[2], phones[2], 'VISITOR', 'NOT_APPLIED', None),
                 ]
                 for account_id, phone, role, status, shop_id in rows:
                     cursor.execute('''INSERT INTO merchant_account(
