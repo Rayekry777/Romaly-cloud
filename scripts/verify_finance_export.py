@@ -276,4 +276,3 @@ def verify(ssh):
     return {'checks': checks, 'fixtureRows': fixture_rows,
             'financeOpenApi': finance_api,
             'verifiedAt': datetime.now(timezone.utc).isoformat()}
-
