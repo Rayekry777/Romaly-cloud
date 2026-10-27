@@ -996,6 +996,53 @@
         ]
       }
     },
+    "/internal/v1/refunds/results": {
+      "post": {
+        "tags": [
+          "内部退款交易命令"
+        ],
+        "summary": "同步退款渠道执行结果",
+        "operationId": "applyRefundExecutionResult",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "[A-Za-z0-9._:-]{8,128}"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefundExecutionResultCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefundExecutionResultReceipt"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ServiceIdentity": []
+          }
+        ]
+      }
+    },
     "/internal/v1/refunds/reservations": {
       "post": {
         "tags": [
@@ -1929,6 +1976,69 @@
         "required": [
           "code"
         ]
+      },
+      "RefundExecutionResultCommand": {
+        "type": "object",
+        "description": "退款渠道执行结果交易命令",
+        "properties": {
+          "refundId": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "[1-9]\\d{0,18}"
+          },
+          "orderId": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "[1-9]\\d{0,18}"
+          },
+          "result": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "SUCCEEDED|MANUAL_REQUIRED"
+          },
+          "voucherIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "[1-9]\\d{0,18}"
+            },
+            "maxItems": 50,
+            "minItems": 1
+          },
+          "completedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "completedAt",
+          "orderId",
+          "refundId",
+          "result",
+          "voucherIds"
+        ]
+      },
+      "RefundExecutionResultReceipt": {
+        "type": "object",
+        "description": "退款渠道执行结果交易回执",
+        "properties": {
+          "refundId": {
+            "type": "string"
+          },
+          "orderId": {
+            "type": "string"
+          },
+          "result": {
+            "type": "string"
+          },
+          "orderAfterSaleStatus": {
+            "type": "string"
+          },
+          "fullyRefunded": {
+            "type": "boolean"
+          }
+        }
       },
       "RefundReservationCommand": {
         "description": "消费者退款券预占命令",

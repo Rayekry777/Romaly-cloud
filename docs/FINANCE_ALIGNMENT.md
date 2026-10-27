@@ -22,7 +22,7 @@
 
 ## 后续范围
 
-阶段17的消费者退款申请、消费者查询、管理端只读工作台及人工审批/驳回已完成VM验收；事务外渠道执行、租约恢复、结果回写和资金冲回已完成本地实现，仍待VM全链路验收。阶段18迁移账本查询、服务费和结算。支付成功公开响应继续只能在finance、trade和product全部提交后返回。
+阶段17的消费者退款申请、消费者查询、管理端只读工作台、人工审批/驳回、事务外渠道执行、租约恢复、结果回写和资金冲回均已完成VM验收，阶段17标记“已实现”。阶段18迁移账本查询、服务费和结算。支付成功公开响应继续只能在finance、trade和product全部提交后返回。
 
 ## 支付事实解析与幂等修正（已实现）
 
@@ -84,10 +84,12 @@ VM使用新的`finance-identity-admin-v1`不可变身份，仅授予`identity.ad
 
 六模块聚合回归223项通过，基础设施7项环境测试按设计跳过。提交`7f31ffe`的VM复验完成10组检查：真实Gateway审批/驳回、三条/两条版本化Outbox、末端finance失败后的双库回滚与原键恢复、同订单并发驳回最终汇总、实际OpenAPI、Gateway内部路径拒绝、V5与跨库拒绝、夹具清零、V4旧镜像回退和当前恢复均通过。证据见`docs/verification/finance-admin-refund-decision.json`；本子项标记“已实现”，但不代表渠道退款已执行。
 
-## 退款渠道执行、结果事务与恢复（开发中）
+## 退款渠道执行、结果事务与恢复（已实现）
 
 执行尝试由finance数据库条件更新取得30秒租约，`voucher_refund_attempt.retry_count`只在实际领取时递增，表示真实渠道调用次数；退款主表的`voucher_refund.retry_count`只在渠道返回待定或可重试失败后更新，首次成功保持0。租约短事务提交后才调用Mock渠道，渠道固定使用`voucher_refund_attempt.idempotency_key`生成稳定退款单号；结果通过另一笔Seata事务回写，事务开始后再次锁尝试并校验`PROCESSING + lease_owner + lease_until > now`。这同时避免长事务占用连接和过期Worker覆盖新结果。
 
 成功结果要求trade回执与退款ID、订单ID、结果、订单聚合状态和全额标志相互一致，再完成finance退款、逐券金额、支付状态及不可变冲回账本。可重试失败未耗尽时保留`PROCESSING/RETRY_WAITING`并设置10秒重试时间；第三次失败推进`FAILED/MANUAL_REQUIRED`和逐券失败，trade订单推进`REFUND_FAILED`，券仍保持`REFUNDING`。`PENDING`不会耗尽人工次数。结果Outbox只有全局提交明确返回后才可发布。
 
-本地测试已覆盖过期租约、成功/等待/人工三条分支、事务编排顺序、固定Mock单号、Broker发送失败保留、Inbox重复再唤醒和非法生产者拒绝。退款消费者固定使用与RocketMQ订阅组及ACL完全一致的`roamly-finance-refund-consumer`组名，本地Inbox去重名称仍为`roamly-finance-refund-execution`，两者职责不混用。真实VM、Broker与Seata故障恢复尚未验收，本节保持“开发中”。
+本地测试已覆盖过期租约、成功/等待/人工三条分支、事务编排顺序、固定Mock单号、Broker发送失败保留、Inbox重复再唤醒和非法生产者拒绝。退款消费者固定使用与RocketMQ订阅组及ACL完全一致的`roamly-finance-refund-consumer`组名，本地Inbox去重名称仍为`roamly-finance-refund-execution`，两者职责不混用。
+
+提交`31a3d8c`在VM完成11组检查，覆盖四种Mock渠道结果、实际尝试与退款重试计数口径、过期租约恢复、Seata末端故障双库回滚与原键恢复、Broker中断期间Outbox保留及恢复、重复消息单Inbox/单结果/三账本、platform实时Inbox、专用ACL、实际OpenAPI、内部路径隔离、夹具清理和双服务跨版本恢复。最终trade与finance镜像分别为`sha256:a67c4d4af01e684871bce901552489a2c221f3c637712ade06b93d62ef0dfb63`和`sha256:6766179cbbfd3f67955e7120609fd77c81f60e54f7566e8719c1d23d22c1f79b`，证据见`docs/verification/finance-refund-execution.json`；本节标记“已实现”。毒消息死信查询/人工重放、进程强杀、断电、多实例争抢和TLS属于后续韧性验收。

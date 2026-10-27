@@ -1,19 +1,20 @@
 {
-  "gitSha": "7f31ffeaabf336b74ba9b9bc3754fa9878fdb405",
-  "imageId": "sha256:779a9f310697b20373ac81aceb155e70d29f22dd9eb05be30bf79acb97381f0d",
-  "release": "/home/ub001/roamly-cloud/releases/7f31ffeaabf336b74ba9b9bc3754fa9878fdb405/finance-admin-refund-decision",
-  "verifiedAt": "2026-10-25T10:47:31.435937+00:00",
+  "gitSha": "31a3d8c1625e6f35ea36e03c8e438d492f79722f",
+  "imageId": "sha256:6766179cbbfd3f67955e7120609fd77c81f60e54f7566e8719c1d23d22c1f79b",
+  "release": "/home/ub001/roamly-cloud/releases/31a3d8c1625e6f35ea36e03c8e438d492f79722f/finance-refund-execution",
+  "verifiedAt": "2026-10-27T06:18:57.098446+00:00",
   "checks": [
-    "approval commits review, one attempt, three Outbox facts and trade facts",
-    "rejection restores vouchers, recalculates order and omits execution wakeup",
-    "late finance failure rolls back trade and the original key recovers",
-    "same-order concurrent rejections serialize and finalize aggregation",
-    "authentication, idempotency header and rejection reason are enforced",
-    "actual OpenAPI, Knife4j schemas and Gateway internal denial verified",
-    "finance V5 guard and cross-database denial verified",
-    "decision fixtures, guards and command records cleaned",
-    "previous three-service rollback and current release restore",
-    "read-only roots, bounded logs and only Gateway port published"
+    "Gateway rejects internal refund result route",
+    "finance executor and two serial schedules registered",
+    "success, fail-once, delayed and three-failure manual outcomes",
+    "expired processing lease recovered by bounded scan",
+    "late finance failure rolls back trade and same key recovers",
+    "Broker outage retains original Outbox and recovery completes",
+    "duplicate event preserves one Inbox, one attempt and three ledger rows",
+    "refund execution fixtures and technical records cleaned",
+    "dedicated RocketMQ ACL probes",
+    "actual OpenAPI and cross-version rollback/restore",
+    "read-only roots and only Gateway port published"
   ],
   "allPassed": true,
   "databaseMigration": "V5",
@@ -51,18 +52,13 @@
     "settlements"
   ],
   "notVerified": [
-    "administrator refund creation and retry",
-    "worker lease",
-    "external refund channel",
-    "result writeback retry and manual handling",
-    "refund ledger reversal",
-    "refund versus redemption or settlement races",
-    "process kill",
+    "poison-message dead-letter query and manual replay",
+    "process kill during external call",
     "power failure",
-    "multi-instance contention",
+    "multi-instance lease contention",
     "TLS"
   ],
-  "latestVerificationEvidence": "docs/verification/finance-admin-refund-decision.json",
+  "latestVerificationEvidence": "docs/verification/finance-refund-execution.json",
   "latestChecks": [
     "single refund, string IDs, immutable snapshots and fingerprint replay",
     "positive IDs, reason enum and issued refund policy fail closed",
@@ -106,5 +102,9 @@
   "adminRefundDecisionVerified": true,
   "refundOrderDecisionGuardVerified": true,
   "seataRollbackVerified": true,
-  "concurrentDecisionVerified": true
+  "concurrentDecisionVerified": true,
+  "refundExecutionWorkerImplemented": true,
+  "refundExecutionWorkerVerified": true,
+  "financeRocketMqAclVerified": true,
+  "financeXxlJobVerified": true
 }

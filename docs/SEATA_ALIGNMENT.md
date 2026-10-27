@@ -67,3 +67,9 @@ trade是撤销唯一编排方，在10秒全局事务中锁核销与券，调用f
 finance是退款唯一编排方：identity会话校验位于全局事务外，短事务内先调用trade按订单优先、券ID升序锁定并推进退款券，再写finance退款主从事实、执行尝试与带XID的Outbox。trade内部命令强制要求当前XID并把XID、正文和公开幂等键纳入服务签名；任一权威校验或本地写入失败均不能降级成功。全局事务成功返回后才允许finance解析该XID下Outbox为已提交。
 
 本地测试覆盖无XID失败关闭、回执篡改拒绝、同键异请求冲突和原有支付/核销事务回归。VM已验证真实协调器提交、末端finance写入故障触发双库回滚并用原键恢复、identity/trade依赖停机失败闭合、trade/finance `undo_log`和协调器活动表最终清零，以及上一四服务版本回退与当前恢复；证据见`docs/verification/finance-refund-request.json`。退款申请事务子项标记“已实现”。渠道调用明确不进入此事务，超时租约、Worker强杀和结果回写待后续切片实现。
+
+## finance退款结果事务接入（已实现子项）
+
+退款渠道调用始终位于数据库及Seata事务外。finance只在取得短租约、渠道返回后开启10秒全局事务，再次锁定执行尝试并校验租约持有者与有效期；随后调用trade推进券及订单售后终态，并在finance同一分支更新退款、逐券、支付聚合、不可变资金冲回账本和结果Outbox。任何trade回执不一致、租约过期或本地分支失败均不能降级成功。
+
+VM以临时finance账本触发器在trade结果分支成功后强制finance末端失败，确认trade券/订单与finance退款、账本整体回滚，释放过期租约后原渠道幂等键可恢复成功。正常成功、人工处理、Broker中断与重复事件场景同样保持单一合法结果；证据见`docs/verification/finance-refund-execution.json`。该子项标记“已实现”；真实进程强杀、断电、多实例竞争、网络分区和生产高可用仍未验证。

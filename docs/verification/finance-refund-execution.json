@@ -1,0 +1,49 @@
+{
+  "gitSha": "31a3d8c1625e6f35ea36e03c8e438d492f79722f",
+  "verifiedAt": "2026-10-27T06:18:57.098446+00:00",
+  "checks": [
+    "Gateway rejects internal refund result route",
+    "finance executor and two serial schedules registered",
+    "success, fail-once, delayed and three-failure manual outcomes",
+    "expired processing lease recovered by bounded scan",
+    "late finance failure rolls back trade and same key recovers",
+    "Broker outage retains original Outbox and recovery completes",
+    "duplicate event preserves one Inbox, one attempt and three ledger rows",
+    "refund execution fixtures and technical records cleaned",
+    "dedicated RocketMQ ACL probes",
+    "actual OpenAPI and cross-version rollback/restore",
+    "read-only roots and only Gateway port published"
+  ],
+  "allPassed": true,
+  "imageIds": {
+    "trade": "sha256:a67c4d4af01e684871bce901552489a2c221f3c637712ade06b93d62ef0dfb63",
+    "finance": "sha256:6766179cbbfd3f67955e7120609fd77c81f60e54f7566e8719c1d23d22c1f79b"
+  },
+  "probeImageId": "sha256:e9714c7c4ee82ef86911761d57705df9c50ee55ab3bc98cf9d77f849108cf67d",
+  "release": "/home/ub001/roamly-cloud/releases/31a3d8c1625e6f35ea36e03c8e438d492f79722f/finance-refund-execution",
+  "xxlJobGroupId": 7,
+  "xxlJobIds": {
+    "financeOutboxDelivery": 12,
+    "financeRefundExecution": 13
+  },
+  "fixtureRows": 0,
+  "seataCommitVerified": true,
+  "seataRollbackVerified": true,
+  "brokerRecoveryVerified": true,
+  "expiredLeaseRecoveryVerified": true,
+  "duplicateConsumptionVerified": true,
+  "deadLetterVerified": false,
+  "deployedOpenApiVerified": true,
+  "rollbackVerified": true,
+  "credentialsExposed": false,
+  "publishedPorts": [
+    18080
+  ],
+  "notVerified": [
+    "poison-message dead-letter query and manual replay",
+    "process kill during external call",
+    "power failure",
+    "multi-instance lease contention",
+    "TLS"
+  ]
+}

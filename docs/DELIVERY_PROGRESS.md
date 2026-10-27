@@ -978,16 +978,18 @@ trade已完成公开撤销入口、权限/门店范围、核销与券行锁、�
 
 提交`7f31ffe`的复验完成10组检查：审批/驳回、Outbox、末端finance失败双库回滚与原键恢复、同订单并发最终汇总、认证与参数、实际OpenAPI和内部路径拒绝、finance V5与跨库拒绝、夹具清零、三服务旧版本回退/当前恢复、只读根及唯一Gateway `18080`均通过。trade镜像为`sha256:3580e18edb409b236a3e57d29b4553d8a4c38e056e5fd6d2e4b46df226e1e927`，finance镜像为`sha256:779a9f310697b20373ac81aceb155e70d29f22dd9eb05be30bf79acb97381f0d`。本子项标记“已实现”；渠道Worker、事务外Mock调用、结果回写和资金冲回仍未实现，阶段17整体继续“开发中”。
 
-### 阶段17退款渠道执行与结果恢复（开发中）
+### 阶段17退款渠道执行与结果恢复（已实现）
 
 已完成本地源码：finance 30秒条件租约、事务外确定性Mock渠道、10秒重试与三次失败人工处理、过期Worker拒绝、trade结果命令、Seata结果事务、支付/逐券/不可变冲回账本、版本化Outbox、RocketMQ唤醒/Inbox/死信和XXL-JOB补偿扫描。trade结果完成时间不纳入业务指纹，消除同一渠道结果恢复重放的误冲突。
 
-本地完整回归通过infrastructure 33项（7项环境跳过）、clients 40项、trade 104项和finance 65项。当前没有VM验证证据，不得把本子项标记“已实现”；下一步必须完成真实数据库、成功/首次失败/持续失败/延迟四场景、Seata末端回滚、Worker崩溃和租约过期、Broker中断与原eventId恢复、死信、XXL-JOB、实际OpenAPI、内部路径隔离、夹具清理及双服务跨版本回滚。
+本地完整回归通过infrastructure 33项（7项环境跳过）、clients 40项、trade 104项和finance 66项。VM最终完成真实数据库、成功/首次失败/持续失败/延迟四场景、Seata末端回滚、过期Worker租约恢复、Broker中断与原eventId恢复、XXL-JOB、实际OpenAPI、内部路径隔离、夹具清理及双服务跨版本回滚。
 
-已补齐待部署的最小权限运行配置：finance事件发布、退款消费、死信发布使用三个独立RocketMQ身份；新增9995端口的finance XXL-JOB执行器及`financeOutboxDelivery`、`financeRefundExecution`两项幂等任务定义。上述配置的Python语法、RocketMQ探针编译和基础设施33项（7项环境跳过）通过，但真实ACL与任务注册尚未执行，因此阶段状态不变。
+最小权限运行配置已完成真实部署：finance事件发布、退款消费、死信发布使用三个独立RocketMQ身份；9995端口的finance XXL-JOB执行器及`financeOutboxDelivery`、`financeRefundExecution`两项幂等任务已注册并触发。Python语法、RocketMQ探针、基础设施33项（7项环境跳过）及VM专用ACL门禁均通过。
 
-新增的VM门禁将以精确夹具验证四种渠道结果、租约过期、Seata末端回滚、Broker中断、重复消息、实时Inbox、OpenAPI、内部隔离和跨版本恢复；成功前不会更新“已实现”状态。毒消息死信查询、进程强杀、断电、多实例争抢和TLS保留为后续韧性验收。
+VM门禁以精确夹具验证四种渠道结果、租约过期、Seata末端回滚、Broker中断、重复消息、实时Inbox、OpenAPI、内部隔离和跨版本恢复。毒消息死信查询、进程强杀、断电、多实例争抢和TLS保留为后续韧性验收。
 
 首次VM启动在夹具阶段前被健康门禁拒绝，上一trade/finance镜像已自动恢复。原因是finance发布器的运行构造器与测试构造器并存时缺少显式注入标记；现已为运行构造器添加`@Autowired`并补回归检查，业务处理逻辑和数据结构未变，等待复跑。
 
 第二次启动发现finance旧的包级MyBatis扫描把`FinanceRefundGateway`端口误注册为假Mapper，与真实Mock实现冲突；旧镜像再次自动恢复。finance没有Mapper接口，已移除无效扫描并补运行契约，等待复跑。
+
+执行器注册环境变量、退款主表重试计数和RocketMQ订阅组三处运行偏差依次被门禁发现并分别修复，所有失败运行均清理夹具并自动恢复上一健康版本。最终提交`31a3d8c`通过11组VM检查：四种渠道结果、过期租约、Seata回滚及原键恢复、Broker中断保留与恢复、重复eventId单Inbox/单结果/三账本、platform实时Inbox、专用ACL、实际OpenAPI、内部路径拒绝、只读根、唯一18080端口及双服务旧版回滚/当前恢复。trade与finance镜像分别为`sha256:a67c4d4af01e684871bce901552489a2c221f3c637712ade06b93d62ef0dfb63`和`sha256:6766179cbbfd3f67955e7120609fd77c81f60e54f7566e8719c1d23d22c1f79b`，证据见`docs/verification/finance-refund-execution.json`。本子项及阶段17标记“已实现”。

@@ -506,8 +506,8 @@ finance V5新增`refund_order_decision_guard`协调表，只有`order_id`主键�
 
 审批通过在同一Seata全局事务中把finance推进为`PROCESSING/MANUAL_APPROVED/WAITING_EXECUTION`、生成唯一执行尝试和版本化Outbox，并由trade确认订单`REFUNDING`且券继续保持预占。驳回把finance推进为`REJECTED/NOT_STARTED`、明细置失败，由trade按快照恢复`USED/UNUSED`；没有其他活动退款时，trade使用自身券事实重算`REJECTED/PARTIALLY_REFUNDED/REFUNDED`。VM已完成V5前向迁移、真实提交、末端失败双库回滚、同订单并发、finance账号跨库拒绝、夹具清零、V4旧镜像兼容和当前恢复；未执行结构降级或删除数据卷，本子项标记“已实现”。
 
-### 阶段17退款渠道执行与账本冲回（开发中，无新增DDL）
+### 阶段17退款渠道执行与账本冲回（已实现，无新增DDL）
 
 本切片复用finance V1既有`voucher_refund_attempt.lease_owner/lease_until/next_retry_at/retry_count`完成短租约、过期恢复和重试，复用`voucher_refund`、`voucher_refund_item`和`payment_transaction`保存结果，不新增或修改表、列、索引、外键、账号或Flyway。执行尝试表的`retry_count`表示实际渠道调用次数，领取租约时递增；退款主表的同名字段表示已安排的重试次数，首次成功保持0，只在待定或可重试失败结果后同步。trade继续只写既有`user_voucher`和`voucher_order`，finance账号不读取trade数据库，trade账号不读取finance数据库。
 
-成功结果向`fund_ledger_entry`追加唯一业务事件：退款主冲回使用`REFUND-{refundId}/REFUND_REVERSED/DEBIT`，已核销逐券收入冲回使用`REFUND-ITEM-{refundId}-{itemId}/REFUND_REVENUE_REVERSED/DEBIT`，服务费返还使用同逐券事件的`SERVICE_FEE_REFUNDED/CREDIT`。既有`business_event_id + entry_type + account_side`唯一约束提供数据库幂等，历史账本不更新。RocketMQ Inbox、Outbox和命令去重继续复用V2技术表；XXL-JOB调度只写独立系统库。当前仅完成本地实现与测试，真实MySQL唯一约束、Seata回滚、Broker恢复和夹具清理待VM验收，状态为“开发中”。
+成功结果向`fund_ledger_entry`追加唯一业务事件：退款主冲回使用`REFUND-{refundId}/REFUND_REVERSED/DEBIT`，已核销逐券收入冲回使用`REFUND-ITEM-{refundId}-{itemId}/REFUND_REVENUE_REVERSED/DEBIT`，服务费返还使用同逐券事件的`SERVICE_FEE_REFUNDED/CREDIT`。既有`business_event_id + entry_type + account_side`唯一约束提供数据库幂等，历史账本不更新。RocketMQ Inbox、Outbox和命令去重继续复用V2技术表；XXL-JOB调度只写独立系统库。VM已验证真实MySQL三类唯一账本、Seata末端故障双库回滚、Broker恢复、重复事件去重和夹具清零，证据见`docs/verification/finance-refund-execution.json`；本节标记“已实现”。
