@@ -23,17 +23,17 @@ support独占写入八张`customer_service_*`业务表。用户、管理员、�
 
 VM已完成11项检查：服务与管理端健康、实际空业务OpenAPI、Knife4j、Swagger UI关闭、服务与Gateway内部路径404、13张精确自有表、V1/V2、八张业务表零行、support账号跨identity库1142拒绝、Nacos单健康实例、首次部署停止回滚、当前镜像恢复、只读根、受限日志和唯一Gateway `18080`。证据为`docs/verification/support-deployment.json`和`docs/openapi/support-deployed.json`。
 
-## 消费者工单只读切片（开发中）
+## 消费者工单只读切片（已实现）
 
 当前只迁移`GET /v1/users/me/customer-service/tickets`和`GET /v1/users/me/customer-service/tickets/{id}`。support使用独立签名密钥和唯一`identity.consumer.verify`权限调用identity会话接口，禁止直接读取identity数据库。列表保持`last_message_time,id`倒序且不内嵌消息；详情只返回最新20条`PUBLIC`消息并按ID正序展示，附件只包含`BOUND`状态且继续使用单体字段`contentPath`。越权与不存在统一返回`TICKET_NOT_FOUND`，identity不可用时503失败关闭。
 
-本切片只读六张support自有表，不新增Flyway、不写已读游标、不修改业务事实，也不实现创建、回复、消息分页、关闭、重开和附件下载。完成实际Gateway、OpenAPI、故障恢复、回滚及数据库只读验收后才能标记“已实现”。
+本切片只读六张support自有表，不新增Flyway、不写已读游标、不修改业务事实，也不实现创建、回复、消息分页、关闭、重开和附件下载。VM已完成真实Gateway、归属与内部消息隔离、单体字段兼容、无登录及校验错误、identity停机503/恢复、数据库只读快照、实际OpenAPI、V1/V2、跨库拒绝、旧版回滚和当前版恢复共9组检查；证据为`docs/verification/support-consumer-read.json`、`docs/verification/support-deployment.json`和`docs/openapi/support-deployed.json`。
 
 首次发布文件写入因dev02磁盘被Docker构建缓存占满而中止，未启动support；仅清理可重建BuildKit缓存后恢复空间，未删除镜像、容器或数据卷。下一次健康启动后验证工具发现support容器尚未加入精确SSH回环白名单，按首次部署门禁停止服务；加入固定容器名并使用新Git SHA后完整复验通过。
 
 ## 后续顺序
 
-1. 消费者工单创建、列表、详情、公开消息、关闭与重开；
+1. 消费者工单创建、回复、消息游标、关闭与重开；
 2. 商户工单创建、列表、详情与公开消息；
 3. 附件上传、读取、临时删除与消息绑定；
 4. 管理队列、认领、公开回复、内部备注、状态迁移和转交；
@@ -43,8 +43,8 @@ VM已完成11项检查：服务与管理端健康、实际空业务OpenAPI、Kni
 
 ## 未实现与风险
 
-- 所有公开客服接口和管理端工作台；
-- 三登录域权威认证与资源归属；
+- 消费者工单命令、商户端公开接口和管理端工作台；
+- 商户与管理员登录域权威认证和资源归属；
 - 订单、券、退款、核销和结算上下文；
 - 附件对象存储和私有读取；
 - RocketMQ实时刷新、XXL-JOB SLA任务及故障重放；

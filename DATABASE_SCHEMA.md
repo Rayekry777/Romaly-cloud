@@ -71,7 +71,7 @@ finance自V5起另有`refund_order_decision_guard`，只用于同订单退款审
 
 2026-10-27阶段19首个support运行基线不新增DDL：服务仍只拥有V1的八张`customer_service_*`业务表和V2四张通用技术表，Flyway启用`clean-disabled`和迁移校验。VM已核对八张业务表均为零行、V1/V2历史成功、support账号读取identity库返回1142，并完成首次部署停止回滚与当前恢复。当前服务只建立独立数据源、健康、OpenAPI/Knife4j与Nacos运行入口，不读写任何客服事实；公开客服接口仍为“未实现”，待按内部最小DTO逐项迁移。
 
-2026-10-27阶段19消费者工单只读切片不新增DDL：列表和详情只查询support自有的`customer_service_ticket`、`customer_service_message`、`customer_service_attachment`、`customer_service_read_cursor`、`customer_service_tag`和`customer_service_ticket_tag`，申请人身份由identity最小会话接口权威确认；不得跨库SQL，也不推进已读游标或修改任何业务事实。VM接口、故障关闭、只读快照和回滚证据完成前保持“开发中”。
+2026-10-27阶段19消费者工单只读切片不新增DDL：列表和详情只查询support自有的`customer_service_ticket`、`customer_service_message`、`customer_service_attachment`、`customer_service_read_cursor`、`customer_service_tag`和`customer_service_ticket_tag`，申请人身份由identity最小会话接口权威确认；不得跨库SQL，也不推进已读游标或修改任何业务事实。VM已验证V1/V2保持不变、support账号跨identity库1142拒绝、接口前后业务事实快照一致、夹具完全清理以及旧版回滚/当前版恢复。
 
 2026-10-22商品公开查询切片只读`roamly_product`七张商品事实表，门店当前状态和最小展示摘要通过merchant权威接口获得，不复制或跨库读取`shop`。VM已确认product保持V1/V2，共七张业务表和五张技术表；product与merchant账号双向跨库访问均被拒绝，业务夹具在验收后清理。首次版本回滚和当前恢复均未执行数据库降级或删除数据卷，本子项数据边界标记“已实现”。
 
