@@ -588,6 +588,121 @@
         ]
       }
     },
+    "/v1/admin/settlements/{id}/retry": {
+      "post": {
+        "tags": [
+          "结算与导出"
+        ],
+        "summary": "重试结算",
+        "operationId": "retryAdminSettlement",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "[A-Za-z0-9._:-]{8,128}"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "重试完成或幂等重放",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultSettlementBatchVO"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ID或幂等键无效",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "管理员登录无效或已过期",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "管理员无结算管理权限",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "结算批次不存在",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "已成功、处理中或幂等键冲突",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "管理员认证服务不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
     "/v1/admin/refunds/{id}/rejection": {
       "post": {
         "tags": [
@@ -3004,6 +3119,58 @@
           "voucherIds"
         ]
       },
+      "ResultSettlementBatchVO": {
+        "type": "object",
+        "description": "统一成功响应",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/SettlementBatchVO"
+          }
+        }
+      },
+      "SettlementBatchVO": {
+        "type": "object",
+        "description": "T+1结算批次",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "结算批次ID"
+          },
+          "shopId": {
+            "type": "string",
+            "description": "门店ID"
+          },
+          "settlementDate": {
+            "type": "string",
+            "format": "date",
+            "description": "结算日期"
+          },
+          "status": {
+            "type": "string",
+            "description": "PROCESSING、SUCCEEDED或FAILED"
+          },
+          "totalAmount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "结算总金额，单位分"
+          },
+          "failureReason": {
+            "type": "string",
+            "description": "最近失败原因"
+          },
+          "processedTime": {
+            "type": "string",
+            "format": "date-time",
+            "description": "最近处理完成时间"
+          }
+        }
+      },
       "RedemptionReversalCommand": {
         "description": "核销撤销账本命令",
         "properties": {
@@ -3429,58 +3596,6 @@
           },
           "data": {
             "$ref": "#/components/schemas/PageResultSettlementBatchVO"
-          }
-        }
-      },
-      "SettlementBatchVO": {
-        "type": "object",
-        "description": "T+1结算批次",
-        "properties": {
-          "id": {
-            "type": "string",
-            "description": "结算批次ID"
-          },
-          "shopId": {
-            "type": "string",
-            "description": "门店ID"
-          },
-          "settlementDate": {
-            "type": "string",
-            "format": "date",
-            "description": "结算日期"
-          },
-          "status": {
-            "type": "string",
-            "description": "PROCESSING、SUCCEEDED或FAILED"
-          },
-          "totalAmount": {
-            "type": "integer",
-            "format": "int64",
-            "description": "结算总金额，单位分"
-          },
-          "failureReason": {
-            "type": "string",
-            "description": "最近失败原因"
-          },
-          "processedTime": {
-            "type": "string",
-            "format": "date-time",
-            "description": "最近处理完成时间"
-          }
-        }
-      },
-      "ResultSettlementBatchVO": {
-        "type": "object",
-        "description": "统一成功响应",
-        "properties": {
-          "code": {
-            "type": "string"
-          },
-          "message": {
-            "type": "string"
-          },
-          "data": {
-            "$ref": "#/components/schemas/SettlementBatchVO"
           }
         }
       },

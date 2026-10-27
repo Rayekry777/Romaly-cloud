@@ -1,19 +1,19 @@
 {
-  "gitSha": "0954537a01f48752c30444bc95b6508a255b4134",
-  "imageId": "sha256:88eebcbac1f55f6a27b3db8447b36ce71617bab365cddd36a255bcf576e2dd4f",
-  "release": "/home/ub001/roamly-cloud/releases/0954537a01f48752c30444bc95b6508a255b4134/finance-settlement-generation",
-  "verifiedAt": "2026-10-27T07:50:10.154017+00:00",
+  "gitSha": "73eea701da1c9e621a5169bb97b3465938c520cc",
+  "imageId": "sha256:048d90b178a562513b9cefce1f48d36f262437e58acf6a403d5761fba18c20dd",
+  "release": "/home/ub001/roamly-cloud/releases/73eea701da1c9e621a5169bb97b3465938c520cc/finance-settlement-retry",
+  "verifiedAt": "2026-10-27T08:06:38.428871+00:00",
   "checks": [
-    "finance V8 and global settlement ledger unique guard active",
-    "02:00 serial settlement schedule registered",
-    "previous-day eligibility, amount direction and first Mock success",
-    "duplicate task keeps one batch, four items and one attempt",
-    "expired processing lease recovers with original idempotency key",
-    "Broker outage retains business result and original Outbox events recover",
-    "platform consumes one SETTLEMENT_UPDATED Inbox record",
-    "settlement fixtures and technical event records cleaned",
-    "previous finance release runs with V8 and current restored",
-    "deployed OpenAPI unchanged",
+    "authentication, SETTLEMENT_MANAGE, key validation and missing batch",
+    "failed batch retries once and same key replays final result",
+    "cross-batch key, succeeded batch and processing batch gates",
+    "real MySQL same-key race has one winner and no loser half-state",
+    "two successful retries publish confirmed events and platform Inbox",
+    "identity outage fails closed and retry recovers",
+    "actual OpenAPI header, errors, security and internal isolation",
+    "finance remains V8 and cross-database reads are denied",
+    "administrator, batch, attempt, event and nonce fixtures cleaned",
+    "previous finance release lacks retry and current release restored",
     "read-only root, bounded logs and only Gateway port published"
   ],
   "allPassed": true,
@@ -50,27 +50,27 @@
   "temporaryCredentialsStored": false,
   "fullFinanceDomainImplemented": false,
   "notImplemented": [
-    "public settlement retry and export"
+    "settlement export"
   ],
   "notVerified": [
-    "public settlement retry and export",
+    "settlement export",
     "process kill during external call",
     "power failure",
     "multi-instance lease contention",
     "TLS"
   ],
-  "latestVerificationEvidence": "docs/verification/finance-settlement-generation.json",
+  "latestVerificationEvidence": "docs/verification/finance-settlement-retry.json",
   "latestChecks": [
-    "finance V8 and global settlement ledger unique guard active",
-    "02:00 serial settlement schedule registered",
-    "previous-day eligibility, amount direction and first Mock success",
-    "duplicate task keeps one batch, four items and one attempt",
-    "expired processing lease recovers with original idempotency key",
-    "Broker outage retains business result and original Outbox events recover",
-    "platform consumes one SETTLEMENT_UPDATED Inbox record",
-    "settlement fixtures and technical event records cleaned",
-    "previous finance release runs with V8 and current restored",
-    "deployed OpenAPI unchanged",
+    "authentication, SETTLEMENT_MANAGE, key validation and missing batch",
+    "failed batch retries once and same key replays final result",
+    "cross-batch key, succeeded batch and processing batch gates",
+    "real MySQL same-key race has one winner and no loser half-state",
+    "two successful retries publish confirmed events and platform Inbox",
+    "identity outage fails closed and retry recovers",
+    "actual OpenAPI header, errors, security and internal isolation",
+    "finance remains V8 and cross-database reads are denied",
+    "administrator, batch, attempt, event and nonce fixtures cleaned",
+    "previous finance release lacks retry and current release restored",
     "read-only root, bounded logs and only Gateway port published"
   ],
   "paymentCaptureCommandImplemented": true,
@@ -124,5 +124,7 @@
   "settlementQueryVerified": true,
   "settlementQueryRollbackRelease": "/home/ub001/roamly-cloud/releases/27c6d29b8776965f9fe04fe43afe0b38c99dcd7b/finance-merchant-today",
   "settlementGenerationImplemented": true,
-  "settlementGenerationVerified": true
+  "settlementGenerationVerified": true,
+  "settlementRetryImplemented": true,
+  "settlementRetryVerified": true
 }

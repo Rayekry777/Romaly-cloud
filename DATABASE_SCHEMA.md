@@ -532,6 +532,6 @@ trade日汇总只读自身`voucher_redemption`，以`shop_id + status + redeemed
 
 V8仅在`settlement_item(ledger_entry_id)`增加唯一索引`uk_settlement_item_ledger_entry`。原V1的`uk_settlement_item_batch_ledger(batch_id,ledger_entry_id)`只能阻止同一批次内重复，无法阻止并发生成的两个批次重复引用同一账本；V8将“同一不可变账本最多结算一次”下沉为数据库最终栅栏。没有新增表、列、外键、跨库SQL或共享Entity。生成事务先锁定前一自然日且不在任何明细中的合资格账本，再写`settlement_batch/settlement_item/settlement_attempt`；结算渠道调用不持有数据库事务。VM已验证V7存量库前向迁移、唯一索引结构、重复任务不新增批次/明细/尝试、夹具清零、V7旧镜像在V8结构上健康运行及当前恢复；未降级数据库或删除数据卷。证据见`docs/verification/finance-settlement-generation.json`。
 
-### 阶段18结算失败重试（开发中）
+### 阶段18结算失败重试（已实现子项）
 
-公开重试复用V1既有`settlement_batch`和`settlement_attempt`，不新增Flyway、表、列或索引。`settlement_attempt.idempotency_key`的全局唯一约束是跨批次并发竞争的最终栅栏；应用同时核对既有尝试的`batch_id`，同键同批次视为重放、同键跨批次返回冲突。新尝试先插入，再将锁定的失败批次条件推进为处理中；唯一键冲突后通过`FOR UPDATE`当前读观察赢家，避免可重复读快照不可见。任一步失败由本地事务整体回滚，不改写`settlement_item`或历史尝试。首轮VM竞争门禁已发现并证明普通快照读不足，修正后的复验待执行，因此状态保持“开发中”。
+公开重试复用V1既有`settlement_batch`和`settlement_attempt`，不新增Flyway、表、列或索引。`settlement_attempt.idempotency_key`的全局唯一约束是跨批次并发竞争的最终栅栏；应用同时核对既有尝试的`batch_id`，同键同批次视为重放、同键跨批次返回冲突。新尝试先插入，再将锁定的失败批次条件推进为处理中；唯一键冲突后通过`FOR UPDATE`当前读观察赢家，避免可重复读快照不可见。任一步失败由本地事务整体回滚，不改写`settlement_item`或历史尝试。VM已验证两批次同键并发只有一个成功、败方保持`FAILED`且没有新增尝试或明细，V8不变、跨库读取拒绝、夹具和事件记录清零；证据见`docs/verification/finance-settlement-retry.json`，状态为“已实现”。
