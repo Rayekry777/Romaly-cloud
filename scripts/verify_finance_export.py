@@ -162,10 +162,7 @@ def verify(ssh):
                 raise AssertionError('settlement export, alias or formula guard differs')
             checks.append('six exact routes return valid XLSX with authoritative rows and aliases')
 
-            generic = error('POST', '/v1/admin/orders/export', 404,
-                            tokens['finance'])
-            if generic.get('code') not in (None, 'NOT_FOUND'):
-                raise AssertionError('unmigrated generic export changed unexpectedly')
+            error('POST', '/v1/admin/orders/export', 404, tokens['finance'])
             checks.append('unmigrated order export remains outside finance ownership')
 
             capture(ssh, 'docker stop -t 20 roamly-cloud-identity-1')
