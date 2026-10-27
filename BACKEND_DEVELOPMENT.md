@@ -81,7 +81,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | merchant | 商户认证、入驻、员工、门店治理、地域分类、点评、媒体恢复及content专用门店摘要已完成VM验收 | 开发中 |
 | product | 公开与商户商品、媒体、审核、补贴、主动下架、库存、销量及交易权威能力均已完成VM验收；单体不存在商户上架接口 | 已实现 |
 | trade | 点评资格、订单、关单、支付、核销预览、固定二维码、确认核销、次卡递减、撤销、退款预占、finance正反向账本和Outbox已完成VM验收；订单/券/核销查询等其余接口仍待迁移 | 开发中 |
-| finance | 运行基线、支付与核销账本、退款全链路、管理端服务费/账本、商户资金、结算查询及T+1生成/首次Mock执行已完成VM验收；重试和导出未实现 | 开发中 |
+| finance | 运行基线、支付与核销账本、退款全链路、管理端服务费/账本、商户资金、结算查询及T+1生成/首次Mock执行已完成VM验收；公开结算重试已完成本地实现，VM待验收；导出未实现 | 开发中 |
 | support | 客服工单与附件 | 未实现 |
 | discovery | 店铺发现和展示投影 | 未实现 |
 
@@ -137,7 +137,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 15 | 支付、发券与冻结账本 | 已实现（支付准备、finance支付事实、成功支付、冻结账本、trade全局编排、发券、销量、Outbox及支付/延迟关单双向竞态已完成VM验收） |
 | 16 | 核销、次卡与撤销 | 已实现（预览、固定二维码、确认核销、次卡递减、撤销、finance正反向账本、Outbox、双库回滚、依赖故障及跨版本恢复均完成VM验收） |
 | 17 | 退款、租约与恢复 | 已实现（申请/查询/审核、Worker租约、事务外Mock、重试、结果回写、资金冲回、RocketMQ和XXL-JOB均完成VM验收） |
-| 18 | 账本、结算与导出 | 开发中（管理端服务费/账本、商户累计资金/费率、自然日收银、结算查询及T+1生成/首次Mock执行已实现；重试/导出待迁移） |
+| 18 | 账本、结算与导出 | 开发中（管理端服务费/账本、商户累计资金/费率、自然日收银、结算查询及T+1生成/首次Mock执行已实现；公开重试本地完成、VM待验收；导出待迁移） |
 | 19 | 客服与服务等级 | 未实现 |
 | 20 | 任务与观测 | 开发中（XXL-JOB Admin、当前五个任务及其独立根Trace、六个运行服务指标、Prometheus、Grafana、Alertmanager内网路由、Loki/Alloy集中日志、Tempo/Alloy OTLP接收基础、Gateway→merchant、Gateway→content→identity、Gateway→platform→identity、merchant→trade链路及两条RocketMQ传播已实现；其他业务消息、尚未迁移服务追踪与外部告警通知未实现） |
 | 21 | 单体与微服务全量对齐验收 | 未实现 |
@@ -1070,6 +1070,12 @@ finance V6仅为`voucher_refund(shop_id,processed_time,id)`增加日查询索引
 finance新增`financeSettlementGeneration` XXL-JOB，默认在`Asia/Shanghai`每日02:00以当天为结算日，锁定前一自然日闭开区间内尚未进入任何批次的合资格账本。金额方向保持单体规则，按门店写入唯一批次、不可变明细和固定渠道幂等键的首次尝试；V8新增`settlement_item(ledger_entry_id)`全局唯一约束，补齐既有“只在批次内唯一”可能导致并发重复结算的缺口。历史批次不会被重算或覆盖。
 
 执行链路拆为短事务领取30秒租约、事务外Mock渠道调用和独立结果事务。只有当前未过期租约持有者能提交成功或失败，结果与`SettlementStatusChanged/SETTLEMENT_UPDATED` Outbox处于同一本地事务；默认Mock成功仍保持单体最终业务结果。失败批次保留给下一子项的显式重试，不在本阶段暗中重复出款。本地infrastructure 33项（7项环境跳过）、clients 41项、finance 102项通过。提交`0954537`完成11组VM检查：真实V8、02:00串行任务、前日账本和金额方向、重复生成、过期租约、Broker故障与原Outbox恢复、platform单次Inbox、夹具清零、V7镜像兼容V8、当前恢复、OpenAPI不变、只读根和唯一Gateway端口均通过。最终finance镜像为`sha256:88eebcbac1f55f6a27b3db8447b36ce71617bab365cddd36a255bcf576e2dd4f`，证据见`docs/verification/finance-settlement-generation.json`；本子项标记“已实现”，公开重试和导出继续待迁移。
+
+## 2026-10-27 阶段18结算失败重试（开发中）
+
+已本地迁移`POST /v1/admin/settlements/{id}/retry`。入口实时校验`SETTLEMENT_MANAGE`和8至128字符公开幂等键；短事务锁定批次，仅允许新键把`FAILED`批次恢复为`PROCESSING`并追加`WAITING`尝试，随后复用30秒租约和事务外Mock执行。相同键同批次在成功响应丢失后返回当前批次，不重复调用渠道；相同键跨批次、成功批次新键及处理中批次新键均返回稳定409。
+
+数据库唯一键继续作为不同批次并发复用同一幂等键的最终栅栏；尝试先插入、批次后推进，唯一键竞争失败的事务不会遗留半推进状态。本地回归通过infrastructure 33项（7项环境跳过）、clients 41项和finance 110项；单体同步提交`8827309`修正相同幂等边界。当前状态为“开发中”，实际Gateway、OpenAPI、MySQL竞争、Outbox、依赖故障、镜像回退与恢复尚待VM验收，未标记“已实现”。
 
 本切片只读finance自有`settlement_batch`，不读trade、merchant业务库，不共享Entity，也不修改结算事实。finance V7增加`idx_settlement_batch_date_id(settlement_date,id)`供管理员全量倒序分页；商户列表继续复用`uk_settlement_batch_shop_date`。路径ID保持`INVALID_ID`，分页边界在入口确定性校验，避免仅依赖方法代理。本地完整回归通过infrastructure 33项（7项环境跳过）、clients 41项和finance 92项，聚合打包通过。
 

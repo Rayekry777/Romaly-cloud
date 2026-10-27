@@ -3,6 +3,7 @@ package com.roamly.finance;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -26,6 +27,7 @@ class SettlementControllerTest {
         when(service.getAdmin(91L)).thenReturn(view);
         when(service.listMerchant(2, 10)).thenReturn(new PageResult<>(List.of(view), 2, 10, 21));
         when(service.getMerchant(91L)).thenReturn(view);
+        when(service.retryAdmin(91L, "retry-key-91")).thenReturn(view);
         MockMvc mvc = mvc(service);
 
         mvc.perform(get("/v1/admin/settlements"))
@@ -42,6 +44,10 @@ class SettlementControllerTest {
         mvc.perform(get("/v1/merchant/settlements/91"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.status").value("SUCCEEDED"));
+        mvc.perform(post("/v1/admin/settlements/91/retry")
+                        .header("Idempotency-Key", "retry-key-91"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.id").value("91"));
     }
 
     @Test
@@ -66,6 +72,18 @@ class SettlementControllerTest {
         mvc.perform(get("/v1/merchant/settlements?size=101"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+    }
+
+    @Test
+    void validatesRetryIdAndIdempotencyKey() throws Exception {
+        MockMvc mvc = mvc(mock(FinanceSettlementService.class));
+        mvc.perform(post("/v1/admin/settlements/no/retry")
+                        .header("Idempotency-Key", "retry-key-91"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_ID"));
+        mvc.perform(post("/v1/admin/settlements/91/retry")
+                        .header("Idempotency-Key", "short"))
+                .andExpect(status().isBadRequest());
     }
 
     private SettlementBatchVO view() {

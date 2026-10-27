@@ -4,20 +4,26 @@ import com.ray.result.PageResult;
 import com.ray.vo.SettlementBatchVO;
 import org.springframework.stereotype.Service;
 
-/** 管理端和商户端结算批次只读查询。 */
+/** 管理端结算查询与失败重试，以及商户端结算只读查询。 */
 @Service
 public class FinanceSettlementService {
     static final String PERMISSION = "SETTLEMENT_MANAGE";
     private final FinanceAdminAuthorityService admins;
     private final FinanceMerchantAuthorityService merchants;
     private final FinanceSettlementRepository repository;
+    private final FinanceSettlementRetryTransaction retries;
+    private final FinanceSettlementExecutionWorker worker;
 
     public FinanceSettlementService(FinanceAdminAuthorityService admins,
             FinanceMerchantAuthorityService merchants,
-            FinanceSettlementRepository repository) {
+            FinanceSettlementRepository repository,
+            FinanceSettlementRetryTransaction retries,
+            FinanceSettlementExecutionWorker worker) {
         this.admins = admins;
         this.merchants = merchants;
         this.repository = repository;
+        this.retries = retries;
+        this.worker = worker;
     }
 
     /** 查询全部结算批次，必须实时具备结算管理权限。 */
@@ -29,6 +35,14 @@ public class FinanceSettlementService {
     /** 查询管理端结算详情。 */
     public SettlementBatchVO getAdmin(long id) {
         admins.current(PERMISSION);
+        return required(repository.findById(id));
+    }
+
+    /** 新幂等键创建渠道尝试；相同键只返回原批次结果。 */
+    public SettlementBatchVO retryAdmin(long id, String idempotencyKey) {
+        admins.current(PERMISSION);
+        var retry = retries.prepare(id, idempotencyKey);
+        if (retry.created()) worker.execute(retry.attemptId(), "admin-settlement-retry");
         return required(repository.findById(id));
     }
 

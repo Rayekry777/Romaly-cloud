@@ -50,7 +50,7 @@
 | GET | `/v1/admin/refunds/{id}/timeline` | finance | `AdminRefundController_timeline` | 已实现（VM审核/执行时间线、权限与跨版本恢复通过） |
 | GET | `/v1/admin/settlements` | finance | `SettlementController_listAdmin` | 已实现（VM权限、分页、V7、回退恢复通过） |
 | GET | `/v1/admin/settlements/{id}` | finance | `SettlementController_getAdmin` | 已实现（VM详情与错误语义通过） |
-| POST | `/v1/admin/settlements/{id}/retry` | finance | `SettlementController_retry` | 未实现 |
+| POST | `/v1/admin/settlements/{id}/retry` | finance | `SettlementController_retry` | 开发中（本地权限、校验、状态机、幂等与并发栅栏完成；VM待验收） |
 | GET | `/v1/admin/shops` | merchant | `AdminShopGovernanceController_list` | 已实现（27项单体、本地与VM Gateway一致，回滚恢复通过） |
 | GET | `/v1/admin/shops/{shopId}` | merchant | `AdminShopGovernanceController_get` | 已实现（27项单体、本地与VM Gateway一致，回滚恢复通过） |
 | POST | `/v1/admin/shops/{shopId}/activation` | merchant | `AdminShopGovernanceController_activate` | 已实现（27项单体、本地与VM Gateway一致，回滚恢复通过） |

@@ -106,6 +106,12 @@ public class FinanceSettlementCommandRepository {
                 (rs, row) -> attempt(rs), id));
     }
 
+    /** 按全局渠道幂等键查询原尝试，供公开重试安全重放。 */
+    public ExecutionAttempt findAttemptByKey(String idempotencyKey) {
+        return first(jdbc.query("SELECT * FROM settlement_attempt WHERE idempotency_key=?",
+                (rs, row) -> attempt(rs), idempotencyKey));
+    }
+
     public SettlementBatch lockBatch(long id) {
         return first(jdbc.query("SELECT * FROM settlement_batch WHERE id=? FOR UPDATE",
                 (rs, row) -> batch(rs), id));
@@ -141,6 +147,15 @@ public class FinanceSettlementCommandRepository {
                        processed_time=?,version=version+1,update_time=?
                  WHERE id=? AND status='PROCESSING'
                 """, bounded(reason), now, now, id);
+    }
+
+    /** 新幂等键重试时把失败批次重新推进为处理中，不改写明细。 */
+    public int restartFailedBatch(long id, LocalDateTime now) {
+        return jdbc.update("""
+                UPDATE settlement_batch SET status='PROCESSING',failure_reason=NULL,
+                       processed_time=NULL,version=version+1,update_time=?
+                 WHERE id=? AND status='FAILED'
+                """, now, id);
     }
 
     private String bounded(String value) {

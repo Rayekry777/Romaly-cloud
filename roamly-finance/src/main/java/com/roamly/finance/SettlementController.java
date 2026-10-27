@@ -12,13 +12,16 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Pattern;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** 管理端与商户端结算批次查询入口。 */
+/** 管理端结算查询与失败重试，以及商户端结算查询入口。 */
 @Validated
 @RestController
 @SecurityRequirement(name = "BearerAuth")
@@ -65,6 +68,36 @@ public class SettlementController {
     })
     public Result<SettlementBatchVO> getAdmin(@PathVariable String id) {
         return Result.ok(service.getAdmin(parseId(id)));
+    }
+
+    @PostMapping("/v1/admin/settlements/{id}/retry")
+    @Operation(summary = "重试结算", operationId = "retryAdminSettlement")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "重试完成或幂等重放",
+                useReturnTypeSchema = true),
+        @ApiResponse(responseCode = "400", description = "ID或幂等键无效",
+                content = @Content(schema = @Schema(implementation = FinanceErrorResult.class))),
+        @ApiResponse(responseCode = "401", description = "管理员登录无效或已过期",
+                content = @Content(schema = @Schema(implementation = FinanceErrorResult.class))),
+        @ApiResponse(responseCode = "403", description = "管理员无结算管理权限",
+                content = @Content(schema = @Schema(implementation = FinanceErrorResult.class))),
+        @ApiResponse(responseCode = "404", description = "结算批次不存在",
+                content = @Content(schema = @Schema(implementation = FinanceErrorResult.class))),
+        @ApiResponse(responseCode = "409", description = "已成功、处理中或幂等键冲突",
+                content = @Content(schema = @Schema(implementation = FinanceErrorResult.class))),
+        @ApiResponse(responseCode = "503", description = "管理员认证服务不可用",
+                content = @Content(schema = @Schema(implementation = FinanceErrorResult.class)))
+    })
+    public Result<SettlementBatchVO> retry(
+            @PathVariable String id,
+            @RequestHeader("Idempotency-Key")
+            @Pattern(regexp = "[A-Za-z0-9._:-]{8,128}") String idempotencyKey) {
+        if (idempotencyKey == null
+                || !idempotencyKey.matches("[A-Za-z0-9._:-]{8,128}")) {
+            throw FinanceBusinessException.badRequest(
+                    "VALIDATION_FAILED", "请求参数校验失败");
+        }
+        return Result.ok(service.retryAdmin(parseId(id), idempotencyKey));
     }
 
     @GetMapping("/v1/merchant/settlements")

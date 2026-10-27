@@ -19,11 +19,15 @@ class FinanceSettlementServiceTest {
     private final FinanceMerchantAuthorityService merchants =
             mock(FinanceMerchantAuthorityService.class);
     private final FinanceSettlementRepository repository = mock(FinanceSettlementRepository.class);
+    private final FinanceSettlementRetryTransaction retries =
+            mock(FinanceSettlementRetryTransaction.class);
+    private final FinanceSettlementExecutionWorker worker =
+            mock(FinanceSettlementExecutionWorker.class);
     private FinanceSettlementService service;
 
     @BeforeEach
     void setUp() {
-        service = new FinanceSettlementService(admins, merchants, repository);
+        service = new FinanceSettlementService(admins, merchants, repository, retries, worker);
     }
 
     @Test
@@ -81,6 +85,20 @@ class FinanceSettlementServiceTest {
         assertEquals(-1200L, result.totalAmount());
         assertEquals("MOCK_CHANNEL_FAILED", result.failureReason());
         assertEquals(processed, result.processedTime());
+    }
+
+    @Test
+    void newRetryRunsWorkerWhileSameKeyReplayOnlyReturnsCurrentBatch() {
+        var succeeded = batch(91L, 31L, "SUCCEEDED");
+        when(retries.prepare(91L, "retry-key-91")).thenReturn(
+                new FinanceSettlementRetryTransaction.RetryAttempt(101L, true),
+                new FinanceSettlementRetryTransaction.RetryAttempt(101L, false));
+        when(repository.findById(91L)).thenReturn(succeeded);
+
+        assertEquals("SUCCEEDED", service.retryAdmin(91L, "retry-key-91").status());
+        assertEquals("SUCCEEDED", service.retryAdmin(91L, "retry-key-91").status());
+
+        verify(worker).execute(101L, "admin-settlement-retry");
     }
 
     private FinanceSettlementRepository.SettlementBatch batch(long id, long shopId,
