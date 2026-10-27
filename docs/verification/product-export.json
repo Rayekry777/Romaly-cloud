@@ -1,0 +1,41 @@
+{
+  "gitSha": "d09043c5946f4c7541c37dafbd2cb63748f9d224",
+  "verifiedAt": "2026-10-27T08:59:14.638001+00:00",
+  "checks": [
+    "authentication and VOUCHER_REVIEW permission",
+    "three exact routes return valid XLSX with authoritative product",
+    "unmigrated order export remains on platform generic route",
+    "identity outage fails closed and product export recovers",
+    "real MySQL 10001-row dataset is rejected without partial XLSX",
+    "actual OpenAPI binary response, security, errors and internal isolation",
+    "product remains V2 and cross-database reads are denied",
+    "administrator, nonce and product export fixtures cleaned",
+    "previous product and gateway lack exact export, current restored",
+    "read-only roots, bounded logs and only Gateway port published"
+  ],
+  "allPassed": true,
+  "productImageId": "sha256:2929828a812c6baf8f252fe111f0e3776b8e19a48924fdd573786f62a680015b",
+  "gatewayImageId": "sha256:0c2a82b3d6aed0e428f3d4b0340fe40dedece501cb88bebfd0653d5a239279c3",
+  "release": "/home/ub001/roamly-cloud/releases/d09043c5946f4c7541c37dafbd2cb63748f9d224/product-export",
+  "databaseMigration": "V2",
+  "fixtureRows": {
+    "products": 0,
+    "identityAdmins": 0
+  },
+  "deployedOpenApiVerified": true,
+  "productExportVerified": true,
+  "rowLimitVerified": true,
+  "formulaGuardVerified": true,
+  "authorityOutageVerified": true,
+  "rollbackVerified": true,
+  "credentialsExposed": false,
+  "publishedPorts": [
+    18080
+  ],
+  "notVerified": [
+    "trade resource exports",
+    "process kill",
+    "power failure",
+    "TLS"
+  ]
+}

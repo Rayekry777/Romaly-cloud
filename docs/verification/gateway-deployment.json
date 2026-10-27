@@ -1,8 +1,8 @@
 {
-  "gitSha": "1845289b63d9f817086a6c6bdcd2499ef32a62c2",
-  "imageId": "sha256:80bc59a95c3b53815913ec63ff88580dc6b349b9a76d0ba0622fa9b9220ce5ee",
+  "gitSha": "d09043c5946f4c7541c37dafbd2cb63748f9d224",
+  "imageId": "sha256:0c2a82b3d6aed0e428f3d4b0340fe40dedece501cb88bebfd0653d5a239279c3",
   "baseImage": "mcr.microsoft.com/openjdk/jdk@sha256:803c332e11faff2e697b5edd901488628c8ee6347f737d956ddfa1f7e17e7157",
-  "release": "/home/ub001/roamly-cloud/releases/1845289b63d9f817086a6c6bdcd2499ef32a62c2/merchant-application-export",
+  "release": "/home/ub001/roamly-cloud/releases/d09043c5946f4c7541c37dafbd2cb63748f9d224/product-export",
   "gatewayPort": 18080,
   "checks": {
     "publicActuator": 404,
@@ -19,7 +19,7 @@
   "merchantWebSocketRouteImplemented": true,
   "merchantWebSocketRouteVerified": true,
   "merchantWebSocketRouteVerifiedAt": "2026-10-15T14:23:06.320658+00:00",
-  "verifiedAt": "2026-10-27T08:47:51.354380+00:00",
+  "verifiedAt": "2026-10-27T08:59:14.638001+00:00",
   "financeExportExactRoutesVerified": true,
   "rollbackVerified": true,
   "readOnlyRootFilesystem": true,
@@ -27,16 +27,17 @@
     18080
   ],
   "latestChecks": [
-    "authentication and MERCHANT_APPLICATION_REVIEW permission",
-    "three exact routes return valid XLSX with authoritative application",
+    "authentication and VOUCHER_REVIEW permission",
+    "three exact routes return valid XLSX with authoritative product",
     "unmigrated order export remains on platform generic route",
-    "identity outage fails closed and application export recovers",
+    "identity outage fails closed and product export recovers",
     "real MySQL 10001-row dataset is rejected without partial XLSX",
     "actual OpenAPI binary response, security, errors and internal isolation",
-    "merchant remains V4 and cross-database reads are denied",
-    "administrator, nonce and application export fixtures cleaned",
-    "previous merchant and gateway lack exact export, current restored",
+    "product remains V2 and cross-database reads are denied",
+    "administrator, nonce and product export fixtures cleaned",
+    "previous product and gateway lack exact export, current restored",
     "read-only roots, bounded logs and only Gateway port published"
   ],
-  "merchantApplicationExportExactRoutesVerified": true
+  "merchantApplicationExportExactRoutesVerified": true,
+  "productExportExactRoutesVerified": true
 }
