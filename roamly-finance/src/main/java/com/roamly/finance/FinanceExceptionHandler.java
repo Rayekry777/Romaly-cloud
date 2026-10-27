@@ -11,6 +11,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 /** 将finance失败转换为稳定且不泄露内部细节的错误结构。 */
 @RestControllerAdvice
@@ -59,6 +60,14 @@ public class FinanceExceptionHandler {
     public ResponseEntity<FinanceErrorResult> unreadable(HttpMessageNotReadableException exception) {
         return ResponseEntity.badRequest()
                 .body(FinanceErrorResult.of("INVALID_REQUEST_BODY", "请求体格式错误"));
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<FinanceErrorResult> invalidQueryValue(
+            MethodArgumentTypeMismatchException exception) {
+        return ResponseEntity.badRequest().body(new FinanceErrorResult(
+                "VALIDATION_FAILED", "请求参数校验失败",
+                List.of(new FinanceFieldError(exception.getName(), "参数格式错误"))));
     }
 
     @ExceptionHandler(Exception.class)

@@ -1,10 +1,12 @@
 package com.roamly.finance;
 
 import com.ray.vo.MerchantFinanceSummaryVO;
+import com.ray.vo.MerchantTodayFinanceVO;
 import com.ray.vo.ServiceFeePolicyVO;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import org.springframework.stereotype.Service;
 
@@ -14,12 +16,17 @@ public class MerchantFinanceService {
     private static final int DEFAULT_RATE_BPS = 500;
     private final FinanceMerchantAuthorityService authorities;
     private final FinanceLedgerRepository repository;
+    private final FinanceRefundRepository refunds;
+    private final FinanceTradeSummaryGateway trade;
     private final Clock clock;
 
     public MerchantFinanceService(FinanceMerchantAuthorityService authorities,
-            FinanceLedgerRepository repository, Clock clock) {
+            FinanceLedgerRepository repository, FinanceRefundRepository refunds,
+            FinanceTradeSummaryGateway trade, Clock clock) {
         this.authorities = authorities;
         this.repository = repository;
+        this.refunds = refunds;
+        this.trade = trade;
         this.clock = clock;
     }
 
@@ -45,6 +52,26 @@ public class MerchantFinanceService {
                 "（商品售价 - 商家营销补贴）× 服务费率",
                 rule == null ? null : rule.effectiveFrom(),
                 rule == null ? null : rule.effectiveTo());
+    }
+
+    /** 组合trade核销事实与finance退款事实，保持单体北京时间自然日口径。 */
+    public MerchantTodayFinanceVO today(LocalDate date) {
+        var context = authorities.currentContext();
+        long shopId = Long.parseLong(context.authority().shopId());
+        LocalDate target = date == null ? LocalDate.now(clock) : date;
+        var redemptions = trade.daily(shopId, target,
+                context.requestId(), context.traceparent());
+        var refund = refunds.summarizeSuccessful(shopId, target.atStartOfDay(),
+                target.plusDays(1).atStartOfDay());
+        long redemptionAmount = redemptions.customerPaidAmount()
+                + redemptions.platformSubsidyAmount();
+        return new MerchantTodayFinanceVO(target, "Asia/Shanghai",
+                redemptions.redeemedVoucherCount(), redemptions.redemptionCount(),
+                redemptionAmount, redemptions.saleAmount(),
+                redemptions.merchantSubsidyAmount(), redemptions.platformSubsidyAmount(),
+                redemptions.customerPaidAmount(), redemptions.serviceFeeAmount(),
+                redemptions.estimatedIncomeAmount(), refund.refundedVoucherCount(),
+                refund.refundAmount(), redemptions.estimatedIncomeAmount() - refund.refundAmount());
     }
 
     private long shopId() {

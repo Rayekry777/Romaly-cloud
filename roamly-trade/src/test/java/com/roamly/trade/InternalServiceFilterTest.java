@@ -29,6 +29,7 @@ class InternalServiceFilterTest {
         KeyPair merchant = keys();
         KeyPair product = keys();
         KeyPair finance = keys();
+        KeyPair financeSummary = keys();
         var trust = JsonMapper.builder().build().createObjectNode();
         trust.putObject("merchant-trade-review-v1")
                 .put("caller", "roamly-merchant")
@@ -42,6 +43,10 @@ class InternalServiceFilterTest {
                 .put("caller", "roamly-finance")
                 .put("publicKey", encoded(finance.getPublic().getEncoded()))
                 .putArray("scopes").add("trade.refund.write");
+        trust.putObject("finance-trade-summary-v1")
+                .put("caller", "roamly-finance")
+                .put("publicKey", encoded(financeSummary.getPublic().getEncoded()))
+                .putArray("scopes").add("trade.finance-summary.read");
         StringRedisTemplate redis = mock(StringRedisTemplate.class);
         @SuppressWarnings("unchecked")
         ValueOperations<String, String> values = mock(ValueOperations.class);
@@ -59,12 +64,20 @@ class InternalServiceFilterTest {
                 "/internal/v1/refunds/decisions", "decision-key-001");
         assertRefundAllowed(filter, finance, "finance-trade-refund-v1",
                 "/internal/v1/refunds/results", "result-key-001");
+        String summaryPath =
+                "/internal/v1/finance/shops/31/days/2026-10-27/redemptions";
+        assertAllowed(filter, financeSummary, "finance-trade-summary-v1",
+                "roamly-finance", summaryPath);
         assertDenied(filter, product, "product-trade-order-v1", "roamly-product",
                 "/internal/v1/consumption-eligibility/users/7/shops/10");
         assertDenied(filter, merchant, "merchant-trade-review-v1", "roamly-merchant",
                 "/internal/v1/products/31/order-existence");
         assertDenied(filter, finance, "finance-trade-refund-v1", "roamly-finance",
                 "/internal/v1/products/31/order-existence");
+        assertDenied(filter, finance, "finance-trade-refund-v1", "roamly-finance",
+                summaryPath);
+        assertDenied(filter, financeSummary, "finance-trade-summary-v1", "roamly-finance",
+                "/internal/v1/refunds/reservations");
     }
 
     private void assertAllowed(InternalServiceFilter filter, KeyPair keys, String keyId,

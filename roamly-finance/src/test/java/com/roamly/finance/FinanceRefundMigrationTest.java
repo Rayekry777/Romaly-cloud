@@ -30,4 +30,17 @@ class FinanceRefundMigrationTest {
         assertTrue(!sql.contains("drop table") && !sql.contains("truncate")
                 && !sql.contains("delete from") && !sql.contains("references"));
     }
+
+    @Test
+    void addsOnlyMerchantDailyRefundLookupIndex() throws Exception {
+        String sql;
+        try (var stream = getClass().getResourceAsStream(
+                "/db/migration/V6__merchant_daily_refund_lookup.sql")) {
+            sql = new String(stream.readAllBytes(), StandardCharsets.UTF_8).toLowerCase();
+        }
+        assertTrue(sql.contains("idx_voucher_refund_shop_processed")
+                && sql.contains("`shop_id`,`processed_time`,`id`"));
+        assertTrue(!sql.contains("drop table") && !sql.contains("truncate")
+                && !sql.contains("delete from") && !sql.contains("references"));
+    }
 }

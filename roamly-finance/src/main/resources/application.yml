@@ -68,6 +68,10 @@ ray:
       caller: ${RAY_INTERNAL_TRADE_REFUND_CALLER:roamly-finance}
       key-id: ${RAY_INTERNAL_TRADE_REFUND_KEY_ID:unconfigured}
       private-key: ${RAY_INTERNAL_TRADE_REFUND_PRIVATE_KEY:unconfigured}
+    trade-finance:
+      caller: ${RAY_INTERNAL_TRADE_FINANCE_CALLER:roamly-finance}
+      key-id: ${RAY_INTERNAL_TRADE_FINANCE_KEY_ID:unconfigured}
+      private-key: ${RAY_INTERNAL_TRADE_FINANCE_PRIVATE_KEY:unconfigured}
     payment-trusted-keys: ${RAY_INTERNAL_PAYMENT_TRUSTED_KEYS:{}}
   refund:
     max-attempts: ${RAY_REFUND_MAX_ATTEMPTS:3}

@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.roamly.clients.IdentityClient;
 import com.roamly.clients.MerchantClient;
+import com.roamly.clients.TradeFinanceClient;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
@@ -27,6 +28,7 @@ class FinanceRuntimeContractTest {
         assertNotNull(clients);
         assertTrue(Arrays.asList(clients.clients()).contains(IdentityClient.class));
         assertTrue(Arrays.asList(clients.clients()).contains(MerchantClient.class));
+        assertTrue(Arrays.asList(clients.clients()).contains(TradeFinanceClient.class));
         assertEquals("roamly-finance-refund-consumer",
                 RocketMqFinanceRefundConfiguration.CONSUMER_GROUP);
     }
@@ -44,6 +46,8 @@ class FinanceRuntimeContractTest {
         assertTrue(configuration.contains("RAY_INTERNAL_IDENTITY_ADMIN_PRIVATE_KEY"));
         assertTrue(configuration.contains("RAY_INTERNAL_MERCHANT_SESSION_KEY_ID"));
         assertTrue(configuration.contains("RAY_INTERNAL_MERCHANT_SESSION_PRIVATE_KEY"));
+        assertTrue(configuration.contains("RAY_INTERNAL_TRADE_FINANCE_KEY_ID"));
+        assertTrue(configuration.contains("RAY_INTERNAL_TRADE_FINANCE_PRIVATE_KEY"));
         assertTrue(configuration.contains("enabled: ${XXL_JOB_ENABLED:false}"));
         assertTrue(configuration.contains("admin-addresses: ${XXL_JOB_ADMIN_ADDRESSES:}"));
         assertTrue(configuration.contains("address: ${XXL_JOB_EXECUTOR_ADDRESS:}"));

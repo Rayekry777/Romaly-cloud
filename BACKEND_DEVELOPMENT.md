@@ -105,6 +105,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | trade V5 | 用户券固化发券时随时退、过期退规则快照 | 已实现（空库迁移、真实发券/退款快照及VM回滚验收通过） |
 | finance V4 | 退款单固化申请时商品标题快照 | 已实现（空库迁移、真实退款历史快照及VM回滚验收通过） |
 | finance V5 | 同订单退款审核串行协调表 | 已实现（VM前向迁移、当前锁定读、同订单并发、V4旧镜像兼容及当前恢复通过） |
+| finance V6 | 商户自然日退款查询索引 | 开发中（源码、空库迁移静态门禁和本地查询已完成，待VM前向迁移与回滚兼容验收） |
 | discovery V1 | 门店与商品展示投影、检查点 | 未实现 |
 
 ## 6. 配置与敏感信息
@@ -135,7 +136,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 15 | 支付、发券与冻结账本 | 已实现（支付准备、finance支付事实、成功支付、冻结账本、trade全局编排、发券、销量、Outbox及支付/延迟关单双向竞态已完成VM验收） |
 | 16 | 核销、次卡与撤销 | 已实现（预览、固定二维码、确认核销、次卡递减、撤销、finance正反向账本、Outbox、双库回滚、依赖故障及跨版本恢复均完成VM验收） |
 | 17 | 退款、租约与恢复 | 已实现（申请/查询/审核、Worker租约、事务外Mock、重试、结果回写、资金冲回、RocketMQ和XXL-JOB均完成VM验收） |
-| 18 | 账本、结算与导出 | 开发中（管理端服务费/账本与商户资金/费率子项已实现） |
+| 18 | 账本、结算与导出 | 开发中（管理端服务费/账本、商户累计资金/费率已实现；商户自然日收银本地实现待VM验收） |
 | 19 | 客服与服务等级 | 未实现 |
 | 20 | 任务与观测 | 开发中（XXL-JOB Admin、当前五个任务及其独立根Trace、六个运行服务指标、Prometheus、Grafana、Alertmanager内网路由、Loki/Alloy集中日志、Tempo/Alloy OTLP接收基础、Gateway→merchant、Gateway→content→identity、Gateway→platform→identity、merchant→trade链路及两条RocketMQ传播已实现；其他业务消息、尚未迁移服务追踪与外部告警通知未实现） |
 | 21 | 单体与微服务全量对齐验收 | 未实现 |
@@ -1052,3 +1053,9 @@ finance已本地迁移原`GET /v1/merchant/finance/summary`和`GET /v1/merchant/
 本切片不新增Flyway、依赖或跨库查询。新增finance到merchant的独立会话签名配置位，接收方仅授权`merchant.session.verify`；merchant不可用、摘要畸形或签名失败时入口失败关闭。定向12项及完整infrastructure 33项（7项环境跳过）、clients 40项、finance 81项测试零失败。
 
 首次VM运行在业务调用前由`chk_merchant_role_binding`拒绝非法的`ACTIVE + 无门店`验收夹具，部署工具自动恢复上一merchant/finance；修正为结构允许的`VISITOR/NOT_APPLIED`后，提交`f944476`完成8组VM检查：认证与未激活门禁、两门店真实账本隔离及金额口径、门店规则优先和平台默认回退、merchant停机失败关闭与恢复、实际OpenAPI、Gateway内部隔离、merchant V4/finance V5及跨库拒绝、夹具清零、上一版本回滚与当前恢复、只读根与唯一Gateway 18080均通过。当前finance镜像ID为`sha256:be4da55ec74dc667f36a39d810bef477456629c27fb04b25b0f98aaa5aca0da7`，证据见`docs/verification/finance-merchant-summary.json`。两条接口标记“已实现”。今日收银尚未迁移：完整售价和补贴拆分属于trade核销快照，不能从finance账本反推，后续将通过最小权威日汇总契约读取而不复制trade表；阶段18整体继续“开发中”。
+
+## 2026-10-27 阶段18商户自然日收银（开发中子项）
+
+已本地实现原`GET /v1/merchant/finance/today`。finance先用merchant权威会话固定门店、请求ID和Trace，再以独立`finance-trade-summary-v1`只读身份查询trade指定门店、北京时间自然日的成功核销汇总；trade只返回去重券数、核销次数及发券时固化的售价、商户补贴、平台补贴、实付、服务费和预计收入合计，不返回订单、券或核销Entity。finance只在自身库按`processed_time`汇总成功退款主单金额，并单独对退款明细券ID去重，避免多券退款连接导致主单金额倍增；最终组合响应，不使用账本反推快照字段。
+
+finance V6仅为`voucher_refund(shop_id,processed_time,id)`增加日查询索引；trade继续使用V1既有`idx_voucher_redemption_shop_status_time`，没有跨库SQL、共享Mapper或分布式事务。无日期时使用`Asia/Shanghai`当前自然日，非法日期稳定返回400；trade或merchant不可用时返回503而非不完整成功。当前源码、7类定向测试和相关模块编译已通过，接口、V6前向迁移、真实金额、双门店隔离、依赖故障、实际OpenAPI及跨版本恢复仍待VM验收，因此状态保持“开发中”。

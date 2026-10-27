@@ -15,6 +15,7 @@ import com.ray.vo.RefundTimelineEventVO;
 import com.ray.vo.CommissionRuleVO;
 import com.ray.vo.FundLedgerEntryVO;
 import com.ray.vo.MerchantFinanceSummaryVO;
+import com.ray.vo.MerchantTodayFinanceVO;
 import com.ray.vo.ServiceFeePolicyVO;
 import com.ray.vo.VoucherRefundItemVO;
 import com.ray.vo.VoucherRefundVO;
@@ -71,7 +72,8 @@ public class FinanceWebConfiguration implements WebMvcConfigurer {
                     ConsumerRefundDTO.class, VoucherRefundDTO.class, Result.class,
                     PageResult.class, RefundTimelineEventVO.class,
                     CommissionRuleVO.class, FundLedgerEntryVO.class,
-                    MerchantFinanceSummaryVO.class, ServiceFeePolicyVO.class,
+                    MerchantFinanceSummaryVO.class, MerchantTodayFinanceVO.class,
+                    ServiceFeePolicyVO.class,
                     VoucherRefundItemVO.class, VoucherRefundVO.class,
                     FinanceErrorResult.class,
                     FinanceFieldError.class)) {

@@ -28,9 +28,16 @@ public class FinanceMerchantAuthorityService {
 
     /** 返回当前已激活商户权威摘要；依赖失败时不退化为本地身份。 */
     public MerchantAuthority current() {
+        return currentContext().authority();
+    }
+
+    /** 在一次公开请求中固定权威商户、请求ID和追踪上下文供后续内部调用复用。 */
+    public AuthorityContext currentContext() {
         String bearer = bearer();
+        String requestId = requestId();
+        String traceparent = traceparent();
         try {
-            MerchantAuthority authority = merchants.session(bearer, requestId(), traceparent());
+            MerchantAuthority authority = merchants.session(bearer, requestId, traceparent);
             if (authority == null || !"ACTIVE".equals(authority.status())
                     || authority.shopId() == null) {
                 throw new FinanceBusinessException(403, "MERCHANT_ACTIVATION_REQUIRED",
@@ -39,7 +46,7 @@ public class FinanceMerchantAuthorityService {
             if (Long.parseLong(authority.id()) < 1 || Long.parseLong(authority.shopId()) < 1) {
                 throw new NumberFormatException();
             }
-            return authority;
+            return new AuthorityContext(authority, requestId, traceparent);
         } catch (FinanceBusinessException exception) {
             throw exception;
         } catch (FeignException exception) {
@@ -88,4 +95,8 @@ public class FinanceMerchantAuthorityService {
             return "";
         }
     }
+
+    /** 一次请求内验证通过的商户权威摘要及内部链路上下文。 */
+    public record AuthorityContext(MerchantAuthority authority, String requestId,
+            String traceparent) {}
 }

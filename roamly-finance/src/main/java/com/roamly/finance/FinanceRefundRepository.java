@@ -413,6 +413,30 @@ public class FinanceRefundRepository {
         return rows.isEmpty() ? null : rows.getFirst();
     }
 
+    /** 按处理完成时间汇总门店闭开区间内成功退款，主单金额不得被逐券连接放大。 */
+    public DailyRefundSummary summarizeSuccessful(long shopId, LocalDateTime from,
+            LocalDateTime to) {
+        return jdbc.queryForObject("""
+                SELECT
+                  (SELECT COALESCE(SUM(COALESCE(r.approved_amount,r.amount)),0)
+                     FROM voucher_refund r
+                    WHERE r.shop_id=?
+                      AND (r.execution_status IN ('SUCCESS','SUCCEEDED')
+                           OR r.status='SUCCEEDED')
+                      AND r.processed_time>=? AND r.processed_time<?) refund_amount,
+                  (SELECT COUNT(DISTINCT i.voucher_id)
+                     FROM voucher_refund_item i
+                     JOIN voucher_refund r ON r.id=i.refund_id
+                    WHERE r.shop_id=?
+                      AND (r.execution_status IN ('SUCCESS','SUCCEEDED')
+                           OR r.status='SUCCEEDED')
+                      AND r.processed_time>=? AND r.processed_time<?)
+                    refunded_voucher_count
+                """, (rs, row) -> new DailyRefundSummary(
+                rs.getLong("refunded_voucher_count"), rs.getLong("refund_amount")),
+                shopId, from, to, shopId, from, to);
+    }
+
     /** 根据trade权威汇总推进finance支付退款聚合状态。 */
     public int updatePaymentRefundStatus(long orderId, boolean fullyRefunded,
             LocalDateTime now) {
@@ -510,6 +534,9 @@ public class FinanceRefundRepository {
 
     /** 最近支付渠道与聚合状态。 */
     public record Payment(long id, String provider, String status) {}
+
+    /** 门店自然日成功退款金额及去重券数。 */
+    public record DailyRefundSummary(long refundedVoucherCount, long refundAmount) {}
 
     private record ItemRow(long refundId, Item item) {}
 }

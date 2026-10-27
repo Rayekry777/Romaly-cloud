@@ -106,4 +106,10 @@ VM使用新的`finance-identity-admin-v1`不可变身份，仅授予`identity.ad
 
 已本地迁移商户资金摘要和当前服务费政策两条原公开接口。finance将原Bearer传给merchant权威会话，账号必须激活且绑定门店；客户端不能选择`shopId`。摘要只汇总finance自有账本，规则按门店、平台默认、500基点内建默认的顺序选择，响应字符串ID、费率文字、中文公式和时间字段保持单体契约。
 
+## 商户自然日收银（开发中子项）
+
+已本地迁移原`GET /v1/merchant/finance/today`及可选ISO日期参数。finance实时取得merchant权威门店后，使用独立`trade.finance-summary.read`身份调用trade精确内部路径；该身份不能调用退款写命令，退款写身份也不能读取日汇总。trade按`Asia/Shanghai`传入自然日的闭开区间聚合成功核销，保留单体的去重券数、正`use_count`、售价、双端补贴、实付、服务费、预计收入和`实付 + 平台补贴`核销额口径。
+
+成功退款仍由finance从本域事实汇总：金额按每笔退款`approved_amount`优先、否则`amount`，逐券数按退款明细去重，查询不连接放大主单金额。净收款为预计收入减当日退款金额。V6只新增`voucher_refund(shop_id,processed_time,id)`索引；下游失败关闭为503，不以账本或缓存生成不完整成功响应。当前本地测试和编译通过，真实VM金额、权限、迁移、故障与回滚尚未验收，故保持“开发中”。
+
 无新增依赖和Flyway，finance继续V5。定向12项及完整infrastructure 33项（7项环境跳过）、clients 40项、finance 81项测试零失败。首次VM的非法未绑定账号夹具被数据库角色绑定约束拒绝，工具自动恢复旧版本；改用合法`VISITOR/NOT_APPLIED`状态后，`f944476`完成8组VM检查，覆盖专用`finance-merchant-session-v1`身份、两门店账本隔离、金额口径、规则优先级、认证与merchant故障关闭、实际OpenAPI、V4/V5边界、夹具清零、跨版本回滚恢复、只读根和唯一Gateway端口。镜像ID为`sha256:be4da55ec74dc667f36a39d810bef477456629c27fb04b25b0f98aaa5aca0da7`，证据见`docs/verification/finance-merchant-summary.json`；两条接口已实现。今日收银没有用不完整账本字段拼凑，后续由finance读取trade最小权威日汇总后合并自身退款事实。

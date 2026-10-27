@@ -38,6 +38,7 @@ public class InternalServiceFilter extends OncePerRequestFilter {
     static final String ELIGIBILITY_SCOPE = "trade.consumption-eligibility.read";
     static final String PRODUCT_ORDER_SCOPE = "trade.product-order.read";
     static final String REFUND_WRITE_SCOPE = "trade.refund.write";
+    static final String FINANCE_SUMMARY_SCOPE = "trade.finance-summary.read";
     private static final Set<String> REFUND_PATHS = Set.of(
             "/internal/v1/refunds/reservations", "/internal/v1/refunds/decisions",
             "/internal/v1/refunds/results");
@@ -65,7 +66,8 @@ public class InternalServiceFilter extends OncePerRequestFilter {
             boolean product = caller.equals("roamly-product")
                     && scopes.equals(Set.of(PRODUCT_ORDER_SCOPE));
             boolean finance = caller.equals("roamly-finance")
-                    && scopes.equals(Set.of(REFUND_WRITE_SCOPE));
+                    && (scopes.equals(Set.of(REFUND_WRITE_SCOPE))
+                    || scopes.equals(Set.of(FINANCE_SUMMARY_SCOPE)));
             if (!entry.getKey().matches("[A-Za-z0-9_-]{1,48}")
                     || !merchant && !product && !finance) {
                 throw new IllegalArgumentException("Invalid trade service identity");
@@ -136,7 +138,11 @@ public class InternalServiceFilter extends OncePerRequestFilter {
                 && trust.scopes().contains(PRODUCT_ORDER_SCOPE);
         boolean refundWrite = refund && trust.caller().equals("roamly-finance")
                 && trust.scopes().contains(REFUND_WRITE_SCOPE);
-        if (!eligibility && !productOrder && !refundWrite) {
+        boolean financeSummary = path.matches(
+                "/internal/v1/finance/shops/[1-9][0-9]*/days/[0-9]{4}-[0-9]{2}-[0-9]{2}/redemptions")
+                && trust.caller().equals("roamly-finance")
+                && trust.scopes().contains(FINANCE_SUMMARY_SCOPE);
+        if (!eligibility && !productOrder && !refundWrite && !financeSummary) {
             reject(response, 403, "SERVICE_SCOPE_DENIED"); return;
         }
         try {

@@ -38,6 +38,29 @@ public class TradeRedemptionRepository {
         return rows.isEmpty() ? null : rows.getFirst();
     }
 
+    /** 在数据库内汇总指定门店闭开时间区间的成功核销事实。 */
+    public DailySummary summarizeSuccessful(long shopId, LocalDateTime from,
+            LocalDateTime to) {
+        return jdbc.queryForObject("""
+                SELECT COUNT(DISTINCT voucher_id) redeemed_voucher_count,
+                       COALESCE(SUM(GREATEST(use_count,0)),0) redemption_count,
+                       COALESCE(SUM(sale_amount),0) sale_amount,
+                       COALESCE(SUM(merchant_subsidy_amount),0) merchant_subsidy_amount,
+                       COALESCE(SUM(platform_discount_amount),0) platform_subsidy_amount,
+                       COALESCE(SUM(customer_paid_amount),0) customer_paid_amount,
+                       COALESCE(SUM(service_fee_amount),0) service_fee_amount,
+                       COALESCE(SUM(estimated_income_amount),0) estimated_income_amount
+                  FROM voucher_redemption
+                 WHERE shop_id=? AND status='SUCCEEDED'
+                   AND redeemed_time>=? AND redeemed_time<?
+                """, (rs, row) -> new DailySummary(
+                rs.getLong("redeemed_voucher_count"), rs.getLong("redemption_count"),
+                rs.getLong("sale_amount"), rs.getLong("merchant_subsidy_amount"),
+                rs.getLong("platform_subsidy_amount"), rs.getLong("customer_paid_amount"),
+                rs.getLong("service_fee_amount"), rs.getLong("estimated_income_amount")),
+                shopId, from, to);
+    }
+
     public int decrementVoucher(long id, int before, int after, LocalDateTime now) {
         String status = after == 0 ? "USED" : "PARTIALLY_USED";
         return jdbc.update("""
@@ -133,6 +156,9 @@ public class TradeRedemptionRepository {
             String status, LocalDateTime validFrom, LocalDateTime expireTime) {}
     public record OrderFact(long id, String orderSource, String dealChannel, String promoterRole,
             String promoterName, String contentAddress, LocalDateTime orderTime, LocalDateTime paidTime) {}
+    public record DailySummary(long redeemedVoucherCount, long redemptionCount, long saleAmount,
+            long merchantSubsidyAmount, long platformSubsidyAmount, long customerPaidAmount,
+            long serviceFeeAmount, long estimatedIncomeAmount) {}
     public record Redemption(long id, long voucherId, long orderId, long productId, long shopId,
             long operatorId, String productTitle, String productCover, String shopName,
             String operatorName, String method, String merchantNote, String status, long saleAmount,

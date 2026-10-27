@@ -1007,3 +1007,7 @@ VM门禁以精确夹具验证四种渠道结果、租约过期、Seata末端回�
 已实现`GET /v1/merchant/finance/summary`和`GET /v1/merchant/finance/service-fee-policy`。两者都实时读取merchant权威会话并锁定该账号门店，分别只读finance自有账本与服务费历史；未增加Flyway或跨库查询。定向12项及完整infrastructure 33项（7项环境跳过）、clients 40项、finance 81项测试零失败。
 
 首次VM的非法账号夹具被真实数据库约束拒绝并自动恢复旧版本；修正后提交`f944476`完成8组检查：认证/激活状态、两门店隔离、服务费门店优先与平台回退、merchant停机恢复、实际OpenAPI、内部路径拒绝、V4/V5和跨库拒绝、夹具清零、跨版本回滚恢复、只读根及唯一Gateway端口均通过。证据见`docs/verification/finance-merchant-summary.json`。两条接口标记“已实现”；今日收银仍将另行增加trade最小权威日汇总，阶段18继续“开发中”。
+
+### 阶段18商户自然日收银（开发中子项）
+
+本地已实现`GET /v1/merchant/finance/today`、trade最小门店日核销汇总、独立只读服务身份、finance本域退款日汇总和V6查询索引。组合逻辑保持单体金额、去重、默认北京时间日期和错误语义；同时补齐finance查询参数类型转换为稳定400的缺陷。定向测试与模块编译通过，尚未完成VM前向迁移、实际OpenAPI、真实多券退款防放大、双门店隔离、trade停机关闭及跨版本恢复，因此不标记“已实现”。
