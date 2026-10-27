@@ -1,0 +1,43 @@
+{
+  "gitSha": "0ebee564de184d64cf7665d80acbdc6b9bcad90c",
+  "verifiedAt": "2026-10-27T08:24:57.371493+00:00",
+  "checks": [
+    "authentication and per-resource administrator permission",
+    "six exact routes return valid XLSX with authoritative rows and aliases",
+    "unmigrated order export remains outside finance ownership",
+    "identity outage fails closed and export recovers",
+    "real MySQL 10001-row dataset is rejected without partial XLSX",
+    "actual OpenAPI binary response, security, errors and internal isolation",
+    "finance remains V8 and cross-database reads are denied",
+    "administrator, nonce and all finance export fixtures cleaned",
+    "previous finance and gateway releases lack exact export, current restored",
+    "read-only roots, bounded logs and only Gateway port published"
+  ],
+  "allPassed": true,
+  "financeImageId": "sha256:5f71ecdaa51304126298d7780214e75d58252cb3b388e9821b9d2cc85e896365",
+  "gatewayImageId": "sha256:489ecc1855a5a4bc29cadb36fd07b6ae54291204072b8d5cc5a2169de79177d7",
+  "release": "/home/ub001/roamly-cloud/releases/0ebee564de184d64cf7665d80acbdc6b9bcad90c/finance-export",
+  "databaseMigration": "V8",
+  "fixtureRows": {
+    "identityAdmins": 0,
+    "refunds": 0,
+    "ledgerEntries": 0,
+    "settlementBatches": 0
+  },
+  "deployedOpenApiVerified": true,
+  "financeExportVerified": true,
+  "rowLimitVerified": true,
+  "formulaGuardVerified": true,
+  "authorityOutageVerified": true,
+  "rollbackVerified": true,
+  "credentialsExposed": false,
+  "publishedPorts": [
+    18080
+  ],
+  "notVerified": [
+    "merchant, product, trade and platform resource exports",
+    "process kill",
+    "power failure",
+    "TLS"
+  ]
+}

@@ -1,20 +1,19 @@
 {
-  "gitSha": "73eea701da1c9e621a5169bb97b3465938c520cc",
-  "imageId": "sha256:048d90b178a562513b9cefce1f48d36f262437e58acf6a403d5761fba18c20dd",
-  "release": "/home/ub001/roamly-cloud/releases/73eea701da1c9e621a5169bb97b3465938c520cc/finance-settlement-retry",
-  "verifiedAt": "2026-10-27T08:06:38.428871+00:00",
+  "gitSha": "0ebee564de184d64cf7665d80acbdc6b9bcad90c",
+  "imageId": "sha256:5f71ecdaa51304126298d7780214e75d58252cb3b388e9821b9d2cc85e896365",
+  "release": "/home/ub001/roamly-cloud/releases/0ebee564de184d64cf7665d80acbdc6b9bcad90c/finance-export",
+  "verifiedAt": "2026-10-27T08:24:57.371493+00:00",
   "checks": [
-    "authentication, SETTLEMENT_MANAGE, key validation and missing batch",
-    "failed batch retries once and same key replays final result",
-    "cross-batch key, succeeded batch and processing batch gates",
-    "real MySQL same-key race has one winner and no loser half-state",
-    "two successful retries publish confirmed events and platform Inbox",
-    "identity outage fails closed and retry recovers",
-    "actual OpenAPI header, errors, security and internal isolation",
+    "authentication and per-resource administrator permission",
+    "six exact routes return valid XLSX with authoritative rows and aliases",
+    "unmigrated order export remains outside finance ownership",
+    "identity outage fails closed and export recovers",
+    "real MySQL 10001-row dataset is rejected without partial XLSX",
+    "actual OpenAPI binary response, security, errors and internal isolation",
     "finance remains V8 and cross-database reads are denied",
-    "administrator, batch, attempt, event and nonce fixtures cleaned",
-    "previous finance release lacks retry and current release restored",
-    "read-only root, bounded logs and only Gateway port published"
+    "administrator, nonce and all finance export fixtures cleaned",
+    "previous finance and gateway releases lack exact export, current restored",
+    "read-only roots, bounded logs and only Gateway port published"
   ],
   "allPassed": true,
   "databaseMigration": "V8",
@@ -50,28 +49,26 @@
   "temporaryCredentialsStored": false,
   "fullFinanceDomainImplemented": false,
   "notImplemented": [
-    "settlement export"
+    "merchant, product, trade and platform resource exports"
   ],
   "notVerified": [
-    "settlement export",
-    "process kill during external call",
+    "merchant, product, trade and platform resource exports",
+    "process kill",
     "power failure",
-    "multi-instance lease contention",
     "TLS"
   ],
-  "latestVerificationEvidence": "docs/verification/finance-settlement-retry.json",
+  "latestVerificationEvidence": "docs/verification/finance-export.json",
   "latestChecks": [
-    "authentication, SETTLEMENT_MANAGE, key validation and missing batch",
-    "failed batch retries once and same key replays final result",
-    "cross-batch key, succeeded batch and processing batch gates",
-    "real MySQL same-key race has one winner and no loser half-state",
-    "two successful retries publish confirmed events and platform Inbox",
-    "identity outage fails closed and retry recovers",
-    "actual OpenAPI header, errors, security and internal isolation",
+    "authentication and per-resource administrator permission",
+    "six exact routes return valid XLSX with authoritative rows and aliases",
+    "unmigrated order export remains outside finance ownership",
+    "identity outage fails closed and export recovers",
+    "real MySQL 10001-row dataset is rejected without partial XLSX",
+    "actual OpenAPI binary response, security, errors and internal isolation",
     "finance remains V8 and cross-database reads are denied",
-    "administrator, batch, attempt, event and nonce fixtures cleaned",
-    "previous finance release lacks retry and current release restored",
-    "read-only root, bounded logs and only Gateway port published"
+    "administrator, nonce and all finance export fixtures cleaned",
+    "previous finance and gateway releases lack exact export, current restored",
+    "read-only roots, bounded logs and only Gateway port published"
   ],
   "paymentCaptureCommandImplemented": true,
   "paymentCaptureFailureAndBoundaryVerified": true,
@@ -126,5 +123,7 @@
   "settlementGenerationImplemented": true,
   "settlementGenerationVerified": true,
   "settlementRetryImplemented": true,
-  "settlementRetryVerified": true
+  "settlementRetryVerified": true,
+  "financeExportImplemented": true,
+  "financeExportVerified": true
 }

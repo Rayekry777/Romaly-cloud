@@ -132,8 +132,8 @@ finance V7只增加`settlement_batch(settlement_date,id)`索引，商户查询�
 
 为覆盖不同批次并发使用同一键的窗口，写入顺序固定为“尝试唯一键裁决，再推进失败批次”；数据库竞争败方不会留下`PROCESSING`半状态。首轮VM门禁证明唯一键失败后的普通查询仍可能读取事务旧快照，已改为锁定当前读观察提交赢家并自动回退旧镜像。单体同步修正了成功状态先于幂等重放以及跨批次键未校验的缺陷。完整本地回归为infrastructure 33项（7项环境跳过）、clients 41项、finance 110项，单体专项2项通过。提交`73eea70`后11组VM检查覆盖真实Gateway/OpenAPI、同键并发单赢家、败方无半状态、成功事件与platform Inbox、identity故障、V8/跨库边界、夹具清零和跨版本恢复；最终镜像为`sha256:048d90b178a562513b9cefce1f48d36f262437e58acf6a403d5761fba18c20dd`，证据见`docs/verification/finance-settlement-retry.json`。本子项标记“已实现”，结算导出仍未实现。
 
-## finance自有资源同步导出（开发中）
+## finance自有资源同步导出（已实现子项）
 
 单体的`POST /v1/admin/{resource}/export`同时读取多个业务域；微服务不能保留这种跨库实现。本切片先将`refunds`、`ledger`、`ledger-entries`、`ledger_entries`、`settlements`和`settlement`六条字面路径精确路由到finance，原通配路由继续由platform承接未迁移资源。finance只读本库退款、不可变账本和结算批次事实，分别实时校验`REFUND_MANAGE`、`COMMISSION_MANAGE`和`SETTLEMENT_MANAGE`，不从投影或其他服务数据库拼装资金数据。
 
-XLSX保留单体列顺序、中文列名、整数分、字符串ID、媒体类型、下载文件名及10000行上限；别名请求继续返回包含原别名的文件名。查询读取10001行判定超限，输出前按ID稳定排序；文本以XML转义并阻止公式前缀执行。当前finance 5项和Gateway 5项定向测试通过，无Flyway或依赖变化。真实Gateway、MySQL、OpenAPI、权限、identity故障、超限数据、回退与容器隔离尚未验收，状态保持“开发中”；merchant/product/trade/platform各自资源导出仍未实现。
+XLSX保留单体列顺序、中文列名、整数分、字符串ID、媒体类型、下载文件名及10000行上限；别名请求继续返回包含原别名的文件名。查询读取10001行判定超限，输出前按ID稳定排序；文本以XML转义并阻止公式前缀执行。本地完整回归通过infrastructure 33项（7项环境跳过）、clients 41项、Gateway 5项和finance 115项，无Flyway或依赖变化。提交`0ebee56`完成10组VM检查，覆盖真实XLSX与三类事实、六个别名路径、权限、公式防护、10001行拒绝、identity故障、实际OpenAPI、V8/跨库隔离、夹具清零、双服务回退恢复和容器隔离；证据见`docs/verification/finance-export.json`。本子项已实现；merchant/product/trade/platform各自资源导出仍未实现。

@@ -197,7 +197,8 @@ def main():
         gateway_current.update({'gitSha': sha, 'imageId': images['gateway'],
             'release': release, 'verifiedAt': verified_at,
             'financeExportExactRoutesVerified': True,
-            'rollbackVerified': True, 'readOnlyRootFilesystem': True,
+            'rollbackVerified': True, 'rollbackDrillCompleted': True,
+            'readOnlyRootFilesystem': True,
             'publishedPorts': [18080], 'latestChecks': checks})
         with ssh.open_sftp() as sftp:
             with sftp.open(REMOTE_ROOT + '/finance-verified.json', 'w') as stream:
