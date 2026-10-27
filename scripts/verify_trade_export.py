@@ -127,7 +127,7 @@ def verify(ssh):
                     idempotency_key,redeemed_time,reversed_time,reversal_reason)
                     VALUES(%s,%s,%s,%s,%s,%s,'=REDEMPTION','验收门店','验收员',2,
                            'REVERSED',%s,'2026-10-27 11:00:00',
-                           '2026-10-27 11:01:00','验收撤销')""",
+                           '2026-10-27 11:01:00','=REVERSAL')""",
                     (redemption_id, base + 20, order_id, base + 11, base + 12,
                      base + 13, 'trade-redemption-export-' + suffix))
 
@@ -146,7 +146,7 @@ def verify(ssh):
                     or '创建时间' not in orders or 'productTitle' not in orders:
                 raise AssertionError('order export data or formula guard differs')
             if str(redemption_id) not in redemptions \
-                    or "'=REDEMPTION" not in redemptions \
+                    or "'=REVERSAL" not in redemptions \
                     or 'merchantAccountId' not in redemptions \
                     or 'reversalReason' not in redemptions:
                 raise AssertionError('redemption export data or formula guard differs')
