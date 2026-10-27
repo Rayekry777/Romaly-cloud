@@ -8,6 +8,7 @@ import java.util.List;
 import org.apache.rocketmq.client.producer.DefaultMQProducer;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -23,6 +24,7 @@ public class FinanceOutboxPublisher {
     private final RocketMqEventTransport transport;
 
     /** 创建只领取finance事件的Outbox发布器。 */
+    @Autowired
     public FinanceOutboxPublisher(JdbcTemplate jdbc, PlatformTransactionManager transactions,
             @Qualifier("financeEventProducer") DefaultMQProducer financeEventProducer,
             org.springframework.beans.factory.ObjectProvider<OpenTelemetry> telemetry) {

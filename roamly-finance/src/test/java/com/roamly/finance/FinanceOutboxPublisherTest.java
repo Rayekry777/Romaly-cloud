@@ -1,6 +1,7 @@
 package com.roamly.finance;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -13,6 +14,7 @@ import com.roamly.infrastructure.event.RocketMqEventTransport;
 import java.time.Duration;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import tools.jackson.databind.json.JsonMapper;
 
 /** 固定finance发布器只领取白名单事件并在Broker确认后确认Outbox。 */
@@ -20,6 +22,12 @@ class FinanceOutboxPublisherTest {
     private final JdbcOutbox outbox = mock(JdbcOutbox.class);
     private final RocketMqEventTransport transport = mock(RocketMqEventTransport.class);
     private final FinanceOutboxPublisher publisher = new FinanceOutboxPublisher(outbox, transport);
+
+    @Test void runtimeConstructorIsExplicitlySelected() {
+        boolean selected = java.util.Arrays.stream(FinanceOutboxPublisher.class.getConstructors())
+                .anyMatch(constructor -> constructor.isAnnotationPresent(Autowired.class));
+        assertTrue(selected, "Spring must not infer a constructor when the test seam also exists");
+    }
 
     @Test void confirmsBrokerAcceptedEvent() {
         JdbcOutbox.Delivery delivery = delivery();
