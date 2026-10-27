@@ -1,0 +1,59 @@
+{
+  "gitSha": "2344f230f30500825ff65f043022c8b851bae492",
+  "imageId": "sha256:61f89c83dc438732b0f2101abf830a59767d3dfcc98ae54133f78ee148214fd5",
+  "release": "/home/ub001/roamly-cloud/releases/2344f230f30500825ff65f043022c8b851bae492/support-consumer-read",
+  "verifiedAt": "2026-10-27T09:45:44.940710+00:00",
+  "checks": [
+    "owned stable list with unread tag SLA and no embedded messages",
+    "detail exposes latest public messages and bound contentPath only",
+    "latest before after empty cursor pages and monotonic read advance",
+    "message cursor conflict ownership validation and auth errors",
+    "ownership hiding string ID paging and authentication errors",
+    "identity outage fails closed and consumer query recovers",
+    "consumer APIs leave ticket message attachment tag facts unchanged",
+    "actual OpenAPI exact routes refs security errors and Knife4j only",
+    "support stays on V2 and cross-database identity read is denied",
+    "previous support rollback and current consumer read restore",
+    "read-only root, bounded logs and only Gateway port published"
+  ],
+  "allPassed": true,
+  "databaseMigration": "V2",
+  "flywayVersions": [
+    "1",
+    "2"
+  ],
+  "fixtureRows": {
+    "tickets": 2,
+    "messages": 5,
+    "attachments": 2,
+    "tags": 1,
+    "ticketTags": 1,
+    "readCursors": 1,
+    "identityUsers": 2
+  },
+  "deployedOpenApiVerified": true,
+  "consumerTicketReadImplemented": true,
+  "consumerTicketReadVerified": true,
+  "consumerMessageCursorImplemented": true,
+  "consumerMessageCursorVerified": true,
+  "identityOutageVerified": true,
+  "ticketMessageAttachmentFactsUnchanged": true,
+  "readCursorAdvanceVerified": true,
+  "rollbackVerified": true,
+  "credentialsExposed": false,
+  "publishedPorts": [
+    18080
+  ],
+  "notVerified": [
+    "consumer ticket creation reply close reopen",
+    "merchant tickets",
+    "administrator workbench",
+    "attachment upload and content download",
+    "tag and transfer writes",
+    "SLA scheduled tasks",
+    "process kill",
+    "power failure",
+    "multi-instance contention",
+    "TLS"
+  ]
+}

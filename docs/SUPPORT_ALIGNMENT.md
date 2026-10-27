@@ -29,9 +29,11 @@ VM已完成11项检查：服务与管理端健康、实际空业务OpenAPI、Kni
 
 本切片只读六张support自有表，不新增Flyway、不写已读游标、不修改业务事实，也不实现创建、回复、消息分页、关闭、重开和附件下载。VM已完成真实Gateway、归属与内部消息隔离、单体字段兼容、无登录及校验错误、identity停机503/恢复、数据库只读快照、实际OpenAPI、V1/V2、跨库拒绝、旧版回滚和当前版恢复共9组检查；证据为`docs/verification/support-consumer-read.json`、`docs/verification/support-deployment.json`和`docs/openapi/support-deployed.json`。
 
-## 消费者公开消息游标（开发中）
+## 消费者公开消息游标（已实现）
 
 当前迁移`GET /v1/users/me/customer-service/tickets/{id}/messages`。接口先做消费者会话和工单归属校验，再按单体语义处理互斥的`before_message_id`/`after_message_id`、1至100条限制、只公开`PUBLIC`消息和仅`BOUND`附件，结果始终按消息ID正序。非空结果在本地事务中推进消费者独立已读游标，唯一键冲突时用`GREATEST`保证并发请求只能前进不能倒退；该写入不跨服务、不改变工单或消息事实。
+
+VM已完成最新页、before、after、空页、`hasMore`、单体`contentPath`、游标冲突、归属隐藏、无登录及非法参数、已读单调更新、未读数归零、identity停机恢复、实际OpenAPI、数据库边界、旧版回滚和当前版恢复共11组检查；证据为`docs/verification/support-consumer-messages.json`、`docs/verification/support-deployment.json`和`docs/openapi/support-deployed.json`。
 
 首次发布文件写入因dev02磁盘被Docker构建缓存占满而中止，未启动support；仅清理可重建BuildKit缓存后恢复空间，未删除镜像、容器或数据卷。下一次健康启动后验证工具发现support容器尚未加入精确SSH回环白名单，按首次部署门禁停止服务；加入固定容器名并使用新Git SHA后完整复验通过。
 

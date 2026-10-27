@@ -1,11 +1,13 @@
 {
-  "gitSha": "bf886f83de779a9e2f254becdfb8701047ff6041",
-  "imageId": "sha256:e3cfae944a21cd6441d8c220c463e63ad4fd33dd1195a63387152803fbb5d9c9",
-  "release": "/home/ub001/roamly-cloud/releases/bf886f83de779a9e2f254becdfb8701047ff6041/support-consumer-read",
-  "verifiedAt": "2026-10-27T09:39:38.495693+00:00",
+  "gitSha": "2344f230f30500825ff65f043022c8b851bae492",
+  "imageId": "sha256:61f89c83dc438732b0f2101abf830a59767d3dfcc98ae54133f78ee148214fd5",
+  "release": "/home/ub001/roamly-cloud/releases/2344f230f30500825ff65f043022c8b851bae492/support-consumer-read",
+  "verifiedAt": "2026-10-27T09:45:44.940710+00:00",
   "checks": [
     "owned stable list with unread tag SLA and no embedded messages",
     "detail exposes latest public messages and bound contentPath only",
+    "latest before after empty cursor pages and monotonic read advance",
+    "message cursor conflict ownership validation and auth errors",
     "ownership hiding string ID paging and authentication errors",
     "identity outage fails closed and consumer query recovers",
     "consumer read APIs leave support business facts unchanged",
@@ -41,7 +43,7 @@
   "temporaryCredentialsStored": false,
   "fullSupportDomainImplemented": false,
   "notImplemented": [
-    "consumer ticket commands and message cursor",
+    "consumer ticket create reply close and reopen",
     "merchant tickets",
     "administrator workbench",
     "attachment commands and content",
@@ -49,7 +51,7 @@
     "SLA tasks"
   ],
   "notVerified": [
-    "consumer ticket creation reply message cursor close reopen",
+    "consumer ticket creation reply close reopen",
     "merchant tickets",
     "administrator workbench",
     "attachment upload and content download",
@@ -62,5 +64,7 @@
   ],
   "consumerTicketReadImplemented": true,
   "consumerTicketReadVerified": true,
-  "latestVerificationEvidence": "docs/verification/support-consumer-read.json"
+  "latestVerificationEvidence": "docs/verification/support-consumer-messages.json",
+  "consumerMessageCursorImplemented": true,
+  "consumerMessageCursorVerified": true
 }

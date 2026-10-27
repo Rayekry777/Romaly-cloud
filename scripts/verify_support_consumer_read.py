@@ -334,7 +334,8 @@ def verify(ssh):
 
             if snapshot() != before:
                 raise AssertionError('Support read APIs changed business facts')
-            checks.append('consumer read APIs leave support business facts unchanged')
+            checks.append(
+                'consumer APIs leave ticket message attachment tag facts unchanged')
 
             with urllib.request.urlopen(
                     f'http://127.0.0.1:{app_port}/v3/api-docs', timeout=20) as response:
