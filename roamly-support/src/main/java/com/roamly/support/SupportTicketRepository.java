@@ -1,0 +1,193 @@
+package com.roamly.support;
+
+import com.ray.result.PageResult;
+import com.ray.vo.CustomerServiceAttachmentVO;
+import com.ray.vo.CustomerServiceMessageVO;
+import com.ray.vo.CustomerServiceTagVO;
+import com.ray.vo.CustomerServiceTicketVO;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.Clock;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
+
+/** 只读support自有工单、公开消息、标签、附件和已读游标。 */
+@Repository
+public class SupportTicketRepository {
+    private static final String TICKET_COLUMNS = """
+            id,ticket_no,type,status,priority,applicant_type,applicant_id,
+            related_user_id,related_shop_id,order_id,voucher_id,refund_id,redemption_id,
+            subject,description,assignee_admin_id,first_response_time,last_response_time,
+            waiting_customer_since,waiting_merchant_since,resolved_time,closed_time,
+            sla_deadline,sla_breached,has_internal_note,last_message_time,create_time,update_time
+            """;
+    private final JdbcTemplate jdbc;
+    private final Clock clock;
+
+    public SupportTicketRepository(JdbcTemplate jdbc, Clock clock) {
+        this.jdbc = jdbc;
+        this.clock = clock;
+    }
+
+    /** 分页读取当前消费者作为申请人的工单，不读取其他服务数据库。 */
+    public PageResult<CustomerServiceTicketVO> listConsumer(
+            long userId, int page, int size) {
+        Long total = jdbc.queryForObject("""
+                SELECT COUNT(*) FROM customer_service_ticket
+                WHERE applicant_type='CONSUMER' AND applicant_id=?
+                """, Long.class, userId);
+        int offset = Math.multiplyExact(page - 1, size);
+        List<TicketRow> rows = jdbc.query("""
+                SELECT %s FROM customer_service_ticket
+                WHERE applicant_type='CONSUMER' AND applicant_id=?
+                ORDER BY last_message_time DESC,id DESC LIMIT ? OFFSET ?
+                """.formatted(TICKET_COLUMNS), this::ticketRow, userId, size, offset);
+        List<CustomerServiceTicketVO> items = rows.stream()
+                .map(row -> view(row, userId, false)).toList();
+        return new PageResult<>(items, page, size, total == null ? 0 : total);
+    }
+
+    /** 读取当前消费者拥有的工单详情；越权与不存在均返回空。 */
+    public CustomerServiceTicketVO findConsumer(long userId, long ticketId) {
+        List<TicketRow> rows = jdbc.query("""
+                SELECT %s FROM customer_service_ticket
+                WHERE id=? AND applicant_type='CONSUMER' AND applicant_id=? LIMIT 1
+                """.formatted(TICKET_COLUMNS), this::ticketRow, ticketId, userId);
+        return rows.isEmpty() ? null : view(rows.getFirst(), userId, true);
+    }
+
+    private CustomerServiceTicketVO view(TicketRow ticket, long userId,
+            boolean includeMessages) {
+        List<CustomerServiceMessageVO> messages = includeMessages
+                ? latestMessages(ticket.id()) : List.of();
+        boolean breached = ticket.slaBreached()
+                || (ticket.slaDeadline() != null
+                && ticket.slaDeadline().isBefore(LocalDateTime.now(clock))
+                && !List.of("RESOLVED", "CLOSED").contains(ticket.status()));
+        return new CustomerServiceTicketVO(
+                Long.toString(ticket.id()), ticket.ticketNo(), ticket.type(),
+                ticket.status(), ticket.priority(), ticket.applicantType(),
+                Long.toString(ticket.applicantId()), SupportIds.format(ticket.relatedUserId()),
+                SupportIds.format(ticket.relatedShopId()), SupportIds.format(ticket.orderId()),
+                SupportIds.format(ticket.voucherId()), SupportIds.format(ticket.refundId()),
+                SupportIds.format(ticket.redemptionId()), ticket.subject(), ticket.description(),
+                SupportIds.format(ticket.assigneeAdminId()), ticket.firstResponseTime(),
+                ticket.lastResponseTime(), ticket.waitingCustomerSince(),
+                ticket.waitingMerchantSince(), ticket.resolvedTime(), ticket.closedTime(),
+                ticket.slaDeadline(), breached, ticket.hasInternalNote(),
+                unread(ticket.id(), userId), ticket.lastMessageTime(), ticket.createTime(),
+                ticket.updateTime(), tags(ticket.id()), messages);
+    }
+
+    private int unread(long ticketId, long userId) {
+        List<Long> cursors = jdbc.query("""
+                SELECT last_read_message_id FROM customer_service_read_cursor
+                WHERE ticket_id=? AND reader_type='CONSUMER' AND reader_id=? LIMIT 1
+                """, (row, index) -> row.getLong(1), ticketId, userId);
+        String cursorClause = cursors.isEmpty() ? "" : " AND id>?";
+        Object[] arguments = cursors.isEmpty()
+                ? new Object[] {ticketId, userId}
+                : new Object[] {ticketId, userId, cursors.getFirst()};
+        Long count = jdbc.queryForObject("""
+                SELECT COUNT(*) FROM customer_service_message
+                WHERE ticket_id=? AND visibility='PUBLIC'
+                  AND (sender_type<>'CONSUMER' OR sender_id<>?)%s
+                """.formatted(cursorClause), Long.class, arguments);
+        return Math.toIntExact(count == null ? 0 : count);
+    }
+
+    private List<CustomerServiceTagVO> tags(long ticketId) {
+        return jdbc.query("""
+                SELECT t.id,t.code,t.name,t.color
+                FROM customer_service_ticket_tag tt
+                JOIN customer_service_tag t ON t.id=tt.tag_id
+                WHERE tt.ticket_id=? ORDER BY tt.id
+                """, (row, index) -> new CustomerServiceTagVO(
+                        Long.toString(row.getLong("id")), row.getString("code"),
+                        row.getString("name"), row.getString("color")), ticketId);
+    }
+
+    private List<CustomerServiceMessageVO> latestMessages(long ticketId) {
+        List<MessageRow> fetched = new ArrayList<>(jdbc.query("""
+                SELECT id,ticket_id,sender_type,sender_id,visibility,message_type,
+                       content,create_time
+                FROM customer_service_message
+                WHERE ticket_id=? AND visibility='PUBLIC'
+                ORDER BY id DESC LIMIT 20
+                """, this::messageRow, ticketId));
+        Collections.reverse(fetched);
+        return fetched.stream().map(message -> new CustomerServiceMessageVO(
+                Long.toString(message.id()), Long.toString(message.ticketId()),
+                message.senderType(), SupportIds.format(message.senderId()),
+                message.visibility(), message.messageType(), message.content(),
+                message.createTime(), attachments(message.id(), ticketId))).toList();
+    }
+
+    private List<CustomerServiceAttachmentVO> attachments(long messageId, long ticketId) {
+        return jdbc.query("""
+                SELECT id,ticket_id,message_id,status,original_filename,mime_type,byte_size
+                FROM customer_service_attachment
+                WHERE message_id=? AND status='BOUND' ORDER BY id
+                """, (row, index) -> {
+                    long id = row.getLong("id");
+                    return new CustomerServiceAttachmentVO(
+                            Long.toString(id), Long.toString(row.getLong("ticket_id")),
+                            Long.toString(row.getLong("message_id")), row.getString("status"),
+                            row.getString("original_filename"), row.getString("mime_type"),
+                            row.getLong("byte_size"),
+                            "/v1/users/me/customer-service/tickets/" + ticketId
+                                    + "/attachments/" + id + "/content");
+                }, messageId);
+    }
+
+    private TicketRow ticketRow(ResultSet row, int index) throws SQLException {
+        return new TicketRow(row.getLong("id"), row.getString("ticket_no"),
+                row.getString("type"), row.getString("status"), row.getString("priority"),
+                row.getString("applicant_type"), row.getLong("applicant_id"),
+                nullableLong(row, "related_user_id"), nullableLong(row, "related_shop_id"),
+                nullableLong(row, "order_id"), nullableLong(row, "voucher_id"),
+                nullableLong(row, "refund_id"), nullableLong(row, "redemption_id"),
+                row.getString("subject"), row.getString("description"),
+                nullableLong(row, "assignee_admin_id"),
+                localTime(row, "first_response_time"), localTime(row, "last_response_time"),
+                localTime(row, "waiting_customer_since"),
+                localTime(row, "waiting_merchant_since"), localTime(row, "resolved_time"),
+                localTime(row, "closed_time"), localTime(row, "sla_deadline"),
+                row.getBoolean("sla_breached"), row.getBoolean("has_internal_note"),
+                localTime(row, "last_message_time"), localTime(row, "create_time"),
+                localTime(row, "update_time"));
+    }
+
+    private MessageRow messageRow(ResultSet row, int index) throws SQLException {
+        return new MessageRow(row.getLong("id"), row.getLong("ticket_id"),
+                row.getString("sender_type"), nullableLong(row, "sender_id"),
+                row.getString("visibility"), row.getString("message_type"),
+                row.getString("content"), localTime(row, "create_time"));
+    }
+
+    private Long nullableLong(ResultSet row, String column) throws SQLException {
+        return row.getObject(column, Long.class);
+    }
+
+    private LocalDateTime localTime(ResultSet row, String column) throws SQLException {
+        return row.getObject(column, LocalDateTime.class);
+    }
+
+    private record TicketRow(long id, String ticketNo, String type, String status,
+            String priority, String applicantType, long applicantId, Long relatedUserId,
+            Long relatedShopId, Long orderId, Long voucherId, Long refundId,
+            Long redemptionId, String subject, String description, Long assigneeAdminId,
+            LocalDateTime firstResponseTime, LocalDateTime lastResponseTime,
+            LocalDateTime waitingCustomerSince, LocalDateTime waitingMerchantSince,
+            LocalDateTime resolvedTime, LocalDateTime closedTime, LocalDateTime slaDeadline,
+            boolean slaBreached, boolean hasInternalNote, LocalDateTime lastMessageTime,
+            LocalDateTime createTime, LocalDateTime updateTime) {}
+
+    private record MessageRow(long id, long ticketId, String senderType, Long senderId,
+            String visibility, String messageType, String content,
+            LocalDateTime createTime) {}
+}

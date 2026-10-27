@@ -1,0 +1,369 @@
+"""Verify support consumer ticket list/detail against the deployed service."""
+import json
+import secrets
+import time
+import urllib.error
+import urllib.request
+
+import pymysql
+
+from remote import HOST, REMOTE_ROOT
+from vm_tunnel import container_ip, forward
+
+
+PASSWORD_HASH = '$2a$10$G6hLqHvzx2zpA.jIIqth4eDd.A3zafy5cFx8SflOvSl4vRKcaktxO'
+
+
+def request(method, path, token=None, expected=200, timeout=25):
+    headers = {'Content-Type': 'application/json'}
+    if token:
+        headers['Authorization'] = token if token.startswith('Bearer ') else 'Bearer ' + token
+    value = urllib.request.Request(
+        f'http://{HOST}:18080/api{path}', headers=headers, method=method)
+    try:
+        response = urllib.request.urlopen(value, timeout=timeout)
+    except urllib.error.HTTPError as error:
+        response = error
+    with response:
+        raw = response.read()
+        result = json.loads(raw) if raw else None
+        if response.status != expected:
+            code = result.get('code') if isinstance(result, dict) else None
+            raise AssertionError(
+                f'{method} {path}: expected {expected}, got {response.status} ({code})')
+        return result
+
+
+def post(path, body, expected=200):
+    value = urllib.request.Request(
+        f'http://{HOST}:18080/api{path}',
+        data=json.dumps(body, separators=(',', ':')).encode(),
+        headers={'Content-Type': 'application/json'}, method='POST')
+    try:
+        response = urllib.request.urlopen(value, timeout=25)
+    except urllib.error.HTTPError as error:
+        response = error
+    with response:
+        result = json.loads(response.read())
+        if response.status != expected:
+            raise AssertionError(
+                f'POST {path}: expected {expected}, got {response.status}')
+        return result
+
+
+def capture(ssh, command):
+    _, out, err = ssh.exec_command(command, timeout=180)
+    value = out.read().decode().strip()
+    if out.channel.recv_exit_status():
+        raise RuntimeError(err.read().decode().strip()[-1600:] or 'Remote command failed')
+    return value
+
+
+def wait_healthy(ssh, container):
+    for _ in range(70):
+        state = capture(ssh, 'docker inspect ' + container
+                        + " --format '{{if .State.Health}}{{.State.Health.Status}}"
+                          "{{else}}{{.State.Status}}{{end}}'")
+        if state == 'healthy':
+            time.sleep(5)
+            return
+        time.sleep(2)
+    raise RuntimeError(container + ' did not become healthy')
+
+
+def verify_refs(document):
+    schemas = document.get('components', {}).get('schemas', {})
+    missing = []
+
+    def walk(value):
+        if isinstance(value, dict):
+            reference = value.get('$ref')
+            if reference and reference.startswith('#/components/schemas/') \
+                    and reference.rsplit('/', 1)[-1] not in schemas:
+                missing.append(reference)
+            for nested in value.values():
+                walk(nested)
+        elif isinstance(value, list):
+            for nested in value:
+                walk(nested)
+    walk(document)
+    if missing:
+        raise AssertionError('Support OpenAPI contains unresolved schema references')
+
+
+def verify(ssh):
+    suffix = str(secrets.randbelow(10**8)).zfill(8)
+    base = 9_420_000_000 + int(suffix) * 20
+    phone = '136' + suffix
+    other_phone = '135' + suffix
+    ticket_ids = [base + 1, base + 2]
+    message_ids = [base + 101 + index for index in range(5)]
+    attachment_ids = [base + 201, base + 202]
+    tag_id = base + 301
+    relation_id = base + 302
+    cursor_id = base + 303
+    user_ids = []
+    token = None
+    checks = []
+    document = None
+    identity_stopped = False
+    with ssh.open_sftp() as sftp, sftp.open(REMOTE_ROOT + '/core/.env') as stream:
+        core = dict(line.split('=', 1) for line in stream.read().decode().splitlines()
+                    if '=' in line)
+
+    with forward(ssh, container_ip(ssh, 'roamly-cloud-mysql-1'), 3306) as mysql_port, \
+            forward(ssh, container_ip(ssh, 'roamly-cloud-support-1'), 8080) as app_port:
+        args = dict(host='127.0.0.1', port=mysql_port, autocommit=True,
+                    charset='utf8mb4')
+        identity = pymysql.connect(**args, user='roamly_identity',
+            password=core['IDENTITY_DB_PASSWORD'], database='roamly_identity')
+        support = pymysql.connect(**args, user='roamly_support',
+            password=core['SUPPORT_DB_PASSWORD'], database='roamly_support')
+        try:
+            with identity.cursor() as cursor:
+                cursor.execute("INSERT INTO user(phone,password_hash,nick_name,icon) "
+                               "VALUES(%s,%s,%s,'')",
+                               (phone, PASSWORD_HASH, '客服查询验收'))
+                user_ids.append(cursor.lastrowid)
+                cursor.execute("INSERT INTO user(phone,password_hash,nick_name,icon) "
+                               "VALUES(%s,%s,%s,'')",
+                               (other_phone, PASSWORD_HASH, '客服归属隔离验收'))
+                user_ids.append(cursor.lastrowid)
+
+            with support.cursor() as cursor:
+                cursor.execute('''INSERT INTO customer_service_ticket(
+                    id,ticket_no,type,status,priority,applicant_type,applicant_id,
+                    related_user_id,user_id,subject,description,created_by_type,
+                    created_by_id,last_message_time,sla_deadline,sla_breached,
+                    has_internal_note,version,create_time,update_time)
+                    VALUES(%s,%s,'GENERAL','CLAIMED','HIGH','CONSUMER',%s,%s,%s,
+                    '消费者工单','只读详情验收','CONSUMER',%s,'2026-10-25 10:04:00',
+                    '2026-10-25 09:00:00',0,1,3,'2026-10-25 10:00:00',
+                    '2026-10-25 10:04:00')''',
+                    (ticket_ids[0], 'SUP-' + suffix + '-A', user_ids[0], user_ids[0],
+                     user_ids[0], user_ids[0]))
+                cursor.execute('''INSERT INTO customer_service_ticket(
+                    id,ticket_no,type,status,priority,applicant_type,applicant_id,
+                    related_user_id,user_id,subject,description,created_by_type,
+                    created_by_id,last_message_time,sla_deadline,version)
+                    VALUES(%s,%s,'GENERAL','OPEN','NORMAL','CONSUMER',%s,%s,%s,
+                    '他人工单','不可见','CONSUMER',%s,'2026-10-25 11:00:00',
+                    '2099-10-25 12:00:00',0)''',
+                    (ticket_ids[1], 'SUP-' + suffix + '-B', user_ids[1], user_ids[1],
+                     user_ids[1], user_ids[1]))
+                rows = [
+                    (message_ids[0], ticket_ids[0], 'CONSUMER', user_ids[0],
+                     'PUBLIC', 'TEXT', '消费者首条消息', '2026-10-25 10:01:00'),
+                    (message_ids[1], ticket_ids[0], 'ADMIN', base + 900,
+                     'PUBLIC', 'TEXT', '客服首次回复', '2026-10-25 10:02:00'),
+                    (message_ids[2], ticket_ids[0], 'ADMIN', base + 900,
+                     'INTERNAL', 'TEXT', '内部备注不可见', '2026-10-25 10:03:00'),
+                    (message_ids[3], ticket_ids[0], 'ADMIN', base + 900,
+                     'PUBLIC', 'ATTACHMENT', '公开附件回复', '2026-10-25 10:04:00'),
+                    (message_ids[4], ticket_ids[1], 'CONSUMER', user_ids[1],
+                     'PUBLIC', 'TEXT', '他人消息', '2026-10-25 11:00:00')]
+                cursor.executemany('''INSERT INTO customer_service_message(
+                    id,ticket_id,sender_type,sender_id,visibility,message_type,
+                    content,create_time) VALUES(%s,%s,%s,%s,%s,%s,%s,%s)''', rows)
+                cursor.executemany('''INSERT INTO customer_service_attachment(
+                    id,ticket_id,message_id,status,uploader_type,uploader_id,
+                    object_key,bucket_name,original_filename,mime_type,byte_size,
+                    bound_at) VALUES(%s,%s,%s,%s,'ADMIN',%s,%s,'private',%s,%s,%s,
+                    '2026-10-25 10:04:00')''', [
+                    (attachment_ids[0], ticket_ids[0], message_ids[3], 'BOUND',
+                     base + 900, 'support/' + suffix + '/bound', 'proof.png',
+                     'image/png', 321),
+                    (attachment_ids[1], ticket_ids[0], message_ids[3], 'TEMPORARY',
+                     base + 900, 'support/' + suffix + '/temporary', 'hidden.txt',
+                     'text/plain', 12)])
+                cursor.execute('''INSERT INTO customer_service_tag(
+                    id,code,name,color,enabled) VALUES(%s,%s,'重点跟进','#ff0000',1)''',
+                    (tag_id, 'VERIFY_' + suffix))
+                cursor.execute('''INSERT INTO customer_service_ticket_tag(
+                    id,ticket_id,tag_id,created_by_admin_id)
+                    VALUES(%s,%s,%s,%s)''',
+                    (relation_id, ticket_ids[0], tag_id, base + 900))
+                cursor.execute('''INSERT INTO customer_service_read_cursor(
+                    id,ticket_id,reader_type,reader_id,last_read_message_id)
+                    VALUES(%s,%s,'CONSUMER',%s,%s)''',
+                    (cursor_id, ticket_ids[0], user_ids[0], message_ids[1]))
+
+            token = post('/v1/auth/password-sessions', {
+                'phone': phone, 'password': 'Roamly123'})['data']['accessToken']
+
+            def snapshot():
+                with support.cursor() as cursor:
+                    values = []
+                    for table, column, ids in (
+                        ('customer_service_ticket', 'id', ticket_ids),
+                        ('customer_service_message', 'id', message_ids),
+                        ('customer_service_attachment', 'id', attachment_ids),
+                        ('customer_service_tag', 'id', [tag_id]),
+                        ('customer_service_ticket_tag', 'id', [relation_id]),
+                        ('customer_service_read_cursor', 'id', [cursor_id])):
+                        placeholders = ','.join(['%s'] * len(ids))
+                        cursor.execute(f'SELECT * FROM `{table}` WHERE `{column}` IN '
+                                       f'({placeholders}) ORDER BY `{column}`', tuple(ids))
+                        values.append(cursor.fetchall())
+                    return tuple(values)
+
+            before = snapshot()
+            listing = request('GET',
+                '/v1/users/me/customer-service/tickets?page=1&size=20', token)['data']
+            if listing['total'] != 1 or len(listing['items']) != 1:
+                raise AssertionError('Support consumer ownership filter differs')
+            item = listing['items'][0]
+            if item['id'] != str(ticket_ids[0]) or item['messages'] != [] \
+                    or item['unreadCount'] != 1 or not item['slaBreached'] \
+                    or [tag['id'] for tag in item['tags']] != [str(tag_id)]:
+                raise AssertionError('Support ticket list projection differs')
+            checks.append('owned stable list with unread tag SLA and no embedded messages')
+
+            detail = request('GET',
+                f'/v1/users/me/customer-service/tickets/{ticket_ids[0]}', token)['data']
+            if [message['id'] for message in detail['messages']] != [
+                    str(message_ids[0]), str(message_ids[1]), str(message_ids[3])]:
+                raise AssertionError('Support public message ordering differs')
+            if any(message['visibility'] != 'PUBLIC' for message in detail['messages']) \
+                    or '内部备注不可见' in json.dumps(detail, ensure_ascii=False):
+                raise AssertionError('Support internal message was exposed')
+            attachments = detail['messages'][-1]['attachments']
+            expected_path = (f'/v1/users/me/customer-service/tickets/{ticket_ids[0]}'
+                             f'/attachments/{attachment_ids[0]}/content')
+            if len(attachments) != 1 or attachments[0].get('contentPath') != expected_path \
+                    or 'contentUrl' in attachments[0]:
+                raise AssertionError('Support bound attachment contract differs')
+            checks.append('detail exposes latest public messages and bound contentPath only')
+
+            for hidden_id in (ticket_ids[1], base + 999):
+                hidden = request('GET',
+                    f'/v1/users/me/customer-service/tickets/{hidden_id}', token, 404)
+                if hidden.get('code') != 'TICKET_NOT_FOUND':
+                    raise AssertionError('Support foreign or missing ticket was not hidden')
+            invalid = request('GET',
+                '/v1/users/me/customer-service/tickets/not-a-number', token, 400)
+            page = request('GET',
+                '/v1/users/me/customer-service/tickets?page=0&size=20', token, 400)
+            size = request('GET',
+                '/v1/users/me/customer-service/tickets?page=1&size=101', token, 400)
+            request('GET', '/v1/users/me/customer-service/tickets', expected=401)
+            if invalid.get('code') != 'INVALID_ID' \
+                    or page.get('code') != 'VALIDATION_FAILED' \
+                    or size.get('code') != 'VALIDATION_FAILED':
+                raise AssertionError('Support validation or authentication errors differ')
+            checks.append('ownership hiding string ID paging and authentication errors')
+
+            capture(ssh, 'docker stop -t 20 roamly-cloud-identity-1')
+            identity_stopped = True
+            unavailable = request('GET',
+                '/v1/users/me/customer-service/tickets', token, 503)
+            if unavailable.get('code') != 'CONSUMER_AUTH_SERVICE_UNAVAILABLE':
+                raise AssertionError('Support identity outage error differs')
+            capture(ssh, 'docker start roamly-cloud-identity-1')
+            identity_stopped = False
+            wait_healthy(ssh, 'roamly-cloud-identity-1')
+            recovered = request('GET',
+                '/v1/users/me/customer-service/tickets?page=1&size=20', token)
+            if recovered['data']['total'] != 1:
+                raise AssertionError('Support query did not recover with identity')
+            checks.append('identity outage fails closed and consumer query recovers')
+
+            if snapshot() != before:
+                raise AssertionError('Support read APIs changed business facts')
+            checks.append('consumer read APIs leave support business facts unchanged')
+
+            with urllib.request.urlopen(
+                    f'http://127.0.0.1:{app_port}/v3/api-docs', timeout=20) as response:
+                document = json.loads(response.read())
+            paths = document.get('paths', {})
+            expected_operations = {
+                ('/v1/users/me/customer-service/tickets', 'get'):
+                    'listMyCustomerServiceTickets',
+                ('/v1/users/me/customer-service/tickets/{id}', 'get'):
+                    'getMyCustomerServiceTicket'}
+            actual = {(path, method): operation.get('operationId')
+                      for path, value in paths.items()
+                      for method, operation in value.items()
+                      if method.lower() in {'get', 'post', 'put', 'delete', 'patch'}}
+            if actual != expected_operations:
+                raise AssertionError('Support deployed business OpenAPI surface differs')
+            operation_ids = list(actual.values())
+            if len(operation_ids) != len(set(operation_ids)):
+                raise AssertionError('Support OpenAPI operation IDs are not unique')
+            for path, method in expected_operations:
+                operation = paths[path][method]
+                if operation.get('security') != [{'BearerAuth': []}]:
+                    raise AssertionError('Support consumer operation security differs')
+                responses = set(operation.get('responses', {}))
+                required = {'200', '400', '401', '503'}
+                if path.endswith('/{id}'):
+                    required.add('404')
+                if not required <= responses:
+                    raise AssertionError('Support documented response statuses differ')
+            verify_refs(document)
+            with urllib.request.urlopen(
+                    f'http://127.0.0.1:{app_port}/doc.html', timeout=20) as response:
+                if response.status != 200:
+                    raise AssertionError('Support Knife4j is unavailable')
+            try:
+                urllib.request.urlopen(
+                    f'http://127.0.0.1:{app_port}/swagger-ui.html', timeout=20)
+            except urllib.error.HTTPError as error:
+                if error.code != 404:
+                    raise
+            else:
+                raise AssertionError('Support Swagger UI should remain disabled')
+            checks.append('actual OpenAPI exact routes refs security errors and Knife4j only')
+
+            with support.cursor() as cursor:
+                cursor.execute('SELECT version,success FROM flyway_schema_history '
+                               'ORDER BY installed_rank')
+                versions = [str(row[0]) for row in cursor.fetchall() if row[1]]
+                if versions != ['1', '2']:
+                    raise AssertionError('Support Flyway history changed unexpectedly')
+                try:
+                    cursor.execute('SELECT COUNT(*) FROM roamly_identity.user')
+                except pymysql.MySQLError as error:
+                    if error.args[0] != 1142:
+                        raise
+                else:
+                    raise AssertionError('Support account can read identity database')
+            checks.append('support stays on V2 and cross-database identity read is denied')
+        finally:
+            if identity_stopped:
+                capture(ssh, 'docker start roamly-cloud-identity-1')
+                wait_healthy(ssh, 'roamly-cloud-identity-1')
+            if token:
+                try:
+                    request('DELETE', '/v1/auth/session', token, expected=204)
+                except Exception:
+                    pass
+            with support.cursor() as cursor:
+                cursor.execute('DELETE FROM customer_service_read_cursor WHERE id=%s',
+                               (cursor_id,))
+                cursor.execute('DELETE FROM customer_service_ticket_tag WHERE id=%s',
+                               (relation_id,))
+                cursor.execute('DELETE FROM customer_service_tag WHERE id=%s', (tag_id,))
+                cursor.execute('DELETE FROM customer_service_attachment WHERE id IN (%s,%s)',
+                               tuple(attachment_ids))
+                cursor.execute('DELETE FROM customer_service_message WHERE id IN '
+                               '(%s,%s,%s,%s,%s)', tuple(message_ids))
+                cursor.execute('DELETE FROM customer_service_ticket WHERE id IN (%s,%s)',
+                               tuple(ticket_ids))
+            with identity.cursor() as cursor:
+                if user_ids:
+                    placeholders = ','.join(['%s'] * len(user_ids))
+                    cursor.execute(
+                        f'DELETE FROM user WHERE id IN ({placeholders})', tuple(user_ids))
+            support.close()
+            identity.close()
+
+    return {
+        'checks': checks,
+        'openApi': document,
+        'fixtureRows': {
+            'tickets': 2, 'messages': 5, 'attachments': 2,
+            'tags': 1, 'ticketTags': 1, 'readCursors': 1,
+            'identityUsers': 2},
+        'flywayVersions': ['1', '2']
+    }

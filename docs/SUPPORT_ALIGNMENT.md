@@ -12,16 +12,22 @@ support独占写入八张`customer_service_*`业务表。用户、管理员、�
 
 ## 当前切片（已实现）
 
-首个切片只建立support独立运行基线：
+首个已验收切片只建立support独立运行基线：
 
 - Boot 4应用、独立`roamly_support`数据源和V1/V2 Flyway校验；
 - Nacos服务发现、readiness、Prometheus和OpenTelemetry运行入口；
 - `/doc.html`、`/v3/api-docs`与稳定安全方案，禁用Swagger UI；
 - VM工具验证空业务OpenAPI、精确表集、跨库拒绝、Nacos注册、容器隔离和首次部署回滚。
 
-本切片不声明任何客服业务接口完成，不写业务表，不新增迁移，不创建临时凭据，也不开放主机端口。
+该基线不声明任何客服业务接口完成，不写业务表，不新增迁移，不创建临时凭据，也不开放主机端口。
 
 VM已完成11项检查：服务与管理端健康、实际空业务OpenAPI、Knife4j、Swagger UI关闭、服务与Gateway内部路径404、13张精确自有表、V1/V2、八张业务表零行、support账号跨identity库1142拒绝、Nacos单健康实例、首次部署停止回滚、当前镜像恢复、只读根、受限日志和唯一Gateway `18080`。证据为`docs/verification/support-deployment.json`和`docs/openapi/support-deployed.json`。
+
+## 消费者工单只读切片（开发中）
+
+当前只迁移`GET /v1/users/me/customer-service/tickets`和`GET /v1/users/me/customer-service/tickets/{id}`。support使用独立签名密钥和唯一`identity.consumer.verify`权限调用identity会话接口，禁止直接读取identity数据库。列表保持`last_message_time,id`倒序且不内嵌消息；详情只返回最新20条`PUBLIC`消息并按ID正序展示，附件只包含`BOUND`状态且继续使用单体字段`contentPath`。越权与不存在统一返回`TICKET_NOT_FOUND`，identity不可用时503失败关闭。
+
+本切片只读六张support自有表，不新增Flyway、不写已读游标、不修改业务事实，也不实现创建、回复、消息分页、关闭、重开和附件下载。完成实际Gateway、OpenAPI、故障恢复、回滚及数据库只读验收后才能标记“已实现”。
 
 首次发布文件写入因dev02磁盘被Docker构建缓存占满而中止，未启动support；仅清理可重建BuildKit缓存后恢复空间，未删除镜像、容器或数据卷。下一次健康启动后验证工具发现support容器尚未加入精确SSH回环白名单，按首次部署门禁停止服务；加入固定容器名并使用新Git SHA后完整复验通过。
 

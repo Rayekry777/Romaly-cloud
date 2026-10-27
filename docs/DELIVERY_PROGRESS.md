@@ -19,7 +19,7 @@
 | 运维 | SSH公钥、SHA标签和内容镜像ID、非root、仅18080、容器健康、真实回滚再恢复且账号保留 | 全组件部署、备份恢复、观测告警与阶段22交付 |
 | 观测 | 五个运行服务的Micrometer与应用Trace、Prometheus 3.14.0、Grafana 13.2.2、Alertmanager 0.34.1、Loki 3.7.8、Tempo 3.1.0/Alloy 1.20.1；HTTP、OpenFeign、identity与merchant RocketMQ、五个XXL-JOB任务Trace均已通过VM验收 | 其他业务消息生产与外部告警通知 |
 
-阶段1、5、9、11、12、14至18完成；2、3、4、6、7、8、10、19、20为开发中；13、21、22未实现。阶段18的finance资金结算能力及自有导出、platform审计导出、merchant入驻申请导出、product商品导出和trade订单/核销导出均已完成VM验收。阶段19当前只开始建立support独立运行基线，所有客服业务接口仍未实现。基础数据迁移和共用技术子项提前实现是依赖准备，不表示对应业务服务已经可用。
+阶段1、5、9、11、12、14至18完成；2、3、4、6、7、8、10、19、20为开发中；13、21、22未实现。阶段18的finance资金结算能力及自有导出、platform审计导出、merchant入驻申请导出、product商品导出和trade订单/核销导出均已完成VM验收。阶段19的support独立运行基线已完成VM验收，消费者本人工单列表/详情只读切片正在开发，其他客服业务仍未实现。基础数据迁移和共用技术子项提前实现是依赖准备，不表示对应业务服务已经可用。
 
 ## 2026-10-23 product商户商品复制（已实现）
 
@@ -1057,3 +1057,5 @@ VM门禁以精确夹具验证四种渠道结果、租约过期、Seata末端回�
 support已从仅含V1/V2迁移的聚合占位模块改为可构建的Boot 4服务源码，加入独立`roamly_support`数据源、Flyway安全默认、Nacos发现配置、健康与Prometheus端点、OpenTelemetry运行依赖、仅Knife4j文档入口以及Bearer/服务身份OpenAPI定义。实际业务OpenAPI保持为空，所有客服公开与内部接口仍未实现。4项support契约测试、infrastructure 33项（7项环境跳过）、模块编译、依赖树和服务边界扫描已通过。
 
 提交`83d9ca9`完成11项VM检查：readiness、实际空业务OpenAPI、Knife4j、内部路径拒绝、八张业务表与五张基础设施表、V1/V2、跨identity库1142拒绝、Nacos单健康实例、首次部署停止回滚、当前版本恢复、只读根、受限日志和唯一Gateway端口。第一次写发布文件因dev02的Docker构建缓存占满磁盘中止，未启动容器；只清理可重建的BuildKit缓存后从92%占用继续部署，未删除镜像、容器或数据卷。第二次健康启动后因验证容器白名单缺少support而按门禁停止；精确补充白名单后完整复验通过。证据见`docs/verification/support-deployment.json`和`docs/openapi/support-deployed.json`。本运行基线标记“已实现”，阶段19因全部客服业务能力仍未实现而继续“开发中”。
+
+消费者工单列表和详情只读切片进入开发：support通过仅含`identity.consumer.verify`权限的独立服务身份，把外部Bearer交给identity权威校验；数据查询严格限定当前消费者的`applicant_type=CONSUMER`与`applicant_id`，列表不内嵌消息，详情只返回最新20条公开消息、已绑定附件和标签，保持字符串ID、未读数、SLA展示、越权隐藏与单体一致。该切片不新增DDL，不推进已读游标，也不实现创建、回复、消息游标、关闭、重开或附件内容读取；真实Gateway、OpenAPI、identity故障关闭、数据库只读快照与回滚完成前保持“开发中”。

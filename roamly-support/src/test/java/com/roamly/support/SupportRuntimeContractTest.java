@@ -8,8 +8,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
+import java.util.Arrays;
+import com.roamly.clients.ConsumerIdentityClient;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.cloud.openfeign.EnableFeignClients;
 import org.springframework.mock.env.MockEnvironment;
 
 /** 固定support首个运行基线，不把迁移文件误报为业务接口实现。 */
@@ -19,6 +22,10 @@ class SupportRuntimeContractTest {
         assertNotNull(SupportApplication.class.getAnnotation(SpringBootApplication.class));
         assertFalse(SupportApplication.class.isAnnotationPresent(
                 org.mybatis.spring.annotation.MapperScan.class));
+        EnableFeignClients clients = SupportApplication.class.getAnnotation(
+                EnableFeignClients.class);
+        assertNotNull(clients);
+        assertTrue(Arrays.asList(clients.clients()).contains(ConsumerIdentityClient.class));
     }
 
     @Test
@@ -30,17 +37,18 @@ class SupportRuntimeContractTest {
         assertTrue(configuration.contains("password: ${SUPPORT_DB_PASSWORD}"));
         assertTrue(configuration.contains("clean-disabled: true"));
         assertTrue(configuration.contains("enabled: false"));
+        assertTrue(configuration.contains("RAY_INTERNAL_CONSUMER_IDENTITY_KEY_ID"));
+        assertTrue(configuration.contains("RAY_INTERNAL_CONSUMER_IDENTITY_PRIVATE_KEY"));
         assertFalse(configuration.contains("localhost"));
     }
 
     @Test
-    void developmentDocumentationHasStableIdentityAndNoBusinessPaths() {
+    void developmentDocumentationHasStableIdentityAndDiscovery() {
         var document = new SupportWebConfiguration(new MockEnvironment()).supportOpenApi();
         assertEquals("Roamly support API", document.getInfo().getTitle());
         assertEquals("/api", document.getServers().getFirst().getUrl());
         assertNotNull(document.getComponents().getSecuritySchemes().get("BearerAuth"));
         assertNotNull(document.getComponents().getSecuritySchemes().get("ServiceIdentity"));
-        assertTrue(document.getPaths() == null || document.getPaths().isEmpty());
         Map<String, Object> discovery = new SupportDocumentationController().configuration();
         assertEquals(1, ((java.util.List<?>) discovery.get("urls")).size());
     }

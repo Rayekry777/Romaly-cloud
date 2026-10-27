@@ -174,9 +174,9 @@
 | GET | `/v1/users/me/check-ins/streak` | identity | `UserController_streak` | 已实现 |
 | PUT | `/v1/users/me/check-ins/today` | identity | `UserController_checkIn` | 已实现 |
 | PUT | `/v1/users/me/city-preference` | identity | `UserController_updateCityPreference` | 未实现 |
-| GET | `/v1/users/me/customer-service/tickets` | support | `CustomerServiceController_list` | 未实现 |
+| GET | `/v1/users/me/customer-service/tickets` | support | `CustomerServiceController_list` | 开发中（消费者本人只读列表，待VM验收） |
 | POST | `/v1/users/me/customer-service/tickets` | support | `CustomerServiceController_create` | 未实现 |
-| GET | `/v1/users/me/customer-service/tickets/{id}` | support | `CustomerServiceController_get` | 未实现 |
+| GET | `/v1/users/me/customer-service/tickets/{id}` | support | `CustomerServiceController_get` | 开发中（消费者本人只读详情，待VM验收） |
 | POST | `/v1/users/me/customer-service/tickets/{id}/closure` | support | `CustomerServiceController_close` | 未实现 |
 | GET | `/v1/users/me/customer-service/tickets/{id}/messages` | support | `CustomerServiceController_messages` | 未实现 |
 | POST | `/v1/users/me/customer-service/tickets/{id}/messages` | support | `CustomerServiceController_reply` | 未实现 |

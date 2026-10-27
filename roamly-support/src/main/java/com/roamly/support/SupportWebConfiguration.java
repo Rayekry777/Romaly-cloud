@@ -1,11 +1,20 @@
 package com.roamly.support;
 
+import com.ray.result.PageResult;
+import com.ray.result.Result;
+import com.ray.vo.CustomerServiceAttachmentVO;
+import com.ray.vo.CustomerServiceMessageVO;
+import com.ray.vo.CustomerServiceTagVO;
+import com.ray.vo.CustomerServiceTicketVO;
+import io.swagger.v3.core.converter.AnnotatedType;
+import io.swagger.v3.core.converter.ModelConverters;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import io.swagger.v3.oas.models.servers.Server;
 import java.util.List;
+import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
@@ -62,5 +71,20 @@ public class SupportWebConfiguration implements WebMvcConfigurer {
                         .addSecuritySchemes("ServiceIdentity", new SecurityScheme()
                                 .type(SecurityScheme.Type.APIKEY).in(SecurityScheme.In.HEADER)
                                 .name("X-Roamly-Service-Token")));
+    }
+
+    /** 显式注册客服响应模型，避免泛型扫描顺序影响运行时文档。 */
+    @Bean
+    public OpenApiCustomizer supportSchemas() {
+        return api -> {
+            for (Class<?> schema : List.of(
+                    SupportErrorResult.class, SupportFieldError.class,
+                    Result.class, PageResult.class, CustomerServiceTicketVO.class,
+                    CustomerServiceMessageVO.class, CustomerServiceAttachmentVO.class,
+                    CustomerServiceTagVO.class)) {
+                ModelConverters.getInstance().resolveAsResolvedSchema(new AnnotatedType(schema))
+                        .referencedSchemas.forEach(api.getComponents()::addSchemas);
+            }
+        };
     }
 }
