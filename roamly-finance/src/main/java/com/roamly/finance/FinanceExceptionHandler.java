@@ -8,6 +8,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
@@ -68,6 +69,14 @@ public class FinanceExceptionHandler {
         return ResponseEntity.badRequest().body(new FinanceErrorResult(
                 "VALIDATION_FAILED", "请求参数校验失败",
                 List.of(new FinanceFieldError(exception.getName(), "参数格式错误"))));
+    }
+
+    @ExceptionHandler(MissingRequestHeaderException.class)
+    public ResponseEntity<FinanceErrorResult> missingRequestHeader(
+            MissingRequestHeaderException exception) {
+        return ResponseEntity.badRequest().body(new FinanceErrorResult(
+                "VALIDATION_FAILED", "请求参数校验失败",
+                List.of(new FinanceFieldError(exception.getHeaderName(), "请求头不能为空"))));
     }
 
     @ExceptionHandler(Exception.class)

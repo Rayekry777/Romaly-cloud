@@ -83,7 +83,12 @@ class SettlementControllerTest {
                 .andExpect(jsonPath("$.code").value("INVALID_ID"));
         mvc.perform(post("/v1/admin/settlements/91/retry")
                         .header("Idempotency-Key", "short"))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+        mvc.perform(post("/v1/admin/settlements/91/retry"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+                .andExpect(jsonPath("$.fieldErrors[0].field").value("Idempotency-Key"));
     }
 
     private SettlementBatchVO view() {
