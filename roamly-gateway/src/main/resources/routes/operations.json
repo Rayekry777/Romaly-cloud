@@ -433,6 +433,24 @@
   },
   {
     "method": "POST",
+    "path": "/v1/admin/vouchers/export",
+    "operationId": "ProductExport_vouchers",
+    "owner": "product"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/voucher-products/export",
+    "operationId": "ProductExport_voucherProducts",
+    "owner": "product"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/voucher_products/export",
+    "operationId": "ProductExport_voucherProductsLegacy",
+    "owner": "product"
+  },
+  {
+    "method": "POST",
     "path": "/v1/admin/{resource}/export",
     "operationId": "SettlementController_export",
     "owner": "platform"

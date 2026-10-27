@@ -14,12 +14,12 @@
 | 网关 | 214路由的真实HTTP转发测试、内部路径拒绝、清除伪造身份头、VM健康与失败状态 | CORS、限流、实时协议、文档聚合；注册发现和可信地址已通过 |
 | identity | 13项消费者认证/账号安全/摘要/签到、管理员认证会话4项、私有资料3项、注册Outbox、管理员查询2项、管理员治理5项及受控管理员摘要；RocketMQ审计生产、platform Inbox消费与重复投递去重、XXL-JOB投递；注销/改密/角色变化/停用/重置的跨platform实例SSE失效联动 | 完整资料、其他业务域事件 |
 | merchant | 阶段9全部范围已通过VM：公开字典、真实定位、认证、账号安全、头像、内部权威会话、动态门店摘要、公开入驻、审核、员工、门店治理及消费认证点评；审核/治理实时Outbox、RocketMQ发布、platform Inbox与本实例SSE链路及入驻申请同步导出已完成VM验收 | 其他业务实时生产、跨实例扇出、阶段20无人值守恢复 |
-| product | 公开查询、商品媒体、商户草稿全流程、主动下架、管理端审核/补贴、库存、销量和交易内部能力已完成VM验收 | 单体无商户上架接口，不新增该业务动作 |
+| product | 公开查询、商品媒体、商户草稿全流程、主动下架、管理端审核/补贴、库存、销量和交易内部能力已完成VM验收；商品同步导出已完成本地实现和回归 | 商品导出待VM验收；单体无商户上架接口，不新增该业务动作 |
 | platform | 管理员审计查询/接收与三别名同步导出、商户申请与门店治理审计白名单、RocketMQ Inbox去重、有限死信与受限重放；媒体子项及XXL-JOB清理已通过VM；管理端票据/SSE建连13项、实时Topic到本实例SSE 9项、merchant真实业务事件链路14项、管理员会话本实例及双实例失效各14项、业务刷新双实例14项、merchant WebSocket 17项VM验收通过 | 其他业务实时生产、其他通用媒体 |
 | 运维 | SSH公钥、SHA标签和内容镜像ID、非root、仅18080、容器健康、真实回滚再恢复且账号保留 | 全组件部署、备份恢复、观测告警与阶段22交付 |
 | 观测 | 五个运行服务的Micrometer与应用Trace、Prometheus 3.14.0、Grafana 13.2.2、Alertmanager 0.34.1、Loki 3.7.8、Tempo 3.1.0/Alloy 1.20.1；HTTP、OpenFeign、identity与merchant RocketMQ、五个XXL-JOB任务Trace均已通过VM验收 | 其他业务消息生产与外部告警通知 |
 
-阶段1、5、9、11、12、14至17完成；2、3、4、6、7、8、10、18、20为开发中；13、19、21、22未实现。阶段18已完成finance资金结算能力及自有导出、platform审计导出和merchant入驻申请导出；product/trade资源导出仍未实现。基础数据迁移和共用技术子项提前实现是依赖准备，不表示对应业务服务已经可用。
+阶段1、5、9、11、12、14至17完成；2、3、4、6、7、8、10、18、20为开发中；13、19、21、22未实现。阶段18已完成finance资金结算能力及自有导出、platform审计导出和merchant入驻申请导出；product商品导出已完成本地实现和回归，待VM验收；trade资源导出仍未实现。基础数据迁移和共用技术子项提前实现是依赖准备，不表示对应业务服务已经可用。
 
 ## 2026-10-23 product商户商品复制（已实现）
 
@@ -1035,3 +1035,9 @@ VM门禁以精确夹具验证四种渠道结果、租约过期、Seata末端回�
 ### 阶段18 merchant入驻申请同步导出（已实现子项）
 
 已实现入驻申请三别名、`MERCHANT_APPLICATION_REVIEW`实时鉴权、merchant本地申请表查询、10000行门禁和安全XLSX。Gateway新增三条字面精确路由，finance精确路由与platform通配兜底不受影响；同一`merchant-applications`请求可复用现有拦截器已取得的权威管理员结果，避免重复调用identity，另外两个别名仍由Service实时鉴权。完整回归通过infrastructure 33项（7项环境跳过）、clients 41项、Gateway 5项和merchant 156项；无DDL或依赖变化。提交`1845289`完成10组VM检查，覆盖真实XLSX/超限、权限、platform兜底归属、identity故障恢复、实际OpenAPI、V4与跨库拒绝、夹具清零、双服务回退恢复和容器隔离；证据见`docs/verification/merchant-application-export.json`，本子项标记“已实现”。
+
+### 阶段18 product商品同步导出（开发中）
+
+已本地实现`vouchers`、`voucher-products`和`voucher_products`三别名同步XLSX导出。Gateway以三条字面精确路由将请求归product，其他资源继续由platform通配兜底；product在读数据前实时校验`VOUCHER_REVIEW`，只读自有`voucher_product`并以10001行探测10000行上限。列集、别名文件名、字符串ID、XLSX响应和公式注入防护已与单体对齐。
+
+本地定向测试为Gateway 5项和product导出4项；完整回归为infrastructure 33项（7项环境跳过）、clients 41项、Gateway 5项和product 110项，零失败。无新增依赖或DDL，product结构仍为V2。本子项待当前SHA的product/Gateway定向部署、真实XLSX、10001行、OpenAPI、跨库拒绝、故障恢复和旧版回退/当前恢复全部通过前保持“开发中”。

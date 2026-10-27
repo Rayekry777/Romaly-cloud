@@ -7,7 +7,13 @@
 - `GET /v1/shops/{shopId}/voucher-products`
 - `GET /v1/voucher-products/{productId}`
 
-商品媒体内容、商户商品只读列表与详情、空草稿创建、完整快照编辑、商品复制、草稿删除、提交审核、主动下架、管理端查询/决策及补贴，以及交易所需购买快照、库存预占/返还和销量确认均已完成虚拟机验收。单体不存在商户主动上架接口，微服务不新增该业务动作；阶段12标记“已实现”。
+商品媒体内容、商户商品只读列表与详情、空草稿创建、完整快照编辑、商品复制、草稿删除、提交审核、主动下架、管理端查询/决策及补贴，以及交易所需购买快照、库存预占/返还和销量确认均已完成虚拟机验收。商品同步导出已完成本地实现与回归，但仍待VM验收。单体不存在商户主动上架接口，微服务不新增该业务动作；阶段12标记“已实现”，阶段18 product导出子项标记“开发中”。
+
+## 管理端商品同步导出（开发中）
+
+`POST /v1/admin/{resource}/export`中的`vouchers`、`voucher-products`和`voucher_products`三个字面资源由Gateway精确路由到product；其他资源仍进入platform通配兜底。product先校验资源名，再以identity权威管理员会话要求`VOUCHER_REVIEW`，未知资源不触发身份或数据库访问。
+
+导出只读`voucher_product`的ID、门店ID、券型、标题、售价、总/可用库存、销量、审核状态和销售状态，按ID升序读取10001行并强制10000行上限。输出列、别名文件名、媒体类型、公式注入防护和`EXPORT_RESOURCE_INVALID/EXPORT_TOO_LARGE/EXPORT_FAILED`语义与单体一致。本地完整回归通过infrastructure 33项（7项环境跳过）、clients 41项、Gateway 5项和product 110项；无新增依赖或Flyway。真实VM权限、XLSX、10001行、OpenAPI、数据库边界和回退恢复仍待验收。
 
 ## 商户商品复制（已实现）
 

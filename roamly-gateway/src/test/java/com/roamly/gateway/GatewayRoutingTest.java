@@ -114,6 +114,13 @@ class GatewayRoutingTest {
             assertEquals("merchant", JSON.readTree(response.body()).path("owner").asString(),
                     resource);
         }
+        for (String resource : new String[]{"vouchers", "voucher-products",
+                "voucher_products"}) {
+            var response = request("POST", "/api/v1/admin/" + resource + "/export");
+            assertEquals(200, response.statusCode(), resource);
+            assertEquals("product", JSON.readTree(response.body()).path("owner").asString(),
+                    resource);
+        }
         var orders = request("POST", "/api/v1/admin/orders/export");
         assertEquals(200, orders.statusCode());
         assertEquals("platform", JSON.readTree(orders.body()).path("owner").asString());

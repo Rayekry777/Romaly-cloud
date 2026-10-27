@@ -2,7 +2,7 @@
 
 结构基线为单体 ray-server/src/main/resources/schema-init.sql。本工程使用各服务独立 Flyway 迁移；9 个服务库已在隔离虚拟机执行并验证通用 V1、V2，platform已前向验证至V6，merchant已前向验证V4。
 
-updatedAt: 2026-10-25
+updatedAt: 2026-10-27
 baselineBusinessTables: 51
 migrationStrategy: independent-database-per-service
 physicalForeignKeys: false
@@ -547,3 +547,7 @@ platform导出只读本库V1既有`operation_audit_log`，按主键升序最多�
 ### 阶段18 merchant入驻申请同步导出（已实现子项，无新增DDL）
 
 merchant导出只读本库V1既有`merchant_application`的`id`、`merchant_account_id`、`status`、`shop_name`、`city_code`、`submitted_at`和`reviewed_at`，按主键升序最多读取10001行，以额外一行判定单次10000行上限。没有新增或修改表、列、索引、外键、账号、初始化数据或Flyway，merchant继续保持V4；不读取identity、platform或其他业务库，不写业务或技术事实。VM已验证真实申请事实、10001行拒绝、V4、merchant账号跨identity库1142拒绝、全部夹具清零及merchant/Gateway旧镜像回退和当前恢复，证据见`docs/verification/merchant-application-export.json`，状态为“已实现”。
+
+### 阶段18 product商品同步导出（开发中，无新增DDL）
+
+product导出只读本库V1既有`voucher_product`的`id`、`shop_id`、`product_type`、`title`、`price_amount`、`total_stock`、`available_stock`、`sold_count`、`review_status`和`sale_status`，按主键升序最多读取10001行，以额外一行判定单次10000行上限。没有新增或修改表、列、索引、外键、数据库账号、初始化数据或Flyway，product继续保持V2；不读取merchant、identity、platform或其他业务库，不写业务或技术事实。本地完整回归已通过，真实VM V2、跨库拒绝和夹具清零尚待本子项专项验收，因此状态保持“开发中”。

@@ -79,7 +79,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | platform | 审计查询、受限接收、管理员认证审计及商户申请/门店治理审计白名单已实现；审计同步导出已完成VM验收；经营媒体、实时能力和清理任务已分项验收，其他领域媒体待迁移 | 开发中 |
 | content | 分区、Feed、动态发布/更新/删除/详情、用户与门店列表、关注、点赞及评论共28项公开操作已完成VM验收 | 已实现 |
 | merchant | 商户认证、入驻、员工、门店治理、地域分类、点评、媒体恢复及content专用门店摘要已完成VM验收；入驻申请同步导出已完成VM验收 | 开发中 |
-| product | 公开与商户商品、媒体、审核、补贴、主动下架、库存、销量及交易权威能力均已完成VM验收；单体不存在商户上架接口 | 已实现 |
+| product | 公开与商户商品、媒体、审核、补贴、主动下架、库存、销量及交易权威能力均已完成VM验收；商品同步导出已完成本地实现与回归，待VM验收；单体不存在商户上架接口 | 开发中 |
 | trade | 点评资格、订单、关单、支付、核销预览、固定二维码、确认核销、次卡递减、撤销、退款预占、finance正反向账本和Outbox已完成VM验收；订单/券/核销查询等其余接口仍待迁移 | 开发中 |
 | finance | 运行基线、支付与核销账本、退款全链路、管理端服务费/账本、商户资金、结算查询、T+1生成/首次Mock执行、公开重试及退款/账本/结算导出已完成VM验收；其他服务资源导出待迁移 | 开发中 |
 | support | 客服工单与附件 | 未实现 |
@@ -137,7 +137,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 15 | 支付、发券与冻结账本 | 已实现（支付准备、finance支付事实、成功支付、冻结账本、trade全局编排、发券、销量、Outbox及支付/延迟关单双向竞态已完成VM验收） |
 | 16 | 核销、次卡与撤销 | 已实现（预览、固定二维码、确认核销、次卡递减、撤销、finance正反向账本、Outbox、双库回滚、依赖故障及跨版本恢复均完成VM验收） |
 | 17 | 退款、租约与恢复 | 已实现（申请/查询/审核、Worker租约、事务外Mock、重试、结果回写、资金冲回、RocketMQ和XXL-JOB均完成VM验收） |
-| 18 | 账本、结算与导出 | 开发中（finance资金结算能力及自有导出、platform审计导出、merchant入驻申请导出已实现；product/trade资源导出待迁移） |
+| 18 | 账本、结算与导出 | 开发中（finance资金结算能力及自有导出、platform审计导出、merchant入驻申请导出已实现；product商品导出已完成本地实现与回归但待VM验收；trade资源导出待迁移） |
 | 19 | 客服与服务等级 | 未实现 |
 | 20 | 任务与观测 | 开发中（XXL-JOB Admin、当前五个任务及其独立根Trace、六个运行服务指标、Prometheus、Grafana、Alertmanager内网路由、Loki/Alloy集中日志、Tempo/Alloy OTLP接收基础、Gateway→merchant、Gateway→content→identity、Gateway→platform→identity、merchant→trade链路及两条RocketMQ传播已实现；其他业务消息、尚未迁移服务追踪与外部告警通知未实现） |
 | 21 | 单体与微服务全量对齐验收 | 未实现 |
@@ -1094,6 +1094,12 @@ finance新增`financeSettlementGeneration` XXL-JOB，默认在`Asia/Shanghai`每
 已本地实现`merchant-applications`、`merchant_applications`和`applications`三个单体兼容别名。Gateway增加三条POST字面路径并在platform通配路由前按路径精确归merchant；其他资源归属不变。merchant先识别资源，再复用同请求已完成的管理员权威结果或实时向identity校验`MERCHANT_APPLICATION_REVIEW`，只读本库`merchant_application`七个单体字段，按ID稳定输出并以10001行探测单次10000行上限。输出保持别名文件名、中文列名、字符串ID、XLSX媒体类型、XML转义和公式注入防护。
 
 无新增依赖、Flyway、跨库SQL、共享Mapper或Entity。完整回归通过infrastructure 33项（7项环境跳过）、clients 41项、Gateway 5项和merchant 156项，零失败。提交`1845289`完成10组VM检查：认证和`MERCHANT_APPLICATION_REVIEW`、三别名权威XLSX、公式防护、未迁移订单仍归platform、identity停机失败关闭与恢复、真实10001行拒绝、实际OpenAPI和内部路径隔离、merchant V4、跨identity库1142拒绝、夹具清零、merchant/Gateway旧版回退及当前恢复、只读根和唯一Gateway端口。当前merchant/Gateway镜像分别为`sha256:b94657b3e92558cc1f3158c25d3cb2ea4b31c3bd795c862c492e138717dee5bb`和`sha256:80bc59a95c3b53815913ec63ff88580dc6b349b9a76d0ba0622fa9b9220ce5ee`，证据见`docs/verification/merchant-application-export.json`；本子项标记“已实现”，阶段18继续迁移product/trade导出。
+
+## 2026-10-27 阶段18 product商品同步导出（开发中）
+
+已完成`vouchers`、`voucher-products`和`voucher_products`三个单体兼容别名的本地实现。Gateway在platform通配路由前增加三条POST字面精确路由；product先拒绝未知资源，再通过identity权威会话校验`VOUCHER_REVIEW`。导出只读product自有`voucher_product`的10个单体字段，按ID升序最多读取10001行，用额外一行判定单次10000行上限。列顺序、字符串ID、别名文件名、XLSX媒体类型、XML转义、公式注入防护和错误码与单体一致。
+
+本切片不新增依赖、Flyway、表、列、索引、跨库SQL、共享Mapper或Entity。定向测试中Gateway 5项、product导出4项通过；完整回归中infrastructure 33项（7项环境跳过）、clients 41项、Gateway 5项和product 110项通过，零失败。当前仅标记“开发中”；尚需按当前Git SHA构建并定向部署product/Gateway，验证真实XLSX、10001行门禁、identity故障关闭与恢复、实际OpenAPI、跨库拒绝、夹具清理、旧版回退及当前恢复后才可标记“已实现”。
 
 本切片只读finance自有`settlement_batch`，不读trade、merchant业务库，不共享Entity，也不修改结算事实。finance V7增加`idx_settlement_batch_date_id(settlement_date,id)`供管理员全量倒序分页；商户列表继续复用`uk_settlement_batch_shop_date`。路径ID保持`INVALID_ID`，分页边界在入口确定性校验，避免仅依赖方法代理。本地完整回归通过infrastructure 33项（7项环境跳过）、clients 41项和finance 92项，聚合打包通过。
 
