@@ -1,26 +1,26 @@
 {
-  "gitSha": "f944476b5fd5652a1b03b92cc6c435d70fc17ea8",
-  "imageId": "sha256:be4da55ec74dc667f36a39d810bef477456629c27fb04b25b0f98aaa5aca0da7",
-  "release": "/home/ub001/roamly-cloud/releases/f944476b5fd5652a1b03b92cc6c435d70fc17ea8/finance-merchant-summary",
-  "verifiedAt": "2026-10-27T06:56:44.723705+00:00",
+  "gitSha": "27c6d29b8776965f9fe04fe43afe0b38c99dcd7b",
+  "imageId": "sha256:3520060c1b136c52c1a118309ddeadc4d1cb345a847fc5157ce5ea780a17068f",
+  "release": "/home/ub001/roamly-cloud/releases/27c6d29b8776965f9fe04fe43afe0b38c99dcd7b/finance-merchant-today",
+  "verifiedAt": "2026-10-27T07:12:00.815816+00:00",
   "checks": [
-    "merchant authentication and activation gate enforced",
-    "two-shop ledger isolation and amount semantics verified",
-    "shop rule priority, platform fallback and formula verified",
-    "merchant outage fails closed and finance query recovers",
-    "actual OpenAPI references, responses and internal isolation verified",
-    "finance remains V5 and cross-database reads are denied",
-    "previous merchant/finance rollback and current release restore",
+    "authentication, activation and invalid-date errors verified",
+    "business-day amounts, multi-use count, refund de-dup and shop isolation verified",
+    "trade outage fails closed and query recovers",
+    "actual finance/trade OpenAPI and Gateway internal isolation verified",
+    "finance V6 index and cross-database denial verified",
+    "previous trade/finance rollback kept V6 and current release restored",
     "read-only roots, bounded logs and only Gateway port published"
   ],
   "allPassed": true,
-  "databaseMigration": "V5",
+  "databaseMigration": "V6",
   "flywayVersions": [
     "1",
     "2",
     "3",
     "4",
-    "5"
+    "5",
+    "6"
   ],
   "businessRowCounts": {
     "voucher_refund_attempt": 0,
@@ -44,32 +44,22 @@
   "temporaryCredentialsStored": false,
   "fullFinanceDomainImplemented": false,
   "notImplemented": [
-    "refund queries, approval and execution",
-    "ledger queries",
-    "settlements"
+    "settlement generation, query, retry and export"
   ],
   "notVerified": [
-    "merchant today finance query",
-    "redemption income breakdown",
     "settlement generation, query, retry and export",
     "process kill",
     "power failure",
     "TLS"
   ],
-  "latestVerificationEvidence": "docs/verification/finance-merchant-summary.json",
+  "latestVerificationEvidence": "docs/verification/finance-merchant-today.json",
   "latestChecks": [
-    "single refund, string IDs, immutable snapshots and fingerprint replay",
-    "positive IDs, reason enum and issued refund policy fail closed",
-    "order refund locks sorted vouchers and totals authoritative snapshots",
-    "finance facts, execution attempt and three committed Outbox events",
-    "final finance failure rolls trade branch back and same key recovers",
-    "identity outage fails closed and the original request recovers",
-    "trade outage fails closed and the original request recovers",
-    "actual OpenAPI, Knife4j and Gateway internal isolation",
-    "trade V5, finance V4 and cross-database denial",
-    "Seata undo and coordinator rows clean after commit and rollback",
-    "business fixtures and generated service nonces cleaned",
-    "previous four-service rollback and current restore",
+    "authentication, activation and invalid-date errors verified",
+    "business-day amounts, multi-use count, refund de-dup and shop isolation verified",
+    "trade outage fails closed and query recovers",
+    "actual finance/trade OpenAPI and Gateway internal isolation verified",
+    "finance V6 index and cross-database denial verified",
+    "previous trade/finance rollback kept V6 and current release restored",
     "read-only roots, bounded logs and only Gateway port published"
   ],
   "paymentCaptureCommandImplemented": true,
@@ -115,5 +105,8 @@
   "merchantFinanceSummaryVerified": true,
   "merchantServiceFeePolicyImplemented": true,
   "merchantServiceFeePolicyVerified": true,
-  "merchantSessionIdentityKeyId": "finance-merchant-session-v1"
+  "merchantSessionIdentityKeyId": "finance-merchant-session-v1",
+  "merchantTodayFinanceImplemented": true,
+  "merchantTodayFinanceVerified": true,
+  "tradeSummaryIdentityKeyId": "finance-trade-summary-v1"
 }

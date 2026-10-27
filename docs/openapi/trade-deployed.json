@@ -1276,6 +1276,93 @@
         ]
       }
     },
+    "/internal/v1/finance/shops/{shopId}/days/{date}/redemptions": {
+      "get": {
+        "tags": [
+          "内部资金核销查询"
+        ],
+        "summary": "查询门店自然日核销汇总",
+        "operationId": "getInternalMerchantDailyRedemptions",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "exclusiveMinimum": 0
+            }
+          },
+          {
+            "name": "date",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "查询成功",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MerchantDailyRedemptionSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "门店ID或日期无效",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MerchantDailyRedemptionSummary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "服务身份无效或请求重放",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MerchantDailyRedemptionSummary"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "调用范围不允许",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MerchantDailyRedemptionSummary"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "服务身份防重放存储不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MerchantDailyRedemptionSummary"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ServiceIdentity": []
+          }
+        ]
+      }
+    },
     "/internal/v1/consumption-eligibility/users/{userId}/shops/{shopId}": {
       "get": {
         "tags": [
@@ -2280,6 +2367,53 @@
           "hasOrders": {
             "type": "boolean",
             "description": "是否至少存在一笔订单"
+          }
+        }
+      },
+      "MerchantDailyRedemptionSummary": {
+        "description": "门店自然日核销权威汇总",
+        "properties": {
+          "redeemedVoucherCount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "去重后的已核销券数",
+            "minimum": 0
+          },
+          "redemptionCount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "累计核销次数",
+            "minimum": 0
+          },
+          "saleAmount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "商品售价合计，单位分"
+          },
+          "merchantSubsidyAmount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "商户补贴合计，单位分"
+          },
+          "platformSubsidyAmount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "平台补贴合计，单位分"
+          },
+          "customerPaidAmount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "消费者实付合计，单位分"
+          },
+          "serviceFeeAmount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "服务费合计，单位分"
+          },
+          "estimatedIncomeAmount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "预计收入合计，单位分"
           }
         }
       },

@@ -208,18 +208,25 @@ def main():
             current = {**evidence[name]}
             current.update({'gitSha': sha, 'imageId': images[name], 'release': release,
                             'verifiedAt': verified_at, 'checks': checks,
+                            'latestChecks': checks,
                             'latestVerificationEvidence':
                                 'docs/verification/finance-merchant-today.json',
                             'deployedOpenApiVerified': True,
                             'rollbackVerified': True})
             if name == 'finance':
                 current.update({'databaseMigration': 'V6',
+                                'flywayVersions': ['1', '2', '3', '4', '5', '6'],
+                                'notImplemented': [
+                                    'settlement generation, query, retry and export'],
+                                'notVerified': delivery['notVerified'],
                                 'merchantTodayFinanceImplemented': True,
                                 'merchantTodayFinanceVerified': True,
                                 'tradeSummaryIdentityKeyId':
                                     'finance-trade-summary-v1'})
             else:
-                current.update({'financeDailySummaryImplemented': True,
+                current.update({'scope': current.get('scope', '')
+                                    + '; finance daily summary read',
+                                'financeDailySummaryImplemented': True,
                                 'financeDailySummaryVerified': True,
                                 'financeSummaryIdentityKeyId':
                                     'finance-trade-summary-v1'})

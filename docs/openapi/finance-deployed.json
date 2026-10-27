@@ -1338,6 +1338,103 @@
         ]
       }
     },
+    "/v1/merchant/finance/today": {
+      "get": {
+        "tags": [
+          "佣金与资金账本"
+        ],
+        "summary": "查询商户今日团购收银",
+        "operationId": "getMerchantTodayFinance",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "查询成功",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultMerchantTodayFinanceVO"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "日期格式无效",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "商户登录无效或已过期",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "商户账号尚未激活",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "商户认证或交易汇总服务不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "支付事实或幂等冲突",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
     "/v1/merchant/finance/summary": {
       "get": {
         "tags": [
@@ -2848,6 +2945,81 @@
             "items": {
               "$ref": "#/components/schemas/RefundTimelineEventVO"
             }
+          }
+        }
+      },
+      "MerchantTodayFinanceVO": {
+        "description": "商家今日团购收银数据",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "redeemedVoucherCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "redemptionCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "redemptionAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "saleAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "merchantSubsidyAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "platformSubsidyAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "customerPaidAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "serviceFeeAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "estimatedIncomeAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "refundedVoucherCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "refundAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "netReceiptAmount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "ResultMerchantTodayFinanceVO": {
+        "type": "object",
+        "description": "统一成功响应",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/MerchantTodayFinanceVO"
           }
         }
       },
