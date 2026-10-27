@@ -535,3 +535,7 @@ V8仅在`settlement_item(ledger_entry_id)`增加唯一索引`uk_settlement_item_
 ### 阶段18结算失败重试（已实现子项）
 
 公开重试复用V1既有`settlement_batch`和`settlement_attempt`，不新增Flyway、表、列或索引。`settlement_attempt.idempotency_key`的全局唯一约束是跨批次并发竞争的最终栅栏；应用同时核对既有尝试的`batch_id`，同键同批次视为重放、同键跨批次返回冲突。新尝试先插入，再将锁定的失败批次条件推进为处理中；唯一键冲突后通过`FOR UPDATE`当前读观察赢家，避免可重复读快照不可见。任一步失败由本地事务整体回滚，不改写`settlement_item`或历史尝试。VM已验证两批次同键并发只有一个成功、败方保持`FAILED`且没有新增尝试或明细，V8不变、跨库读取拒绝、夹具和事件记录清零；证据见`docs/verification/finance-settlement-retry.json`，状态为“已实现”。
+
+### 阶段18 finance同步导出（开发中，无新增DDL）
+
+finance导出只读本库V1既有`voucher_refund`、`fund_ledger_entry`和`settlement_batch`，每类查询按主键升序并限制读取10001行，用额外一行判定单次10000行上限。没有新增或修改表、列、索引、外键、数据库账号、初始化数据或Flyway，结构版本继续为V8；不连接merchant、product、trade、platform数据库，不共享Entity，不写任何业务或技术事实。真实数据库边界与跨库拒绝待VM验收，当前状态为“开发中”。

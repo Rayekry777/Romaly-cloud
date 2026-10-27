@@ -12,6 +12,13 @@ public class FinanceBusinessException extends RuntimeException {
         this.code = code;
     }
 
+    /** 创建保留内部原因但只公开稳定消息的业务异常。 */
+    public FinanceBusinessException(int status, String code, String message, Throwable cause) {
+        super(message, cause);
+        this.status = status;
+        this.code = code;
+    }
+
     /** 返回HTTP状态码。 */
     public int status() { return status; }
     /** 返回稳定业务错误码。 */

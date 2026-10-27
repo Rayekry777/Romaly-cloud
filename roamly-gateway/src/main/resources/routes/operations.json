@@ -379,6 +379,42 @@
   },
   {
     "method": "POST",
+    "path": "/v1/admin/refunds/export",
+    "operationId": "FinanceExport_refunds",
+    "owner": "finance"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/ledger/export",
+    "operationId": "FinanceExport_ledger",
+    "owner": "finance"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/ledger-entries/export",
+    "operationId": "FinanceExport_ledgerEntries",
+    "owner": "finance"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/ledger_entries/export",
+    "operationId": "FinanceExport_ledgerEntriesLegacy",
+    "owner": "finance"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/settlements/export",
+    "operationId": "FinanceExport_settlements",
+    "owner": "finance"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/settlement/export",
+    "operationId": "FinanceExport_settlement",
+    "owner": "finance"
+  },
+  {
+    "method": "POST",
     "path": "/v1/admin/{resource}/export",
     "operationId": "SettlementController_export",
     "owner": "platform"

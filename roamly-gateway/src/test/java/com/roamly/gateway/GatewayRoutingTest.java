@@ -99,6 +99,19 @@ class GatewayRoutingTest {
         assertEquals(200,request("GET","/v1/cities").statusCode());
     }
 
+    @Test void financeExportAliasesUseExactOwnerBeforeGenericExportRoute() throws Exception {
+        for (String resource : new String[]{"refunds", "ledger", "ledger-entries",
+                "ledger_entries", "settlements", "settlement"}) {
+            var response = request("POST", "/api/v1/admin/" + resource + "/export");
+            assertEquals(200, response.statusCode(), resource);
+            assertEquals("finance", JSON.readTree(response.body()).path("owner").asString(),
+                    resource);
+        }
+        var orders = request("POST", "/api/v1/admin/orders/export");
+        assertEquals(200, orders.statusCode());
+        assertEquals("platform", JSON.readTree(orders.body()).path("owner").asString());
+    }
+
     @Test void publicConsumerMediaUsesOnlyTheReviewedStaticShape() throws Exception {
         String path = "/media/user/review/8/2026/10/123e4567-e89b-12d3-a456-426614174000.png";
         var response = request("GET", path);
