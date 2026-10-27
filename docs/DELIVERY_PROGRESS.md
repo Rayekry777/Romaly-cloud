@@ -9,7 +9,7 @@
 | 仓库与边界 | 独立仓库、开发/数据契约、51表唯一归属、静态违规反例、真实9账号跨库拒绝 | 后续领域仍须持续执行边界校验 |
 | 行为基线 | 214真实OpenAPI操作、51表结构、19项原业务/鉴权样例及22项账号安全场景，重复支付一张券一条冻结账本 | 全权限、核销、退款、结算、并发和故障基线 |
 | 技术栈 | Boot4.0.8、Cloud2025.1.3、Alibaba2025.1.0.0依赖解析；Boot4文档/鉴权/校验、MyBatis、Redis、Flyway真实运行；Seata 2.5.0协调器、双资源探针、product/trade真实下单及过期关单提交/回滚通过；XXL-JOB 3.4.2 Admin及过期关单等任务已在Java21内网运行 | RocketMQ延迟关单、其余业务事务与观测恢复仍待完成；Nacos真实注册/LB/重启已通过 |
-| 数据 | 独立MySQL/Redis；通用V1/V2，content与trade V3、merchant V4、platform V6；51业务表与37技术表；原业务字段/索引及新增扫描索引已核对 | discovery投影与各领域开发种子 |
+| 数据 | 独立MySQL/Redis；九库当前V2至V8；51业务表、36通用技术表与4服务专用技术表；原业务字段/索引及批准演进已核对 | discovery投影与各领域开发种子 |
 | 事件底座 | 5项真实MySQL测试；identity审计Outbox→Broker→platform Inbox与审计事实；Broker故障恢复和相同eventId强制重复投递去重；platform实时刷新消费与签名Redis双实例SSE投递已通过VM；merchant审核/治理生产及Broker故障恢复已通过VM；管理员会话失效Outbox→Broker→Inbox→签名Redis双实例SSE断连通过 | 其他业务域实时生产、版本防旧 |
 | 网关 | 214路由的真实HTTP转发测试、内部路径拒绝、清除伪造身份头、VM健康与失败状态 | CORS、限流、实时协议、文档聚合；注册发现和可信地址已通过 |
 | identity | 13项消费者认证/账号安全/摘要/签到、管理员认证会话4项、私有资料3项、注册Outbox、管理员查询2项、管理员治理5项及受控管理员摘要；RocketMQ审计生产、platform Inbox消费与重复投递去重、XXL-JOB投递；注销/改密/角色变化/停用/重置的跨platform实例SSE失效联动 | 完整资料、其他业务域事件 |
@@ -1047,3 +1047,7 @@ VM门禁以精确夹具验证四种渠道结果、租约过期、Seata末端回�
 已实现`orders`与`redemptions`两类同步XLSX导出。Gateway以两条字面精确路由将请求归trade，未知资源继续由platform通配兜底；trade在读数据前使用独立管理员服务身份向identity实时校验`TRADE_READ`，只读自有`voucher_order`与`voucher_redemption`并以10001行探测10000行上限。列集、字符串ID、文件名、错误语义及公式注入防护与单体一致。定向测试为Gateway 5项、trade 9项；完整回归为infrastructure 33项（7项环境跳过）、clients 41项、Gateway 5项和trade 114项，零失败。无新增依赖或DDL，trade结构保持V5。
 
 首轮VM门禁因核销公式防护断言选择了未导出的商品标题而自动回退旧版并清理夹具；修正为实际导出的`reversalReason`后，提交`962b128`完成10组检查：认证和`TRADE_READ`、两类权威XLSX、platform通配兜底、identity故障恢复、10001行真实拒绝、实际OpenAPI/Knife4j、V5与跨库拒绝、夹具清零、三服务旧版回退与当前恢复、只读根和唯一Gateway端口。证据见`docs/verification/trade-export.json`。本子项与阶段18标记“已实现”；进程强杀、断电、多实例竞争和TLS未在本切片验证。
+
+### 数据库边界门禁维护（已实现）
+
+边界验收已从旧的固定87表/V2假设更新为当前迁移事实。`docs/service-technical-tables.json`明确列出platform三张恢复表和finance退款审核协调表；单体`command_deduplication`继续按技术表排除，51张业务表归属不变。Python语法、51表唯一归属、SQL/Entity/Maven边界、九库Flyway、91张精确表集、业务字段与索引基线加批准演进、九账号跨库拒绝均已通过。dev02重启后仅恢复了不映射主机端口的隔离基线MySQL/Redis容器，未删除或重建任何数据卷。证据更新为`docs/verification/database-boundaries.json`；Flyway对MySQL 8.4仍提示其已验证上限为8.1，但迁移和校验实际成功。

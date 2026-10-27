@@ -1,6 +1,6 @@
 # Roamly Cloud 数据库结构与服务归属
 
-结构基线为单体 ray-server/src/main/resources/schema-init.sql。本工程使用各服务独立 Flyway 迁移；9 个服务库已在隔离虚拟机执行并验证通用 V1、V2，platform已前向验证至V6，merchant已前向验证V4。
+结构基线为单体 ray-server/src/main/resources/schema-init.sql。本工程使用各服务独立 Flyway 迁移；9 个服务库已在隔离虚拟机验证当前历史：identity V2、merchant V4、platform V6、content V3、product V2、trade V5、finance V8、support V2、discovery V2。
 
 updatedAt: 2026-10-27
 baselineBusinessTables: 51
@@ -56,6 +56,8 @@ rate: basis points
 | command_deduplication | 内部命令幂等 | caller_service、命令类型、幂等键唯一 |
 
 platform自V3起另有`media_review_binding_state`，仅保存点评媒体跨服务操作的恢复状态；V5增加`media_post_binding_state`，仅保存动态媒体准备、提交与回滚快照；V6新增`business_media_voucher_binding_state`，保存商品媒体前后集合、操作ID和`PREPARED/COMMITTED/ROLLED_BACK`恢复状态。三表都不是业务事实表，均由platform独占写入；V6已在VM完成前向迁移、真实状态转换、夹具清理及旧V5应用回退保持性验收。
+
+finance自V5起另有`refund_order_decision_guard`，只用于同订单退款审核串行协调，不是退款业务事实表，由finance独占写入。服务专用技术表的机器可读白名单见`docs/service-technical-tables.json`。当前九库合计51张业务表、36张通用技术表和4张服务专用技术表，共91张（不含`flyway_schema_history`）；VM已逐库核对精确表集、业务表基线结构及批准的增量列/索引，并确认九个业务账号均不能跨库读取。
 
 ## 演进状态
 

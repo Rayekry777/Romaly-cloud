@@ -3,9 +3,32 @@
   "flywayVersion": "11.14.1",
   "databases": 9,
   "businessTables": 51,
-  "migrationVersion": "2",
-  "technicalTables": 36,
-  "allColumnsAndIndexesMatchIsolatedMonolith": true,
+  "commonTechnicalTables": 36,
+  "serviceTechnicalTables": 4,
+  "totalTablesExcludingFlywayHistory": 91,
+  "migrationVersions": {
+    "identity": "V2",
+    "merchant": "V4",
+    "platform": "V6",
+    "content": "V3",
+    "product": "V2",
+    "trade": "V5",
+    "finance": "V8",
+    "support": "V2",
+    "discovery": "V2"
+  },
+  "baselineStructurePreservedWithApprovedEvolutions": true,
+  "approvedServiceTechnicalTables": {
+    "platform": [
+      "media_review_binding_state",
+      "media_post_binding_state",
+      "business_media_voucher_binding_state"
+    ],
+    "finance": [
+      "refund_order_decision_guard"
+    ]
+  },
+  "tradeExpiryScanIndexAdded": true,
   "crossDatabaseReadDeniedForAllAccounts": true,
   "seataUndoTableCreated": true,
   "seataRuntimeVerified": false,

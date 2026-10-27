@@ -6,6 +6,7 @@ import org.flywaydb.core.Flyway;
 /** Migrates with each domain's own credentials and rejects cross-database access. */
 public class VerifyServiceMigrations {
     public static void main(String[] args) throws Exception {
+        int expectedTotal=Integer.parseInt(args[1]);
         var owners=List.of("identity","merchant","platform","content","product","trade","finance","support","discovery");
         int total=0;
         for(String owner:owners) {
@@ -29,7 +30,8 @@ public class VerifyServiceMigrations {
                 }
             }
         }
-        if(total!=87) throw new AssertionError("Expected 51 business plus 36 technical tables, got "+total);
-        System.out.println("PASS: trade Flyway V3 and 8 Flyway V2 schemas, 51 business + 36 technical tables, all 9 cross-database reads denied.");
+        if(total!=expectedTotal) throw new AssertionError(
+            "Expected "+expectedTotal+" owned and technical tables, got "+total);
+        System.out.println("PASS: current Flyway histories validated, expected table total present, all 9 cross-database reads denied.");
     }
 }

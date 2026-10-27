@@ -1,0 +1,10 @@
+{
+  "platform": [
+    "media_review_binding_state",
+    "media_post_binding_state",
+    "business_media_voucher_binding_state"
+  ],
+  "finance": [
+    "refund_order_decision_guard"
+  ]
+}

@@ -13,6 +13,8 @@ singleMonolithBaseline: 61530c8
 
 2026-10-27当前子项：RocketMQ、identity审计消息链路、Seata协调器及阶段14订单、阶段15支付均已完成VM验收。阶段16的商户券码/二维码预览、消费者固定二维码、确认核销、次卡递减、撤销、finance正反向账本和Outbox也已完成真实Gateway、双库提交/回滚、依赖故障及跨版本恢复验收，阶段16标记“已实现”。阶段17的消费者退款申请/查询、管理端只读与审批/驳回、30秒数据库租约、事务外Mock渠道、10秒重试、过期Worker恢复、trade结果命令、支付/逐券/不可变账本结果事务、RocketMQ唤醒与XXL-JOB扫描均已完成VM验收，阶段17标记“已实现”。毒消息死信查询/人工重放、真实进程强杀、断电、多实例租约竞争和TLS仍属于后续运行韧性范围。详见[交易对齐记录](docs/TRADE_ALIGNMENT.md)、[资金对齐记录](docs/FINANCE_ALIGNMENT.md)、[事件持久化记录](docs/EVENT_STORAGE.md)和[Seata对齐记录](docs/SEATA_ALIGNMENT.md)。
 
+2026-10-27数据库边界门禁已随当前迁移历史校正：单体仍固定为51张业务表，单体新增的`command_deduplication`按技术表处理；九个服务库包含51张业务表、36张通用技术表和4张服务专用恢复/协调技术表，共91张（不含Flyway历史）。VM已重新验证各库当前V2至V8迁移、精确表集、已批准结构演进以及九个账号的跨库读取拒绝；本次只维护验收真源，不改变业务逻辑或数据库结构。
+
 ## 1. 维护规则
 
 RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝，物理Topic改用连字符；已有Outbox保留逻辑名称，由传输层固定白名单映射。`roamly-verification`仅用于基础探针；identity管理员审计已接入真实RocketMQ生产端，其他业务适配器仍开发中。
