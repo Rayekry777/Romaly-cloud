@@ -18,6 +18,8 @@ from verify_finance_settlement_query import verify
 
 ROOT = Path(__file__).resolve().parents[1]
 JAR = ROOT / 'roamly-finance/target/roamly-finance-1.0.0-SNAPSHOT.jar'
+V6_ROLLBACK_RELEASE = (REMOTE_ROOT
+    + '/releases/27c6d29b8776965f9fe04fe43afe0b38c99dcd7b/finance-merchant-today')
 SOURCES = [
     'roamly-api', 'roamly-infrastructure', 'roamly-clients', 'roamly-finance',
     'pom.xml', 'deploy/Dockerfile.runtime', 'deploy/Healthcheck.java',
@@ -58,6 +60,8 @@ def main():
                 sftp.open(finance_evidence['release'] + '/compose.yaml').read())
 
         previous_release = finance_evidence['release']
+        rollback_release = finance_evidence.get(
+            'settlementQueryRollbackRelease', V6_ROLLBACK_RELEASE)
         release = f'{REMOTE_ROOT}/releases/{sha}/finance-settlement-query'
         directory = release + '/finance'
         with ssh.open_sftp() as sftp:
@@ -96,7 +100,7 @@ def main():
             wait_for_discovery(ssh, ('finance',))
             result = verify(ssh)
 
-            target(ssh, previous_release, 'finance')
+            target(ssh, rollback_release, 'finance')
             wait_for_discovery(ssh, ('finance',))
             previous_paths = actual_openapi(ssh, 'finance').get('paths', {})
             if any(path in previous_paths for path in (
@@ -179,6 +183,7 @@ def main():
             'flywayVersions': ['1', '2', '3', '4', '5', '6', '7'],
             'settlementQueryImplemented': True,
             'settlementQueryVerified': True,
+            'settlementQueryRollbackRelease': rollback_release,
             'latestVerificationEvidence':
                 'docs/verification/finance-settlement-query.json',
             'deployedOpenApiVerified': True, 'rollbackVerified': True,
