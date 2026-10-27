@@ -183,7 +183,7 @@ def main():
                 'docs/verification/finance-settlement-query.json',
             'deployedOpenApiVerified': True, 'rollbackVerified': True,
             'readOnlyRootFilesystem': True, 'publishedPorts': [18080],
-            'checks': checks, 'notImplemented': [
+            'checks': checks, 'latestChecks': checks, 'notImplemented': [
                 'settlement generation, retry and export'],
             'notVerified': delivery['notVerified']})
         with ssh.open_sftp() as sftp, \
