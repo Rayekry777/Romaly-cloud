@@ -296,15 +296,15 @@ public class FinanceRefundRepository {
     }
 
     /** 领取后推进退款主事实为执行中。 */
-    public int markRefundProcessing(long refundId, int retryCount, LocalDateTime now) {
+    public int markRefundProcessing(long refundId, LocalDateTime now) {
         return jdbc.update("""
                 UPDATE voucher_refund
                    SET status='PROCESSING',execution_status='PROCESSING',
                        execution_started_time=COALESCE(execution_started_time,?),
-                       retry_count=?,version=version+1,updated_time=?
+                       version=version+1,updated_time=?
                  WHERE id=? AND decision_status IN ('AUTO_APPROVED','MANUAL_APPROVED')
                    AND execution_status IN ('WAITING_EXECUTION','RETRY_WAITING','PROCESSING')
-                """, now, retryCount, now, refundId);
+                """, now, now, refundId);
     }
 
     /** 领取后将尚未完成的逐券项推进为执行中。 */

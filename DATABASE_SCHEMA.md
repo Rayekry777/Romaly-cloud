@@ -508,6 +508,6 @@ finance V5新增`refund_order_decision_guard`协调表，只有`order_id`主键�
 
 ### 阶段17退款渠道执行与账本冲回（开发中，无新增DDL）
 
-本切片复用finance V1既有`voucher_refund_attempt.lease_owner/lease_until/next_retry_at/retry_count`完成短租约、过期恢复和重试，复用`voucher_refund`、`voucher_refund_item`和`payment_transaction`保存结果，不新增或修改表、列、索引、外键、账号或Flyway。trade继续只写既有`user_voucher`和`voucher_order`，finance账号不读取trade数据库，trade账号不读取finance数据库。
+本切片复用finance V1既有`voucher_refund_attempt.lease_owner/lease_until/next_retry_at/retry_count`完成短租约、过期恢复和重试，复用`voucher_refund`、`voucher_refund_item`和`payment_transaction`保存结果，不新增或修改表、列、索引、外键、账号或Flyway。执行尝试表的`retry_count`表示实际渠道调用次数，领取租约时递增；退款主表的同名字段表示已安排的重试次数，首次成功保持0，只在待定或可重试失败结果后同步。trade继续只写既有`user_voucher`和`voucher_order`，finance账号不读取trade数据库，trade账号不读取finance数据库。
 
 成功结果向`fund_ledger_entry`追加唯一业务事件：退款主冲回使用`REFUND-{refundId}/REFUND_REVERSED/DEBIT`，已核销逐券收入冲回使用`REFUND-ITEM-{refundId}-{itemId}/REFUND_REVENUE_REVERSED/DEBIT`，服务费返还使用同逐券事件的`SERVICE_FEE_REFUNDED/CREDIT`。既有`business_event_id + entry_type + account_side`唯一约束提供数据库幂等，历史账本不更新。RocketMQ Inbox、Outbox和命令去重继续复用V2技术表；XXL-JOB调度只写独立系统库。当前仅完成本地实现与测试，真实MySQL唯一约束、Seata回滚、Broker恢复和夹具清理待VM验收，状态为“开发中”。

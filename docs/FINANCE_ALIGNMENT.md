@@ -86,7 +86,7 @@ VM使用新的`finance-identity-admin-v1`不可变身份，仅授予`identity.ad
 
 ## 退款渠道执行、结果事务与恢复（开发中）
 
-执行尝试由finance数据库条件更新取得30秒租约，`retry_count`只在实际领取时递增。租约短事务提交后才调用Mock渠道，渠道固定使用`voucher_refund_attempt.idempotency_key`生成稳定退款单号；结果通过另一笔Seata事务回写，事务开始后再次锁尝试并校验`PROCESSING + lease_owner + lease_until > now`。这同时避免长事务占用连接和过期Worker覆盖新结果。
+执行尝试由finance数据库条件更新取得30秒租约，`voucher_refund_attempt.retry_count`只在实际领取时递增，表示真实渠道调用次数；退款主表的`voucher_refund.retry_count`只在渠道返回待定或可重试失败后更新，首次成功保持0。租约短事务提交后才调用Mock渠道，渠道固定使用`voucher_refund_attempt.idempotency_key`生成稳定退款单号；结果通过另一笔Seata事务回写，事务开始后再次锁尝试并校验`PROCESSING + lease_owner + lease_until > now`。这同时避免长事务占用连接和过期Worker覆盖新结果。
 
 成功结果要求trade回执与退款ID、订单ID、结果、订单聚合状态和全额标志相互一致，再完成finance退款、逐券金额、支付状态及不可变冲回账本。可重试失败未耗尽时保留`PROCESSING/RETRY_WAITING`并设置10秒重试时间；第三次失败推进`FAILED/MANUAL_REQUIRED`和逐券失败，trade订单推进`REFUND_FAILED`，券仍保持`REFUNDING`。`PENDING`不会耗尽人工次数。结果Outbox只有全局提交明确返回后才可发布。
 

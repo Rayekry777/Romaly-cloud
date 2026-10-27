@@ -37,7 +37,7 @@ public class FinanceRefundExecutionLeaseService {
                     "退款执行任务缺少申请主记录", now);
             return null;
         }
-        if (refunds.markRefundProcessing(refund.id(), attempt.retryCount(), now) != 1) {
+        if (refunds.markRefundProcessing(refund.id(), now) != 1) {
             throw FinanceBusinessException.conflict("REFUND_EXECUTION_STATE_CONFLICT",
                     "退款执行状态已变化");
         }

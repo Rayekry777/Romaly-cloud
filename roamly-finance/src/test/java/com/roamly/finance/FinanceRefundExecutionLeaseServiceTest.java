@@ -34,12 +34,13 @@ class FinanceRefundExecutionLeaseServiceTest {
                 .thenReturn(1);
         when(repository.findExecutionAttempt(101L)).thenReturn(attempt);
         when(repository.lockRefund(91L)).thenReturn(refund());
-        when(repository.markRefundProcessing(91L, 2, time())).thenReturn(1);
+        when(repository.markRefundProcessing(91L, time())).thenReturn(1);
 
         var task = service.claim(101L, "worker-a");
 
         assertEquals("refund-exec-91", task.idempotencyKey());
         assertEquals(2, task.attemptNumber());
+        verify(repository).markRefundProcessing(91L, time());
         verify(repository).markItemsProcessing(91L, time());
     }
 
