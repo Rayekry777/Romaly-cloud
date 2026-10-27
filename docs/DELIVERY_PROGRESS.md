@@ -1054,4 +1054,6 @@ VM门禁以精确夹具验证四种渠道结果、租约过期、Seata末端回�
 
 ### 阶段19 support独立运行基线（开发中）
 
-support已从仅含V1/V2迁移的聚合占位模块改为可构建的Boot 4服务源码，加入独立`roamly_support`数据源、Flyway安全默认、Nacos发现配置、健康与Prometheus端点、OpenTelemetry运行依赖、仅Knife4j文档入口以及Bearer/服务身份OpenAPI定义。实际业务OpenAPI必须保持为空，所有客服公开与内部接口仍未实现。4项support契约测试、infrastructure 33项（7项环境跳过）、模块编译、依赖树和服务边界扫描已通过；VM部署、真实V1/V2、Nacos和回滚仍待当前子项后续验收。
+support已从仅含V1/V2迁移的聚合占位模块改为可构建的Boot 4服务源码，加入独立`roamly_support`数据源、Flyway安全默认、Nacos发现配置、健康与Prometheus端点、OpenTelemetry运行依赖、仅Knife4j文档入口以及Bearer/服务身份OpenAPI定义。实际业务OpenAPI保持为空，所有客服公开与内部接口仍未实现。4项support契约测试、infrastructure 33项（7项环境跳过）、模块编译、依赖树和服务边界扫描已通过。
+
+提交`83d9ca9`完成11项VM检查：readiness、实际空业务OpenAPI、Knife4j、内部路径拒绝、八张业务表与五张基础设施表、V1/V2、跨identity库1142拒绝、Nacos单健康实例、首次部署停止回滚、当前版本恢复、只读根、受限日志和唯一Gateway端口。第一次写发布文件因dev02的Docker构建缓存占满磁盘中止，未启动容器；只清理可重建的BuildKit缓存后从92%占用继续部署，未删除镜像、容器或数据卷。第二次健康启动后因验证容器白名单缺少support而按门禁停止；精确补充白名单后完整复验通过。证据见`docs/verification/support-deployment.json`和`docs/openapi/support-deployed.json`。本运行基线标记“已实现”，阶段19因全部客服业务能力仍未实现而继续“开发中”。

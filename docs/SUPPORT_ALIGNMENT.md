@@ -10,7 +10,7 @@ support独占写入八张`customer_service_*`业务表。用户、管理员、�
 
 客服服务只能查询上下文，不能直接修改订单、券、退款、核销、账本或结算状态。需要业务动作时必须调用原编排服务的受限命令，并继续由trade或finance执行原权限、状态机和幂等门禁。
 
-## 当前切片
+## 当前切片（已实现）
 
 首个切片只建立support独立运行基线：
 
@@ -20,6 +20,10 @@ support独占写入八张`customer_service_*`业务表。用户、管理员、�
 - VM工具验证空业务OpenAPI、精确表集、跨库拒绝、Nacos注册、容器隔离和首次部署回滚。
 
 本切片不声明任何客服业务接口完成，不写业务表，不新增迁移，不创建临时凭据，也不开放主机端口。
+
+VM已完成11项检查：服务与管理端健康、实际空业务OpenAPI、Knife4j、Swagger UI关闭、服务与Gateway内部路径404、13张精确自有表、V1/V2、八张业务表零行、support账号跨identity库1142拒绝、Nacos单健康实例、首次部署停止回滚、当前镜像恢复、只读根、受限日志和唯一Gateway `18080`。证据为`docs/verification/support-deployment.json`和`docs/openapi/support-deployed.json`。
+
+首次发布文件写入因dev02磁盘被Docker构建缓存占满而中止，未启动support；仅清理可重建BuildKit缓存后恢复空间，未删除镜像、容器或数据卷。下一次健康启动后验证工具发现support容器尚未加入精确SSH回环白名单，按首次部署门禁停止服务；加入固定容器名并使用新Git SHA后完整复验通过。
 
 ## 后续顺序
 

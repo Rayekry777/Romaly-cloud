@@ -1,0 +1,60 @@
+{
+  "gitSha": "83d9ca9804c45281747fcd29777d88d06ae53962",
+  "imageId": "sha256:3730a61341ad388f6ba6f53ec499f51f0780f08602aa7786a0683b527b5c6551",
+  "release": "/home/ub001/roamly-cloud/releases/83d9ca9804c45281747fcd29777d88d06ae53962/support",
+  "verifiedAt": "2026-10-27T09:26:09.773502+00:00",
+  "checks": [
+    "readiness UP",
+    "actual empty business OpenAPI",
+    "Knife4j only",
+    "no internal support command exposed",
+    "Gateway internal paths denied",
+    "dedicated support tables only",
+    "Flyway V1/V2 successful",
+    "support account denied cross-database read",
+    "Nacos single healthy registration",
+    "first deployment rollback and current restore",
+    "read-only root, bounded logs and only Gateway port published"
+  ],
+  "allPassed": true,
+  "databaseMigration": "V2",
+  "flywayVersions": [
+    "1",
+    "2"
+  ],
+  "businessRowCounts": {
+    "customer_service_message": 0,
+    "customer_service_attachment": 0,
+    "customer_service_tag": 0,
+    "customer_service_ticket_tag": 0,
+    "customer_service_transfer": 0,
+    "customer_service_quick_reply": 0,
+    "customer_service_read_cursor": 0,
+    "customer_service_ticket": 0
+  },
+  "deployedOpenApiVerified": true,
+  "nacosRegistrationVerified": true,
+  "databaseBoundaryVerified": true,
+  "rollbackVerified": true,
+  "readOnlyRootFilesystem": true,
+  "publishedPorts": [
+    18080
+  ],
+  "temporaryCredentialsStored": false,
+  "fullSupportDomainImplemented": false,
+  "notImplemented": [
+    "consumer tickets",
+    "merchant tickets",
+    "administrator workbench",
+    "attachments",
+    "tags and transfers",
+    "SLA tasks"
+  ],
+  "notVerified": [
+    "business authentication",
+    "process kill",
+    "power failure",
+    "multi-instance processing",
+    "TLS"
+  ]
+}
