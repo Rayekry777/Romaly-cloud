@@ -128,3 +128,5 @@ VM已确认三类Outbox与退款事实同一finance分支写入，真实全局�
 finance Outbox发布器只领取本服务的`RefundStatusChanged`、`RefundExecutionRequested`和`REFUND_UPDATED`；Broker确认前不确认Outbox，发送失败保留原eventId并延后5秒。退款消费者只接受`roamly-finance`生产的`RefundExecutionRequested/VoucherRefund`完整信封，先在finance本地Inbox提交去重，再始终唤醒数据库租约；重复消息也会重新唤醒，以恢复Inbox提交后进程崩溃但尚未领取任务的窗口。
 
 RocketMQ不承担退款执行权，最终仲裁始终是`voucher_refund_attempt`条件租约。连续消费失败三次后，原消息正文与事件Key进入`roamly-dead-letter`，不生成新的业务eventId。XXL-JOB任务`financeOutboxDelivery`有限投递20条，`financeRefundExecution`有限扫描20个到期或过期租约任务。源码和本地重复/非法信封/发送失败测试已通过；真实ACL、Broker中断、死信查询、任务注册与恢复重放尚未验收，本节保持“开发中”。
+
+部署工具已为finance定义三个互不复用的最小权限身份：`roamly-finance-event-producer`只发布`roamly-domain-event`、`roamly-refund-execution`和`roamly-realtime-event`，`roamly-finance-refund-consumer`只订阅退款Topic和同名消费组，`roamly-finance-dead-letter-producer`只发布`roamly-dead-letter`。凭据在远端私有目录一次生成并通过只读文件注入；当前仅完成源码和探针编译，Broker侧创建、拒绝越权和重建持久性仍待VM验收。

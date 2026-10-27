@@ -54,6 +54,10 @@ public final class RocketMqProbe {
     private static final String PLATFORM_DEAD_LETTER_WRITER = "roamly-platform-dead-letter";
     private static final String DEAD_LETTER_REPLAYER = "roamly-dead-letter-replayer";
     private static final String DEAD_LETTER_REPLAY_GROUP = "roamly-dead-letter-replay";
+    private static final String REFUND_EXECUTION_TOPIC = "roamly-refund-execution";
+    private static final String FINANCE_EVENT_WRITER = "roamly-finance-event-producer";
+    private static final String FINANCE_REFUND_CONSUMER = "roamly-finance-refund-consumer";
+    private static final String FINANCE_DEAD_LETTER_WRITER = "roamly-finance-dead-letter-producer";
 
     private RocketMqProbe() { }
 
@@ -72,6 +76,9 @@ public final class RocketMqProbe {
                 case "product-audit" -> productAudit(credentials, eventId);
                 case "order-delay-producer-acl" -> orderDelayProducerAcl(credentials);
                 case "order-delay-consumer-acl" -> orderDelayConsumerAcl(credentials);
+                case "finance-producer-acl" -> financeProducerAcl(credentials);
+                case "finance-consumer-acl" -> financeConsumerAcl(credentials);
+                case "finance-dead-letter-acl" -> financeDeadLetterAcl(credentials);
                 case "seed-dead-letter" -> seedDeadLetter(credentials, eventId,
                         args.length > 2 ? args[2] : "1");
                 case "replay-dead-letter" -> replayDeadLetter(credentials, eventId);
@@ -126,7 +133,8 @@ public final class RocketMqProbe {
         configure(admin);
         admin.start();
         try {
-            for (String topic : List.of(TOPIC, "roamly-verification", "roamly-realtime-event", "roamly-dead-letter")) {
+            for (String topic : List.of(TOPIC, "roamly-verification", "roamly-realtime-event",
+                    "roamly-dead-letter", REFUND_EXECUTION_TOPIC)) {
                 admin.createAndUpdateTopicConfig(BROKER, new TopicConfig(topic, 2, 2, 6));
             }
             TopicConfig delayed = new TopicConfig(ORDER_DELAY_TOPIC, 2, 2, 6);
@@ -141,6 +149,7 @@ public final class RocketMqProbe {
             ensureSubscriptionGroup(admin, PLATFORM_REALTIME_CONSUMER);
             ensureSubscriptionGroup(admin, DEAD_LETTER_REPLAY_GROUP);
             ensureSubscriptionGroup(admin, ORDER_DELAY_CONSUMER);
+            ensureSubscriptionGroup(admin, FINANCE_REFUND_CONSUMER);
             ensureUser(admin, WRITER, credentials.required("producerPassword").asText());
             ensureUser(admin, READER, credentials.required("consumerPassword").asText());
             ensureUser(admin, AUDIT_WRITER, credentials.required("auditProducerPassword").asText());
@@ -159,6 +168,12 @@ public final class RocketMqProbe {
                     credentials.required("platformDeadLetterPassword").asText());
             ensureUser(admin, DEAD_LETTER_REPLAYER,
                     credentials.required("deadLetterReplayPassword").asText());
+            ensureUser(admin, FINANCE_EVENT_WRITER,
+                    credentials.required("financeEventProducerPassword").asText());
+            ensureUser(admin, FINANCE_REFUND_CONSUMER,
+                    credentials.required("financeRefundConsumerPassword").asText());
+            ensureUser(admin, FINANCE_DEAD_LETTER_WRITER,
+                    credentials.required("financeDeadLetterProducerPassword").asText());
             ensureAcl(admin, WRITER, List.of("Topic:" + TOPIC), "Pub");
             ensureAcl(admin, READER, List.of("Topic:" + TOPIC, "Group:" + GROUP), "Sub");
             ensureAcl(admin, AUDIT_WRITER, List.of("Topic:" + TOPIC), "Pub");
@@ -175,6 +190,15 @@ public final class RocketMqProbe {
                     "Topic:roamly-dead-letter", "Sub",
                     "Group:" + DEAD_LETTER_REPLAY_GROUP, "Sub",
                     "Topic:" + TOPIC, "Pub"));
+            ensureAcl(admin, FINANCE_EVENT_WRITER, Map.of(
+                    "Topic:" + TOPIC, "Pub",
+                    "Topic:" + REFUND_EXECUTION_TOPIC, "Pub",
+                    "Topic:roamly-realtime-event", "Pub"));
+            ensureAcl(admin, FINANCE_REFUND_CONSUMER, List.of(
+                    "Topic:" + REFUND_EXECUTION_TOPIC,
+                    "Group:" + FINANCE_REFUND_CONSUMER), "Sub");
+            ensureAcl(admin, FINANCE_DEAD_LETTER_WRITER,
+                    List.of("Topic:roamly-dead-letter"), "Pub");
             return List.of("authenticated management", "normal scoped users", "explicit subscription groups",
                     "explicit topic and group policies", "order-delay topic uses DELAY message type");
         } finally {
@@ -442,6 +466,62 @@ public final class RocketMqProbe {
         rejectAdministration(credentials);
         return List.of("authorized delay topic pull", "other group denied", "publish denied",
                 "management denied");
+    }
+
+    private static List<String> financeProducerAcl(JsonNode credentials) throws Exception {
+        DefaultMQProducer writer = producer(hook(credentials));
+        try {
+            for (String topic : List.of(TOPIC, REFUND_EXECUTION_TOPIC, "roamly-realtime-event")) {
+                writer.send(new Message(topic, "FinanceAclVerification", UUID.randomUUID().toString()
+                        .getBytes(StandardCharsets.UTF_8)));
+            }
+            denied("finance writer dead letter", () -> writer.send(
+                    new Message("roamly-dead-letter", "denied".getBytes(StandardCharsets.UTF_8))));
+        } finally {
+            writer.shutdown();
+        }
+        rejectAdministration(credentials);
+        return List.of("three finance topics accepted", "dead letter denied", "management denied");
+    }
+
+    private static List<String> financeConsumerAcl(JsonNode credentials) throws Exception {
+        DefaultMQPullConsumer reader = consumer(hook(credentials), FINANCE_REFUND_CONSUMER);
+        try {
+            reader.pull(new MessageQueue(REFUND_EXECUTION_TOPIC, "roamly-broker", 0), "*", 0, 1);
+        } finally {
+            reader.shutdown();
+        }
+        DefaultMQPullConsumer wrongGroup = consumer(hook(credentials), "roamly-finance-refund-denied");
+        try {
+            denied("finance consumer other group", () -> wrongGroup.pull(
+                    new MessageQueue(REFUND_EXECUTION_TOPIC, "roamly-broker", 0), "*", 0, 1));
+        } finally {
+            wrongGroup.shutdown();
+        }
+        DefaultMQProducer writer = producer(hook(credentials));
+        try {
+            denied("finance consumer publish", () -> writer.send(
+                    new Message(REFUND_EXECUTION_TOPIC, "denied".getBytes(StandardCharsets.UTF_8))));
+        } finally {
+            writer.shutdown();
+        }
+        rejectAdministration(credentials);
+        return List.of("refund topic pull accepted", "other group denied", "publish denied",
+                "management denied");
+    }
+
+    private static List<String> financeDeadLetterAcl(JsonNode credentials) throws Exception {
+        DefaultMQProducer writer = producer(hook(credentials));
+        try {
+            writer.send(new Message("roamly-dead-letter", "FinanceAclVerification",
+                    UUID.randomUUID().toString().getBytes(StandardCharsets.UTF_8)));
+            denied("finance dead letter other topic", () -> writer.send(
+                    new Message(TOPIC, "denied".getBytes(StandardCharsets.UTF_8))));
+        } finally {
+            writer.shutdown();
+        }
+        rejectAdministration(credentials);
+        return List.of("dead letter accepted", "other topic denied", "management denied");
     }
 
     private static List<String> consume(JsonNode credentials, String eventId) throws Exception {

@@ -983,3 +983,5 @@ trade已完成公开撤销入口、权限/门店范围、核销与券行锁、�
 已完成本地源码：finance 30秒条件租约、事务外确定性Mock渠道、10秒重试与三次失败人工处理、过期Worker拒绝、trade结果命令、Seata结果事务、支付/逐券/不可变冲回账本、版本化Outbox、RocketMQ唤醒/Inbox/死信和XXL-JOB补偿扫描。trade结果完成时间不纳入业务指纹，消除同一渠道结果恢复重放的误冲突。
 
 本地完整回归通过infrastructure 33项（7项环境跳过）、clients 40项、trade 104项和finance 65项。当前没有VM验证证据，不得把本子项标记“已实现”；下一步必须完成真实数据库、成功/首次失败/持续失败/延迟四场景、Seata末端回滚、Worker崩溃和租约过期、Broker中断与原eventId恢复、死信、XXL-JOB、实际OpenAPI、内部路径隔离、夹具清理及双服务跨版本回滚。
+
+已补齐待部署的最小权限运行配置：finance事件发布、退款消费、死信发布使用三个独立RocketMQ身份；新增9995端口的finance XXL-JOB执行器及`financeOutboxDelivery`、`financeRefundExecution`两项幂等任务定义。上述配置的Python语法、RocketMQ探针编译和基础设施33项（7项环境跳过）通过，但真实ACL与任务注册尚未执行，因此阶段状态不变。

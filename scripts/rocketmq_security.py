@@ -124,6 +124,20 @@ def ensure_security(ssh):
             with sftp.open(replay_path, 'wx') as stream:
                 sftp.chmod(replay_path, 0o600)
                 stream.write(replay_password + '\n')
+        finance_secrets = {}
+        for role in ('event-producer', 'refund-consumer', 'dead-letter-producer'):
+            secret_path = SECURITY + '/finance-' + role + '.secret'
+            try:
+                with sftp.open(secret_path) as stream:
+                    password = stream.read().decode().strip()
+                if not re.fullmatch(r'[0-9a-f]{64}', password):
+                    raise RuntimeError('Invalid finance RocketMQ secret')
+            except FileNotFoundError:
+                password = secrets.token_hex(32)
+                with sftp.open(secret_path, 'wx') as stream:
+                    sftp.chmod(secret_path, 0o600)
+                    stream.write(password + '\n')
+            finance_secrets[role] = password
         contents = {
             'broker-auth.properties': 'initAuthenticationUser=' + json.dumps(dict(username='roamly-mq-admin', password=credentials['admin']))
                 + '\ninnerClientAuthenticationCredentials=' + json.dumps(dict(accessKey='roamly-mq-internal', secretKey=credentials['internal'])) + '\n',
@@ -136,7 +150,10 @@ def ensure_security(ssh):
                 productAuditPassword=product_audit_password,
                 tradeOrderDelayProducerPassword=delay_producer_password,
                 tradeOrderDelayConsumerPassword=delay_consumer_password,
-                platformDeadLetterPassword=dead_letter_password, deadLetterReplayPassword=replay_password)) + '\n',
+                platformDeadLetterPassword=dead_letter_password, deadLetterReplayPassword=replay_password,
+                financeEventProducerPassword=finance_secrets['event-producer'],
+                financeRefundConsumerPassword=finance_secrets['refund-consumer'],
+                financeDeadLetterProducerPassword=finance_secrets['dead-letter-producer'])) + '\n',
             'producer.json': json.dumps(dict(username='roamly-verification-producer', password=credentials['producer'])) + '\n',
             'consumer.json': json.dumps(dict(username='roamly-verification-consumer', password=credentials['consumer'])) + '\n',
             'identity-audit.json': json.dumps(dict(username='roamly-identity-audit', password=audit_password)) + '\n',
@@ -175,6 +192,25 @@ def ensure_security(ssh):
             'platform-dead-letter.env': 'RAY_ROCKETMQ_DEAD_LETTER_ACCESS_KEY=roamly-platform-dead-letter\n'
                 'RAY_ROCKETMQ_DEAD_LETTER_SECRET_KEY=' + dead_letter_password + '\n',
             'dead-letter-replayer.json': json.dumps(dict(username='roamly-dead-letter-replayer', password=replay_password)) + '\n',
+            'finance-event-producer.json': json.dumps(dict(
+                username='roamly-finance-event-producer',
+                password=finance_secrets['event-producer'])) + '\n',
+            'finance-refund-consumer.json': json.dumps(dict(
+                username='roamly-finance-refund-consumer',
+                password=finance_secrets['refund-consumer'])) + '\n',
+            'finance-dead-letter-producer.json': json.dumps(dict(
+                username='roamly-finance-dead-letter-producer',
+                password=finance_secrets['dead-letter-producer'])) + '\n',
+            'finance-refund-execution.env':
+                'RAY_ROCKETMQ_NAMESRV_ADDR=rocketmq-nameserver:9876\n'
+                'RAY_ROCKETMQ_FINANCE_PRODUCER_ENABLED=true\n'
+                'RAY_ROCKETMQ_FINANCE_PRODUCER_ACCESS_KEY=roamly-finance-event-producer\n'
+                'RAY_ROCKETMQ_FINANCE_PRODUCER_SECRET_KEY=' + finance_secrets['event-producer'] + '\n'
+                'RAY_ROCKETMQ_REFUND_CONSUMER_ENABLED=true\n'
+                'RAY_ROCKETMQ_REFUND_CONSUMER_ACCESS_KEY=roamly-finance-refund-consumer\n'
+                'RAY_ROCKETMQ_REFUND_CONSUMER_SECRET_KEY=' + finance_secrets['refund-consumer'] + '\n'
+                'RAY_ROCKETMQ_DEAD_LETTER_ACCESS_KEY=roamly-finance-dead-letter-producer\n'
+                'RAY_ROCKETMQ_DEAD_LETTER_SECRET_KEY=' + finance_secrets['dead-letter-producer'] + '\n',
         }
         for name, value in contents.items():
             path = SECURITY + '/' + name
@@ -190,7 +226,9 @@ def ensure_security(ssh):
                         missing = [key for key in ('auditProducerPassword', 'platformAuditPassword',
                             'platformRealtimePassword', 'merchantRealtimePassword', 'platformDeadLetterPassword',
                             'deadLetterReplayPassword', 'productAuditPassword',
-                            'tradeOrderDelayProducerPassword', 'tradeOrderDelayConsumerPassword')
+                            'tradeOrderDelayProducerPassword', 'tradeOrderDelayConsumerPassword',
+                            'financeEventProducerPassword', 'financeRefundConsumerPassword',
+                            'financeDeadLetterProducerPassword')
                             if current.get(key) is None]
                         if missing:
                             for key in missing:
@@ -223,4 +261,7 @@ def ensure_security(ssh):
                     tradeOrderDelayProducer=delay_producer_password,
                     tradeOrderDelayConsumer=delay_consumer_password,
                     platformDeadLetter=dead_letter_password,
-                    deadLetterReplay=replay_password)
+                    deadLetterReplay=replay_password,
+                    financeEventProducer=finance_secrets['event-producer'],
+                    financeRefundConsumer=finance_secrets['refund-consumer'],
+                    financeDeadLetterProducer=finance_secrets['dead-letter-producer'])
