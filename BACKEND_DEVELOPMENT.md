@@ -1040,3 +1040,5 @@ finance已本地实现原`GET/PUT /v1/admin/commission-rules`、`GET /v1/admin/l
 服务费更新复用`command_deduplication`，相同键同请求返回原回执，异请求返回409；同作用域最新规则在本地事务中锁定，`version`不匹配拒绝覆盖。单体的“已接受版本和幂等键却未使用”缺陷已同步修正。
 
 本地聚合回归通过infrastructure 33项（7项环境跳过）、clients 40项和finance 73项。本切片未新增Flyway，finance继续为V5；实际MySQL并发、OpenAPI、权限拒绝、跨版本回滚和夹具清理待VM验收，因此本切片保持“开发中”。
+
+首次VM启动在业务夹具写入前被健康门禁拒绝，工具自动恢复上一健康finance镜像。原因是`AdminFinanceService`同时保留运行构造器和包级测试构造器，Spring Boot 4不为其推断唯一注入入口。运行构造器现显式标记`@Autowired`并增加反射回归；数据、接口和事务逻辑不变，待VM复跑。

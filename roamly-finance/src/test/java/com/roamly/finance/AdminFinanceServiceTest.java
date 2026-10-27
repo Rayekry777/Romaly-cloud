@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -42,6 +43,14 @@ class AdminFinanceServiceTest {
                 .thenAnswer(invocation -> ((Supplier<JsonNode>) invocation.getArgument(4)).get());
         service = new AdminFinanceService(authorities, repository, commands,
                 identifiers, json, clock);
+    }
+
+    @Test
+    void runtimeConstructorIsExplicitlySelected() {
+        boolean selected = java.util.Arrays.stream(AdminFinanceService.class.getConstructors())
+                .anyMatch(constructor -> constructor.isAnnotationPresent(Autowired.class));
+        assertEquals(true, selected,
+                "Spring must not infer a constructor when the test seam also exists");
     }
 
     @Test

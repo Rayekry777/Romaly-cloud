@@ -15,6 +15,7 @@ import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.HexFormat;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import tools.jackson.databind.JsonNode;
@@ -33,6 +34,7 @@ public class AdminFinanceService {
     private final JsonMapper json;
     private final Clock clock;
 
+    @Autowired
     public AdminFinanceService(FinanceAdminAuthorityService authorities,
             FinanceLedgerRepository repository, JdbcTemplate jdbc,
             PlatformTransactionManager transactions, IdentifierGenerator identifiers,

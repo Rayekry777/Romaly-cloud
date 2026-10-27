@@ -999,3 +999,5 @@ VM门禁以精确夹具验证四种渠道结果、租约过期、Seata末端回�
 已完成服务费规则查询/更新、不可变账本稳定分页和平台资金总览四个管理端接口的本地实现。finance通过identity实时校验`COMMISSION_MANAGE`，服务费更新增加版本并发门禁和持久幂等回执；单体同步修复了接收版本/幂等键却未使用的缺陷。
 
 本地回归为infrastructure 33项（7项环境跳过）、clients 40项、finance 73项，零失败。本切片不新增Flyway；VM部署、实际OpenAPI、真实MySQL并发与跨版本恢复未验收，不标记已实现。
+
+首次VM定向替换在业务夹具前因`AdminFinanceService`多构造器未显式选择运行入口而不健康，部署工具已恢复旧finance。现已补`@Autowired`和反射回归，待复跑；未修改健康阈值或忽略启动失败。
