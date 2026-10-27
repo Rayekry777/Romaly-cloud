@@ -78,15 +78,15 @@ def verify(ssh):
                          role, status, shop_id))
             with finance.cursor() as cursor:
                 rows = [
-                    (batches[0], shops[0], '2099-12-31', 'SUCCEEDED', 8800, None,
-                     '2099-12-31 02:03:00'),
-                    (batches[1], shops[1], '2099-12-31', 'FAILED', -1200,
-                     'MOCK_CHANNEL_FAILED', '2099-12-31 02:04:00'),
-                    (batches[2], shops[0], '2099-12-30', 'PROCESSING', 7700, None, None),
-                    (batches[3], shops[1], '2099-12-29', 'SUCCEEDED', 6600, None,
-                     '2099-12-29 02:02:00'),
-                    (batches[4], shops[0], '2099-12-28', 'SUCCEEDED', 5500, None,
-                     '2099-12-28 02:01:00'),
+                    (batches[0], shops[0], '2037-12-31', 'SUCCEEDED', 8800, None,
+                     '2037-12-31 02:03:00'),
+                    (batches[1], shops[1], '2037-12-31', 'FAILED', -1200,
+                     'MOCK_CHANNEL_FAILED', '2037-12-31 02:04:00'),
+                    (batches[2], shops[0], '2037-12-30', 'PROCESSING', 7700, None, None),
+                    (batches[3], shops[1], '2037-12-29', 'SUCCEEDED', 6600, None,
+                     '2037-12-29 02:02:00'),
+                    (batches[4], shops[0], '2037-12-28', 'SUCCEEDED', 5500, None,
+                     '2037-12-28 02:01:00'),
                 ]
                 for row in rows:
                     cursor.execute('''INSERT INTO settlement_batch(
@@ -127,9 +127,9 @@ def verify(ssh):
             failed = request('GET', f'/v1/admin/settlements/{batches[1]}',
                              admin_tokens['finance'])['data']
             if failed != {'id': str(batches[1]), 'shopId': str(shops[1]),
-                           'settlementDate': '2099-12-31', 'status': 'FAILED',
+                           'settlementDate': '2037-12-31', 'status': 'FAILED',
                            'totalAmount': -1200, 'failureReason': 'MOCK_CHANNEL_FAILED',
-                           'processedTime': '2099-12-31T02:04:00'}:
+                           'processedTime': '2037-12-31T02:04:00'}:
                 raise AssertionError('Administrator settlement detail differs')
             checks.append('administrator stable paging and seven-field detail verified')
 
