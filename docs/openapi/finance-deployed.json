@@ -1338,6 +1338,223 @@
         ]
       }
     },
+    "/v1/merchant/settlements": {
+      "get": {
+        "tags": [
+          "结算与导出"
+        ],
+        "summary": "查询商户结算",
+        "operationId": "listMerchantSettlements",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1,
+              "minimum": 1
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "分页查询成功",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultPageResultSettlementBatchVO"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "分页参数无效",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "商户登录无效或已过期",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "商户账号尚未激活",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "商户认证服务不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "支付事实或幂等冲突",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/merchant/settlements/{id}": {
+      "get": {
+        "tags": [
+          "结算与导出"
+        ],
+        "summary": "商户结算详情",
+        "operationId": "getMerchantSettlement",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "查询成功",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultSettlementBatchVO"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "结算批次ID无效",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "商户登录无效或已过期",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "商户账号尚未激活",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "结算批次不存在或不属于当前门店",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "商户认证服务不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "支付事实或幂等冲突",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
     "/v1/merchant/finance/today": {
       "get": {
         "tags": [
@@ -1573,6 +1790,223 @@
             "description": "请求参数或幂等键无效",
             "content": {
               "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "支付事实或幂等冲突",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/admin/settlements": {
+      "get": {
+        "tags": [
+          "结算与导出"
+        ],
+        "summary": "查询结算批次",
+        "operationId": "listAdminSettlements",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1,
+              "minimum": 1
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "分页查询成功",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultPageResultSettlementBatchVO"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "分页参数无效",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "管理员登录无效或已过期",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "管理员无结算管理权限",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "管理员认证服务不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "支付事实或幂等冲突",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/admin/settlements/{id}": {
+      "get": {
+        "tags": [
+          "结算与导出"
+        ],
+        "summary": "结算详情",
+        "operationId": "getAdminSettlement",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "查询成功",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultSettlementBatchVO"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "结算批次ID无效",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "管理员登录无效或已过期",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "管理员无结算管理权限",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "结算批次不存在",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "管理员认证服务不可用",
+            "content": {
+              "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/FinanceErrorResult"
                 }
@@ -2945,6 +3379,108 @@
             "items": {
               "$ref": "#/components/schemas/RefundTimelineEventVO"
             }
+          }
+        }
+      },
+      "PageResultSettlementBatchVO": {
+        "type": "object",
+        "description": "标准页码分页结果",
+        "properties": {
+          "items": {
+            "type": "array",
+            "description": "当前页数据",
+            "items": {
+              "$ref": "#/components/schemas/SettlementBatchVO"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32",
+            "description": "当前页码",
+            "example": 1,
+            "minimum": 1
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32",
+            "description": "每页条数",
+            "example": 20,
+            "maximum": 100,
+            "minimum": 1
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "description": "总记录数",
+            "example": 42,
+            "minimum": 0
+          }
+        }
+      },
+      "ResultPageResultSettlementBatchVO": {
+        "type": "object",
+        "description": "统一成功响应",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PageResultSettlementBatchVO"
+          }
+        }
+      },
+      "SettlementBatchVO": {
+        "type": "object",
+        "description": "T+1结算批次",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "结算批次ID"
+          },
+          "shopId": {
+            "type": "string",
+            "description": "门店ID"
+          },
+          "settlementDate": {
+            "type": "string",
+            "format": "date",
+            "description": "结算日期"
+          },
+          "status": {
+            "type": "string",
+            "description": "PROCESSING、SUCCEEDED或FAILED"
+          },
+          "totalAmount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "结算总金额，单位分"
+          },
+          "failureReason": {
+            "type": "string",
+            "description": "最近失败原因"
+          },
+          "processedTime": {
+            "type": "string",
+            "format": "date-time",
+            "description": "最近处理完成时间"
+          }
+        }
+      },
+      "ResultSettlementBatchVO": {
+        "type": "object",
+        "description": "统一成功响应",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/SettlementBatchVO"
           }
         }
       },

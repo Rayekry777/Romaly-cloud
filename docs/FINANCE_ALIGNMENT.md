@@ -114,8 +114,8 @@ VM使用新的`finance-identity-admin-v1`不可变身份，仅授予`identity.ad
 
 成功退款仍由finance从本域事实汇总：金额按每笔退款`approved_amount`优先、否则`amount`，逐券数按退款明细去重，查询不连接放大主单金额。净收款为预计收入减当日退款金额。V6只新增`voucher_refund(shop_id,processed_time,id)`索引；下游失败关闭为503，不以账本或缓存生成不完整成功响应。提交`27c6d29`已完成真实VM金额、次卡次数、多券退款防放大、双门店隔离、trade故障恢复、实际OpenAPI、V6与跨库拒绝、旧版本回退及当前恢复验证；证据见`docs/verification/finance-merchant-today.json`，本子项标记“已实现”。
 
-## 结算批次查询（开发中）
+## 结算批次查询（已实现子项）
 
 已本地迁移`GET /v1/admin/settlements`、`GET /v1/admin/settlements/{id}`、`GET /v1/merchant/settlements`和`GET /v1/merchant/settlements/{id}`。管理员入口实时校验`SETTLEMENT_MANAGE`，商户入口实时取得活动账号的权威门店。列表保持`settlement_date,id`倒序和页码分页；商户详情使用`id + shop_id`单条SQL，跨店与缺失统一404。响应只投影`SettlementBatchVO`七个原字段，不返回数据库Entity、执行尝试或结算明细。
 
-finance V7只增加`settlement_batch(settlement_date,id)`索引，商户查询复用既有门店日期唯一索引。路径ID保持单体`INVALID_ID`，分页保持`page>=1`、`1<=size<=100`；入口显式校验边界，避免验证代理缺失时放行非法值。本地定向13项通过，完整回归和VM权限、门店隔离、排序分页、V7、跨库拒绝、实际OpenAPI及回退恢复尚待完成，所以仍标记“开发中”。生成T+1批次、渠道执行、重试和导出均未在本切片实现。
+finance V7只增加`settlement_batch(settlement_date,id)`索引，商户查询复用既有门店日期唯一索引。路径ID保持单体`INVALID_ID`，分页保持`page>=1`、`1<=size<=100`；入口显式校验边界，避免验证代理缺失时放行非法值。本地infrastructure 33项（7项环境跳过）、clients 41项、finance 92项零失败。最终提交`757a6bc`完成9组VM检查，覆盖权限/激活/参数、稳定分页、七字段详情、双店隔离和跨店隐藏、identity/merchant故障恢复、实际OpenAPI、V7、跨库拒绝、业务事实零写入、夹具清理、V6回退与当前恢复、只读根和唯一Gateway端口。证据见`docs/verification/finance-settlement-query.json`，本子项标记“已实现”。生成T+1批次、渠道执行、重试和导出均未在本切片实现。

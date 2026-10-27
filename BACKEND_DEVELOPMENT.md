@@ -81,7 +81,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | merchant | 商户认证、入驻、员工、门店治理、地域分类、点评、媒体恢复及content专用门店摘要已完成VM验收 | 开发中 |
 | product | 公开与商户商品、媒体、审核、补贴、主动下架、库存、销量及交易权威能力均已完成VM验收；单体不存在商户上架接口 | 已实现 |
 | trade | 点评资格、订单、关单、支付、核销预览、固定二维码、确认核销、次卡递减、撤销、退款预占、finance正反向账本和Outbox已完成VM验收；订单/券/核销查询等其余接口仍待迁移 | 开发中 |
-| finance | 运行基线、支付与核销账本、退款全链路、管理端服务费/账本、商户资金查询已完成VM验收；结算列表/详情已本地实现待VM验收，生成、重试和导出未实现 | 开发中 |
+| finance | 运行基线、支付与核销账本、退款全链路、管理端服务费/账本、商户资金及结算列表/详情已完成VM验收；结算生成、重试和导出未实现 | 开发中 |
 | support | 客服工单与附件 | 未实现 |
 | discovery | 店铺发现和展示投影 | 未实现 |
 
@@ -106,7 +106,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | finance V4 | 退款单固化申请时商品标题快照 | 已实现（空库迁移、真实退款历史快照及VM回滚验收通过） |
 | finance V5 | 同订单退款审核串行协调表 | 已实现（VM前向迁移、当前锁定读、同订单并发、V4旧镜像兼容及当前恢复通过） |
 | finance V6 | 商户自然日退款查询索引 | 已实现（VM前向迁移、索引、跨库拒绝、旧镜像兼容与当前恢复通过） |
-| finance V7 | 管理端结算批次日期与ID稳定分页索引 | 开发中（空库与本地契约已验证，待VM前向迁移和回退验收） |
+| finance V7 | 管理端结算批次日期与ID稳定分页索引 | 已实现（VM前向迁移、索引、跨库拒绝、V6旧镜像兼容与当前恢复通过） |
 | discovery V1 | 门店与商品展示投影、检查点 | 未实现 |
 
 ## 6. 配置与敏感信息
@@ -137,7 +137,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 15 | 支付、发券与冻结账本 | 已实现（支付准备、finance支付事实、成功支付、冻结账本、trade全局编排、发券、销量、Outbox及支付/延迟关单双向竞态已完成VM验收） |
 | 16 | 核销、次卡与撤销 | 已实现（预览、固定二维码、确认核销、次卡递减、撤销、finance正反向账本、Outbox、双库回滚、依赖故障及跨版本恢复均完成VM验收） |
 | 17 | 退款、租约与恢复 | 已实现（申请/查询/审核、Worker租约、事务外Mock、重试、结果回写、资金冲回、RocketMQ和XXL-JOB均完成VM验收） |
-| 18 | 账本、结算与导出 | 开发中（管理端服务费/账本、商户累计资金/费率与自然日收银已实现；结算列表/详情已本地实现待VM验收，生成/重试/导出待迁移） |
+| 18 | 账本、结算与导出 | 开发中（管理端服务费/账本、商户累计资金/费率、自然日收银及结算列表/详情已实现；生成/重试/导出待迁移） |
 | 19 | 客服与服务等级 | 未实现 |
 | 20 | 任务与观测 | 开发中（XXL-JOB Admin、当前五个任务及其独立根Trace、六个运行服务指标、Prometheus、Grafana、Alertmanager内网路由、Loki/Alloy集中日志、Tempo/Alloy OTLP接收基础、Gateway→merchant、Gateway→content→identity、Gateway→platform→identity、merchant→trade链路及两条RocketMQ传播已实现；其他业务消息、尚未迁移服务追踪与外部告警通知未实现） |
 | 21 | 单体与微服务全量对齐验收 | 未实现 |
@@ -1061,8 +1061,10 @@ finance已本地迁移原`GET /v1/merchant/finance/summary`和`GET /v1/merchant/
 
 finance V6仅为`voucher_refund(shop_id,processed_time,id)`增加日查询索引；trade继续使用V1既有`idx_voucher_redemption_shop_status_time`，没有跨库SQL、共享Mapper或分布式事务。无日期时使用`Asia/Shanghai`当前自然日，非法日期稳定返回400；trade或merchant不可用时返回503而非不完整成功。提交`27c6d29`完成7组VM检查：认证/激活/非法日期、真实核销金额和次卡次数、多券退款主单金额不放大、双门店隔离、trade停机失败关闭与恢复、finance/trade实际OpenAPI、Gateway内部路径隔离、finance V6索引与跨库拒绝、夹具清零、旧trade/finance镜像回退时V6保留及当前恢复、只读根和唯一Gateway 18080端口。证据见`docs/verification/finance-merchant-today.json`；本子项标记“已实现”，阶段18因结算与导出未完成继续“开发中”。
 
-## 2026-10-27 阶段18结算批次查询（开发中）
+## 2026-10-27 阶段18结算批次查询（已实现子项）
 
 已本地实现原管理端和商户端结算列表/详情四条GET接口。管理员每次请求实时向identity校验`SETTLEMENT_MANAGE`；商户每次请求实时从merchant取得活动账号及权威`shopId`，列表不能由客户端选择门店，详情以`id + shop_id`共同过滤，跨店与不存在统一返回`SETTLEMENT_NOT_FOUND`。响应继续保留字符串ID、结算日期、状态、整数分金额、失败原因和处理时间七个字段，分页按`settlement_date DESC,id DESC`稳定排序。
 
-本切片只读finance自有`settlement_batch`，不读trade、merchant业务库，不共享Entity，也不修改结算事实。finance V7增加`idx_settlement_batch_date_id(settlement_date,id)`供管理员全量倒序分页；商户列表继续复用`uk_settlement_batch_shop_date`。路径ID保持`INVALID_ID`，分页边界在入口确定性校验，避免仅依赖方法代理。定向13项测试通过；完整回归、空库Flyway、实际OpenAPI和VM前向迁移/权限/隔离/回退验收完成前，本子项保持“开发中”。结算生成、执行重试和导出不属于本切片，仍未实现。
+本切片只读finance自有`settlement_batch`，不读trade、merchant业务库，不共享Entity，也不修改结算事实。finance V7增加`idx_settlement_batch_date_id(settlement_date,id)`供管理员全量倒序分页；商户列表继续复用`uk_settlement_batch_shop_date`。路径ID保持`INVALID_ID`，分页边界在入口确定性校验，避免仅依赖方法代理。本地完整回归通过infrastructure 33项（7项环境跳过）、clients 41项和finance 92项，聚合打包通过。
+
+首次VM门禁的2039后时间夹具被MySQL `TIMESTAMP`上限拒绝，工具在首条结算事实落库前清理并恢复旧镜像；改用2037后业务检查通过。第二次复跑因“当前版本”已是首次验收成功版本而误选回退基线，工具恢复该健康镜像；现明确区分失败恢复版本和V6兼容基线。最终提交`757a6bc`完成9组检查：认证、`SETTLEMENT_MANAGE`、账号激活、参数边界、管理员稳定分页和七字段详情、商户门店隔离与跨店隐藏、identity/merchant停机恢复、实际OpenAPI、V7、跨库拒绝、业务事实零写入、夹具清零、V6旧镜像回退时V7保留、当前恢复、只读根和唯一Gateway端口。finance镜像为`sha256:80725353b5c1bb98a0527d0900181f3261235e5f01c95dc4df761853a34a2de1`，证据见`docs/verification/finance-settlement-query.json`。本查询子项标记“已实现”；结算生成、执行重试和导出仍未实现。

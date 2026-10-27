@@ -1,26 +1,29 @@
 {
-  "gitSha": "27c6d29b8776965f9fe04fe43afe0b38c99dcd7b",
-  "imageId": "sha256:3520060c1b136c52c1a118309ddeadc4d1cb345a847fc5157ce5ea780a17068f",
-  "release": "/home/ub001/roamly-cloud/releases/27c6d29b8776965f9fe04fe43afe0b38c99dcd7b/finance-merchant-today",
-  "verifiedAt": "2026-10-27T07:12:00.815816+00:00",
+  "gitSha": "757a6bc7db81315ae3adc85e1353bae9b97a2cf3",
+  "imageId": "sha256:80725353b5c1bb98a0527d0900181f3261235e5f01c95dc4df761853a34a2de1",
+  "release": "/home/ub001/roamly-cloud/releases/757a6bc7db81315ae3adc85e1353bae9b97a2cf3/finance-settlement-query",
+  "verifiedAt": "2026-10-27T07:34:29.172253+00:00",
   "checks": [
-    "authentication, activation and invalid-date errors verified",
-    "business-day amounts, multi-use count, refund de-dup and shop isolation verified",
-    "trade outage fails closed and query recovers",
-    "actual finance/trade OpenAPI and Gateway internal isolation verified",
-    "finance V6 index and cross-database denial verified",
-    "previous trade/finance rollback kept V6 and current release restored",
-    "read-only roots, bounded logs and only Gateway port published"
+    "authentication, SETTLEMENT_MANAGE, activation and parameters verified",
+    "administrator stable paging and seven-field detail verified",
+    "merchant shop isolation and cross-shop detail hiding verified",
+    "identity and merchant outages fail closed and recover",
+    "actual OpenAPI references, security and Gateway isolation verified",
+    "finance V7, cross-database denial and zero business writes verified",
+    "administrator, merchant, shop, settlement and nonce fixtures cleaned",
+    "previous finance rollback kept V7 and current release restored",
+    "read-only root, bounded logs and only Gateway port published"
   ],
   "allPassed": true,
-  "databaseMigration": "V6",
+  "databaseMigration": "V7",
   "flywayVersions": [
     "1",
     "2",
     "3",
     "4",
     "5",
-    "6"
+    "6",
+    "7"
   ],
   "businessRowCounts": {
     "voucher_refund_attempt": 0,
@@ -44,23 +47,25 @@
   "temporaryCredentialsStored": false,
   "fullFinanceDomainImplemented": false,
   "notImplemented": [
-    "settlement generation, query, retry and export"
+    "settlement generation, retry and export"
   ],
   "notVerified": [
-    "settlement generation, query, retry and export",
+    "settlement generation, retry and export",
     "process kill",
     "power failure",
     "TLS"
   ],
-  "latestVerificationEvidence": "docs/verification/finance-merchant-today.json",
+  "latestVerificationEvidence": "docs/verification/finance-settlement-query.json",
   "latestChecks": [
-    "authentication, activation and invalid-date errors verified",
-    "business-day amounts, multi-use count, refund de-dup and shop isolation verified",
-    "trade outage fails closed and query recovers",
-    "actual finance/trade OpenAPI and Gateway internal isolation verified",
-    "finance V6 index and cross-database denial verified",
-    "previous trade/finance rollback kept V6 and current release restored",
-    "read-only roots, bounded logs and only Gateway port published"
+    "authentication, SETTLEMENT_MANAGE, activation and parameters verified",
+    "administrator stable paging and seven-field detail verified",
+    "merchant shop isolation and cross-shop detail hiding verified",
+    "identity and merchant outages fail closed and recover",
+    "actual OpenAPI references, security and Gateway isolation verified",
+    "finance V7, cross-database denial and zero business writes verified",
+    "administrator, merchant, shop, settlement and nonce fixtures cleaned",
+    "previous finance rollback kept V7 and current release restored",
+    "read-only root, bounded logs and only Gateway port published"
   ],
   "paymentCaptureCommandImplemented": true,
   "paymentCaptureFailureAndBoundaryVerified": true,
@@ -108,5 +113,8 @@
   "merchantSessionIdentityKeyId": "finance-merchant-session-v1",
   "merchantTodayFinanceImplemented": true,
   "merchantTodayFinanceVerified": true,
-  "tradeSummaryIdentityKeyId": "finance-trade-summary-v1"
+  "tradeSummaryIdentityKeyId": "finance-trade-summary-v1",
+  "settlementQueryImplemented": true,
+  "settlementQueryVerified": true,
+  "settlementQueryRollbackRelease": "/home/ub001/roamly-cloud/releases/27c6d29b8776965f9fe04fe43afe0b38c99dcd7b/finance-merchant-today"
 }
