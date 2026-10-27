@@ -60,6 +60,10 @@ ray:
       caller: ${RAY_INTERNAL_IDENTITY_ADMIN_CALLER:roamly-finance}
       key-id: ${RAY_INTERNAL_IDENTITY_ADMIN_KEY_ID:unconfigured}
       private-key: ${RAY_INTERNAL_IDENTITY_ADMIN_PRIVATE_KEY:unconfigured}
+    merchant-session:
+      caller: ${RAY_INTERNAL_MERCHANT_SESSION_CALLER:roamly-finance}
+      key-id: ${RAY_INTERNAL_MERCHANT_SESSION_KEY_ID:unconfigured}
+      private-key: ${RAY_INTERNAL_MERCHANT_SESSION_PRIVATE_KEY:unconfigured}
     trade-refund:
       caller: ${RAY_INTERNAL_TRADE_REFUND_CALLER:roamly-finance}
       key-id: ${RAY_INTERNAL_TRADE_REFUND_KEY_ID:unconfigured}

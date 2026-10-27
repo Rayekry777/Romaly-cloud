@@ -116,8 +116,8 @@
 | POST | `/v1/merchant/customer-service/tickets/{ticketId}/attachments` | support | `CustomerServiceAttachmentController_merchantUpload` | 未实现 |
 | DELETE | `/v1/merchant/customer-service/tickets/{ticketId}/attachments/{attachmentId}` | support | `CustomerServiceAttachmentController_merchantDelete` | 未实现 |
 | GET | `/v1/merchant/customer-service/tickets/{ticketId}/attachments/{attachmentId}/content` | support | `CustomerServiceAttachmentController_merchantContent` | 未实现 |
-| GET | `/v1/merchant/finance/service-fee-policy` | finance | `FinanceController_serviceFeePolicy` | 未实现 |
-| GET | `/v1/merchant/finance/summary` | finance | `FinanceController_summary` | 未实现 |
+| GET | `/v1/merchant/finance/service-fee-policy` | finance | `FinanceController_serviceFeePolicy` | 开发中（本地实现，待VM验收） |
+| GET | `/v1/merchant/finance/summary` | finance | `FinanceController_summary` | 开发中（本地实现，待VM验收） |
 | GET | `/v1/merchant/finance/today` | finance | `FinanceController_today` | 未实现 |
 | GET | `/v1/merchant/orders` | trade | `MerchantOrderController_list` | 未实现 |
 | GET | `/v1/merchant/redemptions` | trade | `MerchantRedemptionController_list` | 未实现 |

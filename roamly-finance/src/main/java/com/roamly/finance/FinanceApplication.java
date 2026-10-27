@@ -2,6 +2,7 @@ package com.roamly.finance;
 
 import com.roamly.clients.ConsumerIdentityClient;
 import com.roamly.clients.IdentityClient;
+import com.roamly.clients.MerchantClient;
 import com.roamly.clients.TradeRefundClient;
 import java.time.Clock;
 import java.time.ZoneId;
@@ -13,7 +14,7 @@ import org.springframework.context.annotation.Bean;
 /** 拥有支付、退款、账本和结算事实的资金服务。 */
 @SpringBootApplication
 @EnableFeignClients(clients = {ConsumerIdentityClient.class, IdentityClient.class,
-        TradeRefundClient.class})
+        MerchantClient.class, TradeRefundClient.class})
 public class FinanceApplication {
     public static void main(String[] args) {
         SpringApplication.run(FinanceApplication.class, args);

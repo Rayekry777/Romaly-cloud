@@ -63,7 +63,12 @@ public class FinanceLedgerRepository {
 
     /** 直接在finance库汇总平台资金事实，避免把全量账本加载进JVM。 */
     public Summary summarize() {
-        return jdbc.queryForObject("""
+        return summarize(null);
+    }
+
+    /** 直接在finance库汇总指定门店资金事实；空门店表示平台全部门店。 */
+    public Summary summarize(Long shopId) {
+        String sql = """
                 SELECT
                   COALESCE(SUM(CASE WHEN entry_type IN ('PAYMENT_FROZEN','REFUND_REVERSED')
                                     THEN amount ELSE 0 END),0) frozen_amount,
@@ -78,13 +83,28 @@ public class FinanceLedgerRepository {
                   COALESCE(SUM(CASE WHEN entry_type='REFUND_REVERSED'
                                     THEN ABS(amount) ELSE 0 END),0) refunded_amount
                   FROM fund_ledger_entry
-                """, (rs, row) -> new Summary(rs.getLong("frozen_amount"),
+                """ + (shopId == null ? "" : " WHERE shop_id=?");
+        return jdbc.queryForObject(sql, (rs, row) -> new Summary(rs.getLong("frozen_amount"),
                 rs.getLong("recognized_amount"), rs.getLong("service_fee_amount"),
-                rs.getLong("refunded_amount")));
+                rs.getLong("refunded_amount")), parameters(shopId));
+    }
+
+    /** 查询指定门店在给定时刻的规则，未命中时由调用方回退平台规则。 */
+    public Rule findActiveRule(Long shopId, LocalDateTime occurredAt) {
+        List<Rule> rows = jdbc.query("SELECT * FROM commission_rule WHERE " + scope(shopId)
+                        + " AND effective_from<=? AND (effective_to IS NULL OR effective_to>?)"
+                        + " ORDER BY effective_from DESC,id DESC LIMIT 1",
+                (rs, row) -> rule(rs), activeParameters(shopId, occurredAt));
+        return rows.isEmpty() ? null : rows.getFirst();
     }
 
     private String scope(Long shopId) { return shopId == null ? "shop_id IS NULL" : "shop_id=?"; }
     private Object[] parameters(Long shopId) { return shopId == null ? new Object[0] : new Object[]{shopId}; }
+    private Object[] activeParameters(Long shopId, LocalDateTime occurredAt) {
+        return shopId == null
+                ? new Object[]{occurredAt, occurredAt}
+                : new Object[]{shopId, occurredAt, occurredAt};
+    }
 
     private Rule rule(ResultSet rs) throws SQLException {
         return new Rule(rs.getLong("id"), rs.getObject("shop_id", Long.class),

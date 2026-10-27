@@ -101,3 +101,9 @@ VM使用新的`finance-identity-admin-v1`不可变身份，仅授予`identity.ad
 该切片未新增依赖或Flyway，复用V1业务表和V2命令去重表。本地finance上游73项零失败。
 
 首次VM启动在夹具前发现多构造器的Spring Boot 4注入歧义，已自动恢复上一健康镜像。运行构造器已显式标记`@Autowired`并由测试锁定。提交`7f43ff0`复跑完成11组VM检查，覆盖权限、规则默认值和参数、持久幂等、版本与真实并发、账本排序、资金汇总、identity故障关闭、实际OpenAPI、数据库边界、夹具清理、跨版本回滚与恢复、只读根和唯一Gateway端口。镜像ID为`sha256:7996069015cf740949fa9707f78752cdfbd3db7742905d8651b59c6facdff475`，证据见`docs/verification/finance-admin-ledger.json`。本子项已实现；商户资金、核销收入拆分和完整结算仍未实现，阶段18继续开发中。
+
+## 商户累计资金与服务费政策（开发中）
+
+已本地迁移商户资金摘要和当前服务费政策两条原公开接口。finance将原Bearer传给merchant权威会话，账号必须激活且绑定门店；客户端不能选择`shopId`。摘要只汇总finance自有账本，规则按门店、平台默认、500基点内建默认的顺序选择，响应字符串ID、费率文字、中文公式和时间字段保持单体契约。
+
+无新增依赖和Flyway，finance继续V5。定向12项及完整infrastructure 33项（7项环境跳过）、clients 40项、finance 81项测试零失败；专用`merchant.session.verify`服务身份、实际OpenAPI、真实MySQL门店隔离、故障关闭与跨版本恢复待验收。今日收银没有用不完整账本字段拼凑，后续由finance读取trade最小权威日汇总后合并自身退款事实。

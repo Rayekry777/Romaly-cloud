@@ -1044,3 +1044,9 @@ finance已本地实现原`GET/PUT /v1/admin/commission-rules`、`GET /v1/admin/l
 首次VM启动在业务夹具写入前被健康门禁拒绝，工具自动恢复上一健康finance镜像。原因是`AdminFinanceService`同时保留运行构造器和包级测试构造器，Spring Boot 4不为其推断唯一注入入口。运行构造器现显式标记`@Autowired`并增加反射回归；数据、接口和事务逻辑不变。
 
 提交`7f43ff0`已完成11组VM检查：管理员认证与`COMMISSION_MANAGE`权限、默认规则与非法参数、相同幂等键重放/异指纹冲突/陈旧版本拒绝、同版本并发单赢家、真实账本排序与字符串ID、平台资金汇总、identity停机失败关闭与恢复、实际OpenAPI、Gateway内部路径隔离、finance V5及跨库拒绝、夹具清理、上一版本回滚和当前恢复、只读根与唯一Gateway 18080端口均通过。当前finance镜像ID为`sha256:7996069015cf740949fa9707f78752cdfbd3db7742905d8651b59c6facdff475`，证据见`docs/verification/finance-admin-ledger.json`、`finance-deployment.json`和`docs/openapi/finance-deployed.json`。本管理端子项标记“已实现”；商户资金查询、服务费政策、核销收入拆分、结算生成/查询/重试/导出尚未实现，阶段18整体继续“开发中”。
+
+## 2026-10-27 阶段18商户累计资金与服务费政策（开发中）
+
+finance已本地迁移原`GET /v1/merchant/finance/summary`和`GET /v1/merchant/finance/service-fee-policy`。每次请求把外部Bearer交给merchant权威会话接口，要求账号`ACTIVE`且存在正整数`shopId`；不信任Gateway身份头，不允许客户端传门店ID。累计资金只按权威门店读取finance自有不可变账本；服务费按当前时点优先门店规则、再回退平台规则和500基点内建默认值，费率文本与公式保持单体一致。
+
+本切片不新增Flyway、依赖或跨库查询。新增finance到merchant的独立会话签名配置位，接收方仅需授权`merchant.session.verify`；merchant不可用、摘要畸形或签名失败时入口失败关闭。定向12项及完整infrastructure 33项（7项环境跳过）、clients 40项、finance 81项测试零失败；实际OpenAPI、真实MySQL门店隔离、专用服务身份、merchant停机恢复和跨版本回滚待验收，因此两条接口仍标记“开发中”。今日收银尚未迁移：完整售价和补贴拆分属于trade核销快照，不能从finance账本反推，后续将通过最小权威日汇总契约读取而不复制trade表。

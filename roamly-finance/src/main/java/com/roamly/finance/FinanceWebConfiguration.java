@@ -12,6 +12,10 @@ import com.ray.dto.VoucherRefundDTO;
 import com.ray.result.PageResult;
 import com.ray.result.Result;
 import com.ray.vo.RefundTimelineEventVO;
+import com.ray.vo.CommissionRuleVO;
+import com.ray.vo.FundLedgerEntryVO;
+import com.ray.vo.MerchantFinanceSummaryVO;
+import com.ray.vo.ServiceFeePolicyVO;
 import com.ray.vo.VoucherRefundItemVO;
 import com.ray.vo.VoucherRefundVO;
 import io.swagger.v3.core.converter.AnnotatedType;
@@ -66,6 +70,8 @@ public class FinanceWebConfiguration implements WebMvcConfigurer {
                     RedemptionReversalCommand.class, RedemptionReversalReceipt.class,
                     ConsumerRefundDTO.class, VoucherRefundDTO.class, Result.class,
                     PageResult.class, RefundTimelineEventVO.class,
+                    CommissionRuleVO.class, FundLedgerEntryVO.class,
+                    MerchantFinanceSummaryVO.class, ServiceFeePolicyVO.class,
                     VoucherRefundItemVO.class, VoucherRefundVO.class,
                     FinanceErrorResult.class,
                     FinanceFieldError.class)) {
