@@ -91,4 +91,18 @@ class FinanceRuntimeContractTest {
         assertTrue(currentRead.contains("ORDER BY id FOR UPDATE"));
         assertFalse(currentRead.contains("SELECT COUNT(*)"));
     }
+
+    @Test
+    void settlementQueriesHaveStableAdminPagingIndex() throws Exception {
+        String migration = Files.readString(Path.of(
+                "src/main/resources/db/migration/V7__settlement_batch_query_index.sql"));
+        assertTrue(migration.contains("idx_settlement_batch_date_id"));
+        assertTrue(migration.contains("`settlement_date`, `id`"));
+        String repository = Files.readString(Path.of(
+                "src/main/java/com/roamly/finance/FinanceSettlementRepository.java"));
+        assertTrue(repository.contains("ORDER BY settlement_date DESC,id DESC"));
+        assertTrue(repository.contains("WHERE id=? AND shop_id=?"));
+        assertFalse(repository.contains("roamly_trade"));
+        assertFalse(repository.contains("roamly_merchant"));
+    }
 }

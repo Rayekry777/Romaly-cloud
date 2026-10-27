@@ -48,8 +48,8 @@
 | POST | `/v1/admin/refunds/{id}/rejection` | finance | `AdminRefundController_reject` | 已实现（VM券恢复、订单售后重算、同订单并发及无执行唤醒通过） |
 | POST | `/v1/admin/refunds/{id}/retry` | finance | `AdminRefundController_retry` | 未实现 |
 | GET | `/v1/admin/refunds/{id}/timeline` | finance | `AdminRefundController_timeline` | 已实现（VM审核/执行时间线、权限与跨版本恢复通过） |
-| GET | `/v1/admin/settlements` | finance | `SettlementController_listAdmin` | 未实现 |
-| GET | `/v1/admin/settlements/{id}` | finance | `SettlementController_getAdmin` | 未实现 |
+| GET | `/v1/admin/settlements` | finance | `SettlementController_listAdmin` | 开发中（本地实现，待VM验收） |
+| GET | `/v1/admin/settlements/{id}` | finance | `SettlementController_getAdmin` | 开发中（本地实现，待VM验收） |
 | POST | `/v1/admin/settlements/{id}/retry` | finance | `SettlementController_retry` | 未实现 |
 | GET | `/v1/admin/shops` | merchant | `AdminShopGovernanceController_list` | 已实现（27项单体、本地与VM Gateway一致，回滚恢复通过） |
 | GET | `/v1/admin/shops/{shopId}` | merchant | `AdminShopGovernanceController_get` | 已实现（27项单体、本地与VM Gateway一致，回滚恢复通过） |
@@ -130,8 +130,8 @@
 | POST | `/v1/merchant/redemptions/{id}/reversal` | trade | `MerchantRedemptionController_reverse` | 已实现（VM权限、单次/次卡恢复、退款/结算门禁、反向账本、Seata回滚、依赖故障及跨版本恢复通过） |
 | GET | `/v1/merchant/reference/cities` | merchant | `MerchantReferenceController_cities` | 未实现 |
 | GET | `/v1/merchant/reference/shop-types` | merchant | `MerchantReferenceController_shopTypes` | 未实现 |
-| GET | `/v1/merchant/settlements` | finance | `SettlementController_listMerchant` | 未实现 |
-| GET | `/v1/merchant/settlements/{id}` | finance | `SettlementController_getMerchant` | 未实现 |
+| GET | `/v1/merchant/settlements` | finance | `SettlementController_listMerchant` | 开发中（本地实现，待VM验收） |
+| GET | `/v1/merchant/settlements/{id}` | finance | `SettlementController_getMerchant` | 开发中（本地实现，待VM验收） |
 | GET | `/v1/merchant/staff` | merchant | `MerchantStaffController_list` | 已实现 |
 | POST | `/v1/merchant/staff-invitations` | merchant | `MerchantStaffController_invite` | 已实现 |
 | POST | `/v1/merchant/staff-invitations/acceptance` | merchant | `MerchantStaffController_accept` | 已实现 |

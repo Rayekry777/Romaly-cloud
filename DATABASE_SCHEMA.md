@@ -29,7 +29,7 @@ rate: basis points
 | roamly_content | content | content_section、section_follow、post、post_media、post_like、post_comment、post_comment_like、follow |
 | roamly_product | product | voucher_product、voucher_package_item、voucher_product_detail、voucher_product_tag、voucher_product_cash_rule、voucher_product_discount_rule、voucher_product_multi_use_rule |
 | roamly_trade | trade | voucher_order、user_voucher、user_voucher_qr_code、voucher_redemption；V3增加过期订单扫描复合索引，V4增加核销预览令牌唯一约束，V5增加发券时退款规则快照 |
-| roamly_finance | finance | payment_transaction、voucher_refund、voucher_refund_item、voucher_refund_attempt、commission_rule、fund_ledger_entry、settlement_batch、settlement_item、settlement_attempt；V3增加完成支付生命周期的订单唯一约束，V4增加退款商品标题快照，V5增加同订单退款审核协调表，V6增加商户自然日退款查询索引（已实现） |
+| roamly_finance | finance | payment_transaction、voucher_refund、voucher_refund_item、voucher_refund_attempt、commission_rule、fund_ledger_entry、settlement_batch、settlement_item、settlement_attempt；V3增加完成支付生命周期的订单唯一约束，V4增加退款商品标题快照，V5增加同订单退款审核协调表，V6增加商户自然日退款查询索引（已实现），V7增加结算批次稳定分页索引（待VM验收） |
 | roamly_support | support | customer_service_ticket、customer_service_message、customer_service_attachment、customer_service_read_cursor、customer_service_tag、customer_service_ticket_tag、customer_service_transfer、customer_service_quick_reply |
 | roamly_discovery | discovery | shop_discovery_projection、product_discovery_projection、discovery_projection_checkpoint |
 
@@ -523,3 +523,7 @@ finance V5新增`refund_order_decision_guard`协调表，只有`order_id`主键�
 ### 阶段18商户自然日收银与finance V6（已实现子项）
 
 trade日汇总只读自身`voucher_redemption`，以`shop_id + status + redeemed_time`使用V1既有`idx_voucher_redemption_shop_status_time`，在数据库内计算去重券数、正核销次数及六类金额快照。finance只读自身`voucher_refund`和`voucher_refund_item`：成功退款金额按退款主单的`approved_amount`优先、否则`amount`汇总；退款券数另行按逐券明细去重，禁止通过连接重复累计主单金额。finance V6新增`idx_voucher_refund_shop_processed(shop_id,processed_time,id)`，仅优化权威门店闭开自然日区间查询，不修改业务字段、约束、事实或历史迁移。VM已完成V5到V6前向迁移、三列索引存在性、真实多券退款防放大、跨库拒绝、旧镜像在V6结构上启动及当前恢复；未降级数据库或删除数据卷。证据见`docs/verification/finance-merchant-today.json`，状态为“已实现”。
+
+### 阶段18结算批次查询与finance V7（开发中）
+
+四条公开列表/详情只读finance V1既有`settlement_batch`，不连接`settlement_item`、`settlement_attempt`或其他服务数据库，不写结算状态。管理员列表按`settlement_date,id`倒序，finance V7为其增加`idx_settlement_batch_date_id(settlement_date,id)`；商户列表以权威`shop_id`过滤并复用既有`uk_settlement_batch_shop_date(shop_id,settlement_date)`。详情的商户门店条件直接进入参数化SQL，跨店与不存在不泄露差异。V7不增加表、列、外键或业务字段，尚待VM前向迁移、索引、旧镜像兼容和当前恢复验收，因此状态保持“开发中”。
