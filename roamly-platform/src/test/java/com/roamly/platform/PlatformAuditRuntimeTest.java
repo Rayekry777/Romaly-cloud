@@ -359,7 +359,8 @@ class PlatformAuditRuntimeTest {
 
     @Test void actualOpenApiAndOnlyKnife4jAreAvailable() throws Exception {
         var doc=call("/v3/api-docs",null,200);
-        assertEquals(Set.of("/v1/admin/audit-logs","/internal/v1/audit-logs",
+        assertEquals(Set.of("/v1/admin/audit-logs","/v1/admin/{resource}/export",
+                "/internal/v1/audit-logs",
                 InternalMediaFilter.RENEW_PATH, InternalMediaFilter.BIND_PATH, InternalMediaFilter.SNAPSHOT_PATH,
                 InternalMediaFilter.AVATAR_BIND_PATH, InternalMediaFilter.AVATAR_RELEASE_PATH,
                 InternalMediaFilter.REVIEW_PREPARE_PATH, InternalMediaFilter.REVIEW_COMMIT_PATH,
@@ -378,6 +379,12 @@ class PlatformAuditRuntimeTest {
         var op=doc.path("paths").path("/v1/admin/audit-logs").path("get");
         assertEquals("AdminAuditController_list",op.path("operationId").asString());
         assertEquals(JSON.readTree("[{\"BearerAuth\":[]}]"),op.path("security"));
+        var export=doc.path("paths").path("/v1/admin/{resource}/export").path("post");
+        assertEquals("exportAdminResource",export.path("operationId").asString());
+        assertEquals(JSON.readTree("[{\"BearerAuth\":[]}]"),export.path("security"));
+        assertEquals("binary",export.path("responses").path("200").path("content")
+                .path("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+                .path("schema").path("format").asString());
         for(String status:List.of("400","401","403","500","503"))
             assertEquals("#/components/schemas/ErrorResult",op.path("responses").path(status).at("/content/application~1json/schema/$ref").asString());
         var append=doc.path("paths").path("/internal/v1/audit-logs").path("post");

@@ -74,3 +74,9 @@ platform在自身数据库事务内同时写`event_consumption`和`operation_aud
 共享内部命令的Validation和实际OpenAPI已增加`SHOP`对象类型。本地真实MySQL/HTTP 14项测试零失败零跳过，覆盖五个允许组合、语义重放、交叉对象拒绝、双向跨域拒绝、事务回滚和生产文档关闭。`1ab903d`定向部署后，8项生产商户身份检查确认五个允许组合各自只有一条事实和回执，Gateway继续拒绝内部路径。
 
 跨版本演练恢复`876ce7a`，旧Validation返回400且旧OpenAPI不含`SHOP`，数据库没有门店审计事实；恢复当前镜像后同一命令首次写入并在重试时返回原回执。随后五组白名单再次通过，platform/Gateway健康、V2结构、数据卷和仅Gateway 18080公开均保持。本前置能力标记“已实现”，证据见`docs/verification/merchant-audit-ingestion.json`与`platform-shop-audit-rollback.json`。
+
+## 2026-10-27 审计同步导出（开发中）
+
+单体通配导出中的`audits`、`audit-logs`和`audit_logs`归platform本地实现。入口先验证资源白名单，再调用既有identity权威管理员会话并要求`AUDIT_READ`，因此未知资源不触发身份调用，合法资源继续失败关闭。查询只读`operation_audit_log`的八个单体字段，读取10001行判断10000行上限，按ID稳定输出；别名下载文件名、XLSX二进制媒体类型、XML转义和公式前缀保护均已固定。
+
+4项Service和1项Controller测试通过；11项依赖真实运行环境的platform测试在本机按条件跳过。无DDL、依赖、跨库SQL或新Gateway路由。VM上的实际OpenAPI、权限、真实数据/超限、identity故障、跨库拒绝、夹具清理及回退恢复仍待验证，不能标记已实现。

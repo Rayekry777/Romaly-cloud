@@ -539,3 +539,7 @@ V8仅在`settlement_item(ledger_entry_id)`增加唯一索引`uk_settlement_item_
 ### 阶段18 finance同步导出（已实现子项，无新增DDL）
 
 finance导出只读本库V1既有`voucher_refund`、`fund_ledger_entry`和`settlement_batch`，每类查询按主键升序并限制读取10001行，用额外一行判定单次10000行上限。没有新增或修改表、列、索引、外键、数据库账号、初始化数据或Flyway，结构版本继续为V8；不连接merchant、product、trade、platform数据库，不共享Entity，不写任何业务或技术事实。VM已验证真实三类事实、10001行拒绝、V8、finance账号跨trade库1142拒绝、全部夹具清零及旧镜像回退/当前恢复，证据见`docs/verification/finance-export.json`，状态为“已实现”。
+
+### 阶段18 platform审计同步导出（开发中，无新增DDL）
+
+platform导出只读本库V1既有`operation_audit_log`，按主键升序最多读取10001行，以额外一行判定单次10000行上限。没有新增或修改表、列、索引、外键、账号、初始化数据或Flyway，platform继续保持V2；不读取identity数据库或其他业务库，不写审计或技术事实。真实数据库边界和跨库拒绝待VM验收。

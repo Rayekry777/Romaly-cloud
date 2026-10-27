@@ -24,4 +24,20 @@ public class AdminAuditRepository {
                     rs.getObject("create_time", LocalDateTime.class)), size, offset);
         return new PageResult<>(rows, page, size, total);
     }
+
+    /** 最多读取10001行审计事实，用额外一行判定同步导出超限。 */
+    public List<List<String>> exportRows() {
+        return jdbc.query("""
+                SELECT id,actor_type,actor_id,action,object_type,object_id,result,create_time
+                  FROM operation_audit_log ORDER BY id LIMIT 10001
+                """, (result, index) -> List.of(
+                    value(result.getObject("id")), value(result.getObject("actor_type")),
+                    value(result.getObject("actor_id")), value(result.getObject("action")),
+                    value(result.getObject("object_type")), value(result.getObject("object_id")),
+                    value(result.getObject("result")), value(result.getObject("create_time"))));
+    }
+
+    private String value(Object value) {
+        return value == null ? "" : value.toString();
+    }
 }
