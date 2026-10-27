@@ -42,7 +42,7 @@ public class FinanceSettlementRetryTransaction {
                     batch.totalAmount(), "SUCCESS");
         } catch (DuplicateKeyException race) {
             // 不同批次锁彼此独立，数据库唯一键负责裁决同一幂等键的并发竞争。
-            var winner = settlements.findAttemptByKey(idempotencyKey);
+            var winner = settlements.lockAttemptByKey(idempotencyKey);
             if (winner == null) throw race;
             if (winner.batchId() != batchId) throw FinanceBusinessException.conflict(
                     "IDEMPOTENCY_KEY_CONFLICT", "幂等键已用于其他结算批次");

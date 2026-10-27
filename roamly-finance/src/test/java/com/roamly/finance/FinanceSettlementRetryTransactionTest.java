@@ -75,8 +75,8 @@ class FinanceSettlementRetryTransactionTest {
 
     @Test void databaseKeyRaceReplaysSameBatchBeforeChangingBatchState() {
         when(repository.lockBatch(91L)).thenReturn(batch("FAILED"));
-        when(repository.findAttemptByKey("retry-key-91"))
-                .thenReturn(null, attempt(91L));
+        when(repository.findAttemptByKey("retry-key-91")).thenReturn(null);
+        when(repository.lockAttemptByKey("retry-key-91")).thenReturn(attempt(91L));
         when(identifiers.nextId(any())).thenReturn(102L);
         when(repository.insertAttempt(102L, 91L, "retry-key-91", 870L, "SUCCESS"))
                 .thenThrow(new DuplicateKeyException("idempotency race"));
@@ -90,8 +90,8 @@ class FinanceSettlementRetryTransactionTest {
 
     @Test void databaseKeyRaceRejectsCrossBatchWinnerWithoutChangingBatchState() {
         when(repository.lockBatch(91L)).thenReturn(batch("FAILED"));
-        when(repository.findAttemptByKey("retry-key-91"))
-                .thenReturn(null, attempt(92L));
+        when(repository.findAttemptByKey("retry-key-91")).thenReturn(null);
+        when(repository.lockAttemptByKey("retry-key-91")).thenReturn(attempt(92L));
         when(identifiers.nextId(any())).thenReturn(102L);
         when(repository.insertAttempt(102L, 91L, "retry-key-91", 870L, "SUCCESS"))
                 .thenThrow(new DuplicateKeyException("idempotency race"));

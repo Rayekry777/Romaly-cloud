@@ -534,4 +534,4 @@ V8仅在`settlement_item(ledger_entry_id)`增加唯一索引`uk_settlement_item_
 
 ### 阶段18结算失败重试（开发中）
 
-公开重试复用V1既有`settlement_batch`和`settlement_attempt`，不新增Flyway、表、列或索引。`settlement_attempt.idempotency_key`的全局唯一约束是跨批次并发竞争的最终栅栏；应用同时核对既有尝试的`batch_id`，同键同批次视为重放、同键跨批次返回冲突。新尝试先插入，再将锁定的失败批次条件推进为处理中；任一步失败由本地事务整体回滚，不改写`settlement_item`或历史尝试。源码和本地测试已完成，真实MySQL竞争与回滚仍待VM验收，因此状态保持“开发中”。
+公开重试复用V1既有`settlement_batch`和`settlement_attempt`，不新增Flyway、表、列或索引。`settlement_attempt.idempotency_key`的全局唯一约束是跨批次并发竞争的最终栅栏；应用同时核对既有尝试的`batch_id`，同键同批次视为重放、同键跨批次返回冲突。新尝试先插入，再将锁定的失败批次条件推进为处理中；唯一键冲突后通过`FOR UPDATE`当前读观察赢家，避免可重复读快照不可见。任一步失败由本地事务整体回滚，不改写`settlement_item`或历史尝试。首轮VM竞争门禁已发现并证明普通快照读不足，修正后的复验待执行，因此状态保持“开发中”。

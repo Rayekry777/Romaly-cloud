@@ -1075,7 +1075,7 @@ finance新增`financeSettlementGeneration` XXL-JOB，默认在`Asia/Shanghai`每
 
 已本地迁移`POST /v1/admin/settlements/{id}/retry`。入口实时校验`SETTLEMENT_MANAGE`和8至128字符公开幂等键；短事务锁定批次，仅允许新键把`FAILED`批次恢复为`PROCESSING`并追加`WAITING`尝试，随后复用30秒租约和事务外Mock执行。相同键同批次在成功响应丢失后返回当前批次，不重复调用渠道；相同键跨批次、成功批次新键及处理中批次新键均返回稳定409。
 
-数据库唯一键继续作为不同批次并发复用同一幂等键的最终栅栏；尝试先插入、批次后推进，唯一键竞争失败的事务不会遗留半推进状态。本地回归通过infrastructure 33项（7项环境跳过）、clients 41项和finance 110项；单体同步提交`8827309`修正相同幂等边界。当前状态为“开发中”，实际Gateway、OpenAPI、MySQL竞争、Outbox、依赖故障、镜像回退与恢复尚待VM验收，未标记“已实现”。
+数据库唯一键继续作为不同批次并发复用同一幂等键的最终栅栏；尝试先插入、批次后推进，唯一键竞争失败后使用`FOR UPDATE`当前读观察已提交赢家，避免可重复读旧快照，也不会遗留半推进状态。本地回归通过infrastructure 33项（7项环境跳过）、clients 41项和finance 110项；单体同步提交`8827309`修正相同幂等边界。首轮VM门禁真实复现旧快照问题并自动恢复上一健康镜像，修正后的复验尚未执行。当前状态为“开发中”，实际Gateway、OpenAPI、Outbox及镜像回退与恢复全部通过前不标记“已实现”。
 
 本切片只读finance自有`settlement_batch`，不读trade、merchant业务库，不共享Entity，也不修改结算事实。finance V7增加`idx_settlement_batch_date_id(settlement_date,id)`供管理员全量倒序分页；商户列表继续复用`uk_settlement_batch_shop_date`。路径ID保持`INVALID_ID`，分页边界在入口确定性校验，避免仅依赖方法代理。本地完整回归通过infrastructure 33项（7项环境跳过）、clients 41项和finance 92项，聚合打包通过。
 

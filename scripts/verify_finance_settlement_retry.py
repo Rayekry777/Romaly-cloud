@@ -212,7 +212,8 @@ def verify(ssh):
             with ThreadPoolExecutor(max_workers=2) as pool:
                 raced = list(pool.map(race, batches[4:6]))
             if sorted(code for code, _ in raced) != [200, 409]:
-                raise AssertionError('Concurrent same-key requests did not have one winner')
+                raise AssertionError('Concurrent same-key requests did not have one winner: '
+                                     + repr(raced))
             conflict = next(body for code, body in raced if code == 409)
             if conflict.get('code') != 'IDEMPOTENCY_KEY_CONFLICT':
                 raise AssertionError('Concurrent same-key loser error differs')

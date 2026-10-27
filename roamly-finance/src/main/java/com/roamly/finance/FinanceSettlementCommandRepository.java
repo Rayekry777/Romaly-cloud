@@ -112,6 +112,13 @@ public class FinanceSettlementCommandRepository {
                 (rs, row) -> attempt(rs), idempotencyKey));
     }
 
+    /** 唯一键竞争后使用锁定当前读观察已提交赢家，绕过可重复读旧快照。 */
+    public ExecutionAttempt lockAttemptByKey(String idempotencyKey) {
+        return first(jdbc.query("SELECT * FROM settlement_attempt "
+                        + "WHERE idempotency_key=? FOR UPDATE",
+                (rs, row) -> attempt(rs), idempotencyKey));
+    }
+
     public SettlementBatch lockBatch(long id) {
         return first(jdbc.query("SELECT * FROM settlement_batch WHERE id=? FOR UPDATE",
                 (rs, row) -> batch(rs), id));
