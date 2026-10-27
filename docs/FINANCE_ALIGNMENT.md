@@ -120,8 +120,8 @@ VM使用新的`finance-identity-admin-v1`不可变身份，仅授予`identity.ad
 
 finance V7只增加`settlement_batch(settlement_date,id)`索引，商户查询复用既有门店日期唯一索引。路径ID保持单体`INVALID_ID`，分页保持`page>=1`、`1<=size<=100`；入口显式校验边界，避免验证代理缺失时放行非法值。本地infrastructure 33项（7项环境跳过）、clients 41项、finance 92项零失败。最终提交`757a6bc`完成9组VM检查，覆盖权限/激活/参数、稳定分页、七字段详情、双店隔离和跨店隐藏、identity/merchant故障恢复、实际OpenAPI、V7、跨库拒绝、业务事实零写入、夹具清理、V6回退与当前恢复、只读根和唯一Gateway端口。证据见`docs/verification/finance-settlement-query.json`，本子项标记“已实现”。重试和导出仍未实现。
 
-## T+1结算生成与首次Mock执行（本地完成，VM待验收）
+## T+1结算生成与首次Mock执行（已实现子项）
 
 生成任务固定使用北京时间，将结算日D映射到`[D-1 00:00,D 00:00)`。合资格账本类型和金额正负映射保持单体一致，明确排除支付冻结与退款主流水；按门店创建`PROCESSING`批次、不可变明细及`WAITING`首次尝试。门店/结算日唯一键防止重复批次，finance V8再以账本ID全局唯一防止同一分录进入不同批次，历史批次不被后续退款或重新执行覆盖。
 
-首次执行复用退款Worker验证过的处理结构：短事务领取租约，携带固定`settlement:{shopId}:{date}`幂等键在事务外调用Mock，独立事务校验当前租约后更新批次和尝试并追加结算状态与实时Outbox。默认Mock成功保持原系统结果；失败明确落`FAILED`，等待后续公开重试能力创建新尝试，不能静默换键重复出款。源码、迁移契约及finance 102项回归通过，VM验证尚未完成，因此当前只记“本地完成”。
+首次执行复用退款Worker验证过的处理结构：短事务领取租约，携带固定`settlement:{shopId}:{date}`幂等键在事务外调用Mock，独立事务校验当前租约后更新批次和尝试并追加结算状态与实时Outbox。默认Mock成功保持原系统结果；失败明确落`FAILED`，等待后续公开重试能力创建新尝试，不能静默换键重复出款。源码、迁移契约及finance 102项回归通过。提交`0954537`的11组VM检查覆盖V8、任务定义、金额、重复任务、过期租约、Broker故障保留、原事件恢复、platform Inbox、夹具清零、V7镜像回退兼容与当前恢复；镜像为`sha256:88eebcbac1f55f6a27b3db8447b36ce71617bab365cddd36a255bcf576e2dd4f`。本子项标记“已实现”，重试和导出仍未实现。

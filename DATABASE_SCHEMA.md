@@ -29,7 +29,7 @@ rate: basis points
 | roamly_content | content | content_section、section_follow、post、post_media、post_like、post_comment、post_comment_like、follow |
 | roamly_product | product | voucher_product、voucher_package_item、voucher_product_detail、voucher_product_tag、voucher_product_cash_rule、voucher_product_discount_rule、voucher_product_multi_use_rule |
 | roamly_trade | trade | voucher_order、user_voucher、user_voucher_qr_code、voucher_redemption；V3增加过期订单扫描复合索引，V4增加核销预览令牌唯一约束，V5增加发券时退款规则快照 |
-| roamly_finance | finance | payment_transaction、voucher_refund、voucher_refund_item、voucher_refund_attempt、commission_rule、fund_ledger_entry、settlement_batch、settlement_item、settlement_attempt；V3增加完成支付生命周期的订单唯一约束，V4增加退款商品标题快照，V5增加同订单退款审核协调表，V6增加商户自然日退款查询索引，V7增加结算批次稳定分页索引（均已实现），V8增加账本分录全局结算唯一约束（本地完成、VM待验收） |
+| roamly_finance | finance | payment_transaction、voucher_refund、voucher_refund_item、voucher_refund_attempt、commission_rule、fund_ledger_entry、settlement_batch、settlement_item、settlement_attempt；V3增加完成支付生命周期的订单唯一约束，V4增加退款商品标题快照，V5增加同订单退款审核协调表，V6增加商户自然日退款查询索引，V7增加结算批次稳定分页索引，V8增加账本分录全局结算唯一约束（均已实现） |
 | roamly_support | support | customer_service_ticket、customer_service_message、customer_service_attachment、customer_service_read_cursor、customer_service_tag、customer_service_ticket_tag、customer_service_transfer、customer_service_quick_reply |
 | roamly_discovery | discovery | shop_discovery_projection、product_discovery_projection、discovery_projection_checkpoint |
 
@@ -528,6 +528,6 @@ trade日汇总只读自身`voucher_redemption`，以`shop_id + status + redeemed
 
 四条公开列表/详情只读finance V1既有`settlement_batch`，不连接`settlement_item`、`settlement_attempt`或其他服务数据库，不写结算状态。管理员列表按`settlement_date,id`倒序，finance V7为其增加`idx_settlement_batch_date_id(settlement_date,id)`；商户列表以权威`shop_id`过滤并复用既有`uk_settlement_batch_shop_date(shop_id,settlement_date)`。详情的商户门店条件直接进入参数化SQL，跨店与不存在不泄露差异。V7不增加表、列、外键或业务字段。VM已完成V6到V7前向迁移、双列索引顺序、finance账号跨库拒绝、查询前后事实逐列不变、全部夹具清零、V6旧镜像在V7结构上健康回退及当前恢复；未降级数据库或删除数据卷。证据见`docs/verification/finance-settlement-query.json`，状态为“已实现”。
 
-### 阶段18 T+1结算生成与finance V8（本地完成，VM待验收）
+### 阶段18 T+1结算生成与finance V8（已实现子项）
 
-V8仅在`settlement_item(ledger_entry_id)`增加唯一索引`uk_settlement_item_ledger_entry`。原V1的`uk_settlement_item_batch_ledger(batch_id,ledger_entry_id)`只能阻止同一批次内重复，无法阻止并发生成的两个批次重复引用同一账本；V8将“同一不可变账本最多结算一次”下沉为数据库最终栅栏。没有新增表、列、外键、跨库SQL或共享Entity。生成事务先锁定前一自然日且不在任何明细中的合资格账本，再写`settlement_batch/settlement_item/settlement_attempt`；结算渠道调用不持有数据库事务。真实空库/存量库迁移、索引冲突预检、并发门店生成和跨版本镜像恢复尚待VM验证。
+V8仅在`settlement_item(ledger_entry_id)`增加唯一索引`uk_settlement_item_ledger_entry`。原V1的`uk_settlement_item_batch_ledger(batch_id,ledger_entry_id)`只能阻止同一批次内重复，无法阻止并发生成的两个批次重复引用同一账本；V8将“同一不可变账本最多结算一次”下沉为数据库最终栅栏。没有新增表、列、外键、跨库SQL或共享Entity。生成事务先锁定前一自然日且不在任何明细中的合资格账本，再写`settlement_batch/settlement_item/settlement_attempt`；结算渠道调用不持有数据库事务。VM已验证V7存量库前向迁移、唯一索引结构、重复任务不新增批次/明细/尝试、夹具清零、V7旧镜像在V8结构上健康运行及当前恢复；未降级数据库或删除数据卷。证据见`docs/verification/finance-settlement-generation.json`。

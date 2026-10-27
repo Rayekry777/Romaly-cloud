@@ -131,6 +131,6 @@ RocketMQ不承担退款执行权，最终仲裁始终是`voucher_refund_attempt`
 
 部署工具已为finance定义三个互不复用的最小权限身份：`roamly-finance-event-producer`只发布`roamly-domain-event`、`roamly-refund-execution`和`roamly-realtime-event`，`roamly-finance-refund-consumer`只订阅退款Topic和同名消费组，`roamly-finance-dead-letter-producer`只发布`roamly-dead-letter`。凭据在远端私有目录一次生成并通过只读文件注入；Broker侧创建、允许范围与越权拒绝均已由专用探针验证，真实凭据未进入证据、日志或Git。
 
-## 2026-10-27 finance结算结果Outbox（本地完成，VM待验收）
+## 2026-10-27 finance结算结果Outbox（已实现生产事实）
 
-首次结算结果事务新增`SettlementStatusChanged`领域事件和`SETTLEMENT_UPDATED`实时事件，聚合为`SettlementBatch`，版本使用批次持久版本加一。载荷只含字符串批次/门店ID、结算日期、整数分金额、状态及可选失败原因；不包含账本明细、Token或渠道密钥。两条事件与批次/尝试终态处于同一本地事务，因此无需Seata XID；finance发布器白名单已扩展到这两类事件。真实Broker确认、platform Inbox、SSE刷新、失败保留和重复eventId去重尚待VM验证。
+首次结算结果事务新增`SettlementStatusChanged`领域事件和`SETTLEMENT_UPDATED`实时事件，聚合为`SettlementBatch`，版本使用批次持久版本加一。载荷只含字符串批次/门店ID、结算日期、整数分金额、状态及可选失败原因；不包含账本明细、Token或渠道密钥。两条事件与批次/尝试终态处于同一本地事务，因此无需Seata XID；finance发布器白名单已扩展到这两类事件。VM已验证停用投递任务时两条事件保持`PENDING/attempts=0`，Broker中断后业务批次仍成功且原事件保留，恢复后两条均确认，platform对`SETTLEMENT_UPDATED`只提交一条Inbox。SSE客户端实际接收、毒消息和人工重放仍未在本子项验证。

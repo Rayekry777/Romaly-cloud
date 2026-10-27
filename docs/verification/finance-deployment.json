@@ -1,21 +1,23 @@
 {
-  "gitSha": "757a6bc7db81315ae3adc85e1353bae9b97a2cf3",
-  "imageId": "sha256:80725353b5c1bb98a0527d0900181f3261235e5f01c95dc4df761853a34a2de1",
-  "release": "/home/ub001/roamly-cloud/releases/757a6bc7db81315ae3adc85e1353bae9b97a2cf3/finance-settlement-query",
-  "verifiedAt": "2026-10-27T07:34:29.172253+00:00",
+  "gitSha": "0954537a01f48752c30444bc95b6508a255b4134",
+  "imageId": "sha256:88eebcbac1f55f6a27b3db8447b36ce71617bab365cddd36a255bcf576e2dd4f",
+  "release": "/home/ub001/roamly-cloud/releases/0954537a01f48752c30444bc95b6508a255b4134/finance-settlement-generation",
+  "verifiedAt": "2026-10-27T07:50:10.154017+00:00",
   "checks": [
-    "authentication, SETTLEMENT_MANAGE, activation and parameters verified",
-    "administrator stable paging and seven-field detail verified",
-    "merchant shop isolation and cross-shop detail hiding verified",
-    "identity and merchant outages fail closed and recover",
-    "actual OpenAPI references, security and Gateway isolation verified",
-    "finance V7, cross-database denial and zero business writes verified",
-    "administrator, merchant, shop, settlement and nonce fixtures cleaned",
-    "previous finance rollback kept V7 and current release restored",
+    "finance V8 and global settlement ledger unique guard active",
+    "02:00 serial settlement schedule registered",
+    "previous-day eligibility, amount direction and first Mock success",
+    "duplicate task keeps one batch, four items and one attempt",
+    "expired processing lease recovers with original idempotency key",
+    "Broker outage retains business result and original Outbox events recover",
+    "platform consumes one SETTLEMENT_UPDATED Inbox record",
+    "settlement fixtures and technical event records cleaned",
+    "previous finance release runs with V8 and current restored",
+    "deployed OpenAPI unchanged",
     "read-only root, bounded logs and only Gateway port published"
   ],
   "allPassed": true,
-  "databaseMigration": "V7",
+  "databaseMigration": "V8",
   "flywayVersions": [
     "1",
     "2",
@@ -23,7 +25,8 @@
     "4",
     "5",
     "6",
-    "7"
+    "7",
+    "8"
   ],
   "businessRowCounts": {
     "voucher_refund_attempt": 0,
@@ -47,24 +50,27 @@
   "temporaryCredentialsStored": false,
   "fullFinanceDomainImplemented": false,
   "notImplemented": [
-    "settlement generation, retry and export"
+    "public settlement retry and export"
   ],
   "notVerified": [
-    "settlement generation, retry and export",
-    "process kill",
+    "public settlement retry and export",
+    "process kill during external call",
     "power failure",
+    "multi-instance lease contention",
     "TLS"
   ],
-  "latestVerificationEvidence": "docs/verification/finance-settlement-query.json",
+  "latestVerificationEvidence": "docs/verification/finance-settlement-generation.json",
   "latestChecks": [
-    "authentication, SETTLEMENT_MANAGE, activation and parameters verified",
-    "administrator stable paging and seven-field detail verified",
-    "merchant shop isolation and cross-shop detail hiding verified",
-    "identity and merchant outages fail closed and recover",
-    "actual OpenAPI references, security and Gateway isolation verified",
-    "finance V7, cross-database denial and zero business writes verified",
-    "administrator, merchant, shop, settlement and nonce fixtures cleaned",
-    "previous finance rollback kept V7 and current release restored",
+    "finance V8 and global settlement ledger unique guard active",
+    "02:00 serial settlement schedule registered",
+    "previous-day eligibility, amount direction and first Mock success",
+    "duplicate task keeps one batch, four items and one attempt",
+    "expired processing lease recovers with original idempotency key",
+    "Broker outage retains business result and original Outbox events recover",
+    "platform consumes one SETTLEMENT_UPDATED Inbox record",
+    "settlement fixtures and technical event records cleaned",
+    "previous finance release runs with V8 and current restored",
+    "deployed OpenAPI unchanged",
     "read-only root, bounded logs and only Gateway port published"
   ],
   "paymentCaptureCommandImplemented": true,
@@ -116,5 +122,7 @@
   "tradeSummaryIdentityKeyId": "finance-trade-summary-v1",
   "settlementQueryImplemented": true,
   "settlementQueryVerified": true,
-  "settlementQueryRollbackRelease": "/home/ub001/roamly-cloud/releases/27c6d29b8776965f9fe04fe43afe0b38c99dcd7b/finance-merchant-today"
+  "settlementQueryRollbackRelease": "/home/ub001/roamly-cloud/releases/27c6d29b8776965f9fe04fe43afe0b38c99dcd7b/finance-merchant-today",
+  "settlementGenerationImplemented": true,
+  "settlementGenerationVerified": true
 }
