@@ -1,20 +1,20 @@
 {
-  "gitSha": "31a3d8c1625e6f35ea36e03c8e438d492f79722f",
-  "imageId": "sha256:6766179cbbfd3f67955e7120609fd77c81f60e54f7566e8719c1d23d22c1f79b",
-  "release": "/home/ub001/roamly-cloud/releases/31a3d8c1625e6f35ea36e03c8e438d492f79722f/finance-refund-execution",
-  "verifiedAt": "2026-10-27T06:18:57.098446+00:00",
+  "gitSha": "7f43ff020ffea38a06e75ea0b900941ff7f516ea",
+  "imageId": "sha256:7996069015cf740949fa9707f78752cdfbd3db7742905d8651b59c6facdff475",
+  "release": "/home/ub001/roamly-cloud/releases/7f43ff020ffea38a06e75ea0b900941ff7f516ea/finance-admin-ledger",
+  "verifiedAt": "2026-10-27T06:41:45.059707+00:00",
   "checks": [
-    "Gateway rejects internal refund result route",
-    "finance executor and two serial schedules registered",
-    "success, fail-once, delayed and three-failure manual outcomes",
-    "expired processing lease recovered by bounded scan",
-    "late finance failure rolls back trade and same key recovers",
-    "Broker outage retains original Outbox and recovery completes",
-    "duplicate event preserves one Inbox, one attempt and three ledger rows",
-    "refund execution fixtures and technical records cleaned",
-    "dedicated RocketMQ ACL probes",
-    "actual OpenAPI and cross-version rollback/restore",
-    "read-only roots and only Gateway port published"
+    "admin authentication and COMMISSION_MANAGE permission enforced",
+    "default shop rule and string shop ID validation verified",
+    "same-key replay, fingerprint conflict and stale version verified",
+    "concurrent version update keeps one active rule and full history",
+    "ledger ordering, string IDs and all summary amount deltas verified",
+    "identity outage fails closed and finance query recovers",
+    "actual OpenAPI references, security and internal isolation verified",
+    "finance remains V5 and cross-database reads are denied",
+    "commission, ledger, command and administrator fixtures cleaned",
+    "previous finance rollback and current release restore",
+    "read-only root, bounded logs and only Gateway port published"
   ],
   "allPassed": true,
   "databaseMigration": "V5",
@@ -52,13 +52,16 @@
     "settlements"
   ],
   "notVerified": [
-    "poison-message dead-letter query and manual replay",
-    "process kill during external call",
+    "merchant finance summary and today query",
+    "merchant service fee policy",
+    "redemption income breakdown",
+    "settlement generation, query, retry and export",
+    "process kill",
     "power failure",
-    "multi-instance lease contention",
+    "multi-instance contention beyond two requests",
     "TLS"
   ],
-  "latestVerificationEvidence": "docs/verification/finance-refund-execution.json",
+  "latestVerificationEvidence": "docs/verification/finance-admin-ledger.json",
   "latestChecks": [
     "single refund, string IDs, immutable snapshots and fingerprint replay",
     "positive IDs, reason enum and issued refund policy fail closed",
@@ -106,5 +109,11 @@
   "refundExecutionWorkerImplemented": true,
   "refundExecutionWorkerVerified": true,
   "financeRocketMqAclVerified": true,
-  "financeXxlJobVerified": true
+  "financeXxlJobVerified": true,
+  "adminCommissionRuleImplemented": true,
+  "adminCommissionRuleVerified": true,
+  "adminLedgerQueryImplemented": true,
+  "adminLedgerQueryVerified": true,
+  "adminFinanceSummaryImplemented": true,
+  "adminFinanceSummaryVerified": true
 }

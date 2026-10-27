@@ -1033,12 +1033,14 @@ finance现以条件更新领取`voucher_refund_attempt`，租约默认30秒并�
 
 最终提交`31a3d8c`通过11组VM门禁：SUCCESS、FAIL_ONCE、DELAYED和三次失败转人工四种结果，过期PROCESSING租约恢复，末端finance故障下Seata回滚及原键恢复，Broker停止期间原Outbox保留并在恢复后完成，同eventId重复投递仍保持一个Inbox、一次渠道成功和三条冲回账本，finance实时事件进入platform Inbox，实际OpenAPI、Gateway内部路径拒绝、专用RocketMQ ACL、只读根、唯一18080端口及双服务跨版本恢复全部通过。trade/finance镜像分别为`sha256:a67c4d4af01e684871bce901552489a2c221f3c637712ade06b93d62ef0dfb63`和`sha256:6766179cbbfd3f67955e7120609fd77c81f60e54f7566e8719c1d23d22c1f79b`，夹具与技术记录清零，证据见`docs/verification/finance-refund-execution.json`。毒消息死信查询/人工重放、真实进程强杀、断电、多实例租约竞争和TLS未验证，不影响阶段17业务结果对齐结论。
 
-## 2026-10-27 阶段18管理端服务费与账本查询（开发中）
+## 2026-10-27 阶段18管理端服务费与账本查询（已实现子项）
 
 finance已本地实现原`GET/PUT /v1/admin/commission-rules`、`GET /v1/admin/ledger-entries`和`GET /v1/admin/finance/summary`。每次请求通过identity权威会话实时校验`COMMISSION_MANAGE`，不信任Gateway透传权限。账本按`occurred_time DESC,id DESC`稳定分页，平台总览直接在finance库按单体分录口径汇总。
 
 服务费更新复用`command_deduplication`，相同键同请求返回原回执，异请求返回409；同作用域最新规则在本地事务中锁定，`version`不匹配拒绝覆盖。单体的“已接受版本和幂等键却未使用”缺陷已同步修正。
 
-本地聚合回归通过infrastructure 33项（7项环境跳过）、clients 40项和finance 73项。本切片未新增Flyway，finance继续为V5；实际MySQL并发、OpenAPI、权限拒绝、跨版本回滚和夹具清理待VM验收，因此本切片保持“开发中”。
+本地聚合回归通过infrastructure 33项（7项环境跳过）、clients 40项和finance 73项。本切片未新增Flyway，finance继续为V5。
 
-首次VM启动在业务夹具写入前被健康门禁拒绝，工具自动恢复上一健康finance镜像。原因是`AdminFinanceService`同时保留运行构造器和包级测试构造器，Spring Boot 4不为其推断唯一注入入口。运行构造器现显式标记`@Autowired`并增加反射回归；数据、接口和事务逻辑不变，待VM复跑。
+首次VM启动在业务夹具写入前被健康门禁拒绝，工具自动恢复上一健康finance镜像。原因是`AdminFinanceService`同时保留运行构造器和包级测试构造器，Spring Boot 4不为其推断唯一注入入口。运行构造器现显式标记`@Autowired`并增加反射回归；数据、接口和事务逻辑不变。
+
+提交`7f43ff0`已完成11组VM检查：管理员认证与`COMMISSION_MANAGE`权限、默认规则与非法参数、相同幂等键重放/异指纹冲突/陈旧版本拒绝、同版本并发单赢家、真实账本排序与字符串ID、平台资金汇总、identity停机失败关闭与恢复、实际OpenAPI、Gateway内部路径隔离、finance V5及跨库拒绝、夹具清理、上一版本回滚和当前恢复、只读根与唯一Gateway 18080端口均通过。当前finance镜像ID为`sha256:7996069015cf740949fa9707f78752cdfbd3db7742905d8651b59c6facdff475`，证据见`docs/verification/finance-admin-ledger.json`、`finance-deployment.json`和`docs/openapi/finance-deployed.json`。本管理端子项标记“已实现”；商户资金查询、服务费政策、核销收入拆分、结算生成/查询/重试/导出尚未实现，阶段18整体继续“开发中”。

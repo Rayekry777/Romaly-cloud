@@ -94,10 +94,10 @@ VM使用新的`finance-identity-admin-v1`不可变身份，仅授予`identity.ad
 
 提交`31a3d8c`在VM完成11组检查，覆盖四种Mock渠道结果、实际尝试与退款重试计数口径、过期租约恢复、Seata末端故障双库回滚与原键恢复、Broker中断期间Outbox保留及恢复、重复消息单Inbox/单结果/三账本、platform实时Inbox、专用ACL、实际OpenAPI、内部路径隔离、夹具清理和双服务跨版本恢复。最终trade与finance镜像分别为`sha256:a67c4d4af01e684871bce901552489a2c221f3c637712ade06b93d62ef0dfb63`和`sha256:6766179cbbfd3f67955e7120609fd77c81f60e54f7566e8719c1d23d22c1f79b`，证据见`docs/verification/finance-refund-execution.json`；本节标记“已实现”。毒消息死信查询/人工重放、进程强杀、断电、多实例争抢和TLS属于后续韧性验收。
 
-## 管理端服务费与账本查询（开发中）
+## 管理端服务费与账本查询（已实现子项）
 
 已本地迁移管理端服务费规则查询/更新、资金账本分页和平台资金总览四个原公开接口。入口统一实时校验`COMMISSION_MANAGE`；规则更新按作用域锁定最新行，校验版本后只追加新规则，并与幂等回执同事务提交。账本继续只读finance自有`fund_ledger_entry`，结果ID序列化为字符串，金额保持整数分。
 
-该切片未新增依赖或Flyway，复用V1业务表和V2命令去重表。本地finance上游73项零失败；远端MySQL、实际OpenAPI、认证故障关闭、并发版本冲突和回滚恢复待验收。
+该切片未新增依赖或Flyway，复用V1业务表和V2命令去重表。本地finance上游73项零失败。
 
-首次VM启动在夹具前发现多构造器的Spring Boot 4注入歧义，已自动回复上一健康镜像。运行构造器已显式标记`@Autowired`并由测试锁定，待重新部署验收。
+首次VM启动在夹具前发现多构造器的Spring Boot 4注入歧义，已自动恢复上一健康镜像。运行构造器已显式标记`@Autowired`并由测试锁定。提交`7f43ff0`复跑完成11组VM检查，覆盖权限、规则默认值和参数、持久幂等、版本与真实并发、账本排序、资金汇总、identity故障关闭、实际OpenAPI、数据库边界、夹具清理、跨版本回滚与恢复、只读根和唯一Gateway端口。镜像ID为`sha256:7996069015cf740949fa9707f78752cdfbd3db7742905d8651b59c6facdff475`，证据见`docs/verification/finance-admin-ledger.json`。本子项已实现；商户资金、核销收入拆分和完整结算仍未实现，阶段18继续开发中。

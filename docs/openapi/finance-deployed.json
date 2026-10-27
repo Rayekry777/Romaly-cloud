@@ -10,6 +10,215 @@
     }
   ],
   "paths": {
+    "/v1/admin/commission-rules": {
+      "get": {
+        "tags": [
+          "佣金与资金账本"
+        ],
+        "summary": "查询佣金规则",
+        "operationId": "getCommissionRule",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "查询成功",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultCommissionRuleVO"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "门店ID无效",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "管理员登录无效或已过期",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "管理员无服务费管理权限",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "管理员身份服务不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "支付事实或幂等冲突",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "佣金与资金账本"
+        ],
+        "summary": "更新佣金规则",
+        "operationId": "updateCommissionRule",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "[A-Za-z0-9._:-]{8,128}"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommissionRuleUpdateDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "更新或幂等重放成功",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultCommissionRuleVO"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "门店ID、请求体或幂等键无效",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "管理员登录无效或已过期",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "管理员无服务费管理权限",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "版本冲突或幂等键用于不同请求",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "管理员身份服务不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
     "/v1/users/me/vouchers/{voucherId}/refunds": {
       "post": {
         "tags": [
@@ -1470,6 +1679,203 @@
         ]
       }
     },
+    "/v1/admin/ledger-entries": {
+      "get": {
+        "tags": [
+          "佣金与资金账本"
+        ],
+        "summary": "查询资金账本",
+        "operationId": "listLedgerEntries",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1,
+              "minimum": 1
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "分页查询成功",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultPageResultFundLedgerEntryVO"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "分页参数无效",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "管理员登录无效或已过期",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "管理员无服务费管理权限",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "管理员身份服务不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "支付事实或幂等冲突",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/admin/finance/summary": {
+      "get": {
+        "tags": [
+          "佣金与资金账本"
+        ],
+        "summary": "查询平台资金总览",
+        "operationId": "getAdminFinanceSummary",
+        "responses": {
+          "200": {
+            "description": "查询成功",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultMerchantFinanceSummaryVO"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "管理员登录无效或已过期",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "管理员无服务费管理权限",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "管理员身份服务不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数或幂等键无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "支付事实或幂等冲突",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
     "/internal/v1/payments/orders/{orderId}/resolutions/{idempotencyKey}": {
       "get": {
         "tags": [
@@ -1577,28 +1983,24 @@
   },
   "components": {
     "schemas": {
-      "VoucherRefundDTO": {
+      "CommissionRuleUpdateDTO": {
+        "type": "object",
         "properties": {
-          "reasonCode": {
-            "type": "string",
-            "minLength": 1,
-            "pattern": "PLAN_CHANGED|BOUGHT_WRONG|SAFETY_CONCERN|REGRET|MISTOOK_DELIVERY|RULES_UNCLEAR|QUEUE_TOO_LONG|CANNOT_CONTACT_SHOP|SHOP_NOT_SERVING|OTHER"
-          },
-          "description": {
-            "type": "string",
-            "maxLength": 100,
-            "minLength": 0
-          },
-          "quantity": {
+          "rateBps": {
             "type": "integer",
             "format": "int32",
-            "maximum": 1,
-            "minimum": 1
+            "maximum": 10000,
+            "minimum": 0
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
           }
         },
         "required": [
-          "quantity",
-          "reasonCode"
+          "rateBps",
+          "version"
         ]
       },
       "FinanceErrorResult": {
@@ -1627,6 +2029,73 @@
             "type": "string"
           }
         }
+      },
+      "CommissionRuleVO": {
+        "type": "object",
+        "description": "软件服务费规则",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "shopId": {
+            "type": "string"
+          },
+          "rateBps": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "effectiveFrom": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "effectiveTo": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "ResultCommissionRuleVO": {
+        "type": "object",
+        "description": "统一成功响应",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/CommissionRuleVO"
+          }
+        }
+      },
+      "VoucherRefundDTO": {
+        "properties": {
+          "reasonCode": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "PLAN_CHANGED|BOUGHT_WRONG|SAFETY_CONCERN|REGRET|MISTOOK_DELIVERY|RULES_UNCLEAR|QUEUE_TOO_LONG|CANNOT_CONTACT_SHOP|SHOP_NOT_SERVING|OTHER"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 0
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32",
+            "maximum": 1,
+            "minimum": 1
+          }
+        },
+        "required": [
+          "quantity",
+          "reasonCode"
+        ]
       },
       "ResultVoucherRefundVO": {
         "type": "object",
@@ -2208,6 +2677,148 @@
             "items": {
               "$ref": "#/components/schemas/RefundTimelineEventVO"
             }
+          }
+        }
+      },
+      "FundLedgerEntryVO": {
+        "type": "object",
+        "description": "不可变资金账本分录",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "shopId": {
+            "type": "string"
+          },
+          "orderId": {
+            "type": "string"
+          },
+          "voucherId": {
+            "type": "string"
+          },
+          "businessEventId": {
+            "type": "string"
+          },
+          "entryType": {
+            "type": "string"
+          },
+          "accountSide": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "commissionRateBps": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "serviceFeeBaseAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "occurredTime": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "PageResultFundLedgerEntryVO": {
+        "type": "object",
+        "description": "标准页码分页结果",
+        "properties": {
+          "items": {
+            "type": "array",
+            "description": "当前页数据",
+            "items": {
+              "$ref": "#/components/schemas/FundLedgerEntryVO"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32",
+            "description": "当前页码",
+            "example": 1,
+            "minimum": 1
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32",
+            "description": "每页条数",
+            "example": 20,
+            "maximum": 100,
+            "minimum": 1
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "description": "总记录数",
+            "example": 42,
+            "minimum": 0
+          }
+        }
+      },
+      "ResultPageResultFundLedgerEntryVO": {
+        "type": "object",
+        "description": "统一成功响应",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PageResultFundLedgerEntryVO"
+          }
+        }
+      },
+      "MerchantFinanceSummaryVO": {
+        "type": "object",
+        "description": "资金摘要",
+        "properties": {
+          "frozenAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "recognizedAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "commissionAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "netAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "refundedAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "pendingSettlementAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "settledAmount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "ResultMerchantFinanceSummaryVO": {
+        "type": "object",
+        "description": "统一成功响应",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/MerchantFinanceSummaryVO"
           }
         }
       },
