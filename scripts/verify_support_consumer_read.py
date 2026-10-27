@@ -148,7 +148,7 @@ def verify(ssh):
                     created_by_id,last_message_time,sla_deadline,version)
                     VALUES(%s,%s,'GENERAL','OPEN','NORMAL','CONSUMER',%s,%s,%s,
                     '他人工单','不可见','CONSUMER',%s,'2026-10-25 11:00:00',
-                    '2099-10-25 12:00:00',0)''',
+                    '2037-10-25 12:00:00',0)''',
                     (ticket_ids[1], 'SUP-' + suffix + '-B', user_ids[1], user_ids[1],
                      user_ids[1], user_ids[1]))
                 rows = [
