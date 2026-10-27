@@ -19,7 +19,7 @@
 | 运维 | SSH公钥、SHA标签和内容镜像ID、非root、仅18080、容器健康、真实回滚再恢复且账号保留 | 全组件部署、备份恢复、观测告警与阶段22交付 |
 | 观测 | 五个运行服务的Micrometer与应用Trace、Prometheus 3.14.0、Grafana 13.2.2、Alertmanager 0.34.1、Loki 3.7.8、Tempo 3.1.0/Alloy 1.20.1；HTTP、OpenFeign、identity与merchant RocketMQ、五个XXL-JOB任务Trace均已通过VM验收 | 其他业务消息生产与外部告警通知 |
 
-阶段1、5、9、11、12、14至18完成；2、3、4、6、7、8、10、20为开发中；13、19、21、22未实现。阶段18的finance资金结算能力及自有导出、platform审计导出、merchant入驻申请导出、product商品导出和trade订单/核销导出均已完成VM验收。基础数据迁移和共用技术子项提前实现是依赖准备，不表示对应业务服务已经可用。
+阶段1、5、9、11、12、14至18完成；2、3、4、6、7、8、10、19、20为开发中；13、21、22未实现。阶段18的finance资金结算能力及自有导出、platform审计导出、merchant入驻申请导出、product商品导出和trade订单/核销导出均已完成VM验收。阶段19当前只开始建立support独立运行基线，所有客服业务接口仍未实现。基础数据迁移和共用技术子项提前实现是依赖准备，不表示对应业务服务已经可用。
 
 ## 2026-10-23 product商户商品复制（已实现）
 
@@ -1051,3 +1051,7 @@ VM门禁以精确夹具验证四种渠道结果、租约过期、Seata末端回�
 ### 数据库边界门禁维护（已实现）
 
 边界验收已从旧的固定87表/V2假设更新为当前迁移事实。`docs/service-technical-tables.json`明确列出platform三张恢复表和finance退款审核协调表；单体`command_deduplication`继续按技术表排除，51张业务表归属不变。Python语法、51表唯一归属、SQL/Entity/Maven边界、九库Flyway、91张精确表集、业务字段与索引基线加批准演进、九账号跨库拒绝均已通过。dev02重启后仅恢复了不映射主机端口的隔离基线MySQL/Redis容器，未删除或重建任何数据卷。证据更新为`docs/verification/database-boundaries.json`；Flyway对MySQL 8.4仍提示其已验证上限为8.1，但迁移和校验实际成功。
+
+### 阶段19 support独立运行基线（开发中）
+
+support已从仅含V1/V2迁移的聚合占位模块改为可构建的Boot 4服务源码，加入独立`roamly_support`数据源、Flyway安全默认、Nacos发现配置、健康与Prometheus端点、OpenTelemetry运行依赖、仅Knife4j文档入口以及Bearer/服务身份OpenAPI定义。实际业务OpenAPI必须保持为空，所有客服公开与内部接口仍未实现。4项support契约测试、infrastructure 33项（7项环境跳过）、模块编译、依赖树和服务边界扫描已通过；VM部署、真实V1/V2、Nacos和回滚仍待当前子项后续验收。

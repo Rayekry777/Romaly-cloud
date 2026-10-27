@@ -69,6 +69,8 @@ finance自V5起另有`refund_order_decision_guard`，只用于同订单退款审
 | 8-19 | 服务数据演进及独立开发种子 | 开发中（阶段9 merchant的V3/V4及点评业务已在VM验收；其他领域演进未完成） |
 | 21 | 结构、索引、逻辑关系和资金不变量全量对齐 | 未实现 |
 
+2026-10-27阶段19首个support运行基线不新增DDL：服务仍只拥有V1的八张`customer_service_*`业务表和V2四张通用技术表，Flyway启用`clean-disabled`和迁移校验。当前源码只建立独立数据源、健康、OpenAPI/Knife4j与Nacos运行入口，不读写任何客服事实，也不访问identity、merchant、trade或finance数据库；公开客服接口仍为“未实现”，待按内部最小DTO逐项迁移。
+
 2026-10-22商品公开查询切片只读`roamly_product`七张商品事实表，门店当前状态和最小展示摘要通过merchant权威接口获得，不复制或跨库读取`shop`。VM已确认product保持V1/V2，共七张业务表和五张技术表；product与merchant账号双向跨库访问均被拒绝，业务夹具在验收后清理。首次版本回滚和当前恢复均未执行数据库降级或删除数据卷，本子项数据边界标记“已实现”。
 
 2026-10-22商品媒体内容由product只读`voucher_product.review_status`，由platform只读自有`business_media_asset.status/owner_type/owner_id/purpose/object_key`；两服务通过商品ID和媒体ID关联，不跨库SQL，不复制媒体元数据，也不新增表、列、索引或Flyway版本。VM已确认product保持V1/V2、platform保持V1至V5，真实对象字节读取、错误媒体隐藏、两库夹具清理、上一版本回滚和当前恢复均通过，未执行数据库降级或删除数据卷；本子项数据边界标记“已实现”。

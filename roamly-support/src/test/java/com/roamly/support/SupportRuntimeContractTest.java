@@ -1,0 +1,59 @@
+package com.roamly.support;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.mock.env.MockEnvironment;
+
+/** 固定support首个运行基线，不把迁移文件误报为业务接口实现。 */
+class SupportRuntimeContractTest {
+    @Test
+    void applicationOwnsOnlyTheSupportRuntime() {
+        assertNotNull(SupportApplication.class.getAnnotation(SpringBootApplication.class));
+        assertFalse(SupportApplication.class.isAnnotationPresent(
+                org.mybatis.spring.annotation.MapperScan.class));
+    }
+
+    @Test
+    void runtimeUsesDedicatedDatabaseAndSafeMigrationDefaults() throws Exception {
+        String configuration = Files.readString(Path.of("src/main/resources/application.yml"));
+        assertTrue(configuration.contains("name: roamly-support"));
+        assertTrue(configuration.contains("/roamly_support?"));
+        assertTrue(configuration.contains("username: roamly_support"));
+        assertTrue(configuration.contains("password: ${SUPPORT_DB_PASSWORD}"));
+        assertTrue(configuration.contains("clean-disabled: true"));
+        assertTrue(configuration.contains("enabled: false"));
+        assertFalse(configuration.contains("localhost"));
+    }
+
+    @Test
+    void developmentDocumentationHasStableIdentityAndNoBusinessPaths() {
+        var document = new SupportWebConfiguration(new MockEnvironment()).supportOpenApi();
+        assertEquals("Roamly support API", document.getInfo().getTitle());
+        assertEquals("/api", document.getServers().getFirst().getUrl());
+        assertNotNull(document.getComponents().getSecuritySchemes().get("BearerAuth"));
+        assertNotNull(document.getComponents().getSecuritySchemes().get("ServiceIdentity"));
+        assertTrue(document.getPaths() == null || document.getPaths().isEmpty());
+        Map<String, Object> discovery = new SupportDocumentationController().configuration();
+        assertEquals(1, ((java.util.List<?>) discovery.get("urls")).size());
+    }
+
+    @Test
+    void v1AndV2MigrationsRemainTheOnlyRuntimeSchema() throws Exception {
+        Path migration = Path.of("src/main/resources/db/migration");
+        try (var files = Files.list(migration)) {
+            assertEquals(java.util.Set.of(
+                    "V1__owned_business_baseline.sql",
+                    "V2__reliable_event_storage.sql"),
+                    files.map(path -> path.getFileName().toString())
+                            .collect(java.util.stream.Collectors.toSet()));
+        }
+    }
+}
