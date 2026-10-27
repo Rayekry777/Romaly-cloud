@@ -1019,3 +1019,5 @@ finance现以条件更新领取`voucher_refund_attempt`，租约默认30秒并�
 本地完整回归通过infrastructure 33项（7项环境跳过）、clients 40项、trade 104项和finance 65项，编译同步通过。尚未完成VM真实MySQL、Seata双库提交/回滚、Broker恢复、XXL-JOB注册、实际OpenAPI、内部路径拒绝、夹具清理和跨版本回滚，因此本子项与阶段17均保持“开发中”。
 
 部署基线已增加三项finance专用RocketMQ身份：事件发布者仅可发布领域、退款唤醒和实时Topic，执行消费者仅可读取退款Topic及固定消费组，死信发布者仅可写固定死信Topic；不复用platform或通用验收账号。`roamly-finance`执行器固定使用9995内网端口，`financeOutboxDelivery`每5秒有限投递，`financeRefundExecution`每10秒有限扫描且两者均串行。基础设施33项（7项环境跳过）、RocketMQ探针编译及全部Python语法检查通过；账号、ACL、任务注册和业务链路仍须在VM完成真实门禁后才能标记已实现。
+
+阶段17定向部署门禁现覆盖SUCCESS、FAIL_ONCE、DELAYED、ALWAYS_FAIL四种渠道结果、过期租约、末端finance故障的Seata双库回滚与恢复、Broker中断时原Outbox保留、同eventId重复消费、finance实时事件进入platform Inbox、实际OpenAPI、Gateway内部路径拒绝、双服务旧版回滚和当前版恢复。工具只使用高位独立夹具并按精确ID清理；死信查询、进程强杀、断电和多实例租约仍明确不在本次门禁内。工具源码和Python语法已校验，真实运行结果尚未产生，阶段状态不变。

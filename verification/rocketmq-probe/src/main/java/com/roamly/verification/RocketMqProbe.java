@@ -471,17 +471,16 @@ public final class RocketMqProbe {
     private static List<String> financeProducerAcl(JsonNode credentials) throws Exception {
         DefaultMQProducer writer = producer(hook(credentials));
         try {
-            for (String topic : List.of(TOPIC, REFUND_EXECUTION_TOPIC, "roamly-realtime-event")) {
-                writer.send(new Message(topic, "FinanceAclVerification", UUID.randomUUID().toString()
-                        .getBytes(StandardCharsets.UTF_8)));
-            }
+            // Use an ignored tag on the dedicated topic; shared domain/realtime topics have live consumers.
+            writer.send(new Message(REFUND_EXECUTION_TOPIC, "FinanceAclVerification",
+                    UUID.randomUUID().toString().getBytes(StandardCharsets.UTF_8)));
             denied("finance writer dead letter", () -> writer.send(
                     new Message("roamly-dead-letter", "denied".getBytes(StandardCharsets.UTF_8))));
         } finally {
             writer.shutdown();
         }
         rejectAdministration(credentials);
-        return List.of("three finance topics accepted", "dead letter denied", "management denied");
+        return List.of("refund execution publish accepted", "dead letter denied", "management denied");
     }
 
     private static List<String> financeConsumerAcl(JsonNode credentials) throws Exception {
