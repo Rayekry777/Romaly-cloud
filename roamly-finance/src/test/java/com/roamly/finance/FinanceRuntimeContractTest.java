@@ -38,6 +38,11 @@ class FinanceRuntimeContractTest {
         assertTrue(configuration.contains("RAY_INTERNAL_PAYMENT_TRUSTED_KEYS"));
         assertTrue(configuration.contains("RAY_INTERNAL_IDENTITY_ADMIN_KEY_ID"));
         assertTrue(configuration.contains("RAY_INTERNAL_IDENTITY_ADMIN_PRIVATE_KEY"));
+        assertTrue(configuration.contains("enabled: ${XXL_JOB_ENABLED:false}"));
+        assertTrue(configuration.contains("admin-addresses: ${XXL_JOB_ADMIN_ADDRESSES:}"));
+        assertTrue(configuration.contains("address: ${XXL_JOB_EXECUTOR_ADDRESS:}"));
+        assertTrue(configuration.contains("port: ${XXL_JOB_EXECUTOR_PORT:9995}"));
+        assertFalse(configuration.contains("RAY_JOB_"));
         String migration = Files.readString(Path.of(
                 "src/main/resources/db/migration/V3__single_completed_payment_per_order.sql"));
         assertTrue(migration.contains("PARTIALLY_REFUNDED"));

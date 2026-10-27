@@ -81,15 +81,15 @@ ray:
     dead-letter-access-key: ${RAY_ROCKETMQ_DEAD_LETTER_ACCESS_KEY:}
     dead-letter-secret-key: ${RAY_ROCKETMQ_DEAD_LETTER_SECRET_KEY:}
   job:
-    enabled: ${RAY_JOB_ENABLED:false}
-    admin-addresses: ${RAY_JOB_ADMIN_ADDRESSES:}
-    access-token: ${RAY_JOB_ACCESS_TOKEN:}
+    enabled: ${XXL_JOB_ENABLED:false}
+    admin-addresses: ${XXL_JOB_ADMIN_ADDRESSES:}
+    access-token: ${XXL_JOB_ACCESS_TOKEN:}
     app-name: roamly-finance
-    address: ${RAY_JOB_EXECUTOR_ADDRESS:}
-    ip: ${RAY_JOB_EXECUTOR_IP:}
-    port: ${RAY_JOB_EXECUTOR_PORT:9995}
-    log-path: ${RAY_JOB_LOG_PATH:/tmp/xxl-job}
-    log-retention-days: ${RAY_JOB_LOG_RETENTION_DAYS:30}
+    address: ${XXL_JOB_EXECUTOR_ADDRESS:}
+    ip: ${XXL_JOB_EXECUTOR_IP:}
+    port: ${XXL_JOB_EXECUTOR_PORT:9995}
+    log-path: ${XXL_JOB_LOG_PATH:/tmp/xxl-job}
+    log-retention-days: ${XXL_JOB_LOG_RETENTION_DAYS:30}
 springdoc:
   swagger-ui:
     enabled: false
