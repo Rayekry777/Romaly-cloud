@@ -54,6 +54,20 @@ public class AdminFinanceController {
 
     @PutMapping("/v1/admin/commission-rules")
     @Operation(summary = "更新佣金规则", operationId = "updateCommissionRule")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "更新或幂等重放成功",
+                useReturnTypeSchema = true),
+        @ApiResponse(responseCode = "400", description = "门店ID、请求体或幂等键无效",
+                content = @Content(schema = @Schema(implementation = FinanceErrorResult.class))),
+        @ApiResponse(responseCode = "401", description = "管理员登录无效或已过期",
+                content = @Content(schema = @Schema(implementation = FinanceErrorResult.class))),
+        @ApiResponse(responseCode = "403", description = "管理员无服务费管理权限",
+                content = @Content(schema = @Schema(implementation = FinanceErrorResult.class))),
+        @ApiResponse(responseCode = "409", description = "版本冲突或幂等键用于不同请求",
+                content = @Content(schema = @Schema(implementation = FinanceErrorResult.class))),
+        @ApiResponse(responseCode = "503", description = "管理员身份服务不可用",
+                content = @Content(schema = @Schema(implementation = FinanceErrorResult.class)))
+    })
     public Result<CommissionRuleVO> update(@RequestParam(required = false) String shopId,
             @Valid @RequestBody CommissionRuleUpdateDTO request,
             @RequestHeader("Idempotency-Key")
@@ -63,6 +77,17 @@ public class AdminFinanceController {
 
     @GetMapping("/v1/admin/ledger-entries")
     @Operation(summary = "查询资金账本", operationId = "listLedgerEntries")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "分页查询成功", useReturnTypeSchema = true),
+        @ApiResponse(responseCode = "400", description = "分页参数无效",
+                content = @Content(schema = @Schema(implementation = FinanceErrorResult.class))),
+        @ApiResponse(responseCode = "401", description = "管理员登录无效或已过期",
+                content = @Content(schema = @Schema(implementation = FinanceErrorResult.class))),
+        @ApiResponse(responseCode = "403", description = "管理员无服务费管理权限",
+                content = @Content(schema = @Schema(implementation = FinanceErrorResult.class))),
+        @ApiResponse(responseCode = "503", description = "管理员身份服务不可用",
+                content = @Content(schema = @Schema(implementation = FinanceErrorResult.class)))
+    })
     public Result<PageResult<FundLedgerEntryVO>> ledger(
             @RequestParam(defaultValue = "1") @Min(1) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
@@ -71,6 +96,15 @@ public class AdminFinanceController {
 
     @GetMapping("/v1/admin/finance/summary")
     @Operation(summary = "查询平台资金总览", operationId = "getAdminFinanceSummary")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "查询成功", useReturnTypeSchema = true),
+        @ApiResponse(responseCode = "401", description = "管理员登录无效或已过期",
+                content = @Content(schema = @Schema(implementation = FinanceErrorResult.class))),
+        @ApiResponse(responseCode = "403", description = "管理员无服务费管理权限",
+                content = @Content(schema = @Schema(implementation = FinanceErrorResult.class))),
+        @ApiResponse(responseCode = "503", description = "管理员身份服务不可用",
+                content = @Content(schema = @Schema(implementation = FinanceErrorResult.class)))
+    })
     public Result<MerchantFinanceSummaryVO> summary() {
         return Result.ok(service.summary());
     }
