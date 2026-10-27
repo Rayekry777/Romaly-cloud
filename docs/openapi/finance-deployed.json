@@ -1338,6 +1338,178 @@
         ]
       }
     },
+    "/v1/merchant/finance/summary": {
+      "get": {
+        "tags": [
+          "佣金与资金账本"
+        ],
+        "summary": "查询商户财务摘要",
+        "operationId": "getMerchantFinanceSummary",
+        "responses": {
+          "200": {
+            "description": "查询成功",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultMerchantFinanceSummaryVO"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "商户登录无效或已过期",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "商户账号尚未激活",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "商户认证服务不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数或幂等键无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "支付事实或幂等冲突",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/merchant/finance/service-fee-policy": {
+      "get": {
+        "tags": [
+          "佣金与资金账本"
+        ],
+        "summary": "查询当前门店软件服务费规则",
+        "operationId": "getMerchantServiceFeePolicy",
+        "responses": {
+          "200": {
+            "description": "查询成功",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultServiceFeePolicyVO"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "商户登录无效或已过期",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "商户账号尚未激活",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "商户认证服务不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数或幂等键无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "支付事实或幂等冲突",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
     "/v1/admin/refunds": {
       "get": {
         "tags": [
@@ -2031,7 +2203,6 @@
         }
       },
       "CommissionRuleVO": {
-        "type": "object",
         "description": "软件服务费规则",
         "properties": {
           "id": {
@@ -2680,8 +2851,102 @@
           }
         }
       },
-      "FundLedgerEntryVO": {
+      "MerchantFinanceSummaryVO": {
+        "description": "资金摘要",
+        "properties": {
+          "frozenAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "recognizedAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "commissionAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "netAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "refundedAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "pendingSettlementAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "settledAmount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "ResultMerchantFinanceSummaryVO": {
         "type": "object",
+        "description": "统一成功响应",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/MerchantFinanceSummaryVO"
+          }
+        }
+      },
+      "ResultServiceFeePolicyVO": {
+        "type": "object",
+        "description": "统一成功响应",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/ServiceFeePolicyVO"
+          }
+        }
+      },
+      "ServiceFeePolicyVO": {
+        "description": "平台软件服务费规则",
+        "properties": {
+          "ruleId": {
+            "type": "string"
+          },
+          "shopId": {
+            "type": "string"
+          },
+          "rateBps": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rateText": {
+            "type": "string"
+          },
+          "formula": {
+            "type": "string"
+          },
+          "effectiveFrom": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "effectiveTo": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "shopId"
+        ]
+      },
+      "FundLedgerEntryVO": {
         "description": "不可变资金账本分录",
         "properties": {
           "id": {
@@ -2770,55 +3035,6 @@
           },
           "data": {
             "$ref": "#/components/schemas/PageResultFundLedgerEntryVO"
-          }
-        }
-      },
-      "MerchantFinanceSummaryVO": {
-        "type": "object",
-        "description": "资金摘要",
-        "properties": {
-          "frozenAmount": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "recognizedAmount": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "commissionAmount": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "netAmount": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "refundedAmount": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "pendingSettlementAmount": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "settledAmount": {
-            "type": "integer",
-            "format": "int64"
-          }
-        }
-      },
-      "ResultMerchantFinanceSummaryVO": {
-        "type": "object",
-        "description": "统一成功响应",
-        "properties": {
-          "code": {
-            "type": "string"
-          },
-          "message": {
-            "type": "string"
-          },
-          "data": {
-            "$ref": "#/components/schemas/MerchantFinanceSummaryVO"
           }
         }
       },

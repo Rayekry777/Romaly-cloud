@@ -1002,6 +1002,8 @@ VM门禁以精确夹具验证四种渠道结果、租约过期、Seata末端回�
 
 首次VM定向替换在业务夹具前因`AdminFinanceService`多构造器未显式选择运行入口而不健康，部署工具已恢复旧finance。补充`@Autowired`和反射回归后，提交`7f43ff0`完成11组VM检查：权限、默认规则与参数、幂等和版本冲突、真实并发单赢家、账本与汇总、identity故障关闭与恢复、实际OpenAPI、内部路径隔离、数据库边界、夹具清理、旧版本回滚及当前恢复均通过；未修改健康阈值或忽略启动失败。证据为`docs/verification/finance-admin-ledger.json`和`finance-deployment.json`。该子项标记“已实现”，阶段18因商户资金、核销收入拆分与结算/导出未完成而继续“开发中”。
 
-### 阶段18商户累计资金与服务费政策（开发中）
+### 阶段18商户累计资金与服务费政策（已实现子项）
 
-已本地实现`GET /v1/merchant/finance/summary`和`GET /v1/merchant/finance/service-fee-policy`。两者都实时读取merchant权威会话并锁定该账号门店，分别只读finance自有账本与服务费历史；未增加Flyway或跨库查询。定向12项及完整infrastructure 33项（7项环境跳过）、clients 40项、finance 81项测试零失败。实际OpenAPI、专用服务身份、真实MySQL、merchant故障恢复与跨版本回滚尚未验收，两条接口不提前标记已实现；今日收银将另行增加trade最小权威日汇总，避免从账本反推不存在的售价与补贴字段。
+已实现`GET /v1/merchant/finance/summary`和`GET /v1/merchant/finance/service-fee-policy`。两者都实时读取merchant权威会话并锁定该账号门店，分别只读finance自有账本与服务费历史；未增加Flyway或跨库查询。定向12项及完整infrastructure 33项（7项环境跳过）、clients 40项、finance 81项测试零失败。
+
+首次VM的非法账号夹具被真实数据库约束拒绝并自动恢复旧版本；修正后提交`f944476`完成8组检查：认证/激活状态、两门店隔离、服务费门店优先与平台回退、merchant停机恢复、实际OpenAPI、内部路径拒绝、V4/V5和跨库拒绝、夹具清零、跨版本回滚恢复、只读根及唯一Gateway端口均通过。证据见`docs/verification/finance-merchant-summary.json`。两条接口标记“已实现”；今日收银仍将另行增加trade最小权威日汇总，阶段18继续“开发中”。

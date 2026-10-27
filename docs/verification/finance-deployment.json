@@ -1,20 +1,17 @@
 {
-  "gitSha": "7f43ff020ffea38a06e75ea0b900941ff7f516ea",
-  "imageId": "sha256:7996069015cf740949fa9707f78752cdfbd3db7742905d8651b59c6facdff475",
-  "release": "/home/ub001/roamly-cloud/releases/7f43ff020ffea38a06e75ea0b900941ff7f516ea/finance-admin-ledger",
-  "verifiedAt": "2026-10-27T06:41:45.059707+00:00",
+  "gitSha": "f944476b5fd5652a1b03b92cc6c435d70fc17ea8",
+  "imageId": "sha256:be4da55ec74dc667f36a39d810bef477456629c27fb04b25b0f98aaa5aca0da7",
+  "release": "/home/ub001/roamly-cloud/releases/f944476b5fd5652a1b03b92cc6c435d70fc17ea8/finance-merchant-summary",
+  "verifiedAt": "2026-10-27T06:56:44.723705+00:00",
   "checks": [
-    "admin authentication and COMMISSION_MANAGE permission enforced",
-    "default shop rule and string shop ID validation verified",
-    "same-key replay, fingerprint conflict and stale version verified",
-    "concurrent version update keeps one active rule and full history",
-    "ledger ordering, string IDs and all summary amount deltas verified",
-    "identity outage fails closed and finance query recovers",
-    "actual OpenAPI references, security and internal isolation verified",
+    "merchant authentication and activation gate enforced",
+    "two-shop ledger isolation and amount semantics verified",
+    "shop rule priority, platform fallback and formula verified",
+    "merchant outage fails closed and finance query recovers",
+    "actual OpenAPI references, responses and internal isolation verified",
     "finance remains V5 and cross-database reads are denied",
-    "commission, ledger, command and administrator fixtures cleaned",
-    "previous finance rollback and current release restore",
-    "read-only root, bounded logs and only Gateway port published"
+    "previous merchant/finance rollback and current release restore",
+    "read-only roots, bounded logs and only Gateway port published"
   ],
   "allPassed": true,
   "databaseMigration": "V5",
@@ -52,16 +49,14 @@
     "settlements"
   ],
   "notVerified": [
-    "merchant finance summary and today query",
-    "merchant service fee policy",
+    "merchant today finance query",
     "redemption income breakdown",
     "settlement generation, query, retry and export",
     "process kill",
     "power failure",
-    "multi-instance contention beyond two requests",
     "TLS"
   ],
-  "latestVerificationEvidence": "docs/verification/finance-admin-ledger.json",
+  "latestVerificationEvidence": "docs/verification/finance-merchant-summary.json",
   "latestChecks": [
     "single refund, string IDs, immutable snapshots and fingerprint replay",
     "positive IDs, reason enum and issued refund policy fail closed",
@@ -115,5 +110,10 @@
   "adminLedgerQueryImplemented": true,
   "adminLedgerQueryVerified": true,
   "adminFinanceSummaryImplemented": true,
-  "adminFinanceSummaryVerified": true
+  "adminFinanceSummaryVerified": true,
+  "merchantFinanceSummaryImplemented": true,
+  "merchantFinanceSummaryVerified": true,
+  "merchantServiceFeePolicyImplemented": true,
+  "merchantServiceFeePolicyVerified": true,
+  "merchantSessionIdentityKeyId": "finance-merchant-session-v1"
 }

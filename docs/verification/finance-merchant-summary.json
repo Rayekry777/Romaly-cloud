@@ -1,0 +1,47 @@
+{
+  "gitSha": "f944476b5fd5652a1b03b92cc6c435d70fc17ea8",
+  "verifiedAt": "2026-10-27T06:56:44.723705+00:00",
+  "checks": [
+    "merchant authentication and activation gate enforced",
+    "two-shop ledger isolation and amount semantics verified",
+    "shop rule priority, platform fallback and formula verified",
+    "merchant outage fails closed and finance query recovers",
+    "actual OpenAPI references, responses and internal isolation verified",
+    "finance remains V5 and cross-database reads are denied",
+    "previous merchant/finance rollback and current release restore",
+    "read-only roots, bounded logs and only Gateway port published"
+  ],
+  "allPassed": true,
+  "merchantImageId": "sha256:072c35fea10678e8423404e3ef4ea07a428eba23283c9b9bf4e8a21d2fbc18b0",
+  "financeImageId": "sha256:be4da55ec74dc667f36a39d810bef477456629c27fb04b25b0f98aaa5aca0da7",
+  "release": "/home/ub001/roamly-cloud/releases/f944476b5fd5652a1b03b92cc6c435d70fc17ea8/finance-merchant-summary",
+  "credentialPath": "/home/ub001/roamly-cloud/finance-merchant/credentials-v1.json",
+  "databaseMigrations": {
+    "merchant": "V4",
+    "finance": "V5"
+  },
+  "fixtureRows": {
+    "merchantAccounts": 0,
+    "shops": 0,
+    "ledgerEntries": 0,
+    "commissionRules": 0
+  },
+  "deployedOpenApiVerified": true,
+  "merchantAuthorityVerified": true,
+  "shopIsolationVerified": true,
+  "serviceFeePriorityVerified": true,
+  "merchantOutageVerified": true,
+  "rollbackVerified": true,
+  "credentialsExposed": false,
+  "publishedPorts": [
+    18080
+  ],
+  "notVerified": [
+    "merchant today finance query",
+    "redemption income breakdown",
+    "settlement generation, query, retry and export",
+    "process kill",
+    "power failure",
+    "TLS"
+  ]
+}

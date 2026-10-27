@@ -516,6 +516,6 @@ finance V5新增`refund_order_decision_guard`协调表，只有`order_id`主键�
 
 本切片只读finance V1既有`fund_ledger_entry`，且只追加/关闭既有`commission_rule`历史规则；幂等更新复用V2 `command_deduplication`。不新增表、列、索引、外键、数据库账号或Flyway，finance保持V5。账本查询以`occurred_time,id`倒序，平台总览按分录类型在finance单库汇总；不读trade、merchant或discovery库，不把投影用于资金判断。VM已核对真实MySQL并发单赢家、V5迁移历史、finance账号跨库拒绝、账本与规则夹具清理以及旧版本回滚/当前恢复；未执行数据库降级或删除数据卷。
 
-### 阶段18商户累计资金与服务费政策（开发中，无新增DDL）
+### 阶段18商户累计资金与服务费政策（已实现子项，无新增DDL）
 
-商户累计摘要仅按merchant权威返回的`shopId`筛选finance V1 `fund_ledger_entry`；当前服务费仅按同一门店读取finance V1 `commission_rule`，门店规则未命中时读取平台默认规则。无客户端门店参数、跨库Join、共享Mapper、复制Entity或展示投影参与资金判断。finance保持V5；真实账号隔离、查询计划、夹具清理与回滚恢复待VM验收。
+商户累计摘要仅按merchant权威返回的`shopId`筛选finance V1 `fund_ledger_entry`；当前服务费仅按同一门店读取finance V1 `commission_rule`，门店规则未命中时读取平台默认规则。无客户端门店参数、跨库Join、共享Mapper、复制Entity或展示投影参与资金判断。VM已核对两门店真实账本隔离、规则优先级、merchant V4、finance V5、finance账号跨库拒绝、四类夹具清零以及旧版本回滚/当前恢复；未执行DDL、数据库降级或删除数据卷。
