@@ -505,3 +505,9 @@ trade V5只为`user_voucher`增加`refund_anytime`与`refund_expired`两个非�
 finance V5新增`refund_order_decision_guard`协调表，只有`order_id`主键和创建时间，不保存退款业务状态。审核事务先按不可变退款快照取得订单ID、锁协调行，再锁`voucher_refund`；取得协调锁后，对同订单其他活动退款使用`FOR UPDATE`当前读，不能沿用锁等待前由普通快照查询建立的旧视图。同订单多笔审核因此按固定顺序串行，避免并发驳回都跳过最终售后汇总。finance继续独占退款、明细、尝试和Outbox，trade继续独占订单与券；服务之间只传字符串ID、审核决定、逐券`redeemed`快照和是否需要重算订单汇总，不存在跨库SQL或共享Entity。
 
 审批通过在同一Seata全局事务中把finance推进为`PROCESSING/MANUAL_APPROVED/WAITING_EXECUTION`、生成唯一执行尝试和版本化Outbox，并由trade确认订单`REFUNDING`且券继续保持预占。驳回把finance推进为`REJECTED/NOT_STARTED`、明细置失败，由trade按快照恢复`USED/UNUSED`；没有其他活动退款时，trade使用自身券事实重算`REJECTED/PARTIALLY_REFUNDED/REFUNDED`。VM已完成V5前向迁移、真实提交、末端失败双库回滚、同订单并发、finance账号跨库拒绝、夹具清零、V4旧镜像兼容和当前恢复；未执行结构降级或删除数据卷，本子项标记“已实现”。
+
+### 阶段17退款渠道执行与账本冲回（开发中，无新增DDL）
+
+本切片复用finance V1既有`voucher_refund_attempt.lease_owner/lease_until/next_retry_at/retry_count`完成短租约、过期恢复和重试，复用`voucher_refund`、`voucher_refund_item`和`payment_transaction`保存结果，不新增或修改表、列、索引、外键、账号或Flyway。trade继续只写既有`user_voucher`和`voucher_order`，finance账号不读取trade数据库，trade账号不读取finance数据库。
+
+成功结果向`fund_ledger_entry`追加唯一业务事件：退款主冲回使用`REFUND-{refundId}/REFUND_REVERSED/DEBIT`，已核销逐券收入冲回使用`REFUND-ITEM-{refundId}-{itemId}/REFUND_REVENUE_REVERSED/DEBIT`，服务费返还使用同逐券事件的`SERVICE_FEE_REFUNDED/CREDIT`。既有`business_event_id + entry_type + account_side`唯一约束提供数据库幂等，历史账本不更新。RocketMQ Inbox、Outbox和命令去重继续复用V2技术表；XXL-JOB调度只写独立系统库。当前仅完成本地实现与测试，真实MySQL唯一约束、Seata回滚、Broker恢复和夹具清理待VM验收，状态为“开发中”。

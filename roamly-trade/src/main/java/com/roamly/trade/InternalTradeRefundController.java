@@ -4,6 +4,8 @@ import com.roamly.api.trade.RefundReservationCommand;
 import com.roamly.api.trade.RefundReservationReceipt;
 import com.roamly.api.trade.RefundDecisionCommand;
 import com.roamly.api.trade.RefundDecisionReceipt;
+import com.roamly.api.trade.RefundExecutionResultCommand;
+import com.roamly.api.trade.RefundExecutionResultReceipt;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -30,12 +32,15 @@ import org.springframework.web.bind.annotation.RestController;
 public class InternalTradeRefundController {
     private final TradeRefundReservationService service;
     private final TradeRefundDecisionService decisions;
+    private final TradeRefundExecutionResultService results;
     private final HttpServletRequest servletRequest;
 
     public InternalTradeRefundController(TradeRefundReservationService service,
             TradeRefundDecisionService decisions,
+            TradeRefundExecutionResultService results,
             HttpServletRequest servletRequest) {
-        this.service = service; this.decisions = decisions; this.servletRequest = servletRequest;
+        this.service = service; this.decisions = decisions; this.results = results;
+        this.servletRequest = servletRequest;
     }
 
     @PostMapping("/reservations")
@@ -70,6 +75,16 @@ public class InternalTradeRefundController {
             @Pattern(regexp = "[A-Za-z0-9._:-]{8,128}") String idempotencyKey,
             @Valid @RequestBody RefundDecisionCommand command) {
         return decisions.decide((String) servletRequest.getAttribute("roamly.service.caller"),
+                idempotencyKey, command);
+    }
+
+    @PostMapping("/results")
+    @Operation(summary = "同步退款渠道执行结果", operationId = "applyRefundExecutionResult")
+    public RefundExecutionResultReceipt applyResult(
+            @RequestHeader("Idempotency-Key")
+            @Pattern(regexp = "[A-Za-z0-9._:-]{8,128}") String idempotencyKey,
+            @Valid @RequestBody RefundExecutionResultCommand command) {
+        return results.apply((String) servletRequest.getAttribute("roamly.service.caller"),
                 idempotencyKey, command);
     }
 }

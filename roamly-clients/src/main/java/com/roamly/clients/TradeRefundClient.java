@@ -4,6 +4,8 @@ import com.roamly.api.trade.RefundReservationCommand;
 import com.roamly.api.trade.RefundReservationReceipt;
 import com.roamly.api.trade.RefundDecisionCommand;
 import com.roamly.api.trade.RefundDecisionReceipt;
+import com.roamly.api.trade.RefundExecutionResultCommand;
+import com.roamly.api.trade.RefundExecutionResultReceipt;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -30,4 +32,13 @@ public interface TradeRefundClient {
             @RequestHeader("X-Roamly-Request-Id") String requestId,
             @RequestHeader("traceparent") String traceparent,
             @RequestBody RefundDecisionCommand command);
+
+    /** 在finance结果事务中推进券与订单售后终态。 */
+    @PostMapping("/internal/v1/refunds/results")
+    RefundExecutionResultReceipt applyResult(
+            @RequestHeader("Idempotency-Key") String idempotencyKey,
+            @RequestHeader("TX_XID") String xid,
+            @RequestHeader("X-Roamly-Request-Id") String requestId,
+            @RequestHeader("traceparent") String traceparent,
+            @RequestBody RefundExecutionResultCommand command);
 }

@@ -122,6 +122,7 @@ public class FinanceRefundRepository {
         return !rows.isEmpty();
     }
 
+    /** 以版本条件推进人工审批并记录处理人。 */
     public int approve(long refundId, long adminId, long amount,
             String reviewNote, int expectedVersion, LocalDateTime now) {
         return jdbc.update("""
@@ -134,6 +135,7 @@ public class FinanceRefundRepository {
                 """, amount, now, adminId, adminId, reviewNote, now, refundId, expectedVersion);
     }
 
+    /** 以版本条件推进人工驳回并记录原因。 */
     public int reject(long refundId, long adminId, String reason,
             int expectedVersion, LocalDateTime now) {
         return jdbc.update("""
@@ -146,6 +148,7 @@ public class FinanceRefundRepository {
                 """, reason, now, adminId, adminId, reason, now, refundId, expectedVersion);
     }
 
+    /** 驳回时终止尚未执行的逐券明细。 */
     public int failPendingItems(long refundId, LocalDateTime now) {
         return jdbc.update("""
                 UPDATE voucher_refund_item SET status='FAILED',updated_time=?
@@ -240,6 +243,198 @@ public class FinanceRefundRepository {
                 time(rs, "started_time"), time(rs, "finished_time")), refundId);
     }
 
+    /** 查询当前到期或租约已过期的执行尝试，供消息唤醒与定时扫描共用。 */
+    public List<Long> findRunnableAttemptIds(long refundId, int limit, LocalDateTime now) {
+        if (refundId > 0) {
+            return jdbc.query("""
+                    SELECT id FROM voucher_refund_attempt
+                     WHERE refund_id=? AND (((status IN ('WAITING','RETRY_WAITING')
+                       AND (next_retry_at IS NULL OR next_retry_at<=?)
+                       AND (lease_until IS NULL OR lease_until<?))
+                       OR (status='PROCESSING' AND lease_until<?)))
+                     ORDER BY id LIMIT ?
+                    """, (rs, row) -> rs.getLong("id"), refundId, now, now, now, limit);
+        }
+        return jdbc.query("""
+                SELECT id FROM voucher_refund_attempt
+                 WHERE (((status IN ('WAITING','RETRY_WAITING')
+                   AND (next_retry_at IS NULL OR next_retry_at<=?)
+                   AND (lease_until IS NULL OR lease_until<?))
+                   OR (status='PROCESSING' AND lease_until<?)))
+                 ORDER BY id LIMIT ?
+                """, (rs, row) -> rs.getLong("id"), now, now, now, limit);
+    }
+
+    /** 以条件更新原子领取执行权并递增实际渠道尝试次数。 */
+    public int claimAttempt(long attemptId, String workerId, LocalDateTime leaseUntil,
+            LocalDateTime now) {
+        return jdbc.update("""
+                UPDATE voucher_refund_attempt
+                   SET status='PROCESSING',lease_owner=?,lease_until=?,
+                       started_time=COALESCE(started_time,?),retry_count=retry_count+1
+                 WHERE id=? AND (((status IN ('WAITING','RETRY_WAITING')
+                   AND (next_retry_at IS NULL OR next_retry_at<=?)
+                   AND (lease_until IS NULL OR lease_until<?))
+                   OR (status='PROCESSING' AND lease_until<?)))
+                """, workerId, leaseUntil, now, attemptId, now, now, now);
+    }
+
+    /** 查询执行尝试的渠道调用快照。 */
+    public ExecutionAttempt findExecutionAttempt(long attemptId) {
+        List<ExecutionAttempt> rows = jdbc.query(
+                "SELECT * FROM voucher_refund_attempt WHERE id=?",
+                (rs, row) -> executionAttempt(rs), attemptId);
+        return rows.isEmpty() ? null : rows.getFirst();
+    }
+
+    /** 锁定执行尝试，保证租约校验与结果回写原子完成。 */
+    public ExecutionAttempt lockExecutionAttempt(long attemptId) {
+        List<ExecutionAttempt> rows = jdbc.query(
+                "SELECT * FROM voucher_refund_attempt WHERE id=? FOR UPDATE",
+                (rs, row) -> executionAttempt(rs), attemptId);
+        return rows.isEmpty() ? null : rows.getFirst();
+    }
+
+    /** 领取后推进退款主事实为执行中。 */
+    public int markRefundProcessing(long refundId, int retryCount, LocalDateTime now) {
+        return jdbc.update("""
+                UPDATE voucher_refund
+                   SET status='PROCESSING',execution_status='PROCESSING',
+                       execution_started_time=COALESCE(execution_started_time,?),
+                       retry_count=?,version=version+1,updated_time=?
+                 WHERE id=? AND decision_status IN ('AUTO_APPROVED','MANUAL_APPROVED')
+                   AND execution_status IN ('WAITING_EXECUTION','RETRY_WAITING','PROCESSING')
+                """, now, retryCount, now, refundId);
+    }
+
+    /** 领取后将尚未完成的逐券项推进为执行中。 */
+    public int markItemsProcessing(long refundId, LocalDateTime now) {
+        return jdbc.update("""
+                UPDATE voucher_refund_item SET status='PROCESSING',updated_time=?
+                 WHERE refund_id=? AND status IN ('PENDING','PROCESSING')
+                """, now, refundId);
+    }
+
+    /** 渠道成功后完成执行尝试并释放租约。 */
+    public int completeAttempt(long attemptId, String providerRefundNo, LocalDateTime now) {
+        return jdbc.update("""
+                UPDATE voucher_refund_attempt
+                   SET status='SUCCESS',provider_refund_no=?,failure_code=NULL,
+                       failure_message=NULL,lease_owner=NULL,lease_until=NULL,next_retry_at=NULL,
+                       finished_time=?
+                 WHERE id=? AND status='PROCESSING'
+                """, providerRefundNo, now, attemptId);
+    }
+
+    /** 未完成渠道结果进入等待重试并释放租约。 */
+    public int postponeAttempt(long attemptId, String providerRefundNo, String failureCode,
+            String failureMessage, LocalDateTime nextRetryAt) {
+        return jdbc.update("""
+                UPDATE voucher_refund_attempt
+                   SET status='RETRY_WAITING',provider_refund_no=?,failure_code=?,failure_message=?,
+                       lease_owner=NULL,lease_until=NULL,next_retry_at=?,finished_time=NULL
+                 WHERE id=? AND status='PROCESSING'
+                """, providerRefundNo, failureCode, failureMessage, nextRetryAt, attemptId);
+    }
+
+    /** 重试耗尽后把执行尝试交给人工处理并释放租约。 */
+    public int requireManualAttempt(long attemptId, String providerRefundNo, String failureCode,
+            String failureMessage, LocalDateTime now) {
+        return jdbc.update("""
+                UPDATE voucher_refund_attempt
+                   SET status='MANUAL_REQUIRED',provider_refund_no=?,failure_code=?,
+                       failure_message=?,lease_owner=NULL,lease_until=NULL,next_retry_at=NULL,
+                       finished_time=?
+                 WHERE id=? AND status='PROCESSING'
+                """, providerRefundNo, failureCode, failureMessage, now, attemptId);
+    }
+
+    /** 渠道成功后完成退款主事实。 */
+    public int completeRefund(long refundId, String providerRefundNo,
+            String paymentProvider, LocalDateTime now) {
+        return jdbc.update("""
+                UPDATE voucher_refund
+                   SET status='SUCCEEDED',execution_status='SUCCESS',provider_refund_no=?,
+                       payment_provider=?,failure_code=NULL,failure_message=NULL,
+                       processed_time=?,version=version+1,updated_time=?
+                 WHERE id=? AND status='PROCESSING' AND execution_status='PROCESSING'
+                """, providerRefundNo, paymentProvider, now, now, refundId);
+    }
+
+    /** 未完成结果保持处理中并记录下一次恢复所需故障信息。 */
+    public int postponeRefund(long refundId, String failureCode, String failureMessage,
+            int retryCount, boolean retryableFailure, LocalDateTime now) {
+        return jdbc.update("""
+                UPDATE voucher_refund
+                   SET status='PROCESSING',execution_status='RETRY_WAITING',failure_code=?,
+                       failure_message=?,last_failure_time=?,retry_count=?,version=version+1,
+                       updated_time=?
+                 WHERE id=? AND status='PROCESSING'
+                """, failureCode, failureMessage, retryableFailure ? now : null,
+                retryCount, now, refundId);
+    }
+
+    /** 重试耗尽后将退款主事实推进为人工处理。 */
+    public int requireManualRefund(long refundId, String failureCode, String failureMessage,
+            int retryCount, LocalDateTime now) {
+        return jdbc.update("""
+                UPDATE voucher_refund
+                   SET status='FAILED',execution_status='MANUAL_REQUIRED',failure_code=?,
+                       failure_message=?,last_failure_time=?,retry_count=?,version=version+1,
+                       updated_time=?
+                 WHERE id=? AND status='PROCESSING'
+                """, failureCode, failureMessage, now, retryCount, now, refundId);
+    }
+
+    /** 成功结果写入逐券实际退款金额。 */
+    public int completeItems(long refundId, LocalDateTime now) {
+        return jdbc.update("""
+                UPDATE voucher_refund_item SET status='SUCCESS',refund_amount=refundable_amount,
+                       updated_time=?
+                 WHERE refund_id=? AND status='PROCESSING'
+                """, now, refundId);
+    }
+
+    /** 人工处理终态将执行中的逐券项标记失败。 */
+    public int failProcessingItems(long refundId, LocalDateTime now) {
+        return jdbc.update("""
+                UPDATE voucher_refund_item SET status='FAILED',updated_time=?
+                 WHERE refund_id=? AND status='PROCESSING'
+                """, now, refundId);
+    }
+
+    /** 按订单查询最近的支付渠道。 */
+    public Payment findPayment(long orderId) {
+        List<Payment> rows = jdbc.query("""
+                SELECT id,provider,status FROM payment_transaction
+                 WHERE order_id=? ORDER BY id DESC LIMIT 1
+                """, (rs, row) -> new Payment(rs.getLong("id"), rs.getString("provider"),
+                rs.getString("status")), orderId);
+        return rows.isEmpty() ? null : rows.getFirst();
+    }
+
+    /** 根据trade权威汇总推进finance支付退款聚合状态。 */
+    public int updatePaymentRefundStatus(long orderId, boolean fullyRefunded,
+            LocalDateTime now) {
+        return jdbc.update("""
+                UPDATE payment_transaction SET status=?,updated_time=?
+                 WHERE order_id=? AND status IN ('SUCCEEDED','PARTIALLY_REFUNDED')
+                """, fullyRefunded ? "REFUNDED" : "PARTIALLY_REFUNDED", now, orderId);
+    }
+
+    /** 追加退款不可变账本；唯一业务事件约束负责幂等。 */
+    public int insertRefundLedger(long id, long shopId, long orderId, Long voucherId,
+            String businessEventId, String entryType, String accountSide, long amount,
+            LocalDateTime now) {
+        return jdbc.update("""
+                INSERT INTO fund_ledger_entry
+                  (id,shop_id,order_id,voucher_id,business_event_id,entry_type,account_side,
+                   amount,commission_rate_bps,service_fee_base_amount,occurred_time,create_time)
+                VALUES (?,?,?,?,?,?,?,?,NULL,NULL,?,?)
+                """, id, shopId, orderId, voucherId, businessEventId, entryType, accountSide,
+                amount, now, now);
+    }
+
     private Refund refund(ResultSet rs) throws SQLException {
         return new Refund(rs.getLong("id"), rs.getLong("voucher_id"), rs.getLong("order_id"),
                 rs.getLong("user_id"), rs.getLong("shop_id"), rs.getLong("amount"),
@@ -266,6 +461,14 @@ public class FinanceRefundRepository {
                 rs.getLong("refunded_service_fee_amount"));
     }
 
+    private ExecutionAttempt executionAttempt(ResultSet rs) throws SQLException {
+        return new ExecutionAttempt(rs.getLong("id"), rs.getLong("refund_id"),
+                rs.getString("idempotency_key"), rs.getString("status"),
+                rs.getString("mock_scenario"), rs.getLong("request_amount"),
+                rs.getInt("retry_count"), rs.getString("lease_owner"),
+                time(rs, "lease_until"));
+    }
+
     private long identifier(String value) { return Long.parseLong(value); }
     private Long nullableLong(ResultSet rs, String name) throws SQLException {
         return rs.getObject(name, Long.class);
@@ -274,6 +477,7 @@ public class FinanceRefundRepository {
         var value = rs.getTimestamp(name); return value == null ? null : value.toLocalDateTime();
     }
 
+    /** finance保存的退款聚合事实。 */
     public record Refund(long id, long voucherId, long orderId, long userId, long shopId,
             long amount, String status, String reason, String description, String productTitle,
             String paymentProvider, String source, String rejectReason, String failureCode,
@@ -284,17 +488,28 @@ public class FinanceRefundRepository {
             LocalDateTime requestedTime, LocalDateTime processedTime,
             LocalDateTime approvedTime) {}
 
+    /** 退款申请的逐券金额与核销快照。 */
     public record Item(long id, long voucherId, boolean redeemed, long saleAmount,
             long customerPaidAmount, long platformSubsidyAmount, long merchantSubsidyAmount,
             long serviceFeeAmount, long refundableAmount, long refundAmount, String status,
             long reversedIncomeAmount, long refundedServiceFeeAmount) {}
 
+    /** 稳定分页的退款事实集合。 */
     public record RefundPage(List<Refund> items, long total) {
         public RefundPage { items = List.copyOf(items); }
     }
 
+    /** 时间线展示所需的最小执行尝试。 */
     public record Attempt(String status, String failureMessage, int retryCount,
             LocalDateTime startedTime, LocalDateTime finishedTime) {}
+
+    /** Worker调用渠道所需的持久化尝试快照。 */
+    public record ExecutionAttempt(long id, long refundId, String idempotencyKey,
+            String status, String mockScenario, long requestAmount, int retryCount,
+            String leaseOwner, LocalDateTime leaseUntil) {}
+
+    /** 最近支付渠道与聚合状态。 */
+    public record Payment(long id, String provider, String status) {}
 
     private record ItemRow(long refundId, Item item) {}
 }

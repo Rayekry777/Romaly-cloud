@@ -39,7 +39,8 @@ public class InternalServiceFilter extends OncePerRequestFilter {
     static final String PRODUCT_ORDER_SCOPE = "trade.product-order.read";
     static final String REFUND_WRITE_SCOPE = "trade.refund.write";
     private static final Set<String> REFUND_PATHS = Set.of(
-            "/internal/v1/refunds/reservations", "/internal/v1/refunds/decisions");
+            "/internal/v1/refunds/reservations", "/internal/v1/refunds/decisions",
+            "/internal/v1/refunds/results");
     private static final int MAX_REFUND_BODY = 8192;
 
     private record Trust(String caller, PublicKey key, Set<String> scopes) {}

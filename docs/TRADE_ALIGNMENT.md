@@ -145,3 +145,9 @@ V5在发券时固化`refund_anytime/refund_expired`，避免退款时跨服务�
 
 命令必须存在活动Seata XID，同键同指纹返回首次回执、同键异指纹冲突；外部Bearer、查询串、非POST和错误服务范围继续拒绝。Controller、过滤器、真实Feign签名和状态服务定向测试均已通过。VM实际双库提交/回滚、故障恢复、内部路径隔离和跨版本验收未完成，因此本内部能力保持“开发中”。
 
+## 阶段17退款渠道结果命令（开发中）
+
+新增`POST /internal/v1/refunds/results`，只接受具有`trade.refund.write`范围的finance服务身份、调用方Seata XID和业务幂等键。trade固定先锁订单、再按券ID升序锁券；成功只把`REFUNDING`券推进`REFUNDED`并用trade全部券事实计算`PARTIALLY_REFUNDED/REFUNDED`，人工处理只把订单推进`REFUND_FAILED`且不释放券。finance只传退款ID、订单ID、结果、券ID和完成时间，不传Entity或资金派生状态。
+
+结果完成时间不参与业务指纹，避免数据库结果事务恢复时因观察时间变化把同一渠道结果误判为幂等冲突；首次成功时间仍用于券和订单事实。Feign签名运行时、Controller委托、XID门禁、固定锁顺序、成功与人工处理测试已通过。该内部命令仍待VM实际OpenAPI、最小服务身份、Seata回滚和跨版本恢复验收，状态保持“开发中”。
+

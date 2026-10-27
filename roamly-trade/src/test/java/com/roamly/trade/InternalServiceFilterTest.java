@@ -57,6 +57,8 @@ class InternalServiceFilterTest {
                 "/internal/v1/refunds/reservations", "refund-key-001");
         assertRefundAllowed(filter, finance, "finance-trade-refund-v1",
                 "/internal/v1/refunds/decisions", "decision-key-001");
+        assertRefundAllowed(filter, finance, "finance-trade-refund-v1",
+                "/internal/v1/refunds/results", "result-key-001");
         assertDenied(filter, product, "product-trade-order-v1", "roamly-product",
                 "/internal/v1/consumption-eligibility/users/7/shops/10");
         assertDenied(filter, merchant, "merchant-trade-review-v1", "roamly-merchant",

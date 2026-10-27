@@ -22,7 +22,7 @@
 
 ## 后续范围
 
-阶段17的消费者退款申请、消费者查询、管理端只读工作台及人工审批/驳回已完成VM验收；事务外渠道执行、租约恢复、结果回写和资金冲回仍待完成。阶段18迁移账本查询、服务费和结算。支付成功公开响应继续只能在finance、trade和product全部提交后返回。
+阶段17的消费者退款申请、消费者查询、管理端只读工作台及人工审批/驳回已完成VM验收；事务外渠道执行、租约恢复、结果回写和资金冲回已完成本地实现，仍待VM全链路验收。阶段18迁移账本查询、服务费和结算。支付成功公开响应继续只能在finance、trade和product全部提交后返回。
 
 ## 支付事实解析与幂等修正（已实现）
 
@@ -83,3 +83,11 @@ VM使用新的`finance-identity-admin-v1`不可变身份，仅授予`identity.ad
 首次有效审批调用trade最小审核命令，确认订单和券仍处于可审核状态，再原子推进`PROCESSING/MANUAL_APPROVED/WAITING_EXECUTION`、创建唯一渠道尝试，并写版本化`RefundStatusChanged`、`RefundExecutionRequested`和`REFUND_UPDATED` Outbox。驳回由trade恢复逐券状态并在需要时重算订单售后聚合，finance同步推进`REJECTED/NOT_STARTED`并把待执行明细置失败；驳回不产生渠道执行事件。合法128字符公开幂等键的内部trade/execute派生键受控在数据库128字符上限内。
 
 六模块聚合回归223项通过，基础设施7项环境测试按设计跳过。提交`7f31ffe`的VM复验完成10组检查：真实Gateway审批/驳回、三条/两条版本化Outbox、末端finance失败后的双库回滚与原键恢复、同订单并发驳回最终汇总、实际OpenAPI、Gateway内部路径拒绝、V5与跨库拒绝、夹具清零、V4旧镜像回退和当前恢复均通过。证据见`docs/verification/finance-admin-refund-decision.json`；本子项标记“已实现”，但不代表渠道退款已执行。
+
+## 退款渠道执行、结果事务与恢复（开发中）
+
+执行尝试由finance数据库条件更新取得30秒租约，`retry_count`只在实际领取时递增。租约短事务提交后才调用Mock渠道，渠道固定使用`voucher_refund_attempt.idempotency_key`生成稳定退款单号；结果通过另一笔Seata事务回写，事务开始后再次锁尝试并校验`PROCESSING + lease_owner + lease_until > now`。这同时避免长事务占用连接和过期Worker覆盖新结果。
+
+成功结果要求trade回执与退款ID、订单ID、结果、订单聚合状态和全额标志相互一致，再完成finance退款、逐券金额、支付状态及不可变冲回账本。可重试失败未耗尽时保留`PROCESSING/RETRY_WAITING`并设置10秒重试时间；第三次失败推进`FAILED/MANUAL_REQUIRED`和逐券失败，trade订单推进`REFUND_FAILED`，券仍保持`REFUNDING`。`PENDING`不会耗尽人工次数。结果Outbox只有全局提交明确返回后才可发布。
+
+本地测试已覆盖过期租约、成功/等待/人工三条分支、事务编排顺序、固定Mock单号、Broker发送失败保留、Inbox重复再唤醒和非法生产者拒绝。真实VM、Broker与Seata故障恢复尚未验收，本节保持“开发中”。

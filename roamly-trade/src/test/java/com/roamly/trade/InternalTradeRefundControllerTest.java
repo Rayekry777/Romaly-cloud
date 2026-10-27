@@ -10,6 +10,8 @@ import com.roamly.api.trade.RefundReservationReceipt;
 import com.roamly.api.trade.RefundDecisionCommand;
 import com.roamly.api.trade.RefundDecisionReceipt;
 import com.roamly.api.trade.RefundDecisionVoucher;
+import com.roamly.api.trade.RefundExecutionResultCommand;
+import com.roamly.api.trade.RefundExecutionResultReceipt;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -29,7 +31,8 @@ class InternalTradeRefundControllerTest {
         when(service.reserve("roamly-finance", "refund-key-001", command)).thenReturn(expected);
 
         var actual = new InternalTradeRefundController(service,
-                mock(TradeRefundDecisionService.class), request)
+                mock(TradeRefundDecisionService.class),
+                mock(TradeRefundExecutionResultService.class), request)
                 .reserve("refund-key-001", command);
 
         assertEquals(expected, actual);
@@ -49,10 +52,32 @@ class InternalTradeRefundControllerTest {
         when(decisions.decide("roamly-finance", "decision-key-001", command))
                 .thenReturn(expected);
 
-        var actual = new InternalTradeRefundController(reservations, decisions, request)
+        var actual = new InternalTradeRefundController(reservations, decisions,
+                mock(TradeRefundExecutionResultService.class), request)
                 .decide("decision-key-001", command);
 
         assertEquals(expected, actual);
         verify(decisions).decide("roamly-finance", "decision-key-001", command);
+    }
+
+    @Test
+    void delegatesExecutionResultWithAuthenticatedCaller() {
+        var results = mock(TradeRefundExecutionResultService.class);
+        var request = mock(HttpServletRequest.class);
+        var command = new RefundExecutionResultCommand("91", "71", "SUCCEEDED",
+                List.of("81"), LocalDateTime.of(2026, 10, 27, 12, 0));
+        var expected = new RefundExecutionResultReceipt(
+                "91", "71", "SUCCEEDED", "PARTIALLY_REFUNDED", false);
+        when(request.getAttribute("roamly.service.caller")).thenReturn("roamly-finance");
+        when(results.apply("roamly-finance", "result-key-001", command))
+                .thenReturn(expected);
+
+        var actual = new InternalTradeRefundController(
+                mock(TradeRefundReservationService.class),
+                mock(TradeRefundDecisionService.class), results, request)
+                .applyResult("result-key-001", command);
+
+        assertEquals(expected, actual);
+        verify(results).apply("roamly-finance", "result-key-001", command);
     }
 }

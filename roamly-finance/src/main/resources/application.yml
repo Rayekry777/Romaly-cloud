@@ -66,8 +66,30 @@ ray:
       private-key: ${RAY_INTERNAL_TRADE_REFUND_PRIVATE_KEY:unconfigured}
     payment-trusted-keys: ${RAY_INTERNAL_PAYMENT_TRUSTED_KEYS:{}}
   refund:
+    max-attempts: ${RAY_REFUND_MAX_ATTEMPTS:3}
+    lease-seconds: ${RAY_REFUND_LEASE_SECONDS:30}
     mock:
       outcome: ${RAY_REFUND_MOCK_OUTCOME:SUCCESS}
+  rocketmq:
+    namesrv-addr: ${RAY_ROCKETMQ_NAMESRV_ADDR:}
+    finance-producer-enabled: ${RAY_ROCKETMQ_FINANCE_PRODUCER_ENABLED:false}
+    finance-producer-access-key: ${RAY_ROCKETMQ_FINANCE_PRODUCER_ACCESS_KEY:}
+    finance-producer-secret-key: ${RAY_ROCKETMQ_FINANCE_PRODUCER_SECRET_KEY:}
+    refund-consumer-enabled: ${RAY_ROCKETMQ_REFUND_CONSUMER_ENABLED:false}
+    refund-consumer-access-key: ${RAY_ROCKETMQ_REFUND_CONSUMER_ACCESS_KEY:}
+    refund-consumer-secret-key: ${RAY_ROCKETMQ_REFUND_CONSUMER_SECRET_KEY:}
+    dead-letter-access-key: ${RAY_ROCKETMQ_DEAD_LETTER_ACCESS_KEY:}
+    dead-letter-secret-key: ${RAY_ROCKETMQ_DEAD_LETTER_SECRET_KEY:}
+  job:
+    enabled: ${RAY_JOB_ENABLED:false}
+    admin-addresses: ${RAY_JOB_ADMIN_ADDRESSES:}
+    access-token: ${RAY_JOB_ACCESS_TOKEN:}
+    app-name: roamly-finance
+    address: ${RAY_JOB_EXECUTOR_ADDRESS:}
+    ip: ${RAY_JOB_EXECUTOR_IP:}
+    port: ${RAY_JOB_EXECUTOR_PORT:9995}
+    log-path: ${RAY_JOB_LOG_PATH:/tmp/xxl-job}
+    log-retention-days: ${RAY_JOB_LOG_RETENTION_DAYS:30}
 springdoc:
   swagger-ui:
     enabled: false

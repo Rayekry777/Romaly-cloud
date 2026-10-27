@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import com.roamly.api.trade.RefundReservationCommand;
 import com.roamly.api.trade.RefundDecisionCommand;
 import com.roamly.api.trade.RefundDecisionVoucher;
+import com.roamly.api.trade.RefundExecutionResultCommand;
 import com.roamly.infrastructure.security.ServiceRequestProof;
 import com.sun.net.httpserver.HttpServer;
 import java.net.InetSocketAddress;
@@ -64,13 +65,18 @@ class TradeRefundClientRuntimeTest {
                             && "refund-key-001".equals(headers.getFirst("Idempotency-Key"));
                     boolean decision = "/internal/v1/refunds/decisions".equals(path)
                             && "decision-key-001".equals(headers.getFirst("Idempotency-Key"));
+                    boolean result = "/internal/v1/refunds/results".equals(path)
+                            && "result-key-001".equals(headers.getFirst("Idempotency-Key"));
                     boolean valid = "POST".equals(exchange.getRequestMethod())
-                            && (reservation || decision)
+                            && (reservation || decision || result)
                             && XID.equals(headers.getFirst("TX_XID"))
                             && headers.getFirst("Authorization") == null
                             && ServiceRequestProof.verify(headers.getFirst(ServiceRequestProof.TOKEN),
                                     KEYS.getPublic(), signed, Clock.systemUTC()) != null;
-                    byte[] response = (decision ? """
+                    byte[] response = (result ? """
+                            {"refundId":"91","orderId":"71","result":"SUCCEEDED",
+                             "orderAfterSaleStatus":"PARTIALLY_REFUNDED","fullyRefunded":false}
+                            """ : decision ? """
                             {"refundId":"91","orderId":"71","decision":"REJECTED",
                              "orderAfterSaleStatus":"REJECTED"}
                             """ : """
@@ -129,5 +135,18 @@ class TradeRefundClientRuntimeTest {
         assertEquals("91", receipt.refundId());
         assertEquals("REJECTED", receipt.decision());
         assertEquals("REJECTED", receipt.orderAfterSaleStatus());
+    }
+
+    @Test
+    void signsExactExecutionResultCommand() {
+        var command = new RefundExecutionResultCommand("91", "71", "SUCCEEDED",
+                List.of("81"), LocalDateTime.of(2026, 10, 27, 12, 0));
+
+        var receipt = client.applyResult("result-key-001", XID,
+                "request-result-91", TRACE, command);
+
+        assertEquals("91", receipt.refundId());
+        assertEquals("SUCCEEDED", receipt.result());
+        assertEquals("PARTIALLY_REFUNDED", receipt.orderAfterSaleStatus());
     }
 }

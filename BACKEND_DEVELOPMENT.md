@@ -11,7 +11,7 @@ singleMonolithBaseline: 61530c8
 
 2026-10-15已完成子项：platform管理端30秒一次性事件票据与SSE建连，`roamly-realtime-event`最小权限消费、Inbox去重、签名Redis跨实例SSE与merchant WebSocket投递，以及管理员会话跨platform实例失效均已通过本地与VM验收。其他业务域生产仍未实现。
 
-2026-10-25当前子项：RocketMQ、identity审计消息链路、Seata协调器及阶段14订单、阶段15支付均已完成VM验收。阶段16的商户券码/二维码预览、消费者固定二维码、确认核销、次卡递减、撤销、finance正反向账本和Outbox也已完成真实Gateway、双库提交/回滚、依赖故障及跨版本恢复验收，阶段16标记“已实现”。阶段17的消费者单券/订单退款申请、消费者查询、管理端只读工作台以及审批/驳回均已完成VM验收；审批复验覆盖真实Gateway、Seata提交/回滚、同订单并发、finance V5、跨库拒绝和跨版本恢复。阶段17仍因事务外渠道执行、租约恢复、重试、结果回写与资金冲回未完成而保持“开发中”。详见[交易对齐记录](docs/TRADE_ALIGNMENT.md)、[资金对齐记录](docs/FINANCE_ALIGNMENT.md)、[事件持久化记录](docs/EVENT_STORAGE.md)和[Seata对齐记录](docs/SEATA_ALIGNMENT.md)。
+2026-10-27当前子项：RocketMQ、identity审计消息链路、Seata协调器及阶段14订单、阶段15支付均已完成VM验收。阶段16的商户券码/二维码预览、消费者固定二维码、确认核销、次卡递减、撤销、finance正反向账本和Outbox也已完成真实Gateway、双库提交/回滚、依赖故障及跨版本恢复验收，阶段16标记“已实现”。阶段17的消费者单券/订单退款申请、消费者查询、管理端只读工作台以及审批/驳回均已完成VM验收；退款执行的30秒数据库租约、事务外Mock渠道、10秒重试、过期Worker隔离、trade结果命令、支付/逐券/不可变账本结果事务、RocketMQ唤醒/死信和XXL-JOB扫描已完成本地实现与定向测试，仍待真实VM部署、Seata故障注入、Broker恢复、实际OpenAPI和跨版本回滚，因此阶段17保持“开发中”。详见[交易对齐记录](docs/TRADE_ALIGNMENT.md)、[资金对齐记录](docs/FINANCE_ALIGNMENT.md)、[事件持久化记录](docs/EVENT_STORAGE.md)和[Seata对齐记录](docs/SEATA_ALIGNMENT.md)。
 
 ## 1. 维护规则
 
@@ -80,7 +80,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | merchant | 商户认证、入驻、员工、门店治理、地域分类、点评、媒体恢复及content专用门店摘要已完成VM验收 | 开发中 |
 | product | 公开与商户商品、媒体、审核、补贴、主动下架、库存、销量及交易权威能力均已完成VM验收；单体不存在商户上架接口 | 已实现 |
 | trade | 点评资格、订单、关单、支付、核销预览、固定二维码、确认核销、次卡递减、撤销、退款预占、finance正反向账本和Outbox已完成VM验收；订单/券/核销查询等其余接口仍待迁移 | 开发中 |
-| finance | 运行基线、支付与核销账本、消费者退款申请/查询、管理端退款只读及审批/驳回、trade券预占、退款主从事实与执行唤醒Outbox已完成VM验收；执行Worker、渠道结果、资金冲回、账本查询与结算未实现 | 开发中 |
+| finance | 运行基线、支付与核销账本、消费者退款申请/查询、管理端退款只读及审批/驳回已完成VM验收；执行Worker、渠道结果、资金冲回、消息和调度已本地实现待VM验收；账本查询与结算未实现 | 开发中 |
 | support | 客服工单与附件 | 未实现 |
 | discovery | 店铺发现和展示投影 | 未实现 |
 
@@ -133,7 +133,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 14 | 下单、库存预占与关单 | 已实现（订单确认、正式下单、版本化库存预占、订单快照、OrderCreated/OrderCloseScheduled Outbox、15分钟RocketMQ延迟关单、30秒过期扫描、Seata原子返库与OrderClosed均完成VM验收） |
 | 15 | 支付、发券与冻结账本 | 已实现（支付准备、finance支付事实、成功支付、冻结账本、trade全局编排、发券、销量、Outbox及支付/延迟关单双向竞态已完成VM验收） |
 | 16 | 核销、次卡与撤销 | 已实现（预览、固定二维码、确认核销、次卡递减、撤销、finance正反向账本、Outbox、双库回滚、依赖故障及跨版本恢复均完成VM验收） |
-| 17 | 退款、租约与恢复 | 开发中（消费者申请/查询、管理端只读及审批/驳回已完成VM验收；Worker租约、渠道结果、重试、结果回写和资金冲回待完成） |
+| 17 | 退款、租约与恢复 | 开发中（申请/查询/审核已完成VM验收；Worker租约、事务外Mock、重试、结果回写、资金冲回、RocketMQ和XXL-JOB已本地实现，待VM验收） |
 | 18 | 账本、结算与导出 | 未实现 |
 | 19 | 客服与服务等级 | 未实现 |
 | 20 | 任务与观测 | 开发中（XXL-JOB Admin、当前五个任务及其独立根Trace、六个运行服务指标、Prometheus、Grafana、Alertmanager内网路由、Loki/Alloy集中日志、Tempo/Alloy OTLP接收基础、Gateway→merchant、Gateway→content→identity、Gateway→platform→identity、merchant→trade链路及两条RocketMQ传播已实现；其他业务消息、尚未迁移服务追踪与外部告警通知未实现） |
@@ -1009,3 +1009,11 @@ VM第三次门禁证明事务外首次支付事实解析成功，但订单行锁
 安全失败码版本首次部署通过支付业务门禁，但跨版本步骤仍固定断言“上一版不含支付路由”；当前上一版已是支付验收版本，导致工具误报并恢复`986402d`。部署门禁现根据上一版`paymentOrchestrationVerified`证据判断支付路由应存在或缺失，继续要求trade与finance路由成对一致，不放宽回滚或当前版本恢复检查。
 
 finance命令指纹移除仅决定Mock结果的`scenario`和客户端发生时间，保留订单、用户、门店、金额和渠道，修正“同一键改变场景应复用首次事实”的单体兼容缺陷；新增签名只读解析端点，不创建支付、账本或命令回执。源码未新增Flyway。验证通过infrastructure 33项（7项环境跳过）、clients 35项、trade 62项和finance 20项；真实Gateway、OpenAPI、三库原子提交、分支失败回滚、镜像回滚及支付/关单双向竞态均已通过，阶段15标记“已实现”。
+
+## 2026-10-27 阶段17退款渠道执行与恢复（开发中）
+
+finance现以条件更新领取`voucher_refund_attempt`，租约默认30秒并递增实际渠道尝试次数；领取、渠道调用、结果写回分别位于独立边界，Mock或后续真实渠道调用不进入数据库或Seata事务。结果事务同时校验租约所有者和未过期时间，过期Worker不得覆盖后来持有者。`PENDING`及未耗尽的可重试失败在10秒后重试，第三次可重试失败进入`MANUAL_REQUIRED`；券保持`REFUNDING`等待人工处理，业务状态与单体一致。
+
+成功或人工终态通过新的finance到trade签名命令，在10秒Seata事务内推进trade自有券和订单；finance同步推进执行尝试、退款主表、逐券明细、支付聚合与不可变冲回账本。结果完成时间不参与跨服务幂等指纹，恢复重放继续使用原渠道幂等键。RocketMQ只负责唤醒，Inbox重复事件仍会再次触发数据库租约以封闭“去重已提交但尚未领取”崩溃窗口；XXL-JOB有限扫描补偿消息丢失和租约超时，耗尽消息进入固定死信Topic。
+
+本地完整回归通过infrastructure 33项（7项环境跳过）、clients 40项、trade 104项和finance 65项，编译同步通过。尚未完成VM真实MySQL、Seata双库提交/回滚、Broker恢复、XXL-JOB注册、实际OpenAPI、内部路径拒绝、夹具清理和跨版本回滚，因此本子项与阶段17均保持“开发中”。

@@ -15,7 +15,8 @@ import org.springframework.context.annotation.Bean;
 /** 将finance退款写入限制为一个精确路径、带XID正文和独立服务身份。 */
 public class TradeRefundClientConfiguration {
     private static final List<String> PATHS = List.of(
-            "/internal/v1/refunds/reservations", "/internal/v1/refunds/decisions");
+            "/internal/v1/refunds/reservations", "/internal/v1/refunds/decisions",
+            "/internal/v1/refunds/results");
 
     @Bean Retryer tradeRefundRetryer() { return Retryer.NEVER_RETRY; }
     @Bean Logger.Level tradeRefundLoggerLevel() { return Logger.Level.NONE; }

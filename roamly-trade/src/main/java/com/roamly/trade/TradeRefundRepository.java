@@ -75,6 +75,50 @@ public class TradeRefundRepository {
                 """, redeemed ? "USED" : "UNUSED", now, voucherId);
     }
 
+    /** 渠道成功后只把仍由退款流程占用的券推进为已退款。 */
+    public int markRefunded(long voucherId, LocalDateTime now) {
+        return jdbc.update("""
+                UPDATE user_voucher SET status='REFUNDED',refund_time=?,update_time=?
+                 WHERE id=? AND status='REFUNDING'
+                """, now, now, voucherId);
+    }
+
+    /** 根据trade自有全部券事实计算成功退款后的订单售后汇总。 */
+    public OrderRefundSummary refreshOrderAfterSuccess(long orderId, LocalDateTime now) {
+        Long total = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM user_voucher WHERE order_id=?", Long.class, orderId);
+        Long refunded = jdbc.queryForObject("""
+                SELECT COUNT(*) FROM user_voucher WHERE order_id=? AND status='REFUNDED'
+                """, Long.class, orderId);
+        long all = total == null ? 0 : total;
+        long done = refunded == null ? 0 : refunded;
+        if (all < 1 || done < 1 || done > all) {
+            throw com.ray.exception.BusinessException.conflict(
+                    "REFUND_ORDER_FACT_INVALID", "订单退款事实不完整");
+        }
+        boolean fullyRefunded = done == all;
+        String status = fullyRefunded ? "REFUNDED" : "PARTIALLY_REFUNDED";
+        int updated = jdbc.update("""
+                UPDATE voucher_order
+                   SET after_sale_status=?,refund_time=CASE WHEN ? THEN ? ELSE refund_time END,
+                       update_time=?
+                 WHERE id=? AND status='PAID'
+                """, status, fullyRefunded, now, now, orderId);
+        if (updated != 1) {
+            throw com.ray.exception.BusinessException.conflict(
+                    "REFUND_ORDER_NOT_ELIGIBLE", "订单当前不可退款");
+        }
+        return new OrderRefundSummary(status, fullyRefunded);
+    }
+
+    /** 渠道重试耗尽时只推进订单失败汇总，券继续保持退款中等待人工处理。 */
+    public int markOrderRefundFailed(long orderId, LocalDateTime now) {
+        return jdbc.update("""
+                UPDATE voucher_order SET after_sale_status='REFUND_FAILED',update_time=?
+                 WHERE id=? AND status='PAID'
+                """, now, orderId);
+    }
+
     /** trade以自有券事实重算订单售后汇总，不接受finance传入的派生状态。 */
     public String refreshOrderAfterRejection(long orderId, LocalDateTime now) {
         Long total = jdbc.queryForObject(
@@ -116,4 +160,7 @@ public class TradeRefundRepository {
             long saleAmount, long merchantSubsidyAmount, long platformDiscountAmount,
             long customerPaidAmount, boolean refundAnytime, boolean refundExpired,
             String status, LocalDateTime expireTime) {}
+
+    /** trade权威券事实计算出的订单退款汇总。 */
+    public record OrderRefundSummary(String status, boolean fullyRefunded) {}
 }
