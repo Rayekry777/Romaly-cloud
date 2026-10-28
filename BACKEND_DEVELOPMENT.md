@@ -140,7 +140,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 16 | 核销、次卡与撤销 | 已实现（预览、固定二维码、确认核销、次卡递减、撤销、finance正反向账本、Outbox、双库回滚、依赖故障及跨版本恢复均完成VM验收） |
 | 17 | 退款、租约与恢复 | 已实现（申请/查询/审核、Worker租约、事务外Mock、重试、结果回写、资金冲回、RocketMQ和XXL-JOB均完成VM验收） |
 | 18 | 账本、结算与导出 | 已实现（finance服务费、账本、商户资金、T+1结算、失败重试及自有导出，platform审计、merchant入驻、product商品和trade订单/核销导出均完成VM验收） |
-| 19 | 客服与服务等级 | 开发中（support运行基线、消费者本人工单列表/详情、公开消息游标/已读推进及关闭/重开已完成VM验收；其他客服命令、商户端、管理端、附件和SLA未实现） |
+| 19 | 客服与服务等级 | 开发中（support运行基线、消费者查询/消息游标/关闭/重开已完成VM验收；消费者回复已本地实现、待VM验收；创建、商户端、管理端、附件上传读取和SLA未实现） |
 | 20 | 任务与观测 | 开发中（XXL-JOB Admin、当前五个任务及其独立根Trace、六个运行服务指标、Prometheus、Grafana、Alertmanager内网路由、Loki/Alloy集中日志、Tempo/Alloy OTLP接收基础、Gateway→merchant、Gateway→content→identity、Gateway→platform→identity、merchant→trade链路及两条RocketMQ传播已实现；其他业务消息、尚未迁移服务追踪与外部告警通知未实现） |
 | 21 | 单体与微服务全量对齐验收 | 未实现 |
 | 22 | 部署、回滚、恢复与运维文档 | 未实现 |
@@ -1118,3 +1118,9 @@ finance新增`financeSettlementGeneration` XXL-JOB，默认在`Asia/Shanghai`每
 已本地迁移`POST /v1/users/me/customer-service/tickets/{id}/closure`与`POST /v1/users/me/customer-service/tickets/{id}/reopening`。关闭在support本地短事务中锁定本人申请工单，仅允许`OPEN`、三类等待和`RESOLVED`进入`CLOSED`，清空等待字段并建立七天重开窗口；`CLAIMED`等非法迁移保持单体409错误。重开只接受`RESOLVED`或仍在期限内的`CLOSED`，按是否存在受理人恢复为`OPEN`或`CLAIMED`，清理解决、关闭、重开和等待时间并重置四小时SLA。
 
 两个命令均使用行锁和既有`version`条件更新，不跨服务事务、不新增DDL。完整聚合测试通过infrastructure 33项（7项环境跳过）、clients 41项和support 19项，共93项零失败。部署`69d4630`完成14组VM检查：关闭白名单、七天窗口、按受理人重开、已解决无受理人重开、过期拒绝、重复命令409、归属隐藏、同实例双请求并发单赢家、identity停机恢复、实际OpenAPI/Knife4j、V1/V2、跨库拒绝、夹具清理、上一版本回滚、当前恢复、只读根和唯一Gateway端口均通过。第一次验收因`CLAIMED`夹具缺少受理人而按业务规则正确返回`OPEN`，工具自动回滚并清理；补齐真实受理事实后完整复验通过。证据见`docs/verification/support-consumer-lifecycle.json`，镜像为`sha256:e73d7fa9cb69af59af86cce540130bb8b161cea25c026a047f7ed7c10da2c8f8`；本子项标记“已实现”，多实例竞争、进程强杀、断电和TLS未验证。
+
+## 2026-10-28 阶段19消费者公开回复（开发中）
+
+已本地迁移`POST /v1/users/me/customer-service/tickets/{id}/messages`。support在单一本地事务中锁定本人申请工单、校验状态、写入`PUBLIC`消息、原子绑定当前消费者在同工单上传且未过期的临时附件，并推进工单最后消息时间、等待字段和版本。`WAITING_CUSTOMER`与`RESOLVED`仅在已有受理人时唤醒为`CLAIMED`；`OPEN/CLAIMED`保持状态，关闭或其他等待状态按单体错误拒绝。消息类型、内容去空格、最多9个附件、重复ID和绑定冲突语义保持不变。
+
+本切片不新增DDL、不调用其他业务服务、不实现附件上传或对象读取。完整回归通过infrastructure 33项（7项环境跳过）、clients 41项和support 22项，共96项零失败；真实MySQL事务回滚、并发、OpenAPI和版本恢复待VM验收，暂不标记已实现。

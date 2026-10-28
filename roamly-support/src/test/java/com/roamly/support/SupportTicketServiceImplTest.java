@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 import com.ray.result.PageResult;
 import com.ray.vo.CustomerServiceMessagePageVO;
 import com.ray.vo.CustomerServiceTicketVO;
+import com.ray.dto.CustomerServiceReplyDTO;
 import com.baomidou.mybatisplus.core.incrementer.IdentifierGenerator;
 import com.roamly.api.identity.ConsumerSummary;
 import java.time.Clock;
@@ -168,5 +169,51 @@ class SupportTicketServiceImplTest {
 
         assertEquals(404, error.status());
         assertEquals("TICKET_NOT_FOUND", error.code());
+    }
+
+    @Test
+    void repliesAndWakesAssignedConsumerTicket() {
+        CustomerServiceTicketVO expected = mock(CustomerServiceTicketVO.class);
+        when(repository.lockConsumer(7L, 99L)).thenReturn(
+                new SupportTicketRepository.TicketState(
+                        "WAITING_CUSTOMER", 8L, null, 3));
+        when(identifiers.nextId(service)).thenReturn(88L);
+        when(repository.findConsumer(7L, 99L)).thenReturn(expected);
+        CustomerServiceReplyDTO request = new CustomerServiceReplyDTO(
+                "  已补充材料  ", null, List.of("101", "102"));
+
+        assertSame(expected, service.replyForConsumer(99L, request));
+
+        verify(repository).insertConsumerMessage(88L, 99L, 7L, "已补充材料", "TEXT");
+        verify(repository).bindConsumerAttachments(
+                99L, 88L, 7L, List.of(101L, 102L), NOW);
+        verify(repository).completeConsumerReply(99L, 3, "CLAIMED", NOW);
+    }
+
+    @Test
+    void rejectsReplyToClosedTicket() {
+        when(repository.lockConsumer(7L, 99L)).thenReturn(
+                new SupportTicketRepository.TicketState("CLOSED", 8L, NOW, 4));
+
+        SupportBusinessException error = assertThrows(SupportBusinessException.class,
+                () -> service.replyForConsumer(99L,
+                        new CustomerServiceReplyDTO("内容", "TEXT", List.of())));
+
+        assertEquals(409, error.status());
+        assertEquals("TICKET_CLOSED", error.code());
+    }
+
+    @Test
+    void rejectsDuplicateReplyAttachments() {
+        when(repository.lockConsumer(7L, 99L)).thenReturn(
+                new SupportTicketRepository.TicketState("OPEN", null, null, 0));
+
+        SupportBusinessException error = assertThrows(SupportBusinessException.class,
+                () -> service.replyForConsumer(99L,
+                        new CustomerServiceReplyDTO(
+                                "内容", "ATTACHMENT", List.of("101", "101"))));
+
+        assertEquals(400, error.status());
+        assertEquals("DUPLICATE_ATTACHMENT", error.code());
     }
 }

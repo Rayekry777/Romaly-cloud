@@ -3,10 +3,14 @@ package com.roamly.support;
 import com.ray.result.PageResult;
 import com.ray.vo.CustomerServiceTicketVO;
 import com.ray.vo.CustomerServiceMessagePageVO;
+import com.ray.dto.CustomerServiceReplyDTO;
 import com.baomidou.mybatisplus.core.incrementer.IdentifierGenerator;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.Locale;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -122,6 +126,61 @@ public class SupportTicketServiceImpl implements SupportTicketService {
         log.info("[平台客服] 消费者重新打开工单，ticketId={}，from={}，to={}，userId={}",
                 ticketId, current, target, userId);
         return tickets.findConsumer(userId, ticketId);
+    }
+
+    /** 追加消费者公开回复，并严格保持单体状态唤醒和附件绑定语义。 */
+    @Override
+    @Transactional
+    public CustomerServiceTicketVO replyForConsumer(
+            long ticketId, CustomerServiceReplyDTO request) {
+        long userId = SupportIds.parse(authority.require().id(), "userId");
+        SupportTicketRepository.TicketState state = locked(userId, ticketId);
+        String current = status(state.status());
+        if ("CLOSED".equals(current)) {
+            throw SupportBusinessException.conflict(
+                    "TICKET_CLOSED", "已关闭工单不能继续修改");
+        }
+        String target = current;
+        if (Set.of("WAITING_CUSTOMER", "RESOLVED").contains(current)) {
+            if (state.assigneeAdminId() == null) {
+                throw SupportBusinessException.conflict(
+                        "TICKET_NOT_CLAIMED", "工单尚未认领");
+            }
+            target = "CLAIMED";
+        } else if (!Set.of("OPEN", "CLAIMED").contains(current)) {
+            throw SupportBusinessException.conflict(
+                    "TICKET_STATE_CONFLICT", "当前工单状态不能由申请人回复");
+        }
+        String type = request.messageType() == null || request.messageType().isBlank()
+                ? "TEXT" : request.messageType().trim().toUpperCase(Locale.ROOT);
+        if (!Set.of("TEXT", "IMAGE", "ATTACHMENT", "SYSTEM").contains(type)) {
+            throw SupportBusinessException.badRequest(
+                    "INVALID_MESSAGE_TYPE", "消息类型无效");
+        }
+        List<Long> attachments = attachmentIds(request.attachmentIds());
+        LocalDateTime now = LocalDateTime.now(clock);
+        long messageId = identifiers.nextId(this).longValue();
+        tickets.insertConsumerMessage(
+                messageId, ticketId, userId, request.content().trim(), type);
+        tickets.bindConsumerAttachments(ticketId, messageId, userId, attachments, now);
+        tickets.completeConsumerReply(ticketId, state.version(), target, now);
+        log.info("[平台客服] 消费者回复工单，ticketId={}，messageId={}，userId={}",
+                ticketId, messageId, userId);
+        return tickets.findConsumer(userId, ticketId);
+    }
+
+    private List<Long> attachmentIds(List<String> values) {
+        List<Long> result = new ArrayList<>(values.size());
+        Set<Long> unique = new HashSet<>();
+        for (String value : values) {
+            long id = SupportIds.parse(value, "attachmentIds");
+            if (!unique.add(id)) {
+                throw SupportBusinessException.badRequest(
+                        "DUPLICATE_ATTACHMENT", "附件不能重复绑定");
+            }
+            result.add(id);
+        }
+        return List.copyOf(result);
     }
 
     private SupportTicketRepository.TicketState locked(long userId, long ticketId) {

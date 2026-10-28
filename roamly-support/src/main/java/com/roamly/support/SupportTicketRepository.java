@@ -109,6 +109,46 @@ public class SupportTicketRepository {
         requireSingleMutation(updated);
     }
 
+    /** 写入消费者公开消息。 */
+    public void insertConsumerMessage(long messageId, long ticketId, long userId,
+            String content, String messageType) {
+        jdbc.update("""
+                INSERT INTO customer_service_message(
+                    id,ticket_id,sender_type,sender_id,visibility,message_type,content)
+                VALUES (?,?,'CONSUMER',?,'PUBLIC',?,?)
+                """, messageId, ticketId, userId, messageType, content);
+    }
+
+    /** 原子绑定当前消费者在同一工单上传且仍有效的临时附件。 */
+    public void bindConsumerAttachments(long ticketId, long messageId, long userId,
+            List<Long> attachmentIds, LocalDateTime now) {
+        for (Long attachmentId : attachmentIds) {
+            int updated = jdbc.update("""
+                    UPDATE customer_service_attachment
+                    SET message_id=?,status='BOUND',bound_at=?,expires_at=NULL
+                    WHERE id=? AND ticket_id=? AND status='TEMPORARY'
+                      AND uploader_type='CONSUMER' AND uploader_id=? AND expires_at>?
+                    """, messageId, now, attachmentId, ticketId, userId, now);
+            if (updated != 1) {
+                throw SupportBusinessException.conflict(
+                        "ATTACHMENT_BIND_CONFLICT", "附件不存在、已过期或已绑定");
+            }
+        }
+    }
+
+    /** 完成回复后的工单状态、等待字段、最后消息时间和版本推进。 */
+    public void completeConsumerReply(long ticketId, int version, String target,
+            LocalDateTime now) {
+        int updated = jdbc.update("""
+                UPDATE customer_service_ticket
+                SET status=?,resolved_time=CASE WHEN ?='CLAIMED' THEN NULL ELSE resolved_time END,
+                    last_message_time=?,waiting_customer_since=NULL,
+                    waiting_merchant_since=NULL,update_time=?,version=version+1
+                WHERE id=? AND version=?
+                """, target, target, now, now, ticketId, version);
+        requireSingleMutation(updated);
+    }
+
     /** 按单体游标语义读取公开消息，最终始终按ID正序返回。 */
     public CustomerServiceMessagePageVO messagePage(
             long ticketId, Long beforeId, Long afterId, int limit) {

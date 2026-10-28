@@ -4,6 +4,7 @@ import com.ray.result.PageResult;
 import com.ray.result.Result;
 import com.ray.vo.CustomerServiceTicketVO;
 import com.ray.vo.CustomerServiceMessagePageVO;
+import com.ray.dto.CustomerServiceReplyDTO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -14,11 +15,13 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.Valid;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 /** 消费者只访问并管理本人主动创建的客服工单。 */
@@ -99,6 +102,28 @@ public class SupportTicketController {
                 SupportIds.parse(id, "id"),
                 SupportIds.parseNullable(before, "before_message_id"),
                 SupportIds.parseNullable(after, "after_message_id"), limit));
+    }
+
+    /** 追加当前消费者可见的公开回复。 */
+    @PostMapping("/v1/users/me/customer-service/tickets/{id}/messages")
+    @Operation(summary = "回复消费者客服工单",
+            operationId = "replyMyCustomerServiceTicket")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "回复成功"),
+        @ApiResponse(responseCode = "400", description = "请求、消息类型或附件ID错误",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class))),
+        @ApiResponse(responseCode = "401", description = "消费者登录无效或已过期",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class))),
+        @ApiResponse(responseCode = "404", description = "工单不存在或不属于当前消费者",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class))),
+        @ApiResponse(responseCode = "409", description = "工单状态或附件绑定冲突",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class))),
+        @ApiResponse(responseCode = "503", description = "消费者认证服务不可用",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class)))
+    })
+    public Result<CustomerServiceTicketVO> reply(
+            @PathVariable String id, @Valid @RequestBody CustomerServiceReplyDTO request) {
+        return Result.ok(service.replyForConsumer(SupportIds.parse(id, "id"), request));
     }
 
     /** 关闭当前消费者拥有且状态允许关闭的工单。 */

@@ -3,6 +3,7 @@ package com.roamly.support;
 import com.ray.result.PageResult;
 import com.ray.vo.CustomerServiceTicketVO;
 import com.ray.vo.CustomerServiceMessagePageVO;
+import com.ray.dto.CustomerServiceReplyDTO;
 
 /** 提供消费者、商户和客服端的工单业务能力。 */
 public interface SupportTicketService {
@@ -21,4 +22,7 @@ public interface SupportTicketService {
 
     /** 在允许期限内重新打开当前消费者拥有的工单。 */
     CustomerServiceTicketVO reopenForConsumer(long ticketId);
+
+    /** 追加当前消费者公开回复并绑定其临时附件。 */
+    CustomerServiceTicketVO replyForConsumer(long ticketId, CustomerServiceReplyDTO request);
 }
