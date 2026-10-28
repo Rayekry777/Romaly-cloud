@@ -143,15 +143,15 @@ public class SupportTicketRepository {
     /** 保存platform已成功写入对象后的临时附件元数据。 */
     public void insertTemporaryAttachment(long id, long ticketId,
             String uploaderType, long uploaderId, String objectKey, String bucketName,
-            String originalFilename, String mimeType, long byteSize,
-            LocalDateTime expiresAt) {
+            String originalFilename, String mimeType, long byteSize) {
         int inserted = jdbc.update("""
                 INSERT INTO customer_service_attachment(
                     id,ticket_id,status,uploader_type,uploader_id,object_key,bucket_name,
                     original_filename,mime_type,byte_size,expires_at)
-                VALUES (?,?,'TEMPORARY',?,?,?,?,?,?,?,?)
+                VALUES (?,?,'TEMPORARY',?,?,?,?,?,?,?,
+                        DATE_ADD(CURRENT_TIMESTAMP,INTERVAL 24 HOUR))
                 """, id, ticketId, uploaderType, uploaderId, objectKey, bucketName,
-                originalFilename, mimeType, byteSize, expiresAt);
+                originalFilename, mimeType, byteSize);
         requireSingleMutation(inserted);
     }
 
@@ -177,13 +177,13 @@ public class SupportTicketRepository {
 
     /** 只把当前上传者拥有的临时附件推进为已删除。 */
     public boolean markTemporaryAttachmentDeleted(long ticketId, long attachmentId,
-            String uploaderType, long uploaderId, LocalDateTime now) {
+            String uploaderType, long uploaderId) {
         return jdbc.update("""
                 UPDATE customer_service_attachment
-                SET status='DELETED',deleted_at=?
+                SET status='DELETED',deleted_at=CURRENT_TIMESTAMP
                 WHERE id=? AND ticket_id=? AND status='TEMPORARY'
                   AND uploader_type=? AND uploader_id=?
-                """, now, attachmentId, ticketId, uploaderType, uploaderId) == 1;
+                """, attachmentId, ticketId, uploaderType, uploaderId) == 1;
     }
 
     /** 锁定当前消费者拥有的工单状态；越权与不存在均返回空。 */

@@ -9,8 +9,6 @@ import com.roamly.clients.SupportMediaClient;
 import feign.FeignException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
-import java.time.Clock;
-import java.time.LocalDateTime;
 import java.util.Base64;
 import java.util.Collections;
 import java.util.UUID;
@@ -31,20 +29,18 @@ public class SupportAttachmentServiceImpl implements SupportAttachmentService {
     private final SupportMediaClient media;
     private final IdentifierGenerator identifiers;
     private final HttpServletRequest request;
-    private final Clock clock;
     private final JsonMapper json = JsonMapper.builder().build();
 
     public SupportAttachmentServiceImpl(SupportConsumerAuthority consumerAuthority,
             SupportMerchantAuthority merchantAuthority, SupportTicketRepository repository,
             SupportMediaClient media, IdentifierGenerator identifiers,
-            HttpServletRequest request, Clock clock) {
+            HttpServletRequest request) {
         this.consumerAuthority = consumerAuthority;
         this.merchantAuthority = merchantAuthority;
         this.repository = repository;
         this.media = media;
         this.identifiers = identifiers;
         this.request = request;
-        this.clock = clock;
     }
 
     /** 先写私有对象，再保存24小时临时元数据；元数据失败时补偿删除对象。 */
@@ -78,8 +74,7 @@ public class SupportAttachmentServiceImpl implements SupportAttachmentService {
         try {
             repository.insertTemporaryAttachment(attachmentId, ticketId, actor.name(),
                     access.id(), object.objectKey(), object.bucketName(),
-                    object.originalFilename(), object.mimeType(), object.byteSize(),
-                    LocalDateTime.now(clock).plusHours(24));
+                    object.originalFilename(), object.mimeType(), object.byteSize());
         } catch (RuntimeException exception) {
             deleteQuietly(object.objectKey(), "support-upload-rollback-" + attachmentId, context);
             throw exception;
@@ -130,7 +125,7 @@ public class SupportAttachmentServiceImpl implements SupportAttachmentService {
         ActorAccess access = requireAccessible(ticketId, actor);
         var attachment = requireAttachment(ticketId, attachmentId);
         if (!repository.markTemporaryAttachmentDeleted(ticketId, attachmentId,
-                actor.name(), access.id(), LocalDateTime.now(clock))) {
+                actor.name(), access.id())) {
             throw SupportBusinessException.conflict(
                     "ATTACHMENT_NOT_TEMPORARY", "附件已绑定或无权删除");
         }

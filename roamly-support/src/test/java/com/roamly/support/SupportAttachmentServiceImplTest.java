@@ -20,10 +20,6 @@ import com.roamly.api.platform.SupportMediaObjectSnapshot;
 import com.roamly.api.platform.SupportMediaUploadCommand;
 import com.roamly.clients.SupportMediaClient;
 import jakarta.servlet.http.HttpServletRequest;
-import java.time.Clock;
-import java.time.Instant;
-import java.time.LocalDateTime;
-import java.time.ZoneId;
 import java.util.Base64;
 import java.util.Collections;
 import java.util.List;
@@ -33,8 +29,6 @@ import org.springframework.mock.web.MockMultipartFile;
 
 /** 验证客服附件对象补偿、可见性和临时状态边界。 */
 class SupportAttachmentServiceImplTest {
-    private static final Clock CLOCK = Clock.fixed(
-            Instant.parse("2026-10-28T01:00:00Z"), ZoneId.of("Asia/Shanghai"));
     private static final byte[] PNG = new byte[] {1, 2, 3, 4};
     private SupportConsumerAuthority consumers;
     private SupportMerchantAuthority merchants;
@@ -58,7 +52,7 @@ class SupportAttachmentServiceImplTest {
                 "17", "OWNER", "ACTIVE", "27", List.of("SHOP_MANAGE"),
                 "负责人", "测试门店", null, "ACTIVE"));
         service = new SupportAttachmentServiceImpl(consumers, merchants, repository,
-                media, identifiers, request, CLOCK);
+                media, identifiers, request);
     }
 
     @Test
@@ -77,8 +71,7 @@ class SupportAttachmentServiceImplTest {
                 result.contentPath());
         verify(repository).insertTemporaryAttachment(19L, 71L, "CONSUMER", 7L,
                 object.objectKey(), object.bucketName(), object.originalFilename(),
-                object.mimeType(), object.byteSize(),
-                LocalDateTime.of(2026, 10, 29, 9, 0));
+                object.mimeType(), object.byteSize());
     }
 
     @Test
@@ -92,8 +85,7 @@ class SupportAttachmentServiceImplTest {
                         org.mockito.ArgumentMatchers.anyLong(),
                         org.mockito.ArgumentMatchers.anyLong(), anyString(),
                         org.mockito.ArgumentMatchers.anyLong(), anyString(), anyString(),
-                        anyString(), anyString(), org.mockito.ArgumentMatchers.anyLong(),
-                        any(LocalDateTime.class));
+                        anyString(), anyString(), org.mockito.ArgumentMatchers.anyLong());
 
         assertThrows(IllegalStateException.class, () -> service.upload(
                 71L, file(), SupportAttachmentService.Actor.CONSUMER));
@@ -123,8 +115,7 @@ class SupportAttachmentServiceImplTest {
                 org.mockito.ArgumentMatchers.anyLong(),
                 org.mockito.ArgumentMatchers.anyLong(), anyString(),
                 org.mockito.ArgumentMatchers.anyLong(), anyString(), anyString(),
-                anyString(), anyString(), org.mockito.ArgumentMatchers.anyLong(),
-                any(LocalDateTime.class));
+                anyString(), anyString(), org.mockito.ArgumentMatchers.anyLong());
     }
 
     @Test
@@ -176,8 +167,8 @@ class SupportAttachmentServiceImplTest {
         when(repository.ownedByMerchant(17L, 71L)).thenReturn(true);
         when(repository.findAttachment(71L, 19L)).thenReturn(row(
                 null, "TEMPORARY", "MERCHANT", 17L, null));
-        when(repository.markTemporaryAttachmentDeleted(71L, 19L, "MERCHANT", 17L,
-                LocalDateTime.of(2026, 10, 28, 9, 0))).thenReturn(true);
+        when(repository.markTemporaryAttachmentDeleted(
+                71L, 19L, "MERCHANT", 17L)).thenReturn(true);
 
         service.deleteTemporary(71L, 19L, SupportAttachmentService.Actor.MERCHANT);
 
