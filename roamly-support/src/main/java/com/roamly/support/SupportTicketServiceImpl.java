@@ -18,7 +18,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** 使用identity权威会话和support本地事实完成消费者工单查询与生命周期命令。 */
+/** 使用权威消费者、商户会话和support本地事实完成申请人工单能力。 */
 @Service
 public class SupportTicketServiceImpl implements SupportTicketService {
     private static final Logger log = LoggerFactory.getLogger(SupportTicketServiceImpl.class);
@@ -26,6 +26,7 @@ public class SupportTicketServiceImpl implements SupportTicketService {
             "OPEN", "WAITING_CUSTOMER", "WAITING_MERCHANT",
             "WAITING_INTERNAL", "RESOLVED");
     private final SupportConsumerAuthority authority;
+    private final SupportMerchantAuthority merchantAuthority;
     private final SupportTicketRepository tickets;
     private final IdentifierGenerator identifiers;
     private final Clock clock;
@@ -33,10 +34,12 @@ public class SupportTicketServiceImpl implements SupportTicketService {
     private final SupportTicketCreateTransaction creates;
 
     public SupportTicketServiceImpl(SupportConsumerAuthority authority,
+            SupportMerchantAuthority merchantAuthority,
             SupportTicketRepository tickets, IdentifierGenerator identifiers,
             Clock clock, SupportRelatedContextGateway relatedContext,
             SupportTicketCreateTransaction creates) {
         this.authority = authority;
+        this.merchantAuthority = merchantAuthority;
         this.tickets = tickets;
         this.identifiers = identifiers;
         this.clock = clock;
@@ -72,6 +75,31 @@ public class SupportTicketServiceImpl implements SupportTicketService {
     public CustomerServiceTicketVO getForConsumer(long ticketId) {
         long userId = SupportIds.parse(authority.require().id(), "userId");
         CustomerServiceTicketVO result = tickets.findConsumer(userId, ticketId);
+        if (result == null) {
+            throw SupportBusinessException.notFound(
+                    "TICKET_NOT_FOUND", "客服工单不存在");
+        }
+        return result;
+    }
+
+    /** 分页查询当前已激活商户账号主动创建的工单。 */
+    @Override
+    public PageResult<CustomerServiceTicketVO> listForMerchant(int page, int size) {
+        if (page < 1 || size < 1 || size > 100) {
+            throw SupportBusinessException.badRequest(
+                    "VALIDATION_FAILED", "请求参数校验失败");
+        }
+        long accountId = SupportIds.parse(
+                merchantAuthority.require().id(), "merchantAccountId");
+        return tickets.listMerchant(accountId, page, size);
+    }
+
+    /** 查询当前商户账号主动创建的工单并隐藏其他账号事实。 */
+    @Override
+    public CustomerServiceTicketVO getForMerchant(long ticketId) {
+        long accountId = SupportIds.parse(
+                merchantAuthority.require().id(), "merchantAccountId");
+        CustomerServiceTicketVO result = tickets.findMerchant(accountId, ticketId);
         if (result == null) {
             throw SupportBusinessException.notFound(
                     "TICKET_NOT_FOUND", "客服工单不存在");

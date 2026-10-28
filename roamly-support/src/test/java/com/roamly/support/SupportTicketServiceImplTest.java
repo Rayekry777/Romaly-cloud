@@ -14,6 +14,7 @@ import com.ray.dto.CustomerServiceReplyDTO;
 import com.ray.dto.CustomerServiceCreateDTO;
 import com.baomidou.mybatisplus.core.incrementer.IdentifierGenerator;
 import com.roamly.api.identity.ConsumerSummary;
+import com.roamly.api.merchant.MerchantAuthority;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -28,6 +29,7 @@ class SupportTicketServiceImplTest {
             Instant.parse("2026-10-28T01:00:00Z"), ZoneId.of("Asia/Shanghai"));
     private static final LocalDateTime NOW = LocalDateTime.of(2026, 10, 28, 9, 0);
     private SupportConsumerAuthority authority;
+    private SupportMerchantAuthority merchantAuthority;
     private SupportTicketRepository repository;
     private SupportTicketServiceImpl service;
     private IdentifierGenerator identifiers;
@@ -37,13 +39,18 @@ class SupportTicketServiceImplTest {
     @BeforeEach
     void setUp() {
         authority = mock(SupportConsumerAuthority.class);
+        merchantAuthority = mock(SupportMerchantAuthority.class);
         repository = mock(SupportTicketRepository.class);
         identifiers = mock(IdentifierGenerator.class);
         relatedContext = mock(SupportRelatedContextGateway.class);
         creates = mock(SupportTicketCreateTransaction.class);
         when(authority.require()).thenReturn(new ConsumerSummary("7", "用户", null));
+        when(merchantAuthority.require()).thenReturn(new MerchantAuthority(
+                "17", "OWNER", "ACTIVE", "27", List.of("SHOP_MANAGE"),
+                "负责人", "测试门店", null, "ACTIVE"));
         service = new SupportTicketServiceImpl(
-                authority, repository, identifiers, FIXED_CLOCK, relatedContext, creates);
+                authority, merchantAuthority, repository, identifiers,
+                FIXED_CLOCK, relatedContext, creates);
     }
 
     @Test
@@ -95,6 +102,34 @@ class SupportTicketServiceImplTest {
         when(repository.findConsumer(7L, 99L)).thenReturn(expected);
 
         assertSame(expected, service.getForConsumer(99L));
+    }
+
+    @Test
+    void listsOnlyCurrentMerchantAccountTickets() {
+        PageResult<CustomerServiceTicketVO> expected = new PageResult<>(List.of(), 2, 10, 0);
+        when(repository.listMerchant(17L, 2, 10)).thenReturn(expected);
+
+        assertSame(expected, service.listForMerchant(2, 10));
+        verify(repository).listMerchant(17L, 2, 10);
+    }
+
+    @Test
+    void hidesForeignMerchantAccountTicket() {
+        when(repository.findMerchant(17L, 99L)).thenReturn(null);
+
+        SupportBusinessException error = assertThrows(SupportBusinessException.class,
+                () -> service.getForMerchant(99L));
+
+        assertEquals(404, error.status());
+        assertEquals("TICKET_NOT_FOUND", error.code());
+    }
+
+    @Test
+    void returnsOwnedMerchantAccountTicket() {
+        CustomerServiceTicketVO expected = mock(CustomerServiceTicketVO.class);
+        when(repository.findMerchant(17L, 99L)).thenReturn(expected);
+
+        assertSame(expected, service.getForMerchant(99L));
     }
 
     @Test

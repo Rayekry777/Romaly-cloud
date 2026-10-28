@@ -84,7 +84,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | product | 公开与商户商品、媒体、审核、补贴、主动下架、库存、销量、交易权威能力及商品同步导出均已完成VM验收；单体不存在商户上架接口 | 已实现 |
 | trade | 点评资格、订单、关单、支付、核销预览、固定二维码、确认核销、次卡递减、撤销、退款预占、finance正反向账本、Outbox及订单/核销同步导出已完成VM验收；订单/券/核销查询等其余接口仍待迁移 | 开发中 |
 | finance | 运行基线、支付与核销账本、退款全链路、管理端服务费/账本、商户资金、结算查询、T+1生成/首次Mock执行、公开重试及退款/账本/结算导出已完成VM验收；其他服务资源导出待迁移 | 开发中 |
-| support | 独立运行基线、消费者创建/查询、消息游标、公开回复、关闭重开及trade/finance最小关联上下文已完成VM验收；其余附件上传读取、商户端、管理端、标签转交和SLA未实现 | 开发中 |
+| support | 独立运行基线、消费者创建/查询、消息游标、公开回复、关闭重开及trade/finance最小关联上下文已完成VM验收；商户列表/详情开发中，其余附件上传读取、商户命令、管理端、标签转交和SLA未实现 | 开发中 |
 | discovery | 店铺发现和展示投影 | 未实现 |
 
 ## 4. 架构与数据流
@@ -140,7 +140,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 16 | 核销、次卡与撤销 | 已实现（预览、固定二维码、确认核销、次卡递减、撤销、finance正反向账本、Outbox、双库回滚、依赖故障及跨版本恢复均完成VM验收） |
 | 17 | 退款、租约与恢复 | 已实现（申请/查询/审核、Worker租约、事务外Mock、重试、结果回写、资金冲回、RocketMQ和XXL-JOB均完成VM验收） |
 | 18 | 账本、结算与导出 | 已实现（finance服务费、账本、商户资金、T+1结算、失败重试及自有导出，platform审计、merchant入驻、product商品和trade订单/核销导出均完成VM验收） |
-| 19 | 客服与服务等级 | 开发中（support运行基线、消费者创建/查询/消息游标/回复/关闭/重开及trade/finance最小关联上下文已完成VM验收；商户端、管理端、附件上传读取和SLA未实现） |
+| 19 | 客服与服务等级 | 开发中（support运行基线、消费者创建/查询/消息游标/回复/关闭/重开及trade/finance最小关联上下文已完成VM验收；商户列表/详情开发中，其他商户端、管理端、附件上传读取和SLA未实现） |
 | 20 | 任务与观测 | 开发中（XXL-JOB Admin、当前五个任务及其独立根Trace、六个运行服务指标、Prometheus、Grafana、Alertmanager内网路由、Loki/Alloy集中日志、Tempo/Alloy OTLP接收基础、Gateway→merchant、Gateway→content→identity、Gateway→platform→identity、merchant→trade链路及两条RocketMQ传播已实现；其他业务消息、尚未迁移服务追踪与外部告警通知未实现） |
 | 21 | 单体与微服务全量对齐验收 | 未实现 |
 | 22 | 部署、回滚、恢复与运维文档 | 未实现 |
@@ -1130,3 +1130,9 @@ finance新增`financeSettlementGeneration` XXL-JOB，默认在`Asia/Shanghai`每
 已本地迁移`POST /v1/users/me/customer-service/tickets`及两个最小内部上下文查询。trade以`trade.support-context.read`独立scope校验订单、用户券和核销记录的消费者归属，只返回各自订单ID；finance以`finance.support-context.read`独立scope校验退款归属，只返回退款订单ID。support不接收跨服务Entity，不读取交易或资金数据库，在本地比较同一订单链路后才开启support单库短事务写工单、可选首条消息和附件绑定。签名正文、nonce、防外部Bearer、调用方隔离、字符串ID、类型、SLA、首条消息与附件规则保持现有契约。
 
 本切片无新增DDL、依赖或跨库事务。完整聚合回归通过infrastructure 33项（7项环境跳过）、clients 43项、trade 117项、finance 119项和support 30项，共342项零失败，聚合编译成功。提交`0c08961`部署后完成26组VM检查：既有消费者查询/消息/生命周期/回复回归、真实同订单链路创建、首条公开消息、空描述、类型与字符串ID校验、订单/券/核销/退款归属隐藏、链路冲突、重复与无消息附件拒绝、附件绑定冲突整单回滚、trade和finance分别停机失败关闭与恢复、无关联GENERAL工单不依赖交易服务、两个internal路径网关拒绝、实际三服务OpenAPI、support V1/V2、跨trade/finance库1142拒绝、夹具清理、三服务旧版回滚和当前恢复、只读根及唯一Gateway端口。证据见`docs/verification/support-consumer-create.json`、`docs/verification/support-deployment.json`和`docs/openapi/support-deployed.json`；公开创建与两个内部权威能力标记“已实现”，阶段19因其余客服端和附件/SLA尚未迁移而继续“开发中”。
+
+## 2026-10-28 阶段19商户工单列表与详情（开发中）
+
+已本地迁移`GET /v1/merchant/customer-service/tickets`和`GET /v1/merchant/customer-service/tickets/{id}`。support通过独立merchant会话配置向`/internal/v1/merchants/session`转发唯一外部Bearer，只接受`ACTIVE`且绑定有效营业门店的权威摘要；merchant摘要新增账号停用来源和门店状态，区分账号停用、门店停用与绑定门店缺失，并以兼容构造器保持既有内部调用源码兼容。数据查询只允许`applicant_type=MERCHANT AND applicant_id=当前商户账号ID`，同店其他员工不能共享工单。列表保持最后消息时间和ID倒序且不内嵌消息，详情只返回最新20条公开消息、已绑定附件与商户端内容路径，内部备注不外泄；分页偏移改用long计算，极大合法页码不再发生int溢出。
+
+本切片不新增DDL或依赖。infrastructure 33项（7项环境跳过）、clients 43项、merchant 157项和support 39项通过，合计272项零失败，相关模块编译成功。真实最小权限身份、Nacos/OpenFeign、商户账号与同店员工隔离、实际OpenAPI、merchant停机失败关闭、support V1/V2、跨库拒绝及跨版本恢复尚未执行，因此两个公开接口保持“开发中”。

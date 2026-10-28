@@ -47,6 +47,10 @@ ray:
       caller: ${RAY_INTERNAL_CONSUMER_IDENTITY_CALLER:${RAY_INTERNAL_CALLER:roamly-support}}
       key-id: ${RAY_INTERNAL_CONSUMER_IDENTITY_KEY_ID:${RAY_INTERNAL_KEY_ID:unconfigured}}
       private-key: ${RAY_INTERNAL_CONSUMER_IDENTITY_PRIVATE_KEY:${RAY_INTERNAL_PRIVATE_KEY:unconfigured}}
+    merchant-session:
+      caller: ${RAY_INTERNAL_MERCHANT_SESSION_CALLER:${RAY_INTERNAL_CALLER:roamly-support}}
+      key-id: ${RAY_INTERNAL_MERCHANT_SESSION_KEY_ID:unconfigured}
+      private-key: ${RAY_INTERNAL_MERCHANT_SESSION_PRIVATE_KEY:unconfigured}
     support-trade-context:
       caller: ${RAY_INTERNAL_SUPPORT_TRADE_CONTEXT_CALLER:${RAY_INTERNAL_CALLER:roamly-support}}
       key-id: ${RAY_INTERNAL_SUPPORT_TRADE_CONTEXT_KEY_ID:unconfigured}

@@ -199,7 +199,9 @@ public class MerchantAuthServiceImpl implements MerchantAuthService {
                 MerchantPermissionCatalog.permissionsFor(role, status),
                 account.getNickname() == null || account.getNickname().isBlank()
                         ? "商户员工" : account.getNickname(),
-                shop == null ? null : shop.getName());
+                shop == null ? null : shop.getName(), account.getDisabledSource(),
+                account.getShopId() == null ? null
+                        : shop == null ? "MISSING" : shop.getStatus());
     }
 
     /** 只注销当前商户端 Token。 */

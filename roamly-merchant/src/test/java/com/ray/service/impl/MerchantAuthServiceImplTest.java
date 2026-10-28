@@ -102,6 +102,8 @@ class MerchantAuthServiceImplTest {
                 .setShopId(3L);
         when(stpLogic.getLoginIdAsLong()).thenReturn(8L);
         when(mapper.selectById(8L)).thenReturn(account);
+        when(shopMapper.selectById(3L)).thenReturn(new Shop()
+                .setId(3L).setName("周末放映厅").setStatus("ACTIVE"));
 
         MerchantAuthority authority = service.currentAuthority();
 
@@ -109,7 +111,22 @@ class MerchantAuthServiceImplTest {
         assertEquals("MANAGER", authority.role());
         assertEquals("ACTIVE", authority.status());
         assertEquals("3", authority.shopId());
+        assertEquals("ACTIVE", authority.shopStatus());
         assertTrue(authority.permissions().contains(MerchantPermissionCatalog.SHOP_READ));
+    }
+
+    @Test
+    void internalAuthorityMarksMissingBoundShop() {
+        MerchantAccount account = account(MerchantAccountStatus.ACTIVE)
+                .setRole(MerchantRole.MANAGER.name())
+                .setShopId(3L);
+        when(stpLogic.getLoginIdAsLong()).thenReturn(8L);
+        when(mapper.selectById(8L)).thenReturn(account);
+
+        MerchantAuthority authority = service.currentAuthority();
+
+        assertEquals("MISSING", authority.shopStatus());
+        assertEquals("3", authority.shopId());
     }
 
     @Test

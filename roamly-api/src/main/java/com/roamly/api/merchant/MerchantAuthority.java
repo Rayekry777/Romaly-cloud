@@ -13,7 +13,10 @@ public record MerchantAuthority(
         @Schema(type = "string", pattern = "^[1-9][0-9]*$", nullable = true) String shopId,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<String> permissions,
         @Schema(nullable = true) String operatorName,
-        @Schema(nullable = true) String shopName) {
+        @Schema(nullable = true) String shopName,
+        @Schema(nullable = true) String disabledSource,
+        @Schema(nullable = true, description = "门店状态；绑定门店缺失时为MISSING")
+                String shopStatus) {
     public MerchantAuthority {
         permissions = List.copyOf(permissions);
     }
@@ -21,6 +24,13 @@ public record MerchantAuthority(
     /** 兼容不需要核销展示快照的既有内部调用。 */
     public MerchantAuthority(String id, String role, String status, String shopId,
             List<String> permissions) {
-        this(id, role, status, shopId, permissions, null, null);
+        this(id, role, status, shopId, permissions, null, null, null, null);
+    }
+
+    /** 兼容尚未读取门店经营状态的既有内部调用。 */
+    public MerchantAuthority(String id, String role, String status, String shopId,
+            List<String> permissions, String operatorName, String shopName) {
+        this(id, role, status, shopId, permissions,
+                operatorName, shopName, null, null);
     }
 }

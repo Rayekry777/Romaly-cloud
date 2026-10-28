@@ -61,6 +61,12 @@ VM已完成最新页、before、after、空页、`hasMore`、单体`contentPath`
 
 附件上传接口尚未迁移，因此本切片只证明既有临时附件发生绑定冲突时会整体回滚；不能据此声明“创建时成功上传并绑定附件”的端到端链路已经可用。
 
+## 商户工单列表与详情（开发中）
+
+当前切片迁移`GET /v1/merchant/customer-service/tickets`和`GET /v1/merchant/customer-service/tickets/{id}`。support使用独立`merchant.session.verify`身份把外部商户Bearer交给merchant权威校验，只接受`ACTIVE`且门店正常营业的账号；权威摘要携带停用来源和门店状态，继续区分`MERCHANT_ACCOUNT_DISABLED`、`MERCHANT_SHOP_SUSPENDED`、`MERCHANT_SHOP_NOT_FOUND`与`MERCHANT_ACTIVATION_REQUIRED`。工单权限继续以`applicant_type=MERCHANT + applicant_id=merchantAccountId`为真源，不因同一门店而扩大到其他账号。
+
+列表保持`last_message_time,id`倒序且不内嵌消息；详情只返回最新20条公开消息和已绑定附件，附件读取路径使用商户端公开前缀。未登录、未激活、依赖故障、越权隐藏、内部备注隔离、未读计算与消费者端回归仍需完成本地和VM验收，因此本子项保持“开发中”。
+
 ## 后续顺序
 
 1. 商户工单创建、列表、详情与公开消息；

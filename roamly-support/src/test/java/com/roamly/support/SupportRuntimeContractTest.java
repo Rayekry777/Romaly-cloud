@@ -10,6 +10,7 @@ import java.nio.file.Path;
 import java.util.Map;
 import java.util.Arrays;
 import com.roamly.clients.ConsumerIdentityClient;
+import com.roamly.clients.MerchantClient;
 import com.baomidou.mybatisplus.core.incrementer.IdentifierGenerator;
 import com.baomidou.mybatisplus.core.incrementer.DefaultIdentifierGenerator;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
@@ -29,6 +30,7 @@ class SupportRuntimeContractTest {
                 EnableFeignClients.class);
         assertNotNull(clients);
         assertTrue(Arrays.asList(clients.clients()).contains(ConsumerIdentityClient.class));
+        assertTrue(Arrays.asList(clients.clients()).contains(MerchantClient.class));
     }
 
     @Test
@@ -42,6 +44,8 @@ class SupportRuntimeContractTest {
         assertTrue(configuration.contains("enabled: false"));
         assertTrue(configuration.contains("RAY_INTERNAL_CONSUMER_IDENTITY_KEY_ID"));
         assertTrue(configuration.contains("RAY_INTERNAL_CONSUMER_IDENTITY_PRIVATE_KEY"));
+        assertTrue(configuration.contains("RAY_INTERNAL_MERCHANT_SESSION_KEY_ID"));
+        assertTrue(configuration.contains("RAY_INTERNAL_MERCHANT_SESSION_PRIVATE_KEY"));
         assertFalse(configuration.contains("localhost"));
     }
 

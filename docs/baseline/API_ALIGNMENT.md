@@ -108,9 +108,9 @@
 | POST | `/v1/merchant/business-media/images` | platform | `BusinessMediaController_upload` | 已实现（临时媒体） |
 | DELETE | `/v1/merchant/business-media/images/{mediaId}` | platform | `BusinessMediaController_delete` | 已实现（临时媒体） |
 | GET | `/v1/merchant/business-media/images/{mediaId}/content` | platform | `BusinessMediaController_content` | 已实现（临时媒体） |
-| GET | `/v1/merchant/customer-service/tickets` | support | `CustomerServiceController_merchantList` | 未实现 |
+| GET | `/v1/merchant/customer-service/tickets` | support | `CustomerServiceController_merchantList` | 开发中（按商户账号隔离的列表本地实现中） |
 | POST | `/v1/merchant/customer-service/tickets` | support | `CustomerServiceController_merchantCreate` | 未实现 |
-| GET | `/v1/merchant/customer-service/tickets/{id}` | support | `CustomerServiceController_merchantGet` | 未实现 |
+| GET | `/v1/merchant/customer-service/tickets/{id}` | support | `CustomerServiceController_merchantGet` | 开发中（权威商户会话与公开详情本地实现中） |
 | GET | `/v1/merchant/customer-service/tickets/{id}/messages` | support | `CustomerServiceController_merchantMessages` | 未实现 |
 | POST | `/v1/merchant/customer-service/tickets/{id}/messages` | support | `CustomerServiceController_merchantReply` | 未实现 |
 | POST | `/v1/merchant/customer-service/tickets/{ticketId}/attachments` | support | `CustomerServiceAttachmentController_merchantUpload` | 未实现 |

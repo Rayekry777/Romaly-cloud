@@ -1067,3 +1067,5 @@ support已从仅含V1/V2迁移的聚合占位模块改为可构建的Boot 4服�
 提交`552f94d`完成消费者公开回复VM验收：消息、临时附件绑定和工单版本在support本地事务内原子提交；等待消费者或已解决状态仅在已受理时唤醒为`CLAIMED`，关闭工单和其他等待状态按单体错误拒绝。17组检查覆盖成功绑定、第二附件失败整单回滚、输入与状态门禁、同实例并发回复不丢失、identity故障、实际OpenAPI、V1/V2、跨库拒绝、清理和跨版本恢复。首次验收仅因回滚基线断言过旧而恢复上一镜像，修正后完整通过；证据见`docs/verification/support-consumer-reply.json`。本子项标记“已实现”，阶段19继续“开发中”。
 
 提交`0c08961`完成消费者工单创建VM验收：support到trade和finance分别使用只含`trade.support-context.read`、`finance.support-context.read`的独立签名身份，两个权威服务按消费者归属只返回资源对应订单ID；support在事务外比较同一订单链路后，才以单库短事务写工单、可选首条公开消息和附件绑定。26组检查覆盖既有消费者工单全回归、真实同链路创建、归属隐藏、链路冲突、输入门禁、附件冲突整单回滚、trade/finance分别停机503和恢复、GENERAL无交易依赖、internal路径隔离、三服务实际OpenAPI、V1/V2、跨库拒绝、夹具清理、三服务旧版回滚/当前恢复及容器隔离。证据见`docs/verification/support-consumer-create.json`；本子项标记“已实现”，成功附件上传绑定因附件接口未迁移仍不在已验证范围，阶段19继续“开发中”。
+
+商户工单列表与详情进入开发：support新增独立merchant权威会话适配，只接受活动且门店正常营业的商户账号；merchant权威摘要补充停用来源与门店状态，保持单体对账号停用、门店停用和绑定门店缺失的失败语义。查询严格使用`MERCHANT + merchantAccountId`申请人边界，不以门店共享工单。列表不内嵌消息，详情只展示公开消息和商户附件读取路径。真实merchant签名身份、MySQL事实、故障关闭、运行OpenAPI和跨版本恢复尚未验收，当前保持“开发中”。

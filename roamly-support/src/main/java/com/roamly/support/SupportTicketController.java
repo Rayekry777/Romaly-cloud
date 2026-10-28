@@ -25,7 +25,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
-/** 消费者只访问并管理本人主动创建的客服工单。 */
+/** 消费者和商户账号分别访问本人主动创建的客服工单。 */
 @Validated
 @RestController
 @SecurityRequirement(name = "BearerAuth")
@@ -193,5 +193,53 @@ public class SupportTicketController {
             @Parameter(description = "客服工单字符串ID", required = true)
             @PathVariable String id) {
         return Result.ok(service.reopenForConsumer(SupportIds.parse(id, "id")));
+    }
+
+    /** 查询当前商户账号主动创建的平台客服工单。 */
+    @GetMapping("/v1/merchant/customer-service/tickets")
+    @Operation(summary = "查询当前商户账号的客服工单",
+            operationId = "listMerchantCustomerServiceTickets")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "查询成功"),
+        @ApiResponse(responseCode = "400", description = "分页参数错误",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class))),
+        @ApiResponse(responseCode = "401", description = "商户登录无效或已过期",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class))),
+        @ApiResponse(responseCode = "403", description = "商户账号尚未激活",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class))),
+        @ApiResponse(responseCode = "409", description = "商户账号绑定的门店不存在",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class))),
+        @ApiResponse(responseCode = "503", description = "商户认证服务不可用",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class)))
+    })
+    public Result<PageResult<CustomerServiceTicketVO>> merchantList(
+            @RequestParam(defaultValue = "1") @Min(1) int page,
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+        return Result.ok(service.listForMerchant(page, size));
+    }
+
+    /** 查询当前商户账号主动创建的平台客服工单详情。 */
+    @GetMapping("/v1/merchant/customer-service/tickets/{id}")
+    @Operation(summary = "查询商户客服工单详情",
+            operationId = "getMerchantCustomerServiceTicket")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "查询成功"),
+        @ApiResponse(responseCode = "400", description = "工单ID格式错误",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class))),
+        @ApiResponse(responseCode = "401", description = "商户登录无效或已过期",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class))),
+        @ApiResponse(responseCode = "403", description = "商户账号尚未激活",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class))),
+        @ApiResponse(responseCode = "404", description = "工单不存在或不属于当前商户账号",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class))),
+        @ApiResponse(responseCode = "409", description = "商户账号绑定的门店不存在",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class))),
+        @ApiResponse(responseCode = "503", description = "商户认证服务不可用",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class)))
+    })
+    public Result<CustomerServiceTicketVO> merchantGet(
+            @Parameter(description = "客服工单字符串ID", required = true)
+            @PathVariable String id) {
+        return Result.ok(service.getForMerchant(SupportIds.parse(id, "id")));
     }
 }

@@ -55,28 +55,52 @@ public class SupportTicketRepository {
     /** 分页读取当前消费者作为申请人的工单，不读取其他服务数据库。 */
     public PageResult<CustomerServiceTicketVO> listConsumer(
             long userId, int page, int size) {
+        return listApplicant("CONSUMER", userId, page, size);
+    }
+
+    /** 分页读取当前商户账号作为申请人的工单，不按门店扩大权限。 */
+    public PageResult<CustomerServiceTicketVO> listMerchant(
+            long accountId, int page, int size) {
+        return listApplicant("MERCHANT", accountId, page, size);
+    }
+
+    private PageResult<CustomerServiceTicketVO> listApplicant(
+            String applicantType, long applicantId, int page, int size) {
         Long total = jdbc.queryForObject("""
                 SELECT COUNT(*) FROM customer_service_ticket
-                WHERE applicant_type='CONSUMER' AND applicant_id=?
-                """, Long.class, userId);
-        int offset = Math.multiplyExact(page - 1, size);
+                WHERE applicant_type=? AND applicant_id=?
+                """, Long.class, applicantType, applicantId);
+        long offset = Math.multiplyExact((long) page - 1L, size);
         List<TicketRow> rows = jdbc.query("""
                 SELECT %s FROM customer_service_ticket
-                WHERE applicant_type='CONSUMER' AND applicant_id=?
+                WHERE applicant_type=? AND applicant_id=?
                 ORDER BY last_message_time DESC,id DESC LIMIT ? OFFSET ?
-                """.formatted(TICKET_COLUMNS), this::ticketRow, userId, size, offset);
+                """.formatted(TICKET_COLUMNS), this::ticketRow,
+                applicantType, applicantId, size, offset);
         List<CustomerServiceTicketVO> items = rows.stream()
-                .map(row -> view(row, userId, false)).toList();
+                .map(row -> view(row, applicantType, applicantId, false)).toList();
         return new PageResult<>(items, page, size, total == null ? 0 : total);
     }
 
     /** 读取当前消费者拥有的工单详情；越权与不存在均返回空。 */
     public CustomerServiceTicketVO findConsumer(long userId, long ticketId) {
+        return findApplicant("CONSUMER", userId, ticketId);
+    }
+
+    /** 读取当前商户账号拥有的工单详情，不按门店共享工单。 */
+    public CustomerServiceTicketVO findMerchant(long accountId, long ticketId) {
+        return findApplicant("MERCHANT", accountId, ticketId);
+    }
+
+    private CustomerServiceTicketVO findApplicant(
+            String applicantType, long applicantId, long ticketId) {
         List<TicketRow> rows = jdbc.query("""
                 SELECT %s FROM customer_service_ticket
-                WHERE id=? AND applicant_type='CONSUMER' AND applicant_id=? LIMIT 1
-                """.formatted(TICKET_COLUMNS), this::ticketRow, ticketId, userId);
-        return rows.isEmpty() ? null : view(rows.getFirst(), userId, true);
+                WHERE id=? AND applicant_type=? AND applicant_id=? LIMIT 1
+                """.formatted(TICKET_COLUMNS), this::ticketRow,
+                ticketId, applicantType, applicantId);
+        return rows.isEmpty() ? null
+                : view(rows.getFirst(), applicantType, applicantId, true);
     }
 
     /** 判断工单是否严格属于当前消费者申请人。 */
@@ -197,7 +221,7 @@ public class SupportTicketRepository {
             Collections.reverse(fetched);
         }
         List<CustomerServiceMessageVO> items = fetched.stream()
-                .map(message -> messageView(message, ticketId)).toList();
+                .map(message -> messageView(message, ticketId, "CONSUMER")).toList();
         return new CustomerServiceMessagePageVO(items,
                 fetched.isEmpty() ? null : Long.toString(fetched.getFirst().id()),
                 fetched.isEmpty() ? null : Long.toString(fetched.getLast().id()),
@@ -218,10 +242,10 @@ public class SupportTicketRepository {
                 """, id, ticketId, userId, messageId);
     }
 
-    private CustomerServiceTicketVO view(TicketRow ticket, long userId,
+    private CustomerServiceTicketVO view(TicketRow ticket, String readerType, long readerId,
             boolean includeMessages) {
         List<CustomerServiceMessageVO> messages = includeMessages
-                ? latestMessages(ticket.id()) : List.of();
+                ? latestMessages(ticket.id(), readerType) : List.of();
         boolean breached = ticket.slaBreached()
                 || (ticket.slaDeadline() != null
                 && ticket.slaDeadline().isBefore(LocalDateTime.now(clock))
@@ -237,23 +261,25 @@ public class SupportTicketRepository {
                 ticket.lastResponseTime(), ticket.waitingCustomerSince(),
                 ticket.waitingMerchantSince(), ticket.resolvedTime(), ticket.closedTime(),
                 ticket.slaDeadline(), breached, ticket.hasInternalNote(),
-                unread(ticket.id(), userId), ticket.lastMessageTime(), ticket.createTime(),
+                unread(ticket.id(), readerType, readerId),
+                ticket.lastMessageTime(), ticket.createTime(),
                 ticket.updateTime(), tags(ticket.id()), messages);
     }
 
-    private int unread(long ticketId, long userId) {
+    private int unread(long ticketId, String readerType, long readerId) {
         List<Long> cursors = jdbc.query("""
                 SELECT last_read_message_id FROM customer_service_read_cursor
-                WHERE ticket_id=? AND reader_type='CONSUMER' AND reader_id=? LIMIT 1
-                """, (row, index) -> row.getLong(1), ticketId, userId);
+                WHERE ticket_id=? AND reader_type=? AND reader_id=? LIMIT 1
+                """, (row, index) -> row.getLong(1),
+                ticketId, readerType, readerId);
         String cursorClause = cursors.isEmpty() ? "" : " AND id>?";
         Object[] arguments = cursors.isEmpty()
-                ? new Object[] {ticketId, userId}
-                : new Object[] {ticketId, userId, cursors.getFirst()};
+                ? new Object[] {ticketId, readerType, readerId}
+                : new Object[] {ticketId, readerType, readerId, cursors.getFirst()};
         Long count = jdbc.queryForObject("""
                 SELECT COUNT(*) FROM customer_service_message
                 WHERE ticket_id=? AND visibility='PUBLIC'
-                  AND (sender_type<>'CONSUMER' OR sender_id<>?)%s
+                  AND (sender_type<>? OR sender_id<>?)%s
                 """.formatted(cursorClause), Long.class, arguments);
         return Math.toIntExact(count == null ? 0 : count);
     }
@@ -269,7 +295,8 @@ public class SupportTicketRepository {
                         row.getString("name"), row.getString("color")), ticketId);
     }
 
-    private List<CustomerServiceMessageVO> latestMessages(long ticketId) {
+    private List<CustomerServiceMessageVO> latestMessages(
+            long ticketId, String readerType) {
         List<MessageRow> fetched = new ArrayList<>(jdbc.query("""
                 SELECT id,ticket_id,sender_type,sender_id,visibility,message_type,
                        content,create_time
@@ -278,18 +305,21 @@ public class SupportTicketRepository {
                 ORDER BY id DESC LIMIT 20
                 """, this::messageRow, ticketId));
         Collections.reverse(fetched);
-        return fetched.stream().map(message -> messageView(message, ticketId)).toList();
+        return fetched.stream()
+                .map(message -> messageView(message, ticketId, readerType)).toList();
     }
 
-    private CustomerServiceMessageVO messageView(MessageRow message, long ticketId) {
+    private CustomerServiceMessageVO messageView(
+            MessageRow message, long ticketId, String readerType) {
         return new CustomerServiceMessageVO(
                 Long.toString(message.id()), Long.toString(message.ticketId()),
                 message.senderType(), SupportIds.format(message.senderId()),
                 message.visibility(), message.messageType(), message.content(),
-                message.createTime(), attachments(message.id(), ticketId));
+                message.createTime(), attachments(message.id(), ticketId, readerType));
     }
 
-    private List<CustomerServiceAttachmentVO> attachments(long messageId, long ticketId) {
+    private List<CustomerServiceAttachmentVO> attachments(
+            long messageId, long ticketId, String readerType) {
         return jdbc.query("""
                 SELECT id,ticket_id,message_id,status,original_filename,mime_type,byte_size
                 FROM customer_service_attachment
@@ -301,7 +331,9 @@ public class SupportTicketRepository {
                             Long.toString(row.getLong("message_id")), row.getString("status"),
                             row.getString("original_filename"), row.getString("mime_type"),
                             row.getLong("byte_size"),
-                            "/v1/users/me/customer-service/tickets/" + ticketId
+                            ("MERCHANT".equals(readerType)
+                                    ? "/v1/merchant/customer-service/tickets/"
+                                    : "/v1/users/me/customer-service/tickets/") + ticketId
                                     + "/attachments/" + id + "/content");
                 }, messageId);
     }
