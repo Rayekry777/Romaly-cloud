@@ -84,7 +84,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | product | 公开与商户商品、媒体、审核、补贴、主动下架、库存、销量、交易权威能力及商品同步导出均已完成VM验收；单体不存在商户上架接口 | 已实现 |
 | trade | 点评资格、订单、关单、支付、核销预览、固定二维码、确认核销、次卡递减、撤销、退款预占、finance正反向账本、Outbox及订单/核销同步导出已完成VM验收；订单/券/核销查询等其余接口仍待迁移 | 开发中 |
 | finance | 运行基线、支付与核销账本、退款全链路、管理端服务费/账本、商户资金、结算查询、T+1生成/首次Mock执行、公开重试及退款/账本/结算导出已完成VM验收；其他服务资源导出待迁移 | 开发中 |
-| support | 独立运行基线、消费者与商户的创建/查询/消息/回复、消费者关闭重开、最小交易上下文及platform客服私有对象前置已完成VM验收；公开附件接口、管理端、标签转交和SLA未实现 | 开发中 |
+| support | 独立运行基线、消费者与商户的创建/查询/消息/回复、消费者关闭重开、最小交易上下文及platform客服私有对象前置已完成VM验收；消费者/商户公开附件接口已完成本地实现、VM待验收，管理端、标签转交和SLA未实现 | 开发中 |
 | discovery | 店铺发现和展示投影 | 未实现 |
 
 ## 4. 架构与数据流
@@ -140,7 +140,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 16 | 核销、次卡与撤销 | 已实现（预览、固定二维码、确认核销、次卡递减、撤销、finance正反向账本、Outbox、双库回滚、依赖故障及跨版本恢复均完成VM验收） |
 | 17 | 退款、租约与恢复 | 已实现（申请/查询/审核、Worker租约、事务外Mock、重试、结果回写、资金冲回、RocketMQ和XXL-JOB均完成VM验收） |
 | 18 | 账本、结算与导出 | 已实现（finance服务费、账本、商户资金、T+1结算、失败重试及自有导出，platform审计、merchant入驻、product商品和trade订单/核销导出均完成VM验收） |
-| 19 | 客服与服务等级 | 开发中（support运行基线、消费者创建/查询/消息游标/回复/关闭/重开、trade/finance最小关联上下文及商户列表/详情已完成VM验收；其他商户端、管理端、附件上传读取和SLA未实现） |
+| 19 | 客服与服务等级 | 开发中（support运行基线、消费者/商户主链路及platform附件对象前置已完成VM验收；消费者/商户附件上传读取删除已本地实现、VM待验收，管理端、标签转交和SLA未实现） |
 | 20 | 任务与观测 | 开发中（XXL-JOB Admin、当前五个任务及其独立根Trace、六个运行服务指标、Prometheus、Grafana、Alertmanager内网路由、Loki/Alloy集中日志、Tempo/Alloy OTLP接收基础、Gateway→merchant、Gateway→content→identity、Gateway→platform→identity、merchant→trade链路及两条RocketMQ传播已实现；其他业务消息、尚未迁移服务追踪与外部告警通知未实现） |
 | 21 | 单体与微服务全量对齐验收 | 未实现 |
 | 22 | 部署、回滚、恢复与运维文档 | 未实现 |
@@ -1148,3 +1148,9 @@ finance新增`financeSettlementGeneration` XXL-JOB，默认在`Asia/Shanghai`每
 platform新增仅供`roamly-support`使用的三个精确内部POST能力：保存、读取和删除客服私有图片。调用使用独立`platform.media.support`范围、Ed25519正文签名、Nonce防重放和固定幂等键策略；外部Bearer与Seata上下文均不得传播。图片继续执行单体10MB、JPEG/PNG/WebP、扩展名/MIME/签名一致及320至8192像素规则，私有对象键固定为`customer-service/{ticketId}/{attachmentId}.{ext}`。support仍独占附件业务元数据，platform只操作对象字节，不复制工单、上传者或绑定状态。
 
 本切片不新增Flyway、公开接口或support数据库写入。聚焦6项通过；完整回归通过infrastructure 33项（7项环境跳过）、clients 45项和platform 89项（19项外部环境跳过），零失败。提交`f92df08`完成9组VM检查：独立support媒体身份与scope、确定性上传重放、私有内容逐字节往返、真实SeaweedFS对象、非法图片与缺失幂等键、存储停机503及恢复、幂等删除与对象消失、运行OpenAPI和Gateway内部隔离。随后回退到`5ddfda7`旧platform确认能力不存在，再恢复`f92df08`并完整复验，唯一主机发布端口仍为Gateway 18080。证据见`docs/verification/support-media-object.json`和`platform-deployment.json`；本platform前置子项标记“已实现”，消费者与商户公开附件接口仍为“未实现”。进程强杀、断电、TLS和support端到端事务尚未验证。
+
+## 2026-10-28 阶段19消费者与商户客服附件（开发中）
+
+本地已迁移消费者和商户共六个公开附件接口。support先按当前登录域重新校验工单归属，再调用platform受限私有对象能力；上传成功后只在support写入24小时`TEMPORARY`元数据，元数据失败会用原附件ID补偿删除对象。读取会重新校验工单、临时上传者和绑定消息`PUBLIC`可见性；删除只允许本人上传且尚未绑定的临时附件，support先推进`DELETED`，对象删除失败仅记录受限告警并留给后续清理，不回滚已提交业务状态。
+
+本切片不新增DDL、跨库SQL或分布式事务；对象调用位于support本地数据库事务之外。multipart限制固定10MB，公开内容响应保持`no-store`和UTF-8内联文件名，platform格式错误和存储不可用映射为稳定400/413/503。新增7项聚焦测试；完整回归通过infrastructure 33项（7项外部环境跳过）、clients 45项和support 52项，聚合编译成功。当前仅标记“本地已实现、VM待验收”，真实Gateway、SeaweedFS、运行OpenAPI、故障恢复、跨版本回退和夹具清理完成前不得改为“已实现”。

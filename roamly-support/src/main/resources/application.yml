@@ -25,6 +25,14 @@ spring:
             connectTimeout: 2000
             readTimeout: 3000
             loggerLevel: none
+          supportMediaClient:
+            connectTimeout: 2000
+            readTimeout: 12000
+            loggerLevel: none
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 11MB
   datasource:
     url: jdbc:mysql://${DB_HOST}:${DB_PORT:3306}/roamly_support?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai&characterEncoding=UTF-8
     username: roamly_support
@@ -59,6 +67,10 @@ ray:
       caller: ${RAY_INTERNAL_SUPPORT_REFUND_CONTEXT_CALLER:${RAY_INTERNAL_CALLER:roamly-support}}
       key-id: ${RAY_INTERNAL_SUPPORT_REFUND_CONTEXT_KEY_ID:unconfigured}
       private-key: ${RAY_INTERNAL_SUPPORT_REFUND_CONTEXT_PRIVATE_KEY:unconfigured}
+    support-media:
+      caller: ${RAY_INTERNAL_SUPPORT_MEDIA_CALLER:${RAY_INTERNAL_CALLER:roamly-support}}
+      key-id: ${RAY_INTERNAL_SUPPORT_MEDIA_KEY_ID:unconfigured}
+      private-key: ${RAY_INTERNAL_SUPPORT_MEDIA_PRIVATE_KEY:unconfigured}
 springdoc:
   swagger-ui:
     enabled: false

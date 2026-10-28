@@ -4,6 +4,7 @@ import com.roamly.clients.ConsumerIdentityClient;
 import com.roamly.clients.MerchantClient;
 import com.roamly.clients.SupportRefundContextClient;
 import com.roamly.clients.SupportTradeContextClient;
+import com.roamly.clients.SupportMediaClient;
 import java.time.Clock;
 import java.time.ZoneId;
 import org.springframework.boot.SpringApplication;
@@ -15,7 +16,7 @@ import org.springframework.context.annotation.Bean;
 @SpringBootApplication
 @EnableFeignClients(clients = {ConsumerIdentityClient.class,
         MerchantClient.class, SupportTradeContextClient.class,
-        SupportRefundContextClient.class})
+        SupportRefundContextClient.class, SupportMediaClient.class})
 public class SupportApplication {
     public static void main(String[] args) {
         SpringApplication.run(SupportApplication.class, args);

@@ -9,6 +9,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
@@ -64,6 +65,13 @@ public class SupportExceptionHandler {
         return ResponseEntity.badRequest().body(new SupportErrorResult(
                 "VALIDATION_FAILED", "请求参数校验失败",
                 List.of(new SupportFieldError(exception.getName(), "参数格式错误"))));
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<SupportErrorResult> uploadTooLarge(
+            MaxUploadSizeExceededException exception) {
+        return ResponseEntity.status(413).body(
+                SupportErrorResult.of("MEDIA_TOO_LARGE", "单张图片不能超过10MB"));
     }
 
     @ExceptionHandler(Exception.class)

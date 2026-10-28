@@ -113,9 +113,9 @@
 | GET | `/v1/merchant/customer-service/tickets/{id}` | support | `CustomerServiceController_merchantGet` | 已实现（同店账号隔离、公开详情及VM验收） |
 | GET | `/v1/merchant/customer-service/tickets/{id}/messages` | support | `CustomerServiceController_merchantMessages` | 已实现（账号级公开消息游标及VM验收） |
 | POST | `/v1/merchant/customer-service/tickets/{id}/messages` | support | `CustomerServiceController_merchantReply` | 已实现（商户状态唤醒、附件整单回滚及VM验收） |
-| POST | `/v1/merchant/customer-service/tickets/{ticketId}/attachments` | support | `CustomerServiceAttachmentController_merchantUpload` | 未实现 |
-| DELETE | `/v1/merchant/customer-service/tickets/{ticketId}/attachments/{attachmentId}` | support | `CustomerServiceAttachmentController_merchantDelete` | 未实现 |
-| GET | `/v1/merchant/customer-service/tickets/{ticketId}/attachments/{attachmentId}/content` | support | `CustomerServiceAttachmentController_merchantContent` | 未实现 |
+| POST | `/v1/merchant/customer-service/tickets/{ticketId}/attachments` | support | `CustomerServiceAttachmentController_merchantUpload` | 开发中（本地对象补偿与临时元数据已实现，VM待验收） |
+| DELETE | `/v1/merchant/customer-service/tickets/{ticketId}/attachments/{attachmentId}` | support | `CustomerServiceAttachmentController_merchantDelete` | 开发中（本人临时附件门禁已实现，VM待验收） |
+| GET | `/v1/merchant/customer-service/tickets/{ticketId}/attachments/{attachmentId}/content` | support | `CustomerServiceAttachmentController_merchantContent` | 开发中（公开消息可见性与私有对象读取已实现，VM待验收） |
 | GET | `/v1/merchant/finance/service-fee-policy` | finance | `FinanceController_serviceFeePolicy` | 已实现（VM验收） |
 | GET | `/v1/merchant/finance/summary` | finance | `FinanceController_summary` | 已实现（VM验收） |
 | GET | `/v1/merchant/finance/today` | finance | `FinanceController_today` | 已实现（VM验收） |
@@ -181,9 +181,9 @@
 | GET | `/v1/users/me/customer-service/tickets/{id}/messages` | support | `CustomerServiceController_messages` | 已实现（公开消息游标与已读推进，VM已验收） |
 | POST | `/v1/users/me/customer-service/tickets/{id}/messages` | support | `CustomerServiceController_reply` | 已实现（消息、附件绑定与状态唤醒，VM已验收） |
 | POST | `/v1/users/me/customer-service/tickets/{id}/reopening` | support | `CustomerServiceController_reopen` | 已实现（受理状态恢复与SLA重置，VM已验收） |
-| POST | `/v1/users/me/customer-service/tickets/{ticketId}/attachments` | support | `CustomerServiceAttachmentController_consumerUpload` | 未实现 |
-| DELETE | `/v1/users/me/customer-service/tickets/{ticketId}/attachments/{attachmentId}` | support | `CustomerServiceAttachmentController_consumerDelete` | 未实现 |
-| GET | `/v1/users/me/customer-service/tickets/{ticketId}/attachments/{attachmentId}/content` | support | `CustomerServiceAttachmentController_consumerContent` | 未实现 |
+| POST | `/v1/users/me/customer-service/tickets/{ticketId}/attachments` | support | `CustomerServiceAttachmentController_consumerUpload` | 开发中（本地对象补偿与临时元数据已实现，VM待验收） |
+| DELETE | `/v1/users/me/customer-service/tickets/{ticketId}/attachments/{attachmentId}` | support | `CustomerServiceAttachmentController_consumerDelete` | 开发中（本人临时附件门禁已实现，VM待验收） |
+| GET | `/v1/users/me/customer-service/tickets/{ticketId}/attachments/{attachmentId}/content` | support | `CustomerServiceAttachmentController_consumerContent` | 开发中（公开消息可见性与私有对象读取已实现，VM待验收） |
 | DELETE | `/v1/users/me/following/{userId}` | content | `FollowController_unfollow` | 已实现 |
 | GET | `/v1/users/me/following/{userId}` | content | `FollowController_status` | 已实现 |
 | PUT | `/v1/users/me/following/{userId}` | content | `FollowController_follow` | 已实现 |

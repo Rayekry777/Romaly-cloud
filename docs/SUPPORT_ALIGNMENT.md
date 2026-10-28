@@ -79,6 +79,12 @@ platform已在本地加入`/internal/v1/support-media/uploads`、`contents`和`d
 
 platform不持有`customer_service_attachment`元数据，support仍负责工单归属、上传者、临时/绑定/删除状态、24小时过期和公开内容权限。本地6项聚焦测试及infrastructure 33项（7项环境跳过）、clients 45项、platform 89项（19项外部环境跳过）完整回归通过。提交`f92df08`完成9组VM检查，覆盖真实SeaweedFS逐字节写读删、确定性重放、输入门禁、存储停机503与恢复、运行OpenAPI和Gateway隔离；随后回退旧platform并恢复当前镜像后完整复验，唯一主机端口仍为Gateway 18080。证据见`docs/verification/support-media-object.json`。本platform前置标记“已实现”，support消费者/商户公开上传、读取和删除接口仍未实现，不能声明附件端到端可用。
 
+## 消费者与商户公开附件（开发中）
+
+support已本地实现消费者与商户各自的上传、内容读取和临时删除接口。所有命令先通过identity或merchant权威会话取得当前账号，再以`applicant_type + applicant_id`重新核对工单；上传对象成功后保存24小时临时元数据，数据库失败补偿删除对象。读取不会信任响应中的对象路径，而是从support元数据取得确定性对象键，并隐藏他人临时附件、已删除附件及绑定到`INTERNAL`消息的附件。删除只允许当前上传者的`TEMPORARY`记录，已绑定或越权统一按现有冲突/隐藏契约处理。
+
+对象存储调用位于support本地事务外，未引入Seata；内容响应使用`Cache-Control: no-store`和UTF-8内联文件名。7项聚焦测试以及infrastructure 33项（7项外部环境跳过）、clients 45项、support 52项完整回归通过。当前仍是“本地已实现、VM待验收”，真实对象往返、故障关闭、运行OpenAPI、跨版本恢复完成前不能声明端到端可用。
+
 ## 后续顺序
 
 1. 附件上传、读取、临时删除与消息绑定；

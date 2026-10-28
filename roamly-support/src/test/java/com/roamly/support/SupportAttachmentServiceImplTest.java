@@ -1,0 +1,195 @@
+package com.roamly.support;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import com.baomidou.mybatisplus.core.incrementer.IdentifierGenerator;
+import com.roamly.api.identity.ConsumerSummary;
+import com.roamly.api.merchant.MerchantAuthority;
+import com.roamly.api.platform.SupportMediaContentSnapshot;
+import com.roamly.api.platform.SupportMediaObjectCommand;
+import com.roamly.api.platform.SupportMediaObjectSnapshot;
+import com.roamly.api.platform.SupportMediaUploadCommand;
+import com.roamly.clients.SupportMediaClient;
+import jakarta.servlet.http.HttpServletRequest;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.Base64;
+import java.util.Collections;
+import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.MockMultipartFile;
+
+/** 验证客服附件对象补偿、可见性和临时状态边界。 */
+class SupportAttachmentServiceImplTest {
+    private static final Clock CLOCK = Clock.fixed(
+            Instant.parse("2026-10-28T01:00:00Z"), ZoneId.of("Asia/Shanghai"));
+    private static final byte[] PNG = new byte[] {1, 2, 3, 4};
+    private SupportConsumerAuthority consumers;
+    private SupportMerchantAuthority merchants;
+    private SupportTicketRepository repository;
+    private SupportMediaClient media;
+    private IdentifierGenerator identifiers;
+    private SupportAttachmentServiceImpl service;
+
+    @BeforeEach
+    void setUp() {
+        consumers = mock(SupportConsumerAuthority.class);
+        merchants = mock(SupportMerchantAuthority.class);
+        repository = mock(SupportTicketRepository.class);
+        media = mock(SupportMediaClient.class);
+        identifiers = mock(IdentifierGenerator.class);
+        HttpServletRequest request = mock(HttpServletRequest.class);
+        when(request.getHeaders(anyString())).thenAnswer(
+                ignored -> Collections.emptyEnumeration());
+        when(consumers.require()).thenReturn(new ConsumerSummary("7", "用户", null));
+        when(merchants.require()).thenReturn(new MerchantAuthority(
+                "17", "OWNER", "ACTIVE", "27", List.of("SHOP_MANAGE"),
+                "负责人", "测试门店", null, "ACTIVE"));
+        service = new SupportAttachmentServiceImpl(consumers, merchants, repository,
+                media, identifiers, request, CLOCK);
+    }
+
+    @Test
+    void uploadsObjectBeforeSavingTemporaryConsumerMetadata() {
+        when(repository.ownedByConsumer(7L, 71L)).thenReturn(true);
+        when(identifiers.nextId(service)).thenReturn(19L);
+        var object = object();
+        when(media.upload(eq("support-upload-19"), any(SupportMediaUploadCommand.class),
+                anyString(), anyString())).thenReturn(object);
+
+        var result = service.upload(71L, file(), SupportAttachmentService.Actor.CONSUMER);
+
+        assertEquals("19", result.id());
+        assertEquals("TEMPORARY", result.status());
+        assertEquals("/v1/users/me/customer-service/tickets/71/attachments/19/content",
+                result.contentPath());
+        verify(repository).insertTemporaryAttachment(19L, 71L, "CONSUMER", 7L,
+                object.objectKey(), object.bucketName(), object.originalFilename(),
+                object.mimeType(), object.byteSize(),
+                LocalDateTime.of(2026, 10, 29, 9, 0));
+    }
+
+    @Test
+    void compensatesObjectWhenMetadataInsertFails() {
+        when(repository.ownedByConsumer(7L, 71L)).thenReturn(true);
+        when(identifiers.nextId(service)).thenReturn(19L);
+        when(media.upload(eq("support-upload-19"), any(), anyString(), anyString()))
+                .thenReturn(object());
+        org.mockito.Mockito.doThrow(new IllegalStateException("db failed"))
+                .when(repository).insertTemporaryAttachment(
+                        org.mockito.ArgumentMatchers.anyLong(),
+                        org.mockito.ArgumentMatchers.anyLong(), anyString(),
+                        org.mockito.ArgumentMatchers.anyLong(), anyString(), anyString(),
+                        anyString(), anyString(), org.mockito.ArgumentMatchers.anyLong(),
+                        any(LocalDateTime.class));
+
+        assertThrows(IllegalStateException.class, () -> service.upload(
+                71L, file(), SupportAttachmentService.Actor.CONSUMER));
+
+        verify(media).delete(eq("support-upload-rollback-19"),
+                eq(new SupportMediaObjectCommand("customer-service/71/19.png")),
+                anyString(), anyString());
+    }
+
+    @Test
+    void hidesTemporaryAttachmentFromAnotherUploader() {
+        when(repository.ownedByConsumer(7L, 71L)).thenReturn(true);
+        when(repository.findAttachment(71L, 19L)).thenReturn(row(
+                null, "TEMPORARY", "MERCHANT", 17L, null));
+
+        SupportBusinessException error = assertThrows(SupportBusinessException.class,
+                () -> service.read(71L, 19L, SupportAttachmentService.Actor.CONSUMER));
+
+        assertEquals(404, error.status());
+        assertEquals("ATTACHMENT_NOT_FOUND", error.code());
+        verify(media, never()).content(any(), anyString(), anyString());
+    }
+
+    @Test
+    void hidesAttachmentBoundToInternalMessage() {
+        when(repository.ownedByMerchant(17L, 71L)).thenReturn(true);
+        when(repository.findAttachment(71L, 19L)).thenReturn(row(
+                31L, "BOUND", "CONSUMER", 7L, "INTERNAL"));
+
+        SupportBusinessException error = assertThrows(SupportBusinessException.class,
+                () -> service.read(71L, 19L, SupportAttachmentService.Actor.MERCHANT));
+
+        assertEquals(404, error.status());
+        verify(media, never()).content(any(), anyString(), anyString());
+    }
+
+    @Test
+    void readsBoundPublicAttachmentForMerchant() {
+        when(repository.ownedByMerchant(17L, 71L)).thenReturn(true);
+        when(repository.findAttachment(71L, 19L)).thenReturn(row(
+                31L, "BOUND", "CONSUMER", 7L, "PUBLIC"));
+        when(media.content(eq(new SupportMediaObjectCommand(
+                "customer-service/71/19.png")), anyString(), anyString()))
+                .thenReturn(new SupportMediaContentSnapshot(
+                        "image/png", Base64.getEncoder().encodeToString(PNG)));
+
+        var result = service.read(71L, 19L, SupportAttachmentService.Actor.MERCHANT);
+
+        assertEquals("evidence.png", result.filename());
+        assertEquals("image/png", result.mimeType());
+        assertArrayEquals(PNG, result.content());
+    }
+
+    @Test
+    void deletesOnlyOwnTemporaryAttachment() {
+        when(repository.ownedByMerchant(17L, 71L)).thenReturn(true);
+        when(repository.findAttachment(71L, 19L)).thenReturn(row(
+                null, "TEMPORARY", "MERCHANT", 17L, null));
+        when(repository.markTemporaryAttachmentDeleted(71L, 19L, "MERCHANT", 17L,
+                LocalDateTime.of(2026, 10, 28, 9, 0))).thenReturn(true);
+
+        service.deleteTemporary(71L, 19L, SupportAttachmentService.Actor.MERCHANT);
+
+        verify(media).delete(eq("support-delete-19"),
+                eq(new SupportMediaObjectCommand("customer-service/71/19.png")),
+                anyString(), anyString());
+    }
+
+    @Test
+    void rejectsDeletingBoundAttachment() {
+        when(repository.ownedByConsumer(7L, 71L)).thenReturn(true);
+        when(repository.findAttachment(71L, 19L)).thenReturn(row(
+                31L, "BOUND", "CONSUMER", 7L, "PUBLIC"));
+
+        SupportBusinessException error = assertThrows(SupportBusinessException.class,
+                () -> service.deleteTemporary(
+                        71L, 19L, SupportAttachmentService.Actor.CONSUMER));
+
+        assertEquals(409, error.status());
+        assertEquals("ATTACHMENT_NOT_TEMPORARY", error.code());
+        verify(media, never()).delete(anyString(), any(), anyString(), anyString());
+    }
+
+    private MockMultipartFile file() {
+        return new MockMultipartFile("file", "evidence.png", "image/png", PNG);
+    }
+
+    private SupportMediaObjectSnapshot object() {
+        return new SupportMediaObjectSnapshot("customer-service/71/19.png",
+                "roamly-business", "evidence.png", "image/png", PNG.length);
+    }
+
+    private SupportTicketRepository.AttachmentRow row(Long messageId, String status,
+            String uploaderType, long uploaderId, String visibility) {
+        return new SupportTicketRepository.AttachmentRow(19L, 71L, messageId, status,
+                uploaderType, uploaderId, "customer-service/71/19.png",
+                "roamly-business", "evidence.png", "image/png", PNG.length, visibility);
+    }
+}

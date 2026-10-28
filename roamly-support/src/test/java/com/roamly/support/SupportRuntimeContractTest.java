@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.Arrays;
 import com.roamly.clients.ConsumerIdentityClient;
 import com.roamly.clients.MerchantClient;
+import com.roamly.clients.SupportMediaClient;
 import com.baomidou.mybatisplus.core.incrementer.IdentifierGenerator;
 import com.baomidou.mybatisplus.core.incrementer.DefaultIdentifierGenerator;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
@@ -31,6 +32,7 @@ class SupportRuntimeContractTest {
         assertNotNull(clients);
         assertTrue(Arrays.asList(clients.clients()).contains(ConsumerIdentityClient.class));
         assertTrue(Arrays.asList(clients.clients()).contains(MerchantClient.class));
+        assertTrue(Arrays.asList(clients.clients()).contains(SupportMediaClient.class));
     }
 
     @Test
@@ -46,6 +48,10 @@ class SupportRuntimeContractTest {
         assertTrue(configuration.contains("RAY_INTERNAL_CONSUMER_IDENTITY_PRIVATE_KEY"));
         assertTrue(configuration.contains("RAY_INTERNAL_MERCHANT_SESSION_KEY_ID"));
         assertTrue(configuration.contains("RAY_INTERNAL_MERCHANT_SESSION_PRIVATE_KEY"));
+        assertTrue(configuration.contains("RAY_INTERNAL_SUPPORT_MEDIA_KEY_ID"));
+        assertTrue(configuration.contains("RAY_INTERNAL_SUPPORT_MEDIA_PRIVATE_KEY"));
+        assertTrue(configuration.contains("max-file-size: 10MB"));
+        assertTrue(configuration.contains("supportMediaClient:"));
         assertFalse(configuration.contains("localhost"));
     }
 

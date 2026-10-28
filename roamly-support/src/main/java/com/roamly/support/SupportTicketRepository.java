@@ -140,6 +140,52 @@ public class SupportTicketRepository {
         return count != null && count == 1;
     }
 
+    /** 保存platform已成功写入对象后的临时附件元数据。 */
+    public void insertTemporaryAttachment(long id, long ticketId,
+            String uploaderType, long uploaderId, String objectKey, String bucketName,
+            String originalFilename, String mimeType, long byteSize,
+            LocalDateTime expiresAt) {
+        int inserted = jdbc.update("""
+                INSERT INTO customer_service_attachment(
+                    id,ticket_id,status,uploader_type,uploader_id,object_key,bucket_name,
+                    original_filename,mime_type,byte_size,expires_at)
+                VALUES (?,?,'TEMPORARY',?,?,?,?,?,?,?,?)
+                """, id, ticketId, uploaderType, uploaderId, objectKey, bucketName,
+                originalFilename, mimeType, byteSize, expiresAt);
+        requireSingleMutation(inserted);
+    }
+
+    /** 读取指定工单内的附件及其绑定消息可见性。 */
+    public AttachmentRow findAttachment(long ticketId, long attachmentId) {
+        List<AttachmentRow> rows = jdbc.query("""
+                SELECT a.id,a.ticket_id,a.message_id,a.status,a.uploader_type,a.uploader_id,
+                       a.object_key,a.bucket_name,a.original_filename,a.mime_type,a.byte_size,
+                       m.visibility AS message_visibility
+                FROM customer_service_attachment a
+                LEFT JOIN customer_service_message m ON m.id=a.message_id
+                WHERE a.id=? AND a.ticket_id=? LIMIT 1
+                """, (row, index) -> new AttachmentRow(
+                        row.getLong("id"), row.getLong("ticket_id"),
+                        nullableLong(row, "message_id"), row.getString("status"),
+                        row.getString("uploader_type"), nullableLong(row, "uploader_id"),
+                        row.getString("object_key"), row.getString("bucket_name"),
+                        row.getString("original_filename"), row.getString("mime_type"),
+                        row.getLong("byte_size"), row.getString("message_visibility")),
+                attachmentId, ticketId);
+        return rows.isEmpty() ? null : rows.getFirst();
+    }
+
+    /** 只把当前上传者拥有的临时附件推进为已删除。 */
+    public boolean markTemporaryAttachmentDeleted(long ticketId, long attachmentId,
+            String uploaderType, long uploaderId, LocalDateTime now) {
+        return jdbc.update("""
+                UPDATE customer_service_attachment
+                SET status='DELETED',deleted_at=?
+                WHERE id=? AND ticket_id=? AND status='TEMPORARY'
+                  AND uploader_type=? AND uploader_id=?
+                """, now, attachmentId, ticketId, uploaderType, uploaderId) == 1;
+    }
+
     /** 锁定当前消费者拥有的工单状态；越权与不存在均返回空。 */
     public TicketState lockConsumer(long userId, long ticketId) {
         List<TicketState> rows = jdbc.query("""
@@ -502,4 +548,10 @@ public class SupportTicketRepository {
     /** 已加锁工单执行状态机所需的最小事实。 */
     public record TicketState(String status, Long assigneeAdminId,
             LocalDateTime reopenDeadline, int version) {}
+
+    /** 附件权限与对象读取所需的support本地最小事实。 */
+    public record AttachmentRow(long id, long ticketId, Long messageId, String status,
+            String uploaderType, Long uploaderId, String objectKey, String bucketName,
+            String originalFilename, String mimeType, long byteSize,
+            String messageVisibility) {}
 }
