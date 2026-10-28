@@ -191,15 +191,20 @@ def verify(ssh):
                     raise AssertionError('Foreign merchant support ticket was not hidden')
             checks.append('same-shop account and applicant-type boundaries return 404')
 
-            if request('GET', '/v1/merchant/customer-service/tickets/0',
-                       tokens[0], 400).get('code') != 'VALIDATION_FAILED' \
-                    or request('GET',
-                        '/v1/merchant/customer-service/tickets?page=0&size=20',
-                        tokens[0], 400).get('code') != 'VALIDATION_FAILED' \
-                    or request('GET',
-                        '/v1/merchant/customer-service/tickets?page=1&size=101',
-                        tokens[0], 400).get('code') != 'VALIDATION_FAILED':
-                raise AssertionError('Merchant support validation errors differ')
+            invalid_id = request('GET',
+                '/v1/merchant/customer-service/tickets/0', tokens[0], 400)
+            invalid_page = request('GET',
+                '/v1/merchant/customer-service/tickets?page=0&size=20',
+                tokens[0], 400)
+            invalid_size = request('GET',
+                '/v1/merchant/customer-service/tickets?page=1&size=101',
+                tokens[0], 400)
+            if invalid_id.get('code') != 'INVALID_ID':
+                raise AssertionError('Merchant support invalid ID error differs')
+            if invalid_page.get('code') != 'VALIDATION_FAILED':
+                raise AssertionError('Merchant support invalid page error differs')
+            if invalid_size.get('code') != 'VALIDATION_FAILED':
+                raise AssertionError('Merchant support invalid size error differs')
             checks.append('merchant support ID and paging validation enforced')
 
             with merchant.cursor() as cursor:
