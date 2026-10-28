@@ -40,8 +40,9 @@ public class InternalServiceFilter extends OncePerRequestFilter {
     static final String REFUND_WRITE_SCOPE = "trade.refund.write";
     static final String FINANCE_SUMMARY_SCOPE = "trade.finance-summary.read";
     static final String SUPPORT_CONTEXT_SCOPE = "trade.support-context.read";
-    private static final String SUPPORT_CONTEXT_PATH =
-            "/internal/v1/support/consumer-trade-context";
+    private static final Set<String> SUPPORT_CONTEXT_PATHS = Set.of(
+            "/internal/v1/support/consumer-trade-context",
+            "/internal/v1/support/merchant-trade-context");
     private static final Set<String> REFUND_PATHS = Set.of(
             "/internal/v1/refunds/reservations", "/internal/v1/refunds/decisions",
             "/internal/v1/refunds/results");
@@ -92,7 +93,7 @@ public class InternalServiceFilter extends OncePerRequestFilter {
             HttpServletResponse response, FilterChain chain) throws ServletException, IOException {
         String path = request.getRequestURI();
         boolean refund = REFUND_PATHS.contains(path);
-        boolean supportContext = SUPPORT_CONTEXT_PATH.equals(path);
+        boolean supportContext = SUPPORT_CONTEXT_PATHS.contains(path);
         for (String name : List.of(ServiceRequestProof.TOKEN, ServiceRequestProof.CALLER,
                 ServiceRequestProof.REQUEST_ID, "traceparent")) {
             if (Collections.list(request.getHeaders(name)).size() != 1) {

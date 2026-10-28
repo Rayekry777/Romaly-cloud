@@ -34,6 +34,8 @@ import tools.jackson.databind.json.JsonMapper;
 public class InternalFinanceSupportFilter extends OncePerRequestFilter {
     static final String SCOPE = "finance.support-context.read";
     static final String PATH = "/internal/v1/support/consumer-refund-context";
+    static final String MERCHANT_PATH = "/internal/v1/support/merchant-refund-context";
+    private static final Set<String> PATHS = Set.of(PATH, MERCHANT_PATH);
     private static final int MAX_BODY_BYTES = 1024;
 
     private record Trust(String caller, PublicKey key, Set<String> scopes) {}
@@ -67,7 +69,7 @@ public class InternalFinanceSupportFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return !PATH.equals(request.getRequestURI());
+        return !PATHS.contains(request.getRequestURI());
     }
 
     @Override
@@ -100,8 +102,9 @@ public class InternalFinanceSupportFilter extends OncePerRequestFilter {
             reject(response, 401, "INVALID_SERVICE_IDENTITY");
             return;
         }
+        String path = request.getRequestURI();
         var signed = new ServiceRequestProof.Request("roamly-finance", trust.caller(), "POST",
-                PATH, null, request.getHeader(ServiceRequestProof.REQUEST_ID),
+                path, null, request.getHeader(ServiceRequestProof.REQUEST_ID),
                 request.getHeader("traceparent"), null, null, null, body);
         String nonce = ServiceRequestProof.verify(token, trust.key(), signed, Clock.systemUTC());
         if (nonce == null) {

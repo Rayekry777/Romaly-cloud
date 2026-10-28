@@ -73,7 +73,10 @@ class InternalServiceFilterTest {
                 "/internal/v1/finance/shops/31/days/2026-10-27/redemptions";
         assertAllowed(filter, financeSummary, "finance-trade-summary-v1",
                 "roamly-finance", summaryPath);
-        assertSupportContextAllowed(filter, support);
+        assertSupportContextAllowed(filter, support,
+                "/internal/v1/support/consumer-trade-context", "userId");
+        assertSupportContextAllowed(filter, support,
+                "/internal/v1/support/merchant-trade-context", "shopId");
         assertDenied(filter, product, "product-trade-order-v1", "roamly-product",
                 "/internal/v1/consumption-eligibility/users/7/shops/10");
         assertDenied(filter, merchant, "merchant-trade-review-v1", "roamly-merchant",
@@ -88,10 +91,9 @@ class InternalServiceFilterTest {
                 "/internal/v1/support/consumer-trade-context");
     }
 
-    private void assertSupportContextAllowed(InternalServiceFilter filter, KeyPair keys)
-            throws Exception {
-        String path = "/internal/v1/support/consumer-trade-context";
-        byte[] body = "{\"userId\":\"7\",\"orderId\":\"71\"}"
+    private void assertSupportContextAllowed(InternalServiceFilter filter, KeyPair keys,
+            String path, String ownerField) throws Exception {
+        byte[] body = ("{\"" + ownerField + "\":\"7\",\"orderId\":\"71\"}")
                 .getBytes(StandardCharsets.UTF_8);
         MockHttpServletRequest request = new MockHttpServletRequest("POST", path);
         request.setContent(body);

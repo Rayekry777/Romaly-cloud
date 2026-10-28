@@ -26,7 +26,7 @@ class InternalFinanceSupportFilterTest {
     void allowsDedicatedSupportScopeAndRejectsReplay() throws Exception {
         KeyPair keys = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
         FinanceInternalRequestNonceRepository nonces = mock(FinanceInternalRequestNonceRepository.class);
-        when(nonces.claim(anyString(), anyString())).thenReturn(true, false);
+        when(nonces.claim(anyString(), anyString())).thenReturn(true, true, false);
         var trust = JsonMapper.builder().build().createObjectNode();
         trust.putObject("support-finance-context-v1")
                 .put("caller", "roamly-support")
@@ -34,26 +34,33 @@ class InternalFinanceSupportFilterTest {
                 .putArray("scopes").add(InternalFinanceSupportFilter.SCOPE);
         var filter = new InternalFinanceSupportFilter(trust.toString(), nonces);
 
-        var allowed = request(keys);
-        var chain = new MockFilterChain();
-        filter.doFilter(allowed, new MockHttpServletResponse(), chain);
-        assertNotNull(chain.getRequest());
+        assertAllowed(filter, request(keys, InternalFinanceSupportFilter.PATH, "userId"));
+        assertAllowed(filter, request(
+                keys, InternalFinanceSupportFilter.MERCHANT_PATH, "shopId"));
 
         var replay = new MockHttpServletResponse();
-        filter.doFilter(request(keys), replay, new MockFilterChain());
+        filter.doFilter(request(keys, InternalFinanceSupportFilter.PATH, "userId"),
+                replay, new MockFilterChain());
         assertEquals(401, replay.getStatus());
     }
 
-    private MockHttpServletRequest request(KeyPair keys) {
-        byte[] body = "{\"userId\":\"7\",\"refundId\":\"101\"}"
+    private void assertAllowed(InternalFinanceSupportFilter filter,
+            MockHttpServletRequest request) throws Exception {
+        var chain = new MockFilterChain();
+        filter.doFilter(request, new MockHttpServletResponse(), chain);
+        assertNotNull(chain.getRequest());
+    }
+
+    private MockHttpServletRequest request(KeyPair keys, String path, String ownerField) {
+        byte[] body = ("{\"" + ownerField + "\":\"7\",\"refundId\":\"101\"}")
                 .getBytes(StandardCharsets.UTF_8);
-        var request = new MockHttpServletRequest("POST", InternalFinanceSupportFilter.PATH);
+        var request = new MockHttpServletRequest("POST", path);
         request.setContent(body);
         request.addHeader(ServiceRequestProof.CALLER, "roamly-support");
         request.addHeader(ServiceRequestProof.REQUEST_ID, "request-support-finance-context");
         request.addHeader("traceparent", TRACE);
         var signed = new ServiceRequestProof.Request("roamly-finance", "roamly-support",
-                "POST", InternalFinanceSupportFilter.PATH, null,
+                "POST", path, null,
                 "request-support-finance-context", TRACE, null, null, null, body);
         request.addHeader(ServiceRequestProof.TOKEN, ServiceRequestProof.sign(
                 Base64.getEncoder().encodeToString(keys.getPrivate().getEncoded()),
