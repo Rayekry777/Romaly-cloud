@@ -40,6 +40,30 @@ def request(method, path, token=None, expected=200, timeout=25):
     return result
 
 
+def request_body_status(method, path, body, token, timeout=25):
+    headers = {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token}
+    value = urllib.request.Request(
+        f'http://{HOST}:18080/api{path}',
+        data=json.dumps(body, separators=(',', ':')).encode(),
+        headers=headers, method=method)
+    try:
+        response = urllib.request.urlopen(value, timeout=timeout)
+    except urllib.error.HTTPError as error:
+        response = error
+    with response:
+        raw = response.read()
+        return response.status, json.loads(raw) if raw else None
+
+
+def request_body(method, path, body, token, expected=200):
+    status, result = request_body_status(method, path, body, token)
+    if status != expected:
+        code = result.get('code') if isinstance(result, dict) else None
+        raise AssertionError(
+            f'{method} {path}: expected {expected}, got {status} ({code})')
+    return result
+
+
 def post(path, body, expected=200):
     value = urllib.request.Request(
         f'http://{HOST}:18080/api{path}',
@@ -106,6 +130,7 @@ def verify(ssh):
     lifecycle_ids = [base + 3, base + 4, base + 5]
     message_ids = [base + 101 + index for index in range(5)]
     attachment_ids = [base + 201, base + 202]
+    reply_attachment_ids = [base + 203, base + 204, base + 205]
     tag_id = base + 301
     relation_id = base + 302
     cursor_id = base + 303
@@ -474,6 +499,130 @@ def verify(ssh):
                 raise AssertionError('Concurrent close did not produce one committed winner')
             checks.append('concurrent close has one winner and one version increment')
 
+            with support.cursor() as cursor:
+                cursor.executemany('''INSERT INTO customer_service_attachment(
+                    id,ticket_id,status,uploader_type,uploader_id,object_key,
+                    bucket_name,original_filename,mime_type,byte_size,expires_at)
+                    VALUES(%s,%s,'TEMPORARY','CONSUMER',%s,%s,'private',
+                    %s,'image/png',%s,%s)''', [
+                    (reply_attachment_ids[0], ticket_ids[0], user_ids[0],
+                     'support/' + suffix + '/reply-ok', 'reply-ok.png', 111,
+                     '2037-01-01 00:00:00'),
+                    (reply_attachment_ids[1], lifecycle_ids[0], user_ids[0],
+                     'support/' + suffix + '/reply-rollback', 'rollback.png', 222,
+                     '2037-01-01 00:00:00'),
+                    (reply_attachment_ids[2], lifecycle_ids[0], user_ids[0],
+                     'support/' + suffix + '/reply-expired', 'expired.png', 333,
+                     '2026-10-27 00:00:00')])
+                cursor.execute('''UPDATE customer_service_ticket
+                    SET status='WAITING_CUSTOMER',waiting_customer_since=
+                        '2026-10-25 12:00:00' WHERE id=%s''', (ticket_ids[0],))
+
+            reply_path = f'/v1/users/me/customer-service/tickets/{ticket_ids[0]}/messages'
+            replied = request_body('POST', reply_path, {
+                'content': '  消费者补充材料  ', 'messageType': 'ATTACHMENT',
+                'attachmentIds': [str(reply_attachment_ids[0])]}, token)['data']
+            if replied['status'] != 'CLAIMED' \
+                    or replied['messages'][-1]['content'] != '消费者补充材料' \
+                    or replied['messages'][-1]['messageType'] != 'ATTACHMENT' \
+                    or [item['id'] for item in replied['messages'][-1]['attachments']] \
+                    != [str(reply_attachment_ids[0])]:
+                raise AssertionError('Consumer reply response or attachment differs')
+            with support.cursor() as cursor:
+                cursor.execute('''SELECT id,message_type,content FROM customer_service_message
+                    WHERE ticket_id=%s AND sender_type='CONSUMER'
+                      AND content='消费者补充材料' LIMIT 1''', (ticket_ids[0],))
+                reply_message = cursor.fetchone()
+                cursor.execute('''SELECT status,message_id,expires_at FROM
+                    customer_service_attachment WHERE id=%s''',
+                    (reply_attachment_ids[0],))
+                reply_attachment = cursor.fetchone()
+                cursor.execute('''SELECT status,waiting_customer_since,
+                    waiting_merchant_since,version FROM customer_service_ticket
+                    WHERE id=%s''', (ticket_ids[0],))
+                reply_ticket = cursor.fetchone()
+            if reply_message is None or reply_message[1:] != (
+                    'ATTACHMENT', '消费者补充材料') \
+                    or reply_attachment != ('BOUND', reply_message[0], None) \
+                    or reply_ticket != ('CLAIMED', None, None, 6):
+                raise AssertionError('Consumer reply committed facts differ')
+            checks.append('reply atomically wakes claimed ticket and binds own attachment')
+
+            rollback_path = (f'/v1/users/me/customer-service/tickets/'
+                             f'{lifecycle_ids[0]}/messages')
+            rollback = request_body('POST', rollback_path, {
+                'content': '应整体回滚', 'messageType': 'ATTACHMENT',
+                'attachmentIds': [str(reply_attachment_ids[1]),
+                                  str(reply_attachment_ids[2])]}, token, 409)
+            if rollback.get('code') != 'ATTACHMENT_BIND_CONFLICT':
+                raise AssertionError('Attachment rollback conflict error differs')
+            with support.cursor() as cursor:
+                cursor.execute('''SELECT COUNT(*) FROM customer_service_message
+                    WHERE ticket_id=%s AND content='应整体回滚' ''', (lifecycle_ids[0],))
+                rollback_messages = cursor.fetchone()[0]
+                cursor.execute('''SELECT status,message_id FROM customer_service_attachment
+                    WHERE id=%s''', (reply_attachment_ids[1],))
+                rollback_attachment = cursor.fetchone()
+                cursor.execute('SELECT status,version FROM customer_service_ticket WHERE id=%s',
+                               (lifecycle_ids[0],))
+                rollback_ticket = cursor.fetchone()
+            if rollback_messages != 0 or rollback_attachment != ('TEMPORARY', None) \
+                    or rollback_ticket != ('OPEN', 3):
+                raise AssertionError('Attachment conflict left partial reply facts')
+            checks.append('attachment conflict rolls back message binding and ticket version')
+
+            duplicate = request_body('POST', rollback_path, {
+                'content': '重复附件', 'messageType': 'ATTACHMENT',
+                'attachmentIds': [str(reply_attachment_ids[1]),
+                                  str(reply_attachment_ids[1])]}, token, 400)
+            invalid_type = request_body('POST', rollback_path, {
+                'content': '非法类型', 'messageType': 'UNKNOWN'}, token, 400)
+            blank = request_body('POST', rollback_path, {
+                'content': ' ', 'messageType': 'TEXT'}, token, 400)
+            closed_reply = request_body('POST',
+                f'/v1/users/me/customer-service/tickets/{lifecycle_ids[1]}/messages',
+                {'content': '关闭后回复'}, token, 409)
+            foreign_reply = request_body('POST',
+                f'/v1/users/me/customer-service/tickets/{ticket_ids[1]}/messages',
+                {'content': '越权回复'}, token, 404)
+            if duplicate.get('code') != 'DUPLICATE_ATTACHMENT' \
+                    or invalid_type.get('code') != 'INVALID_MESSAGE_TYPE' \
+                    or blank.get('code') != 'VALIDATION_FAILED' \
+                    or closed_reply.get('code') != 'TICKET_CLOSED' \
+                    or foreign_reply.get('code') != 'TICKET_NOT_FOUND':
+                raise AssertionError('Consumer reply validation or state errors differ')
+
+            with support.cursor() as cursor:
+                cursor.execute('''UPDATE customer_service_ticket
+                    SET status='WAITING_CUSTOMER',assignee_admin_id=NULL,
+                        waiting_customer_since='2026-10-25 12:00:00'
+                    WHERE id=%s''', (lifecycle_ids[0],))
+            unclaimed = request_body('POST', rollback_path,
+                {'content': '未认领回复'}, token, 409)
+            if unclaimed.get('code') != 'TICKET_NOT_CLAIMED':
+                raise AssertionError('Unclaimed waiting reply error differs')
+            with support.cursor() as cursor:
+                cursor.execute('''UPDATE customer_service_ticket SET status='OPEN',
+                    waiting_customer_since=NULL WHERE id=%s''', (lifecycle_ids[0],))
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                reply_outcomes = list(pool.map(
+                    lambda index: request_body_status('POST', rollback_path,
+                        {'content': f'并发回复{index}', 'messageType': 'TEXT'}, token),
+                    range(2)))
+            with support.cursor() as cursor:
+                cursor.execute('''SELECT COUNT(*) FROM customer_service_message
+                    WHERE ticket_id=%s AND content IN ('并发回复0','并发回复1')''',
+                    (lifecycle_ids[0],))
+                concurrent_replies = cursor.fetchone()[0]
+                cursor.execute('SELECT status,version FROM customer_service_ticket WHERE id=%s',
+                               (lifecycle_ids[0],))
+                concurrent_reply_ticket = cursor.fetchone()
+            if sorted(status for status, unused in reply_outcomes) != [200, 200] \
+                    or concurrent_replies != 2 \
+                    or concurrent_reply_ticket != ('OPEN', 5):
+                raise AssertionError('Concurrent replies lost a message or version increment')
+            checks.append('reply validation state gates and concurrent messages stay lossless')
+
             with urllib.request.urlopen(
                     f'http://127.0.0.1:{app_port}/v3/api-docs', timeout=20) as response:
                 document = json.loads(response.read())
@@ -485,6 +634,8 @@ def verify(ssh):
                     'getMyCustomerServiceTicket',
                 ('/v1/users/me/customer-service/tickets/{id}/messages', 'get'):
                     'listMyCustomerServiceMessages',
+                ('/v1/users/me/customer-service/tickets/{id}/messages', 'post'):
+                    'replyMyCustomerServiceTicket',
                 ('/v1/users/me/customer-service/tickets/{id}/closure', 'post'):
                     'closeMyCustomerServiceTicket',
                 ('/v1/users/me/customer-service/tickets/{id}/reopening', 'post'):
@@ -554,12 +705,16 @@ def verify(ssh):
                 cursor.execute('DELETE FROM customer_service_ticket_tag WHERE id=%s',
                                (relation_id,))
                 cursor.execute('DELETE FROM customer_service_tag WHERE id=%s', (tag_id,))
-                cursor.execute('DELETE FROM customer_service_attachment WHERE id IN (%s,%s)',
-                               tuple(attachment_ids))
-                cursor.execute('DELETE FROM customer_service_message WHERE id IN '
-                               '(%s,%s,%s,%s,%s)', tuple(message_ids))
                 all_tickets = [*ticket_ids, *lifecycle_ids]
                 placeholders = ','.join(['%s'] * len(all_tickets))
+                all_attachments = [*attachment_ids, *reply_attachment_ids]
+                attachment_placeholders = ','.join(['%s'] * len(all_attachments))
+                cursor.execute(
+                    f'DELETE FROM customer_service_attachment WHERE id IN '
+                    f'({attachment_placeholders})', tuple(all_attachments))
+                cursor.execute(
+                    f'DELETE FROM customer_service_message WHERE ticket_id IN '
+                    f'({placeholders})', tuple(all_tickets))
                 cursor.execute(
                     f'DELETE FROM customer_service_ticket WHERE id IN ({placeholders})',
                     tuple(all_tickets))
@@ -575,7 +730,7 @@ def verify(ssh):
         'checks': checks,
         'openApi': document,
         'fixtureRows': {
-            'tickets': 5, 'messages': 5, 'attachments': 2,
+            'tickets': 5, 'messages': 8, 'attachments': 5,
             'tags': 1, 'ticketTags': 1, 'readCursors': 1,
             'identityUsers': 2},
         'flywayVersions': ['1', '2']

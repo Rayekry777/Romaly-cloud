@@ -125,6 +125,9 @@ def main():
                     or previous_paths.get(
                         '/v1/users/me/customer-service/tickets/{id}/messages', {}).get(
                         'get', {}).get('operationId') != 'listMyCustomerServiceMessages' \
+                    or previous_paths.get(
+                        '/v1/users/me/customer-service/tickets/{id}/messages', {}).get(
+                        'post') is not None \
                     or '/v1/users/me/customer-service/tickets/{id}/closure' \
                     in previous_paths \
                     or '/v1/users/me/customer-service/tickets/{id}/reopening' \
@@ -142,6 +145,9 @@ def main():
                     or paths.get(
                         '/v1/users/me/customer-service/tickets/{id}/messages', {}).get(
                         'get', {}).get('operationId') != 'listMyCustomerServiceMessages' \
+                    or paths.get(
+                        '/v1/users/me/customer-service/tickets/{id}/messages', {}).get(
+                        'post', {}).get('operationId') != 'replyMyCustomerServiceTicket' \
                     or paths.get(
                         '/v1/users/me/customer-service/tickets/{id}/closure', {}).get(
                         'post', {}).get('operationId') != 'closeMyCustomerServiceTicket' \
@@ -178,7 +184,7 @@ def main():
 
         verified_at = datetime.now(timezone.utc).isoformat()
         checks = [*result['checks'],
-                  'previous support rollback and current consumer lifecycle restore',
+                  'previous support rollback and current consumer reply restore',
                   'read-only root, bounded logs and only Gateway port published']
         delivery = {
             'gitSha': sha,
@@ -197,14 +203,18 @@ def main():
             'consumerMessageCursorVerified': True,
             'consumerTicketLifecycleImplemented': True,
             'consumerTicketLifecycleVerified': True,
+            'consumerTicketReplyImplemented': True,
+            'consumerTicketReplyVerified': True,
             'identityOutageVerified': True,
             'ticketMessageAttachmentFactsUnchanged': True,
             'readCursorAdvanceVerified': True,
+            'replyAttachmentAtomicityVerified': True,
+            'replyConcurrencyVerified': True,
             'rollbackVerified': True,
             'credentialsExposed': False,
             'publishedPorts': [18080],
             'notVerified': [
-                'consumer ticket creation and reply',
+                'consumer ticket creation',
                 'merchant tickets', 'administrator workbench',
                 'attachment upload and content download', 'tag and transfer writes',
                 'SLA scheduled tasks', 'process kill', 'power failure',
@@ -227,15 +237,17 @@ def main():
             'consumerMessageCursorVerified': True,
             'consumerTicketLifecycleImplemented': True,
             'consumerTicketLifecycleVerified': True,
+            'consumerTicketReplyImplemented': True,
+            'consumerTicketReplyVerified': True,
             'latestVerificationEvidence':
-                'docs/verification/support-consumer-lifecycle.json',
+                'docs/verification/support-consumer-reply.json',
             'deployedOpenApiVerified': True,
             'rollbackVerified': True,
             'readOnlyRootFilesystem': True,
             'publishedPorts': [18080],
             'checks': checks,
             'notImplemented': [
-                'consumer ticket create and reply', 'merchant tickets',
+                'consumer ticket create', 'merchant tickets',
                 'administrator workbench', 'attachment commands and content',
                 'tag and transfer writes', 'SLA tasks'],
             'notVerified': delivery['notVerified']
@@ -246,7 +258,7 @@ def main():
         (ROOT / 'docs/verification/support-deployment.json').write_text(
             json.dumps(current, ensure_ascii=False, indent=2) + '\n',
             encoding='utf-8')
-        (ROOT / 'docs/verification/support-consumer-lifecycle.json').write_text(
+        (ROOT / 'docs/verification/support-consumer-reply.json').write_text(
             json.dumps(delivery, ensure_ascii=False, indent=2) + '\n',
             encoding='utf-8')
         (ROOT / 'docs/openapi/support-deployed.json').write_text(
