@@ -135,11 +135,22 @@ def verify(ssh, document):
                     TIMESTAMPDIFF(HOUR,NOW(),expires_at) FROM customer_service_attachment
                     WHERE id=%s''', (consumer_attachment,))
                 fact = cursor.fetchone()
+            expected_prefix = f'customer-service/{ticket_ids[0]}/'
             if fact[:4] != (ticket_ids[0], 'TEMPORARY', 'CONSUMER', user_ids[0]) \
                     or fact[5:8] != ('roamly-business', 'image/png', len(image)) \
-                    or not fact[4].startswith(f'customer-service/{ticket_ids[0]}/') \
+                    or not fact[4].startswith(expected_prefix) \
                     or fact[8] not in (23, 24):
-                raise AssertionError('Consumer temporary metadata differs')
+                safe_fact = {
+                    'ticketMatches': fact[0] == ticket_ids[0],
+                    'status': fact[1], 'uploaderType': fact[2],
+                    'uploaderMatches': fact[3] == user_ids[0],
+                    'objectPrefixMatches': fact[4].startswith(expected_prefix),
+                    'bucket': fact[5], 'mimeType': fact[6],
+                    'byteSize': fact[7], 'expectedByteSize': len(image),
+                    'expiryHours': fact[8]}
+                raise AssertionError(
+                    'Consumer temporary metadata differs: '
+                    + json.dumps(safe_fact, ensure_ascii=False, sort_keys=True))
             checks.append('consumer upload writes private object and 24h temporary metadata')
 
             content_path = consumer_path + f'/{consumer_attachment}/content'
