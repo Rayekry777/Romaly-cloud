@@ -32,6 +32,22 @@ public class SupportTradeContextRepository {
                 """, redemptionId, userId);
     }
 
+    /** 读取属于指定门店的订单ID。 */
+    public Long findMerchantOrder(long shopId, long orderId) {
+        return one("SELECT id FROM voucher_order WHERE id=? AND shop_id=?", orderId, shopId);
+    }
+
+    /** 读取属于指定门店的用户券所绑定订单ID。 */
+    public Long findMerchantVoucherOrder(long shopId, long voucherId) {
+        return one("SELECT order_id FROM user_voucher WHERE id=? AND shop_id=?", voucherId, shopId);
+    }
+
+    /** 读取属于指定门店的核销记录所绑定订单ID。 */
+    public Long findMerchantRedemptionOrder(long shopId, long redemptionId) {
+        return one("SELECT order_id FROM voucher_redemption WHERE id=? AND shop_id=?",
+                redemptionId, shopId);
+    }
+
     private Long one(String sql, Object... arguments) {
         List<Long> rows = jdbc.query(sql, (result, row) -> result.getLong(1), arguments);
         return rows.isEmpty() ? null : rows.getFirst();

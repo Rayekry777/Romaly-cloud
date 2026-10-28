@@ -52,6 +52,25 @@ public class SupportTicketRepository {
         requireSingleMutation(inserted);
     }
 
+    /** 插入商户账号工单主事实；关联资源已在事务外由权威服务校验。 */
+    public void insertMerchantTicket(long id, String ticketNo, String type,
+            long accountId, long shopId,
+            SupportRelatedContextGateway.RelatedIds related, String subject,
+            String description, LocalDateTime now) {
+        int inserted = jdbc.update("""
+                INSERT INTO customer_service_ticket(
+                    id,ticket_no,type,status,priority,applicant_type,applicant_id,
+                    related_shop_id,shop_id,order_id,voucher_id,refund_id,redemption_id,
+                    subject,description,created_by_type,created_by_id,last_message_time,
+                    sla_deadline,sla_breached,has_internal_note,version)
+                VALUES (?,?,?,'OPEN','NORMAL','MERCHANT',?,?,?, ?,?,?,?, ?,?,
+                        'MERCHANT',?,?,?,0,0,0)
+                """, id, ticketNo, type, accountId, shopId, shopId,
+                related.orderId(), related.voucherId(), related.refundId(), related.redemptionId(),
+                subject, description, accountId, now, now.plusHours(4));
+        requireSingleMutation(inserted);
+    }
+
     /** 分页读取当前消费者作为申请人的工单，不读取其他服务数据库。 */
     public PageResult<CustomerServiceTicketVO> listConsumer(
             long userId, int page, int size) {
@@ -112,6 +131,15 @@ public class SupportTicketRepository {
         return count != null && count == 1;
     }
 
+    /** 判断工单是否严格属于当前商户申请账号。 */
+    public boolean ownedByMerchant(long accountId, long ticketId) {
+        Long count = jdbc.queryForObject("""
+                SELECT COUNT(*) FROM customer_service_ticket
+                WHERE id=? AND applicant_type='MERCHANT' AND applicant_id=?
+                """, Long.class, ticketId, accountId);
+        return count != null && count == 1;
+    }
+
     /** 锁定当前消费者拥有的工单状态；越权与不存在均返回空。 */
     public TicketState lockConsumer(long userId, long ticketId) {
         List<TicketState> rows = jdbc.query("""
@@ -123,6 +151,20 @@ public class SupportTicketRepository {
                         row.getString("status"), nullableLong(row, "assignee_admin_id"),
                         localTime(row, "reopen_deadline"), row.getInt("version")),
                 ticketId, userId);
+        return rows.isEmpty() ? null : rows.getFirst();
+    }
+
+    /** 锁定当前商户账号拥有的工单状态；越权与不存在均返回空。 */
+    public TicketState lockMerchant(long accountId, long ticketId) {
+        List<TicketState> rows = jdbc.query("""
+                SELECT status,assignee_admin_id,reopen_deadline,version
+                FROM customer_service_ticket
+                WHERE id=? AND applicant_type='MERCHANT' AND applicant_id=?
+                FOR UPDATE
+                """, (row, index) -> new TicketState(
+                        row.getString("status"), nullableLong(row, "assignee_admin_id"),
+                        localTime(row, "reopen_deadline"), row.getInt("version")),
+                ticketId, accountId);
         return rows.isEmpty() ? null : rows.getFirst();
     }
 
@@ -161,6 +203,16 @@ public class SupportTicketRepository {
                 """, messageId, ticketId, userId, messageType, content);
     }
 
+    /** 写入商户账号公开消息。 */
+    public void insertMerchantMessage(long messageId, long ticketId, long accountId,
+            String content, String messageType) {
+        jdbc.update("""
+                INSERT INTO customer_service_message(
+                    id,ticket_id,sender_type,sender_id,visibility,message_type,content)
+                VALUES (?,?,'MERCHANT',?,'PUBLIC',?,?)
+                """, messageId, ticketId, accountId, messageType, content);
+    }
+
     /** 原子绑定当前消费者在同一工单上传且仍有效的临时附件。 */
     public void bindConsumerAttachments(long ticketId, long messageId, long userId,
             List<Long> attachmentIds, LocalDateTime now) {
@@ -171,6 +223,23 @@ public class SupportTicketRepository {
                     WHERE id=? AND ticket_id=? AND status='TEMPORARY'
                       AND uploader_type='CONSUMER' AND uploader_id=? AND expires_at>?
                     """, messageId, now, attachmentId, ticketId, userId, now);
+            if (updated != 1) {
+                throw SupportBusinessException.conflict(
+                        "ATTACHMENT_BIND_CONFLICT", "附件不存在、已过期或已绑定");
+            }
+        }
+    }
+
+    /** 原子绑定当前商户账号在同一工单上传且仍有效的临时附件。 */
+    public void bindMerchantAttachments(long ticketId, long messageId, long accountId,
+            List<Long> attachmentIds, LocalDateTime now) {
+        for (Long attachmentId : attachmentIds) {
+            int updated = jdbc.update("""
+                    UPDATE customer_service_attachment
+                    SET message_id=?,status='BOUND',bound_at=?,expires_at=NULL
+                    WHERE id=? AND ticket_id=? AND status='TEMPORARY'
+                      AND uploader_type='MERCHANT' AND uploader_id=? AND expires_at>?
+                    """, messageId, now, attachmentId, ticketId, accountId, now);
             if (updated != 1) {
                 throw SupportBusinessException.conflict(
                         "ATTACHMENT_BIND_CONFLICT", "附件不存在、已过期或已绑定");
@@ -191,9 +260,28 @@ public class SupportTicketRepository {
         requireSingleMutation(updated);
     }
 
+    /** 完成商户回复后的工单状态、等待字段、最后消息时间和版本推进。 */
+    public void completeMerchantReply(long ticketId, int version, String target,
+            LocalDateTime now) {
+        int updated = jdbc.update("""
+                UPDATE customer_service_ticket
+                SET status=?,resolved_time=CASE WHEN ?='CLAIMED' THEN NULL ELSE resolved_time END,
+                    last_message_time=?,waiting_customer_since=NULL,
+                    waiting_merchant_since=NULL,update_time=?,version=version+1
+                WHERE id=? AND version=?
+                """, target, target, now, now, ticketId, version);
+        requireSingleMutation(updated);
+    }
+
     /** 按单体游标语义读取公开消息，最终始终按ID正序返回。 */
     public CustomerServiceMessagePageVO messagePage(
             long ticketId, Long beforeId, Long afterId, int limit) {
+        return messagePage(ticketId, beforeId, afterId, limit, "CONSUMER");
+    }
+
+    private CustomerServiceMessagePageVO messagePage(
+            long ticketId, Long beforeId, Long afterId, int limit,
+            String readerType) {
         String cursor = beforeId != null ? " AND id<?"
                 : afterId != null ? " AND id>?" : "";
         boolean ascending = afterId != null;
@@ -221,11 +309,17 @@ public class SupportTicketRepository {
             Collections.reverse(fetched);
         }
         List<CustomerServiceMessageVO> items = fetched.stream()
-                .map(message -> messageView(message, ticketId, "CONSUMER")).toList();
+                .map(message -> messageView(message, ticketId, readerType)).toList();
         return new CustomerServiceMessagePageVO(items,
                 fetched.isEmpty() ? null : Long.toString(fetched.getFirst().id()),
                 fetched.isEmpty() ? null : Long.toString(fetched.getLast().id()),
                 hasMore);
+    }
+
+    /** 按单体游标语义读取商户公开消息。 */
+    public CustomerServiceMessagePageVO merchantMessagePage(
+            long ticketId, Long beforeId, Long afterId, int limit) {
+        return messagePage(ticketId, beforeId, afterId, limit, "MERCHANT");
     }
 
     /** 幂等单调推进消费者已读游标，旧并发请求不能覆盖新位置。 */
@@ -240,6 +334,20 @@ public class SupportTicketRepository {
                         last_read_message_id,VALUES(last_read_message_id)),
                     update_time=CURRENT_TIMESTAMP
                 """, id, ticketId, userId, messageId);
+    }
+
+    /** 幂等单调推进商户账号已读游标。 */
+    public void advanceMerchantCursor(
+            long id, long ticketId, long accountId, long messageId) {
+        jdbc.update("""
+                INSERT INTO customer_service_read_cursor(
+                    id,ticket_id,reader_type,reader_id,last_read_message_id)
+                VALUES (?,?,'MERCHANT',?,?)
+                ON DUPLICATE KEY UPDATE
+                    last_read_message_id=GREATEST(
+                        last_read_message_id,VALUES(last_read_message_id)),
+                    update_time=CURRENT_TIMESTAMP
+                """, id, ticketId, accountId, messageId);
     }
 
     private CustomerServiceTicketVO view(TicketRow ticket, String readerType, long readerId,

@@ -242,4 +242,85 @@ public class SupportTicketController {
             @PathVariable String id) {
         return Result.ok(service.getForMerchant(SupportIds.parse(id, "id")));
     }
+
+    /** 创建当前商户账号拥有且绑定权威门店的客服工单。 */
+    @PostMapping("/v1/merchant/customer-service/tickets")
+    @Operation(summary = "商户创建平台客服工单",
+            operationId = "createMerchantCustomerServiceTicket")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "创建成功"),
+        @ApiResponse(responseCode = "400", description = "请求、类型、ID或关联链路错误",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class))),
+        @ApiResponse(responseCode = "401", description = "商户登录无效或已过期",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class))),
+        @ApiResponse(responseCode = "403", description = "商户账号尚未激活",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class))),
+        @ApiResponse(responseCode = "404", description = "关联资源不存在或不属于当前门店",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class))),
+        @ApiResponse(responseCode = "409", description = "门店或附件绑定冲突",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class))),
+        @ApiResponse(responseCode = "503", description = "权威依赖暂不可用",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class)))
+    })
+    public Result<CustomerServiceTicketVO> merchantCreate(
+            @Valid @RequestBody CustomerServiceCreateDTO request) {
+        return Result.ok(service.createForMerchant(request));
+    }
+
+    /** 游标查询当前商户账号拥有工单的公开消息。 */
+    @GetMapping("/v1/merchant/customer-service/tickets/{id}/messages")
+    @Operation(summary = "游标查询商户客服消息",
+            operationId = "listMerchantCustomerServiceMessages")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "查询成功并推进已读游标"),
+        @ApiResponse(responseCode = "400", description = "ID、游标或条数错误",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class))),
+        @ApiResponse(responseCode = "401", description = "商户登录无效或已过期",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class))),
+        @ApiResponse(responseCode = "403", description = "商户账号尚未激活",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class))),
+        @ApiResponse(responseCode = "404", description = "工单不存在或不属于当前商户账号",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class))),
+        @ApiResponse(responseCode = "409", description = "商户账号绑定的门店不存在",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class))),
+        @ApiResponse(responseCode = "503", description = "商户认证服务不可用",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class)))
+    })
+    public Result<CustomerServiceMessagePageVO> merchantMessages(
+            @PathVariable String id,
+            @Parameter(description = "加载此消息之前的历史消息")
+            @RequestParam(name = "before_message_id", required = false) String before,
+            @Parameter(description = "加载此消息之后的新消息")
+            @RequestParam(name = "after_message_id", required = false) String after,
+            @RequestParam(defaultValue = "30") @Min(1) @Max(100) int limit) {
+        return Result.ok(service.messagesForMerchant(
+                SupportIds.parse(id, "id"),
+                SupportIds.parseNullable(before, "before_message_id"),
+                SupportIds.parseNullable(after, "after_message_id"), limit));
+    }
+
+    /** 追加当前商户账号可见的公开回复。 */
+    @PostMapping("/v1/merchant/customer-service/tickets/{id}/messages")
+    @Operation(summary = "回复商户客服工单",
+            operationId = "replyMerchantCustomerServiceTicket")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "回复成功"),
+        @ApiResponse(responseCode = "400", description = "请求、消息类型或附件ID错误",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class))),
+        @ApiResponse(responseCode = "401", description = "商户登录无效或已过期",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class))),
+        @ApiResponse(responseCode = "403", description = "商户账号尚未激活",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class))),
+        @ApiResponse(responseCode = "404", description = "工单不存在或不属于当前商户账号",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class))),
+        @ApiResponse(responseCode = "409", description = "工单状态、门店或附件绑定冲突",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class))),
+        @ApiResponse(responseCode = "503", description = "商户认证服务不可用",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class)))
+    })
+    public Result<CustomerServiceTicketVO> merchantReply(
+            @PathVariable String id,
+            @Valid @RequestBody CustomerServiceReplyDTO request) {
+        return Result.ok(service.replyForMerchant(SupportIds.parse(id, "id"), request));
+    }
 }

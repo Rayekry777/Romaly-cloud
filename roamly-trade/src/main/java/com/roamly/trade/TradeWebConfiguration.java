@@ -21,6 +21,7 @@ import com.roamly.api.trade.RefundDecisionVoucher;
 import com.roamly.api.trade.MerchantDailyRedemptionSummary;
 import com.roamly.api.support.SupportTradeContext;
 import com.roamly.api.support.SupportTradeContextQuery;
+import com.roamly.api.support.MerchantSupportTradeContextQuery;
 import io.swagger.v3.core.converter.AnnotatedType;
 import io.swagger.v3.core.converter.ModelConverters;
 import io.swagger.v3.oas.models.*;
@@ -63,7 +64,7 @@ public class TradeWebConfiguration implements WebMvcConfigurer {
                     RefundVoucherSnapshot.class, RefundDecisionCommand.class,
                     RefundDecisionReceipt.class, RefundDecisionVoucher.class,
                     MerchantDailyRedemptionSummary.class, SupportTradeContext.class,
-                    SupportTradeContextQuery.class)) {
+                    SupportTradeContextQuery.class, MerchantSupportTradeContextQuery.class)) {
                 ModelConverters.getInstance().resolveAsResolvedSchema(new AnnotatedType(schema))
                         .referencedSchemas.forEach(api.getComponents()::addSchemas);
             }

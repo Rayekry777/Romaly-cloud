@@ -133,6 +133,70 @@ class SupportTicketServiceImplTest {
     }
 
     @Test
+    void createsMerchantTicketAfterAuthoritativeShopValidation() {
+        CustomerServiceCreateDTO request = new CustomerServiceCreateDTO(
+                "ORDER", "支付问题", "详情", "71", "81", null, null, List.of());
+        var related = new SupportRelatedContextGateway.RelatedIds(71L, 81L, null, null);
+        CustomerServiceTicketVO expected = mock(CustomerServiceTicketVO.class);
+        when(expected.id()).thenReturn("99");
+        when(relatedContext.resolveMerchant(27L, "71", "81", null, null))
+                .thenReturn(related);
+        when(creates.createMerchant(17L, 27L, request, related)).thenReturn(expected);
+
+        assertSame(expected, service.createForMerchant(request));
+
+        verify(relatedContext).resolveMerchant(27L, "71", "81", null, null);
+        verify(creates).createMerchant(17L, 27L, request, related);
+    }
+
+    @Test
+    void advancesMerchantReadCursorToNewestReturnedMessage() {
+        var page = new CustomerServiceMessagePageVO(
+                List.of(mock(com.ray.vo.CustomerServiceMessageVO.class)),
+                "11", "12", false);
+        when(repository.ownedByMerchant(17L, 99L)).thenReturn(true);
+        when(repository.merchantMessagePage(99L, null, 10L, 30)).thenReturn(page);
+        when(identifiers.nextId(service)).thenReturn(88L);
+
+        assertSame(page, service.messagesForMerchant(99L, null, 10L, 30));
+        verify(repository).advanceMerchantCursor(88L, 99L, 17L, 12L);
+    }
+
+    @Test
+    void repliesAndWakesAssignedMerchantTicket() {
+        CustomerServiceTicketVO expected = mock(CustomerServiceTicketVO.class);
+        when(repository.lockMerchant(17L, 99L)).thenReturn(
+                new SupportTicketRepository.TicketState(
+                        "WAITING_MERCHANT", 8L, null, 3));
+        when(identifiers.nextId(service)).thenReturn(88L);
+        when(repository.findMerchant(17L, 99L)).thenReturn(expected);
+        CustomerServiceReplyDTO request = new CustomerServiceReplyDTO(
+                "  已补充凭证  ", null, List.of("301"));
+
+        assertSame(expected, service.replyForMerchant(99L, request));
+
+        verify(repository).insertMerchantMessage(
+                88L, 99L, 17L, "已补充凭证", "TEXT");
+        verify(repository).bindMerchantAttachments(
+                99L, 88L, 17L, List.of(301L), NOW);
+        verify(repository).completeMerchantReply(99L, 3, "CLAIMED", NOW);
+    }
+
+    @Test
+    void rejectsMerchantReplyWhileWaitingForConsumer() {
+        when(repository.lockMerchant(17L, 99L)).thenReturn(
+                new SupportTicketRepository.TicketState(
+                        "WAITING_CUSTOMER", 8L, null, 3));
+
+        SupportBusinessException error = assertThrows(SupportBusinessException.class,
+                () -> service.replyForMerchant(99L,
+                        new CustomerServiceReplyDTO("内容", "TEXT", List.of())));
+
+        assertEquals(409, error.status());
+        assertEquals("TICKET_STATE_CONFLICT", error.code());
+    }
+
+    @Test
     void rejectsConflictingMessageCursorsAfterOwnershipCheck() {
         when(repository.ownedByConsumer(7L, 99L)).thenReturn(true);
 

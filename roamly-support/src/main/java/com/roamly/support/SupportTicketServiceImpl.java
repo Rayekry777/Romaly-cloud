@@ -107,6 +107,96 @@ public class SupportTicketServiceImpl implements SupportTicketService {
         return result;
     }
 
+    /** 在开启本地事务前完成商户身份和跨服务门店归属校验。 */
+    @Override
+    public CustomerServiceTicketVO createForMerchant(CustomerServiceCreateDTO request) {
+        var merchant = merchantAuthority.require();
+        long accountId = SupportIds.parse(merchant.id(), "merchantAccountId");
+        long shopId = SupportIds.parse(merchant.shopId(), "shopId");
+        SupportRelatedContextGateway.RelatedIds related = relatedContext.resolveMerchant(
+                shopId, request.orderId(), request.voucherId(),
+                request.refundId(), request.redemptionId());
+        CustomerServiceTicketVO result = creates.createMerchant(
+                accountId, shopId, request, related);
+        log.info("[平台客服] 商户创建工单，ticketId={}，merchantAccountId={}",
+                result.id(), accountId);
+        return result;
+    }
+
+    /** 游标读取商户公开消息，并单调推进当前账号的独立已读位置。 */
+    @Override
+    @Transactional
+    public CustomerServiceMessagePageVO messagesForMerchant(
+            long ticketId, Long beforeId, Long afterId, int limit) {
+        long accountId = SupportIds.parse(
+                merchantAuthority.require().id(), "merchantAccountId");
+        if (!tickets.ownedByMerchant(accountId, ticketId)) {
+            throw SupportBusinessException.notFound(
+                    "TICKET_NOT_FOUND", "客服工单不存在");
+        }
+        if (beforeId != null && afterId != null) {
+            throw SupportBusinessException.badRequest(
+                    "MESSAGE_CURSOR_CONFLICT",
+                    "before_message_id 与 after_message_id 不能同时使用");
+        }
+        CustomerServiceMessagePageVO result = tickets.merchantMessagePage(
+                ticketId, beforeId, afterId, limit);
+        if (!result.items().isEmpty()) {
+            long newest = Long.parseLong(result.newestMessageId());
+            tickets.advanceMerchantCursor(
+                    identifiers.nextId(this).longValue(), ticketId, accountId, newest);
+        }
+        return result;
+    }
+
+    /** 追加商户公开回复，并保持单体等待商户状态和附件绑定语义。 */
+    @Override
+    @Transactional
+    public CustomerServiceTicketVO replyForMerchant(
+            long ticketId, CustomerServiceReplyDTO request) {
+        long accountId = SupportIds.parse(
+                merchantAuthority.require().id(), "merchantAccountId");
+        SupportTicketRepository.TicketState state = tickets.lockMerchant(
+                accountId, ticketId);
+        if (state == null) {
+            throw SupportBusinessException.notFound(
+                    "TICKET_NOT_FOUND", "客服工单不存在");
+        }
+        String current = status(state.status());
+        if ("CLOSED".equals(current)) {
+            throw SupportBusinessException.conflict(
+                    "TICKET_CLOSED", "已关闭工单不能继续修改");
+        }
+        String target = current;
+        if (Set.of("WAITING_MERCHANT", "RESOLVED").contains(current)) {
+            if (state.assigneeAdminId() == null) {
+                throw SupportBusinessException.conflict(
+                        "TICKET_NOT_CLAIMED", "工单尚未认领");
+            }
+            target = "CLAIMED";
+        } else if (!Set.of("OPEN", "CLAIMED").contains(current)) {
+            throw SupportBusinessException.conflict(
+                    "TICKET_STATE_CONFLICT", "当前工单状态不能由申请人回复");
+        }
+        String type = request.messageType() == null || request.messageType().isBlank()
+                ? "TEXT" : request.messageType().trim().toUpperCase(Locale.ROOT);
+        if (!Set.of("TEXT", "IMAGE", "ATTACHMENT", "SYSTEM").contains(type)) {
+            throw SupportBusinessException.badRequest(
+                    "INVALID_MESSAGE_TYPE", "消息类型无效");
+        }
+        List<Long> attachments = attachmentIds(request.attachmentIds());
+        LocalDateTime now = LocalDateTime.now(clock);
+        long messageId = identifiers.nextId(this).longValue();
+        tickets.insertMerchantMessage(
+                messageId, ticketId, accountId, request.content().trim(), type);
+        tickets.bindMerchantAttachments(
+                ticketId, messageId, accountId, attachments, now);
+        tickets.completeMerchantReply(ticketId, state.version(), target, now);
+        log.info("[平台客服] 商户回复工单，ticketId={}，messageId={}，merchantAccountId={}",
+                ticketId, messageId, accountId);
+        return tickets.findMerchant(accountId, ticketId);
+    }
+
     /** 游标读取公开消息，并使用单调更新避免并发旧请求回退已读位置。 */
     @Override
     @Transactional

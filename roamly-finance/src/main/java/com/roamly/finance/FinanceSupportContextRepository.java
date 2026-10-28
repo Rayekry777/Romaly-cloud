@@ -20,4 +20,12 @@ public class FinanceSupportContextRepository {
                 (result, row) -> result.getLong(1), refundId, userId);
         return rows.isEmpty() ? null : rows.getFirst();
     }
+
+    /** 读取属于指定门店的退款所绑定订单ID。 */
+    public Long findMerchantRefundOrder(long shopId, long refundId) {
+        List<Long> rows = jdbc.query(
+                "SELECT order_id FROM voucher_refund WHERE id=? AND shop_id=?",
+                (result, row) -> result.getLong(1), refundId, shopId);
+        return rows.isEmpty() ? null : rows.getFirst();
+    }
 }

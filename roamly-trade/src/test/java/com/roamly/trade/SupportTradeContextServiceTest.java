@@ -7,6 +7,7 @@ import static org.mockito.Mockito.when;
 
 import com.ray.exception.BusinessException;
 import com.roamly.api.support.SupportTradeContextQuery;
+import com.roamly.api.support.MerchantSupportTradeContextQuery;
 import org.junit.jupiter.api.Test;
 
 class SupportTradeContextServiceTest {
@@ -38,6 +39,22 @@ class SupportTradeContextServiceTest {
 
         assertEquals(404, error.status());
         assertEquals("RELATED_RESOURCE_NOT_FOUND", error.code());
+    }
+
+    @Test
+    void returnsOnlyMerchantShopOrderLinks() {
+        SupportTradeContextRepository repository = mock(SupportTradeContextRepository.class);
+        when(repository.findMerchantOrder(27, 71)).thenReturn(71L);
+        when(repository.findMerchantVoucherOrder(27, 81)).thenReturn(71L);
+        when(repository.findMerchantRedemptionOrder(27, 91)).thenReturn(71L);
+        var service = new SupportTradeContextService(repository);
+
+        var result = service.resolveMerchant("roamly-support",
+                new MerchantSupportTradeContextQuery("27", "71", "81", "91"));
+
+        assertEquals("71", result.orderOrderId());
+        assertEquals("71", result.voucherOrderId());
+        assertEquals("71", result.redemptionOrderId());
     }
 
     @Test

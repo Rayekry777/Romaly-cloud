@@ -6,6 +6,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.roamly.api.support.SupportRefundContextQuery;
+import com.roamly.api.support.MerchantSupportRefundContextQuery;
 import org.junit.jupiter.api.Test;
 
 class FinanceSupportContextServiceTest {
@@ -28,6 +29,15 @@ class FinanceSupportContextServiceTest {
                         new SupportRefundContextQuery("7", "101")));
         assertEquals(404, error.status());
         assertEquals("RELATED_RESOURCE_NOT_FOUND", error.code());
+    }
+
+    @Test
+    void returnsMerchantRefundOrderLinkOwnedByShop() {
+        FinanceSupportContextRepository repository = mock(FinanceSupportContextRepository.class);
+        when(repository.findMerchantRefundOrder(27, 101)).thenReturn(71L);
+        var result = new FinanceSupportContextService(repository).resolveMerchant(
+                "roamly-support", new MerchantSupportRefundContextQuery("27", "101"));
+        assertEquals("71", result.refundOrderId());
     }
 
     @Test

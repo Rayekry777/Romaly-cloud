@@ -11,6 +11,8 @@ import com.roamly.api.support.SupportRefundContext;
 import com.roamly.api.support.SupportRefundContextQuery;
 import com.roamly.api.support.SupportTradeContext;
 import com.roamly.api.support.SupportTradeContextQuery;
+import com.roamly.api.support.MerchantSupportRefundContextQuery;
+import com.roamly.api.support.MerchantSupportTradeContextQuery;
 import com.roamly.clients.SupportRefundContextClient;
 import com.roamly.clients.SupportTradeContextClient;
 import jakarta.servlet.http.HttpServletRequest;
@@ -64,6 +66,23 @@ class SupportRelatedContextGatewayTest {
                 () -> gateway.resolve(7L, "71", null, "101", null));
         assertEquals(400, error.status());
         assertEquals("RELATED_RESOURCE_MISMATCH", error.code());
+    }
+
+    @Test
+    void acceptsMerchantResourcesOwnedByAuthoritativeShop() {
+        var tradeQuery = new MerchantSupportTradeContextQuery("27", "71", "81", "91");
+        var refundQuery = new MerchantSupportRefundContextQuery("27", "101");
+        when(trade.resolveMerchant(tradeQuery, "request-support-create", TRACE))
+                .thenReturn(new SupportTradeContext("71", "71", "71"));
+        when(finance.resolveMerchant(refundQuery, "request-support-create", TRACE))
+                .thenReturn(new SupportRefundContext("71"));
+
+        var result = gateway.resolveMerchant(27L, "71", "81", "101", "91");
+
+        assertEquals(71L, result.orderId());
+        assertEquals(81L, result.voucherId());
+        assertEquals(101L, result.refundId());
+        assertEquals(91L, result.redemptionId());
     }
 
     @Test

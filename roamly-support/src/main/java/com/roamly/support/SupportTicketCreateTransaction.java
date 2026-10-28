@@ -57,6 +57,35 @@ public class SupportTicketCreateTransaction {
         return tickets.findConsumer(userId, ticketId);
     }
 
+    /** 使用已经过跨服务校验的ID原子创建商户账号工单。 */
+    @Transactional
+    public CustomerServiceTicketVO createMerchant(long accountId, long shopId,
+            CustomerServiceCreateDTO request,
+            SupportRelatedContextGateway.RelatedIds related) {
+        String type = request.type().trim().toUpperCase(Locale.ROOT);
+        if (!TYPES.contains(type)) {
+            throw SupportBusinessException.badRequest("INVALID_TICKET_TYPE", "工单类型无效");
+        }
+        List<Long> attachments = attachmentIds(request.attachmentIds());
+        String description = trimToNull(request.description());
+        if (description == null && !attachments.isEmpty()) {
+            throw SupportBusinessException.badRequest(
+                    "ATTACHMENT_REQUIRES_MESSAGE", "附件必须随问题描述一起提交");
+        }
+        long ticketId = identifiers.nextId(this).longValue();
+        LocalDateTime now = LocalDateTime.now(clock);
+        tickets.insertMerchantTicket(ticketId, ticketNumber(ticketId), type,
+                accountId, shopId, related, request.subject().trim(), description, now);
+        if (description != null) {
+            long messageId = identifiers.nextId(this).longValue();
+            tickets.insertMerchantMessage(messageId, ticketId, accountId, description,
+                    attachments.isEmpty() ? "TEXT" : "ATTACHMENT");
+            tickets.bindMerchantAttachments(
+                    ticketId, messageId, accountId, attachments, now);
+        }
+        return tickets.findMerchant(accountId, ticketId);
+    }
+
     private List<Long> attachmentIds(List<String> values) {
         List<Long> result = new ArrayList<>(values.size());
         Set<Long> unique = new HashSet<>();

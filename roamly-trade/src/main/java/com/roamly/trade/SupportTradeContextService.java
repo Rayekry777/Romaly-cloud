@@ -1,6 +1,7 @@
 package com.roamly.trade;
 
 import com.ray.exception.BusinessException;
+import com.roamly.api.support.MerchantSupportTradeContextQuery;
 import com.roamly.api.support.SupportTradeContext;
 import com.roamly.api.support.SupportTradeContextQuery;
 import org.springframework.stereotype.Service;
@@ -35,6 +36,34 @@ public class SupportTradeContextService {
                     "RELATED_RESOURCE_NOT_FOUND", "关联业务资源不存在");
         }
         return new SupportTradeContext(format(order), format(voucher), format(redemption));
+    }
+
+    /** 按权威门店查询商户关联资源；任一缺失或越权均隐藏为同一404。 */
+    @Transactional(readOnly = true)
+    public SupportTradeContext resolveMerchant(
+            String caller, MerchantSupportTradeContextQuery query) {
+        requireSupport(caller);
+        long shopId = Long.parseLong(query.shopId());
+        Long order = query.orderId() == null ? null
+                : repository.findMerchantOrder(shopId, Long.parseLong(query.orderId()));
+        Long voucher = query.voucherId() == null ? null
+                : repository.findMerchantVoucherOrder(shopId, Long.parseLong(query.voucherId()));
+        Long redemption = query.redemptionId() == null ? null
+                : repository.findMerchantRedemptionOrder(
+                        shopId, Long.parseLong(query.redemptionId()));
+        if (query.orderId() != null && order == null
+                || query.voucherId() != null && voucher == null
+                || query.redemptionId() != null && redemption == null) {
+            throw BusinessException.notFound(
+                    "RELATED_RESOURCE_NOT_FOUND", "关联业务资源不存在");
+        }
+        return new SupportTradeContext(format(order), format(voucher), format(redemption));
+    }
+
+    private void requireSupport(String caller) {
+        if (!"roamly-support".equals(caller)) {
+            throw new BusinessException(403, "SERVICE_SCOPE_DENIED", "调用范围不允许");
+        }
     }
 
     private String format(Long value) {

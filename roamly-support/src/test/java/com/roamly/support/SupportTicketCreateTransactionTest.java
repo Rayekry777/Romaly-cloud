@@ -55,6 +55,27 @@ class SupportTicketCreateTransactionTest {
     }
 
     @Test
+    void createsMerchantTicketWithAuthoritativeShopAndAttachments() {
+        var request = new CustomerServiceCreateDTO(
+                "REFUND", "退款问题", " 请核对 ", "71", null, "101", null,
+                List.of("301"));
+        var related = new SupportRelatedContextGateway.RelatedIds(71L, null, 101L, null);
+        CustomerServiceTicketVO expected = mock(CustomerServiceTicketVO.class);
+        when(identifiers.nextId(transaction)).thenReturn(99L, 199L);
+        when(repository.findMerchant(17L, 99L)).thenReturn(expected);
+
+        assertSame(expected, transaction.createMerchant(17L, 27L, request, related));
+
+        verify(repository).insertMerchantTicket(
+                99L, "CS00000000000099", "REFUND", 17L, 27L, related,
+                "退款问题", "请核对", NOW);
+        verify(repository).insertMerchantMessage(
+                199L, 99L, 17L, "请核对", "ATTACHMENT");
+        verify(repository).bindMerchantAttachments(
+                99L, 199L, 17L, List.of(301L), NOW);
+    }
+
+    @Test
     void allowsTicketWithoutInitialMessage() {
         var request = new CustomerServiceCreateDTO(
                 "GENERAL", "咨询", "  ", null, null, null, null, List.of());

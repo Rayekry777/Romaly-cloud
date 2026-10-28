@@ -23,6 +23,17 @@ public interface SupportTicketService {
     /** 查询当前商户账号拥有的工单详情。 */
     CustomerServiceTicketVO getForMerchant(long ticketId);
 
+    /** 创建当前商户账号拥有且绑定权威门店的客服工单。 */
+    CustomerServiceTicketVO createForMerchant(CustomerServiceCreateDTO request);
+
+    /** 游标读取当前商户工单的公开消息并推进已读位置。 */
+    CustomerServiceMessagePageVO messagesForMerchant(
+            long ticketId, Long beforeId, Long afterId, int limit);
+
+    /** 追加当前商户账号公开回复并绑定其临时附件。 */
+    CustomerServiceTicketVO replyForMerchant(
+            long ticketId, CustomerServiceReplyDTO request);
+
     /** 游标读取当前消费者工单的公开消息并推进已读位置。 */
     CustomerServiceMessagePageVO messagesForConsumer(
             long ticketId, Long beforeId, Long afterId, int limit);

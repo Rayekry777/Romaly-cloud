@@ -1,5 +1,6 @@
 package com.roamly.finance;
 
+import com.roamly.api.support.MerchantSupportRefundContextQuery;
 import com.roamly.api.support.SupportRefundContext;
 import com.roamly.api.support.SupportRefundContextQuery;
 import org.springframework.stereotype.Service;
@@ -27,5 +28,26 @@ public class FinanceSupportContextService {
                     "RELATED_RESOURCE_NOT_FOUND", "关联业务资源不存在");
         }
         return new SupportRefundContext(orderId.toString());
+    }
+
+    /** 按权威门店查询退款订单链路；缺失或越权均隐藏为同一404。 */
+    @Transactional(readOnly = true)
+    public SupportRefundContext resolveMerchant(
+            String caller, MerchantSupportRefundContextQuery query) {
+        requireSupport(caller);
+        Long orderId = repository.findMerchantRefundOrder(
+                Long.parseLong(query.shopId()), Long.parseLong(query.refundId()));
+        if (orderId == null) {
+            throw FinanceBusinessException.notFound(
+                    "RELATED_RESOURCE_NOT_FOUND", "关联业务资源不存在");
+        }
+        return new SupportRefundContext(orderId.toString());
+    }
+
+    private void requireSupport(String caller) {
+        if (!"roamly-support".equals(caller)) {
+            throw new FinanceBusinessException(
+                    403, "SERVICE_SCOPE_DENIED", "调用范围不允许");
+        }
     }
 }

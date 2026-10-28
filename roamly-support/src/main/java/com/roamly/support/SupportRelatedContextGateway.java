@@ -4,6 +4,8 @@ import com.roamly.api.support.SupportRefundContext;
 import com.roamly.api.support.SupportRefundContextQuery;
 import com.roamly.api.support.SupportTradeContext;
 import com.roamly.api.support.SupportTradeContextQuery;
+import com.roamly.api.support.MerchantSupportRefundContextQuery;
+import com.roamly.api.support.MerchantSupportTradeContextQuery;
 import com.roamly.clients.SupportRefundContextClient;
 import com.roamly.clients.SupportTradeContextClient;
 import feign.FeignException;
@@ -53,6 +55,39 @@ public class SupportRelatedContextGateway {
         if (refundId != null) {
             SupportRefundContext result = finance(() -> finance.resolve(
                     new SupportRefundContextQuery(Long.toString(userId), refundId.toString()),
+                    context.requestId(), context.traceparent()));
+            add(orderLinks, result.refundOrderId());
+        }
+        if (orderLinks.size() > 1) {
+            throw SupportBusinessException.badRequest(
+                    "RELATED_RESOURCE_MISMATCH",
+                    "关联订单、券、退款或核销记录不属于同一业务链路");
+        }
+        return new RelatedIds(orderId, voucherId, refundId, redemptionId);
+    }
+
+    /** 校验全部可选资源的门店归属与同一订单链路，不返回跨服务实体。 */
+    public RelatedIds resolveMerchant(long shopId, String orderValue, String voucherValue,
+            String refundValue, String redemptionValue) {
+        Long orderId = SupportIds.parseNullable(orderValue, "orderId");
+        Long voucherId = SupportIds.parseNullable(voucherValue, "voucherId");
+        Long refundId = SupportIds.parseNullable(refundValue, "refundId");
+        Long redemptionId = SupportIds.parseNullable(redemptionValue, "redemptionId");
+        Context context = context();
+        Set<String> orderLinks = new HashSet<>();
+        if (orderId != null || voucherId != null || redemptionId != null) {
+            SupportTradeContext result = trade(() -> trade.resolveMerchant(
+                    new MerchantSupportTradeContextQuery(Long.toString(shopId),
+                            format(orderId), format(voucherId), format(redemptionId)),
+                    context.requestId(), context.traceparent()));
+            add(orderLinks, result.orderOrderId());
+            add(orderLinks, result.voucherOrderId());
+            add(orderLinks, result.redemptionOrderId());
+        }
+        if (refundId != null) {
+            SupportRefundContext result = finance(() -> finance.resolveMerchant(
+                    new MerchantSupportRefundContextQuery(
+                            Long.toString(shopId), refundId.toString()),
                     context.requestId(), context.traceparent()));
             add(orderLinks, result.refundOrderId());
         }

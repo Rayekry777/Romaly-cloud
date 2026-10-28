@@ -1,5 +1,6 @@
 package com.roamly.clients;
 
+import com.roamly.api.support.MerchantSupportTradeContextQuery;
 import com.roamly.api.support.SupportTradeContext;
 import com.roamly.api.support.SupportTradeContextQuery;
 import org.springframework.cloud.openfeign.FeignClient;
@@ -14,6 +15,13 @@ public interface SupportTradeContextClient {
     @PostMapping("/internal/v1/support/consumer-trade-context")
     SupportTradeContext resolve(
             @RequestBody SupportTradeContextQuery query,
+            @RequestHeader("X-Roamly-Request-Id") String requestId,
+            @RequestHeader("traceparent") String traceparent);
+
+    /** 按权威门店校验商户建单关联交易资源。 */
+    @PostMapping("/internal/v1/support/merchant-trade-context")
+    SupportTradeContext resolveMerchant(
+            @RequestBody MerchantSupportTradeContextQuery query,
             @RequestHeader("X-Roamly-Request-Id") String requestId,
             @RequestHeader("traceparent") String traceparent);
 }

@@ -1,5 +1,6 @@
 package com.roamly.clients;
 
+import com.roamly.api.support.MerchantSupportRefundContextQuery;
 import com.roamly.api.support.SupportRefundContext;
 import com.roamly.api.support.SupportRefundContextQuery;
 import org.springframework.cloud.openfeign.FeignClient;
@@ -14,6 +15,13 @@ public interface SupportRefundContextClient {
     @PostMapping("/internal/v1/support/consumer-refund-context")
     SupportRefundContext resolve(
             @RequestBody SupportRefundContextQuery query,
+            @RequestHeader("X-Roamly-Request-Id") String requestId,
+            @RequestHeader("traceparent") String traceparent);
+
+    /** 按权威门店校验商户建单关联退款。 */
+    @PostMapping("/internal/v1/support/merchant-refund-context")
+    SupportRefundContext resolveMerchant(
+            @RequestBody MerchantSupportRefundContextQuery query,
             @RequestHeader("X-Roamly-Request-Id") String requestId,
             @RequestHeader("traceparent") String traceparent);
 }

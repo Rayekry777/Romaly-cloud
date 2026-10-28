@@ -1,5 +1,6 @@
 package com.roamly.trade;
 
+import com.roamly.api.support.MerchantSupportTradeContextQuery;
 import com.roamly.api.support.SupportTradeContext;
 import com.roamly.api.support.SupportTradeContextQuery;
 import io.swagger.v3.oas.annotations.Operation;
@@ -43,5 +44,23 @@ public class InternalSupportTradeContextController {
             @RequestAttribute("roamly.service.caller") String caller,
             @Valid @RequestBody SupportTradeContextQuery query) {
         return service.resolve(caller, query);
+    }
+
+    /** 校验商户门店关联的订单、券与核销记录归属。 */
+    @PostMapping("/merchant-trade-context")
+    @Operation(summary = "查询商户客服建单交易上下文",
+            operationId = "resolveMerchantSupportTradeContext")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "归属校验通过"),
+        @ApiResponse(responseCode = "400", description = "ID格式错误"),
+        @ApiResponse(responseCode = "401", description = "服务身份无效或请求重放"),
+        @ApiResponse(responseCode = "403", description = "调用范围不允许"),
+        @ApiResponse(responseCode = "404", description = "关联资源不存在或不属于门店"),
+        @ApiResponse(responseCode = "503", description = "服务身份防重放存储不可用")
+    })
+    public SupportTradeContext resolveMerchant(
+            @RequestAttribute("roamly.service.caller") String caller,
+            @Valid @RequestBody MerchantSupportTradeContextQuery query) {
+        return service.resolveMerchant(caller, query);
     }
 }
