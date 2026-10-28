@@ -30,6 +30,7 @@ class InternalServiceFilterTest {
         KeyPair product = keys();
         KeyPair finance = keys();
         KeyPair financeSummary = keys();
+        KeyPair support = keys();
         var trust = JsonMapper.builder().build().createObjectNode();
         trust.putObject("merchant-trade-review-v1")
                 .put("caller", "roamly-merchant")
@@ -47,6 +48,10 @@ class InternalServiceFilterTest {
                 .put("caller", "roamly-finance")
                 .put("publicKey", encoded(financeSummary.getPublic().getEncoded()))
                 .putArray("scopes").add("trade.finance-summary.read");
+        trust.putObject("support-trade-context-v1")
+                .put("caller", "roamly-support")
+                .put("publicKey", encoded(support.getPublic().getEncoded()))
+                .putArray("scopes").add("trade.support-context.read");
         StringRedisTemplate redis = mock(StringRedisTemplate.class);
         @SuppressWarnings("unchecked")
         ValueOperations<String, String> values = mock(ValueOperations.class);
@@ -68,6 +73,7 @@ class InternalServiceFilterTest {
                 "/internal/v1/finance/shops/31/days/2026-10-27/redemptions";
         assertAllowed(filter, financeSummary, "finance-trade-summary-v1",
                 "roamly-finance", summaryPath);
+        assertSupportContextAllowed(filter, support);
         assertDenied(filter, product, "product-trade-order-v1", "roamly-product",
                 "/internal/v1/consumption-eligibility/users/7/shops/10");
         assertDenied(filter, merchant, "merchant-trade-review-v1", "roamly-merchant",
@@ -78,6 +84,32 @@ class InternalServiceFilterTest {
                 summaryPath);
         assertDenied(filter, financeSummary, "finance-trade-summary-v1", "roamly-finance",
                 "/internal/v1/refunds/reservations");
+        assertDenied(filter, financeSummary, "finance-trade-summary-v1", "roamly-finance",
+                "/internal/v1/support/consumer-trade-context");
+    }
+
+    private void assertSupportContextAllowed(InternalServiceFilter filter, KeyPair keys)
+            throws Exception {
+        String path = "/internal/v1/support/consumer-trade-context";
+        byte[] body = "{\"userId\":\"7\",\"orderId\":\"71\"}"
+                .getBytes(StandardCharsets.UTF_8);
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", path);
+        request.setContent(body);
+        request.addHeader(ServiceRequestProof.CALLER, "roamly-support");
+        request.addHeader(ServiceRequestProof.REQUEST_ID, "request-support-trade-context");
+        request.addHeader("traceparent", TRACE);
+        var signed = new ServiceRequestProof.Request("roamly-trade", "roamly-support",
+                "POST", path, null, "request-support-trade-context", TRACE,
+                null, null, null, body);
+        request.addHeader(ServiceRequestProof.TOKEN, ServiceRequestProof.sign(
+                encoded(keys.getPrivate().getEncoded()), "support-trade-context-v1",
+                signed, Clock.systemUTC()));
+        var chain = new MockFilterChain();
+        filter.doFilter(request, new MockHttpServletResponse(), chain);
+        assertNotNull(chain.getRequest());
+        assertEquals(new String(body, StandardCharsets.UTF_8),
+                new String(chain.getRequest().getInputStream().readAllBytes(),
+                        StandardCharsets.UTF_8));
     }
 
     private void assertAllowed(InternalServiceFilter filter, KeyPair keys, String keyId,

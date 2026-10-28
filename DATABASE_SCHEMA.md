@@ -79,6 +79,8 @@ finance自V5起另有`refund_order_decision_guard`，只用于同订单退款审
 
 2026-10-28阶段19消费者回复继续复用V1结构，不新增DDL：本地事务锁定`customer_service_ticket`，插入一条`customer_service_message`，按工单、上传者、临时状态和有效期条件更新零至九条`customer_service_attachment`，最后推进工单状态、等待字段、最后消息时间和`version`。VM已验证第二个附件冲突时消息、已绑定的第一个附件和工单版本全部回滚，同实例双请求保留两条消息并准确增加两次版本；V1/V2、跨库拒绝、夹具清理及跨版本恢复均通过，本子项数据边界标记“已实现”。
 
+2026-10-28阶段19消费者创建本地切片继续复用support V1结构，不新增DDL：support只写`customer_service_ticket`、可选`customer_service_message`和既有临时`customer_service_attachment`绑定；trade只读自身`voucher_order/user_voucher/voucher_redemption`，finance只读自身`voucher_refund`，分别返回最小订单链路ID。不存在跨库SQL、共享Mapper、共享Entity或分布式事务。当前仅完成本地源码与定向测试，真实数据库、跨库拒绝和跨版本恢复待VM验收后再标记“已实现”。
+
 2026-10-22商品公开查询切片只读`roamly_product`七张商品事实表，门店当前状态和最小展示摘要通过merchant权威接口获得，不复制或跨库读取`shop`。VM已确认product保持V1/V2，共七张业务表和五张技术表；product与merchant账号双向跨库访问均被拒绝，业务夹具在验收后清理。首次版本回滚和当前恢复均未执行数据库降级或删除数据卷，本子项数据边界标记“已实现”。
 
 2026-10-22商品媒体内容由product只读`voucher_product.review_status`，由platform只读自有`business_media_asset.status/owner_type/owner_id/purpose/object_key`；两服务通过商品ID和媒体ID关联，不跨库SQL，不复制媒体元数据，也不新增表、列、索引或Flyway版本。VM已确认product保持V1/V2、platform保持V1至V5，真实对象字节读取、错误媒体隐藏、两库夹具清理、上一版本回滚和当前恢复均通过，未执行数据库降级或删除数据卷；本子项数据边界标记“已实现”。

@@ -5,6 +5,7 @@ import com.ray.result.Result;
 import com.ray.vo.CustomerServiceTicketVO;
 import com.ray.vo.CustomerServiceMessagePageVO;
 import com.ray.dto.CustomerServiceReplyDTO;
+import com.ray.dto.CustomerServiceCreateDTO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -34,6 +35,28 @@ public class SupportTicketController {
 
     public SupportTicketController(SupportTicketService service) {
         this.service = service;
+    }
+
+    /** 创建当前消费者拥有的客服工单。 */
+    @PostMapping("/v1/users/me/customer-service/tickets")
+    @Operation(summary = "创建消费者客服工单",
+            operationId = "createCustomerServiceTicket")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "创建成功"),
+        @ApiResponse(responseCode = "400", description = "请求、类型、ID或关联链路错误",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class))),
+        @ApiResponse(responseCode = "401", description = "消费者登录无效或已过期",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class))),
+        @ApiResponse(responseCode = "404", description = "关联资源不存在或不属于当前消费者",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class))),
+        @ApiResponse(responseCode = "409", description = "附件绑定冲突",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class))),
+        @ApiResponse(responseCode = "503", description = "权威依赖暂不可用",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class)))
+    })
+    public Result<CustomerServiceTicketVO> create(
+            @Valid @RequestBody CustomerServiceCreateDTO request) {
+        return Result.ok(service.createForConsumer(request));
     }
 
     /** 查询当前消费者的工单列表。 */

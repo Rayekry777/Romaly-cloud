@@ -17,6 +17,14 @@ spring:
             connectTimeout: 2000
             readTimeout: 3000
             loggerLevel: none
+          supportTradeContextClient:
+            connectTimeout: 2000
+            readTimeout: 3000
+            loggerLevel: none
+          supportRefundContextClient:
+            connectTimeout: 2000
+            readTimeout: 3000
+            loggerLevel: none
   datasource:
     url: jdbc:mysql://${DB_HOST}:${DB_PORT:3306}/roamly_support?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai&characterEncoding=UTF-8
     username: roamly_support
@@ -39,6 +47,14 @@ ray:
       caller: ${RAY_INTERNAL_CONSUMER_IDENTITY_CALLER:${RAY_INTERNAL_CALLER:roamly-support}}
       key-id: ${RAY_INTERNAL_CONSUMER_IDENTITY_KEY_ID:${RAY_INTERNAL_KEY_ID:unconfigured}}
       private-key: ${RAY_INTERNAL_CONSUMER_IDENTITY_PRIVATE_KEY:${RAY_INTERNAL_PRIVATE_KEY:unconfigured}}
+    support-trade-context:
+      caller: ${RAY_INTERNAL_SUPPORT_TRADE_CONTEXT_CALLER:${RAY_INTERNAL_CALLER:roamly-support}}
+      key-id: ${RAY_INTERNAL_SUPPORT_TRADE_CONTEXT_KEY_ID:unconfigured}
+      private-key: ${RAY_INTERNAL_SUPPORT_TRADE_CONTEXT_PRIVATE_KEY:unconfigured}
+    support-refund-context:
+      caller: ${RAY_INTERNAL_SUPPORT_REFUND_CONTEXT_CALLER:${RAY_INTERNAL_CALLER:roamly-support}}
+      key-id: ${RAY_INTERNAL_SUPPORT_REFUND_CONTEXT_KEY_ID:unconfigured}
+      private-key: ${RAY_INTERNAL_SUPPORT_REFUND_CONTEXT_PRIVATE_KEY:unconfigured}
 springdoc:
   swagger-ui:
     enabled: false

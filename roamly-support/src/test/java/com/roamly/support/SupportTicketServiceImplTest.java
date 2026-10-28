@@ -11,6 +11,7 @@ import com.ray.result.PageResult;
 import com.ray.vo.CustomerServiceMessagePageVO;
 import com.ray.vo.CustomerServiceTicketVO;
 import com.ray.dto.CustomerServiceReplyDTO;
+import com.ray.dto.CustomerServiceCreateDTO;
 import com.baomidou.mybatisplus.core.incrementer.IdentifierGenerator;
 import com.roamly.api.identity.ConsumerSummary;
 import java.time.Clock;
@@ -30,15 +31,35 @@ class SupportTicketServiceImplTest {
     private SupportTicketRepository repository;
     private SupportTicketServiceImpl service;
     private IdentifierGenerator identifiers;
+    private SupportRelatedContextGateway relatedContext;
+    private SupportTicketCreateTransaction creates;
 
     @BeforeEach
     void setUp() {
         authority = mock(SupportConsumerAuthority.class);
         repository = mock(SupportTicketRepository.class);
         identifiers = mock(IdentifierGenerator.class);
+        relatedContext = mock(SupportRelatedContextGateway.class);
+        creates = mock(SupportTicketCreateTransaction.class);
         when(authority.require()).thenReturn(new ConsumerSummary("7", "用户", null));
         service = new SupportTicketServiceImpl(
-                authority, repository, identifiers, FIXED_CLOCK);
+                authority, repository, identifiers, FIXED_CLOCK, relatedContext, creates);
+    }
+
+    @Test
+    void createsOnlyAfterAuthoritativeRelatedContextValidation() {
+        CustomerServiceCreateDTO request = new CustomerServiceCreateDTO(
+                "ORDER", "  支付问题  ", "详情", "71", "81", null, null, List.of());
+        var related = new SupportRelatedContextGateway.RelatedIds(71L, 81L, null, null);
+        CustomerServiceTicketVO expected = mock(CustomerServiceTicketVO.class);
+        when(expected.id()).thenReturn("99");
+        when(relatedContext.resolve(7L, "71", "81", null, null)).thenReturn(related);
+        when(creates.create(7L, request, related)).thenReturn(expected);
+
+        assertSame(expected, service.createForConsumer(request));
+
+        verify(relatedContext).resolve(7L, "71", "81", null, null);
+        verify(creates).create(7L, request, related);
     }
 
     @Test

@@ -34,6 +34,24 @@ public class SupportTicketRepository {
         this.clock = clock;
     }
 
+    /** 插入消费者工单主事实；关联资源已在事务外由权威服务校验。 */
+    public void insertConsumerTicket(long id, String ticketNo, String type, long userId,
+            SupportRelatedContextGateway.RelatedIds related, String subject,
+            String description, LocalDateTime now) {
+        int inserted = jdbc.update("""
+                INSERT INTO customer_service_ticket(
+                    id,ticket_no,type,status,priority,applicant_type,applicant_id,
+                    related_user_id,user_id,order_id,voucher_id,refund_id,redemption_id,
+                    subject,description,created_by_type,created_by_id,last_message_time,
+                    sla_deadline,sla_breached,has_internal_note,version)
+                VALUES (?,?,?,'OPEN','NORMAL','CONSUMER',?,?,?, ?,?,?,?, ?,?,
+                        'CONSUMER',?,?,?,0,0,0)
+                """, id, ticketNo, type, userId, userId, userId,
+                related.orderId(), related.voucherId(), related.refundId(), related.redemptionId(),
+                subject, description, userId, now, now.plusHours(4));
+        requireSingleMutation(inserted);
+    }
+
     /** 分页读取当前消费者作为申请人的工单，不读取其他服务数据库。 */
     public PageResult<CustomerServiceTicketVO> listConsumer(
             long userId, int page, int size) {

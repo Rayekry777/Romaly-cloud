@@ -4,6 +4,7 @@ import com.ray.result.PageResult;
 import com.ray.vo.CustomerServiceTicketVO;
 import com.ray.vo.CustomerServiceMessagePageVO;
 import com.ray.dto.CustomerServiceReplyDTO;
+import com.ray.dto.CustomerServiceCreateDTO;
 import com.baomidou.mybatisplus.core.incrementer.IdentifierGenerator;
 import java.time.Clock;
 import java.time.LocalDateTime;
@@ -28,14 +29,31 @@ public class SupportTicketServiceImpl implements SupportTicketService {
     private final SupportTicketRepository tickets;
     private final IdentifierGenerator identifiers;
     private final Clock clock;
+    private final SupportRelatedContextGateway relatedContext;
+    private final SupportTicketCreateTransaction creates;
 
     public SupportTicketServiceImpl(SupportConsumerAuthority authority,
             SupportTicketRepository tickets, IdentifierGenerator identifiers,
-            Clock clock) {
+            Clock clock, SupportRelatedContextGateway relatedContext,
+            SupportTicketCreateTransaction creates) {
         this.authority = authority;
         this.tickets = tickets;
         this.identifiers = identifiers;
         this.clock = clock;
+        this.relatedContext = relatedContext;
+        this.creates = creates;
+    }
+
+    /** 在开启本地事务前完成身份和跨服务权威归属校验。 */
+    @Override
+    public CustomerServiceTicketVO createForConsumer(CustomerServiceCreateDTO request) {
+        long userId = SupportIds.parse(authority.require().id(), "userId");
+        SupportRelatedContextGateway.RelatedIds related = relatedContext.resolve(
+                userId, request.orderId(), request.voucherId(),
+                request.refundId(), request.redemptionId());
+        CustomerServiceTicketVO result = creates.create(userId, request, related);
+        log.info("[平台客服] 消费者创建工单，ticketId={}，userId={}", result.id(), userId);
+        return result;
     }
 
     /** 分页查询当前消费者作为申请人的工单。 */

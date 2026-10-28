@@ -4,9 +4,13 @@ import com.ray.result.PageResult;
 import com.ray.vo.CustomerServiceTicketVO;
 import com.ray.vo.CustomerServiceMessagePageVO;
 import com.ray.dto.CustomerServiceReplyDTO;
+import com.ray.dto.CustomerServiceCreateDTO;
 
 /** 提供消费者、商户和客服端的工单业务能力。 */
 public interface SupportTicketService {
+    /** 创建消费者工单并校验所有可选关联资源。 */
+    CustomerServiceTicketVO createForConsumer(CustomerServiceCreateDTO request);
+
     /** 分页查询当前消费者作为申请人的工单。 */
     PageResult<CustomerServiceTicketVO> listForConsumer(int page, int size);
 

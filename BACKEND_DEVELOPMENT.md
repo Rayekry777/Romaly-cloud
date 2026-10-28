@@ -3,7 +3,7 @@
 本文档约束 Roamly-cloud 的架构、接口状态、数据演进和阶段验收。运行时 OpenAPI 是 HTTP 契约真源；各服务 Flyway 历史是数据库结构真源。
 
 version: 1
-updatedAt: 2026-10-27
+updatedAt: 2026-10-28
 scope: Roamly 单体到独立微服务的等价迁移
 reviewStatus: confirmed
 implementationStatus: 开发中
@@ -84,7 +84,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | product | 公开与商户商品、媒体、审核、补贴、主动下架、库存、销量、交易权威能力及商品同步导出均已完成VM验收；单体不存在商户上架接口 | 已实现 |
 | trade | 点评资格、订单、关单、支付、核销预览、固定二维码、确认核销、次卡递减、撤销、退款预占、finance正反向账本、Outbox及订单/核销同步导出已完成VM验收；订单/券/核销查询等其余接口仍待迁移 | 开发中 |
 | finance | 运行基线、支付与核销账本、退款全链路、管理端服务费/账本、商户资金、结算查询、T+1生成/首次Mock执行、公开重试及退款/账本/结算导出已完成VM验收；其他服务资源导出待迁移 | 开发中 |
-| support | 独立运行基线、消费者查询、消息游标、公开回复及关闭重开已完成VM验收；其余创建、附件上传读取、商户端、管理端、标签转交和SLA未实现 | 开发中 |
+| support | 独立运行基线、消费者查询、消息游标、公开回复及关闭重开已完成VM验收；消费者创建及trade/finance最小关联上下文已完成本地实现，待VM验收；其余附件上传读取、商户端、管理端、标签转交和SLA未实现 | 开发中 |
 | discovery | 店铺发现和展示投影 | 未实现 |
 
 ## 4. 架构与数据流
@@ -140,7 +140,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 16 | 核销、次卡与撤销 | 已实现（预览、固定二维码、确认核销、次卡递减、撤销、finance正反向账本、Outbox、双库回滚、依赖故障及跨版本恢复均完成VM验收） |
 | 17 | 退款、租约与恢复 | 已实现（申请/查询/审核、Worker租约、事务外Mock、重试、结果回写、资金冲回、RocketMQ和XXL-JOB均完成VM验收） |
 | 18 | 账本、结算与导出 | 已实现（finance服务费、账本、商户资金、T+1结算、失败重试及自有导出，platform审计、merchant入驻、product商品和trade订单/核销导出均完成VM验收） |
-| 19 | 客服与服务等级 | 开发中（support运行基线、消费者查询/消息游标/回复/关闭/重开已完成VM验收；创建、商户端、管理端、附件上传读取和SLA未实现） |
+| 19 | 客服与服务等级 | 开发中（support运行基线、消费者查询/消息游标/回复/关闭/重开已完成VM验收；消费者创建已完成本地实现待VM验收，商户端、管理端、附件上传读取和SLA未实现） |
 | 20 | 任务与观测 | 开发中（XXL-JOB Admin、当前五个任务及其独立根Trace、六个运行服务指标、Prometheus、Grafana、Alertmanager内网路由、Loki/Alloy集中日志、Tempo/Alloy OTLP接收基础、Gateway→merchant、Gateway→content→identity、Gateway→platform→identity、merchant→trade链路及两条RocketMQ传播已实现；其他业务消息、尚未迁移服务追踪与外部告警通知未实现） |
 | 21 | 单体与微服务全量对齐验收 | 未实现 |
 | 22 | 部署、回滚、恢复与运维文档 | 未实现 |
@@ -1124,3 +1124,9 @@ finance新增`financeSettlementGeneration` XXL-JOB，默认在`Asia/Shanghai`每
 已本地迁移`POST /v1/users/me/customer-service/tickets/{id}/messages`。support在单一本地事务中锁定本人申请工单、校验状态、写入`PUBLIC`消息、原子绑定当前消费者在同工单上传且未过期的临时附件，并推进工单最后消息时间、等待字段和版本。`WAITING_CUSTOMER`与`RESOLVED`仅在已有受理人时唤醒为`CLAIMED`；`OPEN/CLAIMED`保持状态，关闭或其他等待状态按单体错误拒绝。消息类型、内容去空格、最多9个附件、重复ID和绑定冲突语义保持不变。
 
 本切片不新增DDL、不调用其他业务服务、不实现附件上传或对象读取。完整回归通过infrastructure 33项（7项环境跳过）、clients 41项和support 22项，共96项零失败。部署`552f94d`完成17组VM检查：真实回复与附件绑定、等待状态唤醒、附件链中第二项冲突时消息/首个附件/工单版本整单回滚、重复附件/非法类型/空正文/关闭/未认领/越权门禁、同实例双请求回复不丢消息与版本、identity停机恢复、实际OpenAPI/Knife4j、V1/V2、跨库拒绝、夹具清理、上一版本回滚、当前恢复、只读根和唯一Gateway端口均通过。首次部署的业务检查已通过，回滚阶段因工具仍按更早“仅消息游标”版本断言而误报，服务恢复上一健康镜像；更新为生命周期基线后完整复验通过。证据见`docs/verification/support-consumer-reply.json`，镜像为`sha256:e26398ca9b0c67a090a4f1c3ecad09a1b576078af99db933339a8b11704ca75d`；本子项标记“已实现”。
+
+## 2026-10-28 阶段19消费者工单创建（开发中）
+
+已本地迁移`POST /v1/users/me/customer-service/tickets`及两个最小内部上下文查询。trade以`trade.support-context.read`独立scope校验订单、用户券和核销记录的消费者归属，只返回各自订单ID；finance以`finance.support-context.read`独立scope校验退款归属，只返回退款订单ID。support不接收跨服务Entity，不读取交易或资金数据库，在本地比较同一订单链路后才开启support单库短事务写工单、可选首条消息和附件绑定。签名正文、nonce、防外部Bearer、调用方隔离、字符串ID、类型、SLA、首条消息与附件规则保持现有契约。
+
+本切片无新增DDL、依赖或跨库事务。完整聚合回归通过infrastructure 33项（7项环境跳过）、clients 43项、trade 117项、finance 119项和support 30项，共342项零失败，聚合编译成功。真实Nacos/OpenFeign、实际MySQL创建与整单回滚、依赖停止失败关闭、运行OpenAPI/Knife4j、V1/V2/V5/V8、跨库拒绝、夹具清理和跨版本恢复尚未执行，因此公开创建与两个内部能力保持“开发中”，阶段19整体不提前完成。
