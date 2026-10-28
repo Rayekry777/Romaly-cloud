@@ -51,25 +51,28 @@ VM已完成最新页、before、after、空页、`hasMore`、单体`contentPath`
 
 聚合96项测试通过（7项环境跳过）。VM完成17组检查，包含真实附件成功绑定、第二个附件冲突导致消息/第一个附件/工单版本整单回滚、状态与输入门禁、同实例双请求不丢消息、identity停机恢复、实际OpenAPI、V1/V2、跨库拒绝、夹具清理、上一版本回滚、当前恢复和容器隔离。第一次执行仅因回滚基线断言落后而误报，业务门禁已通过且工具恢复旧镜像；修正后完整复验通过。证据为`docs/verification/support-consumer-reply.json`。
 
-## 消费者工单创建（开发中）
+## 消费者工单创建（已实现）
 
 已本地迁移`POST /v1/users/me/customer-service/tickets`。support先以identity权威会话确定消费者，再使用两个相互隔离的只读服务身份调用trade和finance：trade只返回订单、用户券、核销记录各自对应的订单ID，finance只返回退款对应的订单ID；两端都先按消费者归属隐藏不存在与越权资源。support只比较这些最小ID是否属于同一订单链路，不接收Entity、券码、金额或状态快照，也不读取其他服务数据库。
 
-跨服务查询全部发生在support本地事务之前。权威校验通过后，support才在单库短事务中写入`customer_service_ticket`、可选首条`PUBLIC`消息，并原子绑定零至九个本人同工单且未过期的临时附件；类型、工单号、四小时SLA、字符串ID、首条消息类型、空描述附件拒绝、重复附件和错误码保持单体规则。当前完整聚合回归通过infrastructure 33项（7项环境跳过）、clients 43项、trade 117项、finance 119项和support 30项，共342项零失败；尚未完成真实Nacos/OpenFeign、实际MySQL、部署OpenAPI、依赖故障、事务回滚和跨版本恢复，因此本子项保持“开发中”。
+跨服务查询全部发生在support本地事务之前。权威校验通过后，support才在单库短事务中写入`customer_service_ticket`、可选首条`PUBLIC`消息，并原子绑定零至九个本人同工单且未过期的临时附件；类型、工单号、四小时SLA、字符串ID、首条消息类型、空描述附件拒绝、重复附件和错误码保持单体规则。完整聚合回归通过infrastructure 33项（7项环境跳过）、clients 43项、trade 117项、finance 119项和support 30项，共342项零失败。
+
+提交`0c08961`完成26组VM检查：既有消费者工单回归、真实Gateway同链路创建、首条公开消息与空描述、关联资源越权隐藏、链路冲突、输入和附件门禁、附件绑定冲突导致工单/消息/绑定整单回滚、trade和finance分别停机503及恢复、无关联GENERAL创建不依赖交易服务、internal路径外部拒绝、三服务实际OpenAPI、support V1/V2和跨trade/finance库1142拒绝、夹具清理、三服务旧版回滚和当前恢复、只读根与唯一Gateway端口。两个调用身份分别只拥有`trade.support-context.read`和`finance.support-context.read`，私钥只保存在VM受限环境文件中。证据为`docs/verification/support-consumer-create.json`、`docs/verification/support-deployment.json`和`docs/openapi/support-deployed.json`。
+
+附件上传接口尚未迁移，因此本切片只证明既有临时附件发生绑定冲突时会整体回滚；不能据此声明“创建时成功上传并绑定附件”的端到端链路已经可用。
 
 ## 后续顺序
 
-1. 完成消费者工单创建VM验收；
-2. 商户工单创建、列表、详情与公开消息；
-3. 附件上传、读取、临时删除与消息绑定；
-4. 管理队列、认领、公开回复、内部备注、状态迁移和转交；
-5. 标签、快捷回复、已读游标、SLA刷新与空闲关闭；
-6. identity、merchant、trade、finance、platform最小内部上下文与故障关闭；
-7. 单体行为、权限、并发、OpenAPI、真实数据库和跨版本恢复验收。
+1. 商户工单创建、列表、详情与公开消息；
+2. 附件上传、读取、临时删除与消息绑定；
+3. 管理队列、认领、公开回复、内部备注、状态迁移和转交；
+4. 标签、快捷回复、已读游标、SLA刷新与空闲关闭；
+5. identity、merchant、trade、finance、platform其余最小内部上下文与故障关闭；
+6. 单体行为、权限、并发、OpenAPI、真实数据库和跨版本恢复验收。
 
 ## 未实现与风险
 
-- 消费者创建的VM验收、商户端公开接口和管理端工作台；
+- 商户端公开接口和管理端工作台；
 - 商户与管理员登录域权威认证和资源归属；
 - 商户与管理端的订单、券、退款、核销和结算上下文；
 - 附件对象存储和私有读取；

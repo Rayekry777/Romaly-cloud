@@ -10,6 +10,171 @@
     }
   ],
   "paths": {
+    "/v1/users/me/customer-service/tickets": {
+      "get": {
+        "tags": [
+          "客服工单"
+        ],
+        "summary": "查询我的消费者客服工单",
+        "operationId": "listMyCustomerServiceTickets",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1,
+              "minimum": 1
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "查询成功",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultPageResultCustomerServiceTicketVO"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "分页参数错误",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "消费者登录无效或已过期",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "消费者认证服务不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "客服工单"
+        ],
+        "summary": "创建消费者客服工单",
+        "operationId": "createCustomerServiceTicket",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerServiceCreateDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "创建成功",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultCustomerServiceTicketVO"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求、类型、ID或关联链路错误",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "消费者登录无效或已过期",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "关联资源不存在或不属于当前消费者",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "附件绑定冲突",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "权威依赖暂不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
     "/v1/users/me/customer-service/tickets/{id}/reopening": {
       "post": {
         "tags": [
@@ -384,87 +549,6 @@
         ]
       }
     },
-    "/v1/users/me/customer-service/tickets": {
-      "get": {
-        "tags": [
-          "客服工单"
-        ],
-        "summary": "查询我的消费者客服工单",
-        "operationId": "listMyCustomerServiceTickets",
-        "parameters": [
-          {
-            "name": "page",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "format": "int32",
-              "default": 1,
-              "minimum": 1
-            }
-          },
-          {
-            "name": "size",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "format": "int32",
-              "default": 20,
-              "maximum": 100,
-              "minimum": 1
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "查询成功",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/ResultPageResultCustomerServiceTicketVO"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "分页参数错误",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/SupportErrorResult"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "消费者登录无效或已过期",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/SupportErrorResult"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "消费者认证服务不可用",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/SupportErrorResult"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "BearerAuth": []
-          }
-        ]
-      }
-    },
     "/v1/users/me/customer-service/tickets/{id}": {
       "get": {
         "tags": [
@@ -545,6 +629,66 @@
   },
   "components": {
     "schemas": {
+      "CustomerServiceCreateDTO": {
+        "description": "创建客服工单",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "工单类型",
+            "enum": [
+              "REFUND",
+              "REDEMPTION",
+              "ORDER",
+              "SETTLEMENT",
+              "GENERAL"
+            ],
+            "maxLength": 32,
+            "minLength": 0
+          },
+          "subject": {
+            "type": "string",
+            "description": "主题",
+            "maxLength": 160,
+            "minLength": 0
+          },
+          "description": {
+            "type": "string",
+            "description": "问题描述",
+            "maxLength": 2000,
+            "minLength": 0
+          },
+          "orderId": {
+            "type": "string",
+            "description": "关联订单字符串 ID"
+          },
+          "voucherId": {
+            "type": "string",
+            "description": "关联用户券字符串 ID"
+          },
+          "refundId": {
+            "type": "string",
+            "description": "关联退款字符串 ID"
+          },
+          "redemptionId": {
+            "type": "string",
+            "description": "关联核销字符串 ID"
+          },
+          "attachmentIds": {
+            "type": "array",
+            "description": "待绑定的临时附件字符串 ID，最多 9 个",
+            "items": {
+              "type": "string",
+              "description": "待绑定的临时附件字符串 ID，最多 9 个"
+            },
+            "maxItems": 9,
+            "minItems": 0
+          }
+        },
+        "required": [
+          "subject",
+          "type"
+        ]
+      },
       "SupportErrorResult": {
         "description": "客服服务错误响应",
         "properties": {

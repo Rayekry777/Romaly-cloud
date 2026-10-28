@@ -175,7 +175,7 @@
 | PUT | `/v1/users/me/check-ins/today` | identity | `UserController_checkIn` | 已实现 |
 | PUT | `/v1/users/me/city-preference` | identity | `UserController_updateCityPreference` | 未实现 |
 | GET | `/v1/users/me/customer-service/tickets` | support | `CustomerServiceController_list` | 已实现（消费者本人只读列表，VM已验收） |
-| POST | `/v1/users/me/customer-service/tickets` | support | `CustomerServiceController_create` | 开发中（本地权威关联校验与单库创建测试通过，待VM验收） |
+| POST | `/v1/users/me/customer-service/tickets` | support | `CustomerServiceController_create` | 已实现（trade/finance最小权威关联、同链路与本地事务VM已验收） |
 | GET | `/v1/users/me/customer-service/tickets/{id}` | support | `CustomerServiceController_get` | 已实现（消费者本人只读详情，VM已验收） |
 | POST | `/v1/users/me/customer-service/tickets/{id}/closure` | support | `CustomerServiceController_close` | 已实现（状态白名单与七天重开窗口，VM已验收） |
 | GET | `/v1/users/me/customer-service/tickets/{id}/messages` | support | `CustomerServiceController_messages` | 已实现（公开消息游标与已读推进，VM已验收） |

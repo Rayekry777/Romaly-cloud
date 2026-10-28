@@ -1,8 +1,8 @@
 {
-  "gitSha": "552f94db7506259ed99454e8af9d2638a8004d54",
-  "imageId": "sha256:e26398ca9b0c67a090a4f1c3ecad09a1b576078af99db933339a8b11704ca75d",
-  "release": "/home/ub001/roamly-cloud/releases/552f94db7506259ed99454e8af9d2638a8004d54/support-consumer-read",
-  "verifiedAt": "2026-10-28T07:52:29.711564+00:00",
+  "gitSha": "0c089614313759d5fb8b42480a9fc54248a37658",
+  "imageId": "sha256:cf3aea13789fa40028084a8a61ad6127f33a6eda1ad266c8beb6e79510f5fb6c",
+  "release": "/home/ub001/roamly-cloud/releases/0c089614313759d5fb8b42480a9fc54248a37658/support-consumer-create",
+  "verifiedAt": "2026-10-28T08:15:14.922996+00:00",
   "checks": [
     "owned stable list with unread tag SLA and no embedded messages",
     "detail exposes latest public messages and bound contentPath only",
@@ -19,8 +19,17 @@
     "reply validation state gates and concurrent messages stay lossless",
     "actual OpenAPI exact routes refs security errors and Knife4j only",
     "support stays on V2 and cross-database identity read is denied",
-    "previous support rollback and current consumer reply restore",
-    "read-only root, bounded logs and only Gateway port published"
+    "same-chain create commits ticket and initial public message",
+    "general create omits blank initial message and remote context calls",
+    "type ID ownership chain and attachment validation stay exact",
+    "attachment conflict rolls back ticket message and binding",
+    "trade outage fails linked command while GENERAL stays independent",
+    "finance outage fails closed and recovery restores authority",
+    "Gateway rejects both internal related-context routes",
+    "deployed public and internal OpenAPI contracts are exact",
+    "support remains V2 and cannot read trade or finance databases",
+    "trade finance support previous rollback and current restore",
+    "read-only roots bounded logs and only Gateway port published"
   ],
   "allPassed": true,
   "databaseMigration": "V2",
@@ -49,7 +58,6 @@
   "temporaryCredentialsStored": false,
   "fullSupportDomainImplemented": false,
   "notImplemented": [
-    "consumer ticket create",
     "merchant tickets",
     "administrator workbench",
     "attachment commands and content",
@@ -57,7 +65,7 @@
     "SLA tasks"
   ],
   "notVerified": [
-    "consumer ticket creation",
+    "successful initial attachment binding before attachment-upload migration",
     "merchant tickets",
     "administrator workbench",
     "attachment upload and content download",
@@ -70,11 +78,15 @@
   ],
   "consumerTicketReadImplemented": true,
   "consumerTicketReadVerified": true,
-  "latestVerificationEvidence": "docs/verification/support-consumer-reply.json",
+  "latestVerificationEvidence": "docs/verification/support-consumer-create.json",
   "consumerMessageCursorImplemented": true,
   "consumerMessageCursorVerified": true,
   "consumerTicketLifecycleImplemented": true,
   "consumerTicketLifecycleVerified": true,
   "consumerTicketReplyImplemented": true,
-  "consumerTicketReplyVerified": true
+  "consumerTicketReplyVerified": true,
+  "consumerTicketCreateImplemented": true,
+  "consumerTicketCreateVerified": true,
+  "tradeContextAuthorityVerified": true,
+  "financeContextAuthorityVerified": true
 }
