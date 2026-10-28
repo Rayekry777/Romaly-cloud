@@ -1,8 +1,8 @@
 {
-  "gitSha": "1845289b63d9f817086a6c6bdcd2499ef32a62c2",
-  "imageId": "sha256:b94657b3e92558cc1f3158c25d3cb2ea4b31c3bd795c862c492e138717dee5bb",
-  "release": "/home/ub001/roamly-cloud/releases/1845289b63d9f817086a6c6bdcd2499ef32a62c2/merchant-application-export",
-  "verifiedAt": "2026-10-27T08:47:51.354380+00:00",
+  "gitSha": "98039c58d3853419d1e98627cbe014d64bdf4e11",
+  "imageId": "sha256:32789e1d0dc091296e3debb6e12bf710682f3f4e97f4b7bb1662b9fc16524c26",
+  "release": "/home/ub001/roamly-cloud/releases/98039c58d3853419d1e98627cbe014d64bdf4e11/support-merchant-read",
+  "verifiedAt": "2026-10-28T08:38:35.843765+00:00",
   "externalBaseUrl": "http://192.168.126.129:18080/api",
   "publishedService": "gateway",
   "publishedPorts": [],
@@ -200,5 +200,9 @@
     "process kill",
     "power failure",
     "TLS"
-  ]
+  ],
+  "merchantAuthorityOperatingFieldsImplemented": true,
+  "merchantAuthorityOperatingFieldsVerified": true,
+  "supportSessionIdentityKeyId": "support-merchant-session-v1",
+  "latestSupportEvidence": "docs/verification/support-merchant-read.json"
 }

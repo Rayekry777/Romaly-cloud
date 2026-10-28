@@ -5255,6 +5255,19 @@
               "string",
               "null"
             ]
+          },
+          "disabledSource": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "shopStatus": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "门店状态；绑定门店缺失时为MISSING"
           }
         },
         "required": [
