@@ -12,12 +12,19 @@ import com.ray.vo.CustomerServiceMessagePageVO;
 import com.ray.vo.CustomerServiceTicketVO;
 import com.baomidou.mybatisplus.core.incrementer.IdentifierGenerator;
 import com.roamly.api.identity.ConsumerSummary;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /** 验证消费者身份、分页边界和越权隐藏语义。 */
 class SupportTicketServiceImplTest {
+    private static final Clock FIXED_CLOCK = Clock.fixed(
+            Instant.parse("2026-10-28T01:00:00Z"), ZoneId.of("Asia/Shanghai"));
+    private static final LocalDateTime NOW = LocalDateTime.of(2026, 10, 28, 9, 0);
     private SupportConsumerAuthority authority;
     private SupportTicketRepository repository;
     private SupportTicketServiceImpl service;
@@ -29,7 +36,8 @@ class SupportTicketServiceImplTest {
         repository = mock(SupportTicketRepository.class);
         identifiers = mock(IdentifierGenerator.class);
         when(authority.require()).thenReturn(new ConsumerSummary("7", "用户", null));
-        service = new SupportTicketServiceImpl(authority, repository, identifiers);
+        service = new SupportTicketServiceImpl(
+                authority, repository, identifiers, FIXED_CLOCK);
     }
 
     @Test
@@ -89,5 +97,76 @@ class SupportTicketServiceImplTest {
 
         assertSame(page, service.messagesForConsumer(99L, null, 10L, 30));
         verify(repository).advanceConsumerCursor(88L, 99L, 7L, 12L);
+    }
+
+    @Test
+    void closesConsumerTicketFromAllowedState() {
+        CustomerServiceTicketVO expected = mock(CustomerServiceTicketVO.class);
+        when(repository.lockConsumer(7L, 99L)).thenReturn(
+                new SupportTicketRepository.TicketState(
+                        "WAITING_CUSTOMER", 8L, null, 3));
+        when(repository.findConsumer(7L, 99L)).thenReturn(expected);
+
+        assertSame(expected, service.closeForConsumer(99L));
+        verify(repository).closeLocked(99L, 3, NOW);
+    }
+
+    @Test
+    void rejectsClosingClaimedTicket() {
+        when(repository.lockConsumer(7L, 99L)).thenReturn(
+                new SupportTicketRepository.TicketState("CLAIMED", 8L, null, 3));
+
+        SupportBusinessException error = assertThrows(SupportBusinessException.class,
+                () -> service.closeForConsumer(99L));
+
+        assertEquals(409, error.status());
+        assertEquals("INVALID_TICKET_TRANSITION", error.code());
+    }
+
+    @Test
+    void reopensClosedAssignedTicketAsClaimedInsideWindow() {
+        CustomerServiceTicketVO expected = mock(CustomerServiceTicketVO.class);
+        when(repository.lockConsumer(7L, 99L)).thenReturn(
+                new SupportTicketRepository.TicketState(
+                        "CLOSED", 8L, NOW.plusSeconds(1), 4));
+        when(repository.findConsumer(7L, 99L)).thenReturn(expected);
+
+        assertSame(expected, service.reopenForConsumer(99L));
+        verify(repository).reopenLocked(99L, 4, "CLAIMED", NOW);
+    }
+
+    @Test
+    void reopensResolvedUnassignedTicketAsOpen() {
+        CustomerServiceTicketVO expected = mock(CustomerServiceTicketVO.class);
+        when(repository.lockConsumer(7L, 99L)).thenReturn(
+                new SupportTicketRepository.TicketState("RESOLVED", null, null, 5));
+        when(repository.findConsumer(7L, 99L)).thenReturn(expected);
+
+        assertSame(expected, service.reopenForConsumer(99L));
+        verify(repository).reopenLocked(99L, 5, "OPEN", NOW);
+    }
+
+    @Test
+    void rejectsExpiredClosedTicketReopening() {
+        when(repository.lockConsumer(7L, 99L)).thenReturn(
+                new SupportTicketRepository.TicketState(
+                        "CLOSED", null, NOW.minusNanos(1), 6));
+
+        SupportBusinessException error = assertThrows(SupportBusinessException.class,
+                () -> service.reopenForConsumer(99L));
+
+        assertEquals(409, error.status());
+        assertEquals("TICKET_REOPEN_EXPIRED", error.code());
+    }
+
+    @Test
+    void hidesForeignTicketDuringLifecycleMutation() {
+        when(repository.lockConsumer(7L, 99L)).thenReturn(null);
+
+        SupportBusinessException error = assertThrows(SupportBusinessException.class,
+                () -> service.closeForConsumer(99L));
+
+        assertEquals(404, error.status());
+        assertEquals("TICKET_NOT_FOUND", error.code());
     }
 }

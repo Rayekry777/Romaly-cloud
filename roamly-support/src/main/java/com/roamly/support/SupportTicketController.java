@@ -17,10 +17,11 @@ import jakarta.validation.constraints.Min;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** 消费者只访问本人主动创建的客服工单。 */
+/** 消费者只访问并管理本人主动创建的客服工单。 */
 @Validated
 @RestController
 @SecurityRequirement(name = "BearerAuth")
@@ -98,5 +99,51 @@ public class SupportTicketController {
                 SupportIds.parse(id, "id"),
                 SupportIds.parseNullable(before, "before_message_id"),
                 SupportIds.parseNullable(after, "after_message_id"), limit));
+    }
+
+    /** 关闭当前消费者拥有且状态允许关闭的工单。 */
+    @PostMapping("/v1/users/me/customer-service/tickets/{id}/closure")
+    @Operation(summary = "关闭消费者客服工单",
+            operationId = "closeMyCustomerServiceTicket")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "关闭成功并建立七天重开窗口"),
+        @ApiResponse(responseCode = "400", description = "工单ID或数据库状态错误",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class))),
+        @ApiResponse(responseCode = "401", description = "消费者登录无效或已过期",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class))),
+        @ApiResponse(responseCode = "404", description = "工单不存在或不属于当前消费者",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class))),
+        @ApiResponse(responseCode = "409", description = "当前状态不允许关闭",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class))),
+        @ApiResponse(responseCode = "503", description = "消费者认证服务不可用",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class)))
+    })
+    public Result<CustomerServiceTicketVO> close(
+            @Parameter(description = "客服工单字符串ID", required = true)
+            @PathVariable String id) {
+        return Result.ok(service.closeForConsumer(SupportIds.parse(id, "id")));
+    }
+
+    /** 在单体一致的状态与时间窗口内重新打开当前消费者工单。 */
+    @PostMapping("/v1/users/me/customer-service/tickets/{id}/reopening")
+    @Operation(summary = "重新打开消费者客服工单",
+            operationId = "reopenMyCustomerServiceTicket")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "重新打开成功"),
+        @ApiResponse(responseCode = "400", description = "工单ID或数据库状态错误",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class))),
+        @ApiResponse(responseCode = "401", description = "消费者登录无效或已过期",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class))),
+        @ApiResponse(responseCode = "404", description = "工单不存在或不属于当前消费者",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class))),
+        @ApiResponse(responseCode = "409", description = "工单不可重开或重开期限已过",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class))),
+        @ApiResponse(responseCode = "503", description = "消费者认证服务不可用",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class)))
+    })
+    public Result<CustomerServiceTicketVO> reopen(
+            @Parameter(description = "客服工单字符串ID", required = true)
+            @PathVariable String id) {
+        return Result.ok(service.reopenForConsumer(SupportIds.parse(id, "id")));
     }
 }

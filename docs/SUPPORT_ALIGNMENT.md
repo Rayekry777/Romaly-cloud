@@ -37,9 +37,17 @@ VM已完成最新页、before、after、空页、`hasMore`、单体`contentPath`
 
 首次发布文件写入因dev02磁盘被Docker构建缓存占满而中止，未启动support；仅清理可重建BuildKit缓存后恢复空间，未删除镜像、容器或数据卷。下一次健康启动后验证工具发现support容器尚未加入精确SSH回环白名单，按首次部署门禁停止服务；加入固定容器名并使用新Git SHA后完整复验通过。
 
+## 消费者工单关闭与重开（开发中）
+
+当前本地迁移`POST /v1/users/me/customer-service/tickets/{id}/closure`与`POST /v1/users/me/customer-service/tickets/{id}/reopening`。两个命令先用identity权威会话确定消费者，再在support本地短事务内以行锁和既有`version`条件更新本人申请工单；越权与不存在继续统一为`TICKET_NOT_FOUND`。
+
+关闭只允许`OPEN`、`WAITING_CUSTOMER`、`WAITING_MERCHANT`、`WAITING_INTERNAL`和`RESOLVED`，进入`CLOSED`后清空等待时间并建立七天重开窗口。重开只允许`RESOLVED`或窗口未过期的`CLOSED`，按受理人是否存在恢复为`OPEN`或`CLAIMED`，清理解决/关闭/重开/等待时间并重置四小时SLA。重复命令继续按单体状态机返回409而不伪装幂等成功。
+
+本切片不新增Flyway、不写其他服务事实、不使用Seata；聚合93项测试已通过（7项环境跳过）。真实Gateway、MySQL并发、实际OpenAPI和镜像回滚尚待VM验收，因此不标记“已实现”。
+
 ## 后续顺序
 
-1. 消费者工单创建、回复、消息游标、关闭与重开；
+1. 完成消费者关闭/重开VM验收，再迁移消费者工单创建与回复；
 2. 商户工单创建、列表、详情与公开消息；
 3. 附件上传、读取、临时删除与消息绑定；
 4. 管理队列、认领、公开回复、内部备注、状态迁移和转交；

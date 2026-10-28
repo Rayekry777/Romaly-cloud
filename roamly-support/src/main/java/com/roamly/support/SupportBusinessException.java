@@ -36,4 +36,9 @@ public class SupportBusinessException extends RuntimeException {
     public static SupportBusinessException notFound(String code, String message) {
         return new SupportBusinessException(404, code, message);
     }
+
+    /** 创建409业务状态冲突。 */
+    public static SupportBusinessException conflict(String code, String message) {
+        return new SupportBusinessException(409, code, message);
+    }
 }

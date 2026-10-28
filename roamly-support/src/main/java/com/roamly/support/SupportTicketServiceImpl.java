@@ -4,21 +4,34 @@ import com.ray.result.PageResult;
 import com.ray.vo.CustomerServiceTicketVO;
 import com.ray.vo.CustomerServiceMessagePageVO;
 import com.baomidou.mybatisplus.core.incrementer.IdentifierGenerator;
+import java.time.Clock;
+import java.time.LocalDateTime;
+import java.util.Locale;
+import java.util.Set;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** 使用identity权威会话和support本地事实完成消费者工单只读查询。 */
+/** 使用identity权威会话和support本地事实完成消费者工单查询与生命周期命令。 */
 @Service
 public class SupportTicketServiceImpl implements SupportTicketService {
+    private static final Logger log = LoggerFactory.getLogger(SupportTicketServiceImpl.class);
+    private static final Set<String> CONSUMER_CLOSABLE = Set.of(
+            "OPEN", "WAITING_CUSTOMER", "WAITING_MERCHANT",
+            "WAITING_INTERNAL", "RESOLVED");
     private final SupportConsumerAuthority authority;
     private final SupportTicketRepository tickets;
     private final IdentifierGenerator identifiers;
+    private final Clock clock;
 
     public SupportTicketServiceImpl(SupportConsumerAuthority authority,
-            SupportTicketRepository tickets, IdentifierGenerator identifiers) {
+            SupportTicketRepository tickets, IdentifierGenerator identifiers,
+            Clock clock) {
         this.authority = authority;
         this.tickets = tickets;
         this.identifiers = identifiers;
+        this.clock = clock;
     }
 
     /** 分页查询当前消费者作为申请人的工单。 */
@@ -67,5 +80,66 @@ public class SupportTicketServiceImpl implements SupportTicketService {
                     identifiers.nextId(this).longValue(), ticketId, userId, newest);
         }
         return result;
+    }
+
+    /** 严格按单体状态白名单关闭本人工单并建立七天重开期限。 */
+    @Override
+    @Transactional
+    public CustomerServiceTicketVO closeForConsumer(long ticketId) {
+        long userId = SupportIds.parse(authority.require().id(), "userId");
+        SupportTicketRepository.TicketState state = locked(userId, ticketId);
+        String current = status(state.status());
+        if (!CONSUMER_CLOSABLE.contains(current)) {
+            throw SupportBusinessException.conflict(
+                    "INVALID_TICKET_TRANSITION",
+                    "不允许从 " + current + " 切换到 CLOSED");
+        }
+        LocalDateTime now = LocalDateTime.now(clock);
+        tickets.closeLocked(ticketId, state.version(), now);
+        log.info("[平台客服] 消费者关闭工单，ticketId={}，userId={}", ticketId, userId);
+        return tickets.findConsumer(userId, ticketId);
+    }
+
+    /** 已解决工单可重开；已关闭工单仅在七天窗口内重开。 */
+    @Override
+    @Transactional
+    public CustomerServiceTicketVO reopenForConsumer(long ticketId) {
+        long userId = SupportIds.parse(authority.require().id(), "userId");
+        SupportTicketRepository.TicketState state = locked(userId, ticketId);
+        String current = status(state.status());
+        if (!Set.of("RESOLVED", "CLOSED").contains(current)) {
+            throw SupportBusinessException.conflict(
+                    "TICKET_NOT_REOPENABLE", "当前工单状态不能重新打开");
+        }
+        LocalDateTime now = LocalDateTime.now(clock);
+        if ("CLOSED".equals(current) && (state.reopenDeadline() == null
+                || state.reopenDeadline().isBefore(now))) {
+            throw SupportBusinessException.conflict(
+                    "TICKET_REOPEN_EXPIRED", "工单重新打开期限已过，请创建新工单");
+        }
+        String target = state.assigneeAdminId() == null ? "OPEN" : "CLAIMED";
+        tickets.reopenLocked(ticketId, state.version(), target, now);
+        log.info("[平台客服] 消费者重新打开工单，ticketId={}，from={}，to={}，userId={}",
+                ticketId, current, target, userId);
+        return tickets.findConsumer(userId, ticketId);
+    }
+
+    private SupportTicketRepository.TicketState locked(long userId, long ticketId) {
+        SupportTicketRepository.TicketState state = tickets.lockConsumer(userId, ticketId);
+        if (state == null) {
+            throw SupportBusinessException.notFound(
+                    "TICKET_NOT_FOUND", "客服工单不存在");
+        }
+        return state;
+    }
+
+    private String status(String value) {
+        String normalized = value == null ? "" : value.trim().toUpperCase(Locale.ROOT);
+        if (!Set.of("OPEN", "CLAIMED", "WAITING_CUSTOMER", "WAITING_MERCHANT",
+                "WAITING_INTERNAL", "RESOLVED", "CLOSED").contains(normalized)) {
+            throw SupportBusinessException.badRequest(
+                    "INVALID_TICKET_STATUS", "工单状态无效");
+        }
+        return normalized;
     }
 }

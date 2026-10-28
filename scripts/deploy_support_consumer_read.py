@@ -1,4 +1,4 @@
-"""Deploy and verify the support consumer ticket read slice."""
+"""Deploy and verify support consumer read, cursor, close and reopen slices."""
 from datetime import datetime, timezone
 import json
 from pathlib import Path
@@ -122,9 +122,14 @@ def main():
                     or previous_paths.get(
                         '/v1/users/me/customer-service/tickets/{id}', {}).get(
                         'get', {}).get('operationId') != 'getMyCustomerServiceTicket' \
-                    or '/v1/users/me/customer-service/tickets/{id}/messages' \
+                    or previous_paths.get(
+                        '/v1/users/me/customer-service/tickets/{id}/messages', {}).get(
+                        'get', {}).get('operationId') != 'listMyCustomerServiceMessages' \
+                    or '/v1/users/me/customer-service/tickets/{id}/closure' \
+                    in previous_paths \
+                    or '/v1/users/me/customer-service/tickets/{id}/reopening' \
                     in previous_paths:
-                raise RuntimeError('Previous support consumer read release differs')
+                raise RuntimeError('Previous support consumer cursor release differs')
 
             target_pair(ssh, release)
             wait_for_discovery(ssh, ('identity', 'support'))
@@ -136,7 +141,13 @@ def main():
                         'get', {}).get('operationId') != 'getMyCustomerServiceTicket' \
                     or paths.get(
                         '/v1/users/me/customer-service/tickets/{id}/messages', {}).get(
-                        'get', {}).get('operationId') != 'listMyCustomerServiceMessages':
+                        'get', {}).get('operationId') != 'listMyCustomerServiceMessages' \
+                    or paths.get(
+                        '/v1/users/me/customer-service/tickets/{id}/closure', {}).get(
+                        'post', {}).get('operationId') != 'closeMyCustomerServiceTicket' \
+                    or paths.get(
+                        '/v1/users/me/customer-service/tickets/{id}/reopening', {}).get(
+                        'post', {}).get('operationId') != 'reopenMyCustomerServiceTicket':
                 raise RuntimeError('Current support consumer routes were not restored')
 
             host = json.loads(capture(
@@ -167,7 +178,7 @@ def main():
 
         verified_at = datetime.now(timezone.utc).isoformat()
         checks = [*result['checks'],
-                  'previous support rollback and current consumer read restore',
+                  'previous support rollback and current consumer lifecycle restore',
                   'read-only root, bounded logs and only Gateway port published']
         delivery = {
             'gitSha': sha,
@@ -184,6 +195,8 @@ def main():
             'consumerTicketReadVerified': True,
             'consumerMessageCursorImplemented': True,
             'consumerMessageCursorVerified': True,
+            'consumerTicketLifecycleImplemented': True,
+            'consumerTicketLifecycleVerified': True,
             'identityOutageVerified': True,
             'ticketMessageAttachmentFactsUnchanged': True,
             'readCursorAdvanceVerified': True,
@@ -191,7 +204,7 @@ def main():
             'credentialsExposed': False,
             'publishedPorts': [18080],
             'notVerified': [
-                'consumer ticket creation reply close reopen',
+                'consumer ticket creation and reply',
                 'merchant tickets', 'administrator workbench',
                 'attachment upload and content download', 'tag and transfer writes',
                 'SLA scheduled tasks', 'process kill', 'power failure',
@@ -212,15 +225,17 @@ def main():
             'consumerTicketReadVerified': True,
             'consumerMessageCursorImplemented': True,
             'consumerMessageCursorVerified': True,
+            'consumerTicketLifecycleImplemented': True,
+            'consumerTicketLifecycleVerified': True,
             'latestVerificationEvidence':
-                'docs/verification/support-consumer-messages.json',
+                'docs/verification/support-consumer-lifecycle.json',
             'deployedOpenApiVerified': True,
             'rollbackVerified': True,
             'readOnlyRootFilesystem': True,
             'publishedPorts': [18080],
             'checks': checks,
             'notImplemented': [
-                'consumer ticket create reply close and reopen', 'merchant tickets',
+                'consumer ticket create and reply', 'merchant tickets',
                 'administrator workbench', 'attachment commands and content',
                 'tag and transfer writes', 'SLA tasks'],
             'notVerified': delivery['notVerified']
@@ -231,7 +246,7 @@ def main():
         (ROOT / 'docs/verification/support-deployment.json').write_text(
             json.dumps(current, ensure_ascii=False, indent=2) + '\n',
             encoding='utf-8')
-        (ROOT / 'docs/verification/support-consumer-messages.json').write_text(
+        (ROOT / 'docs/verification/support-consumer-lifecycle.json').write_text(
             json.dumps(delivery, ensure_ascii=False, indent=2) + '\n',
             encoding='utf-8')
         (ROOT / 'docs/openapi/support-deployed.json').write_text(

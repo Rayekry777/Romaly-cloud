@@ -19,7 +19,7 @@
 | 运维 | SSH公钥、SHA标签和内容镜像ID、非root、仅18080、容器健康、真实回滚再恢复且账号保留 | 全组件部署、备份恢复、观测告警与阶段22交付 |
 | 观测 | 五个运行服务的Micrometer与应用Trace、Prometheus 3.14.0、Grafana 13.2.2、Alertmanager 0.34.1、Loki 3.7.8、Tempo 3.1.0/Alloy 1.20.1；HTTP、OpenFeign、identity与merchant RocketMQ、五个XXL-JOB任务Trace均已通过VM验收 | 其他业务消息生产与外部告警通知 |
 
-阶段1、5、9、11、12、14至18完成；2、3、4、6、7、8、10、19、20为开发中；13、21、22未实现。阶段18的finance资金结算能力及自有导出、platform审计导出、merchant入驻申请导出、product商品导出和trade订单/核销导出均已完成VM验收。阶段19的support独立运行基线、消费者本人工单列表/详情及公开消息游标/已读推进已完成VM验收，其他客服业务仍未实现。基础数据迁移和共用技术子项提前实现是依赖准备，不表示对应业务服务已经可用。
+阶段1、5、9、11、12、14至18完成；2、3、4、6、7、8、10、19、20为开发中；13、21、22未实现。阶段18的finance资金结算能力及自有导出、platform审计导出、merchant入驻申请导出、product商品导出和trade订单/核销导出均已完成VM验收。阶段19的support独立运行基线、消费者本人工单列表/详情及公开消息游标/已读推进已完成VM验收；消费者关闭/重开已本地实现、待VM验收，其他客服业务仍未实现。基础数据迁移和共用技术子项提前实现是依赖准备，不表示对应业务服务已经可用。
 
 ## 2026-10-23 product商户商品复制（已实现）
 
@@ -1061,3 +1061,5 @@ support已从仅含V1/V2迁移的聚合占位模块改为可构建的Boot 4服�
 提交`bf886f8`完成消费者工单列表和详情只读切片VM验收：support通过仅含`identity.consumer.verify`权限的独立服务身份，把外部Bearer交给identity权威校验；数据查询严格限定当前消费者的`applicant_type=CONSUMER`与`applicant_id`，列表不内嵌消息，详情只返回最新20条公开消息、已绑定附件和标签，保持字符串ID、未读数、SLA展示、越权隐藏与单体一致。9组检查覆盖真实Gateway、无登录/非法参数、越权隐藏、内部备注隔离、单体兼容`contentPath`、identity停机503和恢复、业务事实只读、实际OpenAPI、V1/V2、跨库1142拒绝、旧版回滚与当前版恢复；证据见`docs/verification/support-consumer-read.json`和`docs/openapi/support-deployed.json`。首次验收因测试夹具使用超出MySQL `TIMESTAMP`范围的2099年时间被1292拒绝，服务未接收业务请求且自动回滚/清理；`bf886f8`改用2037年后完整通过。该切片不实现创建、回复、消息游标、关闭、重开或附件内容读取，阶段19继续“开发中”。
 
 提交`2344f23`完成消费者公开消息游标与已读推进VM验收：保持`before_message_id`倒序取历史后正序返回、`after_message_id`正序取新增、默认最新页和`limit+1`的`hasMore`语义；消费者只能读取本人申请工单的`PUBLIC`消息与`BOUND`附件。非空结果在同一本地事务中把已读游标单调推进到本页最新消息，使用`GREATEST`防止并发旧页回退；不修改消息、工单和附件事实。11组检查覆盖最新/before/after/空页、附件字段、游标冲突、归属隐藏、非法参数、未读归零、identity停机恢复、实际OpenAPI、V1/V2、跨库拒绝、旧版回滚及当前版恢复；证据见`docs/verification/support-consumer-messages.json`。阶段19仍因其余客服命令和端未迁移而保持“开发中”。
+
+消费者工单关闭与重开已完成本地实现：关闭严格复用单体状态白名单并建立七天重开窗口，重开只允许已解决或有效期内已关闭工单，并按受理人恢复为`OPEN/CLAIMED`、重置四小时SLA。事务仅锁定和更新support自有工单行，复用既有版本字段，不新增DDL或跨服务写入。当前聚合93项通过（7项环境跳过）；真实Gateway、MySQL并发单赢家、实际OpenAPI、旧版回滚和当前恢复尚未验收，因此两条接口暂为“开发中”。

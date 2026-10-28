@@ -177,10 +177,10 @@
 | GET | `/v1/users/me/customer-service/tickets` | support | `CustomerServiceController_list` | 已实现（消费者本人只读列表，VM已验收） |
 | POST | `/v1/users/me/customer-service/tickets` | support | `CustomerServiceController_create` | 未实现 |
 | GET | `/v1/users/me/customer-service/tickets/{id}` | support | `CustomerServiceController_get` | 已实现（消费者本人只读详情，VM已验收） |
-| POST | `/v1/users/me/customer-service/tickets/{id}/closure` | support | `CustomerServiceController_close` | 未实现 |
+| POST | `/v1/users/me/customer-service/tickets/{id}/closure` | support | `CustomerServiceController_close` | 开发中（待VM验收） |
 | GET | `/v1/users/me/customer-service/tickets/{id}/messages` | support | `CustomerServiceController_messages` | 已实现（公开消息游标与已读推进，VM已验收） |
 | POST | `/v1/users/me/customer-service/tickets/{id}/messages` | support | `CustomerServiceController_reply` | 未实现 |
-| POST | `/v1/users/me/customer-service/tickets/{id}/reopening` | support | `CustomerServiceController_reopen` | 未实现 |
+| POST | `/v1/users/me/customer-service/tickets/{id}/reopening` | support | `CustomerServiceController_reopen` | 开发中（待VM验收） |
 | POST | `/v1/users/me/customer-service/tickets/{ticketId}/attachments` | support | `CustomerServiceAttachmentController_consumerUpload` | 未实现 |
 | DELETE | `/v1/users/me/customer-service/tickets/{ticketId}/attachments/{attachmentId}` | support | `CustomerServiceAttachmentController_consumerDelete` | 未实现 |
 | GET | `/v1/users/me/customer-service/tickets/{ticketId}/attachments/{attachmentId}/content` | support | `CustomerServiceAttachmentController_consumerContent` | 未实现 |

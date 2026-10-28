@@ -140,7 +140,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 16 | 核销、次卡与撤销 | 已实现（预览、固定二维码、确认核销、次卡递减、撤销、finance正反向账本、Outbox、双库回滚、依赖故障及跨版本恢复均完成VM验收） |
 | 17 | 退款、租约与恢复 | 已实现（申请/查询/审核、Worker租约、事务外Mock、重试、结果回写、资金冲回、RocketMQ和XXL-JOB均完成VM验收） |
 | 18 | 账本、结算与导出 | 已实现（finance服务费、账本、商户资金、T+1结算、失败重试及自有导出，platform审计、merchant入驻、product商品和trade订单/核销导出均完成VM验收） |
-| 19 | 客服与服务等级 | 开发中（support运行基线、消费者本人工单列表/详情和公开消息游标/已读推进已完成VM验收；其他客服命令、商户端、管理端、附件和SLA未实现） |
+| 19 | 客服与服务等级 | 开发中（support运行基线、消费者本人工单列表/详情和公开消息游标/已读推进已完成VM验收；消费者关闭/重开已本地实现、待VM验收；其他客服命令、商户端、管理端、附件和SLA未实现） |
 | 20 | 任务与观测 | 开发中（XXL-JOB Admin、当前五个任务及其独立根Trace、六个运行服务指标、Prometheus、Grafana、Alertmanager内网路由、Loki/Alloy集中日志、Tempo/Alloy OTLP接收基础、Gateway→merchant、Gateway→content→identity、Gateway→platform→identity、merchant→trade链路及两条RocketMQ传播已实现；其他业务消息、尚未迁移服务追踪与外部告警通知未实现） |
 | 21 | 单体与微服务全量对齐验收 | 未实现 |
 | 22 | 部署、回滚、恢复与运维文档 | 未实现 |
@@ -1112,3 +1112,9 @@ finance新增`financeSettlementGeneration` XXL-JOB，默认在`Asia/Shanghai`每
 本切片只读finance自有`settlement_batch`，不读trade、merchant业务库，不共享Entity，也不修改结算事实。finance V7增加`idx_settlement_batch_date_id(settlement_date,id)`供管理员全量倒序分页；商户列表继续复用`uk_settlement_batch_shop_date`。路径ID保持`INVALID_ID`，分页边界在入口确定性校验，避免仅依赖方法代理。本地完整回归通过infrastructure 33项（7项环境跳过）、clients 41项和finance 92项，聚合打包通过。
 
 首次VM门禁的2039后时间夹具被MySQL `TIMESTAMP`上限拒绝，工具在首条结算事实落库前清理并恢复旧镜像；改用2037后业务检查通过。第二次复跑因“当前版本”已是首次验收成功版本而误选回退基线，工具恢复该健康镜像；现明确区分失败恢复版本和V6兼容基线。最终提交`757a6bc`完成9组检查：认证、`SETTLEMENT_MANAGE`、账号激活、参数边界、管理员稳定分页和七字段详情、商户门店隔离与跨店隐藏、identity/merchant停机恢复、实际OpenAPI、V7、跨库拒绝、业务事实零写入、夹具清零、V6旧镜像回退时V7保留、当前恢复、只读根和唯一Gateway端口。finance镜像为`sha256:80725353b5c1bb98a0527d0900181f3261235e5f01c95dc4df761853a34a2de1`，证据见`docs/verification/finance-settlement-query.json`。本查询子项标记“已实现”；结算生成、执行重试和导出仍未实现。
+
+## 2026-10-28 阶段19消费者工单关闭与重开（开发中）
+
+已本地迁移`POST /v1/users/me/customer-service/tickets/{id}/closure`与`POST /v1/users/me/customer-service/tickets/{id}/reopening`。关闭在support本地短事务中锁定本人申请工单，仅允许`OPEN`、三类等待和`RESOLVED`进入`CLOSED`，清空等待字段并建立七天重开窗口；`CLAIMED`等非法迁移保持单体409错误。重开只接受`RESOLVED`或仍在期限内的`CLOSED`，按是否存在受理人恢复为`OPEN`或`CLAIMED`，清理解决、关闭、重开和等待时间并重置四小时SLA。
+
+两个命令均使用行锁和既有`version`条件更新，不跨服务事务、不新增DDL。完整聚合测试通过infrastructure 33项（7项环境跳过）、clients 41项和support 19项，共93项零失败。实际Gateway、真实MySQL并发、OpenAPI和回滚恢复仍待VM验证，因此暂不标记已实现。

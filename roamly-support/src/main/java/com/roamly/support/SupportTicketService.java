@@ -15,4 +15,10 @@ public interface SupportTicketService {
     /** 游标读取当前消费者工单的公开消息并推进已读位置。 */
     CustomerServiceMessagePageVO messagesForConsumer(
             long ticketId, Long beforeId, Long afterId, int limit);
+
+    /** 关闭当前消费者拥有且状态允许的工单。 */
+    CustomerServiceTicketVO closeForConsumer(long ticketId);
+
+    /** 在允许期限内重新打开当前消费者拥有的工单。 */
+    CustomerServiceTicketVO reopenForConsumer(long ticketId);
 }

@@ -1,4 +1,5 @@
 """Verify support consumer ticket list/detail against the deployed service."""
+from concurrent.futures import ThreadPoolExecutor
 import json
 import secrets
 import time
@@ -14,7 +15,7 @@ from vm_tunnel import container_ip, forward
 PASSWORD_HASH = '$2a$10$G6hLqHvzx2zpA.jIIqth4eDd.A3zafy5cFx8SflOvSl4vRKcaktxO'
 
 
-def request(method, path, token=None, expected=200, timeout=25):
+def request_status(method, path, token=None, timeout=25):
     headers = {'Content-Type': 'application/json'}
     if token:
         headers['Authorization'] = token if token.startswith('Bearer ') else 'Bearer ' + token
@@ -27,11 +28,16 @@ def request(method, path, token=None, expected=200, timeout=25):
     with response:
         raw = response.read()
         result = json.loads(raw) if raw else None
-        if response.status != expected:
-            code = result.get('code') if isinstance(result, dict) else None
-            raise AssertionError(
-                f'{method} {path}: expected {expected}, got {response.status} ({code})')
-        return result
+        return response.status, result
+
+
+def request(method, path, token=None, expected=200, timeout=25):
+    status, result = request_status(method, path, token, timeout)
+    if status != expected:
+        code = result.get('code') if isinstance(result, dict) else None
+        raise AssertionError(
+            f'{method} {path}: expected {expected}, got {status} ({code})')
+    return result
 
 
 def post(path, body, expected=200):
@@ -97,6 +103,7 @@ def verify(ssh):
     phone = '136' + suffix
     other_phone = '135' + suffix
     ticket_ids = [base + 1, base + 2]
+    lifecycle_ids = [base + 3, base + 4, base + 5]
     message_ids = [base + 101 + index for index in range(5)]
     attachment_ids = [base + 201, base + 202]
     tag_id = base + 301
@@ -337,6 +344,134 @@ def verify(ssh):
             checks.append(
                 'consumer APIs leave ticket message attachment tag facts unchanged')
 
+            with support.cursor() as cursor:
+                cursor.executemany('''INSERT INTO customer_service_ticket(
+                    id,ticket_no,type,status,priority,applicant_type,applicant_id,
+                    related_user_id,user_id,subject,description,created_by_type,
+                    created_by_id,assignee_admin_id,resolved_time,closed_time,
+                    reopen_deadline,waiting_customer_since,last_message_time,
+                    sla_deadline,sla_breached,version,create_time,update_time)
+                    VALUES(%s,%s,'GENERAL',%s,'NORMAL','CONSUMER',%s,%s,%s,
+                    %s,%s,'CONSUMER',%s,%s,%s,%s,%s,%s,
+                    '2026-10-25 12:00:00','2037-01-01 00:00:00',0,%s,
+                    '2026-10-25 12:00:00','2026-10-25 12:00:00')''', [
+                    (lifecycle_ids[0], 'SUP-' + suffix + '-C', 'RESOLVED',
+                     user_ids[0], user_ids[0], user_ids[0], '已解决无受理人',
+                     '重开后应为OPEN', user_ids[0], None,
+                     '2026-10-25 12:00:00', None, None, None, 2),
+                    (lifecycle_ids[1], 'SUP-' + suffix + '-D', 'CLOSED',
+                     user_ids[0], user_ids[0], user_ids[0], '已过期关闭工单',
+                     '重开应被拒绝', user_ids[0], None,
+                     '2026-10-20 12:00:00', '2026-10-20 12:00:00',
+                     '2026-10-27 12:00:00', None, 4),
+                    (lifecycle_ids[2], 'SUP-' + suffix + '-E', 'WAITING_CUSTOMER',
+                     user_ids[0], user_ids[0], user_ids[0], '并发关闭工单',
+                     '只能有一个成功者', user_ids[0], base + 901,
+                     None, None, None, '2026-10-25 12:00:00', 0)])
+
+            claimed = request('POST',
+                f'/v1/users/me/customer-service/tickets/{ticket_ids[0]}/closure',
+                token, 409)
+            if claimed.get('code') != 'INVALID_TICKET_TRANSITION':
+                raise AssertionError('Claimed ticket close transition error differs')
+            for action in ('closure', 'reopening'):
+                foreign = request('POST',
+                    f'/v1/users/me/customer-service/tickets/{ticket_ids[1]}/{action}',
+                    token, 404)
+                if foreign.get('code') != 'TICKET_NOT_FOUND':
+                    raise AssertionError('Lifecycle ownership hiding differs')
+
+            with support.cursor() as cursor:
+                cursor.execute('''UPDATE customer_service_ticket
+                    SET status='WAITING_CUSTOMER',waiting_customer_since=
+                        '2026-10-25 11:00:00',waiting_merchant_since=NULL,
+                        resolved_time=NULL,closed_time=NULL,reopen_deadline=NULL,
+                        version=3 WHERE id=%s''', (ticket_ids[0],))
+            closed = request('POST',
+                f'/v1/users/me/customer-service/tickets/{ticket_ids[0]}/closure',
+                token)['data']
+            if closed['status'] != 'CLOSED' or closed['closedTime'] is None \
+                    or closed['waitingCustomerSince'] is not None:
+                raise AssertionError('Consumer close projection differs')
+            with support.cursor() as cursor:
+                cursor.execute('''SELECT status,waiting_customer_since,
+                    waiting_merchant_since,resolved_time,closed_time,reopen_deadline,
+                    DATEDIFF(reopen_deadline,closed_time),version
+                    FROM customer_service_ticket WHERE id=%s''', (ticket_ids[0],))
+                closed_fact = cursor.fetchone()
+            if closed_fact[:4] != ('CLOSED', None, None, None) \
+                    or closed_fact[4] is None or closed_fact[5] is None \
+                    or closed_fact[6] != 7 or closed_fact[7] != 4:
+                raise AssertionError('Consumer close facts or seven-day window differ')
+            repeated_close = request('POST',
+                f'/v1/users/me/customer-service/tickets/{ticket_ids[0]}/closure',
+                token, 409)
+            if repeated_close.get('code') != 'INVALID_TICKET_TRANSITION':
+                raise AssertionError('Repeated close state error differs')
+
+            reopened = request('POST',
+                f'/v1/users/me/customer-service/tickets/{ticket_ids[0]}/reopening',
+                token)['data']
+            if reopened['status'] != 'CLAIMED' or reopened['closedTime'] is not None \
+                    or reopened['slaBreached']:
+                raise AssertionError('Assigned ticket reopen projection differs')
+            with support.cursor() as cursor:
+                cursor.execute('''SELECT status,resolved_time,closed_time,reopen_deadline,
+                    waiting_customer_since,waiting_merchant_since,
+                    TIMESTAMPDIFF(SECOND,update_time,sla_deadline),sla_breached,version
+                    FROM customer_service_ticket WHERE id=%s''', (ticket_ids[0],))
+                reopened_fact = cursor.fetchone()
+            if reopened_fact[:6] != ('CLAIMED', None, None, None, None, None) \
+                    or reopened_fact[6:] != (14400, 0, 5):
+                raise AssertionError('Assigned ticket reopen facts or SLA differ')
+            repeated_reopen = request('POST',
+                f'/v1/users/me/customer-service/tickets/{ticket_ids[0]}/reopening',
+                token, 409)
+            if repeated_reopen.get('code') != 'TICKET_NOT_REOPENABLE':
+                raise AssertionError('Repeated reopen state error differs')
+            checks.append('close and assigned reopen preserve state windows versions and SLA')
+
+            open_ticket = request('POST',
+                f'/v1/users/me/customer-service/tickets/{lifecycle_ids[0]}/reopening',
+                token)['data']
+            expired = request('POST',
+                f'/v1/users/me/customer-service/tickets/{lifecycle_ids[1]}/reopening',
+                token, 409)
+            if open_ticket['status'] != 'OPEN' \
+                    or expired.get('code') != 'TICKET_REOPEN_EXPIRED':
+                raise AssertionError('Resolved or expired reopen behavior differs')
+            with support.cursor() as cursor:
+                cursor.execute('''SELECT status,resolved_time,version
+                    FROM customer_service_ticket WHERE id=%s''', (lifecycle_ids[0],))
+                open_fact = cursor.fetchone()
+                cursor.execute('''SELECT status,reopen_deadline,version
+                    FROM customer_service_ticket WHERE id=%s''', (lifecycle_ids[1],))
+                expired_fact = cursor.fetchone()
+            if open_fact != ('OPEN', None, 3) \
+                    or expired_fact[0] != 'CLOSED' or expired_fact[1] is None \
+                    or expired_fact[2] != 4:
+                raise AssertionError('Resolved reopen or expired fact mutation differs')
+            checks.append('resolved ticket reopens OPEN and expired CLOSED stays unchanged')
+
+            concurrent_path = (f'/v1/users/me/customer-service/tickets/'
+                               f'{lifecycle_ids[2]}/closure')
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                outcomes = list(pool.map(
+                    lambda unused: request_status('POST', concurrent_path, token),
+                    range(2)))
+            statuses = sorted(status for status, unused in outcomes)
+            error_codes = [body.get('code') for status, body in outcomes
+                           if status == 409 and isinstance(body, dict)]
+            with support.cursor() as cursor:
+                cursor.execute('''SELECT status,version,
+                    DATEDIFF(reopen_deadline,closed_time)
+                    FROM customer_service_ticket WHERE id=%s''', (lifecycle_ids[2],))
+                concurrent_fact = cursor.fetchone()
+            if statuses != [200, 409] or error_codes != ['INVALID_TICKET_TRANSITION'] \
+                    or concurrent_fact != ('CLOSED', 1, 7):
+                raise AssertionError('Concurrent close did not produce one committed winner')
+            checks.append('concurrent close has one winner and one version increment')
+
             with urllib.request.urlopen(
                     f'http://127.0.0.1:{app_port}/v3/api-docs', timeout=20) as response:
                 document = json.loads(response.read())
@@ -347,7 +482,11 @@ def verify(ssh):
                 ('/v1/users/me/customer-service/tickets/{id}', 'get'):
                     'getMyCustomerServiceTicket',
                 ('/v1/users/me/customer-service/tickets/{id}/messages', 'get'):
-                    'listMyCustomerServiceMessages'}
+                    'listMyCustomerServiceMessages',
+                ('/v1/users/me/customer-service/tickets/{id}/closure', 'post'):
+                    'closeMyCustomerServiceTicket',
+                ('/v1/users/me/customer-service/tickets/{id}/reopening', 'post'):
+                    'reopenMyCustomerServiceTicket'}
             actual = {(path, method): operation.get('operationId')
                       for path, value in paths.items()
                       for method, operation in value.items()
@@ -365,6 +504,8 @@ def verify(ssh):
                 required = {'200', '400', '401', '503'}
                 if '/{id}' in path:
                     required.add('404')
+                if method == 'post':
+                    required.add('409')
                 if not required <= responses:
                     raise AssertionError('Support documented response statuses differ')
             verify_refs(document)
@@ -415,8 +556,11 @@ def verify(ssh):
                                tuple(attachment_ids))
                 cursor.execute('DELETE FROM customer_service_message WHERE id IN '
                                '(%s,%s,%s,%s,%s)', tuple(message_ids))
-                cursor.execute('DELETE FROM customer_service_ticket WHERE id IN (%s,%s)',
-                               tuple(ticket_ids))
+                all_tickets = [*ticket_ids, *lifecycle_ids]
+                placeholders = ','.join(['%s'] * len(all_tickets))
+                cursor.execute(
+                    f'DELETE FROM customer_service_ticket WHERE id IN ({placeholders})',
+                    tuple(all_tickets))
             with identity.cursor() as cursor:
                 if user_ids:
                     placeholders = ','.join(['%s'] * len(user_ids))
@@ -429,7 +573,7 @@ def verify(ssh):
         'checks': checks,
         'openApi': document,
         'fixtureRows': {
-            'tickets': 2, 'messages': 5, 'attachments': 2,
+            'tickets': 5, 'messages': 5, 'attachments': 2,
             'tags': 1, 'ticketTags': 1, 'readCursors': 1,
             'identityUsers': 2},
         'flywayVersions': ['1', '2']

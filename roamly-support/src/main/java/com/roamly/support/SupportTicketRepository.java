@@ -16,7 +16,7 @@ import java.util.List;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
-/** 只读support自有工单、公开消息、标签、附件和已读游标。 */
+/** 读取support自有工单资料，并在本地事务中维护游标和工单生命周期。 */
 @Repository
 public class SupportTicketRepository {
     private static final String TICKET_COLUMNS = """
@@ -68,6 +68,45 @@ public class SupportTicketRepository {
                 WHERE id=? AND applicant_type='CONSUMER' AND applicant_id=?
                 """, Long.class, ticketId, userId);
         return count != null && count == 1;
+    }
+
+    /** 锁定当前消费者拥有的工单状态；越权与不存在均返回空。 */
+    public TicketState lockConsumer(long userId, long ticketId) {
+        List<TicketState> rows = jdbc.query("""
+                SELECT status,assignee_admin_id,reopen_deadline,version
+                FROM customer_service_ticket
+                WHERE id=? AND applicant_type='CONSUMER' AND applicant_id=?
+                FOR UPDATE
+                """, (row, index) -> new TicketState(
+                        row.getString("status"), nullableLong(row, "assignee_admin_id"),
+                        localTime(row, "reopen_deadline"), row.getInt("version")),
+                ticketId, userId);
+        return rows.isEmpty() ? null : rows.getFirst();
+    }
+
+    /** 将已锁定工单关闭并建立七天重开窗口。 */
+    public void closeLocked(long ticketId, int version, LocalDateTime now) {
+        int updated = jdbc.update("""
+                UPDATE customer_service_ticket
+                SET status='CLOSED',waiting_customer_since=NULL,
+                    waiting_merchant_since=NULL,closed_time=?,reopen_deadline=?,
+                    update_time=?,version=version+1
+                WHERE id=? AND version=?
+                """, now, now.plusDays(7), now, ticketId, version);
+        requireSingleMutation(updated);
+    }
+
+    /** 将已解决或有效关闭窗口内的工单重新打开。 */
+    public void reopenLocked(long ticketId, int version, String target,
+            LocalDateTime now) {
+        int updated = jdbc.update("""
+                UPDATE customer_service_ticket
+                SET status=?,resolved_time=NULL,closed_time=NULL,reopen_deadline=NULL,
+                    waiting_customer_since=NULL,waiting_merchant_since=NULL,
+                    sla_deadline=?,sla_breached=0,update_time=?,version=version+1
+                WHERE id=? AND version=?
+                """, target, now.plusHours(4), now, ticketId, version);
+        requireSingleMutation(updated);
     }
 
     /** 按单体游标语义读取公开消息，最终始终按ID正序返回。 */
@@ -242,6 +281,12 @@ public class SupportTicketRepository {
         return row.getObject(column, LocalDateTime.class);
     }
 
+    private void requireSingleMutation(int updated) {
+        if (updated != 1) {
+            throw new IllegalStateException("Locked support ticket mutation lost");
+        }
+    }
+
     private record TicketRow(long id, String ticketNo, String type, String status,
             String priority, String applicantType, long applicantId, Long relatedUserId,
             Long relatedShopId, Long orderId, Long voucherId, Long refundId,
@@ -255,4 +300,8 @@ public class SupportTicketRepository {
     private record MessageRow(long id, long ticketId, String senderType, Long senderId,
             String visibility, String messageType, String content,
             LocalDateTime createTime) {}
+
+    /** 已加锁工单执行状态机所需的最小事实。 */
+    public record TicketState(String status, Long assigneeAdminId,
+            LocalDateTime reopenDeadline, int version) {}
 }
