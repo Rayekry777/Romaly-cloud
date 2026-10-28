@@ -83,6 +83,70 @@ public class SupportTicketRepository {
         return listApplicant("MERCHANT", accountId, page, size);
     }
 
+    /** 按单体固定队列、筛选和优先级顺序读取管理端工单。 */
+    public PageResult<CustomerServiceTicketVO> listAdmin(long adminId, String queue,
+            String status, String applicantType, Long tagId, int page, int size) {
+        AdminFilter filter = adminFilter(adminId, queue, status, applicantType, tagId);
+        Long total = jdbc.queryForObject("SELECT COUNT(*) FROM customer_service_ticket t"
+                + filter.joins() + filter.where(), Long.class, filter.arguments().toArray());
+        long offset = Math.multiplyExact((long) page - 1L, size);
+        List<Object> arguments = new ArrayList<>(filter.arguments());
+        arguments.add(size);
+        arguments.add(offset);
+        List<TicketRow> rows = jdbc.query("SELECT " + prefixedTicketColumns()
+                + " FROM customer_service_ticket t" + filter.joins() + filter.where()
+                + " ORDER BY t.sla_breached DESC,"
+                + " CASE t.priority WHEN 'URGENT' THEN 0 WHEN 'HIGH' THEN 1"
+                + " WHEN 'NORMAL' THEN 2 ELSE 3 END ASC,"
+                + " t.sla_deadline ASC,t.last_message_time DESC LIMIT ? OFFSET ?",
+                this::ticketRow, arguments.toArray());
+        List<CustomerServiceTicketVO> items = rows.stream()
+                .map(row -> view(row, "ADMIN", adminId, false)).toList();
+        return new PageResult<>(items, page, size, total == null ? 0 : total);
+    }
+
+    private AdminFilter adminFilter(long adminId, String queue, String status,
+            String applicantType, Long tagId) {
+        StringBuilder joins = new StringBuilder();
+        StringBuilder where = new StringBuilder(" WHERE 1=1");
+        List<Object> arguments = new ArrayList<>();
+        if (tagId != null) {
+            joins.append(" JOIN customer_service_ticket_tag tt ON tt.ticket_id=t.id");
+            where.append(" AND tt.tag_id=?");
+            arguments.add(tagId);
+        }
+        switch (queue) {
+            case "ALL" -> { }
+            case "UNCLAIMED" -> where.append(" AND t.status='OPEN' AND t.assignee_admin_id IS NULL");
+            case "MINE" -> {
+                where.append(" AND t.assignee_admin_id=? AND t.status<>'CLOSED'");
+                arguments.add(adminId);
+            }
+            case "SLA_BREACHED" -> where.append(
+                    " AND t.sla_breached=1 AND t.status NOT IN ('RESOLVED','CLOSED')");
+            case "HIGH_PRIORITY" -> where.append(
+                    " AND t.priority IN ('URGENT','HIGH') AND t.status NOT IN ('RESOLVED','CLOSED')");
+            case "REFUND" -> where.append(" AND (t.type='REFUND' OR t.refund_id IS NOT NULL)");
+            default -> throw new IllegalArgumentException("Unsupported admin queue");
+        }
+        if (status != null) {
+            where.append(" AND t.status=?");
+            arguments.add(status);
+        }
+        if (applicantType != null) {
+            where.append(" AND t.applicant_type=?");
+            arguments.add(applicantType);
+        }
+        return new AdminFilter(joins.toString(), where.toString(), List.copyOf(arguments));
+    }
+
+    private String prefixedTicketColumns() {
+        return TICKET_COLUMNS.lines().map(String::trim).filter(value -> !value.isEmpty())
+                .flatMap(value -> java.util.Arrays.stream(value.split(",")))
+                .map(String::trim).map(value -> "t." + value)
+                .collect(java.util.stream.Collectors.joining(","));
+    }
+
     private PageResult<CustomerServiceTicketVO> listApplicant(
             String applicantType, long applicantId, int page, int size) {
         Long total = jdbc.queryForObject("""
@@ -120,6 +184,22 @@ public class SupportTicketRepository {
                 ticketId, applicantType, applicantId);
         return rows.isEmpty() ? null
                 : view(rows.getFirst(), applicantType, applicantId, true);
+    }
+
+    /** 管理端按主键读取任意工单，并包含内部消息和管理员未读数。 */
+    public CustomerServiceTicketVO findAdmin(long adminId, long ticketId) {
+        List<TicketRow> rows = jdbc.query("SELECT " + TICKET_COLUMNS
+                        + " FROM customer_service_ticket WHERE id=? LIMIT 1",
+                this::ticketRow, ticketId);
+        return rows.isEmpty() ? null : view(rows.getFirst(), "ADMIN", adminId, true);
+    }
+
+    /** 判断客服工单是否存在，不泄露其他服务事实。 */
+    public boolean exists(long ticketId) {
+        Long count = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM customer_service_ticket WHERE id=?",
+                Long.class, ticketId);
+        return count != null && count == 1;
     }
 
     /** 判断工单是否严格属于当前消费者申请人。 */
@@ -330,6 +410,8 @@ public class SupportTicketRepository {
             String readerType) {
         String cursor = beforeId != null ? " AND id<?"
                 : afterId != null ? " AND id>?" : "";
+        String visibility = "ADMIN".equals(readerType)
+                ? "" : " AND visibility='PUBLIC'";
         boolean ascending = afterId != null;
         List<Object> arguments = new ArrayList<>();
         arguments.add(ticketId);
@@ -343,9 +425,9 @@ public class SupportTicketRepository {
                 SELECT id,ticket_id,sender_type,sender_id,visibility,message_type,
                        content,create_time
                 FROM customer_service_message
-                WHERE ticket_id=? AND visibility='PUBLIC'%s
+                WHERE ticket_id=?%s%s
                 ORDER BY id %s LIMIT ?
-                """.formatted(cursor, ascending ? "ASC" : "DESC"),
+                """.formatted(visibility, cursor, ascending ? "ASC" : "DESC"),
                 this::messageRow, arguments.toArray()));
         boolean hasMore = fetched.size() > limit;
         if (hasMore) {
@@ -366,6 +448,12 @@ public class SupportTicketRepository {
     public CustomerServiceMessagePageVO merchantMessagePage(
             long ticketId, Long beforeId, Long afterId, int limit) {
         return messagePage(ticketId, beforeId, afterId, limit, "MERCHANT");
+    }
+
+    /** 管理员读取公开、内部备注和系统消息。 */
+    public CustomerServiceMessagePageVO adminMessagePage(
+            long ticketId, Long beforeId, Long afterId, int limit) {
+        return messagePage(ticketId, beforeId, afterId, limit, "ADMIN");
     }
 
     /** 幂等单调推进消费者已读游标，旧并发请求不能覆盖新位置。 */
@@ -394,6 +482,20 @@ public class SupportTicketRepository {
                         last_read_message_id,VALUES(last_read_message_id)),
                     update_time=CURRENT_TIMESTAMP
                 """, id, ticketId, accountId, messageId);
+    }
+
+    /** 幂等单调推进当前管理员的独立已读游标。 */
+    public void advanceAdminCursor(
+            long id, long ticketId, long adminId, long messageId) {
+        jdbc.update("""
+                INSERT INTO customer_service_read_cursor(
+                    id,ticket_id,reader_type,reader_id,last_read_message_id)
+                VALUES (?,?,'ADMIN',?,?)
+                ON DUPLICATE KEY UPDATE
+                    last_read_message_id=GREATEST(
+                        last_read_message_id,VALUES(last_read_message_id)),
+                    update_time=CURRENT_TIMESTAMP
+                """, id, ticketId, adminId, messageId);
     }
 
     private CustomerServiceTicketVO view(TicketRow ticket, String readerType, long readerId,
@@ -430,11 +532,12 @@ public class SupportTicketRepository {
         Object[] arguments = cursors.isEmpty()
                 ? new Object[] {ticketId, readerType, readerId}
                 : new Object[] {ticketId, readerType, readerId, cursors.getFirst()};
+        String visibility = "ADMIN".equals(readerType) ? "" : " AND visibility='PUBLIC'";
         Long count = jdbc.queryForObject("""
                 SELECT COUNT(*) FROM customer_service_message
-                WHERE ticket_id=? AND visibility='PUBLIC'
+                WHERE ticket_id=?%s
                   AND (sender_type<>? OR sender_id<>?)%s
-                """.formatted(cursorClause), Long.class, arguments);
+                """.formatted(visibility, cursorClause), Long.class, arguments);
         return Math.toIntExact(count == null ? 0 : count);
     }
 
@@ -451,13 +554,14 @@ public class SupportTicketRepository {
 
     private List<CustomerServiceMessageVO> latestMessages(
             long ticketId, String readerType) {
+        String visibility = "ADMIN".equals(readerType) ? "" : " AND visibility='PUBLIC'";
         List<MessageRow> fetched = new ArrayList<>(jdbc.query("""
                 SELECT id,ticket_id,sender_type,sender_id,visibility,message_type,
                        content,create_time
                 FROM customer_service_message
-                WHERE ticket_id=? AND visibility='PUBLIC'
+                WHERE ticket_id=?%s
                 ORDER BY id DESC LIMIT 20
-                """, this::messageRow, ticketId));
+                """.formatted(visibility), this::messageRow, ticketId));
         Collections.reverse(fetched);
         return fetched.stream()
                 .map(message -> messageView(message, ticketId, readerType)).toList();
@@ -485,9 +589,11 @@ public class SupportTicketRepository {
                             Long.toString(row.getLong("message_id")), row.getString("status"),
                             row.getString("original_filename"), row.getString("mime_type"),
                             row.getLong("byte_size"),
-                            ("MERCHANT".equals(readerType)
-                                    ? "/v1/merchant/customer-service/tickets/"
-                                    : "/v1/users/me/customer-service/tickets/") + ticketId
+                            ("ADMIN".equals(readerType)
+                                    ? "/v1/admin/customer-service/tickets/"
+                                    : "MERCHANT".equals(readerType)
+                                            ? "/v1/merchant/customer-service/tickets/"
+                                            : "/v1/users/me/customer-service/tickets/") + ticketId
                                     + "/attachments/" + id + "/content");
                 }, messageId);
     }
@@ -544,6 +650,8 @@ public class SupportTicketRepository {
     private record MessageRow(long id, long ticketId, String senderType, Long senderId,
             String visibility, String messageType, String content,
             LocalDateTime createTime) {}
+
+    private record AdminFilter(String joins, String where, List<Object> arguments) {}
 
     /** 已加锁工单执行状态机所需的最小事实。 */
     public record TicketState(String status, Long assigneeAdminId,

@@ -10,6 +10,7 @@ import java.nio.file.Path;
 import java.util.Map;
 import java.util.Arrays;
 import com.roamly.clients.ConsumerIdentityClient;
+import com.roamly.clients.IdentityClient;
 import com.roamly.clients.MerchantClient;
 import com.roamly.clients.SupportMediaClient;
 import com.baomidou.mybatisplus.core.incrementer.IdentifierGenerator;
@@ -31,6 +32,7 @@ class SupportRuntimeContractTest {
                 EnableFeignClients.class);
         assertNotNull(clients);
         assertTrue(Arrays.asList(clients.clients()).contains(ConsumerIdentityClient.class));
+        assertTrue(Arrays.asList(clients.clients()).contains(IdentityClient.class));
         assertTrue(Arrays.asList(clients.clients()).contains(MerchantClient.class));
         assertTrue(Arrays.asList(clients.clients()).contains(SupportMediaClient.class));
     }
@@ -46,6 +48,9 @@ class SupportRuntimeContractTest {
         assertTrue(configuration.contains("enabled: false"));
         assertTrue(configuration.contains("RAY_INTERNAL_CONSUMER_IDENTITY_KEY_ID"));
         assertTrue(configuration.contains("RAY_INTERNAL_CONSUMER_IDENTITY_PRIVATE_KEY"));
+        assertTrue(configuration.contains("RAY_INTERNAL_ADMIN_IDENTITY_KEY_ID"));
+        assertTrue(configuration.contains("RAY_INTERNAL_ADMIN_IDENTITY_PRIVATE_KEY"));
+        assertTrue(configuration.contains("identityClient:"));
         assertTrue(configuration.contains("RAY_INTERNAL_MERCHANT_SESSION_KEY_ID"));
         assertTrue(configuration.contains("RAY_INTERNAL_MERCHANT_SESSION_PRIVATE_KEY"));
         assertTrue(configuration.contains("RAY_INTERNAL_SUPPORT_MEDIA_KEY_ID"));
