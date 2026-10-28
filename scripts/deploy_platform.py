@@ -23,6 +23,8 @@ from verify_platform_review_media import verify_review_media
 from verify_platform_post_media import verify_post_media
 from product_media_write_env import ensure_product_media_write_env
 from verify_platform_voucher_media import verify_voucher_media
+from support_media_env import ensure_support_media_env
+from verify_support_media import verify_support_media
 from verify_merchant_audit_ingestion import run as verify_merchant_audit_ingestion
 from platform_session_fanout_env import ensure_platform_session_fanout_env
 from xxl_job_env import ensure_xxl_job_env
@@ -46,6 +48,7 @@ sources += ['scripts/merchant_platform_media_env.py','scripts/merchant_review_me
 sources += ['scripts/content_post_media_env.py','scripts/verify_platform_post_media.py']
 sources += ['scripts/product_media_env.py','scripts/product_media_write_env.py',
             'scripts/verify_platform_voucher_media.py']
+sources += ['scripts/support_media_env.py','scripts/verify_support_media.py']
 if subprocess.check_output(['git','status','--porcelain','--',*sources],cwd=ROOT,text=True).strip():
     raise SystemExit('Commit service/deployment sources before deployment')
 platform_jar=ROOT/'roamly-platform/target/roamly-platform-1.0.0-SNAPSHOT.jar'
@@ -63,6 +66,7 @@ with connect() as ssh:
     _,_,review_media_credentials=ensure_merchant_review_media_env(ssh)
     _,_,post_media_credentials=ensure_content_post_media_env(ssh)
     media_receiver,_,voucher_media_credentials,legacy_product_media_credentials=ensure_product_media_write_env(ssh)
+    support_media_receiver,_,support_media_credentials=ensure_support_media_env(ssh)
     _,storage_env=ensure_seaweedfs_env(ssh)
     fanout_env=ensure_platform_session_fanout_env(ssh)
     _,xxl_executor_env,_=ensure_xxl_job_env(ssh)
@@ -95,7 +99,7 @@ with connect() as ssh:
     compose['services']['platform']={
         'image':image,'pull_policy':'never','env_file':[caller,consumer_identity_caller,audit_receiver,REMOTE_ROOT+'/nacos/client.env',
             SECURITY+'/platform-audit.env',SECURITY+'/platform-dead-letter.env',
-            SECURITY+'/platform-realtime.env',storage_env,media_receiver,fanout_env,xxl_executor_env],
+            SECURITY+'/platform-realtime.env',storage_env,support_media_receiver,fanout_env,xxl_executor_env],
         'mem_limit':'512m','read_only':True,'tmpfs':['/tmp:rw,noexec,nosuid,size=64m'],
         'cap_drop':['ALL'],'security_opt':['no-new-privileges:true'],'restart':'unless-stopped',
         'environment':{'JAVA_TOOL_OPTIONS':'-XX:MaxRAMPercentage=65 -XX:+ExitOnOutOfMemoryError -Duser.home=/tmp -Duser.timezone=Asia/Shanghai -Dfile.encoding=UTF-8',
@@ -121,6 +125,7 @@ with connect() as ssh:
         review_media=verify_review_media(ssh,review_media_credentials,media_credentials)
         post_media=verify_post_media(ssh,post_media_credentials,media_credentials)
         voucher_media=verify_voucher_media(ssh,voucher_media_credentials,legacy_product_media_credentials)
+        support_media=verify_support_media(ssh,support_media_credentials,api)
         merchant_audit=verify_merchant_audit_ingestion(ssh)
     except Exception:
         if previous:
@@ -186,6 +191,10 @@ with connect() as ssh:
     evidence.update(voucherMediaBindingRecoveryImplemented=True,
         voucherMediaBindingChecks=len(voucher_media['checks']),
         voucherMediaBindingScope='platform.media.product-write')
+    evidence.update(supportMediaObjectOperationsImplemented=True,
+        supportMediaObjectChecks=len(support_media['checks']),
+        supportMediaObjectScope='platform.media.support',
+        supportPublicAttachmentIntegrationImplemented=False)
     seaweedfs.update(businessIntegrationImplemented=True,platformGitSha=sha,
         businessIntegrationVerifiedAt=verified_at)
     with ssh.open_sftp() as sftp:
@@ -224,6 +233,12 @@ with connect() as ssh:
         temporaryCredentialsStored=False,mediaStateChanged=True,bindingRecoveryImplemented=True)
     (ROOT/'docs/verification/platform-voucher-media.json').write_text(
         json.dumps(voucher_media_evidence,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+    support_media_evidence=dict(gitSha=sha,imageId=image,verifiedAt=verified_at,
+        transport='SIGNED_HTTP_VM_NETWORK_SEAWEEDFS_S3',checks=support_media['checks'],
+        allPassed=True,scope='platform.media.support',temporaryCredentialsStored=False,
+        objectOperationsImplemented=True,supportPublicAttachmentIntegrationImplemented=False)
+    (ROOT/'docs/verification/support-media-object.json').write_text(
+        json.dumps(support_media_evidence,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     merchant_audit_evidence=dict(merchant_audit,gitSha=sha,imageId=image,verifiedAt=verified_at)
     (ROOT/'docs/verification/merchant-audit-ingestion.json').write_text(
         json.dumps(merchant_audit_evidence,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
