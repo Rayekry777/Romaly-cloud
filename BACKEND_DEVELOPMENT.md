@@ -84,7 +84,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | product | 公开与商户商品、媒体、审核、补贴、主动下架、库存、销量、交易权威能力及商品同步导出均已完成VM验收；单体不存在商户上架接口 | 已实现 |
 | trade | 点评资格、订单、关单、支付、核销预览、固定二维码、确认核销、次卡递减、撤销、退款预占、finance正反向账本、Outbox及订单/核销同步导出已完成VM验收；订单/券/核销查询等其余接口仍待迁移 | 开发中 |
 | finance | 运行基线、支付与核销账本、退款全链路、管理端服务费/账本、商户资金、结算查询、T+1生成/首次Mock执行、公开重试及退款/账本/结算导出已完成VM验收；其他服务资源导出待迁移 | 开发中 |
-| support | 独立运行基线、消费者与商户的创建/查询/消息/回复、消费者关闭重开及最小交易上下文已完成VM验收；客服附件platform私有对象前置能力本地开发中，公开附件接口、管理端、标签转交和SLA未实现 | 开发中 |
+| support | 独立运行基线、消费者与商户的创建/查询/消息/回复、消费者关闭重开、最小交易上下文及platform客服私有对象前置已完成VM验收；公开附件接口、管理端、标签转交和SLA未实现 | 开发中 |
 | discovery | 店铺发现和展示投影 | 未实现 |
 
 ## 4. 架构与数据流
@@ -1143,8 +1143,8 @@ finance新增`financeSettlementGeneration` XXL-JOB，默认在`Asia/Shanghai`每
 
 本切片不新增DDL、依赖、跨库SQL或分布式事务。infrastructure 33项（7项环境跳过）、clients 43项、trade 118项、finance 120项和support 45项通过，合计359项零失败，相关模块编译成功。首轮VM门禁发现旧消费者回归仍要求旧OpenAPI全集，修正后继续精确覆盖新增路由；真实链路随后发现Feign发送端和trade/finance接收端各自只允许消费者路径，两个失败版本均在写入客服事实前安全返回500/503并自动恢复上一已验证镜像。固定白名单补入商户路径并增加三组签名/过滤器测试后，提交`39a67d8`完成37项VM检查：消费者与商户只读回归、门店归属、同订单链、跨店隐藏、账号级消息游标、等待商户唤醒、附件冲突整单回滚、trade/finance停机失败关闭与恢复、GENERAL无依赖创建、三个公开和两个内部OpenAPI、Gateway内部路径拒绝、support V2/trade V5/finance V8、跨库1142拒绝、夹具清理、三服务旧版回滚和当前恢复、只读根及唯一Gateway 18080端口。当前三服务运行同一SHA镜像；证据见`docs/verification/support-merchant-commands.json`及三个部署证据，三个公开接口和两个内部权威能力标记“已实现”，阶段19仍因附件命令、管理工作台、标签转交与SLA任务未完成而保持“开发中”。
 
-## 2026-10-28 阶段19客服附件platform私有对象前置（开发中）
+## 2026-10-28 阶段19客服附件platform私有对象前置（已实现子项）
 
 platform新增仅供`roamly-support`使用的三个精确内部POST能力：保存、读取和删除客服私有图片。调用使用独立`platform.media.support`范围、Ed25519正文签名、Nonce防重放和固定幂等键策略；外部Bearer与Seata上下文均不得传播。图片继续执行单体10MB、JPEG/PNG/WebP、扩展名/MIME/签名一致及320至8192像素规则，私有对象键固定为`customer-service/{ticketId}/{attachmentId}.{ext}`。support仍独占附件业务元数据，platform只操作对象字节，不复制工单、上传者或绑定状态。
 
-本切片不新增Flyway、公开接口或support数据库写入。聚焦6项通过；完整回归通过infrastructure 33项（7项环境跳过）、clients 45项和platform 89项（19项外部环境跳过），零失败，相关模块编译成功；实际platform OpenAPI、真实对象存储、Gateway内部路径隔离、故障恢复和跨版本回滚尚待VM验收，因此本子项保持“开发中”。消费者与商户附件上传/读取/删除公开接口仍为“未实现”。
+本切片不新增Flyway、公开接口或support数据库写入。聚焦6项通过；完整回归通过infrastructure 33项（7项环境跳过）、clients 45项和platform 89项（19项外部环境跳过），零失败。提交`f92df08`完成9组VM检查：独立support媒体身份与scope、确定性上传重放、私有内容逐字节往返、真实SeaweedFS对象、非法图片与缺失幂等键、存储停机503及恢复、幂等删除与对象消失、运行OpenAPI和Gateway内部隔离。随后回退到`5ddfda7`旧platform确认能力不存在，再恢复`f92df08`并完整复验，唯一主机发布端口仍为Gateway 18080。证据见`docs/verification/support-media-object.json`和`platform-deployment.json`；本platform前置子项标记“已实现”，消费者与商户公开附件接口仍为“未实现”。进程强杀、断电、TLS和support端到端事务尚未验证。

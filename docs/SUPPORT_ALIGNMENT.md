@@ -73,11 +73,11 @@ VM已完成最新页、before、after、空页、`hasMore`、单体`contentPath`
 
 创建事务只写support自有工单、可选首条公开消息和商户临时附件绑定；消息游标按商户账号单调推进，回复保持单体`WAITING_MERCHANT/RESOLVED -> CLAIMED`受理门禁和附件整单回滚。359项本地聚合回归通过。提交`39a67d8`完成37项VM检查，覆盖真实Gateway与三库事实、跨店隐藏和同链路比较、同店不同账号隔离、公开消息游标、等待商户唤醒、附件冲突整单回滚、trade/finance分别停机失败关闭与恢复、运行OpenAPI、跨库拒绝、夹具清理及三服务跨版本恢复。发送端和接收端均以两条精确客服路径白名单复用原独立scope，没有放宽到通配内部调用。证据见`docs/verification/support-merchant-commands.json`；本子项标记“已实现”。
 
-## 客服附件platform私有对象前置（开发中）
+## 客服附件platform私有对象前置（已实现）
 
 platform已在本地加入`/internal/v1/support-media/uploads`、`contents`和`deletions`三个精确POST路径，仅接受`roamly-support + platform.media.support`独立签名身份。保存和删除要求8至128字符幂等键，读取明确不接受幂等键；外部Authorization与`TX_XID`一律拒绝。图片校验保持单体10MB、格式、签名和尺寸规则，对象键确定为`customer-service/{ticketId}/{attachmentId}.{ext}`，读写失败稳定映射`OBJECT_STORAGE_UNAVAILABLE`。
 
-platform不持有`customer_service_attachment`元数据，support仍负责工单归属、上传者、临时/绑定/删除状态、24小时过期和公开内容权限。本地6项聚焦测试及infrastructure 33项（7项环境跳过）、clients 45项、platform 89项（19项外部环境跳过）完整回归通过；VM真实对象存储、实际OpenAPI、Gateway隔离和回滚尚未验收，support消费者/商户公开上传、读取和删除接口仍未实现，不能声明附件端到端可用。
+platform不持有`customer_service_attachment`元数据，support仍负责工单归属、上传者、临时/绑定/删除状态、24小时过期和公开内容权限。本地6项聚焦测试及infrastructure 33项（7项环境跳过）、clients 45项、platform 89项（19项外部环境跳过）完整回归通过。提交`f92df08`完成9组VM检查，覆盖真实SeaweedFS逐字节写读删、确定性重放、输入门禁、存储停机503与恢复、运行OpenAPI和Gateway隔离；随后回退旧platform并恢复当前镜像后完整复验，唯一主机端口仍为Gateway 18080。证据见`docs/verification/support-media-object.json`。本platform前置标记“已实现”，support消费者/商户公开上传、读取和删除接口仍未实现，不能声明附件端到端可用。
 
 ## 后续顺序
 
@@ -92,6 +92,6 @@ platform不持有`customer_service_attachment`元数据，support仍负责工单
 - 消费者与商户附件公开接口和管理端工作台；
 - 管理员登录域权威认证和资源归属；
 - 商户与管理端的订单、券、退款、核销和结算上下文；
-- 附件对象存储和私有读取仅完成本地platform前置，VM与support端到端尚未完成；
+- 附件对象存储和私有读取已完成platform VM前置，support公开接口与元数据事务尚未完成；
 - RocketMQ实时刷新、XXL-JOB SLA任务及故障重放；
 - 进程强杀、断电、多实例竞争和TLS。

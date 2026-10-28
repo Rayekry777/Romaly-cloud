@@ -19,7 +19,7 @@
 | 运维 | SSH公钥、SHA标签和内容镜像ID、非root、仅18080、容器健康、真实回滚再恢复且账号保留 | 全组件部署、备份恢复、观测告警与阶段22交付 |
 | 观测 | 五个运行服务的Micrometer与应用Trace、Prometheus 3.14.0、Grafana 13.2.2、Alertmanager 0.34.1、Loki 3.7.8、Tempo 3.1.0/Alloy 1.20.1；HTTP、OpenFeign、identity与merchant RocketMQ、五个XXL-JOB任务Trace均已通过VM验收 | 其他业务消息生产与外部告警通知 |
 
-阶段1、5、9、11、12、14至18完成；2、3、4、6、7、8、10、19、20为开发中；13、21、22未实现。阶段18的finance资金结算能力及各服务归属导出已完成VM验收。阶段19的support运行基线、消费者创建/查询、消息游标、公开回复、关闭/重开及trade/finance最小关联上下文已完成VM验收，其他客服业务仍未实现。基础数据迁移和共用技术子项提前实现不表示对应业务服务已经完整可用。
+阶段1、5、9、11、12、14至18完成；2、3、4、6、7、8、10、19、20为开发中；13、21、22未实现。阶段18的finance资金结算能力及各服务归属导出已完成VM验收。阶段19的support运行基线、消费者与商户工单主链路、最小交易上下文及platform客服私有对象前置已完成VM验收，公开附件和其他客服业务仍未实现。基础数据迁移和共用技术子项提前实现不表示对应业务服务已经完整可用。
 
 ## 2026-10-23 product商户商品复制（已实现）
 
@@ -1072,4 +1072,4 @@ support已从仅含V1/V2迁移的聚合占位模块改为可构建的Boot 4服�
 
 提交`39a67d8`完成商户工单创建、公开消息游标与回复的37项VM验收：merchant权威会话提供账号和门店，trade/finance以独立scope和精确路径签名按门店校验最小关联上下文，support在事务外比较同一订单链后，仅以本地事务写自有工单、消息、附件绑定和游标。覆盖跨店隐藏、同店账号隔离、等待商户唤醒、附件冲突整单回滚、两权威服务停机失败关闭与恢复、GENERAL无依赖创建、实际三服务OpenAPI、Gateway内部路径隔离、V2/V5/V8、跨库拒绝、夹具清理、旧版回退和当前恢复。首轮回归基线及发送/接收安全白名单缺口均由门禁发现，失败版本自动恢复且未删除数据卷；最终三服务运行当前SHA镜像，仅Gateway发布18080。证据见`docs/verification/support-merchant-commands.json`，三个公开接口和两个内部权威能力标记“已实现”，阶段19继续因附件命令、管理工作台、标签转交和SLA任务保持“开发中”。
 
-客服附件对象前置切片已在本地为platform增加support专用的保存、读取和删除私有图片能力。服务身份、scope、正文签名、Nonce、幂等键、最大正文和对象键均为精确白名单；platform不保存客服元数据，support仍是`customer_service_attachment`唯一写入方。6项聚焦测试及infrastructure 33项（7项环境跳过）、clients 45项、platform 89项（19项外部环境跳过）完整回归通过；尚未部署VM或验证真实S3兼容存储、运行OpenAPI和回滚，因此该子项保持“开发中”，公开附件接口状态不变。
+客服附件对象前置切片为platform增加support专用的保存、读取和删除私有图片能力。服务身份、scope、正文签名、Nonce、幂等键、最大正文和对象键均为精确白名单；platform不保存客服元数据，support仍是`customer_service_attachment`唯一写入方。6项聚焦测试及infrastructure 33项（7项环境跳过）、clients 45项、platform 89项（19项外部环境跳过）完整回归通过。提交`f92df08`完成9组VM检查，并完成`5ddfda7 -> f92df08`回退恢复与恢复后复验；真实SeaweedFS、运行OpenAPI、Gateway隔离和唯一18080端口均通过。证据见`docs/verification/support-media-object.json`；本platform前置标记“已实现”，公开附件接口状态不变。
