@@ -97,6 +97,206 @@
         ]
       }
     },
+    "/v1/users/me/customer-service/tickets/{id}/messages": {
+      "get": {
+        "tags": [
+          "客服工单"
+        ],
+        "summary": "游标查询消费者客服消息",
+        "operationId": "listMyCustomerServiceMessages",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "before_message_id",
+            "in": "query",
+            "description": "加载此消息之前的历史消息",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "after_message_id",
+            "in": "query",
+            "description": "加载此消息之后的新消息",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 30,
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "查询成功并推进已读游标",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultCustomerServiceMessagePageVO"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ID、游标或条数错误",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "消费者登录无效或已过期",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "工单不存在或不属于当前消费者",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "消费者认证服务不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "客服工单"
+        ],
+        "summary": "回复消费者客服工单",
+        "operationId": "replyMyCustomerServiceTicket",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerServiceReplyDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "回复成功",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultCustomerServiceTicketVO"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求、消息类型或附件ID错误",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "消费者登录无效或已过期",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "工单不存在或不属于当前消费者",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "工单状态或附件绑定冲突",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "消费者认证服务不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
     "/v1/users/me/customer-service/tickets/{id}/closure": {
       "post": {
         "tags": [
@@ -296,112 +496,6 @@
           },
           "400": {
             "description": "工单ID格式错误",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/SupportErrorResult"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "消费者登录无效或已过期",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/SupportErrorResult"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "工单不存在或不属于当前消费者",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/SupportErrorResult"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "消费者认证服务不可用",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/SupportErrorResult"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "BearerAuth": []
-          }
-        ]
-      }
-    },
-    "/v1/users/me/customer-service/tickets/{id}/messages": {
-      "get": {
-        "tags": [
-          "客服工单"
-        ],
-        "summary": "游标查询消费者客服消息",
-        "operationId": "listMyCustomerServiceMessages",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "before_message_id",
-            "in": "query",
-            "description": "加载此消息之前的历史消息",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "after_message_id",
-            "in": "query",
-            "description": "加载此消息之后的新消息",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "format": "int32",
-              "default": 30,
-              "maximum": 100,
-              "minimum": 1
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "查询成功并推进已读游标",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/ResultCustomerServiceMessagePageVO"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "ID、游标或条数错误",
             "content": {
               "*/*": {
                 "schema": {
@@ -700,6 +794,41 @@
             "$ref": "#/components/schemas/CustomerServiceTicketVO"
           }
         }
+      },
+      "CustomerServiceReplyDTO": {
+        "type": "object",
+        "description": "客服回复或内部备注",
+        "properties": {
+          "content": {
+            "type": "string",
+            "description": "消息正文",
+            "maxLength": 4000,
+            "minLength": 0
+          },
+          "messageType": {
+            "type": "string",
+            "description": "消息类型",
+            "enum": [
+              "TEXT",
+              "IMAGE",
+              "ATTACHMENT"
+            ],
+            "maxLength": 16,
+            "minLength": 0
+          },
+          "attachmentIds": {
+            "type": "array",
+            "description": "待绑定的临时附件字符串 ID，最多 9 个",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 9,
+            "minItems": 0
+          }
+        },
+        "required": [
+          "content"
+        ]
       },
       "PageResultCustomerServiceTicketVO": {
         "type": "object",

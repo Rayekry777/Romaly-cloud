@@ -1,8 +1,8 @@
 {
-  "gitSha": "69d463009f5258adb08117a925c46ce17c935fe0",
-  "imageId": "sha256:e73d7fa9cb69af59af86cce540130bb8b161cea25c026a047f7ed7c10da2c8f8",
-  "release": "/home/ub001/roamly-cloud/releases/69d463009f5258adb08117a925c46ce17c935fe0/support-consumer-read",
-  "verifiedAt": "2026-10-28T07:40:44.982227+00:00",
+  "gitSha": "552f94db7506259ed99454e8af9d2638a8004d54",
+  "imageId": "sha256:e26398ca9b0c67a090a4f1c3ecad09a1b576078af99db933339a8b11704ca75d",
+  "release": "/home/ub001/roamly-cloud/releases/552f94db7506259ed99454e8af9d2638a8004d54/support-consumer-read",
+  "verifiedAt": "2026-10-28T07:52:29.711564+00:00",
   "checks": [
     "owned stable list with unread tag SLA and no embedded messages",
     "detail exposes latest public messages and bound contentPath only",
@@ -14,9 +14,12 @@
     "close and assigned reopen preserve state windows versions and SLA",
     "resolved ticket reopens OPEN and expired CLOSED stays unchanged",
     "concurrent close has one winner and one version increment",
+    "reply atomically wakes claimed ticket and binds own attachment",
+    "attachment conflict rolls back message binding and ticket version",
+    "reply validation state gates and concurrent messages stay lossless",
     "actual OpenAPI exact routes refs security errors and Knife4j only",
     "support stays on V2 and cross-database identity read is denied",
-    "previous support rollback and current consumer lifecycle restore",
+    "previous support rollback and current consumer reply restore",
     "read-only root, bounded logs and only Gateway port published"
   ],
   "allPassed": true,
@@ -46,7 +49,7 @@
   "temporaryCredentialsStored": false,
   "fullSupportDomainImplemented": false,
   "notImplemented": [
-    "consumer ticket create and reply",
+    "consumer ticket create",
     "merchant tickets",
     "administrator workbench",
     "attachment commands and content",
@@ -54,7 +57,7 @@
     "SLA tasks"
   ],
   "notVerified": [
-    "consumer ticket creation and reply",
+    "consumer ticket creation",
     "merchant tickets",
     "administrator workbench",
     "attachment upload and content download",
@@ -67,9 +70,11 @@
   ],
   "consumerTicketReadImplemented": true,
   "consumerTicketReadVerified": true,
-  "latestVerificationEvidence": "docs/verification/support-consumer-lifecycle.json",
+  "latestVerificationEvidence": "docs/verification/support-consumer-reply.json",
   "consumerMessageCursorImplemented": true,
   "consumerMessageCursorVerified": true,
   "consumerTicketLifecycleImplemented": true,
-  "consumerTicketLifecycleVerified": true
+  "consumerTicketLifecycleVerified": true,
+  "consumerTicketReplyImplemented": true,
+  "consumerTicketReplyVerified": true
 }

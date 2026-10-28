@@ -179,7 +179,7 @@
 | GET | `/v1/users/me/customer-service/tickets/{id}` | support | `CustomerServiceController_get` | 已实现（消费者本人只读详情，VM已验收） |
 | POST | `/v1/users/me/customer-service/tickets/{id}/closure` | support | `CustomerServiceController_close` | 已实现（状态白名单与七天重开窗口，VM已验收） |
 | GET | `/v1/users/me/customer-service/tickets/{id}/messages` | support | `CustomerServiceController_messages` | 已实现（公开消息游标与已读推进，VM已验收） |
-| POST | `/v1/users/me/customer-service/tickets/{id}/messages` | support | `CustomerServiceController_reply` | 开发中（本地实现，待VM验收） |
+| POST | `/v1/users/me/customer-service/tickets/{id}/messages` | support | `CustomerServiceController_reply` | 已实现（消息、附件绑定与状态唤醒，VM已验收） |
 | POST | `/v1/users/me/customer-service/tickets/{id}/reopening` | support | `CustomerServiceController_reopen` | 已实现（受理状态恢复与SLA重置，VM已验收） |
 | POST | `/v1/users/me/customer-service/tickets/{ticketId}/attachments` | support | `CustomerServiceAttachmentController_consumerUpload` | 未实现 |
 | DELETE | `/v1/users/me/customer-service/tickets/{ticketId}/attachments/{attachmentId}` | support | `CustomerServiceAttachmentController_consumerDelete` | 未实现 |

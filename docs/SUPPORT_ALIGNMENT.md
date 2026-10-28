@@ -45,13 +45,15 @@ VM已完成最新页、before、after、空页、`hasMore`、单体`contentPath`
 
 本切片不新增Flyway、不写其他服务事实、不使用Seata；聚合93项测试通过（7项环境跳过）。VM又完成14组检查，覆盖状态与时间窗口、重复命令、归属隐藏、同实例双请求并发单赢家、identity停机恢复、实际OpenAPI、V1/V2、跨库拒绝、夹具清理、上一版本回滚、当前恢复、只读根和唯一Gateway端口。第一次验收因已受理夹具未填写受理人而正确重开为`OPEN`，工具自动回滚；修正夹具后完整通过。证据为`docs/verification/support-consumer-lifecycle.json`。
 
-## 消费者公开回复（开发中）
+## 消费者公开回复（已实现）
 
-当前本地迁移`POST /v1/users/me/customer-service/tickets/{id}/messages`。消息、零至九个本人同工单有效临时附件绑定和工单版本推进共享support本地事务；任一附件冲突全部回滚。`WAITING_CUSTOMER/RESOLVED`仅在已有受理人时恢复`CLAIMED`，`OPEN/CLAIMED`保持状态，关闭及其他等待状态按单体错误拒绝。附件上传和对象读取仍未实现，不能据此声明完整附件链路可用。聚合96项测试通过（7项环境跳过），VM验收待完成。
+当前迁移`POST /v1/users/me/customer-service/tickets/{id}/messages`。消息、零至九个本人同工单有效临时附件绑定和工单版本推进共享support本地事务；任一附件冲突全部回滚。`WAITING_CUSTOMER/RESOLVED`仅在已有受理人时恢复`CLAIMED`，`OPEN/CLAIMED`保持状态，关闭及其他等待状态按单体错误拒绝。附件上传和对象读取仍未实现，不能据此声明完整附件链路可用。
+
+聚合96项测试通过（7项环境跳过）。VM完成17组检查，包含真实附件成功绑定、第二个附件冲突导致消息/第一个附件/工单版本整单回滚、状态与输入门禁、同实例双请求不丢消息、identity停机恢复、实际OpenAPI、V1/V2、跨库拒绝、夹具清理、上一版本回滚、当前恢复和容器隔离。第一次执行仅因回滚基线断言落后而误报，业务门禁已通过且工具恢复旧镜像；修正后完整复验通过。证据为`docs/verification/support-consumer-reply.json`。
 
 ## 后续顺序
 
-1. 完成消费者回复VM验收，再迁移消费者工单创建；
+1. 迁移消费者工单创建；
 2. 商户工单创建、列表、详情与公开消息；
 3. 附件上传、读取、临时删除与消息绑定；
 4. 管理队列、认领、公开回复、内部备注、状态迁移和转交；
