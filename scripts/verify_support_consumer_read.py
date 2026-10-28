@@ -628,6 +628,8 @@ def verify(ssh):
                 document = json.loads(response.read())
             paths = document.get('paths', {})
             expected_operations = {
+                ('/v1/users/me/customer-service/tickets', 'post'):
+                    'createCustomerServiceTicket',
                 ('/v1/users/me/customer-service/tickets', 'get'):
                     'listMyCustomerServiceTickets',
                 ('/v1/users/me/customer-service/tickets/{id}', 'get'):
