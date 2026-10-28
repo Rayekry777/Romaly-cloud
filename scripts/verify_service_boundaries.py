@@ -7,13 +7,16 @@ import xml.etree.ElementTree as ET
 ROOT=Path(__file__).resolve().parents[1]
 TECHNICAL={'undo_log','event_outbox','event_consumption','command_deduplication','flyway_schema_history'}
 PROJECTIONS={'shop_discovery_projection','product_discovery_projection','discovery_projection_checkpoint'}
+SERVICE_TECHNICAL={owner:set(tables) for owner,tables in json.loads(
+    (ROOT/'docs/service-technical-tables.json').read_text(encoding='utf-8')).items()}
 
 
 def violations(root):
     ownership=json.loads((root/'docs/table-ownership.json').read_text(encoding='utf-8'))
+    service_technical_path=root/'docs/service-technical-tables.json'
     service_technical={owner:set(tables) for owner,tables in json.loads(
-        (root/'docs/service-technical-tables.json').read_text(
-            encoding='utf-8')).items()}
+        service_technical_path.read_text(encoding='utf-8')).items()} \
+        if service_technical_path.exists() else {}
     business={table for tables in ownership.values() for table in tables}
     errors=[]
     namespaces={'m':'http://maven.apache.org/POM/4.0.0'}
