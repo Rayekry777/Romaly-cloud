@@ -1153,4 +1153,4 @@ platform新增仅供`roamly-support`使用的三个精确内部POST能力：保�
 
 本地已迁移消费者和商户共六个公开附件接口。support先按当前登录域重新校验工单归属，再调用platform受限私有对象能力；上传成功后只在support写入24小时`TEMPORARY`元数据，元数据失败会用原附件ID补偿删除对象。读取会重新校验工单、临时上传者和绑定消息`PUBLIC`可见性；删除只允许本人上传且尚未绑定的临时附件，support先推进`DELETED`，对象删除失败仅记录受限告警并留给后续清理，不回滚已提交业务状态。
 
-本切片不新增DDL、跨库SQL或分布式事务；对象调用位于support本地数据库事务之外。multipart限制固定10MB，公开内容响应保持`no-store`和UTF-8内联文件名，platform格式错误和存储不可用映射为稳定400/413/503。新增7项聚焦测试；完整回归通过infrastructure 33项（7项外部环境跳过）、clients 45项和support 52项，聚合编译成功。当前仅标记“本地已实现、VM待验收”，真实Gateway、SeaweedFS、运行OpenAPI、故障恢复、跨版本回退和夹具清理完成前不得改为“已实现”。
+本切片不新增DDL、跨库SQL或分布式事务；对象调用位于support本地数据库事务之外。multipart限制固定10MB，公开内容响应保持`no-store`和UTF-8内联文件名，platform格式错误和存储不可用映射为稳定400/413/503。对象快照异常时只对符合本次工单与附件ID确定性白名单的对象键执行补偿，拒绝删除非预期路径。新增8项聚焦测试；完整回归通过infrastructure 33项（7项外部环境跳过）、clients 45项和support 53项，聚合编译成功。当前仅标记“本地已实现、VM待验收”，真实Gateway、SeaweedFS、运行OpenAPI、故障恢复、跨版本回退和夹具清理完成前不得改为“已实现”。

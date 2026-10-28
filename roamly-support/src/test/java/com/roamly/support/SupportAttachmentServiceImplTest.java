@@ -104,6 +104,30 @@ class SupportAttachmentServiceImplTest {
     }
 
     @Test
+    void compensatesSafeObjectWhenPlatformSnapshotMetadataIsInvalid() {
+        when(repository.ownedByConsumer(7L, 71L)).thenReturn(true);
+        when(identifiers.nextId(service)).thenReturn(19L);
+        when(media.upload(eq("support-upload-19"), any(), anyString(), anyString()))
+                .thenReturn(new SupportMediaObjectSnapshot(
+                        "customer-service/71/19.png", "", "evidence.png",
+                        "image/png", PNG.length));
+
+        SupportBusinessException error = assertThrows(SupportBusinessException.class,
+                () -> service.upload(71L, file(), SupportAttachmentService.Actor.CONSUMER));
+
+        assertEquals(503, error.status());
+        verify(media).delete(eq("support-upload-invalid-19"),
+                eq(new SupportMediaObjectCommand("customer-service/71/19.png")),
+                anyString(), anyString());
+        verify(repository, never()).insertTemporaryAttachment(
+                org.mockito.ArgumentMatchers.anyLong(),
+                org.mockito.ArgumentMatchers.anyLong(), anyString(),
+                org.mockito.ArgumentMatchers.anyLong(), anyString(), anyString(),
+                anyString(), anyString(), org.mockito.ArgumentMatchers.anyLong(),
+                any(LocalDateTime.class));
+    }
+
+    @Test
     void hidesTemporaryAttachmentFromAnotherUploader() {
         when(repository.ownedByConsumer(7L, 71L)).thenReturn(true);
         when(repository.findAttachment(71L, 19L)).thenReturn(row(

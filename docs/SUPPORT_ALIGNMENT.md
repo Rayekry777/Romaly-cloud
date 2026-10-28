@@ -83,7 +83,7 @@ platform不持有`customer_service_attachment`元数据，support仍负责工单
 
 support已本地实现消费者与商户各自的上传、内容读取和临时删除接口。所有命令先通过identity或merchant权威会话取得当前账号，再以`applicant_type + applicant_id`重新核对工单；上传对象成功后保存24小时临时元数据，数据库失败补偿删除对象。读取不会信任响应中的对象路径，而是从support元数据取得确定性对象键，并隐藏他人临时附件、已删除附件及绑定到`INTERNAL`消息的附件。删除只允许当前上传者的`TEMPORARY`记录，已绑定或越权统一按现有冲突/隐藏契约处理。
 
-对象存储调用位于support本地事务外，未引入Seata；内容响应使用`Cache-Control: no-store`和UTF-8内联文件名。7项聚焦测试以及infrastructure 33项（7项外部环境跳过）、clients 45项、support 52项完整回归通过。当前仍是“本地已实现、VM待验收”，真实对象往返、故障关闭、运行OpenAPI、跨版本恢复完成前不能声明端到端可用。
+对象存储调用位于support本地事务外，未引入Seata；内容响应使用`Cache-Control: no-store`和UTF-8内联文件名。platform返回异常快照时，support只补偿符合当前工单和附件ID确定性白名单的对象键，避免误删非预期路径。8项聚焦测试以及infrastructure 33项（7项外部环境跳过）、clients 45项、support 53项完整回归通过。当前仍是“本地已实现、VM待验收”，真实对象往返、故障关闭、运行OpenAPI、跨版本恢复完成前不能声明端到端可用。
 
 ## 后续顺序
 

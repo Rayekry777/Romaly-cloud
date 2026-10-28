@@ -65,7 +65,16 @@ public class SupportAttachmentServiceImpl implements SupportAttachmentService {
         } catch (FeignException exception) {
             throw reviewed(exception);
         }
-        requireValidSnapshot(ticketId, attachmentId, object, content.length);
+        try {
+            requireValidSnapshot(ticketId, attachmentId, object, content.length);
+        } catch (SupportBusinessException exception) {
+            if (object != null && expectedObjectKey(
+                    ticketId, attachmentId, object.objectKey())) {
+                deleteQuietly(object.objectKey(),
+                        "support-upload-invalid-" + attachmentId, context);
+            }
+            throw exception;
+        }
         try {
             repository.insertTemporaryAttachment(attachmentId, ticketId, actor.name(),
                     access.id(), object.objectKey(), object.bucketName(),
@@ -176,16 +185,20 @@ public class SupportAttachmentServiceImpl implements SupportAttachmentService {
 
     private void requireValidSnapshot(long ticketId, long attachmentId,
             SupportMediaObjectSnapshot object, long byteSize) {
-        String prefix = "customer-service/" + ticketId + "/" + attachmentId + ".";
         if (object == null || object.objectKey() == null
-                || !object.objectKey().matches(java.util.regex.Pattern.quote(prefix)
-                        + "(jpg|png|webp)")
+                || !expectedObjectKey(ticketId, attachmentId, object.objectKey())
                 || object.bucketName() == null || object.bucketName().isBlank()
                 || object.originalFilename() == null || object.originalFilename().isBlank()
                 || object.mimeType() == null || object.mimeType().isBlank()
                 || object.byteSize() != byteSize) {
             throw unavailable();
         }
+    }
+
+    private boolean expectedObjectKey(long ticketId, long attachmentId, String objectKey) {
+        String prefix = "customer-service/" + ticketId + "/" + attachmentId + ".";
+        return objectKey != null && objectKey.matches(
+                java.util.regex.Pattern.quote(prefix) + "(jpg|png|webp)");
     }
 
     private void deleteQuietly(String objectKey, String idempotencyKey, Context context) {
