@@ -128,11 +128,13 @@ def main():
                     or previous_paths.get(
                         '/v1/users/me/customer-service/tickets/{id}/messages', {}).get(
                         'post') is not None \
-                    or '/v1/users/me/customer-service/tickets/{id}/closure' \
-                    in previous_paths \
-                    or '/v1/users/me/customer-service/tickets/{id}/reopening' \
-                    in previous_paths:
-                raise RuntimeError('Previous support consumer cursor release differs')
+                    or previous_paths.get(
+                        '/v1/users/me/customer-service/tickets/{id}/closure', {}).get(
+                        'post', {}).get('operationId') != 'closeMyCustomerServiceTicket' \
+                    or previous_paths.get(
+                        '/v1/users/me/customer-service/tickets/{id}/reopening', {}).get(
+                        'post', {}).get('operationId') != 'reopenMyCustomerServiceTicket':
+                raise RuntimeError('Previous support consumer lifecycle release differs')
 
             target_pair(ssh, release)
             wait_for_discovery(ssh, ('identity', 'support'))
