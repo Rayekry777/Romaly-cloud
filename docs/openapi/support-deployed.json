@@ -10,6 +10,180 @@
     }
   ],
   "paths": {
+    "/v1/users/me/customer-service/tickets/{id}/reopening": {
+      "post": {
+        "tags": [
+          "客服工单"
+        ],
+        "summary": "重新打开消费者客服工单",
+        "operationId": "reopenMyCustomerServiceTicket",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "客服工单字符串ID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "重新打开成功",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultCustomerServiceTicketVO"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "工单ID或数据库状态错误",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "消费者登录无效或已过期",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "工单不存在或不属于当前消费者",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "工单不可重开或重开期限已过",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "消费者认证服务不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/users/me/customer-service/tickets/{id}/closure": {
+      "post": {
+        "tags": [
+          "客服工单"
+        ],
+        "summary": "关闭消费者客服工单",
+        "operationId": "closeMyCustomerServiceTicket",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "客服工单字符串ID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "关闭成功并建立七天重开窗口",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultCustomerServiceTicketVO"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "工单ID或数据库状态错误",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "消费者登录无效或已过期",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "工单不存在或不属于当前消费者",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "当前状态不允许关闭",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "消费者认证服务不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
     "/v1/users/me/customer-service/tickets": {
       "get": {
         "tags": [
@@ -512,6 +686,21 @@
           }
         }
       },
+      "ResultCustomerServiceTicketVO": {
+        "type": "object",
+        "description": "统一成功响应",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/CustomerServiceTicketVO"
+          }
+        }
+      },
       "PageResultCustomerServiceTicketVO": {
         "type": "object",
         "description": "标准页码分页结果",
@@ -559,21 +748,6 @@
           },
           "data": {
             "$ref": "#/components/schemas/PageResultCustomerServiceTicketVO"
-          }
-        }
-      },
-      "ResultCustomerServiceTicketVO": {
-        "type": "object",
-        "description": "统一成功响应",
-        "properties": {
-          "code": {
-            "type": "string"
-          },
-          "message": {
-            "type": "string"
-          },
-          "data": {
-            "$ref": "#/components/schemas/CustomerServiceTicketVO"
           }
         }
       },
