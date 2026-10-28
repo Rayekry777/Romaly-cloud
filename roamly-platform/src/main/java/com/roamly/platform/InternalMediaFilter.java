@@ -54,6 +54,9 @@ public class InternalMediaFilter extends OncePerRequestFilter {
     static final String VOUCHER_ROLLBACK_PATH = "/internal/v1/voucher-media/binding-rollbacks";
     static final String VOUCHER_SNAPSHOT_PATH = "/internal/v1/voucher-media/binding-snapshots";
     static final String VOUCHER_COPY_PATH = "/internal/v1/voucher-media/copies";
+    static final String SUPPORT_UPLOAD_PATH = "/internal/v1/support-media/uploads";
+    static final String SUPPORT_CONTENT_PATH = "/internal/v1/support-media/contents";
+    static final String SUPPORT_DELETE_PATH = "/internal/v1/support-media/deletions";
     static final String CONTENT_PATH =
             "/internal/v1/business-media/applications/{applicationId}/media/{mediaId}/content";
     static final String PRODUCT_CONTENT_PATH =
@@ -71,12 +74,13 @@ public class InternalMediaFilter extends OncePerRequestFilter {
             REVIEW_PREPARE_PATH, REVIEW_COMMIT_PATH, REVIEW_ROLLBACK_PATH, REVIEW_SNAPSHOT_PATH,
             POST_SUMMARY_PATH, POST_PREPARE_PATH, POST_COMMIT_PATH, POST_ROLLBACK_PATH, POST_SNAPSHOT_PATH,
             VOUCHER_PREPARE_PATH, VOUCHER_COMMIT_PATH, VOUCHER_ROLLBACK_PATH, VOUCHER_SNAPSHOT_PATH,
-            VOUCHER_COPY_PATH);
+            VOUCHER_COPY_PATH, SUPPORT_UPLOAD_PATH, SUPPORT_CONTENT_PATH, SUPPORT_DELETE_PATH);
     private static final Set<String> COMMAND_PATHS = Set.of(
             RENEW_PATH, BIND_PATH, AVATAR_BIND_PATH, AVATAR_RELEASE_PATH,
             REVIEW_PREPARE_PATH, REVIEW_COMMIT_PATH, REVIEW_ROLLBACK_PATH,
             POST_PREPARE_PATH, POST_COMMIT_PATH, POST_ROLLBACK_PATH,
-            VOUCHER_PREPARE_PATH, VOUCHER_COMMIT_PATH, VOUCHER_ROLLBACK_PATH, VOUCHER_COPY_PATH);
+            VOUCHER_PREPARE_PATH, VOUCHER_COMMIT_PATH, VOUCHER_ROLLBACK_PATH, VOUCHER_COPY_PATH,
+            SUPPORT_UPLOAD_PATH, SUPPORT_DELETE_PATH);
     private record Trust(String caller, PublicKey key, Set<String> scopes) {}
 
     private final Map<String, Trust> keys;
@@ -98,7 +102,7 @@ public class InternalMediaFilter extends OncePerRequestFilter {
                     || !Set.of("platform.media.application", "platform.media.merchant-avatar",
                             "platform.media.review", "platform.media.post-read",
                             "platform.media.post-write", "platform.media.product-read",
-                            "platform.media.product-write").containsAll(scopes)) {
+                            "platform.media.product-write", "platform.media.support").containsAll(scopes)) {
                 throw new IllegalArgumentException("Invalid media service trust");
             }
             values.put(entry.getKey(), new Trust(caller,
@@ -121,6 +125,8 @@ public class InternalMediaFilter extends OncePerRequestFilter {
         boolean productContent = PRODUCT_CONTENT_REQUEST.matcher(path).matches();
         boolean productSummary = PRODUCT_SUMMARY_REQUEST.matcher(path).matches();
         boolean content = CONTENT_REQUEST.matcher(path).matches() || productContent;
+        boolean support = Set.of(
+                SUPPORT_UPLOAD_PATH, SUPPORT_CONTENT_PATH, SUPPORT_DELETE_PATH).contains(path);
         for (String name : List.of(ServiceRequestProof.TOKEN, ServiceRequestProof.CALLER,
                 ServiceRequestProof.REQUEST_ID, "traceparent")) {
             if (Collections.list(request.getHeaders(name)).size() != 1) {
@@ -141,8 +147,9 @@ public class InternalMediaFilter extends OncePerRequestFilter {
         if (trust == null || !trust.caller().equals(request.getHeader(ServiceRequestProof.CALLER))) {
             reject(response, 401, "INVALID_SERVICE_IDENTITY"); return;
         }
-        byte[] body = content ? new byte[0] : request.getInputStream().readNBytes(8193);
-        if (body.length > 8192) { reject(response, 413, "MEDIA_COMMAND_TOO_LARGE"); return; }
+        int maxBody = support ? 14_100_000 : 8192;
+        byte[] body = content ? new byte[0] : request.getInputStream().readNBytes(maxBody + 1);
+        if (body.length > maxBody) { reject(response, 413, "MEDIA_COMMAND_TOO_LARGE"); return; }
         String idempotencyKey = request.getHeader("Idempotency-Key");
         var signed = new ServiceRequestProof.Request(
                 "roamly-platform", trust.caller(), request.getMethod(), path, null,
@@ -150,7 +157,9 @@ public class InternalMediaFilter extends OncePerRequestFilter {
                 null, null, idempotencyKey, body);
         String nonce = ServiceRequestProof.verify(token, trust.key(), signed, Clock.systemUTC());
         if (nonce == null) { reject(response, 401, "INVALID_SERVICE_IDENTITY"); return; }
-        String requiredScope = productContent || productSummary
+        String requiredScope = support
+                ? "platform.media.support"
+                : productContent || productSummary
                 ? "platform.media.product-read"
                 : Set.of(VOUCHER_PREPARE_PATH, VOUCHER_COMMIT_PATH, VOUCHER_ROLLBACK_PATH, VOUCHER_COPY_PATH,
                         VOUCHER_SNAPSHOT_PATH).contains(path)

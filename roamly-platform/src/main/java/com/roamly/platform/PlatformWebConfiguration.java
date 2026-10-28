@@ -1,5 +1,10 @@
 package com.roamly.platform;
 
+import com.roamly.api.platform.SupportMediaContentSnapshot;
+import com.roamly.api.platform.SupportMediaDeleteReceipt;
+import com.roamly.api.platform.SupportMediaObjectCommand;
+import com.roamly.api.platform.SupportMediaObjectSnapshot;
+import com.roamly.api.platform.SupportMediaUploadCommand;
 import io.swagger.v3.core.converter.AnnotatedType;
 import io.swagger.v3.core.converter.ModelConverters;
 import io.swagger.v3.oas.models.*;
@@ -9,6 +14,7 @@ import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.security.*;
 import io.swagger.v3.oas.models.servers.Server;
 import java.util.List;
+import java.util.Set;
 import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -85,9 +91,17 @@ public class PlatformWebConfiguration implements WebMvcConfigurer {
                 .referencedSchemas.forEach(api.getComponents()::addSchemas);
             ModelConverters.getInstance().resolveAsResolvedSchema(new AnnotatedType(AdminEventTicketView.class))
                 .referencedSchemas.forEach(api.getComponents()::addSchemas);
+            for (Class<?> type : List.of(SupportMediaUploadCommand.class,
+                    SupportMediaObjectCommand.class, SupportMediaObjectSnapshot.class,
+                    SupportMediaContentSnapshot.class, SupportMediaDeleteReceipt.class)) {
+                ModelConverters.getInstance().resolveAsResolvedSchema(new AnnotatedType(type))
+                    .referencedSchemas.forEach(api.getComponents()::addSchemas);
+            }
             api.getPaths().values().forEach(item -> item.readOperations().forEach(op -> {
                 boolean internalAudit=op.getOperationId().equals("InternalAuditController_append");
-                boolean internalMedia=op.getOperationId().startsWith("InternalMediaController_");
+                boolean internalMedia=op.getOperationId().startsWith("InternalMediaController_")
+                        || Set.of("uploadSupportMediaObject", "readSupportMediaObject",
+                                "deleteSupportMediaObject").contains(op.getOperationId());
                 boolean media=op.getOperationId().startsWith("BusinessMediaController_");
                 boolean consumerMedia=op.getOperationId().startsWith("MediaAssetController_");
                 boolean issueEventTicket=op.getOperationId().equals("RealtimeEventController_ticket");
@@ -120,7 +134,9 @@ public class PlatformWebConfiguration implements WebMvcConfigurer {
                         case "409" -> consumerMedia ? "媒体资产已绑定" : media || internalMedia ? "媒体已绑定、过期或幂等冲突" : "幂等内容冲突";
                         case "413" -> internalAudit || internalMedia ? "请求体过大" : "文件过大";
                         case "415" -> "需要JSON正文";
-                        case "503" -> internalAudit || internalMedia ? "服务防重放存储不可用" : media || consumerMedia ? "身份或对象存储暂不可用" : issueEventTicket || subscribeAdminEvents ? "身份或实时连接存储不可用" : "身份服务不可用";
+                        case "503" -> internalAudit ? "服务防重放存储不可用"
+                                : internalMedia ? "服务防重放或对象存储不可用"
+                                : media || consumerMedia ? "身份或对象存储暂不可用" : issueEventTicket || subscribeAdminEvents ? "身份或实时连接存储不可用" : "身份服务不可用";
                         default -> "服务器内部错误";
                     }).content(new Content().addMediaType("application/json", new MediaType()
                         .schema(new Schema<>().$ref("#/components/schemas/ErrorResult")))));

@@ -58,6 +58,11 @@ public class BusinessImageInspector {
         }
     }
 
+    /** 校验内部服务已读取的文件正文，保持与公开上传完全相同的图片规则。 */
+    public ImageMetadata inspect(String originalFilename, String contentType, byte[] content) {
+        return inspect(new ByteArrayMultipartFile(originalFilename, contentType, content));
+    }
+
     private Dimensions dimensions(String mimeType, byte[] content) {
         if ("image/webp".equals(mimeType)) return webpDimensions(content);
         if (!matchesSignature(mimeType, content)) {
@@ -159,4 +164,23 @@ public class BusinessImageInspector {
     }
 
     private record Dimensions(int width, int height) {}
+
+    private record ByteArrayMultipartFile(
+            String originalFilename, String contentType, byte[] content) implements MultipartFile {
+        private ByteArrayMultipartFile {
+            content = content == null ? new byte[0] : content.clone();
+        }
+        @Override public String getName() { return "file"; }
+        @Override public String getOriginalFilename() { return originalFilename; }
+        @Override public String getContentType() { return contentType; }
+        @Override public boolean isEmpty() { return content.length == 0; }
+        @Override public long getSize() { return content.length; }
+        @Override public byte[] getBytes() { return content.clone(); }
+        @Override public java.io.InputStream getInputStream() {
+            return new ByteArrayInputStream(content);
+        }
+        @Override public void transferTo(java.io.File destination) throws IOException {
+            java.nio.file.Files.write(destination.toPath(), content);
+        }
+    }
 }

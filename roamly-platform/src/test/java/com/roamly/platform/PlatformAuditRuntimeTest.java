@@ -368,6 +368,8 @@ class PlatformAuditRuntimeTest {
                 InternalMediaFilter.POST_SUMMARY_PATH, InternalMediaFilter.POST_PREPARE_PATH,
                 InternalMediaFilter.POST_COMMIT_PATH, InternalMediaFilter.POST_ROLLBACK_PATH,
                 InternalMediaFilter.POST_SNAPSHOT_PATH,
+                InternalMediaFilter.SUPPORT_UPLOAD_PATH, InternalMediaFilter.SUPPORT_CONTENT_PATH,
+                InternalMediaFilter.SUPPORT_DELETE_PATH,
                 InternalMediaFilter.CONTENT_PATH,
                 InternalMediaFilter.PRODUCT_SUMMARY_PATH,
                 InternalMediaFilter.PRODUCT_CONTENT_PATH,
@@ -425,6 +427,13 @@ class PlatformAuditRuntimeTest {
                 InternalMediaFilter.REVIEW_SNAPSHOT_PATH, InternalMediaFilter.POST_SUMMARY_PATH,
                 InternalMediaFilter.POST_PREPARE_PATH, InternalMediaFilter.POST_COMMIT_PATH,
                 InternalMediaFilter.POST_ROLLBACK_PATH, InternalMediaFilter.POST_SNAPSHOT_PATH)) {
+            var operation = doc.path("paths").path(path).path("post");
+            assertEquals(JSON.readTree("[{\"ServiceIdentity\":[]}]") ,operation.path("security"));
+            assertEquals(Set.of("200","400","401","403","404","409","413","415","500","503"),
+                    operation.path("responses").propertyNames());
+        }
+        for (String path : List.of(InternalMediaFilter.SUPPORT_UPLOAD_PATH,
+                InternalMediaFilter.SUPPORT_CONTENT_PATH, InternalMediaFilter.SUPPORT_DELETE_PATH)) {
             var operation = doc.path("paths").path(path).path("post");
             assertEquals(JSON.readTree("[{\"ServiceIdentity\":[]}]") ,operation.path("security"));
             assertEquals(Set.of("200","400","401","403","404","409","413","415","500","503"),
