@@ -641,7 +641,11 @@ def verify(ssh):
                 ('/v1/users/me/customer-service/tickets/{id}/closure', 'post'):
                     'closeMyCustomerServiceTicket',
                 ('/v1/users/me/customer-service/tickets/{id}/reopening', 'post'):
-                    'reopenMyCustomerServiceTicket'}
+                    'reopenMyCustomerServiceTicket',
+                ('/v1/merchant/customer-service/tickets', 'get'):
+                    'listMerchantCustomerServiceTickets',
+                ('/v1/merchant/customer-service/tickets/{id}', 'get'):
+                    'getMerchantCustomerServiceTicket'}
             actual = {(path, method): operation.get('operationId')
                       for path, value in paths.items()
                       for method, operation in value.items()
@@ -654,12 +658,15 @@ def verify(ssh):
             for path, method in expected_operations:
                 operation = paths[path][method]
                 if operation.get('security') != [{'BearerAuth': []}]:
-                    raise AssertionError('Support consumer operation security differs')
+                    raise AssertionError('Support applicant operation security differs')
                 responses = set(operation.get('responses', {}))
                 required = {'200', '400', '401', '503'}
                 if '/{id}' in path:
                     required.add('404')
                 if method == 'post':
+                    required.add('409')
+                if path.startswith('/v1/merchant/'):
+                    required.add('403')
                     required.add('409')
                 if not required <= responses:
                     raise AssertionError('Support documented response statuses differ')
