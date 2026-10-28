@@ -1075,3 +1075,5 @@ support已从仅含V1/V2迁移的聚合占位模块改为可构建的Boot 4服�
 客服附件对象前置切片为platform增加support专用的保存、读取和删除私有图片能力。服务身份、scope、正文签名、Nonce、幂等键、最大正文和对象键均为精确白名单；platform不保存客服元数据，support仍是`customer_service_attachment`唯一写入方。6项聚焦测试及infrastructure 33项（7项环境跳过）、clients 45项、platform 89项（19项外部环境跳过）完整回归通过。提交`f92df08`完成9组VM检查，并完成`5ddfda7 -> f92df08`回退恢复与恢复后复验；真实SeaweedFS、运行OpenAPI、Gateway隔离和唯一18080端口均通过。证据见`docs/verification/support-media-object.json`；本platform前置标记“已实现”，公开附件接口状态不变。
 
 消费者与商户公开附件切片已在本地实现六个接口：按登录域和工单归属隔离上传、读取、删除；上传采用对象先行、元数据失败补偿删除，异常快照只补偿本次确定性白名单对象键；读取隐藏他人临时附件和非公开消息附件，删除只推进本人临时记录并幂等清理对象。无新增DDL、跨库SQL或分布式事务。新增8项聚焦测试，完整回归通过infrastructure 33项（7项外部环境跳过）、clients 45项及support 53项；当前状态为“本地已实现、VM待验收”，部署证据、实际OpenAPI和跨版本恢复尚未生成。
+
+已补充定向部署与验收工具，准备以当前Git SHA构建support镜像，只更新support容器，并复用既有identity、merchant与platform最小权限身份。门禁覆盖消费者/商户真实上传读取删除、临时与绑定状态、公开/内部消息可见性、非法图片、platform停机恢复、V2与跨库拒绝、实际OpenAPI、旧版回退、当前恢复、只读根和唯一Gateway端口；工具本身提交不表示这些VM检查已经通过。
