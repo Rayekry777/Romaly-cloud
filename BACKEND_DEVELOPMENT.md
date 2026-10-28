@@ -1159,8 +1159,10 @@ platform新增仅供`roamly-support`使用的三个精确内部POST能力：保�
 
 提交`b796a93`完成11组VM检查：消费者与商户真实图片上传、24小时临时元数据、逐字节下载及`no-store`/内联响应头、不同消费者隔离、公开绑定可读且不可删、临时删除、商户内部消息附件隐藏、非法图片零元数据、platform停机503与恢复、support V2和跨merchant库1142拒绝、实际六路径OpenAPI、上一support版本回退、当前恢复及恢复后完整复验、只读根、受限日志和唯一Gateway 18080端口均通过。证据见`docs/verification/support-attachments.json`、`support-deployment.json`和实际OpenAPI；本子项标记“已实现”。VM未注入数据库写入失败，元数据失败后的对象补偿由本地测试覆盖；进程强杀、断电、多实例和TLS未验证。
 
-## 2026-10-28 阶段19管理端客服只读工作台（开发中）
+## 2026-10-28 阶段19管理端客服只读工作台（已实现子项）
 
 本地已迁移管理端工单队列、工单详情和消息游标三个GET接口。support使用独立管理员验证配置调用identity的`/internal/v1/admins/session`，每次按`CUSTOMER_SERVICE_READ`实时确认会话、账号状态、改密门禁和权限；队列固定保留六种单体筛选、状态/申请人/标签组合条件及SLA与优先级排序。详情和消息向管理员展示公开、内部与系统消息，附件生成管理端内容路径；非空消息页只单调推进当前管理员独立已读游标。
 
-本切片不新增Flyway、业务依赖、跨库SQL或分布式事务，也不包含认领、回复、状态、转交、标签、快捷回复和管理端附件命令。新增8项授权与查询测试后，完整回归通过infrastructure 33项（7项环境跳过）、clients 45项和support 61项，共139项零失败，聚合编译成功。实际Gateway、真实MySQL、OpenAPI、identity停机恢复、跨库拒绝和跨版本恢复完成前，三个接口只标记“开发中”。
+本切片不新增Flyway、业务依赖、跨库SQL或分布式事务，也不包含认领、回复、状态、转交、标签、快捷回复和管理端附件命令。新增8项授权与查询测试后，完整回归通过infrastructure 33项（7项环境跳过）、clients 45项和support 61项，共139项零失败，聚合编译成功。
+
+提交`c07fbbf`完成12组VM检查：真实管理员登录与`CUSTOMER_SERVICE_READ`拒绝、六类队列、SLA/优先级排序、组合筛选、内部消息、管理端附件路径、游标单调性、业务事实只读、identity停机503与恢复、实际OpenAPI/Knife4j、Gateway内部隔离、support V2、跨库1142拒绝、夹具清理、上一identity/support版本回退、当前恢复和恢复后复验、容器只读根及唯一Gateway 18080端口全部通过。独立`support-identity-admin-v1`只拥有`identity.admin.verify`，私钥仅保存在VM受限环境文件。证据见`docs/verification/support-admin-query.json`、两个服务部署证据和实际OpenAPI；三个管理端只读接口标记“已实现”，阶段19仍因管理写操作、管理端附件、标签快捷回复与SLA任务未完成而保持“开发中”。

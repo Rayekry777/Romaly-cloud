@@ -2,7 +2,7 @@
   "gitSha": "7f31ffeaabf336b74ba9b9bc3754fa9878fdb405",
   "imageId": "sha256:9e50ba8207de04459f13a48a6ae3cd6680dc8035b3059fe35d0ceeb1f47dd8cf",
   "gatewayGitSha": "e278a40df435ae99c00a3994ddd119805900f832",
-  "release": "/home/ub001/roamly-cloud/releases/962b128704161b2eb38fbedffb40abc508a9ecb1/trade-export",
+  "release": "/home/ub001/roamly-cloud/releases/c07fbbfbca5f9ee71b3ac652cfbfe15128860447/support-admin-query",
   "externalUrl": "http://192.168.126.129:18080/api/v1/auth",
   "publishedService": "gateway",
   "verified": [
@@ -45,7 +45,7 @@
   "consumerContentProfileImplemented": true,
   "consumerContentProfileScope": "identity.consumer.content-profile",
   "consumerContentProfileVerified": true,
-  "verifiedAt": "2026-10-27T09:14:43.415820+00:00",
+  "verifiedAt": "2026-10-28T10:27:43.673597+00:00",
   "productAdminVerificationTrusted": true,
   "productAdminVerificationScope": "identity.admin.verify",
   "productAdminVerificationScopes": [
@@ -99,6 +99,10 @@
   ],
   "tradeAdminVerificationTrusted": true,
   "tradeAdminVerificationScopes": [
+    "identity.admin.verify"
+  ],
+  "supportAdminVerificationTrusted": true,
+  "supportAdminVerificationScopes": [
     "identity.admin.verify"
   ]
 }

@@ -1,20 +1,21 @@
 {
-  "gitSha": "b796a937a84c814d34c37436af1455a7f65a832b",
-  "imageId": "sha256:f14cbc75c153a06c420fe68136bbe4ceb272146c3933d1c11aeeb030f6fc0496",
-  "release": "/home/ub001/roamly-cloud/releases/b796a937a84c814d34c37436af1455a7f65a832b/support-attachments",
-  "verifiedAt": "2026-10-28T10:11:50.216289+00:00",
+  "gitSha": "c07fbbfbca5f9ee71b3ac652cfbfe15128860447",
+  "imageId": "sha256:3378995856ad7ffba8e420047995427130cb985c3c50786298c58ed6f3312190",
+  "release": "/home/ub001/roamly-cloud/releases/c07fbbfbca5f9ee71b3ac652cfbfe15128860447/support-admin-query",
+  "verifiedAt": "2026-10-28T10:27:43.673597+00:00",
   "checks": [
-    "consumer upload writes private object and 24h temporary metadata",
-    "private bytes headers and consumer ownership isolation verified",
-    "public bound attachment remains readable and cannot be deleted",
-    "temporary delete commits DELETED state and hides object content",
-    "merchant attachment works and INTERNAL binding stays hidden",
-    "platform outage returns stable 503 without metadata and recovers",
-    "invalid image leaves no metadata; V2 and cross-database denial hold",
-    "deployed OpenAPI six routes security errors and refs verified",
-    "previous support rollback and current support restore",
-    "restored support attachment verification rerun",
-    "read-only root bounded logs and only Gateway port published"
+    "administrator authentication and CUSTOMER_SERVICE_READ enforced",
+    "all fixed queues and SLA priority ordering match monolith",
+    "status applicant tag filters and validation errors verified",
+    "detail exposes internal messages and stable admin attachment paths",
+    "internal message cursors and monotonic admin read position verified",
+    "ticket message and attachment facts remain read-only",
+    "identity outage fails closed and query recovers",
+    "actual OpenAPI Knife4j and Gateway internal isolation verified",
+    "support stays V2 and identity cross-database reads are denied",
+    "previous identity/support rollback and current release restore",
+    "restored administrator support verification rerun",
+    "read-only roots bounded logs and only Gateway port published"
   ],
   "allPassed": true,
   "databaseMigration": "V2",
@@ -43,21 +44,22 @@
   "temporaryCredentialsStored": false,
   "fullSupportDomainImplemented": false,
   "notImplemented": [
-    "administrator workbench and attachments",
-    "tag and transfer writes",
+    "administrator mutations and attachments",
+    "tag and quick reply management",
     "SLA tasks"
   ],
   "notVerified": [
-    "database failure after successful object upload on VM",
+    "administrator claim reply status transfer and tags",
+    "administrator attachments and quick replies",
+    "SLA jobs",
     "process kill",
     "power failure",
     "multi-instance contention",
-    "TLS",
-    "administrator attachment endpoints"
+    "TLS"
   ],
   "consumerTicketReadImplemented": true,
   "consumerTicketReadVerified": true,
-  "latestVerificationEvidence": "docs/verification/support-attachments.json",
+  "latestVerificationEvidence": "docs/verification/support-admin-query.json",
   "consumerMessageCursorImplemented": true,
   "consumerMessageCursorVerified": true,
   "consumerTicketLifecycleImplemented": true,
@@ -80,5 +82,8 @@
   "consumerAttachmentImplemented": true,
   "consumerAttachmentVerified": true,
   "merchantAttachmentImplemented": true,
-  "merchantAttachmentVerified": true
+  "merchantAttachmentVerified": true,
+  "adminQueryImplemented": true,
+  "adminQueryVerified": true,
+  "supportAdminIdentityKeyId": "support-identity-admin-v1"
 }

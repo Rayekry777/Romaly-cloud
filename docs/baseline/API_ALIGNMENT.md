@@ -15,11 +15,11 @@
 | POST | `/v1/admin/customer-service/quick-replies` | support | `AdminCustomerServiceController_createQuickReply` | 未实现 |
 | DELETE | `/v1/admin/customer-service/quick-replies/{id}` | support | `AdminCustomerServiceController_deleteQuickReply` | 未实现 |
 | GET | `/v1/admin/customer-service/tags` | support | `AdminCustomerServiceController_tags_1` | 未实现 |
-| GET | `/v1/admin/customer-service/tickets` | support | `AdminCustomerServiceController_list` | 开发中（本地实现，待VM验收） |
-| GET | `/v1/admin/customer-service/tickets/{id}` | support | `AdminCustomerServiceController_get` | 开发中（本地实现，待VM验收） |
+| GET | `/v1/admin/customer-service/tickets` | support | `AdminCustomerServiceController_list` | 已实现（本地与VM 12项门禁、回滚恢复通过） |
+| GET | `/v1/admin/customer-service/tickets/{id}` | support | `AdminCustomerServiceController_get` | 已实现（本地与VM 12项门禁、回滚恢复通过） |
 | POST | `/v1/admin/customer-service/tickets/{id}/claim` | support | `AdminCustomerServiceController_claim` | 未实现 |
 | POST | `/v1/admin/customer-service/tickets/{id}/internal-notes` | support | `AdminCustomerServiceController_note` | 未实现 |
-| GET | `/v1/admin/customer-service/tickets/{id}/messages` | support | `AdminCustomerServiceController_messages` | 开发中（本地实现，待VM验收） |
+| GET | `/v1/admin/customer-service/tickets/{id}/messages` | support | `AdminCustomerServiceController_messages` | 已实现（本地与VM 12项门禁、回滚恢复通过） |
 | POST | `/v1/admin/customer-service/tickets/{id}/messages` | support | `AdminCustomerServiceController_reply` | 未实现 |
 | PUT | `/v1/admin/customer-service/tickets/{id}/status` | support | `AdminCustomerServiceController_status` | 未实现 |
 | PUT | `/v1/admin/customer-service/tickets/{id}/tags` | support | `AdminCustomerServiceController_tags` | 未实现 |
