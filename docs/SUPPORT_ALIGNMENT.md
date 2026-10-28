@@ -79,7 +79,7 @@ platform已在本地加入`/internal/v1/support-media/uploads`、`contents`和`d
 
 platform不持有`customer_service_attachment`元数据，support仍负责工单归属、上传者、临时/绑定/删除状态、24小时过期和公开内容权限。本地6项聚焦测试及infrastructure 33项（7项环境跳过）、clients 45项、platform 89项（19项外部环境跳过）完整回归通过。提交`f92df08`完成9组VM检查，覆盖真实SeaweedFS逐字节写读删、确定性重放、输入门禁、存储停机503与恢复、运行OpenAPI和Gateway隔离；随后回退旧platform并恢复当前镜像后完整复验，唯一主机端口仍为Gateway 18080。证据见`docs/verification/support-media-object.json`。本platform前置标记“已实现”，support消费者/商户公开上传、读取和删除接口仍未实现，不能声明附件端到端可用。
 
-## 消费者与商户公开附件（开发中）
+## 消费者与商户公开附件（已实现）
 
 support已本地实现消费者与商户各自的上传、内容读取和临时删除接口。所有命令先通过identity或merchant权威会话取得当前账号，再以`applicant_type + applicant_id`重新核对工单；上传对象成功后保存24小时临时元数据，数据库失败补偿删除对象。读取不会信任响应中的对象路径，而是从support元数据取得确定性对象键，并隐藏他人临时附件、已删除附件及绑定到`INTERNAL`消息的附件。删除只允许当前上传者的`TEMPORARY`记录，已绑定或越权统一按现有冲突/隐藏契约处理。
 
@@ -88,6 +88,8 @@ support已本地实现消费者与商户各自的上传、内容读取和临时�
 定向VM门禁已准备：只替换support镜像，逐项核对真实Gateway上传与下载响应头、support元数据、platform对象、不同消费者隔离、商户内部消息隐藏、platform停机时零元数据写入、Flyway V2、跨库1142拒绝和跨版本恢复。门禁会自动清理业务夹具与对象，但不删除任何数据卷。
 
 首次字段诊断发现临时期限因JVM与MySQL时区解释差异成为32小时。修复不改变表结构：附件插入和删除均改用support数据库时钟，24小时过期在单条SQL内生成，避免跨时区序列化改变业务规则。VM门禁继续只接受23至24小时的自然执行误差，不接受32小时。
+
+提交`b796a93`最终完成11组VM检查并在恢复当前镜像后复跑完整附件链路。消费者和商户真实上传、读取、删除，公开/内部绑定可见性，非法图片零写入，platform停机503与恢复，实际六路径OpenAPI，support V2、跨库拒绝、夹具清理、上一版本回退、当前恢复、只读根和唯一Gateway端口全部通过。证据见`docs/verification/support-attachments.json`；消费者/商户公开附件标记“已实现”，管理端附件仍未迁移。
 
 ## 后续顺序
 

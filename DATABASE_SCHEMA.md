@@ -89,9 +89,11 @@ finance自V5起另有`refund_order_decision_guard`，只用于同订单退款审
 
 2026-10-28阶段19客服附件对象前置切片不新增DDL：`customer_service_attachment`及其工单、上传者、状态、绑定关系、过期时间和对象键继续由support唯一写入；platform仅通过三个受限内部能力写入、读取或删除S3兼容存储中的私有字节，不保存客服业务元数据，也不读取support数据库。对象键由正整数工单ID和附件ID确定性生成，重试覆盖同一对象。VM已验证真实SeaweedFS写读删、存储停机恢复、运行OpenAPI、Gateway隔离和platform跨版本恢复；platform仍为V6。公开附件接口和support元数据事务尚未实现。
 
-2026-10-28阶段19消费者与商户附件公开切片继续复用support V1的`customer_service_attachment`，不新增DDL。support是附件元数据唯一写入方：上传只新增24小时`TEMPORARY`行，绑定继续由既有消息事务推进，删除只把当前上传者的临时行推进为`DELETED`；platform只保存对象字节。工单、上传者、绑定消息可见性均从support本库权威读取，对象调用不进入数据库事务，也不存在跨库SQL、共享Mapper或共享Entity。当前本地测试通过，V1/V2保持不变；真实数据库、跨库拒绝和跨版本恢复待VM验收。
+2026-10-28阶段19消费者与商户附件公开切片继续复用support V1的`customer_service_attachment`，不新增DDL。support是附件元数据唯一写入方：上传只新增24小时`TEMPORARY`行，绑定继续由既有消息事务推进，删除只把当前上传者的临时行推进为`DELETED`；platform只保存对象字节。工单、上传者、绑定消息可见性均从support本库权威读取，对象调用不进入数据库事务，也不存在跨库SQL、共享Mapper或共享Entity。本地测试通过且V1/V2保持不变；VM结果与时区修复记录见下文。
 
 VM首轮字段诊断确认应用时间写入`TIMESTAMP`会因JVM与数据库时区解释差异把临时期限扩为32小时。无需DDL，写入已改为在support本地SQL中使用`DATE_ADD(CURRENT_TIMESTAMP, INTERVAL 24 HOUR)`，删除时间使用同一数据库时钟；业务期限仍严格为24小时，且不依赖容器默认时区。
+
+提交`b796a93`已在VM真实MySQL验证临时期限为24小时、删除时间由数据库生成、support Flyway仍只有V1/V2、support账号跨merchant库读取返回1142，夹具在两轮检查后清理，旧support回退与当前恢复均未执行数据库降级或删除卷。本公开附件数据子项标记“已实现”。
 
 2026-10-22商品公开查询切片只读`roamly_product`七张商品事实表，门店当前状态和最小展示摘要通过merchant权威接口获得，不复制或跨库读取`shop`。VM已确认product保持V1/V2，共七张业务表和五张技术表；product与merchant账号双向跨库访问均被拒绝，业务夹具在验收后清理。首次版本回滚和当前恢复均未执行数据库降级或删除数据卷，本子项数据边界标记“已实现”。
 
