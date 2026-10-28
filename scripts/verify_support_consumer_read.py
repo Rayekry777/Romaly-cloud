@@ -642,10 +642,16 @@ def verify(ssh):
                     'closeMyCustomerServiceTicket',
                 ('/v1/users/me/customer-service/tickets/{id}/reopening', 'post'):
                     'reopenMyCustomerServiceTicket',
+                ('/v1/merchant/customer-service/tickets', 'post'):
+                    'createMerchantCustomerServiceTicket',
                 ('/v1/merchant/customer-service/tickets', 'get'):
                     'listMerchantCustomerServiceTickets',
                 ('/v1/merchant/customer-service/tickets/{id}', 'get'):
-                    'getMerchantCustomerServiceTicket'}
+                    'getMerchantCustomerServiceTicket',
+                ('/v1/merchant/customer-service/tickets/{id}/messages', 'get'):
+                    'listMerchantCustomerServiceMessages',
+                ('/v1/merchant/customer-service/tickets/{id}/messages', 'post'):
+                    'replyMerchantCustomerServiceTicket'}
             actual = {(path, method): operation.get('operationId')
                       for path, value in paths.items()
                       for method, operation in value.items()
