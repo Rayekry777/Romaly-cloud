@@ -9,11 +9,16 @@ import java.net.URI;
 import java.time.Clock;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 
-/** 将support到trade的关联资源查询限制为单一路径和独立签名身份。 */
+/** 将support到trade的关联资源查询限制为固定路径白名单和独立签名身份。 */
 public class SupportTradeContextClientConfiguration {
+    private static final Set<String> ALLOWED_PATHS = Set.of(
+            "/internal/v1/support/consumer-trade-context",
+            "/internal/v1/support/merchant-trade-context");
+
     @Bean Retryer supportTradeContextRetryer() { return Retryer.NEVER_RETRY; }
     @Bean Logger.Level supportTradeContextLoggerLevel() { return Logger.Level.NONE; }
 
@@ -27,7 +32,7 @@ public class SupportTradeContextClientConfiguration {
     private void sign(RequestTemplate template, String caller, String keyId, String privateKey) {
         URI uri = URI.create(template.url());
         if (!"POST".equals(template.method())
-                || !"/internal/v1/support/consumer-trade-context".equals(uri.getRawPath())
+                || !ALLOWED_PATHS.contains(uri.getRawPath())
                 || uri.getRawQuery() != null || template.body() == null
                 || header(template, "Authorization") != null || header(template, "TX_XID") != null
                 || header(template, "Idempotency-Key") != null) {

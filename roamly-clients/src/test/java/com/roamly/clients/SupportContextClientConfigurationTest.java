@@ -24,12 +24,18 @@ class SupportContextClientConfigurationTest {
         RequestInterceptor interceptor = new SupportTradeContextClientConfiguration()
                 .supportTradeContextSigner("roamly-support", "support-trade-context-v1",
                         encoded(keys.getPrivate().getEncoded()));
-        String path = "/internal/v1/support/consumer-trade-context";
-        RequestTemplate template = template(path, "{\"userId\":\"7\",\"orderId\":\"71\"}");
+        String consumerPath = "/internal/v1/support/consumer-trade-context";
+        RequestTemplate consumer = template(
+                consumerPath, "{\"userId\":\"7\",\"orderId\":\"71\"}");
+        String merchantPath = "/internal/v1/support/merchant-trade-context";
+        RequestTemplate merchant = template(
+                merchantPath, "{\"shopId\":\"9\",\"orderId\":\"71\"}");
 
-        interceptor.apply(template);
+        interceptor.apply(consumer);
+        interceptor.apply(merchant);
 
-        verify(template, keys, "roamly-trade", path);
+        verify(consumer, keys, "roamly-trade", consumerPath);
+        verify(merchant, keys, "roamly-trade", merchantPath);
         assertThrows(IllegalArgumentException.class,
                 () -> interceptor.apply(template("/internal/v1/refunds/reservations", "{}")));
     }
@@ -40,15 +46,23 @@ class SupportContextClientConfigurationTest {
         RequestInterceptor interceptor = new SupportRefundContextClientConfiguration()
                 .supportRefundContextSigner("roamly-support", "support-finance-context-v1",
                         encoded(keys.getPrivate().getEncoded()));
-        String path = "/internal/v1/support/consumer-refund-context";
-        RequestTemplate template = template(path, "{\"userId\":\"7\",\"refundId\":\"101\"}");
+        String consumerPath = "/internal/v1/support/consumer-refund-context";
+        RequestTemplate consumer = template(
+                consumerPath, "{\"userId\":\"7\",\"refundId\":\"101\"}");
+        String merchantPath = "/internal/v1/support/merchant-refund-context";
+        RequestTemplate merchant = template(
+                merchantPath, "{\"shopId\":\"9\",\"refundId\":\"101\"}");
 
-        interceptor.apply(template);
+        interceptor.apply(consumer);
+        interceptor.apply(merchant);
 
-        verify(template, keys, "roamly-finance", path);
-        RequestTemplate external = template(path, "{}");
+        verify(consumer, keys, "roamly-finance", consumerPath);
+        verify(merchant, keys, "roamly-finance", merchantPath);
+        RequestTemplate external = template(merchantPath, "{}");
         external.header("Authorization", "Bearer external");
         assertThrows(IllegalArgumentException.class, () -> interceptor.apply(external));
+        assertThrows(IllegalArgumentException.class,
+                () -> interceptor.apply(template("/internal/v1/refunds/101", "{}")));
     }
 
     private RequestTemplate template(String path, String body) {
