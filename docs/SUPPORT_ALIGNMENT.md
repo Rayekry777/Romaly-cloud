@@ -67,19 +67,18 @@ VM已完成最新页、before、after、空页、`hasMore`、单体`contentPath`
 
 列表保持`last_message_time,id`倒序且不内嵌消息；详情只返回最新20条公开消息和已绑定附件，附件读取路径使用商户端公开前缀。提交`98039c5`完成27组VM检查，覆盖消费者全回归、真实签名身份和MySQL、同店账号隔离、极大页码、内部备注与临时附件隐藏、四类经营门禁、merchant停机503和恢复、实际OpenAPI、support V2/merchant V4、跨库1142拒绝、夹具清理、旧版回滚和当前恢复。证据见`docs/verification/support-merchant-read.json`；本子项标记“已实现”。
 
-## 商户工单创建、消息游标与公开回复（开发中）
+## 商户工单创建、消息游标与公开回复（已实现）
 
 本地已迁移商户POST创建和消息GET/POST。support从merchant权威会话取得账号ID与门店ID，再使用既有最小权限签名身份调用trade/finance新增的商户上下文接口；两个权威服务只按门店校验资源并返回订单链路ID，support负责比较链路一致性，不接收交易Entity、券码、金额或状态快照。GENERAL且无关联资源的工单不调用trade/finance。
 
-创建事务只写support自有工单、可选首条公开消息和商户临时附件绑定；消息游标按商户账号单调推进，回复保持单体`WAITING_MERCHANT/RESOLVED -> CLAIMED`受理门禁和附件整单回滚。359项本地聚合回归通过；真实Gateway、签名调用、三库事实、依赖停机、运行OpenAPI及跨版本恢复未验收，因此保持“开发中”。
+创建事务只写support自有工单、可选首条公开消息和商户临时附件绑定；消息游标按商户账号单调推进，回复保持单体`WAITING_MERCHANT/RESOLVED -> CLAIMED`受理门禁和附件整单回滚。359项本地聚合回归通过。提交`39a67d8`完成37项VM检查，覆盖真实Gateway与三库事实、跨店隐藏和同链路比较、同店不同账号隔离、公开消息游标、等待商户唤醒、附件冲突整单回滚、trade/finance分别停机失败关闭与恢复、运行OpenAPI、跨库拒绝、夹具清理及三服务跨版本恢复。发送端和接收端均以两条精确客服路径白名单复用原独立scope，没有放宽到通配内部调用。证据见`docs/verification/support-merchant-commands.json`；本子项标记“已实现”。
 
 ## 后续顺序
 
-1. 完成商户创建、公开消息游标与回复VM验收；
-2. 附件上传、读取、临时删除与消息绑定；
-3. 管理队列、认领、公开回复、内部备注、状态迁移和转交；
-4. 标签、快捷回复、已读游标、SLA刷新与空闲关闭；
-5. identity、merchant、trade、finance、platform其余最小内部上下文与故障关闭；
+1. 附件上传、读取、临时删除与消息绑定；
+2. 管理队列、认领、公开回复、内部备注、状态迁移和转交；
+3. 标签、快捷回复、已读游标、SLA刷新与空闲关闭；
+4. identity、merchant、trade、finance、platform其余最小内部上下文与故障关闭；
 6. 单体行为、权限、并发、OpenAPI、真实数据库和跨版本恢复验收。
 
 ## 未实现与风险

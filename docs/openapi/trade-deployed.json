@@ -1083,6 +1083,178 @@
         ]
       }
     },
+    "/internal/v1/support/merchant-trade-context": {
+      "post": {
+        "tags": [
+          "内部客服交易上下文"
+        ],
+        "summary": "查询商户客服建单交易上下文",
+        "operationId": "resolveMerchantSupportTradeContext",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MerchantSupportTradeContextQuery"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "归属校验通过",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportTradeContext"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ID格式错误",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportTradeContext"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "服务身份无效或请求重放",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportTradeContext"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "调用范围不允许",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportTradeContext"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "关联资源不存在或不属于门店",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportTradeContext"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "服务身份防重放存储不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportTradeContext"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ServiceIdentity": []
+          }
+        ]
+      }
+    },
+    "/internal/v1/support/consumer-trade-context": {
+      "post": {
+        "tags": [
+          "内部客服交易上下文"
+        ],
+        "summary": "查询客服建单交易上下文",
+        "operationId": "resolveSupportTradeContext",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupportTradeContextQuery"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "归属校验通过",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportTradeContext"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ID格式错误",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportTradeContext"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "服务身份无效或请求重放",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportTradeContext"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "调用范围不允许",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportTradeContext"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "关联资源不存在或不属于消费者",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportTradeContext"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "服务身份防重放存储不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportTradeContext"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ServiceIdentity": []
+          }
+        ]
+      }
+    },
     "/internal/v1/refunds/results": {
       "post": {
         "tags": [
@@ -2149,6 +2321,89 @@
         },
         "required": [
           "code"
+        ]
+      },
+      "MerchantSupportTradeContextQuery": {
+        "description": "客服商户建单所需的交易关联资源查询",
+        "properties": {
+          "shopId": {
+            "type": "string",
+            "description": "权威门店字符串ID",
+            "example": "27",
+            "minLength": 1,
+            "pattern": "[1-9][0-9]{0,18}"
+          },
+          "orderId": {
+            "type": "string",
+            "description": "可选订单字符串ID",
+            "example": "71",
+            "pattern": "[1-9][0-9]{0,18}"
+          },
+          "voucherId": {
+            "type": "string",
+            "description": "可选用户券字符串ID",
+            "example": "81",
+            "pattern": "[1-9][0-9]{0,18}"
+          },
+          "redemptionId": {
+            "type": "string",
+            "description": "可选核销记录字符串ID",
+            "example": "91",
+            "pattern": "[1-9][0-9]{0,18}"
+          }
+        },
+        "required": [
+          "shopId"
+        ]
+      },
+      "SupportTradeContext": {
+        "description": "客服建单的权威交易订单链路",
+        "properties": {
+          "orderOrderId": {
+            "type": "string",
+            "description": "订单资源对应订单ID"
+          },
+          "voucherOrderId": {
+            "type": "string",
+            "description": "用户券资源对应订单ID"
+          },
+          "redemptionOrderId": {
+            "type": "string",
+            "description": "核销资源对应订单ID"
+          }
+        }
+      },
+      "SupportTradeContextQuery": {
+        "description": "客服消费者建单所需的交易关联资源查询",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "description": "消费者字符串ID",
+            "example": "7",
+            "minLength": 1,
+            "pattern": "[1-9][0-9]{0,18}"
+          },
+          "orderId": {
+            "type": "string",
+            "description": "可选订单字符串ID",
+            "example": "71",
+            "pattern": "[1-9][0-9]{0,18}"
+          },
+          "voucherId": {
+            "type": "string",
+            "description": "可选用户券字符串ID",
+            "example": "81",
+            "pattern": "[1-9][0-9]{0,18}"
+          },
+          "redemptionId": {
+            "type": "string",
+            "description": "可选核销记录字符串ID",
+            "example": "91",
+            "pattern": "[1-9][0-9]{0,18}"
+          }
+        },
+        "required": [
+          "userId"
         ]
       },
       "RefundExecutionResultCommand": {

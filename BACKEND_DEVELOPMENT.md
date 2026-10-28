@@ -1137,8 +1137,8 @@ finance新增`financeSettlementGeneration` XXL-JOB，默认在`Asia/Shanghai`每
 
 本切片不新增DDL或依赖。infrastructure 33项（7项环境跳过）、clients 43项、merchant 157项和support 39项通过，合计272项零失败，相关模块编译成功。提交`98039c5`部署后完成27组VM检查：既有消费者全回归、独立`merchant.session.verify`身份、真实Gateway和MySQL、商户账号与同店员工隔离、极大页码、公开消息与商户附件路径、内部备注和临时附件隐藏、未登录/未激活/账号停用/门店停用/门店缺失、merchant停机503与恢复、实际OpenAPI、support V2与merchant V4、support账号跨merchant库1142拒绝、夹具清理、两个服务旧版回滚和当前恢复、只读根及唯一Gateway端口均通过。首次VM构建因根盘已满在更新服务前中止，只清理未使用的Docker构建缓存后重试；首次业务门禁按现有`INVALID_ID`契约修正测试断言并自动回滚，未修改业务代码或数据。验收后仅定向删除无容器引用的失败SHA `534c3b4`两个镜像标签及313MB发布目录，未删除当前/回滚镜像或任何数据卷；根盘剩余约820MB，容量扩展仍是后续部署前风险。证据见`docs/verification/support-merchant-read.json`、`docs/verification/support-deployment.json`、`docs/verification/merchant-deployment.json`和两个部署OpenAPI；两个公开接口标记“已实现”，阶段19因其余商户命令、管理端、附件与SLA尚未迁移而继续“开发中”。
 
-## 2026-10-28 阶段19商户创建、消息游标与公开回复（开发中）
+## 2026-10-28 阶段19商户创建、消息游标与公开回复（已实现）
 
 本地已迁移`POST /v1/merchant/customer-service/tickets`及工单消息GET/POST。support先使用merchant权威会话取得商户账号ID和门店ID，再以原有两个最小权限服务身份分别调用trade和finance新增的商户上下文接口；trade只按门店返回订单、券、核销各自对应订单ID，finance只按门店返回退款对应订单ID，support在事务外比较同一订单链路后才进入本地事务。工单、首条公开消息、零至九个商户临时附件绑定只写support自有表；消息游标以`MERCHANT + merchantAccountId`独立推进，回复只在`OPEN/CLAIMED`或已受理的`WAITING_MERCHANT/RESOLVED`状态下提交，同店其他账号不可见也不可回复。
 
-本切片不新增DDL、依赖、跨库SQL或分布式事务。infrastructure 33项（7项环境跳过）、clients 43项、trade 118项、finance 120项和support 45项通过，合计359项零失败，相关模块编译成功。真实签名调用、门店归属、附件事务回滚、trade/finance故障关闭、实际OpenAPI、数据库只读边界和多服务跨版本恢复尚未执行，因此三个公开接口及两个内部上下文能力保持“开发中”。
+本切片不新增DDL、依赖、跨库SQL或分布式事务。infrastructure 33项（7项环境跳过）、clients 43项、trade 118项、finance 120项和support 45项通过，合计359项零失败，相关模块编译成功。首轮VM门禁发现旧消费者回归仍要求旧OpenAPI全集，修正后继续精确覆盖新增路由；真实链路随后发现Feign发送端和trade/finance接收端各自只允许消费者路径，两个失败版本均在写入客服事实前安全返回500/503并自动恢复上一已验证镜像。固定白名单补入商户路径并增加三组签名/过滤器测试后，提交`39a67d8`完成37项VM检查：消费者与商户只读回归、门店归属、同订单链、跨店隐藏、账号级消息游标、等待商户唤醒、附件冲突整单回滚、trade/finance停机失败关闭与恢复、GENERAL无依赖创建、三个公开和两个内部OpenAPI、Gateway内部路径拒绝、support V2/trade V5/finance V8、跨库1142拒绝、夹具清理、三服务旧版回滚和当前恢复、只读根及唯一Gateway 18080端口。当前三服务运行同一SHA镜像；证据见`docs/verification/support-merchant-commands.json`及三个部署证据，三个公开接口和两个内部权威能力标记“已实现”，阶段19仍因附件命令、管理工作台、标签转交与SLA任务未完成而保持“开发中”。

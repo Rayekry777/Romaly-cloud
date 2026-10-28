@@ -1,8 +1,8 @@
 {
-  "gitSha": "98039c58d3853419d1e98627cbe014d64bdf4e11",
-  "imageId": "sha256:2b0d74c22ade712017dd33b82a39a88f839736f37cc0f132072dd4baa5a16a36",
-  "release": "/home/ub001/roamly-cloud/releases/98039c58d3853419d1e98627cbe014d64bdf4e11/support-merchant-read",
-  "verifiedAt": "2026-10-28T08:38:35.843765+00:00",
+  "gitSha": "39a67d89c5f5c42c9f66b064a2f150456761e688",
+  "imageId": "sha256:bc4cb9d226d8a2f55791833292bfe6f62d4ad5639e9e36ae00595843433d61bc",
+  "release": "/home/ub001/roamly-cloud/releases/39a67d89c5f5c42c9f66b064a2f150456761e688/support-merchant-commands",
+  "verifiedAt": "2026-10-28T09:38:23.836338+00:00",
   "checks": [
     "owned stable list with unread tag SLA and no embedded messages",
     "detail exposes latest public messages and bound contentPath only",
@@ -29,7 +29,17 @@
     "merchant list and detail remain read-only",
     "actual OpenAPI contract and internal Gateway isolation verified",
     "support V2 merchant V4 and cross-database denial verified",
-    "previous merchant and support rollback then current restore",
+    "shop-owned create commits ticket and initial public message",
+    "foreign-shop resources hide and same-shop chain mismatch rejects",
+    "public cursor hides internal notes and advances per account",
+    "waiting merchant reply wakes claimed ticket and binds attachment",
+    "reply attachment conflict rolls back message bindings and version",
+    "trade outage fails linked create while GENERAL stays independent",
+    "finance outage fails closed and recovery restores authority",
+    "Gateway rejects merchant internal context routes",
+    "deployed public and internal OpenAPI contracts are exact",
+    "support remains V2 and cannot read trade or finance databases",
+    "trade finance support previous rollback and current restore",
     "read-only roots bounded logs and only Gateway port published"
   ],
   "allPassed": true,
@@ -59,16 +69,15 @@
   "temporaryCredentialsStored": false,
   "fullSupportDomainImplemented": false,
   "notImplemented": [
-    "merchant ticket create message cursor reply and attachment commands",
-    "administrator workbench",
     "attachment commands and content",
+    "administrator workbench",
     "tag and transfer writes",
     "SLA tasks"
   ],
   "notVerified": [
-    "merchant ticket create message cursor reply and attachment commands",
+    "successful initial attachment binding before attachment-upload migration",
+    "attachment upload delete and content download",
     "administrator workbench",
-    "attachment upload and content download",
     "tag and transfer writes",
     "SLA scheduled tasks",
     "process kill",
@@ -78,7 +87,7 @@
   ],
   "consumerTicketReadImplemented": true,
   "consumerTicketReadVerified": true,
-  "latestVerificationEvidence": "docs/verification/support-merchant-read.json",
+  "latestVerificationEvidence": "docs/verification/support-merchant-commands.json",
   "consumerMessageCursorImplemented": true,
   "consumerMessageCursorVerified": true,
   "consumerTicketLifecycleImplemented": true,
@@ -91,5 +100,11 @@
   "financeContextAuthorityVerified": true,
   "merchantTicketReadImplemented": true,
   "merchantTicketReadVerified": true,
-  "merchantSessionIdentityKeyId": "support-merchant-session-v1"
+  "merchantSessionIdentityKeyId": "support-merchant-session-v1",
+  "merchantTicketCreateImplemented": true,
+  "merchantTicketCreateVerified": true,
+  "merchantMessageCursorImplemented": true,
+  "merchantMessageCursorVerified": true,
+  "merchantReplyImplemented": true,
+  "merchantReplyVerified": true
 }

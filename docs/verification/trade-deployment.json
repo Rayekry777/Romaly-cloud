@@ -1,8 +1,8 @@
 {
-  "gitSha": "962b128704161b2eb38fbedffb40abc508a9ecb1",
-  "imageId": "sha256:0ba040919fbd5cf77463e057da1768a1ce9b8a20a76b8d91ba39b131fe2bac39",
-  "release": "/home/ub001/roamly-cloud/releases/962b128704161b2eb38fbedffb40abc508a9ecb1/trade-export",
-  "verifiedAt": "2026-10-27T09:14:43.415820+00:00",
+  "gitSha": "39a67d89c5f5c42c9f66b064a2f150456761e688",
+  "imageId": "sha256:252b03518f10bb212e933a2fccbb4870107b4b93b09c7a46a8d8a45517984786",
+  "release": "/home/ub001/roamly-cloud/releases/39a67d89c5f5c42c9f66b064a2f150456761e688/support-merchant-commands",
+  "verifiedAt": "2026-10-28T09:38:23.836338+00:00",
   "transport": "SIGNED_HTTP_VM_NETWORK_MYSQL_REDIS_NACOS",
   "scope": "consumer and merchant authenticated public; internal service identities including finance.refund.write and trade.finance-summary.read",
   "checks": [
@@ -104,5 +104,10 @@
   "financeDailySummaryVerified": true,
   "financeSummaryIdentityKeyId": "finance-trade-summary-v1",
   "tradeExportImplemented": true,
-  "tradeExportVerified": true
+  "tradeExportVerified": true,
+  "supportContextAuthorityImplemented": true,
+  "supportContextAuthorityVerified": true,
+  "latestSupportEvidence": "docs/verification/support-merchant-commands.json",
+  "merchantSupportContextAuthorityImplemented": true,
+  "merchantSupportContextAuthorityVerified": true
 }

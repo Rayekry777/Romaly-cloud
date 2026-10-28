@@ -109,10 +109,10 @@
 | DELETE | `/v1/merchant/business-media/images/{mediaId}` | platform | `BusinessMediaController_delete` | 已实现（临时媒体） |
 | GET | `/v1/merchant/business-media/images/{mediaId}/content` | platform | `BusinessMediaController_content` | 已实现（临时媒体） |
 | GET | `/v1/merchant/customer-service/tickets` | support | `CustomerServiceController_merchantList` | 已实现（独立merchant会话、按商户账号隔离及VM验收） |
-| POST | `/v1/merchant/customer-service/tickets` | support | `CustomerServiceController_merchantCreate` | 开发中（门店权威关联与本地事务已实现，待VM验收） |
+| POST | `/v1/merchant/customer-service/tickets` | support | `CustomerServiceController_merchantCreate` | 已实现（门店权威关联、同链路比较、本地事务及VM验收） |
 | GET | `/v1/merchant/customer-service/tickets/{id}` | support | `CustomerServiceController_merchantGet` | 已实现（同店账号隔离、公开详情及VM验收） |
-| GET | `/v1/merchant/customer-service/tickets/{id}/messages` | support | `CustomerServiceController_merchantMessages` | 开发中（账号级公开消息游标已实现，待VM验收） |
-| POST | `/v1/merchant/customer-service/tickets/{id}/messages` | support | `CustomerServiceController_merchantReply` | 开发中（商户状态唤醒与附件事务已实现，待VM验收） |
+| GET | `/v1/merchant/customer-service/tickets/{id}/messages` | support | `CustomerServiceController_merchantMessages` | 已实现（账号级公开消息游标及VM验收） |
+| POST | `/v1/merchant/customer-service/tickets/{id}/messages` | support | `CustomerServiceController_merchantReply` | 已实现（商户状态唤醒、附件整单回滚及VM验收） |
 | POST | `/v1/merchant/customer-service/tickets/{ticketId}/attachments` | support | `CustomerServiceAttachmentController_merchantUpload` | 未实现 |
 | DELETE | `/v1/merchant/customer-service/tickets/{ticketId}/attachments/{attachmentId}` | support | `CustomerServiceAttachmentController_merchantDelete` | 未实现 |
 | GET | `/v1/merchant/customer-service/tickets/{ticketId}/attachments/{attachmentId}/content` | support | `CustomerServiceAttachmentController_merchantContent` | 未实现 |

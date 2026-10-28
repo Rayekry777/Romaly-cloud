@@ -1,8 +1,8 @@
 {
-  "gitSha": "0ebee564de184d64cf7665d80acbdc6b9bcad90c",
-  "imageId": "sha256:5f71ecdaa51304126298d7780214e75d58252cb3b388e9821b9d2cc85e896365",
-  "release": "/home/ub001/roamly-cloud/releases/0ebee564de184d64cf7665d80acbdc6b9bcad90c/finance-export",
-  "verifiedAt": "2026-10-27T08:24:57.371493+00:00",
+  "gitSha": "39a67d89c5f5c42c9f66b064a2f150456761e688",
+  "imageId": "sha256:95fdb809afd0bd70aaeec44f1177492ee4034a6db9ff99751209e0f4838dc562",
+  "release": "/home/ub001/roamly-cloud/releases/39a67d89c5f5c42c9f66b064a2f150456761e688/support-merchant-commands",
+  "verifiedAt": "2026-10-28T09:38:23.836338+00:00",
   "checks": [
     "authentication and per-resource administrator permission",
     "six exact routes return valid XLSX with authoritative rows and aliases",
@@ -125,5 +125,10 @@
   "settlementRetryImplemented": true,
   "settlementRetryVerified": true,
   "financeExportImplemented": true,
-  "financeExportVerified": true
+  "financeExportVerified": true,
+  "supportContextAuthorityImplemented": true,
+  "supportContextAuthorityVerified": true,
+  "latestSupportEvidence": "docs/verification/support-merchant-commands.json",
+  "merchantSupportContextAuthorityImplemented": true,
+  "merchantSupportContextAuthorityVerified": true
 }

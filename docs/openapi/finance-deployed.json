@@ -1020,6 +1020,218 @@
         ]
       }
     },
+    "/internal/v1/support/merchant-refund-context": {
+      "post": {
+        "tags": [
+          "内部客服退款上下文"
+        ],
+        "summary": "查询商户客服建单退款上下文",
+        "operationId": "resolveMerchantSupportRefundContext",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MerchantSupportRefundContextQuery"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "归属校验通过",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportRefundContext"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ID格式错误",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportRefundContext"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "服务身份无效或请求重放",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportRefundContext"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "调用范围不允许",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportRefundContext"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "关联资源不存在或不属于门店",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportRefundContext"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "服务身份防重放存储不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportRefundContext"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "支付事实或幂等冲突",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ServiceIdentity": []
+          }
+        ]
+      }
+    },
+    "/internal/v1/support/consumer-refund-context": {
+      "post": {
+        "tags": [
+          "内部客服退款上下文"
+        ],
+        "summary": "查询客服建单退款上下文",
+        "operationId": "resolveSupportRefundContext",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupportRefundContextQuery"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "归属校验通过",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportRefundContext"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ID格式错误",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportRefundContext"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "服务身份无效或请求重放",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportRefundContext"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "调用范围不允许",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportRefundContext"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "关联资源不存在或不属于消费者",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportRefundContext"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "服务身份防重放存储不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportRefundContext"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "支付事实或幂等冲突",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ServiceIdentity": []
+          }
+        ]
+      }
+    },
     "/internal/v1/redemptions/reversals": {
       "post": {
         "tags": [
@@ -3267,6 +3479,61 @@
             "description": "最近处理完成时间"
           }
         }
+      },
+      "MerchantSupportRefundContextQuery": {
+        "description": "客服商户建单所需的退款关联资源查询",
+        "properties": {
+          "shopId": {
+            "type": "string",
+            "description": "权威门店字符串ID",
+            "example": "27",
+            "minLength": 1,
+            "pattern": "[1-9][0-9]{0,18}"
+          },
+          "refundId": {
+            "type": "string",
+            "description": "退款字符串ID",
+            "example": "101",
+            "minLength": 1,
+            "pattern": "[1-9][0-9]{0,18}"
+          }
+        },
+        "required": [
+          "refundId",
+          "shopId"
+        ]
+      },
+      "SupportRefundContext": {
+        "description": "客服建单的权威退款订单链路",
+        "properties": {
+          "refundOrderId": {
+            "type": "string",
+            "description": "退款资源对应订单ID"
+          }
+        }
+      },
+      "SupportRefundContextQuery": {
+        "description": "客服消费者建单所需的退款关联资源查询",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "description": "消费者字符串ID",
+            "example": "7",
+            "minLength": 1,
+            "pattern": "[1-9][0-9]{0,18}"
+          },
+          "refundId": {
+            "type": "string",
+            "description": "退款字符串ID",
+            "example": "101",
+            "minLength": 1,
+            "pattern": "[1-9][0-9]{0,18}"
+          }
+        },
+        "required": [
+          "refundId",
+          "userId"
+        ]
       },
       "RedemptionReversalCommand": {
         "description": "核销撤销账本命令",
