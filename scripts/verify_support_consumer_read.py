@@ -141,14 +141,16 @@ def verify(ssh):
                 cursor.execute('''INSERT INTO customer_service_ticket(
                     id,ticket_no,type,status,priority,applicant_type,applicant_id,
                     related_user_id,user_id,subject,description,created_by_type,
-                    created_by_id,last_message_time,sla_deadline,sla_breached,
+                    created_by_id,assignee_admin_id,last_message_time,
+                    sla_deadline,sla_breached,
                     has_internal_note,version,create_time,update_time)
                     VALUES(%s,%s,'GENERAL','CLAIMED','HIGH','CONSUMER',%s,%s,%s,
-                    '消费者工单','只读详情验收','CONSUMER',%s,'2026-10-25 10:04:00',
-                    '2026-10-25 09:00:00',0,1,3,'2026-10-25 10:00:00',
+                    '消费者工单','只读详情验收','CONSUMER',%s,%s,
+                    '2026-10-25 10:04:00','2026-10-25 09:00:00',0,1,3,
+                    '2026-10-25 10:00:00',
                     '2026-10-25 10:04:00')''',
                     (ticket_ids[0], 'SUP-' + suffix + '-A', user_ids[0], user_ids[0],
-                     user_ids[0], user_ids[0]))
+                     user_ids[0], user_ids[0], base + 900))
                 cursor.execute('''INSERT INTO customer_service_ticket(
                     id,ticket_no,type,status,priority,applicant_type,applicant_id,
                     related_user_id,user_id,subject,description,created_by_type,
