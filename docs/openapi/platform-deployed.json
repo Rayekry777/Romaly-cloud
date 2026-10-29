@@ -3459,7 +3459,7 @@
           "内部审计"
         ],
         "summary": "幂等追加受控审计事实",
-        "description": "按调用方要求platform.audit.identity或platform.audit.merchant范围；首次和重复返回200及同一字符串auditId；仅本地短事务",
+        "description": "按调用方要求platform.audit.identity、platform.audit.merchant或platform.audit.support范围；首次和重复返回200及同一字符串auditId；仅本地短事务",
         "operationId": "InternalAuditController_append",
         "parameters": [
           {
@@ -5088,9 +5088,10 @@
               "ADMIN_USER",
               "MERCHANT_APPLICATION",
               "SHOP",
-              "VOUCHER_PRODUCT"
+              "VOUCHER_PRODUCT",
+              "CUSTOMER_SERVICE_TICKET"
             ],
-            "pattern": "ADMIN_USER|MERCHANT_APPLICATION|SHOP|VOUCHER_PRODUCT"
+            "pattern": "ADMIN_USER|MERCHANT_APPLICATION|SHOP|VOUCHER_PRODUCT|CUSTOMER_SERVICE_TICKET"
           },
           "objectId": {
             "type": "string",

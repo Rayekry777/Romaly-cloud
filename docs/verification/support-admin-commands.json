@@ -1,0 +1,61 @@
+{
+  "gitSha": "42e2c551421490ffcdda58d65d722f2ab48d8e8e",
+  "supportImageId": "sha256:8cc176da62133c62b744c76c91d727df9dc440b45046fda56ed13a17b9b7e582",
+  "platformImageId": "sha256:bca1b2d9379a9135ba0bee43ac2e4aa8e7f26f8143d4c0999d760dea19fd66eb",
+  "release": "/home/ub001/roamly-cloud/releases/42e2c551421490ffcdda58d65d722f2ab48d8e8e/support-admin-commands",
+  "verifiedAt": "2026-10-29T12:03:51.612241+00:00",
+  "checks": [
+    "claim authentication permission and missing ticket errors verified",
+    "concurrent claim has one winner one version and one system message",
+    "consumer public reply binds real admin attachment and response times",
+    "merchant public reply advances to WAITING_MERCHANT",
+    "internal note preserves status and admin-only attachment visibility",
+    "closed unclaimed assignee and platform-admin override rules verified",
+    "attachment conflict rolls back message binding version and audit Outbox",
+    "support Outbox reaches platform idempotent audit facts",
+    "platform outage preserves command and recovers original audit event",
+    "six administrator command and attachment OpenAPI contracts verified",
+    "support V2 platform V6 and bidirectional database denial verified",
+    "previous support/platform rollback and current release restore",
+    "restored administrator command verification rerun",
+    "read-only roots bounded logs and only Gateway port published"
+  ],
+  "allPassed": true,
+  "supportDatabaseMigration": "V2",
+  "platformDatabaseMigration": "V6",
+  "fixtureRows": {
+    "identityAdmins": 0,
+    "tickets": 0,
+    "messages": 0,
+    "attachments": 0,
+    "supportAuditEvents": 0,
+    "platformAuditFacts": 0
+  },
+  "adminClaimReplyImplemented": true,
+  "adminClaimReplyVerified": true,
+  "adminAttachmentImplemented": true,
+  "adminAttachmentVerified": true,
+  "supportAuditOutboxImplemented": true,
+  "supportAuditOutboxVerified": true,
+  "platformSupportAuditImplemented": true,
+  "platformSupportAuditVerified": true,
+  "platformOutageRecoveryVerified": true,
+  "concurrentClaimVerified": true,
+  "attachmentRollbackVerified": true,
+  "rollbackVerified": true,
+  "credentialsExposed": false,
+  "publishedPorts": [
+    18080
+  ],
+  "notVerified": [
+    "process kill",
+    "power failure",
+    "multi-instance scheduling contention",
+    "TLS"
+  ],
+  "notImplemented": [
+    "ticket status transfer and tags",
+    "quick reply management",
+    "SLA jobs"
+  ]
+}

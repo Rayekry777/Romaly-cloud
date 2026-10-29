@@ -97,7 +97,7 @@ support已本地实现消费者与商户各自的上传、内容读取和临时�
 
 提交`c07fbbf`完成12组VM检查：管理员认证与权限拒绝、六类队列和SLA优先级排序、状态/申请人/标签组合筛选、内部消息和管理端附件路径、before/after游标与`GREATEST`防回退、工单/消息/附件只读快照、identity停机503与恢复、实际OpenAPI/Knife4j、Gateway内部路径拒绝、support V2、跨identity库1142拒绝、上一identity/support版本回退、当前恢复及恢复后完整复验、只读根和唯一Gateway端口均通过。证据见`docs/verification/support-admin-query.json`；三个管理端只读接口标记“已实现”。
 
-## 管理端认领、回复、内部备注和附件（本地已实现，VM待验收）
+## 管理端认领、回复、内部备注和附件（已实现）
 
 管理端新增`POST /v1/admin/customer-service/tickets/{id}/claim`、`messages`和`internal-notes`三个单体兼容命令。写操作实时要求`CUSTOMER_SERVICE_MANAGE`；认领使用带状态与空受理人条件的单条SQL，失败后继续区分404与`TICKET_ALREADY_CLAIMED`。公开回复要求已认领且当前为`CLAIMED`，按申请人进入`WAITING_CUSTOMER`或`WAITING_MERCHANT`；内部备注在非关闭状态下不修改主状态。只有当前受理人可回复，`PLATFORM_ADMIN`保留单体的代理权限。
 
@@ -105,21 +105,21 @@ support已本地实现消费者与商户各自的上传、内容读取和临时�
 
 单体的审计与工单同库，微服务不使用“业务提交后同步HTTP审计”，避免返回503后用户重试重复写消息。support在业务本地事务内追加`OperationAuditRecorded` Outbox，提交后以eventId作为platform幂等键投递；platform故障只增加投递尝试并延后重试，不改工单结果。受信范围固定为`platform.audit.support`，动作只包含认领、公开回复和内部备注。
 
-本地聚合回归共244项零失败，包含support 76项、platform 90项、clients 45项和infrastructure 33项（环境项按原规则跳过）。当前不增加Flyway，support仍为V2、platform仍为V6。真实Gateway、并发认领、附件整事务回滚、platform审计故障恢复、OpenAPI、跨库拒绝、旧版回退与当前恢复完成前不标记“已实现”。
+本地聚合回归共245项零失败，包含support 77项、platform 90项、clients 45项和infrastructure 33项（环境项按原规则跳过）。提交`42e2c55`最终完成14组VM检查：双管理员权限、并发认领单赢家、消费者/商户公开回复、内部备注、管理端附件、受理人限制与平台管理员代理、附件冲突整单回滚、审计恰好一次、platform停机保留原事件并恢复、实际OpenAPI、V2/V6、双向跨库拒绝、夹具清零、旧版回滚和当前恢复后完整复验。首次签名门禁正确发现调度链路与人为追踪上下文不一致；修复为优先复用当前调度链路后不再放宽签名或权限。证据见`docs/verification/support-admin-commands.json`；本子项标记“已实现”。
 
 ## 后续顺序
 
-1. 完成认领、回复、内部备注、管理端附件和审计恢复的VM验收；
-2. 迁移人工状态迁移、转交、标签、快捷回复、SLA刷新与空闲关闭；
-3. 完成管理命令的并发、审计和实时刷新补偿；
+1. 迁移人工状态迁移、转交、标签、快捷回复、SLA刷新与空闲关闭；
+2. 完成其余管理命令的并发、审计和实时刷新补偿；
+3. 迁移客服上下文中的其余订单、券、退款、核销与结算能力；
 4. identity、merchant、trade、finance、platform其余最小内部上下文与故障关闭；
 5. 单体行为、权限、并发、OpenAPI、真实数据库和跨版本恢复验收。
 
 ## 未实现与风险
 
-- 管理端认领、回复、内部备注、附件和审计恢复尚未完成VM验收；状态、转交、标签、快捷回复和SLA任务尚未实现；
-- 管理员登录域权威认证已完成只读接口VM验收，写权限的真实VM门禁待验收；
+- 管理端认领、回复、内部备注、附件和审计恢复已完成VM验收；状态、转交、标签、快捷回复和SLA任务尚未实现；
+- 管理员登录域权威认证和当前读写权限已完成真实VM门禁；后续新命令仍须逐项验收；
 - 商户与管理端的订单、券、退款、核销和结算上下文；
-- 消费者与商户附件对象、公开接口和元数据事务已VM验收，管理端附件已本地实现待VM验收；
+- 消费者、商户与管理端附件对象、公开接口和元数据事务均已VM验收；
 - RocketMQ实时刷新、XXL-JOB SLA任务及故障重放；
 - 进程强杀、断电、多实例竞争和TLS。

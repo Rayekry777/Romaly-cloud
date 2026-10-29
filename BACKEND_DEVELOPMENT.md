@@ -1167,10 +1167,10 @@ platform新增仅供`roamly-support`使用的三个精确内部POST能力：保�
 
 提交`c07fbbf`完成12组VM检查：真实管理员登录与`CUSTOMER_SERVICE_READ`拒绝、六类队列、SLA/优先级排序、组合筛选、内部消息、管理端附件路径、游标单调性、业务事实只读、identity停机503与恢复、实际OpenAPI/Knife4j、Gateway内部隔离、support V2、跨库1142拒绝、夹具清理、上一identity/support版本回退、当前恢复和恢复后复验、容器只读根及唯一Gateway 18080端口全部通过。独立`support-identity-admin-v1`只拥有`identity.admin.verify`，私钥仅保存在VM受限环境文件。证据见`docs/verification/support-admin-query.json`、两个服务部署证据和实际OpenAPI；三个管理端只读接口标记“已实现”，阶段19仍因管理写操作、管理端附件、标签快捷回复与SLA任务未完成而保持“开发中”。
 
-## 2026-10-29 阶段19管理端认领、回复、内部备注与附件（本地已实现，VM待验收）
+## 2026-10-29 阶段19管理端认领、回复、内部备注与附件（已实现子项）
 
 本地已迁移管理端认领、公开回复和内部备注三个写命令，并补齐管理端附件上传、读取和临时删除。每个写命令按`CUSTOMER_SERVICE_MANAGE`向identity实时授权；附件沿用单体`CUSTOMER_SERVICE_READ`语义。认领使用`OPEN + assignee IS NULL`条件更新保证并发只有一个胜者；公开回复只允许`CLAIMED -> WAITING_CUSTOMER/WAITING_MERCHANT`，内部备注只更新消息、备注标志和版本。非当前受理人禁止回复，`PLATFORM_ADMIN`保留单体超级管理员代理权限。
 
 修复了不适合微服务的同步审计复制方案：工单、消息、附件绑定、版本和`OperationAuditRecorded` Outbox在support本地事务同成同败；提交后投递器以原eventId调用platform幂等审计入口，platform失败时保留事件重试，不回滚或重复客服事实。platform仅为`roamly-support + platform.audit.support`接受三个白名单动作，不放宽identity、merchant或product审计边界。
 
-本地已通过infrastructure 33项（7项环境跳过）、clients 45项、platform 90项（19项环境跳过）和support 76项，共244项零失败，聚合编译成功。当前状态仍为“开发中”；实际Gateway、双账号权限、并发认领、附件事务回滚、platform审计恢复、OpenAPI、跨库拒绝和跨版本恢复完成前不标记“已实现”。
+本地已通过infrastructure 33项（7项环境跳过）、clients 45项、platform 90项（19项环境跳过）和support 77项，共245项零失败，聚合编译成功。VM最终以提交`42e2c55`完成14组检查：管理权限与错误契约、并发认领单赢家、消费者/商户公开回复、内部备注状态保持、管理端真实附件、受理人和平台管理员代理规则、附件冲突导致消息/绑定/版本/Outbox整单回滚、support Outbox到platform审计恰好一次、platform停机期间业务成功与原eventId恢复、六条运行OpenAPI、support V2/platform V6、双向跨库1142拒绝、夹具清零、旧版回滚、当前恢复及恢复后完整复验。容器保持只读根且仅Gateway发布18080，证据见`docs/verification/support-admin-commands.json`。本子项标记“已实现”；阶段19因人工状态迁移、转交、标签、快捷回复和SLA任务仍未完成而继续“开发中”。

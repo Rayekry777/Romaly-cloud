@@ -1,10 +1,12 @@
 {
-  "gitSha": "f92df084f7a90fab9061a36cfdd07f46ec732b83",
-  "imageId": "sha256:085d30fafb7c07be33c1aea032ad55877a4b430cd7d2af2cce628dc52f762efa",
-  "release": "/home/ub001/roamly-cloud/releases/f92df084f7a90fab9061a36cfdd07f46ec732b83/platform",
+  "gitSha": "42e2c551421490ffcdda58d65d722f2ab48d8e8e",
+  "imageId": "sha256:bca1b2d9379a9135ba0bee43ac2e4aa8e7f26f8143d4c0999d760dea19fd66eb",
+  "release": "/home/ub001/roamly-cloud/releases/42e2c551421490ffcdda58d65d722f2ab48d8e8e/support-admin-commands",
   "identityGitSha": "7f31ffeaabf336b74ba9b9bc3754fa9878fdb405",
   "gatewayGitSha": "962b128704161b2eb38fbedffb40abc508a9ecb1",
-  "publishedPorts": [],
+  "publishedPorts": [
+    18080
+  ],
   "parityCases": 23,
   "deployedOpenApiVerified": true,
   "databaseMigration": "V6",
@@ -21,7 +23,7 @@
   "manualDeadLetterReplayImplemented": true,
   "manualDeadLetterReplayPreservesEventId": true,
   "manualDeadLetterReplayDedupVerified": true,
-  "verifiedAt": "2026-10-28T09:50:09.434392+00:00",
+  "verifiedAt": "2026-10-29T12:03:51.612241+00:00",
   "rocketmqAuditConsumerConfigured": true,
   "businessMediaTemporaryImplemented": true,
   "businessMediaParityCases": 25,
@@ -150,7 +152,7 @@
   "recoveryReason": "docker writable layers lost after VM restart; rebuilt from verified application artifact",
   "auditExportImplemented": true,
   "auditExportVerified": true,
-  "latestVerificationEvidence": "docs/verification/platform-audit-export.json",
+  "latestVerificationEvidence": "docs/verification/support-admin-commands.json",
   "rollbackVerified": true,
   "readOnlyRootFilesystem": true,
   "checks": [
@@ -185,5 +187,14 @@
   "supportMediaObjectChecks": 9,
   "supportMediaObjectScope": "platform.media.support",
   "supportPublicAttachmentIntegrationImplemented": false,
-  "supportMediaReverifiedAfterRollback": true
+  "supportMediaReverifiedAfterRollback": true,
+  "supportAuditTrusted": true,
+  "supportAuditScope": [
+    "platform.audit.support"
+  ],
+  "supportAuditActions": [
+    "CUSTOMER_SERVICE_TICKET_CLAIMED",
+    "CUSTOMER_SERVICE_REPLY_CREATED",
+    "CUSTOMER_SERVICE_INTERNAL_NOTE_CREATED"
+  ]
 }
