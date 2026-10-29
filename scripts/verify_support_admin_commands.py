@@ -74,13 +74,6 @@ def verify(ssh, support_document):
                 ('WAITING_CUSTOMER', 'CONSUMER', primary_id),
                 ('CLOSED', 'CONSUMER', primary_id),
                 ('CLAIMED', 'CONSUMER', secondary_id),
-                ('CLAIMED', 'CONSUMER', primary_id),
-                ('WAITING_CUSTOMER', 'CONSUMER', primary_id),
-                ('CLAIMED', 'CONSUMER', primary_id),
-                ('RESOLVED', 'CONSUMER', primary_id),
-                ('CLAIMED', 'CONSUMER', secondary_id),
-                ('OPEN', 'CONSUMER', None),
-                ('CLAIMED', 'CONSUMER', primary_id),
                 ('OPEN', 'CONSUMER', None),
                 ('CLAIMED', 'CONSUMER', primary_id),
                 ('WAITING_MERCHANT', 'MERCHANT', primary_id),
@@ -91,7 +84,16 @@ def verify(ssh, support_document):
                 ('RESOLVED', 'CONSUMER', primary_id),
                 ('CLOSED', 'CONSUMER', primary_id),
                 ('CLAIMED', 'CONSUMER', secondary_id),
+                ('CLAIMED', 'CONSUMER', primary_id),
+                ('WAITING_CUSTOMER', 'CONSUMER', primary_id),
+                ('CLAIMED', 'CONSUMER', primary_id),
+                ('RESOLVED', 'CONSUMER', primary_id),
+                ('CLAIMED', 'CONSUMER', secondary_id),
+                ('OPEN', 'CONSUMER', None),
+                ('CLAIMED', 'CONSUMER', primary_id),
             ]
+            if len(rows) != len(ticket_ids):
+                raise AssertionError('Administrator command fixture mapping differs')
             with support.cursor() as cursor:
                 for index, (status, applicant, assignee) in enumerate(rows):
                     cursor.execute('''INSERT INTO customer_service_ticket(
