@@ -98,11 +98,18 @@ class SupportRuntimeContractTest {
     }
 
     @Test
-    void maintenanceUsesTwoXxlJobHandlersWithoutLocalSchedule() throws Exception {
+    void supportUsesXxlJobHandlersWithoutDuplicateLocalSchedule() throws Exception {
         String job = Files.readString(Path.of(
                 "src/main/java/com/roamly/support/SupportMaintenanceJob.java"));
+        String auditJob = Files.readString(Path.of(
+                "src/main/java/com/roamly/support/SupportAuditDeliveryJob.java"));
+        String auditFallback = Files.readString(Path.of(
+                "src/main/java/com/roamly/support/SupportAuditSchedule.java"));
         assertTrue(job.contains("@XxlJob(\"supportSlaRefresh\")"));
         assertTrue(job.contains("@XxlJob(\"supportIdleClose\")"));
         assertFalse(job.contains("@Scheduled"));
+        assertTrue(auditJob.contains("@XxlJob(\"supportAuditDelivery\")"));
+        assertTrue(auditJob.contains("and ${ray.job.enabled:false}"));
+        assertTrue(auditFallback.contains("and !${ray.job.enabled:false}"));
     }
 }

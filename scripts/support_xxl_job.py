@@ -8,6 +8,7 @@ from xxl_job_env import ensure_file, ensure_xxl_job_env
 
 SLA_SCHEDULE = '0 * * * * ? *'
 IDLE_CLOSE_SCHEDULE = '0 0 * * * ? *'
+AUDIT_DELIVERY_SCHEDULE = '0/5 * * * * ? *'
 
 
 def ensure_support_xxl_job(ssh):
@@ -38,7 +39,9 @@ def ensure_support_xxl_job(ssh):
                 group_id = cursor.fetchone()[0]
                 definitions = (
                     ('supportSlaRefresh', '客服工单SLA超时刷新', SLA_SCHEDULE, 60, 2),
-                    ('supportIdleClose', '客服工单七天空闲关闭', IDLE_CLOSE_SCHEDULE, 120, 2))
+                    ('supportIdleClose', '客服工单七天空闲关闭', IDLE_CLOSE_SCHEDULE, 120, 2),
+                    ('supportAuditDelivery', '客服审计Outbox投递',
+                     AUDIT_DELIVERY_SCHEDULE, 60, 2))
                 job_ids = {}
                 for handler, description, schedule, timeout, retries in definitions:
                     cursor.execute("""

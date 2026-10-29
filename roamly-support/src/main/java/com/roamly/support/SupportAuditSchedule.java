@@ -2,7 +2,7 @@ package com.roamly.support;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -10,7 +10,8 @@ import org.springframework.scheduling.annotation.Scheduled;
 /** 阶段20统一调度迁移前的有限客服审计投递轮询。 */
 @Configuration(proxyBeanMethods = false)
 @EnableScheduling
-@ConditionalOnProperty(name = "ray.audit.transport", havingValue = "http-outbox")
+@ConditionalOnExpression("'${ray.audit.transport:disabled}' == 'http-outbox' "
+        + "and !${ray.job.enabled:false}")
 public class SupportAuditSchedule {
     private static final Logger log = LoggerFactory.getLogger(SupportAuditSchedule.class);
     private final SupportAuditDeliveryService delivery;
