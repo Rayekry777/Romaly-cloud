@@ -56,7 +56,7 @@ def main():
 
     with connect() as ssh:
         support_audit, _, _ = ensure_support_platform_audit_env(ssh)
-        audit_receiver, _, _, _ = ensure_audit_receiver_env(ssh)
+        audit_receiver, _ = ensure_audit_receiver_env(ssh)
         with ssh.open_sftp() as sftp:
             support_evidence = json.loads(
                 sftp.open(REMOTE_ROOT + '/support-verified.json').read())
