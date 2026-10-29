@@ -4,10 +4,7 @@ import com.roamly.infrastructure.security.ServiceRequestProof;
 import jakarta.servlet.*;
 import jakarta.servlet.http.*;
 import java.io.*;
-import java.nio.charset.StandardCharsets;
 import java.security.PublicKey;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
 import java.util.*;
 import org.springframework.beans.factory.annotation.Value;
@@ -69,23 +66,8 @@ public class InternalAuditFilter extends OncePerRequestFilter {
         String nonce=ServiceRequestProof.verify(token,trust.key(),signed,Clock.systemUTC());
         if(nonce==null) {
             String trace=request.getHeader("traceparent");
-            String[] traceFields=trace==null ? new String[0] : trace.split("-",-1);
-            String traceIdentity=traceFields.length==4
-                    ? traceFields[0]+"-"+traceFields[1]+"-"+traceFields[3] : String.valueOf(trace);
-            String context=request.getHeader(ServiceRequestProof.REQUEST_ID)+"\n"+traceIdentity+"\n"
-                    +request.getHeader("Idempotency-Key");
-            boolean bodyMatches=digest(body).equals(request.getHeader("X-Roamly-Signed-Body-Digest"));
-            boolean contextMatches=digest(context.getBytes(StandardCharsets.UTF_8))
-                    .equals(request.getHeader("X-Roamly-Signed-Context-Digest"));
-            String eventTrace="";
-            try { eventTrace=JsonMapper.builder().build().readTree(body).path("traceId").asString(); }
-            catch(RuntimeException ignored) { /* 仅用于非敏感诊断，不改变拒绝结果。 */ }
-            boolean requestIdMatchesEvent=eventTrace.equals(request.getHeader(ServiceRequestProof.REQUEST_ID));
-            boolean idempotencyMatchesEvent=eventTrace.equals(request.getHeader("Idempotency-Key"));
-            log.warn("[内部审计门禁] 签名校验失败，traceFlags={}，bodyMatches={}，contextMatches={}，"
-                            + "requestIdMatchesEvent={}，idempotencyMatchesEvent={}",
-                    trace!=null && trace.length()==55 ? trace.substring(53) : "INVALID",
-                    bodyMatches,contextMatches,requestIdMatchesEvent,idempotencyMatchesEvent);
+            log.warn("[内部审计门禁] 签名校验失败，traceFlags={}",
+                    trace!=null && trace.length()==55 ? trace.substring(53) : "INVALID");
             reject(response,401,"INVALID_SERVICE_IDENTITY");return;
         }
         String requiredScope=switch(trust.caller()) {
@@ -116,9 +98,5 @@ public class InternalAuditFilter extends OncePerRequestFilter {
         log.warn("[内部审计门禁] 请求被拒绝，status={}，code={}", status, code);
         response.setStatus(status);response.setContentType("application/json");response.setCharacterEncoding("UTF-8");
         response.getWriter().write("{\"code\":\""+code+"\",\"message\":\"内部审计请求未通过验证\",\"fieldErrors\":[]}");
-    }
-    private String digest(byte[] value) {
-        try { return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(value)); }
-        catch(NoSuchAlgorithmException exception) { throw new IllegalStateException(exception); }
     }
 }

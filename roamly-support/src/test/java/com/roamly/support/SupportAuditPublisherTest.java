@@ -11,9 +11,14 @@ import com.roamly.api.platform.AuditAppendCommand;
 import com.roamly.api.platform.AuditReceipt;
 import com.roamly.clients.PlatformAuditClient;
 import com.roamly.infrastructure.event.JdbcOutbox;
+import io.opentelemetry.api.trace.Span;
+import io.opentelemetry.api.trace.SpanContext;
+import io.opentelemetry.api.trace.TraceFlags;
+import io.opentelemetry.api.trace.TraceState;
 import java.time.Duration;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import tools.jackson.databind.json.JsonMapper;
 
 /** 固定support审计的回执确认、失败保留和空队列语义。 */
@@ -69,6 +74,32 @@ class SupportAuditPublisherTest {
                 org.mockito.ArgumentMatchers.any(),
                 org.mockito.ArgumentMatchers.anyString(),
                 org.mockito.ArgumentMatchers.anyString());
+    }
+
+    @Test
+    void reusesActiveScheduledTraceForTheSignedFeignRequest() {
+        var delivery = delivery();
+        when(outbox.claim(Duration.ofSeconds(30), "roamly-support",
+                "OperationAuditRecorded")).thenReturn(delivery);
+        when(platform.append(org.mockito.ArgumentMatchers.anyString(),
+                org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyString(),
+                org.mockito.ArgumentMatchers.anyString())).thenReturn(new AuditReceipt("101"));
+        when(outbox.confirm(delivery)).thenReturn(true);
+        String traceId = "12345678901234567890123456789012";
+        String spanId = "1234567890123456";
+        Span active = Span.wrap(SpanContext.create(traceId, spanId,
+                TraceFlags.getSampled(), TraceState.getDefault()));
+
+        try (var ignored = active.makeCurrent()) {
+            assertEquals(SupportAuditPublisher.PublishResult.CONFIRMED,
+                    publisher.publishNext());
+        }
+
+        var traceparent = ArgumentCaptor.forClass(String.class);
+        verify(platform).append(org.mockito.ArgumentMatchers.eq("event-1"),
+                org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq("event-1"),
+                traceparent.capture());
+        assertEquals("00-" + traceId + "-" + spanId + "-01", traceparent.getValue());
     }
 
     private JdbcOutbox.Delivery delivery() {

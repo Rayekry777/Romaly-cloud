@@ -49,13 +49,18 @@ public class SupportAuditPublisher {
         try {
             var command = json.treeToValue(
                     delivery.event().payload(), AuditAppendCommand.class);
-            String traceId = UUID.randomUUID().toString().replace("-", "");
-            String spanId = UUID.randomUUID().toString().replace("-", "").substring(0, 16);
-            String traceparent = "00-" + traceId + "-" + spanId + "-01";
-            Span transport = Span.wrap(SpanContext.create(
-                    traceId, spanId, TraceFlags.getSampled(), TraceState.getDefault()));
+            SpanContext active = Span.current().getSpanContext();
+            String traceId = active.isValid()
+                    ? active.getTraceId() : UUID.randomUUID().toString().replace("-", "");
+            String spanId = active.isValid()
+                    ? active.getSpanId() : UUID.randomUUID().toString().replace("-", "").substring(0, 16);
+            TraceFlags flags = active.isValid() ? active.getTraceFlags() : TraceFlags.getSampled();
+            String traceparent = "00-" + traceId + "-" + spanId + "-"
+                    + (flags.isSampled() ? "01" : "00");
+            Span transport = active.isValid() ? null : Span.wrap(SpanContext.create(
+                    traceId, spanId, flags, TraceState.getDefault()));
             AuditReceipt receipt;
-            try (Scope ignored = transport.makeCurrent()) {
+            try (Scope ignored = transport == null ? () -> { } : transport.makeCurrent()) {
                 receipt = platform.append(delivery.event().eventId(), command,
                         delivery.event().traceId(), traceparent);
             }
