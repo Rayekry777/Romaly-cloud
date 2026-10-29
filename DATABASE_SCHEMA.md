@@ -600,6 +600,6 @@ product导出只读本库V1既有`voucher_product`的`id`、`shop_id`、`product
 
 trade导出只读本库V1既有`voucher_order`与`voucher_redemption`，分别按主键升序最多读取10001行，以额外一行判定单次10000行上限。没有新增或修改表、列、索引、外键、数据库账号、初始化数据或Flyway，trade继续保持V5；不读取identity或其他业务库，不写业务或技术事实。VM已验证两类真实事实、10001行拒绝、V5、trade账号跨identity库1142拒绝、全部夹具清零及identity/trade/Gateway旧镜像回退和当前恢复，证据见`docs/verification/trade-export.json`，状态为“已实现”。
 
-### 阶段20 support审计调度统一（开发中，无新增DDL）
+### 阶段20 support审计调度统一（已实现子项，无新增DDL）
 
-`supportAuditDelivery`仍只领取`roamly_support.event_outbox`中的已提交审计事件，并通过既有租约、attempts和原eventId向platform投递；调度定义只写独立`roamly_xxl_job.xxl_job_info`。本切片不新增或修改Flyway、表、列、索引、外键、数据库账号及跨库授权，也不改变platform的`operation_audit_log/command_deduplication`幂等事实。VM的真实调度与故障恢复尚待验收，因此数据边界状态为“开发中”。
+`supportAuditDelivery`仍只领取`roamly_support.event_outbox`中的已提交审计事件，并通过既有租约、attempts和原eventId向platform投递；调度定义只写独立`roamly_xxl_job.xxl_job_info`。本切片不新增或修改Flyway、表、列、索引、外键、数据库账号及跨库授权，也不改变platform的`operation_audit_log/command_deduplication`幂等事实。VM已验证任务停用时零领取、启用后确认、platform中断保留原行及恢复后同eventId恰好一次落库；support保持V2且跨platform库读取返回1142，夹具清零。证据见`docs/verification/support-audit-job.json`，数据边界状态标记“已实现”。

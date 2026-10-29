@@ -1215,8 +1215,10 @@ support新增两个仅在部署显式启用时注册的XXL-JOB处理器：`suppo
 
 VM以`8178abb`镜像完成12项最终门禁：唯一内网执行器、分钟/小时串行任务、SLA状态选择、两种空闲时钟、七天重开窗口、版本单次推进、重复执行无副作用、执行器停机500及恢复后真实200补做、两任务保持激活、support V2和跨identity库1142拒绝、35项客服HTTP操作与单体集合完全一致、旧镜像无执行器、当前恢复后完整复验、夹具清零、只读根与唯一Gateway 18080。前三次执行分别暴露过近触发、验证连接时区和心跳时间断言问题，均在失败后暂停任务、清理夹具并自动恢复旧镜像；未修改业务规则或放宽门禁。证据见`docs/verification/support-sla.json`和`support-deployment.json`。阶段19至此标记“已实现”；MySQL故障、进程强杀、断电、多实例调度竞争和TLS仍留作阶段20/22韧性验收。
 
-## 2026-10-29 阶段20 support审计调度统一（开发中）
+## 2026-10-29 阶段20 support审计调度统一（已实现子项）
 
 support审计继续使用既有本地事务Outbox、原eventId、租约和platform幂等入口，只把无人值守唤醒从进程内固定延迟改为既有support XXL-JOB执行器的`supportAuditDelivery`。任务固定每5秒、首节点、串行、60秒超时和两次失败重试，单轮最多领取20条；出现首条保留事件即停止本批并向调度中心报告失败。只有`ray.audit.transport=http-outbox`且`ray.job.enabled=true`时注册任务，启用执行器后原本地`@Scheduled`回退自动关闭，避免双调度源。
 
-本地`mvn -pl roamly-support -am test`通过infrastructure 33项（7项环境跳过）、clients 45项和support 112项，共190项零失败。本切片不改变公开接口、审计载荷、Flyway、数据库表、服务身份、业务状态或错误码；VM真实调度、platform中断/恢复、原eventId与跨版本回滚仍待当前提交部署验证，故只标记“开发中”。
+本地`mvn -pl roamly-support -am test`通过infrastructure 33项（7项环境跳过）、clients 45项和support 112项，共190项零失败。本切片不改变公开接口、审计载荷、Flyway、数据库表、服务身份、业务状态或错误码。
+
+VM以`36c68d5`构建镜像并完成10组检查：5秒串行任务定义、support V2和跨platform库1142拒绝、停用任务时事件保持`PENDING/attempts=0`、启用后确认且platform只落一条、platform停机时任务失败并保留原事件、恢复后同eventId确认、35项客服HTTP操作不变、上一镜像拒绝新处理器、当前镜像恢复后复验、夹具清零、只读根和唯一Gateway 18080均通过。镜像为`sha256:ac98fc134a1f546b8bc4156179f026871fd17cdc5d771b992f9d4e38a835a8bd`，证据见`docs/verification/support-audit-job.json`。本子项标记“已实现”；阶段20整体仍有其他任务与观测收口工作。

@@ -143,6 +143,6 @@ RocketMQ父子Span最终验收使用9a246c9的identity与platform镜像。真实
 
 content链路验收使用真实消费者会话调用`GET /api/v1/sections?followedOnly=true`，保留`200/OK`空关注列表业务结果且不写content事实。同一W3C Trace包含Gateway→content和content→identity两条父子边、三个服务共10个Span；手机号、昵称、Token、正文和受限属性键均未捕获。七个监控目标全部`UP`，Gateway、content、identity、Alloy和Tempo近四分钟运行错误为零，只有Gateway公开18080。本链路标记“已实现”，证据见`verification/content-tracing.json`。
 
-## support审计任务观测（开发中）
+## support审计任务观测（处理器接入已实现）
 
-`supportAuditDelivery`复用`XxlJobTrace`创建固定名称的任务根Span，沿用既有低基数字段，不记录事件ID、工单ID、审计载荷或凭据。保留事件会同时向XXL-JOB报告失败并把Span标为错误；本地契约已通过，Tempo实际Span、platform中断和恢复链路尚待VM验证。
+`supportAuditDelivery`复用`XxlJobTrace`创建固定名称的任务根Span，沿用既有低基数字段，不记录事件ID、工单ID、审计载荷或凭据。保留事件会同时向XXL-JOB报告失败并把Span标为错误；真实XXL-JOB成功、platform中断失败和恢复日志已验证。当前证据未单独查询Tempo中的该任务Span，因此不把本子项描述为Tempo查询验收完成。

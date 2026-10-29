@@ -1,7 +1,7 @@
 # XXL-JOB调度基础对齐
 
 updatedAt: 2026-10-29
-status: Admin、既有业务任务及其OpenTelemetry Trace已实现；support审计任务开发中
+status: Admin、既有业务任务、support审计任务及其OpenTelemetry接入已实现
 
 ## 版本与运行边界
 
@@ -40,6 +40,6 @@ VM运行`286c8b1`的三个服务，五个处理器的成功根Span均已从Tempo
 
 finance执行器新增`financeSettlementGeneration`，CRON固定`0 0 2 * * ? *`，首节点路由、串行阻塞、300秒超时和一次调度重试。默认参数为空时使用`Asia/Shanghai`当前日期；受控验收可传ISO日期重放指定结算日，但门店/日期及账本唯一约束阻止重复建批和重复出款。任务单轮最多生成100个门店并扫描100个可运行/过期租约尝试。VM已验证Admin任务ID、固定CRON与串行策略、指定日期真实执行日志、重复触发、过期租约恢复以及Broker故障期间Outbox任务失败/恢复；任务最终保持启用且参数清空。证据见`docs/verification/finance-settlement-generation.json`。
 
-## support审计Outbox任务（开发中）
+## support审计Outbox任务（已实现）
 
-既有support执行器增加`supportAuditDelivery`，CRON固定`0/5 * * * * ? *`，首节点路由、串行阻塞、60秒超时和两次失败重试。单轮最多投递20条，遇到首条保留事件即停止并报告失败；启用执行器时关闭旧本地轮询。本地190项聚合测试通过，VM注册、platform中断与恢复、跨版本回滚尚待验证。
+既有support执行器增加`supportAuditDelivery`，CRON固定`0/5 * * * * ? *`，首节点路由、串行阻塞、60秒超时和两次失败重试。单轮最多投递20条，遇到首条保留事件即停止并报告失败；启用执行器时关闭旧本地轮询。本地190项聚合测试通过；VM已验证真实注册、停用门控、platform中断失败、原事件保留、恢复后同eventId确认、旧镜像处理器缺失失败与当前恢复。证据见`docs/verification/support-audit-job.json`。

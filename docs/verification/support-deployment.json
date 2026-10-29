@@ -1,20 +1,18 @@
 {
-  "gitSha": "8178abb459beca63302d36e855873b0a1916b271",
-  "imageId": "sha256:f60597ef233905a93ce3cdd21bd292434bd10038cddd82b2a5f857ca2bc5b01b",
-  "release": "/home/ub001/roamly-cloud/releases/8178abb459beca63302d36e855873b0a1916b271/support-sla",
-  "verifiedAt": "2026-10-29T13:37:55.474383+00:00",
+  "gitSha": "36c68d5c45174d4289cd2b7cfa4763fb38cd3939",
+  "imageId": "sha256:ac98fc134a1f546b8bc4156179f026871fd17cdc5d771b992f9d4e38a835a8bd",
+  "release": "/home/ub001/roamly-cloud/releases/36c68d5c45174d4289cd2b7cfa4763fb38cd3939/support-audit-job",
+  "verifiedAt": "2026-10-29T13:48:58.955141+00:00",
   "checks": [
-    "support remains V2 and its account cannot read identity",
-    "support executor registered with reviewed minute and hourly serial schedules",
-    "minute handler marks only overdue non-terminal tickets without changing version",
-    "hourly handler honors status and either-idle-clock rules with seven-day reopen window",
-    "repeated idle close is a no-op and does not advance ticket versions twice",
-    "executor outage records a trigger failure and recovery applies the pending SLA fact",
-    "both maintenance schedules remain active with future trigger times",
+    "five-second serial audit job definition verified",
+    "support remains V2 and cannot read platform database",
+    "disabled job leaves event pending with zero attempts",
+    "enabled job confirms original event and one platform audit fact",
+    "platform outage reports job failure and retains attempted event",
+    "platform recovery confirms same event exactly once",
     "customer-service HTTP operation set matches 35-operation monolith baseline",
-    "support HTTP surface remains unchanged across SLA deployment",
-    "previous support release has no XXL-JOB executor",
-    "current support release restored and maintenance verification rerun",
+    "previous image rejects the new handler and current image restores it",
+    "restored current image reruns audit outage recovery verification",
     "read-only root bounded logs and only Gateway port published"
   ],
   "allPassed": true,
@@ -43,9 +41,6 @@
   ],
   "temporaryCredentialsStored": false,
   "fullSupportDomainImplemented": true,
-  "stage19Implemented": true,
-  "baselineCustomerServiceOperations": 35,
-  "deployedCustomerServiceOperations": 35,
   "notImplemented": [],
   "notVerified": [
     "MySQL outage",
@@ -56,7 +51,7 @@
   ],
   "consumerTicketReadImplemented": true,
   "consumerTicketReadVerified": true,
-  "latestVerificationEvidence": "docs/verification/support-sla.json",
+  "latestVerificationEvidence": "docs/verification/support-audit-job.json",
   "consumerMessageCursorImplemented": true,
   "consumerMessageCursorVerified": true,
   "consumerTicketLifecycleImplemented": true,
@@ -106,6 +101,14 @@
   "xxlJobGroupId": 8,
   "xxlJobIds": {
     "supportSlaRefresh": 15,
-    "supportIdleClose": 16
-  }
+    "supportIdleClose": 16,
+    "supportAuditDelivery": 17
+  },
+  "stage19Implemented": true,
+  "baselineCustomerServiceOperations": 35,
+  "deployedCustomerServiceOperations": 35,
+  "supportAuditXxlJobImplemented": true,
+  "supportAuditXxlJobVerified": true,
+  "supportAuditLocalFallbackDisabled": true,
+  "supportAuditPlatformOutageRecoveryVerified": true
 }
