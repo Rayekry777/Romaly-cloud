@@ -125,7 +125,8 @@ def main():
             wait_for_discovery(ssh, ('platform', 'support'))
             previous_paths = actual_openapi(ssh, 'support').get('paths', {})
             forbidden = (
-                ('/v1/admin/customer-service/tickets/{id}/status', 'put'),
+                ('/v1/admin/customer-service/tickets/{id}/transfer', 'post'),
+                ('/v1/admin/customer-service/tickets/{id}/transfers', 'get'),
             )
             if any(method in previous_paths.get(path, {}) for path, method in forbidden):
                 raise RuntimeError('Previous support release exposes current mutation routes')
@@ -176,6 +177,8 @@ def main():
             'adminClaimReplyImplemented': True, 'adminClaimReplyVerified': True,
             'adminStatusTransitionImplemented': True,
             'adminStatusTransitionVerified': True,
+            'adminTransferImplemented': True,
+            'adminTransferVerified': True,
             'adminAttachmentImplemented': True, 'adminAttachmentVerified': True,
             'supportAuditOutboxImplemented': True, 'supportAuditOutboxVerified': True,
             'platformSupportAuditImplemented': True, 'platformSupportAuditVerified': True,
@@ -184,7 +187,7 @@ def main():
             'credentialsExposed': False, 'publishedPorts': [18080],
             'notVerified': ['process kill', 'power failure',
                             'multi-instance scheduling contention', 'TLS'],
-            'notImplemented': ['ticket transfer and tags',
+            'notImplemented': ['ticket tags',
                                'quick reply management', 'SLA jobs'],
         }
         support_current = {**support_evidence}
@@ -194,6 +197,8 @@ def main():
             'adminClaimReplyImplemented': True, 'adminClaimReplyVerified': True,
             'adminStatusTransitionImplemented': True,
             'adminStatusTransitionVerified': True,
+            'adminTransferImplemented': True,
+            'adminTransferVerified': True,
             'adminAttachmentImplemented': True, 'adminAttachmentVerified': True,
             'supportAuditOutboxImplemented': True, 'supportAuditOutboxVerified': True,
             'platformOutageRecoveryVerified': True,
@@ -214,7 +219,8 @@ def main():
                 'CUSTOMER_SERVICE_TICKET_CLAIMED',
                 'CUSTOMER_SERVICE_REPLY_CREATED',
                 'CUSTOMER_SERVICE_INTERNAL_NOTE_CREATED',
-                'CUSTOMER_SERVICE_STATUS_CHANGED'],
+                'CUSTOMER_SERVICE_STATUS_CHANGED',
+                'CUSTOMER_SERVICE_TICKET_TRANSFERRED'],
             'latestVerificationEvidence':
                 'docs/verification/support-admin-commands.json',
             'deployedOpenApiVerified': True, 'rollbackVerified': True,

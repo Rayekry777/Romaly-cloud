@@ -18,12 +18,13 @@ from vm_tunnel import container_ip, forward
 def verify(ssh, support_document):
     suffix = secrets.token_hex(5)
     base = 9_960_000_000 + secrets.randbelow(2_000_000) * 100
-    ticket_ids = [base + index for index in range(1, 17)]
+    ticket_ids = [base + index for index in range(1, 24)]
     names = {
         'primary': 'support-command-' + suffix,
         'secondary': 'support-peer-' + suffix,
         'platform': 'support-platform-' + suffix,
         'forbidden': 'support-forbidden-' + suffix,
+        'disabled': 'support-disabled-' + suffix,
     }
     admin_ids = []
     tokens = {}
@@ -31,6 +32,7 @@ def verify(ssh, support_document):
     event_ids = []
     checks = []
     platform_stopped = False
+    identity_stopped = False
 
     with ssh.open_sftp() as sftp, sftp.open(REMOTE_ROOT + '/core/.env') as stream:
         core = dict(line.split('=', 1) for line in stream.read().decode().splitlines()
@@ -47,20 +49,23 @@ def verify(ssh, support_document):
             password=core['PLATFORM_DB_PASSWORD'], database='roamly_platform')
         try:
             with identity.cursor() as cursor:
-                for key, role in (('primary', 'CUSTOMER_SERVICE'),
-                                  ('secondary', 'CUSTOMER_SERVICE'),
-                                  ('platform', 'PLATFORM_ADMIN'),
-                                  ('forbidden', 'MERCHANT_REVIEWER')):
+                for key, role, status in (
+                        ('primary', 'CUSTOMER_SERVICE', 'ACTIVE'),
+                        ('secondary', 'CUSTOMER_SERVICE', 'ACTIVE'),
+                        ('platform', 'PLATFORM_ADMIN', 'ACTIVE'),
+                        ('forbidden', 'MERCHANT_REVIEWER', 'ACTIVE'),
+                        ('disabled', 'CUSTOMER_SERVICE', 'DISABLED')):
                     cursor.execute('''INSERT INTO admin_user(
                         username,password_hash,display_name,role,status,
                         force_password_change,version)
-                        VALUES(%s,%s,%s,%s,'ACTIVE',0,0)''',
-                        (names[key], PASSWORD_HASH, '客服命令验收' + key, role))
+                        VALUES(%s,%s,%s,%s,%s,0,0)''',
+                        (names[key], PASSWORD_HASH, '客服命令验收' + key,
+                         role, status))
                     admin_ids.append(cursor.lastrowid)
             tokens = {key: post('/v1/admin/auth/login', {
-                'username': name, 'password': 'Roamly123'})['data']['token']
-                for key, name in names.items()}
-            primary_id, secondary_id, platform_id, _ = admin_ids
+                'username': names[key], 'password': 'Roamly123'})['data']['token']
+                for key in ('primary', 'secondary', 'platform', 'forbidden')}
+            primary_id, secondary_id, platform_id, forbidden_id, disabled_id = admin_ids
 
             rows = [
                 ('OPEN', 'CONSUMER', None),
@@ -69,6 +74,13 @@ def verify(ssh, support_document):
                 ('WAITING_CUSTOMER', 'CONSUMER', primary_id),
                 ('CLOSED', 'CONSUMER', primary_id),
                 ('CLAIMED', 'CONSUMER', secondary_id),
+                ('CLAIMED', 'CONSUMER', primary_id),
+                ('WAITING_CUSTOMER', 'CONSUMER', primary_id),
+                ('CLAIMED', 'CONSUMER', primary_id),
+                ('RESOLVED', 'CONSUMER', primary_id),
+                ('CLAIMED', 'CONSUMER', secondary_id),
+                ('OPEN', 'CONSUMER', None),
+                ('CLAIMED', 'CONSUMER', primary_id),
                 ('OPEN', 'CONSUMER', None),
                 ('CLAIMED', 'CONSUMER', primary_id),
                 ('WAITING_MERCHANT', 'MERCHANT', primary_id),
@@ -95,7 +107,7 @@ def verify(ssh, support_document):
                          assignee, applicant, base + 100 + index))
                 cursor.execute('''UPDATE customer_service_ticket
                     SET waiting_customer_since=DATE_SUB(NOW(),INTERVAL 10 MINUTE)
-                    WHERE id=%s''', (ticket_ids[11],))
+                    WHERE id IN (%s,%s)''', (ticket_ids[11], ticket_ids[17]))
                 cursor.execute('''UPDATE customer_service_ticket
                     SET resolved_time=DATE_SUB(NOW(),INTERVAL 10 MINUTE)
                     WHERE id=%s''', (ticket_ids[13],))
@@ -304,6 +316,123 @@ def verify(ssh, support_document):
             checks.append('status transition matrix assignee time facts and rollback verified')
             checks.append('OPEN to CLAIMED binds current administrator atomically')
 
+            denied_transfer = json_command(ticket_ids[16], 'transfer',
+                tokens['forbidden'], {'assigneeAdminId': str(secondary_id),
+                                      'reason': '无权限'}, 403)
+            wrong_role = json_command(ticket_ids[16], 'transfer', tokens['primary'],
+                {'assigneeAdminId': str(forbidden_id), 'reason': '错误角色'}, 400)
+            disabled = json_command(ticket_ids[16], 'transfer', tokens['primary'],
+                {'assigneeAdminId': str(disabled_id), 'reason': '停用账号'}, 400)
+            invalid_target = json_command(ticket_ids[16], 'transfer', tokens['primary'],
+                {'assigneeAdminId': '0', 'reason': '非法ID'}, 400)
+            if denied_transfer.get('code') != 'ADMIN_FORBIDDEN' \
+                    or wrong_role.get('code') != 'INVALID_TRANSFER_TARGET' \
+                    or disabled.get('code') != 'INVALID_TRANSFER_TARGET' \
+                    or invalid_target.get('code') != 'VALIDATION_FAILED':
+                raise AssertionError('Transfer target or permission errors differ')
+            checks.append('transfer permission active target role and identifier errors verified')
+
+            transferred = json_command(ticket_ids[16], 'transfer', tokens['primary'], {
+                'assigneeAdminId': str(secondary_id),
+                'reason': ' 轮班交接 '})['data']
+            overridden = json_command(ticket_ids[17], 'transfer', tokens['platform'], {
+                'assigneeAdminId': str(secondary_id),
+                'reason': '平台治理转交'})['data']
+            same = json_command(ticket_ids[18], 'transfer', tokens['primary'], {
+                'assigneeAdminId': str(primary_id), 'reason': '相同客服'}, 409)
+            resolved_transfer = json_command(ticket_ids[19], 'transfer',
+                tokens['primary'], {'assigneeAdminId': str(secondary_id),
+                                    'reason': '已解决'}, 409)
+            wrong_assignee = json_command(ticket_ids[20], 'transfer',
+                tokens['primary'], {'assigneeAdminId': str(platform_id),
+                                    'reason': '非受理人'}, 403)
+            unclaimed_transfer = json_command(ticket_ids[21], 'transfer',
+                tokens['primary'], {'assigneeAdminId': str(secondary_id),
+                                    'reason': '未认领'}, 409)
+            history = request('GET',
+                f'/v1/admin/customer-service/tickets/{ticket_ids[16]}/transfers',
+                tokens['primary'])['data']
+            if transferred['status'] != 'CLAIMED' \
+                    or transferred['assigneeAdminId'] != str(secondary_id) \
+                    or overridden['status'] != 'CLAIMED' \
+                    or overridden['assigneeAdminId'] != str(secondary_id) \
+                    or same.get('code') != 'SAME_ASSIGNEE' \
+                    or resolved_transfer.get('code') != 'TICKET_NOT_TRANSFERABLE' \
+                    or wrong_assignee.get('code') != 'TICKET_ASSIGNEE_REQUIRED' \
+                    or unclaimed_transfer.get('code') != 'TICKET_NOT_CLAIMED' \
+                    or len(history) != 1 \
+                    or history[0]['fromAdminId'] != str(primary_id) \
+                    or history[0]['toAdminId'] != str(secondary_id) \
+                    or history[0]['operatorAdminId'] != str(primary_id) \
+                    or history[0]['reason'] != '轮班交接':
+                raise AssertionError('Transfer result or history differs from monolith')
+            with support.cursor() as cursor:
+                cursor.execute('''SELECT id,status,assignee_admin_id,version,
+                    waiting_customer_since,waiting_merchant_since,has_internal_note
+                    FROM customer_service_ticket WHERE id IN (%s,%s,%s,%s,%s,%s)
+                    ORDER BY id''', tuple(ticket_ids[16:22]))
+                transfer_rows = cursor.fetchall()
+                cursor.execute('''SELECT ticket_id,from_admin_id,to_admin_id,
+                    operator_admin_id,reason FROM customer_service_transfer
+                    WHERE ticket_id IN (%s,%s,%s,%s,%s,%s)
+                    ORDER BY ticket_id,id''', tuple(ticket_ids[16:22]))
+                transfer_facts = cursor.fetchall()
+                cursor.execute('''SELECT ticket_id,sender_type,sender_id,visibility,
+                    message_type,content FROM customer_service_message
+                    WHERE ticket_id IN (%s,%s,%s,%s,%s,%s)
+                    ORDER BY ticket_id,id''', tuple(ticket_ids[16:22]))
+                transfer_messages = cursor.fetchall()
+            expected_rows = {
+                ticket_ids[16]: ('CLAIMED', secondary_id, 4, None, None, 1),
+                ticket_ids[17]: ('CLAIMED', secondary_id, 4, None, None, 1),
+                ticket_ids[18]: ('CLAIMED', primary_id, 3, None, None, 0),
+                ticket_ids[19]: ('RESOLVED', primary_id, 3, None, None, 0),
+                ticket_ids[20]: ('CLAIMED', secondary_id, 3, None, None, 0),
+                ticket_ids[21]: ('OPEN', None, 3, None, None, 0),
+            }
+            if any(row[1:] != expected_rows[row[0]] for row in transfer_rows) \
+                    or transfer_facts != (
+                        (ticket_ids[16], primary_id, secondary_id, primary_id,
+                         '轮班交接'),
+                        (ticket_ids[17], primary_id, secondary_id, platform_id,
+                         '平台治理转交')) \
+                    or transfer_messages != (
+                        (ticket_ids[16], 'SYSTEM', primary_id, 'INTERNAL', 'SYSTEM',
+                         '工单已转交给其他客服'),
+                        (ticket_ids[17], 'SYSTEM', platform_id, 'INTERNAL', 'SYSTEM',
+                         '工单已转交给其他客服')):
+                raise AssertionError('Transfer database facts or rollback differ')
+            checks.append('transfer state history assignee override and rollback verified')
+
+            capture = __import__('verify_support_consumer_read').capture
+            capture(ssh, 'docker stop -t 20 roamly-cloud-identity-1')
+            identity_stopped = True
+            identity_failure = json_command(ticket_ids[22], 'transfer',
+                tokens['primary'], {'assigneeAdminId': str(secondary_id),
+                                    'reason': 'identity中断'}, 503)
+            capture(ssh, 'docker start roamly-cloud-identity-1')
+            wait_healthy(ssh, 'roamly-cloud-identity-1')
+            identity_stopped = False
+            if identity_failure.get('code') != 'ADMIN_AUTH_SERVICE_UNAVAILABLE':
+                raise AssertionError('Transfer did not fail closed during identity outage')
+            with support.cursor() as cursor:
+                cursor.execute('''SELECT status,assignee_admin_id,version,has_internal_note
+                    FROM customer_service_ticket WHERE id=%s''', (ticket_ids[22],))
+                outage_ticket = cursor.fetchone()
+                cursor.execute('SELECT COUNT(*) FROM customer_service_transfer WHERE ticket_id=%s',
+                               (ticket_ids[22],))
+                outage_transfers = cursor.fetchone()[0]
+                cursor.execute('SELECT COUNT(*) FROM customer_service_message WHERE ticket_id=%s',
+                               (ticket_ids[22],))
+                outage_messages = cursor.fetchone()[0]
+                cursor.execute("SELECT COUNT(*) FROM event_outbox WHERE aggregate_id=%s",
+                               (str(ticket_ids[22]),))
+                outage_outbox = cursor.fetchone()[0]
+            if outage_ticket != ('CLAIMED', primary_id, 3, 0) \
+                    or (outage_transfers, outage_messages, outage_outbox) != (0, 0, 0):
+                raise AssertionError('Identity outage changed transfer facts')
+            checks.append('identity outage fails transfer before local transaction and recovers')
+
             rollback_path = f'/v1/admin/customer-service/tickets/{ticket_ids[7]}/attachments'
             rollback_upload = _upload(rollback_path, tokens['primary'], 'rollback.png',
                                       'image/png', _png())['data']
@@ -375,9 +504,11 @@ def verify(ssh, support_document):
                     (ticket_ids[10], 'CUSTOMER_SERVICE_STATUS_CHANGED'),
                     (ticket_ids[11], 'CUSTOMER_SERVICE_STATUS_CHANGED'),
                     (ticket_ids[12], 'CUSTOMER_SERVICE_STATUS_CHANGED'),
-                    (ticket_ids[13], 'CUSTOMER_SERVICE_STATUS_CHANGED')):
+                    (ticket_ids[13], 'CUSTOMER_SERVICE_STATUS_CHANGED'),
+                    (ticket_ids[16], 'CUSTOMER_SERVICE_TICKET_TRANSFERRED'),
+                    (ticket_ids[17], 'CUSTOMER_SERVICE_TICKET_TRANSFERRED')):
                 wait_audit(ticket_id, action)
-            checks.append('support Outbox reaches platform idempotent audit facts including status changes')
+            checks.append('support Outbox reaches platform idempotent audit facts including status and transfer')
 
             capture = __import__('verify_support_consumer_read').capture
             capture(ssh, 'docker stop -t 20 roamly-cloud-platform-1')
@@ -417,6 +548,10 @@ def verify(ssh, support_document):
                     ('addCustomerServiceInternalNote', {'200','400','401','403','404','409','503'}),
                 ('/v1/admin/customer-service/tickets/{id}/status', 'put'):
                     ('updateCustomerServiceTicketStatus', {'200','400','401','403','404','409','503'}),
+                ('/v1/admin/customer-service/tickets/{id}/transfer', 'post'):
+                    ('transferCustomerServiceTicket', {'200','400','401','403','404','409','503'}),
+                ('/v1/admin/customer-service/tickets/{id}/transfers', 'get'):
+                    ('listCustomerServiceTransfers', {'200','400','401','403','404','503'}),
                 ('/v1/admin/customer-service/tickets/{ticketId}/attachments', 'post'):
                     ('uploadAdminCustomerServiceAttachment', {'200','400','401','403','404','413','503'}),
                 ('/v1/admin/customer-service/tickets/{ticketId}/attachments/{attachmentId}/content', 'get'):
@@ -431,7 +566,7 @@ def verify(ssh, support_document):
                         or not responses <= set(operation.get('responses', {})):
                     raise AssertionError('Administrator command OpenAPI differs: ' + path)
             verify_refs(support_document)
-            checks.append('seven administrator command and attachment OpenAPI contracts verified')
+            checks.append('nine administrator command transfer and attachment OpenAPI contracts verified')
 
             with support.cursor() as cursor:
                 cursor.execute('SELECT version,success FROM flyway_schema_history '
@@ -467,6 +602,13 @@ def verify(ssh, support_document):
                     raise AssertionError('Platform account crossed into support database')
             checks.append('support V2 platform V6 and bidirectional database denial verified')
         finally:
+            if identity_stopped:
+                try:
+                    capture = __import__('verify_support_consumer_read').capture
+                    capture(ssh, 'docker start roamly-cloud-identity-1')
+                    wait_healthy(ssh, 'roamly-cloud-identity-1')
+                except Exception:
+                    pass
             if platform_stopped:
                 try:
                     capture = __import__('verify_support_consumer_read').capture
@@ -500,6 +642,8 @@ def verify(ssh, support_document):
                                    + placeholders + ')', tuple(ticket_ids))
                     cursor.execute('DELETE FROM customer_service_message WHERE ticket_id IN ('
                                    + placeholders + ')', tuple(ticket_ids))
+                    cursor.execute('DELETE FROM customer_service_transfer WHERE ticket_id IN ('
+                                   + placeholders + ')', tuple(ticket_ids))
                     cursor.execute('DELETE FROM event_outbox WHERE producer_service=%s '
                                    'AND aggregate_id IN (' + placeholders + ')',
                                    ('roamly-support', *[str(value) for value in ticket_ids]))
@@ -530,7 +674,8 @@ def verify(ssh, support_document):
 
     return {'checks': checks, 'fixtureRows': {
         'identityAdmins': 0, 'tickets': 0, 'messages': 0,
-        'attachments': 0, 'supportAuditEvents': 0, 'platformAuditFacts': 0},
+        'attachments': 0, 'transfers': 0,
+        'supportAuditEvents': 0, 'platformAuditFacts': 0},
         'supportFlyway': ['1', '2'], 'platformFlyway': ['1', '2', '3', '4', '5', '6']}
 
 
