@@ -251,7 +251,8 @@ def verify(ssh, support_document):
                             event_ids.append(event[0])
                         return event
                     time.sleep(1)
-                raise AssertionError('Support audit did not confirm exactly once: ' + action)
+                raise AssertionError('Support audit did not confirm exactly once: '
+                                     + action + f'; event={event}; auditCount={count}')
 
             for ticket_id, action in (
                     (ticket_ids[0], 'CUSTOMER_SERVICE_TICKET_CLAIMED'),

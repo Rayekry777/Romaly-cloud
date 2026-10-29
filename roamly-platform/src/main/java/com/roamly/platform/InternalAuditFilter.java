@@ -44,8 +44,13 @@ public class InternalAuditFilter extends OncePerRequestFilter {
     @Override protected boolean shouldNotFilter(HttpServletRequest request) { return !PATH.equals(request.getRequestURI()); }
     @Override protected void doFilterInternal(HttpServletRequest request,HttpServletResponse response,FilterChain chain) throws ServletException,IOException {
         if(!PATH.equals(request.getRequestURI())) { reject(response,404,"NOT_FOUND");return; }
-        for(String name:List.of(ServiceRequestProof.TOKEN,ServiceRequestProof.CALLER,ServiceRequestProof.REQUEST_ID,"traceparent","Idempotency-Key"))
-            if(Collections.list(request.getHeaders(name)).size()!=1) { reject(response,401,"INVALID_SERVICE_IDENTITY");return; }
+        for(String name:List.of(ServiceRequestProof.TOKEN,ServiceRequestProof.CALLER,ServiceRequestProof.REQUEST_ID,"traceparent","Idempotency-Key")) {
+            int count=Collections.list(request.getHeaders(name)).size();
+            if(count!=1) {
+                log.warn("[内部审计门禁] 请求头基数异常，header={}，count={}", name, count);
+                reject(response,401,"INVALID_SERVICE_IDENTITY");return;
+            }
+        }
         if(request.getHeader("Authorization")!=null || request.getHeader("TX_XID")!=null || request.getQueryString()!=null
                 || !"POST".equals(request.getMethod())) { reject(response,403,"SERVICE_SCOPE_DENIED");return; }
         String token=request.getHeader(ServiceRequestProof.TOKEN);
