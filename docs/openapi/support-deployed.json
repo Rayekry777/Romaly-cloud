@@ -10,6 +10,102 @@
     }
   ],
   "paths": {
+    "/v1/admin/customer-service/tickets/{id}/tags": {
+      "put": {
+        "tags": [
+          "管理端客服"
+        ],
+        "summary": "替换工单标签",
+        "operationId": "replaceCustomerServiceTicketTags",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerServiceTagUpdateDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "替换成功",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultCustomerServiceTicketVO"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ID或标签集合无效",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "管理员登录无效或已过期",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "缺少客服治理权限",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "工单不存在",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "管理员认证服务不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
     "/v1/admin/customer-service/tickets/{id}/status": {
       "put": {
         "tags": [
@@ -2683,6 +2779,62 @@
         ]
       }
     },
+    "/v1/admin/customer-service/tags": {
+      "get": {
+        "tags": [
+          "管理端客服"
+        ],
+        "summary": "查询客服标签",
+        "operationId": "listCustomerServiceTags",
+        "responses": {
+          "200": {
+            "description": "查询成功",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultListCustomerServiceTagVO"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "管理员登录无效或已过期",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "缺少客服读取权限",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "管理员认证服务不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
     "/v1/users/me/customer-service/tickets/{ticketId}/attachments/{attachmentId}": {
       "delete": {
         "tags": [
@@ -2969,25 +3121,20 @@
   },
   "components": {
     "schemas": {
-      "CustomerServiceStatusDTO": {
-        "type": "object",
-        "description": "客服工单状态变更",
+      "CustomerServiceTagUpdateDTO": {
+        "description": "替换工单标签",
         "properties": {
-          "status": {
-            "type": "string",
-            "enum": [
-              "OPEN",
-              "CLAIMED",
-              "WAITING_CUSTOMER",
-              "WAITING_MERCHANT",
-              "WAITING_INTERNAL",
-              "RESOLVED",
-              "CLOSED"
-            ]
+          "tagIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 10,
+            "minItems": 0
           }
         },
         "required": [
-          "status"
+          "tagIds"
         ]
       },
       "SupportErrorResult": {
@@ -3239,6 +3386,27 @@
             "$ref": "#/components/schemas/CustomerServiceTicketVO"
           }
         }
+      },
+      "CustomerServiceStatusDTO": {
+        "type": "object",
+        "description": "客服工单状态变更",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "OPEN",
+              "CLAIMED",
+              "WAITING_CUSTOMER",
+              "WAITING_MERCHANT",
+              "WAITING_INTERNAL",
+              "RESOLVED",
+              "CLOSED"
+            ]
+          }
+        },
+        "required": [
+          "status"
+        ]
       },
       "CustomerServiceCreateDTO": {
         "description": "创建客服工单",
@@ -3499,6 +3667,24 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/CustomerServiceTransferVO"
+            }
+          }
+        }
+      },
+      "ResultListCustomerServiceTagVO": {
+        "type": "object",
+        "description": "统一成功响应",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomerServiceTagVO"
             }
           }
         }

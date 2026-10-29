@@ -103,7 +103,7 @@ VM首轮字段诊断确认应用时间写入`TIMESTAMP`会因JVM与数据库时�
 
 2026-10-29阶段19工单转交不新增DDL。目标管理员当前状态和角色在support事务外由identity权威接口确认；support事务内以既有`customer_service_ticket.version`条件切换`assignee_admin_id`、归一`CLAIMED`并清空两个等待时间，只追加`customer_service_transfer`、`customer_service_message`和`event_outbox`。转交历史按既有`idx_customer_service_transfer_ticket(ticket_id,create_time,id)`读取，不覆盖历史记录，不读取identity数据库。提交`1ee549c`已在VM真实MySQL验证两条成功转交、平台管理员代理、等待状态归一、拒绝场景零写入、identity停机时事务前失败、转交历史、系统消息和platform审计事实；support保持V2、platform保持V6，双向跨库读取返回1142，夹具清零，旧版回退和当前恢复均未降级数据库或删除卷。本数据子项标记“已实现”。
 
-2026-10-29阶段19工单标签不新增DDL。support只读自有`customer_service_tag`启用字典；替换命令在已锁定工单行下先校验最多10个互异且启用的标签，再删除该工单旧`customer_service_ticket_tag`并按请求顺序插入新关系。关系变化和`CUSTOMER_SERVICE_TAGS_REPLACED` Outbox共用本地事务，任一插入或审计失败全部回滚；保持单体不更新`customer_service_ticket.version`的既有语义。support仍为V2、platform仍为V6；真实MySQL原子性、跨库拒绝、夹具清理、旧版回退和当前恢复待VM验收。
+2026-10-29阶段19工单标签不新增DDL。support只读自有`customer_service_tag`启用字典；替换命令在已锁定工单行下先校验最多10个互异且启用的标签，再删除该工单旧`customer_service_ticket_tag`并按请求顺序插入新关系。关系变化和`CUSTOMER_SERVICE_TAGS_REPLACED` Outbox共用本地事务，任一插入或审计失败全部回滚；保持单体不更新`customer_service_ticket.version`的既有语义。提交`8bc9bb2`已在VM真实MySQL验证无效命令保留旧关系、请求顺序、清空、同工单并发完整替换、创建管理员、状态和版本不变及platform审计事实；support保持V2、platform保持V6，双向跨库读取返回1142，标签关系、字典与全部夹具清零，旧版回退和当前恢复均未降级数据库或删除卷。本数据子项标记“已实现”。
 
 提交`b796a93`已在VM真实MySQL验证临时期限为24小时、删除时间由数据库生成、support Flyway仍只有V1/V2、support账号跨merchant库读取返回1142，夹具在两轮检查后清理，旧support回退与当前恢复均未执行数据库降级或删除卷。本公开附件数据子项标记“已实现”。
 

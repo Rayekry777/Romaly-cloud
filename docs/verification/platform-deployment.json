@@ -1,7 +1,7 @@
 {
-  "gitSha": "1ee549cc50e65db02d2ff2bb72d8352f42016738",
-  "imageId": "sha256:f327fb6273367c60eefb4e4b9f6527fbdb2f312ab49a7731ac8ed1539474c02d",
-  "release": "/home/ub001/roamly-cloud/releases/1ee549cc50e65db02d2ff2bb72d8352f42016738/support-admin-commands",
+  "gitSha": "8bc9bb272799f290a23660c93399d86fc4c9d96c",
+  "imageId": "sha256:3ad6892c587fad22c2f4870708c2b225e2cf68f5771d93b9f739dcaa0313b1f7",
+  "release": "/home/ub001/roamly-cloud/releases/8bc9bb272799f290a23660c93399d86fc4c9d96c/support-admin-commands",
   "identityGitSha": "7f31ffeaabf336b74ba9b9bc3754fa9878fdb405",
   "gatewayGitSha": "962b128704161b2eb38fbedffb40abc508a9ecb1",
   "publishedPorts": [
@@ -23,7 +23,7 @@
   "manualDeadLetterReplayImplemented": true,
   "manualDeadLetterReplayPreservesEventId": true,
   "manualDeadLetterReplayDedupVerified": true,
-  "verifiedAt": "2026-10-29T12:40:39.601394+00:00",
+  "verifiedAt": "2026-10-29T12:56:24.429952+00:00",
   "rocketmqAuditConsumerConfigured": true,
   "businessMediaTemporaryImplemented": true,
   "businessMediaParityCases": 25,
@@ -197,6 +197,7 @@
     "CUSTOMER_SERVICE_REPLY_CREATED",
     "CUSTOMER_SERVICE_INTERNAL_NOTE_CREATED",
     "CUSTOMER_SERVICE_STATUS_CHANGED",
-    "CUSTOMER_SERVICE_TICKET_TRANSFERRED"
+    "CUSTOMER_SERVICE_TICKET_TRANSFERRED",
+    "CUSTOMER_SERVICE_TAGS_REPLACED"
   ]
 }

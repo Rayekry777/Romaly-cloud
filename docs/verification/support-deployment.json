@@ -1,8 +1,8 @@
 {
-  "gitSha": "1ee549cc50e65db02d2ff2bb72d8352f42016738",
-  "imageId": "sha256:36d507978be05152470e0069f4328ebff74315e95099f7adf7a714dc14c90b6d",
-  "release": "/home/ub001/roamly-cloud/releases/1ee549cc50e65db02d2ff2bb72d8352f42016738/support-admin-commands",
-  "verifiedAt": "2026-10-29T12:40:39.601394+00:00",
+  "gitSha": "8bc9bb272799f290a23660c93399d86fc4c9d96c",
+  "imageId": "sha256:282eaf73544ebb38bf8b61b9f0b11012b4865807530ef3adfed9f0c6caf4e8dc",
+  "release": "/home/ub001/roamly-cloud/releases/8bc9bb272799f290a23660c93399d86fc4c9d96c/support-admin-commands",
+  "verifiedAt": "2026-10-29T12:56:24.429952+00:00",
   "checks": [
     "claim authentication permission and missing ticket errors verified",
     "concurrent claim has one winner one version and one system message",
@@ -15,10 +15,12 @@
     "transfer permission active target role and identifier errors verified",
     "transfer state history assignee override and rollback verified",
     "identity outage fails transfer before local transaction and recovers",
+    "tag dictionary permission validation and pre-delete rollback verified",
+    "tag replacement order clear concurrency and unchanged ticket version verified",
     "attachment conflict rolls back message binding version and audit Outbox",
-    "support Outbox reaches platform idempotent audit facts including status and transfer",
+    "support Outbox reaches platform idempotent audit facts including status transfer and tags",
     "platform outage preserves command and recovers original audit event",
-    "nine administrator command transfer and attachment OpenAPI contracts verified",
+    "eleven administrator command tag transfer and attachment OpenAPI contracts verified",
     "support V2 platform V6 and bidirectional database denial verified",
     "previous support/platform rollback and current release restore",
     "restored administrator command verification rerun",
@@ -51,7 +53,6 @@
   "temporaryCredentialsStored": false,
   "fullSupportDomainImplemented": false,
   "notImplemented": [
-    "ticket tags",
     "quick reply management",
     "SLA jobs"
   ],
@@ -100,5 +101,7 @@
   "adminStatusTransitionImplemented": true,
   "adminStatusTransitionVerified": true,
   "adminTransferImplemented": true,
-  "adminTransferVerified": true
+  "adminTransferVerified": true,
+  "adminTagImplemented": true,
+  "adminTagVerified": true
 }
