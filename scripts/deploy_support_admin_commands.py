@@ -125,8 +125,6 @@ def main():
             wait_for_discovery(ssh, ('platform', 'support'))
             previous_paths = actual_openapi(ssh, 'support').get('paths', {})
             forbidden = (
-                ('/v1/admin/customer-service/tickets/{id}/transfer', 'post'),
-                ('/v1/admin/customer-service/tickets/{id}/transfers', 'get'),
                 ('/v1/admin/customer-service/tags', 'get'),
                 ('/v1/admin/customer-service/tickets/{id}/tags', 'put'),
             )
