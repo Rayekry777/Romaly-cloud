@@ -20,6 +20,8 @@ def verify(ssh, support_document):
     base = 9_960_000_000 + secrets.randbelow(2_000_000) * 100
     ticket_ids = [base + index for index in range(1, 24)]
     tag_ids = [base + 10_001, base + 10_002, base + 10_003]
+    quick_reply_ids = [base + 30_001, base + 30_002,
+                       base + 30_003, base + 30_004]
     names = {
         'primary': 'support-command-' + suffix,
         'secondary': 'support-peer-' + suffix,
@@ -31,6 +33,7 @@ def verify(ssh, support_document):
     tokens = {}
     attachment_ids = []
     event_ids = []
+    created_quick_ids = []
     checks = []
     platform_stopped = False
     identity_stopped = False
@@ -125,6 +128,14 @@ def verify(ssh, support_document):
                     VALUES(%s,%s,%s,%s)''', (
                     (base + 20_001, ticket_ids[21], tag_ids[0], primary_id),
                     (base + 20_002, ticket_ids[22], tag_ids[0], primary_id),
+                ))
+                cursor.executemany('''INSERT INTO customer_service_quick_reply(
+                    id,title,content,scope,owner_admin_id,enabled,sort_order)
+                    VALUES(%s,%s,%s,%s,%s,%s,%s)''', (
+                    (quick_reply_ids[0], '团队验收', '团队内容', 'TEAM', None, 1, 10),
+                    (quick_reply_ids[1], '主客服个人', '主客服内容', 'PERSONAL', primary_id, 1, 20),
+                    (quick_reply_ids[2], '次客服个人', '次客服内容', 'PERSONAL', secondary_id, 1, 30),
+                    (quick_reply_ids[3], '停用团队', '不可见', 'TEAM', None, 0, 5),
                 ))
 
             unauth = request_status('POST',
@@ -547,6 +558,89 @@ def verify(ssh, support_document):
                 raise AssertionError('Atomic tag replacement facts differ from monolith')
             checks.append('tag replacement order clear concurrency and unchanged ticket version verified')
 
+            quick_path = '/v1/admin/customer-service/quick-replies'
+            unauth_quick = request_status('GET', quick_path)
+            denied_quick = request_status('GET', quick_path, tokens['forbidden'])
+            primary_visible = request('GET', quick_path, tokens['primary'])['data']
+            secondary_visible = request('GET', quick_path, tokens['secondary'])['data']
+            platform_visible = request('GET', quick_path, tokens['platform'])['data']
+            relevant = lambda items: [int(item['id']) for item in items
+                                      if int(item['id']) in quick_reply_ids]
+            unknown_scope = request_body_status('POST', quick_path, {
+                'title': '未知', 'content': '未知', 'scope': 'UNKNOWN'},
+                tokens['primary'])
+            forbidden_team = request_body_status('POST', quick_path, {
+                'title': '团队', 'content': '内容', 'scope': 'TEAM'},
+                tokens['primary'])
+            if unauth_quick[0] != 401 or unauth_quick[1].get('code') != 'UNAUTHORIZED' \
+                    or denied_quick[0] != 403 \
+                    or denied_quick[1].get('code') != 'ADMIN_FORBIDDEN' \
+                    or relevant(primary_visible) != quick_reply_ids[:2] \
+                    or relevant(secondary_visible) != [quick_reply_ids[0], quick_reply_ids[2]] \
+                    or relevant(platform_visible) != [quick_reply_ids[0]] \
+                    or unknown_scope[0] != 400 \
+                    or unknown_scope[1].get('code') != 'INVALID_QUICK_REPLY_SCOPE' \
+                    or forbidden_team[0] != 403 \
+                    or forbidden_team[1].get('code') != 'TEAM_QUICK_REPLY_FORBIDDEN':
+                raise AssertionError('Quick reply visibility or scope authorization differs')
+            checks.append('quick reply authentication scope and personal visibility verified')
+
+            created_personal = request_body_status('POST', quick_path, {
+                'title': ' 个人创建 ', 'content': ' 个人内容 ', 'scope': ' personal '
+            }, tokens['primary'])
+            created_team = request_body_status('POST', quick_path, {
+                'title': ' 团队创建 ', 'content': ' 团队内容 ', 'scope': 'TEAM',
+                'sortOrder': 7
+            }, tokens['platform'])
+            if created_personal[0] != 200 or created_team[0] != 200:
+                raise AssertionError('Quick reply creation failed')
+            personal = created_personal[1]['data']
+            team = created_team[1]['data']
+            created_quick_ids = [int(personal['id']), int(team['id'])]
+            foreign_delete = request_status(
+                'DELETE', quick_path + '/' + personal['id'], tokens['secondary'])
+            team_delete_denied = request_status(
+                'DELETE', quick_path + '/' + team['id'], tokens['primary'])
+            personal_deleted = request_status(
+                'DELETE', quick_path + '/' + personal['id'], tokens['primary'])
+            team_deleted = request_status(
+                'DELETE', quick_path + '/' + team['id'], tokens['platform'])
+            repeated_delete = request_status(
+                'DELETE', quick_path + '/' + team['id'], tokens['platform'])
+            with support.cursor() as cursor:
+                cursor.execute('''SELECT id,title,content,scope,owner_admin_id,enabled,sort_order
+                    FROM customer_service_quick_reply WHERE id IN (%s,%s) ORDER BY id''',
+                    tuple(created_quick_ids))
+                created_facts = cursor.fetchall()
+                cursor.execute('''SELECT aggregate_id,COUNT(*) FROM event_outbox
+                    WHERE aggregate_type='CustomerServiceQuickReply'
+                      AND aggregate_id IN (%s,%s)
+                    GROUP BY aggregate_id ORDER BY aggregate_id''',
+                    tuple(str(value) for value in created_quick_ids))
+                quick_outbox = dict(cursor.fetchall())
+            facts = {row[0]: row[1:] for row in created_facts}
+            if personal['title'] != '个人创建' or personal['content'] != '个人内容' \
+                    or personal['scope'] != 'PERSONAL' \
+                    or personal['ownerAdminId'] != str(primary_id) \
+                    or personal['sortOrder'] != 100 \
+                    or team['title'] != '团队创建' or team['content'] != '团队内容' \
+                    or team['scope'] != 'TEAM' or team['ownerAdminId'] is not None \
+                    or team['sortOrder'] != 7 \
+                    or foreign_delete[0] != 403 \
+                    or foreign_delete[1].get('code') != 'QUICK_REPLY_FORBIDDEN' \
+                    or team_delete_denied[0] != 403 \
+                    or team_delete_denied[1].get('code') != 'QUICK_REPLY_FORBIDDEN' \
+                    or personal_deleted[0] != 204 or team_deleted[0] != 204 \
+                    or repeated_delete[0] != 404 \
+                    or repeated_delete[1].get('code') != 'QUICK_REPLY_NOT_FOUND' \
+                    or facts.get(created_quick_ids[0]) != (
+                        '个人创建', '个人内容', 'PERSONAL', primary_id, 0, 100) \
+                    or facts.get(created_quick_ids[1]) != (
+                        '团队创建', '团队内容', 'TEAM', None, 0, 7) \
+                    or quick_outbox != {str(value): 2 for value in created_quick_ids}:
+                raise AssertionError('Quick reply create ownership soft delete or Outbox differs')
+            checks.append('quick reply trim defaults ownership soft delete and atomic Outbox verified')
+
             rollback_path = f'/v1/admin/customer-service/tickets/{ticket_ids[7]}/attachments'
             rollback_upload = _upload(rollback_path, tokens['primary'], 'rollback.png',
                                       'image/png', _png())['data']
@@ -585,20 +679,21 @@ def verify(ssh, support_document):
                 raise AssertionError('Attachment conflict did not roll back whole command')
             checks.append('attachment conflict rolls back message binding version and audit Outbox')
 
-            def wait_audit(ticket_id, action, timeout=70, expected_count=1):
+            def wait_audit(aggregate_id, action, timeout=70, expected_count=1,
+                           object_type='CUSTOMER_SERVICE_TICKET'):
                 deadline = time.time() + timeout
                 while time.time() < deadline:
                     with support.cursor() as cursor:
                         cursor.execute('''SELECT event_id,delivery_state,attempts
                             FROM event_outbox WHERE producer_service='roamly-support'
                               AND aggregate_id=%s AND event_type='OperationAuditRecorded'
-                            ORDER BY created_at DESC LIMIT 1''', (str(ticket_id),))
+                            ORDER BY created_at DESC LIMIT 1''', (str(aggregate_id),))
                         event = cursor.fetchone()
                     with platform.cursor() as cursor:
                         cursor.execute('''SELECT COUNT(*) FROM operation_audit_log
-                            WHERE object_type='CUSTOMER_SERVICE_TICKET'
+                            WHERE object_type=%s
                               AND object_id=%s AND action=%s''',
-                            (str(ticket_id), action))
+                            (object_type, str(aggregate_id), action))
                         count = cursor.fetchone()[0]
                     if event and event[1] == 'CONFIRMED' and count == expected_count:
                         if event[0] not in event_ids:
@@ -626,7 +721,33 @@ def verify(ssh, support_document):
                 wait_audit(ticket_id, action)
             wait_audit(ticket_ids[18], 'CUSTOMER_SERVICE_TAGS_REPLACED',
                        expected_count=2)
+            for quick_id in created_quick_ids:
+                wait_audit(quick_id, 'CUSTOMER_SERVICE_QUICK_REPLY_CREATED',
+                           object_type='CUSTOMER_SERVICE_QUICK_REPLY')
+                wait_audit(quick_id, 'CUSTOMER_SERVICE_QUICK_REPLY_DELETED',
+                           object_type='CUSTOMER_SERVICE_QUICK_REPLY')
+            with platform.cursor() as cursor:
+                cursor.execute('''SELECT object_id,action,reason,COUNT(*)
+                    FROM operation_audit_log
+                    WHERE object_type='CUSTOMER_SERVICE_QUICK_REPLY'
+                      AND object_id IN (%s,%s)
+                    GROUP BY object_id,action,reason ORDER BY object_id,action''',
+                    tuple(str(value) for value in created_quick_ids))
+                quick_audits = cursor.fetchall()
+            expected_quick_audits = {
+                (str(created_quick_ids[0]), 'CUSTOMER_SERVICE_QUICK_REPLY_CREATED',
+                 'PERSONAL', 1),
+                (str(created_quick_ids[0]), 'CUSTOMER_SERVICE_QUICK_REPLY_DELETED',
+                 'PERSONAL', 1),
+                (str(created_quick_ids[1]), 'CUSTOMER_SERVICE_QUICK_REPLY_CREATED',
+                 'TEAM', 1),
+                (str(created_quick_ids[1]), 'CUSTOMER_SERVICE_QUICK_REPLY_DELETED',
+                 'TEAM', 1),
+            }
+            if set(quick_audits) != expected_quick_audits:
+                raise AssertionError('Quick reply audit facts differ')
             checks.append('support Outbox reaches platform idempotent audit facts including status transfer and tags')
+            checks.append('quick reply create delete audit actions and scope reasons verified')
 
             capture = __import__('verify_support_consumer_read').capture
             capture(ssh, 'docker stop -t 20 roamly-cloud-platform-1')
@@ -674,6 +795,12 @@ def verify(ssh, support_document):
                     ('listCustomerServiceTags', {'200','401','403','503'}),
                 ('/v1/admin/customer-service/tickets/{id}/tags', 'put'):
                     ('replaceCustomerServiceTicketTags', {'200','400','401','403','404','503'}),
+                ('/v1/admin/customer-service/quick-replies', 'get'):
+                    ('listCustomerServiceQuickReplies', {'200','401','403','503'}),
+                ('/v1/admin/customer-service/quick-replies', 'post'):
+                    ('createCustomerServiceQuickReply', {'200','400','401','403','503'}),
+                ('/v1/admin/customer-service/quick-replies/{id}', 'delete'):
+                    ('deleteCustomerServiceQuickReply', {'204','400','401','403','404','503'}),
                 ('/v1/admin/customer-service/tickets/{ticketId}/attachments', 'post'):
                     ('uploadAdminCustomerServiceAttachment', {'200','400','401','403','404','413','503'}),
                 ('/v1/admin/customer-service/tickets/{ticketId}/attachments/{attachmentId}/content', 'get'):
@@ -688,7 +815,7 @@ def verify(ssh, support_document):
                         or not responses <= set(operation.get('responses', {})):
                     raise AssertionError('Administrator command OpenAPI differs: ' + path)
             verify_refs(support_document)
-            checks.append('eleven administrator command tag transfer and attachment OpenAPI contracts verified')
+            checks.append('fourteen administrator command quick reply tag transfer and attachment OpenAPI contracts verified')
 
             with support.cursor() as cursor:
                 cursor.execute('SELECT version,success FROM flyway_schema_history '
@@ -754,9 +881,10 @@ def verify(ssh, support_document):
                     pass
             try:
                 with support.cursor() as cursor:
+                    all_aggregate_ids = [*ticket_ids, *created_quick_ids]
                     cursor.execute("SELECT event_id FROM event_outbox WHERE producer_service='roamly-support' "
-                                   "AND aggregate_id IN (" + ','.join(['%s'] * len(ticket_ids)) + ')',
-                                   tuple(str(value) for value in ticket_ids))
+                                   "AND aggregate_id IN (" + ','.join(['%s'] * len(all_aggregate_ids)) + ')',
+                                   tuple(str(value) for value in all_aggregate_ids))
                     event_ids.extend(row[0] for row in cursor.fetchall()
                                      if row[0] not in event_ids)
                     placeholders = ','.join(['%s'] * len(ticket_ids))
@@ -775,6 +903,16 @@ def verify(ssh, support_document):
                                    + placeholders + ')', tuple(ticket_ids))
                     cursor.execute('DELETE FROM customer_service_tag WHERE id IN (%s,%s,%s)',
                                    tuple(tag_ids))
+                    all_quick_ids = [*quick_reply_ids, *created_quick_ids]
+                    cursor.execute('DELETE FROM customer_service_quick_reply WHERE id IN ('
+                                   + ','.join(['%s'] * len(all_quick_ids)) + ')',
+                                   tuple(all_quick_ids))
+                    if created_quick_ids:
+                        quick_placeholders = ','.join(
+                            ['%s'] * len(created_quick_ids))
+                        cursor.execute("DELETE FROM event_outbox WHERE producer_service='roamly-support' "
+                                       "AND aggregate_id IN (" + quick_placeholders + ')',
+                                       tuple(str(value) for value in created_quick_ids))
                 if event_ids:
                     placeholders = ','.join(['%s'] * len(event_ids))
                     with platform.cursor() as cursor:
@@ -801,6 +939,7 @@ def verify(ssh, support_document):
     return {'checks': checks, 'fixtureRows': {
         'identityAdmins': 0, 'tickets': 0, 'messages': 0,
         'attachments': 0, 'transfers': 0, 'tags': 0, 'ticketTags': 0,
+        'quickReplies': 0,
         'supportAuditEvents': 0, 'platformAuditFacts': 0},
         'supportFlyway': ['1', '2'], 'platformFlyway': ['1', '2', '3', '4', '5', '6']}
 
