@@ -77,9 +77,15 @@ public class InternalAuditFilter extends OncePerRequestFilter {
             boolean bodyMatches=digest(body).equals(request.getHeader("X-Roamly-Signed-Body-Digest"));
             boolean contextMatches=digest(context.getBytes(StandardCharsets.UTF_8))
                     .equals(request.getHeader("X-Roamly-Signed-Context-Digest"));
-            log.warn("[内部审计门禁] 签名校验失败，traceFlags={}，bodyMatches={}，contextMatches={}",
+            String eventTrace="";
+            try { eventTrace=JsonMapper.builder().build().readTree(body).path("traceId").asString(); }
+            catch(RuntimeException ignored) { /* 仅用于非敏感诊断，不改变拒绝结果。 */ }
+            boolean requestIdMatchesEvent=eventTrace.equals(request.getHeader(ServiceRequestProof.REQUEST_ID));
+            boolean idempotencyMatchesEvent=eventTrace.equals(request.getHeader("Idempotency-Key"));
+            log.warn("[内部审计门禁] 签名校验失败，traceFlags={}，bodyMatches={}，contextMatches={}，"
+                            + "requestIdMatchesEvent={}，idempotencyMatchesEvent={}",
                     trace!=null && trace.length()==55 ? trace.substring(53) : "INVALID",
-                    bodyMatches,contextMatches);
+                    bodyMatches,contextMatches,requestIdMatchesEvent,idempotencyMatchesEvent);
             reject(response,401,"INVALID_SERVICE_IDENTITY");return;
         }
         String requiredScope=switch(trust.caller()) {
