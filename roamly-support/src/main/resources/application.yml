@@ -55,6 +55,16 @@ mybatis-plus:
   configuration:
     map-underscore-to-camel-case: true
 ray:
+  job:
+    enabled: ${XXL_JOB_ENABLED:false}
+    admin-addresses: ${XXL_JOB_ADMIN_ADDRESSES:}
+    access-token: ${XXL_JOB_ACCESS_TOKEN:}
+    app-name: roamly-support
+    address: ${XXL_JOB_EXECUTOR_ADDRESS:}
+    ip: ${XXL_JOB_EXECUTOR_IP:}
+    port: ${XXL_JOB_EXECUTOR_PORT:9994}
+    log-path: ${XXL_JOB_LOG_PATH:/tmp/xxl-job}
+    log-retention-days: ${XXL_JOB_LOG_RETENTION_DAYS:30}
   internal:
     caller: ${RAY_INTERNAL_CALLER:roamly-support}
     key-id: ${RAY_INTERNAL_KEY_ID:unconfigured}

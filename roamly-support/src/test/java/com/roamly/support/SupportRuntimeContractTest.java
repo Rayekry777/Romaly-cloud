@@ -57,6 +57,9 @@ class SupportRuntimeContractTest {
         assertTrue(configuration.contains("RAY_INTERNAL_SUPPORT_MEDIA_PRIVATE_KEY"));
         assertTrue(configuration.contains("max-file-size: 10MB"));
         assertTrue(configuration.contains("supportMediaClient:"));
+        assertTrue(configuration.contains("enabled: ${XXL_JOB_ENABLED:false}"));
+        assertTrue(configuration.contains("admin-addresses: ${XXL_JOB_ADMIN_ADDRESSES:}"));
+        assertTrue(configuration.contains("port: ${XXL_JOB_EXECUTOR_PORT:9994}"));
         assertFalse(configuration.contains("localhost"));
     }
 
@@ -92,5 +95,14 @@ class SupportRuntimeContractTest {
                     assertTrue(generator instanceof DefaultIdentifierGenerator);
                     assertTrue(generator.nextId(this).longValue() > 0);
                 });
+    }
+
+    @Test
+    void maintenanceUsesTwoXxlJobHandlersWithoutLocalSchedule() throws Exception {
+        String job = Files.readString(Path.of(
+                "src/main/java/com/roamly/support/SupportMaintenanceJob.java"));
+        assertTrue(job.contains("@XxlJob(\"supportSlaRefresh\")"));
+        assertTrue(job.contains("@XxlJob(\"supportIdleClose\")"));
+        assertFalse(job.contains("@Scheduled"));
     }
 }

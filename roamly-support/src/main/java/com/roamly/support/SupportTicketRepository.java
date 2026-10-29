@@ -395,6 +395,28 @@ public class SupportTicketRepository {
                 """, id));
     }
 
+    /** 标记全部已过截止时间且尚未终结的工单为SLA超时。 */
+    public int refreshSlaBreaches() {
+        return jdbc.update("""
+                UPDATE customer_service_ticket SET sla_breached=1
+                WHERE sla_breached=0 AND sla_deadline<CURRENT_TIMESTAMP
+                  AND status NOT IN ('RESOLVED','CLOSED')
+                """);
+    }
+
+    /** 关闭已解决或等待申请人超过七天的工单，并建立七天重开窗口。 */
+    public int closeIdleTickets() {
+        return jdbc.update("""
+                UPDATE customer_service_ticket
+                SET status='CLOSED',closed_time=CURRENT_TIMESTAMP,
+                    reopen_deadline=DATE_ADD(CURRENT_TIMESTAMP,INTERVAL 7 DAY),
+                    version=version+1
+                WHERE status IN ('RESOLVED','WAITING_CUSTOMER','WAITING_MERCHANT')
+                  AND (last_message_time<=DATE_SUB(CURRENT_TIMESTAMP,INTERVAL 7 DAY)
+                    OR update_time<=DATE_SUB(CURRENT_TIMESTAMP,INTERVAL 7 DAY))
+                """);
+    }
+
     /** 锁定管理端回复所需的工单最小状态。 */
     public AdminTicketState lockAdmin(long ticketId) {
         List<AdminTicketState> rows = jdbc.query("""
