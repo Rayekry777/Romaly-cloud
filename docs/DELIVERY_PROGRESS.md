@@ -23,6 +23,8 @@
 
 2026-10-29阶段20继续统一无人值守任务：support审计Outbox的`supportAuditDelivery`已完成本地190项回归和VM 10组门禁，启用执行器时关闭原进程内轮询，并通过platform中断、同eventId恢复、旧镜像失败和当前恢复复验。本子项已实现；阶段20整体状态仍为“开发中”。
 
+同日开始product审计调度统一：新增独立product执行器与`productAuditDelivery`，启用时关闭本地轮询，并保持原RocketMQ/Outbox语义；本地194项聚合回归通过。VM真实调度尚待验收，子项与阶段20均保持“开发中”。
+
 ## 2026-10-23 product商户商品复制（已实现）
 
 已完成公开复制接口、product七表本地事务、预分配全局Long目标ID、生命周期重置、复制审计Outbox，以及platform私有媒体对象复制和V6目标绑定。跨员工授权只基于当前账号角色与商品门店归属，不错误依赖源媒体上传人。首轮VM发现product Feign签名白名单缺少复制路径，`4f62baa`增加路径及真实HTTP签名回归后完成11组VM检查。

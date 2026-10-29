@@ -603,3 +603,7 @@ trade导出只读本库V1既有`voucher_order`与`voucher_redemption`，分别�
 ### 阶段20 support审计调度统一（已实现子项，无新增DDL）
 
 `supportAuditDelivery`仍只领取`roamly_support.event_outbox`中的已提交审计事件，并通过既有租约、attempts和原eventId向platform投递；调度定义只写独立`roamly_xxl_job.xxl_job_info`。本切片不新增或修改Flyway、表、列、索引、外键、数据库账号及跨库授权，也不改变platform的`operation_audit_log/command_deduplication`幂等事实。VM已验证任务停用时零领取、启用后确认、platform中断保留原行及恢复后同eventId恰好一次落库；support保持V2且跨platform库读取返回1142，夹具清零。证据见`docs/verification/support-audit-job.json`，数据边界状态标记“已实现”。
+
+### 阶段20 product审计调度统一（开发中，无新增DDL）
+
+`productAuditDelivery`只领取既有`roamly_product.event_outbox`中的已提交商品审计事件，继续通过原租约、attempts和eventId发送RocketMQ；调度定义仅写独立`roamly_xxl_job.xxl_job_info`。不新增或修改Flyway、业务表、技术表、索引、外键、账号和跨库授权，platform Inbox与审计幂等结构也不变。VM数据边界和故障恢复尚待验收。

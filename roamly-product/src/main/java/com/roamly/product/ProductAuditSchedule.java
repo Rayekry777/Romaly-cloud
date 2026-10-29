@@ -1,7 +1,7 @@
 package com.roamly.product;
 
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -10,7 +10,8 @@ import org.springframework.scheduling.annotation.Scheduled;
 @Slf4j
 @Configuration(proxyBeanMethods = false)
 @EnableScheduling
-@ConditionalOnProperty(name = "ray.audit.transport", havingValue = "rocketmq")
+@ConditionalOnExpression("'${ray.audit.transport:disabled}' == 'rocketmq' "
+        + "and !${ray.job.enabled:false}")
 public class ProductAuditSchedule {
     private final ProductAuditDeliveryService delivery;
 

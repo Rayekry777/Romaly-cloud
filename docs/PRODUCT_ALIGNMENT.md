@@ -9,6 +9,8 @@
 
 商品媒体内容、商户商品只读列表与详情、空草稿创建、完整快照编辑、商品复制、草稿删除、提交审核、主动下架、管理端查询/决策及补贴，以及交易所需购买快照、库存预占/返还和销量确认均已完成虚拟机验收。商品同步导出也已完成VM验收。单体不存在商户主动上架接口，微服务不新增该业务动作；阶段12和阶段18 product导出子项均标记“已实现”。
 
+阶段20正在把商品审计Outbox唤醒统一到XXL-JOB：新增`productAuditDelivery`和独立product执行器，启用后关闭原进程内轮询；原RocketMQ消息、租约、eventId、ACL、批量上限和保留重试语义不变。本地194项聚合回归零失败，VM真实注册与故障恢复尚待验收，本子项标记“开发中”。
+
 ## 管理端商品同步导出（已实现）
 
 `POST /v1/admin/{resource}/export`中的`vouchers`、`voucher-products`和`voucher_products`三个字面资源由Gateway精确路由到product；其他资源仍进入platform通配兜底。product先校验资源名，再以identity权威管理员会话要求`VOUCHER_REVIEW`，未知资源不触发身份或数据库访问。

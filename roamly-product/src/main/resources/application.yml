@@ -2,6 +2,16 @@ server:
   port: ${SERVER_PORT:8080}
   forward-headers-strategy: none
 ray:
+  job:
+    enabled: ${XXL_JOB_ENABLED:false}
+    admin-addresses: ${XXL_JOB_ADMIN_ADDRESSES:}
+    access-token: ${XXL_JOB_ACCESS_TOKEN:}
+    app-name: roamly-product
+    address: ${XXL_JOB_EXECUTOR_ADDRESS:}
+    ip: ${XXL_JOB_EXECUTOR_IP:}
+    port: ${XXL_JOB_EXECUTOR_PORT:9993}
+    log-path: ${XXL_JOB_LOG_PATH:/tmp/xxl-job}
+    log-retention-days: ${XXL_JOB_LOG_RETENTION_DAYS:30}
   audit:
     transport: ${RAY_AUDIT_TRANSPORT:disabled}
     delivery-delay-ms: ${RAY_AUDIT_DELIVERY_DELAY_MS:1000}
