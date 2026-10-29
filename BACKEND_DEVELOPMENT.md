@@ -1223,8 +1223,10 @@ support审计继续使用既有本地事务Outbox、原eventId、租约和platfo
 
 VM以`36c68d5`构建镜像并完成10组检查：5秒串行任务定义、support V2和跨platform库1142拒绝、停用任务时事件保持`PENDING/attempts=0`、启用后确认且platform只落一条、platform停机时任务失败并保留原事件、恢复后同eventId确认、35项客服HTTP操作不变、上一镜像拒绝新处理器、当前镜像恢复后复验、夹具清零、只读根和唯一Gateway 18080均通过。镜像为`sha256:ac98fc134a1f546b8bc4156179f026871fd17cdc5d771b992f9d4e38a835a8bd`，证据见`docs/verification/support-audit-job.json`。本子项标记“已实现”；阶段20整体仍有其他任务与观测收口工作。
 
-## 2026-10-29 阶段20 product审计调度统一（开发中）
+## 2026-10-29 阶段20 product审计调度统一（已实现子项）
 
 product新增独立内网XXL-JOB执行器和`productAuditDelivery`处理器，固定每5秒、首节点、串行、60秒超时和两次失败重试。审计仍使用原RocketMQ生产者、Outbox租约、eventId、Topic与ACL；单轮最多处理20条并保持既有“某条保留后继续同批其他事件”的语义，只要本批存在保留事件就向调度中心报告失败。启用执行器时原本地`@Scheduled`轮询自动关闭，默认未启用时保留开发兼容路径。
 
-本地`mvn -pl roamly-product -am test`通过infrastructure 33项（7项环境跳过）、clients 45项和product 116项，共194项零失败；配置固定product内网端口9993并在监听前校验调度地址、共享令牌、端口和日志目录。本切片不改变公开接口、商品业务规则、审计载荷、Flyway或数据库事实。VM注册、Broker中断恢复、platform Inbox恰好一次和跨版本回滚尚待验收，故标记“开发中”。
+本地`mvn -pl roamly-product -am test`通过infrastructure 33项（7项环境跳过）、clients 45项和product 116项，共194项零失败；配置固定product内网端口9993并在监听前校验调度地址、共享令牌、端口和日志目录。本切片不改变公开接口、商品业务规则、审计载荷、Flyway或数据库事实。
+
+VM以`ec735cb`构建镜像并完成18组检查：执行器与5秒串行计划、停用任务零领取、真实商品和审计Outbox、成功与Broker中断失败任务日志、原事件恢复、platform Inbox去重、公开鉴权/校验/四券型默认值、platform隔离、OpenAPI和内部路由、product V2、三服务夹具清零、HTTP表面不变、上一镜像任务失败、当前镜像恢复后完整复验、只读根与唯一Gateway 18080均通过。首次门禁仅因product旧Compose引用已清理的platform镜像而无法恢复故障注入，工具改为合并platform权威发布清单后业务代码原样通过。镜像为`sha256:a1164fa899b49766c0ebf9e816461063ec4bb43a4eaff744a356836a4ba2294c`，证据见`docs/verification/product-audit-job.json`。本子项标记“已实现”。

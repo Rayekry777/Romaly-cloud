@@ -147,6 +147,6 @@ content链路验收使用真实消费者会话调用`GET /api/v1/sections?follow
 
 `supportAuditDelivery`复用`XxlJobTrace`创建固定名称的任务根Span，沿用既有低基数字段，不记录事件ID、工单ID、审计载荷或凭据。保留事件会同时向XXL-JOB报告失败并把Span标为错误；真实XXL-JOB成功、platform中断失败和恢复日志已验证。当前证据未单独查询Tempo中的该任务Span，因此不把本子项描述为Tempo查询验收完成。
 
-## product审计任务观测（开发中）
+## product审计任务观测（处理器接入已实现）
 
-`productAuditDelivery`复用相同`XxlJobTrace`封装，成功批次和含保留事件的失败批次分别写调度结果与Span状态，只记录固定任务名和调度系统，不记录商品ID、eventId、审计载荷或RocketMQ凭据。本地契约通过，VM任务日志与Tempo实际Span尚待验收。
+`productAuditDelivery`复用相同`XxlJobTrace`封装，成功批次和含保留事件的失败批次分别写调度结果与Span状态，只记录固定任务名和调度系统，不记录商品ID、eventId、审计载荷或RocketMQ凭据。VM已验证真实成功与Broker中断失败任务日志；当前证据未单独查询Tempo中的Span，因此不宣称Tempo专项验收完成。

@@ -44,6 +44,6 @@ finance执行器新增`financeSettlementGeneration`，CRON固定`0 0 2 * * ? *`�
 
 既有support执行器增加`supportAuditDelivery`，CRON固定`0/5 * * * * ? *`，首节点路由、串行阻塞、60秒超时和两次失败重试。单轮最多投递20条，遇到首条保留事件即停止并报告失败；启用执行器时关闭旧本地轮询。本地190项聚合测试通过；VM已验证真实注册、停用门控、platform中断失败、原事件保留、恢复后同eventId确认、旧镜像处理器缺失失败与当前恢复。证据见`docs/verification/support-audit-job.json`。
 
-## product审计Outbox任务（开发中）
+## product审计Outbox任务（已实现）
 
-product新增固定内网地址`http://product:9993`的执行器和`productAuditDelivery`，CRON为`0/5 * * * * ? *`，首节点、串行、60秒超时及两次重试。单轮最多投递20条，保留事件不阻断同批其他事件但会使本次任务失败；启用时关闭旧本地轮询。本地194项聚合测试通过，VM注册与故障恢复尚待验证。
+product新增固定内网地址`http://product:9993`的执行器和`productAuditDelivery`，CRON为`0/5 * * * * ? *`，首节点、串行、60秒超时及两次重试。单轮最多投递20条，保留事件不阻断同批其他事件但会使本次任务失败；启用时关闭旧本地轮询。本地194项聚合测试通过；VM已验证注册、停用门控、成功与Broker中断失败日志、原事件恢复、platform Inbox去重、旧镜像失败与当前恢复。证据见`docs/verification/product-audit-job.json`。
