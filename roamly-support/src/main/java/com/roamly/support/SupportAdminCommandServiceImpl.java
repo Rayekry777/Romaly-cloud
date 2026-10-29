@@ -2,14 +2,18 @@ package com.roamly.support;
 
 import com.baomidou.mybatisplus.core.incrementer.IdentifierGenerator;
 import com.ray.dto.CustomerServiceReplyDTO;
+import com.ray.dto.CustomerServiceStatusDTO;
+import com.ray.enums.CustomerServiceTicketStatus;
 import com.ray.vo.CustomerServiceTicketVO;
 import com.roamly.api.identity.AdminAuthority;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -23,6 +27,8 @@ public class SupportAdminCommandServiceImpl implements SupportAdminCommandServic
             SupportAdminCommandServiceImpl.class);
     private static final Set<String> MESSAGE_TYPES = Set.of(
             "TEXT", "IMAGE", "ATTACHMENT", "SYSTEM");
+    private static final Map<CustomerServiceTicketStatus,
+            Set<CustomerServiceTicketStatus>> TRANSITIONS = transitions();
     private final SupportAdminAuthority authority;
     private final SupportTicketRepository tickets;
     private final SupportAuditEventStore audits;
@@ -75,6 +81,40 @@ public class SupportAdminCommandServiceImpl implements SupportAdminCommandServic
     public CustomerServiceTicketVO internalNote(
             long ticketId, CustomerServiceReplyDTO request) {
         return writeMessage(ticketId, request, true);
+    }
+
+    /** 工单锁、版本条件更新、系统消息与审计Outbox使用同一本地事务。 */
+    @Override
+    @Transactional
+    public CustomerServiceTicketVO updateStatus(
+            long ticketId, CustomerServiceStatusDTO request) {
+        AdminAuthority admin = authority.requireManage();
+        long adminId = SupportIds.parse(admin.id(), "adminId");
+        SupportTicketRepository.AdminTicketState state = tickets.lockAdmin(ticketId);
+        if (state == null) {
+            throw SupportBusinessException.notFound(
+                    "TICKET_NOT_FOUND", "客服工单不存在");
+        }
+        CustomerServiceTicketStatus from = ticketStatus(state.status());
+        CustomerServiceTicketStatus to = request.status();
+        requireTransition(from, to);
+        if (from != CustomerServiceTicketStatus.OPEN) {
+            requireAssignee(state, adminId, admin.role());
+        }
+        Long claimAssignee = from == CustomerServiceTicketStatus.OPEN
+                && to == CustomerServiceTicketStatus.CLAIMED ? adminId : null;
+        LocalDateTime now = LocalDateTime.now(clock);
+        tickets.completeAdminStatusTransition(
+                ticketId, state.version(), to.name(), claimAssignee, now);
+        long messageId = identifiers.nextId(this).longValue();
+        tickets.insertSystemMessage(messageId, ticketId, adminId,
+                "工单状态由 " + from.name() + " 变更为 " + to.name());
+        tickets.completeSystemMessage(ticketId, now);
+        audits.append(admin, "CUSTOMER_SERVICE_STATUS_CHANGED",
+                ticketId, state.version() + 1L);
+        log.info("[平台客服] 工单状态变更，ticketId={}，from={}，to={}，adminId={}",
+                ticketId, from, to, adminId);
+        return requireTicket(adminId, ticketId);
     }
 
     private CustomerServiceTicketVO writeMessage(long ticketId,
@@ -134,6 +174,52 @@ public class SupportAdminCommandServiceImpl implements SupportAdminCommandServic
                     "INVALID_TICKET_TRANSITION",
                     "不允许从 " + from + " 切换到 " + target);
         }
+    }
+
+    private void requireTransition(CustomerServiceTicketStatus from,
+            CustomerServiceTicketStatus to) {
+        if (from == to || !TRANSITIONS.getOrDefault(from, Set.of()).contains(to)) {
+            throw SupportBusinessException.conflict(
+                    "INVALID_TICKET_TRANSITION",
+                    "不允许从 " + from.name() + " 切换到 " + to.name());
+        }
+    }
+
+    private CustomerServiceTicketStatus ticketStatus(String value) {
+        try {
+            return CustomerServiceTicketStatus.valueOf(value);
+        } catch (RuntimeException exception) {
+            throw SupportBusinessException.badRequest(
+                    "INVALID_TICKET_STATUS", "工单状态无效");
+        }
+    }
+
+    private static Map<CustomerServiceTicketStatus,
+            Set<CustomerServiceTicketStatus>> transitions() {
+        Map<CustomerServiceTicketStatus, Set<CustomerServiceTicketStatus>> result =
+                new EnumMap<>(CustomerServiceTicketStatus.class);
+        result.put(CustomerServiceTicketStatus.OPEN,
+                Set.of(CustomerServiceTicketStatus.CLAIMED,
+                        CustomerServiceTicketStatus.CLOSED));
+        result.put(CustomerServiceTicketStatus.CLAIMED,
+                Set.of(CustomerServiceTicketStatus.WAITING_CUSTOMER,
+                        CustomerServiceTicketStatus.WAITING_MERCHANT,
+                        CustomerServiceTicketStatus.WAITING_INTERNAL,
+                        CustomerServiceTicketStatus.RESOLVED));
+        result.put(CustomerServiceTicketStatus.WAITING_CUSTOMER,
+                Set.of(CustomerServiceTicketStatus.CLAIMED,
+                        CustomerServiceTicketStatus.CLOSED));
+        result.put(CustomerServiceTicketStatus.WAITING_MERCHANT,
+                Set.of(CustomerServiceTicketStatus.CLAIMED,
+                        CustomerServiceTicketStatus.CLOSED));
+        result.put(CustomerServiceTicketStatus.WAITING_INTERNAL,
+                Set.of(CustomerServiceTicketStatus.CLAIMED,
+                        CustomerServiceTicketStatus.CLOSED));
+        result.put(CustomerServiceTicketStatus.RESOLVED,
+                Set.of(CustomerServiceTicketStatus.CLOSED,
+                        CustomerServiceTicketStatus.CLAIMED));
+        result.put(CustomerServiceTicketStatus.CLOSED, Set.of());
+        return Map.copyOf(result);
     }
 
     private String messageType(String value) {

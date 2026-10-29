@@ -234,11 +234,41 @@ public class SupportTicketRepository {
 
     /** 对齐单体认领系统消息带来的内部备注和最后消息事实。 */
     public void completeClaimMessage(long ticketId, LocalDateTime now) {
+        completeSystemMessage(ticketId, now);
+    }
+
+    /** 对齐单体系统消息对内部备注与最后消息时间的影响。 */
+    public void completeSystemMessage(long ticketId, LocalDateTime now) {
         int updated = jdbc.update("""
                 UPDATE customer_service_ticket
                 SET has_internal_note=1,last_message_time=?,update_time=?
                 WHERE id=?
                 """, now, now, ticketId);
+        requireSingleMutation(updated);
+    }
+
+    /** 在已加锁工单上推进人工状态，并同步维护等待、解决与关闭时间事实。 */
+    public void completeAdminStatusTransition(long ticketId, int version,
+            String target, Long claimAssignee, LocalDateTime now) {
+        int updated = jdbc.update("""
+                UPDATE customer_service_ticket
+                SET status=?,assignee_admin_id=COALESCE(?,assignee_admin_id),
+                    waiting_customer_since=CASE WHEN ?='WAITING_CUSTOMER' THEN ? ELSE NULL END,
+                    waiting_merchant_since=CASE WHEN ?='WAITING_MERCHANT' THEN ? ELSE NULL END,
+                    resolved_time=CASE WHEN ?='RESOLVED' THEN ?
+                        WHEN ?='CLAIMED' THEN NULL ELSE resolved_time END,
+                    closed_time=CASE WHEN ?='CLOSED' THEN ?
+                        WHEN ?='CLAIMED' THEN NULL ELSE closed_time END,
+                    reopen_deadline=CASE WHEN ?='CLOSED' THEN ?
+                        WHEN ?='CLAIMED' THEN NULL ELSE reopen_deadline END,
+                    update_time=?,version=version+1
+                WHERE id=? AND version=?
+                """, target, claimAssignee,
+                target, now, target, now,
+                target, now, target,
+                target, now, target,
+                target, now.plusDays(7), target,
+                now, ticketId, version);
         requireSingleMutation(updated);
     }
 

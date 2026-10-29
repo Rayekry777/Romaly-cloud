@@ -1,6 +1,7 @@
 package com.roamly.support;
 
 import com.ray.dto.CustomerServiceReplyDTO;
+import com.ray.dto.CustomerServiceStatusDTO;
 import com.ray.result.Result;
 import com.ray.vo.CustomerServiceTicketVO;
 import io.swagger.v3.oas.annotations.Operation;
@@ -13,6 +14,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -96,5 +98,29 @@ public class SupportAdminCommandController {
     public Result<CustomerServiceTicketVO> internalNote(@PathVariable String id,
             @Valid @RequestBody CustomerServiceReplyDTO request) {
         return Result.ok(service.internalNote(SupportIds.parse(id, "id"), request));
+    }
+
+    /** 仅允许单体白名单中的人工状态迁移。 */
+    @PutMapping("/v1/admin/customer-service/tickets/{id}/status")
+    @Operation(summary = "更新客服工单状态",
+            operationId = "updateCustomerServiceTicketStatus")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "更新成功"),
+        @ApiResponse(responseCode = "400", description = "工单ID或目标状态无效",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class))),
+        @ApiResponse(responseCode = "401", description = "管理员登录无效或已过期",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class))),
+        @ApiResponse(responseCode = "403", description = "缺少治理权限或非当前处理人",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class))),
+        @ApiResponse(responseCode = "404", description = "工单不存在",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class))),
+        @ApiResponse(responseCode = "409", description = "当前状态不允许目标迁移",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class))),
+        @ApiResponse(responseCode = "503", description = "管理员认证服务不可用",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class)))
+    })
+    public Result<CustomerServiceTicketVO> updateStatus(@PathVariable String id,
+            @Valid @RequestBody CustomerServiceStatusDTO request) {
+        return Result.ok(service.updateStatus(SupportIds.parse(id, "id"), request));
     }
 }

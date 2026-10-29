@@ -28,7 +28,7 @@ public class AuditAppendServiceImpl implements AuditAppendService {
             "VOUCHER_PLATFORM_SUBSIDY_UPDATED", "VOUCHER_APPROVED", "VOUCHER_REJECTED");
     private static final Set<String> SUPPORT_ADMIN_ACTIONS = Set.of(
             "CUSTOMER_SERVICE_TICKET_CLAIMED", "CUSTOMER_SERVICE_REPLY_CREATED",
-            "CUSTOMER_SERVICE_INTERNAL_NOTE_CREATED");
+            "CUSTOMER_SERVICE_INTERNAL_NOTE_CREATED", "CUSTOMER_SERVICE_STATUS_CHANGED");
     private final JdbcCommandDeduplication dedup;
     private final AuditAppendRepository repository;
     private final JsonMapper json=JsonMapper.builder().build();

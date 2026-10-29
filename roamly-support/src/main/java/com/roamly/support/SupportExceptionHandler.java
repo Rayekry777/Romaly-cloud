@@ -6,6 +6,7 @@ import java.util.Objects;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -44,6 +45,14 @@ public class SupportExceptionHandler {
                 .toList();
         return ResponseEntity.badRequest().body(
                 new SupportErrorResult("VALIDATION_FAILED", "请求参数校验失败", fields));
+    }
+
+    /** JSON枚举、数值或结构无法反序列化时保持公开400契约。 */
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<SupportErrorResult> unreadableBody(
+            HttpMessageNotReadableException exception) {
+        return ResponseEntity.badRequest().body(
+                SupportErrorResult.of("VALIDATION_FAILED", "请求体格式错误"));
     }
 
     @ExceptionHandler(HandlerMethodValidationException.class)

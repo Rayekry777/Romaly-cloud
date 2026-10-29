@@ -9,6 +9,8 @@ import static org.mockito.Mockito.when;
 
 import com.baomidou.mybatisplus.core.incrementer.IdentifierGenerator;
 import com.ray.dto.CustomerServiceReplyDTO;
+import com.ray.dto.CustomerServiceStatusDTO;
+import com.ray.enums.CustomerServiceTicketStatus;
 import com.ray.vo.CustomerServiceTicketVO;
 import com.roamly.api.identity.AdminAuthority;
 import java.time.Clock;
@@ -163,6 +165,58 @@ class SupportAdminCommandServiceImplTest {
                 org.mockito.ArgumentMatchers.anyString(),
                 org.mockito.ArgumentMatchers.anyString(),
                 org.mockito.ArgumentMatchers.anyString());
+    }
+
+    @Test
+    void updatesStatusWithSystemMessageTimeFactsAndAudit() {
+        when(tickets.lockAdmin(71L)).thenReturn(state(
+                "CLAIMED", "CONSUMER", 9L, 4));
+
+        assertEquals(view, service.updateStatus(71L,
+                new CustomerServiceStatusDTO(CustomerServiceTicketStatus.RESOLVED)));
+
+        verify(tickets).completeAdminStatusTransition(
+                71L, 4, "RESOLVED", null, NOW);
+        verify(tickets).insertSystemMessage(101L, 71L, 9L,
+                "工单状态由 CLAIMED 变更为 RESOLVED");
+        verify(tickets).completeSystemMessage(71L, NOW);
+        verify(audits).append(org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.eq("CUSTOMER_SERVICE_STATUS_CHANGED"),
+                org.mockito.ArgumentMatchers.eq(71L), org.mockito.ArgumentMatchers.eq(5L));
+    }
+
+    @Test
+    void openToClaimedAutomaticallyAssignsCurrentAdministrator() {
+        when(tickets.lockAdmin(71L)).thenReturn(state(
+                "OPEN", "CONSUMER", null, 2));
+
+        service.updateStatus(71L,
+                new CustomerServiceStatusDTO(CustomerServiceTicketStatus.CLAIMED));
+
+        verify(tickets).completeAdminStatusTransition(
+                71L, 2, "CLAIMED", 9L, NOW);
+    }
+
+    @Test
+    void rejectsIllegalStatusTransitionAndWrongAssignee() {
+        when(tickets.lockAdmin(71L)).thenReturn(state(
+                "OPEN", "CONSUMER", null, 1));
+        assertEquals("INVALID_TICKET_TRANSITION", error(() -> service.updateStatus(
+                71L, new CustomerServiceStatusDTO(
+                        CustomerServiceTicketStatus.RESOLVED))));
+
+        when(tickets.lockAdmin(71L)).thenReturn(state(
+                "WAITING_CUSTOMER", "CONSUMER", 10L, 2));
+        assertEquals("TICKET_ASSIGNEE_REQUIRED", error(() -> service.updateStatus(
+                71L, new CustomerServiceStatusDTO(
+                        CustomerServiceTicketStatus.CLAIMED))));
+
+        verify(tickets, never()).completeAdminStatusTransition(
+                org.mockito.ArgumentMatchers.anyLong(),
+                org.mockito.ArgumentMatchers.anyInt(),
+                org.mockito.ArgumentMatchers.anyString(),
+                org.mockito.ArgumentMatchers.nullable(Long.class),
+                org.mockito.ArgumentMatchers.any());
     }
 
     private CustomerServiceReplyDTO request() {

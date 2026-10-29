@@ -1,6 +1,7 @@
 package com.roamly.support;
 
 import com.ray.dto.CustomerServiceReplyDTO;
+import com.ray.dto.CustomerServiceStatusDTO;
 import com.ray.vo.CustomerServiceTicketVO;
 
 /** 管理员客服认领、公开回复和内部备注命令。 */
@@ -13,4 +14,7 @@ public interface SupportAdminCommandService {
 
     /** 记录只对管理员可见的内部备注，不改变工单状态。 */
     CustomerServiceTicketVO internalNote(long ticketId, CustomerServiceReplyDTO request);
+
+    /** 按单体状态机推进工单，OPEN进入CLAIMED时自动绑定当前管理员。 */
+    CustomerServiceTicketVO updateStatus(long ticketId, CustomerServiceStatusDTO request);
 }

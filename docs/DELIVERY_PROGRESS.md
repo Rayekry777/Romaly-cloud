@@ -1085,3 +1085,5 @@ support已从仅含V1/V2迁移的聚合占位模块改为可构建的Boot 4服�
 提交`b796a93`修复后完成11组VM检查及恢复后完整复验：两个登录域真实上传读取删除、24小时临时期限、逐字节内容与安全响应头、消费者隔离、公开/内部消息可见性、非法图片零写入、platform停机恢复、V2和跨库拒绝、实际六路径OpenAPI、上一版回退、当前恢复、只读根、受限日志和唯一Gateway端口均通过。当前support镜像为`sha256:f14cbc75c153a06c420fe68136bbe4ceb272146c3933d1c11aeeb030f6fc0496`，证据见`docs/verification/support-attachments.json`和`support-deployment.json`；本子项标记“已实现”，阶段19继续“开发中”。
 
 提交`42e2c55`完成管理端认领、公开回复、内部备注及附件的14组VM检查。并发认领只产生一个赢家和一条系统消息；消费者/商户回复按申请域进入对应等待状态；内部备注不改变主状态；附件链冲突使消息、已绑定附件、版本和审计Outbox整体回滚。support以本地Outbox和原eventId投递platform受限审计，platform停机时客服命令仍成功，恢复后同一事件恰好落库一次。首轮签名门禁发现调度链路与人为追踪上下文不一致，修复为复用当前调度链路后通过；未放宽签名、scope或动作白名单。运行OpenAPI、V2/V6、双向跨库拒绝、夹具清零、旧版回退、当前恢复、只读根和唯一Gateway 18080均通过，证据见`docs/verification/support-admin-commands.json`。本子项标记“已实现”，阶段19继续因状态转交、标签、快捷回复和SLA任务保持“开发中”。
+
+2026-10-29已本地补齐管理端人工状态迁移与`CUSTOMER_SERVICE_STATUS_CHANGED`审计Outbox。同步修正单体与微服务`OPEN -> CLAIMED`未绑定当前管理员的聚合缺陷；其他迁移图、权限和错误码不变。support 12项、platform 1项和单体客服10项定向测试通过，微服务聚合回归共249项零失败；尚未VM验收，不标记“已实现”。
