@@ -18,7 +18,7 @@ from vm_tunnel import container_ip, forward
 def verify(ssh, support_document):
     suffix = secrets.token_hex(5)
     base = 9_960_000_000 + secrets.randbelow(2_000_000) * 100
-    ticket_ids = [base + index for index in range(1, 10)]
+    ticket_ids = [base + index for index in range(1, 17)]
     names = {
         'primary': 'support-command-' + suffix,
         'secondary': 'support-peer-' + suffix,
@@ -72,6 +72,13 @@ def verify(ssh, support_document):
                 ('OPEN', 'CONSUMER', None),
                 ('CLAIMED', 'CONSUMER', primary_id),
                 ('WAITING_MERCHANT', 'MERCHANT', primary_id),
+                ('OPEN', 'CONSUMER', None),
+                ('CLAIMED', 'CONSUMER', primary_id),
+                ('WAITING_CUSTOMER', 'CONSUMER', primary_id),
+                ('CLAIMED', 'CONSUMER', primary_id),
+                ('RESOLVED', 'CONSUMER', primary_id),
+                ('CLOSED', 'CONSUMER', primary_id),
+                ('CLAIMED', 'CONSUMER', secondary_id),
             ]
             with support.cursor() as cursor:
                 for index, (status, applicant, assignee) in enumerate(rows):
@@ -86,6 +93,12 @@ def verify(ssh, support_document):
                         (ticket_ids[index], f'ADMIN-CMD-{suffix}-{index}', status,
                          applicant, base + 100 + index, '命令工单' + str(index),
                          assignee, applicant, base + 100 + index))
+                cursor.execute('''UPDATE customer_service_ticket
+                    SET waiting_customer_since=DATE_SUB(NOW(),INTERVAL 10 MINUTE)
+                    WHERE id=%s''', (ticket_ids[11],))
+                cursor.execute('''UPDATE customer_service_ticket
+                    SET resolved_time=DATE_SUB(NOW(),INTERVAL 10 MINUTE)
+                    WHERE id=%s''', (ticket_ids[13],))
 
             unauth = request_status('POST',
                 f'/v1/admin/customer-service/tickets/{ticket_ids[0]}/claim')
@@ -126,8 +139,9 @@ def verify(ssh, support_document):
                 raise AssertionError('Claim facts differ from monolith')
             checks.append('concurrent claim has one winner one version and one system message')
 
-            def json_command(ticket_id, suffix_path, token, body, expected=200):
-                status, result = request_body_status('POST',
+            def json_command(ticket_id, suffix_path, token, body, expected=200,
+                             method='POST'):
+                status, result = request_body_status(method,
                     f'/v1/admin/customer-service/tickets/{ticket_id}/{suffix_path}',
                     body, token)
                 if status != expected:
@@ -192,6 +206,103 @@ def verify(ssh, support_document):
             if override['status'] != 'WAITING_CUSTOMER':
                 raise AssertionError('Platform administrator override differs')
             checks.append('closed unclaimed assignee and platform-admin override rules verified')
+
+            invalid_status = json_command(ticket_ids[9], 'status', tokens['primary'],
+                {'status': 'UNKNOWN'}, 400, method='PUT')
+            denied_status = json_command(ticket_ids[9], 'status', tokens['forbidden'],
+                {'status': 'CLAIMED'}, 403, method='PUT')
+            if invalid_status.get('code') != 'VALIDATION_FAILED' \
+                    or denied_status.get('code') != 'ADMIN_FORBIDDEN':
+                raise AssertionError('Status body or permission errors differ')
+
+            open_claimed = json_command(ticket_ids[9], 'status', tokens['primary'],
+                {'status': 'CLAIMED'}, method='PUT')['data']
+            waiting_internal = json_command(ticket_ids[10], 'status', tokens['primary'],
+                {'status': 'WAITING_INTERNAL'}, method='PUT')['data']
+            waiting_reclaimed = json_command(ticket_ids[11], 'status', tokens['primary'],
+                {'status': 'CLAIMED'}, method='PUT')['data']
+            resolved = json_command(ticket_ids[12], 'status', tokens['primary'],
+                {'status': 'RESOLVED'}, method='PUT')['data']
+            closed_status = json_command(ticket_ids[13], 'status', tokens['primary'],
+                {'status': 'CLOSED'}, method='PUT')['data']
+            illegal = json_command(ticket_ids[14], 'status', tokens['primary'],
+                {'status': 'CLAIMED'}, 409, method='PUT')
+            wrong_status = json_command(ticket_ids[15], 'status', tokens['primary'],
+                {'status': 'RESOLVED'}, 403, method='PUT')
+            if open_claimed['status'] != 'CLAIMED' \
+                    or open_claimed['assigneeAdminId'] != str(primary_id) \
+                    or waiting_internal['status'] != 'WAITING_INTERNAL' \
+                    or waiting_reclaimed['status'] != 'CLAIMED' \
+                    or resolved['status'] != 'RESOLVED' \
+                    or closed_status['status'] != 'CLOSED' \
+                    or illegal.get('code') != 'INVALID_TICKET_TRANSITION' \
+                    or wrong_status.get('code') != 'TICKET_ASSIGNEE_REQUIRED':
+                raise AssertionError('Administrator status transition results differ')
+
+            with support.cursor() as cursor:
+                cursor.execute('''SELECT id,status,assignee_admin_id,version,
+                    waiting_customer_since,waiting_merchant_since,resolved_time,
+                    closed_time,reopen_deadline,has_internal_note
+                    FROM customer_service_ticket WHERE id IN (%s,%s,%s,%s,%s,%s,%s)
+                    ORDER BY id''', tuple(ticket_ids[9:16]))
+                status_rows = cursor.fetchall()
+                cursor.execute('''SELECT ticket_id,sender_type,sender_id,visibility,
+                    message_type,content FROM customer_service_message
+                    WHERE ticket_id IN (%s,%s,%s,%s,%s,%s,%s)
+                    ORDER BY ticket_id,id''', tuple(ticket_ids[9:16]))
+                status_messages = cursor.fetchall()
+                cursor.execute('''SELECT aggregate_id,COUNT(*) FROM event_outbox
+                    WHERE producer_service='roamly-support'
+                      AND aggregate_id IN (%s,%s,%s,%s,%s,%s,%s)
+                    GROUP BY aggregate_id ORDER BY aggregate_id''',
+                    tuple(str(value) for value in ticket_ids[9:16]))
+                status_outbox = dict(cursor.fetchall())
+            if len(status_rows) != 7:
+                raise AssertionError('Status fixtures disappeared')
+            by_id = {row[0]: row for row in status_rows}
+            claimed_row = by_id[ticket_ids[9]]
+            internal_row = by_id[ticket_ids[10]]
+            reclaimed_row = by_id[ticket_ids[11]]
+            resolved_row = by_id[ticket_ids[12]]
+            closed_row = by_id[ticket_ids[13]]
+            illegal_row = by_id[ticket_ids[14]]
+            wrong_row = by_id[ticket_ids[15]]
+            if claimed_row[1:4] != ('CLAIMED', primary_id, 4) \
+                    or claimed_row[4:9] != (None, None, None, None, None) \
+                    or claimed_row[9] != 1 \
+                    or internal_row[1:4] != ('WAITING_INTERNAL', primary_id, 4) \
+                    or internal_row[4] is not None or internal_row[5] is not None \
+                    or reclaimed_row[1:4] != ('CLAIMED', primary_id, 4) \
+                    or reclaimed_row[4] is not None \
+                    or resolved_row[1:4] != ('RESOLVED', primary_id, 4) \
+                    or resolved_row[6] is None or resolved_row[7] is not None \
+                    or closed_row[1:4] != ('CLOSED', primary_id, 4) \
+                    or closed_row[6] is None or closed_row[7] is None \
+                    or closed_row[8] is None or closed_row[8] <= closed_row[7] \
+                    or illegal_row[1:4] != ('CLOSED', primary_id, 3) \
+                    or wrong_row[1:4] != ('CLAIMED', secondary_id, 3):
+                raise AssertionError('Status database facts differ from monolith')
+            expected_status_messages = {
+                ticket_ids[9]: '工单状态由 OPEN 变更为 CLAIMED',
+                ticket_ids[10]: '工单状态由 CLAIMED 变更为 WAITING_INTERNAL',
+                ticket_ids[11]: '工单状态由 WAITING_CUSTOMER 变更为 CLAIMED',
+                ticket_ids[12]: '工单状态由 CLAIMED 变更为 RESOLVED',
+                ticket_ids[13]: '工单状态由 RESOLVED 变更为 CLOSED',
+            }
+            if len(status_messages) != 5 or any(
+                    sender != 'SYSTEM' or sender_id != primary_id
+                    or visibility != 'INTERNAL' or message_type != 'SYSTEM'
+                    or content != expected_status_messages.get(ticket_id)
+                    for ticket_id, sender, sender_id, visibility, message_type, content
+                    in status_messages):
+                raise AssertionError('Status system messages differ from monolith')
+            if any(status_outbox.get(str(ticket_id)) != 1
+                   for ticket_id in ticket_ids[9:14]) \
+                    or str(ticket_ids[14]) in status_outbox \
+                    or str(ticket_ids[15]) in status_outbox:
+                raise AssertionError('Rejected status command wrote audit Outbox')
+            checks.append('status transition matrix assignee time facts and rollback verified')
+            checks.append('OPEN to CLAIMED binds current administrator atomically')
 
             rollback_path = f'/v1/admin/customer-service/tickets/{ticket_ids[7]}/attachments'
             rollback_upload = _upload(rollback_path, tokens['primary'], 'rollback.png',
@@ -259,9 +370,14 @@ def verify(ssh, support_document):
                     (ticket_ids[1], 'CUSTOMER_SERVICE_REPLY_CREATED'),
                     (ticket_ids[2], 'CUSTOMER_SERVICE_REPLY_CREATED'),
                     (ticket_ids[3], 'CUSTOMER_SERVICE_INTERNAL_NOTE_CREATED'),
-                    (ticket_ids[5], 'CUSTOMER_SERVICE_REPLY_CREATED')):
+                    (ticket_ids[5], 'CUSTOMER_SERVICE_REPLY_CREATED'),
+                    (ticket_ids[9], 'CUSTOMER_SERVICE_STATUS_CHANGED'),
+                    (ticket_ids[10], 'CUSTOMER_SERVICE_STATUS_CHANGED'),
+                    (ticket_ids[11], 'CUSTOMER_SERVICE_STATUS_CHANGED'),
+                    (ticket_ids[12], 'CUSTOMER_SERVICE_STATUS_CHANGED'),
+                    (ticket_ids[13], 'CUSTOMER_SERVICE_STATUS_CHANGED')):
                 wait_audit(ticket_id, action)
-            checks.append('support Outbox reaches platform idempotent audit facts')
+            checks.append('support Outbox reaches platform idempotent audit facts including status changes')
 
             capture = __import__('verify_support_consumer_read').capture
             capture(ssh, 'docker stop -t 20 roamly-cloud-platform-1')
@@ -299,6 +415,8 @@ def verify(ssh, support_document):
                     ('replyCustomerServiceTicket', {'200','400','401','403','404','409','503'}),
                 ('/v1/admin/customer-service/tickets/{id}/internal-notes', 'post'):
                     ('addCustomerServiceInternalNote', {'200','400','401','403','404','409','503'}),
+                ('/v1/admin/customer-service/tickets/{id}/status', 'put'):
+                    ('updateCustomerServiceTicketStatus', {'200','400','401','403','404','409','503'}),
                 ('/v1/admin/customer-service/tickets/{ticketId}/attachments', 'post'):
                     ('uploadAdminCustomerServiceAttachment', {'200','400','401','403','404','413','503'}),
                 ('/v1/admin/customer-service/tickets/{ticketId}/attachments/{attachmentId}/content', 'get'):
@@ -313,7 +431,7 @@ def verify(ssh, support_document):
                         or not responses <= set(operation.get('responses', {})):
                     raise AssertionError('Administrator command OpenAPI differs: ' + path)
             verify_refs(support_document)
-            checks.append('six administrator command and attachment OpenAPI contracts verified')
+            checks.append('seven administrator command and attachment OpenAPI contracts verified')
 
             with support.cursor() as cursor:
                 cursor.execute('SELECT version,success FROM flyway_schema_history '
