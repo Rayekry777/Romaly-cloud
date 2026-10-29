@@ -55,13 +55,21 @@ public class InternalAuditFilter extends OncePerRequestFilter {
                 || !"POST".equals(request.getMethod())) { reject(response,403,"SERVICE_SCOPE_DENIED");return; }
         String token=request.getHeader(ServiceRequestProof.TOKEN);
         String[] fields=token.split("\\.",-1);Trust trust=fields.length==5?keys.get(fields[1]):null;
-        if(trust==null || !trust.caller().equals(request.getHeader(ServiceRequestProof.CALLER))) { reject(response,401,"INVALID_SERVICE_IDENTITY");return; }
+        if(trust==null || !trust.caller().equals(request.getHeader(ServiceRequestProof.CALLER))) {
+            log.warn("[内部审计门禁] 未识别签名密钥或调用方");
+            reject(response,401,"INVALID_SERVICE_IDENTITY");return;
+        }
         byte[] body=request.getInputStream().readNBytes(16385);
         if(body.length>16384) { reject(response,413,"AUDIT_REQUEST_TOO_LARGE");return; }
         var signed=new ServiceRequestProof.Request("roamly-platform",trust.caller(),request.getMethod(),request.getRequestURI(),null,
             request.getHeader(ServiceRequestProof.REQUEST_ID),request.getHeader("traceparent"),null,null,request.getHeader("Idempotency-Key"),body);
         String nonce=ServiceRequestProof.verify(token,trust.key(),signed,Clock.systemUTC());
-        if(nonce==null) { reject(response,401,"INVALID_SERVICE_IDENTITY");return; }
+        if(nonce==null) {
+            String trace=request.getHeader("traceparent");
+            log.warn("[内部审计门禁] 签名校验失败，traceFlags={}",
+                    trace!=null && trace.length()==55 ? trace.substring(53) : "INVALID");
+            reject(response,401,"INVALID_SERVICE_IDENTITY");return;
+        }
         String requiredScope=switch(trust.caller()) {
             case "roamly-merchant" -> "platform.audit.merchant";
             case "roamly-support" -> "platform.audit.support";
