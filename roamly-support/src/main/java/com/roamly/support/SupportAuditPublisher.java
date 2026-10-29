@@ -59,12 +59,25 @@ public class SupportAuditPublisher {
             return PublishResult.CONFIRMED;
         } catch (RuntimeException exception) {
             int status = exception instanceof FeignException feign ? feign.status() : -1;
+            String responseCode = exception instanceof FeignException feign
+                    ? responseCode(feign) : "CLIENT_FAILURE";
             boolean requiresReview = status >= 400 && status < 500 && status != 429;
             outbox.retry(delivery, Duration.ofSeconds(requiresReview ? 3600 : 5));
-            log.warn("[客服审计] 投递保留待重试，eventId={}，status={}，requiresReview={}，failureType={}",
-                    delivery.event().eventId(), status, requiresReview,
+            log.warn("[客服审计] 投递保留待重试，eventId={}，status={}，responseCode={}，"
+                            + "requiresReview={}，failureType={}",
+                    delivery.event().eventId(), status, responseCode, requiresReview,
                     exception.getClass().getSimpleName());
             return PublishResult.RETAINED;
+        }
+    }
+
+    /** 只提取稳定错误码，日志不包含内部签名、正文或应答原文。 */
+    private String responseCode(FeignException exception) {
+        try {
+            String code = json.readTree(exception.contentUTF8()).path("code").asString();
+            return code.matches("[A-Z][A-Z0-9_]{1,63}") ? code : "UNKNOWN";
+        } catch (RuntimeException ignored) {
+            return "UNKNOWN";
         }
     }
 
