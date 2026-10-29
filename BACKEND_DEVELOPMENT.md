@@ -1205,4 +1205,4 @@ platform新增仅供`roamly-support`使用的三个精确内部POST能力：保�
 
 创建事务写入support自有`customer_service_quick_reply`并追加`CUSTOMER_SERVICE_QUICK_REPLY_CREATED` Outbox；删除先锁定模板并完成所有者或平台角色校验，再软停用并追加`CUSTOMER_SERVICE_QUICK_REPLY_DELETED` Outbox。platform仅对`CUSTOMER_SERVICE_QUICK_REPLY`对象开放这两个精确动作，审计原因保留`PERSONAL/TEAM`范围，未放宽工单审计动作。本切片不新增Flyway、服务身份scope、远程调用、跨库SQL或分布式事务。
 
-聚焦support 10项、platform 1项通过；完整聚合回归通过infrastructure 33项（7跳过）、clients 45项、platform 90项（19跳过）和support 104项，共272项零失败。当前只标记“本地已实现、VM待验收”；真实Gateway权限和可见性、运行OpenAPI、真实MySQL软删除、Outbox到platform审计、故障恢复、旧版回退、当前恢复与夹具清理完成前不得标记“已实现”。
+聚焦support 10项、platform 2项通过；完整聚合回归通过infrastructure 33项（7跳过）、clients 45项、platform 91项（19跳过）和support 104项，共273项零失败。首轮VM门禁确认快捷回复业务事实成功，但共享`AuditAppendCommand`仍拒绝新对象类型，使Outbox保持未确认；工具自动恢复上一健康镜像。现已把`CUSTOMER_SERVICE_QUICK_REPLY`加入共享审计命令的精确校验和OpenAPI枚举，并增加实际Bean Validation回归，不放宽其他对象。当前仍只标记“本地已实现、VM待验收”；完整远程复验通过前不得标记“已实现”。
