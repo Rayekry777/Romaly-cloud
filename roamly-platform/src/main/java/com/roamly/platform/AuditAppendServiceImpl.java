@@ -30,6 +30,9 @@ public class AuditAppendServiceImpl implements AuditAppendService {
             "CUSTOMER_SERVICE_TICKET_CLAIMED", "CUSTOMER_SERVICE_REPLY_CREATED",
             "CUSTOMER_SERVICE_INTERNAL_NOTE_CREATED", "CUSTOMER_SERVICE_STATUS_CHANGED",
             "CUSTOMER_SERVICE_TICKET_TRANSFERRED", "CUSTOMER_SERVICE_TAGS_REPLACED");
+    private static final Set<String> SUPPORT_QUICK_REPLY_ACTIONS = Set.of(
+            "CUSTOMER_SERVICE_QUICK_REPLY_CREATED",
+            "CUSTOMER_SERVICE_QUICK_REPLY_DELETED");
     private final JdbcCommandDeduplication dedup;
     private final AuditAppendRepository repository;
     private final JsonMapper json=JsonMapper.builder().build();
@@ -76,7 +79,9 @@ public class AuditAppendServiceImpl implements AuditAppendService {
 
     static boolean supportActionAllowed(AuditAppendCommand command) {
         return "ADMIN".equals(command.actorType())
-                && "CUSTOMER_SERVICE_TICKET".equals(command.objectType())
-                && SUPPORT_ADMIN_ACTIONS.contains(command.action());
+                && (("CUSTOMER_SERVICE_TICKET".equals(command.objectType())
+                        && SUPPORT_ADMIN_ACTIONS.contains(command.action()))
+                    || ("CUSTOMER_SERVICE_QUICK_REPLY".equals(command.objectType())
+                        && SUPPORT_QUICK_REPLY_ACTIONS.contains(command.action())));
     }
 }

@@ -84,7 +84,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | product | 公开与商户商品、媒体、审核、补贴、主动下架、库存、销量、交易权威能力及商品同步导出均已完成VM验收；单体不存在商户上架接口 | 已实现 |
 | trade | 点评资格、订单、关单、支付、核销预览、固定二维码、确认核销、次卡递减、撤销、退款预占、finance正反向账本、Outbox及订单/核销同步导出已完成VM验收；订单/券/核销查询等其余接口仍待迁移 | 开发中 |
 | finance | 运行基线、支付与核销账本、退款全链路、管理端服务费/账本、商户资金、结算查询、T+1生成/首次Mock执行、公开重试及退款/账本/结算导出已完成VM验收；其他服务资源导出待迁移 | 开发中 |
-| support | 独立运行基线、消费者/商户主链路、公开附件及管理端查询、认领、回复、内部备注、附件、状态、转交和标签已完成VM验收；快捷回复和SLA未实现 | 开发中 |
+| support | 独立运行基线、消费者/商户主链路、公开附件及管理端查询、认领、回复、内部备注、附件、状态、转交和标签已完成VM验收；快捷回复本地已实现待VM验收，SLA未实现 | 开发中 |
 | discovery | 店铺发现和展示投影 | 未实现 |
 
 ## 4. 架构与数据流
@@ -140,7 +140,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 16 | 核销、次卡与撤销 | 已实现（预览、固定二维码、确认核销、次卡递减、撤销、finance正反向账本、Outbox、双库回滚、依赖故障及跨版本恢复均完成VM验收） |
 | 17 | 退款、租约与恢复 | 已实现（申请/查询/审核、Worker租约、事务外Mock、重试、结果回写、资金冲回、RocketMQ和XXL-JOB均完成VM验收） |
 | 18 | 账本、结算与导出 | 已实现（finance服务费、账本、商户资金、T+1结算、失败重试及自有导出，platform审计、merchant入驻、product商品和trade订单/核销导出均完成VM验收） |
-| 19 | 客服与服务等级 | 开发中（support运行基线、消费者/商户主链路、公开附件及管理端查询/认领/回复/内部备注/附件/状态/转交/标签已完成VM验收；快捷回复和SLA未实现） |
+| 19 | 客服与服务等级 | 开发中（support运行基线、消费者/商户主链路、公开附件及管理端查询/认领/回复/内部备注/附件/状态/转交/标签已完成VM验收；快捷回复本地已实现待VM验收，SLA未实现） |
 | 20 | 任务与观测 | 开发中（XXL-JOB Admin、当前五个任务及其独立根Trace、六个运行服务指标、Prometheus、Grafana、Alertmanager内网路由、Loki/Alloy集中日志、Tempo/Alloy OTLP接收基础、Gateway→merchant、Gateway→content→identity、Gateway→platform→identity、merchant→trade链路及两条RocketMQ传播已实现；其他业务消息、尚未迁移服务追踪与外部告警通知未实现） |
 | 21 | 单体与微服务全量对齐验收 | 未实现 |
 | 22 | 部署、回滚、恢复与运维文档 | 未实现 |
@@ -1198,3 +1198,11 @@ platform新增仅供`roamly-support`使用的三个精确内部POST能力：保�
 写操作先锁定support自有工单，再完整验证标签集合，随后删除旧关系、按请求顺序插入`customer_service_ticket_tag`并写`CUSTOMER_SERVICE_TAGS_REPLACED`审计Outbox，全部处于同一本地事务。标签变化沿用单体语义，不修改工单主状态、时间和`version`，不新增系统消息；platform仅增加该精确审计动作，快捷回复动作仍拒绝。本切片不新增Flyway、服务身份scope、远程调用、跨库SQL或分布式事务。聚焦support 8项、platform 1项通过；完整回归通过infrastructure 33项（7跳过）、clients 45项、platform 90项（19跳过）和support 96项，共264项零失败。
 
 提交`8bc9bb2`构建的support/platform镜像完成21项VM检查：字典读写权限、启用项过滤、重复/非法/缺失/停用/超限标签、失败命令保留旧关系且零Outbox、请求顺序、空集合清理、同工单并发替换无混合集合、创建管理员、状态与版本不变、原eventId审计落platform、11条管理命令OpenAPI、support V2/platform V6、双向跨库1142拒绝、标签及全部业务夹具清零、旧版标签路由不存在和当前恢复后复验。首次部署的业务门禁已通过，回滚阶段因工具仍把上一阶段已有转交路由列为本次禁用路由而误报并自动恢复旧镜像；收窄为两个标签路由后完整通过。当前两服务运行`8bc9bb2`镜像，只读根保持且仅Gateway发布18080；证据见`docs/verification/support-admin-commands.json`。本子项标记“已实现”，进程强杀、断电、多实例调度竞争和TLS仍未验证。
+
+## 2026-10-29 阶段19客服快捷回复（本地已实现，VM待验收）
+
+新增单体兼容的`GET/POST /v1/admin/customer-service/quick-replies`与`DELETE /v1/admin/customer-service/quick-replies/{id}`。列表实时要求`CUSTOMER_SERVICE_READ`，只返回全部启用团队模板和当前管理员本人启用的个人模板，并按`sort_order,id`正序；创建和删除实时要求`CUSTOMER_SERVICE_MANAGE`。普通客服只能创建和删除自己的个人模板，只有平台管理员可以创建和删除团队模板；标题、内容、范围和默认排序值保持单体契约，删除继续采用软停用。
+
+创建事务写入support自有`customer_service_quick_reply`并追加`CUSTOMER_SERVICE_QUICK_REPLY_CREATED` Outbox；删除先锁定模板并完成所有者或平台角色校验，再软停用并追加`CUSTOMER_SERVICE_QUICK_REPLY_DELETED` Outbox。platform仅对`CUSTOMER_SERVICE_QUICK_REPLY`对象开放这两个精确动作，审计原因保留`PERSONAL/TEAM`范围，未放宽工单审计动作。本切片不新增Flyway、服务身份scope、远程调用、跨库SQL或分布式事务。
+
+聚焦support 10项、platform 1项通过；完整聚合回归通过infrastructure 33项（7跳过）、clients 45项、platform 90项（19跳过）和support 104项，共272项零失败。当前只标记“本地已实现、VM待验收”；真实Gateway权限和可见性、运行OpenAPI、真实MySQL软删除、Outbox到platform审计、故障恢复、旧版回退、当前恢复与夹具清理完成前不得标记“已实现”。

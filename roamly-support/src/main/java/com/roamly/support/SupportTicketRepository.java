@@ -4,6 +4,7 @@ import com.ray.result.PageResult;
 import com.ray.vo.CustomerServiceAttachmentVO;
 import com.ray.vo.CustomerServiceMessageVO;
 import com.ray.vo.CustomerServiceMessagePageVO;
+import com.ray.vo.CustomerServiceQuickReplyVO;
 import com.ray.vo.CustomerServiceTagVO;
 import com.ray.vo.CustomerServiceTicketVO;
 import com.ray.vo.CustomerServiceTransferVO;
@@ -348,6 +349,50 @@ public class SupportTicketRepository {
                 VALUES (?,?,?,?)
                 """, id, ticketId, tagId, adminId);
         requireSingleMutation(inserted);
+    }
+
+    /** 返回团队模板和当前管理员个人模板，保持排序值与ID正序。 */
+    public List<CustomerServiceQuickReplyVO> listQuickReplies(long adminId) {
+        return jdbc.query("""
+                SELECT id,title,content,scope,owner_admin_id,sort_order
+                FROM customer_service_quick_reply
+                WHERE enabled=1 AND (scope='TEAM'
+                    OR (scope='PERSONAL' AND owner_admin_id=?))
+                ORDER BY sort_order,id
+                """, (row, index) -> new CustomerServiceQuickReplyVO(
+                        Long.toString(row.getLong("id")), row.getString("title"),
+                        row.getString("content"), row.getString("scope"),
+                        SupportIds.format(nullableLong(row, "owner_admin_id")),
+                        row.getInt("sort_order")), adminId);
+    }
+
+    /** 插入启用快捷回复模板。 */
+    public void insertQuickReply(long id, String title, String content,
+            String scope, Long ownerAdminId, int sortOrder) {
+        int inserted = jdbc.update("""
+                INSERT INTO customer_service_quick_reply(
+                    id,title,content,scope,owner_admin_id,enabled,sort_order)
+                VALUES (?,?,?,?,?,1,?)
+                """, id, title, content, scope, ownerAdminId, sortOrder);
+        requireSingleMutation(inserted);
+    }
+
+    /** 锁定快捷回复的删除授权最小事实。 */
+    public QuickReplyRow lockQuickReply(long id) {
+        List<QuickReplyRow> rows = jdbc.query("""
+                SELECT scope,owner_admin_id,enabled
+                FROM customer_service_quick_reply WHERE id=? FOR UPDATE
+                """, (row, index) -> new QuickReplyRow(
+                        row.getString("scope"), nullableLong(row, "owner_admin_id"),
+                        row.getBoolean("enabled")), id);
+        return rows.isEmpty() ? null : rows.getFirst();
+    }
+
+    /** 软删除快捷回复，已锁定行必须恰好修改一次。 */
+    public void disableQuickReply(long id) {
+        requireSingleMutation(jdbc.update("""
+                UPDATE customer_service_quick_reply SET enabled=0 WHERE id=? AND enabled=1
+                """, id));
     }
 
     /** 锁定管理端回复所需的工单最小状态。 */
@@ -875,6 +920,9 @@ public class SupportTicketRepository {
     /** 管理员回复状态机所需的已锁定最小事实。 */
     public record AdminTicketState(String status, String applicantType,
             Long assigneeAdminId, int version) {}
+
+    /** 快捷回复删除授权所需的已锁定最小事实。 */
+    public record QuickReplyRow(String scope, Long ownerAdminId, boolean enabled) {}
 
     /** 附件权限与对象读取所需的support本地最小事实。 */
     public record AttachmentRow(long id, long ticketId, Long messageId, String status,
