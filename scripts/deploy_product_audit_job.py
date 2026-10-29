@@ -48,9 +48,14 @@ def main():
         executor_env, group_id, job_id = ensure_product_xxl_job(ssh)
         with ssh.open_sftp() as sftp:
             current = json.loads(sftp.open(REMOTE_ROOT + '/product-verified.json').read())
+            platform_current = json.loads(
+                sftp.open(REMOTE_ROOT + '/platform-verified.json').read())
             gateway = json.loads(sftp.open(REMOTE_ROOT + '/gateway-verified.json').read())
             broker = json.loads(sftp.open(REMOTE_ROOT + '/rocketmq-verified.json').read())
             compose = yaml.safe_load(sftp.open(current['release'] + '/compose.yaml').read())
+            platform_compose = yaml.safe_load(
+                sftp.open(platform_current['release'] + '/compose.yaml').read())
+        compose['services']['platform'] = platform_compose['services']['platform']
         release = f'{REMOTE_ROOT}/releases/{sha}/product-audit-job'
         with ssh.open_sftp() as sftp:
             for directory in (f'{REMOTE_ROOT}/releases/{sha}', release):
@@ -119,7 +124,8 @@ def main():
             try:
                 set_job_enabled(ssh, False)
                 target(ssh, previous_release, 'product')
-                wait_for_discovery(ssh, ('product',))
+                target(ssh, platform_current['release'], 'platform')
+                wait_for_discovery(ssh, ('platform', 'product'))
             except Exception:
                 pass
             raise
