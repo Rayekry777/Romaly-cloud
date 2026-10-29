@@ -8,6 +8,7 @@ import java.time.Duration;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -23,6 +24,7 @@ public class SupportAuditPublisher {
     private final PlatformAuditClient platform;
     private final JsonMapper json = JsonMapper.builder().build();
 
+    @Autowired
     public SupportAuditPublisher(JdbcTemplate jdbc, PlatformTransactionManager transactions,
             PlatformAuditClient platform) {
         this(new JdbcOutbox(jdbc, transactions), platform);

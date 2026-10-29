@@ -7,6 +7,7 @@ import com.roamly.infrastructure.event.JdbcOutbox;
 import java.time.Instant;
 import java.util.Set;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -24,6 +25,7 @@ public class SupportAuditEventStore {
     private final JdbcOutbox outbox;
     private final JsonMapper json = JsonMapper.builder().build();
 
+    @Autowired
     public SupportAuditEventStore(JdbcTemplate jdbc,
             PlatformTransactionManager transactions) {
         this(new JdbcOutbox(jdbc, transactions));
