@@ -189,6 +189,21 @@ public class SupportAttachmentController {
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(summary = "客服上传工单附件",
             operationId = "uploadAdminCustomerServiceAttachment")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "上传成功"),
+        @ApiResponse(responseCode = "400", description = "ID或图片格式错误",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class))),
+        @ApiResponse(responseCode = "401", description = "管理员登录无效或已过期",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class))),
+        @ApiResponse(responseCode = "403", description = "缺少客服读取权限",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class))),
+        @ApiResponse(responseCode = "404", description = "工单不存在",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class))),
+        @ApiResponse(responseCode = "413", description = "图片超过10MB",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class))),
+        @ApiResponse(responseCode = "503", description = "认证或对象存储不可用",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class)))
+    })
     public Result<CustomerServiceAttachmentVO> adminUpload(
             @PathVariable String ticketId, @RequestParam("file") MultipartFile file) {
         return Result.ok(service.upload(SupportIds.parse(ticketId, "ticketId"), file,
@@ -199,6 +214,19 @@ public class SupportAttachmentController {
     @GetMapping("/v1/admin/customer-service/tickets/{ticketId}/attachments/{attachmentId}/content")
     @Operation(summary = "客服读取工单附件",
             operationId = "getAdminCustomerServiceAttachmentContent")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "读取成功"),
+        @ApiResponse(responseCode = "400", description = "ID格式错误",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class))),
+        @ApiResponse(responseCode = "401", description = "管理员登录无效或已过期",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class))),
+        @ApiResponse(responseCode = "403", description = "缺少客服读取权限",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class))),
+        @ApiResponse(responseCode = "404", description = "工单或附件不存在、临时附件不属于本人",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class))),
+        @ApiResponse(responseCode = "503", description = "认证或对象存储不可用",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class)))
+    })
     public ResponseEntity<byte[]> adminContent(
             @PathVariable String ticketId, @PathVariable String attachmentId) {
         return content(service.read(SupportIds.parse(ticketId, "ticketId"),
@@ -210,6 +238,21 @@ public class SupportAttachmentController {
     @DeleteMapping("/v1/admin/customer-service/tickets/{ticketId}/attachments/{attachmentId}")
     @Operation(summary = "客服删除临时附件",
             operationId = "deleteAdminCustomerServiceAttachment")
+    @ApiResponses({
+        @ApiResponse(responseCode = "204", description = "删除成功"),
+        @ApiResponse(responseCode = "400", description = "ID格式错误",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class))),
+        @ApiResponse(responseCode = "401", description = "管理员登录无效或已过期",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class))),
+        @ApiResponse(responseCode = "403", description = "缺少客服读取权限",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class))),
+        @ApiResponse(responseCode = "404", description = "工单或附件不存在",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class))),
+        @ApiResponse(responseCode = "409", description = "附件已绑定或不属于当前管理员",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class))),
+        @ApiResponse(responseCode = "503", description = "管理员认证服务不可用",
+                content = @Content(schema = @Schema(implementation = SupportErrorResult.class)))
+    })
     public ResponseEntity<Void> adminDelete(
             @PathVariable String ticketId, @PathVariable String attachmentId) {
         service.deleteTemporary(SupportIds.parse(ticketId, "ticketId"),

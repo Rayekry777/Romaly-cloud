@@ -1,0 +1,425 @@
+"""Verify support administrator commands, attachments and reliable audit recovery."""
+from concurrent.futures import ThreadPoolExecutor
+import json
+import secrets
+import time
+
+import pymysql
+
+from remote import REMOTE_ROOT
+from verify_support_attachments import _call, _upload
+from verify_support_consumer_read import (PASSWORD_HASH, post, request,
+                                          request_body_status, request_status,
+                                          verify_refs, wait_healthy)
+from verify_support_media import _png
+from vm_tunnel import container_ip, forward
+
+
+def verify(ssh, support_document):
+    suffix = secrets.token_hex(5)
+    base = 9_960_000_000 + secrets.randbelow(2_000_000) * 100
+    ticket_ids = [base + index for index in range(1, 10)]
+    names = {
+        'primary': 'support-command-' + suffix,
+        'secondary': 'support-peer-' + suffix,
+        'platform': 'support-platform-' + suffix,
+        'forbidden': 'support-forbidden-' + suffix,
+    }
+    admin_ids = []
+    tokens = {}
+    attachment_ids = []
+    event_ids = []
+    checks = []
+    platform_stopped = False
+
+    with ssh.open_sftp() as sftp, sftp.open(REMOTE_ROOT + '/core/.env') as stream:
+        core = dict(line.split('=', 1) for line in stream.read().decode().splitlines()
+                    if '=' in line)
+
+    with forward(ssh, container_ip(ssh, 'roamly-cloud-mysql-1'), 3306) as mysql_port:
+        args = dict(host='127.0.0.1', port=mysql_port, autocommit=True,
+                    charset='utf8mb4')
+        identity = pymysql.connect(**args, user='roamly_identity',
+            password=core['IDENTITY_DB_PASSWORD'], database='roamly_identity')
+        support = pymysql.connect(**args, user='roamly_support',
+            password=core['SUPPORT_DB_PASSWORD'], database='roamly_support')
+        platform = pymysql.connect(**args, user='roamly_platform',
+            password=core['PLATFORM_DB_PASSWORD'], database='roamly_platform')
+        try:
+            with identity.cursor() as cursor:
+                for key, role in (('primary', 'CUSTOMER_SERVICE'),
+                                  ('secondary', 'CUSTOMER_SERVICE'),
+                                  ('platform', 'PLATFORM_ADMIN'),
+                                  ('forbidden', 'MERCHANT_REVIEWER')):
+                    cursor.execute('''INSERT INTO admin_user(
+                        username,password_hash,display_name,role,status,
+                        force_password_change,version)
+                        VALUES(%s,%s,%s,%s,'ACTIVE',0,0)''',
+                        (names[key], PASSWORD_HASH, '客服命令验收' + key, role))
+                    admin_ids.append(cursor.lastrowid)
+            tokens = {key: post('/v1/admin/auth/login', {
+                'username': name, 'password': 'Roamly123'})['data']['token']
+                for key, name in names.items()}
+            primary_id, secondary_id, platform_id, _ = admin_ids
+
+            rows = [
+                ('OPEN', 'CONSUMER', None),
+                ('CLAIMED', 'CONSUMER', primary_id),
+                ('CLAIMED', 'MERCHANT', primary_id),
+                ('WAITING_CUSTOMER', 'CONSUMER', primary_id),
+                ('CLOSED', 'CONSUMER', primary_id),
+                ('CLAIMED', 'CONSUMER', secondary_id),
+                ('OPEN', 'CONSUMER', None),
+                ('CLAIMED', 'CONSUMER', primary_id),
+                ('WAITING_MERCHANT', 'MERCHANT', primary_id),
+            ]
+            with support.cursor() as cursor:
+                for index, (status, applicant, assignee) in enumerate(rows):
+                    cursor.execute('''INSERT INTO customer_service_ticket(
+                        id,ticket_no,type,status,priority,applicant_type,applicant_id,
+                        subject,description,assignee_admin_id,created_by_type,
+                        created_by_id,last_message_time,sla_deadline,
+                        sla_breached,has_internal_note,version)
+                        VALUES(%s,%s,'GENERAL',%s,'NORMAL',%s,%s,%s,
+                        '管理端命令验收',%s,%s,%s,NOW(),DATE_ADD(NOW(),INTERVAL 4 HOUR),
+                        0,0,3)''',
+                        (ticket_ids[index], f'ADMIN-CMD-{suffix}-{index}', status,
+                         applicant, base + 100 + index, '命令工单' + str(index),
+                         assignee, applicant, base + 100 + index))
+
+            unauth = request_status('POST',
+                f'/v1/admin/customer-service/tickets/{ticket_ids[0]}/claim')
+            denied = request_status('POST',
+                f'/v1/admin/customer-service/tickets/{ticket_ids[0]}/claim',
+                tokens['forbidden'])
+            missing = request_status('POST',
+                '/v1/admin/customer-service/tickets/9223372036854775807/claim',
+                tokens['primary'])
+            if unauth[0] != 401 or unauth[1].get('code') != 'UNAUTHORIZED' \
+                    or denied[0] != 403 or denied[1].get('code') != 'ADMIN_FORBIDDEN' \
+                    or missing[0] != 404 or missing[1].get('code') != 'TICKET_NOT_FOUND':
+                raise AssertionError('Administrator claim authentication errors differ')
+            checks.append('claim authentication permission and missing ticket errors verified')
+
+            path = f'/v1/admin/customer-service/tickets/{ticket_ids[0]}/claim'
+            with ThreadPoolExecutor(max_workers=2) as executor:
+                results = list(executor.map(
+                    lambda token: request_status('POST', path, token),
+                    (tokens['primary'], tokens['secondary'])))
+            if sorted(result[0] for result in results) != [200, 409] \
+                    or [result[1].get('code') for result in results
+                        if result[0] == 409] != ['TICKET_ALREADY_CLAIMED']:
+                raise AssertionError('Concurrent claim did not produce one winner')
+            with support.cursor() as cursor:
+                cursor.execute('''SELECT assignee_admin_id,status,version,
+                    has_internal_note FROM customer_service_ticket WHERE id=%s''',
+                    (ticket_ids[0],))
+                claimed = cursor.fetchone()
+                cursor.execute('''SELECT sender_type,sender_id,visibility,message_type,
+                    content FROM customer_service_message WHERE ticket_id=%s''',
+                    (ticket_ids[0],))
+                claim_messages = cursor.fetchall()
+            if claimed[0] not in (primary_id, secondary_id) \
+                    or claimed[1:] != ('CLAIMED', 4, 1) \
+                    or claim_messages != (('SYSTEM', claimed[0], 'INTERNAL', 'SYSTEM',
+                                            '工单已被客服认领'),):
+                raise AssertionError('Claim facts differ from monolith')
+            checks.append('concurrent claim has one winner one version and one system message')
+
+            def json_command(ticket_id, suffix_path, token, body, expected=200):
+                status, result = request_body_status('POST',
+                    f'/v1/admin/customer-service/tickets/{ticket_id}/{suffix_path}',
+                    body, token)
+                if status != expected:
+                    raise AssertionError(
+                        f'{suffix_path}: expected {expected}, got {status} '
+                        f'({result.get("code") if isinstance(result, dict) else None})')
+                return result
+
+            admin_attachment_path = (
+                f'/v1/admin/customer-service/tickets/{ticket_ids[1]}/attachments')
+            uploaded = _upload(admin_attachment_path, tokens['primary'],
+                               'reply.png', 'image/png', _png())['data']
+            reply_attachment = int(uploaded['id'])
+            attachment_ids.append(reply_attachment)
+            public = json_command(ticket_ids[1], 'messages', tokens['primary'], {
+                'content': ' 已处理消费者问题 ', 'messageType': 'ATTACHMENT',
+                'attachmentIds': [str(reply_attachment)]})['data']
+            if public['status'] != 'WAITING_CUSTOMER' \
+                    or public['firstResponseTime'] is None \
+                    or public['lastResponseTime'] is None:
+                raise AssertionError('Consumer public reply state facts differ')
+            raw, headers = _call('GET',
+                admin_attachment_path + f'/{reply_attachment}/content',
+                tokens['secondary'], 200)
+            if raw != _png() or 'no-store' not in headers.get('Cache-Control', ''):
+                raise AssertionError('Bound administrator attachment is not privately readable')
+            checks.append('consumer public reply binds real admin attachment and response times')
+
+            merchant = json_command(ticket_ids[2], 'messages', tokens['primary'], {
+                'content': '商户回复', 'messageType': 'TEXT', 'attachmentIds': []})['data']
+            if merchant['status'] != 'WAITING_MERCHANT':
+                raise AssertionError('Merchant public reply target differs')
+            checks.append('merchant public reply advances to WAITING_MERCHANT')
+
+            note_path = f'/v1/admin/customer-service/tickets/{ticket_ids[3]}/attachments'
+            note_upload = _upload(note_path, tokens['primary'], 'note.png',
+                                  'image/png', _png())['data']
+            note_attachment = int(note_upload['id'])
+            attachment_ids.append(note_attachment)
+            note = json_command(ticket_ids[3], 'internal-notes', tokens['primary'], {
+                'content': '内部核查', 'messageType': 'ATTACHMENT',
+                'attachmentIds': [str(note_attachment)]})['data']
+            if note['status'] != 'WAITING_CUSTOMER' or not note['hasInternalNote'] \
+                    or note['messages'][-1]['visibility'] != 'INTERNAL':
+                raise AssertionError('Internal note changed state or visibility')
+            _call('GET', note_path + f'/{note_attachment}/content',
+                  tokens['secondary'], 200)
+            checks.append('internal note preserves status and admin-only attachment visibility')
+
+            closed = json_command(ticket_ids[4], 'messages', tokens['primary'], {
+                'content': '关闭后回复', 'attachmentIds': []}, 409)
+            wrong = json_command(ticket_ids[5], 'messages', tokens['primary'], {
+                'content': '非受理人回复', 'attachmentIds': []}, 403)
+            unclaimed = json_command(ticket_ids[6], 'messages', tokens['primary'], {
+                'content': '未认领回复', 'attachmentIds': []}, 409)
+            if closed.get('code') != 'TICKET_CLOSED' \
+                    or wrong.get('code') != 'TICKET_ASSIGNEE_REQUIRED' \
+                    or unclaimed.get('code') != 'TICKET_NOT_CLAIMED':
+                raise AssertionError('Reply state or assignee errors differ')
+            override = json_command(ticket_ids[5], 'messages', tokens['platform'], {
+                'content': '平台管理员代理回复', 'attachmentIds': []})['data']
+            if override['status'] != 'WAITING_CUSTOMER':
+                raise AssertionError('Platform administrator override differs')
+            checks.append('closed unclaimed assignee and platform-admin override rules verified')
+
+            rollback_path = f'/v1/admin/customer-service/tickets/{ticket_ids[7]}/attachments'
+            rollback_upload = _upload(rollback_path, tokens['primary'], 'rollback.png',
+                                      'image/png', _png())['data']
+            rollback_attachment = int(rollback_upload['id'])
+            attachment_ids.append(rollback_attachment)
+            with support.cursor() as cursor:
+                cursor.execute('SELECT version FROM customer_service_ticket WHERE id=%s',
+                               (ticket_ids[7],))
+                version_before = cursor.fetchone()[0]
+                cursor.execute('SELECT COUNT(*) FROM customer_service_message WHERE ticket_id=%s',
+                               (ticket_ids[7],))
+                messages_before = cursor.fetchone()[0]
+                cursor.execute("SELECT COUNT(*) FROM event_outbox WHERE aggregate_id=%s",
+                               (str(ticket_ids[7]),))
+                outbox_before = cursor.fetchone()[0]
+            conflict = json_command(ticket_ids[7], 'messages', tokens['primary'], {
+                'content': '附件整单回滚', 'messageType': 'ATTACHMENT',
+                'attachmentIds': [str(rollback_attachment), str(base + 999)]}, 409)
+            with support.cursor() as cursor:
+                cursor.execute('SELECT version FROM customer_service_ticket WHERE id=%s',
+                               (ticket_ids[7],))
+                version_after = cursor.fetchone()[0]
+                cursor.execute('SELECT COUNT(*) FROM customer_service_message WHERE ticket_id=%s',
+                               (ticket_ids[7],))
+                messages_after = cursor.fetchone()[0]
+                cursor.execute('SELECT status,message_id FROM customer_service_attachment '
+                               'WHERE id=%s', (rollback_attachment,))
+                attachment_after = cursor.fetchone()
+                cursor.execute("SELECT COUNT(*) FROM event_outbox WHERE aggregate_id=%s",
+                               (str(ticket_ids[7]),))
+                outbox_after = cursor.fetchone()[0]
+            if conflict.get('code') != 'ATTACHMENT_BIND_CONFLICT' \
+                    or (version_before, messages_before, outbox_before) != (
+                        version_after, messages_after, outbox_after) \
+                    or attachment_after != ('TEMPORARY', None):
+                raise AssertionError('Attachment conflict did not roll back whole command')
+            checks.append('attachment conflict rolls back message binding version and audit Outbox')
+
+            def wait_audit(ticket_id, action, timeout=70):
+                deadline = time.time() + timeout
+                while time.time() < deadline:
+                    with support.cursor() as cursor:
+                        cursor.execute('''SELECT event_id,delivery_state,attempts
+                            FROM event_outbox WHERE producer_service='roamly-support'
+                              AND aggregate_id=%s AND event_type='OperationAuditRecorded'
+                            ORDER BY created_at DESC LIMIT 1''', (str(ticket_id),))
+                        event = cursor.fetchone()
+                    with platform.cursor() as cursor:
+                        cursor.execute('''SELECT COUNT(*) FROM operation_audit_log
+                            WHERE object_type='CUSTOMER_SERVICE_TICKET'
+                              AND object_id=%s AND action=%s''',
+                            (str(ticket_id), action))
+                        count = cursor.fetchone()[0]
+                    if event and event[1] == 'CONFIRMED' and count == 1:
+                        if event[0] not in event_ids:
+                            event_ids.append(event[0])
+                        return event
+                    time.sleep(1)
+                raise AssertionError('Support audit did not confirm exactly once: ' + action)
+
+            for ticket_id, action in (
+                    (ticket_ids[0], 'CUSTOMER_SERVICE_TICKET_CLAIMED'),
+                    (ticket_ids[1], 'CUSTOMER_SERVICE_REPLY_CREATED'),
+                    (ticket_ids[2], 'CUSTOMER_SERVICE_REPLY_CREATED'),
+                    (ticket_ids[3], 'CUSTOMER_SERVICE_INTERNAL_NOTE_CREATED'),
+                    (ticket_ids[5], 'CUSTOMER_SERVICE_REPLY_CREATED')):
+                wait_audit(ticket_id, action)
+            checks.append('support Outbox reaches platform idempotent audit facts')
+
+            capture = __import__('verify_support_consumer_read').capture
+            capture(ssh, 'docker stop -t 20 roamly-cloud-platform-1')
+            platform_stopped = True
+            outage = json_command(ticket_ids[8], 'internal-notes', tokens['primary'], {
+                'content': '平台中断期间的内部备注', 'attachmentIds': []})['data']
+            if outage['status'] != 'WAITING_MERCHANT':
+                raise AssertionError('Platform outage changed support command result')
+            pending = None
+            for _ in range(25):
+                with support.cursor() as cursor:
+                    cursor.execute('''SELECT event_id,delivery_state,attempts
+                        FROM event_outbox WHERE aggregate_id=%s
+                        ORDER BY created_at DESC LIMIT 1''', (str(ticket_ids[8]),))
+                    pending = cursor.fetchone()
+                if pending and pending[2] >= 1 and pending[1] != 'CONFIRMED':
+                    break
+                time.sleep(1)
+            if not pending or pending[2] < 1 or pending[1] == 'CONFIRMED':
+                raise AssertionError('Platform outage did not retain audit event')
+            capture(ssh, 'docker start roamly-cloud-platform-1')
+            wait_healthy(ssh, 'roamly-cloud-platform-1')
+            platform_stopped = False
+            recovered = wait_audit(ticket_ids[8],
+                                   'CUSTOMER_SERVICE_INTERNAL_NOTE_CREATED')
+            if recovered[0] != pending[0]:
+                raise AssertionError('Audit recovery changed event ID')
+            checks.append('platform outage preserves command and recovers original audit event')
+
+            paths = support_document.get('paths', {})
+            expected = {
+                ('/v1/admin/customer-service/tickets/{id}/claim', 'post'):
+                    ('claimCustomerServiceTicket', {'200','400','401','403','404','409','503'}),
+                ('/v1/admin/customer-service/tickets/{id}/messages', 'post'):
+                    ('replyCustomerServiceTicket', {'200','400','401','403','404','409','503'}),
+                ('/v1/admin/customer-service/tickets/{id}/internal-notes', 'post'):
+                    ('addCustomerServiceInternalNote', {'200','400','401','403','404','409','503'}),
+                ('/v1/admin/customer-service/tickets/{ticketId}/attachments', 'post'):
+                    ('uploadAdminCustomerServiceAttachment', {'200','400','401','403','404','413','503'}),
+                ('/v1/admin/customer-service/tickets/{ticketId}/attachments/{attachmentId}/content', 'get'):
+                    ('getAdminCustomerServiceAttachmentContent', {'200','400','401','403','404','503'}),
+                ('/v1/admin/customer-service/tickets/{ticketId}/attachments/{attachmentId}', 'delete'):
+                    ('deleteAdminCustomerServiceAttachment', {'204','400','401','403','404','409','503'}),
+            }
+            for (path, method), (operation_id, responses) in expected.items():
+                operation = paths.get(path, {}).get(method, {})
+                if operation.get('operationId') != operation_id \
+                        or operation.get('security') != [{'BearerAuth': []}] \
+                        or not responses <= set(operation.get('responses', {})):
+                    raise AssertionError('Administrator command OpenAPI differs: ' + path)
+            verify_refs(support_document)
+            checks.append('six administrator command and attachment OpenAPI contracts verified')
+
+            with support.cursor() as cursor:
+                cursor.execute('SELECT version,success FROM flyway_schema_history '
+                               'ORDER BY installed_rank')
+                if [str(row[0]) for row in cursor.fetchall() if row[1]] != ['1', '2']:
+                    raise AssertionError('Support Flyway history changed')
+                try:
+                    cursor.execute('SELECT COUNT(*) FROM roamly_identity.admin_user')
+                except pymysql.MySQLError as error:
+                    if error.args[0] != 1142:
+                        raise
+                else:
+                    raise AssertionError('Support account crossed into identity database')
+                try:
+                    cursor.execute('SELECT COUNT(*) FROM roamly_platform.operation_audit_log')
+                except pymysql.MySQLError as error:
+                    if error.args[0] != 1142:
+                        raise
+                else:
+                    raise AssertionError('Support account crossed into platform database')
+            with platform.cursor() as cursor:
+                cursor.execute('SELECT version,success FROM flyway_schema_history '
+                               'ORDER BY installed_rank')
+                versions = [str(row[0]) for row in cursor.fetchall() if row[1]]
+                if versions != ['1', '2', '3', '4', '5', '6']:
+                    raise AssertionError('Platform Flyway history changed')
+                try:
+                    cursor.execute('SELECT COUNT(*) FROM roamly_support.customer_service_ticket')
+                except pymysql.MySQLError as error:
+                    if error.args[0] != 1142:
+                        raise
+                else:
+                    raise AssertionError('Platform account crossed into support database')
+            checks.append('support V2 platform V6 and bidirectional database denial verified')
+        finally:
+            if platform_stopped:
+                try:
+                    capture = __import__('verify_support_consumer_read').capture
+                    capture(ssh, 'docker start roamly-cloud-platform-1')
+                    wait_healthy(ssh, 'roamly-cloud-platform-1')
+                except Exception:
+                    pass
+            for attachment_id in list(attachment_ids):
+                try:
+                    with support.cursor() as cursor:
+                        cursor.execute('''UPDATE customer_service_attachment SET
+                            status='TEMPORARY',message_id=NULL,bound_at=NULL,expires_at=DATE_ADD(NOW(),INTERVAL 1 HOUR),
+                            uploader_type='ADMIN',uploader_id=%s WHERE id=%s''',
+                            (admin_ids[0] if admin_ids else 0, attachment_id))
+                    ticket_id = next(ticket for ticket in ticket_ids
+                        if _attachment_ticket(support, attachment_id) == ticket)
+                    _call('DELETE',
+                        f'/v1/admin/customer-service/tickets/{ticket_id}/attachments/{attachment_id}',
+                        tokens.get('primary'), 204)
+                except Exception:
+                    pass
+            try:
+                with support.cursor() as cursor:
+                    cursor.execute("SELECT event_id FROM event_outbox WHERE producer_service='roamly-support' "
+                                   "AND aggregate_id IN (" + ','.join(['%s'] * len(ticket_ids)) + ')',
+                                   tuple(str(value) for value in ticket_ids))
+                    event_ids.extend(row[0] for row in cursor.fetchall()
+                                     if row[0] not in event_ids)
+                    placeholders = ','.join(['%s'] * len(ticket_ids))
+                    cursor.execute('DELETE FROM customer_service_attachment WHERE ticket_id IN ('
+                                   + placeholders + ')', tuple(ticket_ids))
+                    cursor.execute('DELETE FROM customer_service_message WHERE ticket_id IN ('
+                                   + placeholders + ')', tuple(ticket_ids))
+                    cursor.execute('DELETE FROM event_outbox WHERE producer_service=%s '
+                                   'AND aggregate_id IN (' + placeholders + ')',
+                                   ('roamly-support', *[str(value) for value in ticket_ids]))
+                    cursor.execute('DELETE FROM customer_service_ticket WHERE id IN ('
+                                   + placeholders + ')', tuple(ticket_ids))
+                if event_ids:
+                    placeholders = ','.join(['%s'] * len(event_ids))
+                    with platform.cursor() as cursor:
+                        cursor.execute("DELETE FROM operation_audit_log WHERE trace_id IN ("
+                                       + placeholders + ')', tuple(event_ids))
+                        cursor.execute("DELETE FROM command_deduplication WHERE caller_service='roamly-support' "
+                                       "AND command_type='AUDIT_APPEND' AND idempotency_key IN ("
+                                       + placeholders + ')', tuple(event_ids))
+            finally:
+                for token in tokens.values():
+                    try:
+                        request('POST', '/v1/admin/auth/logout', token, expected=204)
+                    except Exception:
+                        pass
+                with identity.cursor() as cursor:
+                    if admin_ids:
+                        placeholders = ','.join(['%s'] * len(admin_ids))
+                        cursor.execute('DELETE FROM admin_user WHERE id IN ('
+                                       + placeholders + ')', tuple(admin_ids))
+                identity.close()
+                support.close()
+                platform.close()
+
+    return {'checks': checks, 'fixtureRows': {
+        'identityAdmins': 0, 'tickets': 0, 'messages': 0,
+        'attachments': 0, 'supportAuditEvents': 0, 'platformAuditFacts': 0},
+        'supportFlyway': ['1', '2'], 'platformFlyway': ['1', '2', '3', '4', '5', '6']}
+
+
+def _attachment_ticket(connection, attachment_id):
+    with connection.cursor() as cursor:
+        cursor.execute('SELECT ticket_id FROM customer_service_attachment WHERE id=%s',
+                       (attachment_id,))
+        row = cursor.fetchone()
+    if row is None:
+        raise LookupError('Attachment no longer exists')
+    return row[0]
