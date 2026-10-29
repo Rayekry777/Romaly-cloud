@@ -3,6 +3,9 @@ package com.roamly.clients;
 import com.roamly.infrastructure.security.ServiceRequestProof;
 import feign.*;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
 import java.util.*;
 import org.springframework.beans.factory.annotation.Value;
@@ -29,7 +32,18 @@ public class PlatformAuditClientConfiguration {
             template.removeHeader(ServiceRequestProof.CALLER);template.removeHeader(ServiceRequestProof.TOKEN);
             template.header(ServiceRequestProof.CALLER,caller);
             template.header(ServiceRequestProof.TOKEN,ServiceRequestProof.sign(key,keyId,request,Clock.systemUTC()));
+            template.header("X-Roamly-Signed-Body-Digest", digest(template.body()));
+            template.header("X-Roamly-Signed-Context-Digest", digest((id+"\n"+traceIdentity(trace)
+                    +"\n"+header(template,"Idempotency-Key")).getBytes(StandardCharsets.UTF_8)));
         };
+    }
+    private String traceIdentity(String trace) {
+        String[] fields=trace.split("-",-1);
+        return fields.length==4 ? fields[0]+"-"+fields[1]+"-"+fields[3] : trace;
+    }
+    private String digest(byte[] value) {
+        try { return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(value)); }
+        catch(NoSuchAlgorithmException exception) { throw new IllegalStateException(exception); }
     }
     private String header(RequestTemplate template,String name) {
         var values=template.headers().entrySet().stream().filter(e->e.getKey().equalsIgnoreCase(name)).map(Map.Entry::getValue).findFirst().orElse(List.of());
