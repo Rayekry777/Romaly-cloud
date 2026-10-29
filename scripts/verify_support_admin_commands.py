@@ -19,6 +19,7 @@ def verify(ssh, support_document):
     suffix = secrets.token_hex(5)
     base = 9_960_000_000 + secrets.randbelow(2_000_000) * 100
     ticket_ids = [base + index for index in range(1, 24)]
+    tag_ids = [base + 10_001, base + 10_002, base + 10_003]
     names = {
         'primary': 'support-command-' + suffix,
         'secondary': 'support-peer-' + suffix,
@@ -113,6 +114,18 @@ def verify(ssh, support_document):
                 cursor.execute('''UPDATE customer_service_ticket
                     SET resolved_time=DATE_SUB(NOW(),INTERVAL 10 MINUTE)
                     WHERE id=%s''', (ticket_ids[13],))
+                cursor.executemany('''INSERT INTO customer_service_tag(
+                    id,code,name,color,enabled) VALUES(%s,%s,%s,%s,%s)''', (
+                    (tag_ids[0], 'REFUND_' + suffix, '退款核查', '#ef4444', 1),
+                    (tag_ids[1], 'URGENT_' + suffix, '优先处理', '#f59e0b', 1),
+                    (tag_ids[2], 'DISABLED_' + suffix, '停用标签', '#64748b', 0),
+                ))
+                cursor.executemany('''INSERT INTO customer_service_ticket_tag(
+                    id,ticket_id,tag_id,created_by_admin_id)
+                    VALUES(%s,%s,%s,%s)''', (
+                    (base + 20_001, ticket_ids[21], tag_ids[0], primary_id),
+                    (base + 20_002, ticket_ids[22], tag_ids[0], primary_id),
+                ))
 
             unauth = request_status('POST',
                 f'/v1/admin/customer-service/tickets/{ticket_ids[0]}/claim')
@@ -435,6 +448,105 @@ def verify(ssh, support_document):
                 raise AssertionError('Identity outage changed transfer facts')
             checks.append('identity outage fails transfer before local transaction and recovers')
 
+            unauth_tags = request_status(
+                'GET', '/v1/admin/customer-service/tags')
+            denied_tags = request_status(
+                'GET', '/v1/admin/customer-service/tags', tokens['forbidden'])
+            dictionary = request(
+                'GET', '/v1/admin/customer-service/tags', tokens['primary'])['data']
+            fixture_dictionary = [item for item in dictionary
+                                  if int(item['id']) in tag_ids]
+            denied_replace = json_command(ticket_ids[22], 'tags',
+                tokens['forbidden'], {'tagIds': [str(tag_ids[0])]}, 403,
+                method='PUT')
+            duplicate = json_command(ticket_ids[22], 'tags', tokens['primary'],
+                {'tagIds': [str(tag_ids[0]), str(tag_ids[0])]}, 400,
+                method='PUT')
+            invalid_identifier = json_command(ticket_ids[22], 'tags',
+                tokens['primary'], {'tagIds': ['0']}, 400, method='PUT')
+            missing_tag = json_command(ticket_ids[22], 'tags', tokens['primary'],
+                {'tagIds': [str(base + 99_999)]}, 400, method='PUT')
+            disabled_tag = json_command(ticket_ids[22], 'tags', tokens['primary'],
+                {'tagIds': [str(tag_ids[2])]}, 400, method='PUT')
+            oversized = json_command(ticket_ids[22], 'tags', tokens['primary'],
+                {'tagIds': [str(tag_ids[0])] * 11}, 400, method='PUT')
+            missing_ticket_tags = json_command(9_223_372_036_854_775_807, 'tags',
+                tokens['primary'], {'tagIds': []}, 404, method='PUT')
+            with support.cursor() as cursor:
+                cursor.execute('''SELECT tag_id,created_by_admin_id
+                    FROM customer_service_ticket_tag WHERE ticket_id=%s
+                    ORDER BY id''', (ticket_ids[22],))
+                rejected_relations = cursor.fetchall()
+                cursor.execute("SELECT COUNT(*) FROM event_outbox WHERE aggregate_id=%s",
+                               (str(ticket_ids[22]),))
+                rejected_outbox = cursor.fetchone()[0]
+            if unauth_tags[0] != 401 or unauth_tags[1].get('code') != 'UNAUTHORIZED' \
+                    or denied_tags[0] != 403 \
+                    or denied_tags[1].get('code') != 'ADMIN_FORBIDDEN' \
+                    or [int(item['id']) for item in fixture_dictionary] != tag_ids[:2] \
+                    or denied_replace.get('code') != 'ADMIN_FORBIDDEN' \
+                    or duplicate.get('code') != 'DUPLICATE_TAG' \
+                    or invalid_identifier.get('code') != 'INVALID_ID' \
+                    or missing_tag.get('code') != 'INVALID_TAG' \
+                    or disabled_tag.get('code') != 'INVALID_TAG' \
+                    or oversized.get('code') != 'VALIDATION_FAILED' \
+                    or missing_ticket_tags.get('code') != 'TICKET_NOT_FOUND' \
+                    or rejected_relations != ((tag_ids[0], primary_id),) \
+                    or rejected_outbox != 0:
+                raise AssertionError('Tag dictionary validation or rollback differs')
+            checks.append('tag dictionary permission validation and pre-delete rollback verified')
+
+            replaced = json_command(ticket_ids[22], 'tags', tokens['primary'], {
+                'tagIds': [str(tag_ids[1]), str(tag_ids[0])]}, method='PUT')['data']
+            cleared = json_command(ticket_ids[21], 'tags', tokens['primary'], {
+                'tagIds': []}, method='PUT')['data']
+            concurrent_path = (
+                f'/v1/admin/customer-service/tickets/{ticket_ids[18]}/tags')
+            with ThreadPoolExecutor(max_workers=2) as executor:
+                concurrent = list(executor.map(
+                    lambda values: request_body_status(
+                        'PUT', concurrent_path, {'tagIds': values}, tokens['primary']),
+                    ([str(tag_ids[0])], [str(tag_ids[1])])))
+            with support.cursor() as cursor:
+                cursor.execute('''SELECT ticket_id,tag_id,created_by_admin_id
+                    FROM customer_service_ticket_tag
+                    WHERE ticket_id IN (%s,%s,%s) ORDER BY ticket_id,id''',
+                    (ticket_ids[18], ticket_ids[21], ticket_ids[22]))
+                tag_relations = cursor.fetchall()
+                cursor.execute('''SELECT id,status,version FROM customer_service_ticket
+                    WHERE id IN (%s,%s,%s) ORDER BY id''',
+                    (ticket_ids[18], ticket_ids[21], ticket_ids[22]))
+                tagged_tickets = cursor.fetchall()
+                cursor.execute('''SELECT aggregate_id,COUNT(*) FROM event_outbox
+                    WHERE aggregate_id IN (%s,%s,%s)
+                    GROUP BY aggregate_id ORDER BY aggregate_id''',
+                    tuple(str(value) for value in
+                          (ticket_ids[18], ticket_ids[21], ticket_ids[22])))
+                tag_outbox = dict(cursor.fetchall())
+            concurrent_relation = [row for row in tag_relations
+                                   if row[0] == ticket_ids[18]]
+            replaced_relations = [row for row in tag_relations
+                                  if row[0] == ticket_ids[22]]
+            if [int(item['id']) for item in replaced['tags']] != [tag_ids[1], tag_ids[0]] \
+                    or cleared['tags'] != [] \
+                    or sorted(status for status, _ in concurrent) != [200, 200] \
+                    or len(concurrent_relation) != 1 \
+                    or concurrent_relation[0][1] not in tag_ids[:2] \
+                    or concurrent_relation[0][2] != primary_id \
+                    or replaced_relations != [
+                        (ticket_ids[22], tag_ids[1], primary_id),
+                        (ticket_ids[22], tag_ids[0], primary_id)] \
+                    or tagged_tickets != (
+                        (ticket_ids[18], 'CLAIMED', 3),
+                        (ticket_ids[21], 'OPEN', 3),
+                        (ticket_ids[22], 'CLAIMED', 3)) \
+                    or tag_outbox != {
+                        str(ticket_ids[18]): 2,
+                        str(ticket_ids[21]): 1,
+                        str(ticket_ids[22]): 1}:
+                raise AssertionError('Atomic tag replacement facts differ from monolith')
+            checks.append('tag replacement order clear concurrency and unchanged ticket version verified')
+
             rollback_path = f'/v1/admin/customer-service/tickets/{ticket_ids[7]}/attachments'
             rollback_upload = _upload(rollback_path, tokens['primary'], 'rollback.png',
                                       'image/png', _png())['data']
@@ -473,7 +585,7 @@ def verify(ssh, support_document):
                 raise AssertionError('Attachment conflict did not roll back whole command')
             checks.append('attachment conflict rolls back message binding version and audit Outbox')
 
-            def wait_audit(ticket_id, action, timeout=70):
+            def wait_audit(ticket_id, action, timeout=70, expected_count=1):
                 deadline = time.time() + timeout
                 while time.time() < deadline:
                     with support.cursor() as cursor:
@@ -488,7 +600,7 @@ def verify(ssh, support_document):
                               AND object_id=%s AND action=%s''',
                             (str(ticket_id), action))
                         count = cursor.fetchone()[0]
-                    if event and event[1] == 'CONFIRMED' and count == 1:
+                    if event and event[1] == 'CONFIRMED' and count == expected_count:
                         if event[0] not in event_ids:
                             event_ids.append(event[0])
                         return event
@@ -508,9 +620,13 @@ def verify(ssh, support_document):
                     (ticket_ids[12], 'CUSTOMER_SERVICE_STATUS_CHANGED'),
                     (ticket_ids[13], 'CUSTOMER_SERVICE_STATUS_CHANGED'),
                     (ticket_ids[16], 'CUSTOMER_SERVICE_TICKET_TRANSFERRED'),
-                    (ticket_ids[17], 'CUSTOMER_SERVICE_TICKET_TRANSFERRED')):
+                    (ticket_ids[17], 'CUSTOMER_SERVICE_TICKET_TRANSFERRED'),
+                    (ticket_ids[21], 'CUSTOMER_SERVICE_TAGS_REPLACED'),
+                    (ticket_ids[22], 'CUSTOMER_SERVICE_TAGS_REPLACED')):
                 wait_audit(ticket_id, action)
-            checks.append('support Outbox reaches platform idempotent audit facts including status and transfer')
+            wait_audit(ticket_ids[18], 'CUSTOMER_SERVICE_TAGS_REPLACED',
+                       expected_count=2)
+            checks.append('support Outbox reaches platform idempotent audit facts including status transfer and tags')
 
             capture = __import__('verify_support_consumer_read').capture
             capture(ssh, 'docker stop -t 20 roamly-cloud-platform-1')
@@ -554,6 +670,10 @@ def verify(ssh, support_document):
                     ('transferCustomerServiceTicket', {'200','400','401','403','404','409','503'}),
                 ('/v1/admin/customer-service/tickets/{id}/transfers', 'get'):
                     ('listCustomerServiceTransfers', {'200','400','401','403','404','503'}),
+                ('/v1/admin/customer-service/tags', 'get'):
+                    ('listCustomerServiceTags', {'200','401','403','503'}),
+                ('/v1/admin/customer-service/tickets/{id}/tags', 'put'):
+                    ('replaceCustomerServiceTicketTags', {'200','400','401','403','404','503'}),
                 ('/v1/admin/customer-service/tickets/{ticketId}/attachments', 'post'):
                     ('uploadAdminCustomerServiceAttachment', {'200','400','401','403','404','413','503'}),
                 ('/v1/admin/customer-service/tickets/{ticketId}/attachments/{attachmentId}/content', 'get'):
@@ -568,7 +688,7 @@ def verify(ssh, support_document):
                         or not responses <= set(operation.get('responses', {})):
                     raise AssertionError('Administrator command OpenAPI differs: ' + path)
             verify_refs(support_document)
-            checks.append('nine administrator command transfer and attachment OpenAPI contracts verified')
+            checks.append('eleven administrator command tag transfer and attachment OpenAPI contracts verified')
 
             with support.cursor() as cursor:
                 cursor.execute('SELECT version,success FROM flyway_schema_history '
@@ -646,11 +766,15 @@ def verify(ssh, support_document):
                                    + placeholders + ')', tuple(ticket_ids))
                     cursor.execute('DELETE FROM customer_service_transfer WHERE ticket_id IN ('
                                    + placeholders + ')', tuple(ticket_ids))
+                    cursor.execute('DELETE FROM customer_service_ticket_tag WHERE ticket_id IN ('
+                                   + placeholders + ')', tuple(ticket_ids))
                     cursor.execute('DELETE FROM event_outbox WHERE producer_service=%s '
                                    'AND aggregate_id IN (' + placeholders + ')',
                                    ('roamly-support', *[str(value) for value in ticket_ids]))
                     cursor.execute('DELETE FROM customer_service_ticket WHERE id IN ('
                                    + placeholders + ')', tuple(ticket_ids))
+                    cursor.execute('DELETE FROM customer_service_tag WHERE id IN (%s,%s,%s)',
+                                   tuple(tag_ids))
                 if event_ids:
                     placeholders = ','.join(['%s'] * len(event_ids))
                     with platform.cursor() as cursor:
@@ -676,7 +800,7 @@ def verify(ssh, support_document):
 
     return {'checks': checks, 'fixtureRows': {
         'identityAdmins': 0, 'tickets': 0, 'messages': 0,
-        'attachments': 0, 'transfers': 0,
+        'attachments': 0, 'transfers': 0, 'tags': 0, 'ticketTags': 0,
         'supportAuditEvents': 0, 'platformAuditFacts': 0},
         'supportFlyway': ['1', '2'], 'platformFlyway': ['1', '2', '3', '4', '5', '6']}
 

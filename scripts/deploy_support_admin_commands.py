@@ -127,6 +127,8 @@ def main():
             forbidden = (
                 ('/v1/admin/customer-service/tickets/{id}/transfer', 'post'),
                 ('/v1/admin/customer-service/tickets/{id}/transfers', 'get'),
+                ('/v1/admin/customer-service/tags', 'get'),
+                ('/v1/admin/customer-service/tickets/{id}/tags', 'put'),
             )
             if any(method in previous_paths.get(path, {}) for path, method in forbidden):
                 raise RuntimeError('Previous support release exposes current mutation routes')
@@ -179,6 +181,8 @@ def main():
             'adminStatusTransitionVerified': True,
             'adminTransferImplemented': True,
             'adminTransferVerified': True,
+            'adminTagImplemented': True,
+            'adminTagVerified': True,
             'adminAttachmentImplemented': True, 'adminAttachmentVerified': True,
             'supportAuditOutboxImplemented': True, 'supportAuditOutboxVerified': True,
             'platformSupportAuditImplemented': True, 'platformSupportAuditVerified': True,
@@ -187,8 +191,7 @@ def main():
             'credentialsExposed': False, 'publishedPorts': [18080],
             'notVerified': ['process kill', 'power failure',
                             'multi-instance scheduling contention', 'TLS'],
-            'notImplemented': ['ticket tags',
-                               'quick reply management', 'SLA jobs'],
+            'notImplemented': ['quick reply management', 'SLA jobs'],
         }
         support_current = {**support_evidence}
         support_current.update({
@@ -199,6 +202,8 @@ def main():
             'adminStatusTransitionVerified': True,
             'adminTransferImplemented': True,
             'adminTransferVerified': True,
+            'adminTagImplemented': True,
+            'adminTagVerified': True,
             'adminAttachmentImplemented': True, 'adminAttachmentVerified': True,
             'supportAuditOutboxImplemented': True, 'supportAuditOutboxVerified': True,
             'platformOutageRecoveryVerified': True,
@@ -220,7 +225,8 @@ def main():
                 'CUSTOMER_SERVICE_REPLY_CREATED',
                 'CUSTOMER_SERVICE_INTERNAL_NOTE_CREATED',
                 'CUSTOMER_SERVICE_STATUS_CHANGED',
-                'CUSTOMER_SERVICE_TICKET_TRANSFERRED'],
+                'CUSTOMER_SERVICE_TICKET_TRANSFERRED',
+                'CUSTOMER_SERVICE_TAGS_REPLACED'],
             'latestVerificationEvidence':
                 'docs/verification/support-admin-commands.json',
             'deployedOpenApiVerified': True, 'rollbackVerified': True,
