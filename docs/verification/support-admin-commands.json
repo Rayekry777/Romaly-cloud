@@ -1,9 +1,9 @@
 {
-  "gitSha": "42e2c551421490ffcdda58d65d722f2ab48d8e8e",
-  "supportImageId": "sha256:8cc176da62133c62b744c76c91d727df9dc440b45046fda56ed13a17b9b7e582",
-  "platformImageId": "sha256:bca1b2d9379a9135ba0bee43ac2e4aa8e7f26f8143d4c0999d760dea19fd66eb",
-  "release": "/home/ub001/roamly-cloud/releases/42e2c551421490ffcdda58d65d722f2ab48d8e8e/support-admin-commands",
-  "verifiedAt": "2026-10-29T12:03:51.612241+00:00",
+  "gitSha": "570c50cbe5362d090d58b92971379f638082c79a",
+  "supportImageId": "sha256:f37483cb811979849b1348cf425c0d92687e4b0a314b62171c0368ac374c3bfa",
+  "platformImageId": "sha256:a8dd3afa7875e96ec83af0eca1da5f1a9eddf1ad7a53f9fcda2fc3910709f353",
+  "release": "/home/ub001/roamly-cloud/releases/570c50cbe5362d090d58b92971379f638082c79a/support-admin-commands",
+  "verifiedAt": "2026-10-29T12:24:45.716174+00:00",
   "checks": [
     "claim authentication permission and missing ticket errors verified",
     "concurrent claim has one winner one version and one system message",
@@ -11,10 +11,12 @@
     "merchant public reply advances to WAITING_MERCHANT",
     "internal note preserves status and admin-only attachment visibility",
     "closed unclaimed assignee and platform-admin override rules verified",
+    "status transition matrix assignee time facts and rollback verified",
+    "OPEN to CLAIMED binds current administrator atomically",
     "attachment conflict rolls back message binding version and audit Outbox",
-    "support Outbox reaches platform idempotent audit facts",
+    "support Outbox reaches platform idempotent audit facts including status changes",
     "platform outage preserves command and recovers original audit event",
-    "six administrator command and attachment OpenAPI contracts verified",
+    "seven administrator command and attachment OpenAPI contracts verified",
     "support V2 platform V6 and bidirectional database denial verified",
     "previous support/platform rollback and current release restore",
     "restored administrator command verification rerun",
@@ -33,6 +35,8 @@
   },
   "adminClaimReplyImplemented": true,
   "adminClaimReplyVerified": true,
+  "adminStatusTransitionImplemented": true,
+  "adminStatusTransitionVerified": true,
   "adminAttachmentImplemented": true,
   "adminAttachmentVerified": true,
   "supportAuditOutboxImplemented": true,
@@ -54,7 +58,7 @@
     "TLS"
   ],
   "notImplemented": [
-    "ticket status transfer and tags",
+    "ticket transfer and tags",
     "quick reply management",
     "SLA jobs"
   ]

@@ -1171,12 +1171,14 @@ platform新增仅供`roamly-support`使用的三个精确内部POST能力：保�
 
 本地已迁移管理端认领、公开回复和内部备注三个写命令，并补齐管理端附件上传、读取和临时删除。每个写命令按`CUSTOMER_SERVICE_MANAGE`向identity实时授权；附件沿用单体`CUSTOMER_SERVICE_READ`语义。认领使用`OPEN + assignee IS NULL`条件更新保证并发只有一个胜者；公开回复只允许`CLAIMED -> WAITING_CUSTOMER/WAITING_MERCHANT`，内部备注只更新消息、备注标志和版本。非当前受理人禁止回复，`PLATFORM_ADMIN`保留单体超级管理员代理权限。
 
-修复了不适合微服务的同步审计复制方案：工单、消息、附件绑定、版本和`OperationAuditRecorded` Outbox在support本地事务同成同败；提交后投递器以原eventId调用platform幂等审计入口，platform失败时保留事件重试，不回滚或重复客服事实。platform仅为`roamly-support + platform.audit.support`接受三个白名单动作，不放宽identity、merchant或product审计边界。
+修复了不适合微服务的同步审计复制方案：工单、消息、附件绑定、版本和`OperationAuditRecorded` Outbox在support本地事务同成同败；提交后投递器以原eventId调用platform幂等审计入口，platform失败时保留事件重试，不回滚或重复客服事实。platform仅为`roamly-support + platform.audit.support`接受认领、公开回复、内部备注和人工状态变更四个白名单动作，不放宽identity、merchant或product审计边界。
 
-本地已通过infrastructure 33项（7项环境跳过）、clients 45项、platform 90项（19项环境跳过）和support 77项，共245项零失败，聚合编译成功。VM最终以提交`42e2c55`完成14组检查：管理权限与错误契约、并发认领单赢家、消费者/商户公开回复、内部备注状态保持、管理端真实附件、受理人和平台管理员代理规则、附件冲突导致消息/绑定/版本/Outbox整单回滚、support Outbox到platform审计恰好一次、platform停机期间业务成功与原eventId恢复、六条运行OpenAPI、support V2/platform V6、双向跨库1142拒绝、夹具清零、旧版回滚、当前恢复及恢复后完整复验。容器保持只读根且仅Gateway发布18080，证据见`docs/verification/support-admin-commands.json`。本子项标记“已实现”；阶段19因人工状态迁移、转交、标签、快捷回复和SLA任务仍未完成而继续“开发中”。
+本地已通过infrastructure 33项（7项环境跳过）、clients 45项、platform 90项（19项环境跳过）和support 77项，共245项零失败，聚合编译成功。VM最终以提交`42e2c55`完成14组检查：管理权限与错误契约、并发认领单赢家、消费者/商户公开回复、内部备注状态保持、管理端真实附件、受理人和平台管理员代理规则、附件冲突导致消息/绑定/版本/Outbox整单回滚、support Outbox到platform审计恰好一次、platform停机期间业务成功与原eventId恢复、六条运行OpenAPI、support V2/platform V6、双向跨库1142拒绝、夹具清零、旧版回滚、当前恢复及恢复后完整复验。容器保持只读根且仅Gateway发布18080，证据见`docs/verification/support-admin-commands.json`。本子项标记“已实现”；阶段19因转交、标签、快捷回复和SLA任务仍未完成而继续“开发中”。
 
-## 2026-10-29 阶段19客服人工状态迁移（本地已实现，VM待验收）
+## 2026-10-29 阶段19客服人工状态迁移（已实现子项）
 
 新增单体兼容的`PUT /v1/admin/customer-service/tickets/{id}/status`，仅允许`OPEN -> CLAIMED/CLOSED`、`CLAIMED -> WAITING_CUSTOMER/WAITING_MERCHANT/WAITING_INTERNAL/RESOLVED`、三种等待状态返回`CLAIMED`或进入`CLOSED`、`RESOLVED -> CLOSED/CLAIMED`；`CLOSED`不允许管理端再迁移。非`OPEN`工单仍限当前受理人操作，`PLATFORM_ADMIN`保留代理权限。工单行锁、版本条件更新、等待/解决/关闭时间事实、内部系统消息与`OperationAuditRecorded` Outbox在support本地事务中同成同败，platform审计白名单只额外开放`CUSTOMER_SERVICE_STATUS_CHANGED`。
 
-同步修正单体的聚合不变式缺陷：原`OPEN -> CLAIMED`仅改状态而未设置受理人，现在单体和微服务都在同一工单锁内自动绑定当前管理员，不改其他状态机、权限或错误码。定向验证已通过微服务support 12项、platform白名单1项和单体客服10项；微服务聚合回归通过infrastructure 33项（7跳过）、clients 45项、platform 90项（19跳过）和support 81项，共249项零失败。本切片不新增Flyway；真实Gateway、MySQL时间事实、审计恢复、OpenAPI、跨版本回滚和当前恢复完成前不标记“已实现”。
+同步修正单体的聚合不变式缺陷：原`OPEN -> CLAIMED`仅改状态而未设置受理人，现在单体和微服务都在同一工单锁内自动绑定当前管理员，不改其他状态机、权限或错误码。单体提交`8f0da74`的客服10项测试通过；微服务定向support 13项和platform白名单1项通过，聚合回归通过infrastructure 33项（7跳过）、clients 45项、platform 90项（19跳过）和support 81项，共249项零失败。本切片不新增Flyway。
+
+提交`570c50c`构建的support/platform镜像完成16项VM检查：未知枚举400、权限拒绝、五条合法迁移、关闭后非法迁移、非受理人拒绝、`OPEN -> CLAIMED`原子绑定、等待/解决/关闭时间事实、版本和五条系统消息、失败命令零Outbox、support Outbox到platform审计、platform停机保留原eventId并恢复、七条管理命令OpenAPI、support V2/platform V6、双向跨库1142拒绝、夹具清零、旧版回退和当前恢复。首次部署因support生产端审计白名单遗漏新动作而返回500，业务与Outbox由同一本地事务完整回滚，脚本恢复旧镜像；补齐白名单并保留未迁移转交动作拒绝测试后完整复验通过。当前两服务运行`570c50c`镜像，只读根保持且仅Gateway发布18080；证据见`docs/verification/support-admin-commands.json`。本子项标记“已实现”，进程强杀、断电、多实例竞争和TLS仍未验证。
