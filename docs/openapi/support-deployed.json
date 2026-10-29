@@ -1412,6 +1412,112 @@
         ]
       }
     },
+    "/v1/admin/customer-service/tickets/{id}/transfer": {
+      "post": {
+        "tags": [
+          "管理端客服"
+        ],
+        "summary": "转交客服工单",
+        "operationId": "transferCustomerServiceTicket",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerServiceTransferDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "转交成功",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultCustomerServiceTicketVO"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ID、目标管理员或原因无效",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "管理员登录无效或已过期",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "缺少治理权限或非当前处理人",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "工单不存在",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "工单状态或目标受理人冲突",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "管理员认证服务不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
     "/v1/admin/customer-service/tickets/{id}/messages": {
       "get": {
         "tags": [
@@ -2491,6 +2597,92 @@
         ]
       }
     },
+    "/v1/admin/customer-service/tickets/{id}/transfers": {
+      "get": {
+        "tags": [
+          "管理端客服"
+        ],
+        "summary": "查询客服转交记录",
+        "operationId": "listCustomerServiceTransfers",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "查询成功",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultListCustomerServiceTransferVO"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "工单ID无效",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "管理员登录无效或已过期",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "缺少客服读取权限",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "工单不存在",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "管理员认证服务不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
     "/v1/users/me/customer-service/tickets/{ticketId}/attachments/{attachmentId}": {
       "delete": {
         "tags": [
@@ -3158,6 +3350,28 @@
           "content"
         ]
       },
+      "CustomerServiceTransferDTO": {
+        "type": "object",
+        "description": "客服工单转交",
+        "properties": {
+          "assigneeAdminId": {
+            "type": "string",
+            "description": "目标客服字符串ID",
+            "minLength": 1,
+            "pattern": "^[1-9]\\d{0,18}$"
+          },
+          "reason": {
+            "type": "string",
+            "description": "转交原因",
+            "maxLength": 500,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "assigneeAdminId",
+          "reason"
+        ]
+      },
       "PageResultCustomerServiceTicketVO": {
         "type": "object",
         "description": "标准页码分页结果",
@@ -3240,6 +3454,52 @@
           },
           "data": {
             "$ref": "#/components/schemas/CustomerServiceMessagePageVO"
+          }
+        }
+      },
+      "CustomerServiceTransferVO": {
+        "type": "object",
+        "description": "客服转交记录",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "ticketId": {
+            "type": "string"
+          },
+          "fromAdminId": {
+            "type": "string"
+          },
+          "toAdminId": {
+            "type": "string"
+          },
+          "operatorAdminId": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "createTime": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ResultListCustomerServiceTransferVO": {
+        "type": "object",
+        "description": "统一成功响应",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomerServiceTransferVO"
+            }
           }
         }
       },
