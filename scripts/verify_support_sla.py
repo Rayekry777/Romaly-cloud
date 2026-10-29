@@ -95,7 +95,8 @@ def connect_databases(ssh):
     support = pymysql.connect(**args, user='roamly_support',
         password=core['SUPPORT_DB_PASSWORD'], database='roamly_support')
     scheduler = pymysql.connect(**args, user='roamly_xxl_job',
-        password=xxl['XXL_JOB_DB_PASSWORD'], database='roamly_xxl_job')
+        password=xxl['XXL_JOB_DB_PASSWORD'], database='roamly_xxl_job',
+        init_command="SET time_zone='+08:00'")
     return tunnel, support, scheduler
 
 
