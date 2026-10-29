@@ -24,10 +24,18 @@ SHARED = [ROOT / 'roamly-api/target/roamly-api-1.0.0-SNAPSHOT.jar',
 SOURCES = [
     'roamly-api', 'roamly-infrastructure', 'roamly-clients', 'roamly-support',
     'pom.xml', 'deploy/Dockerfile.runtime', 'deploy/Healthcheck.java',
+    'docs/baseline/openapi-runtime.json',
     'scripts/deploy_support_sla.py', 'scripts/verify_support_sla.py',
     'scripts/support_xxl_job.py', 'scripts/xxl_job_env.py',
     'scripts/artifact_integrity.py', 'scripts/deploy_trade_redemption_confirmation.py',
     'scripts/remote.py', 'scripts/vm_tunnel.py']
+
+
+def customer_service_operations(document):
+    """Return the public customer-service method/path set for parity checks."""
+    methods = {'get', 'post', 'put', 'patch', 'delete'}
+    return {f'{method} {path}' for path, item in document.get('paths', {}).items()
+            if 'customer-service' in path for method in methods if method in item}
 
 
 def main():
@@ -85,6 +93,12 @@ def main():
             target(ssh, release, 'support')
             wait_for_discovery(ssh, ('support',))
             document = actual_openapi(ssh, 'support')
+            baseline = json.loads(
+                (ROOT / 'docs/baseline/openapi-runtime.json').read_text(encoding='utf-8'))
+            baseline_operations = customer_service_operations(baseline)
+            deployed_operations = customer_service_operations(document)
+            if deployed_operations != baseline_operations or len(deployed_operations) != 35:
+                raise RuntimeError('Support customer-service HTTP operation set differs')
             result = verify(ssh)
 
             set_jobs_enabled(ssh, False)
@@ -131,6 +145,7 @@ def main():
 
         verified_at = datetime.now(timezone.utc).isoformat()
         checks = [*result['checks'],
+                  'customer-service HTTP operation set matches 35-operation monolith baseline',
                   'support HTTP surface remains unchanged across SLA deployment',
                   'previous support release has no XXL-JOB executor',
                   'current support release restored and maintenance verification rerun',
@@ -141,8 +156,11 @@ def main():
             'databaseMigration': 'V2', 'fixtureRows': restored_result['fixtureRows'],
             'xxlJobGroupId': group_id, 'xxlJobIds': job_ids,
             'jobHandlers': result['jobHandlers'], 'schedules': result['schedules'],
+            'baselineCustomerServiceOperations': len(baseline_operations),
+            'deployedCustomerServiceOperations': len(deployed_operations),
             'slaRefreshImplemented': True, 'slaRefreshVerified': True,
             'idleCloseImplemented': True, 'idleCloseVerified': True,
+            'fullSupportDomainImplemented': True, 'stage19Implemented': True,
             'executorOutageRecoveryVerified': True,
             'crossVersionRollbackVerified': True,
             'credentialsExposed': False, 'publishedPorts': [18080],
@@ -154,6 +172,7 @@ def main():
             'verifiedAt': verified_at, 'databaseMigration': 'V2',
             'slaRefreshImplemented': True, 'slaRefreshVerified': True,
             'idleCloseImplemented': True, 'idleCloseVerified': True,
+            'fullSupportDomainImplemented': True, 'stage19Implemented': True,
             'supportXxlJobVerified': True, 'xxlJobGroupId': group_id,
             'xxlJobIds': job_ids,
             'latestVerificationEvidence': 'docs/verification/support-sla.json',

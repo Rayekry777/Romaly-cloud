@@ -79,7 +79,7 @@ finance自V5起另有`refund_order_decision_guard`，只用于同订单退款审
 
 2026-10-28阶段19消费者回复继续复用V1结构，不新增DDL：本地事务锁定`customer_service_ticket`，插入一条`customer_service_message`，按工单、上传者、临时状态和有效期条件更新零至九条`customer_service_attachment`，最后推进工单状态、等待字段、最后消息时间和`version`。VM已验证第二个附件冲突时消息、已绑定的第一个附件和工单版本全部回滚，同实例双请求保留两条消息并准确增加两次版本；V1/V2、跨库拒绝、夹具清理及跨版本恢复均通过，本子项数据边界标记“已实现”。
 
-2026-10-29阶段19客服SLA与空闲关闭继续复用support V1/V2结构，不新增DDL：SLA刷新只把`sla_breached=0 AND sla_deadline<CURRENT_TIMESTAMP`且状态不是`RESOLVED/CLOSED`的行更新为超时；空闲关闭只处理`RESOLVED/WAITING_CUSTOMER/WAITING_MERCHANT`，以`last_message_time`或`update_time`早于数据库当前时间七天为条件，原子写入`CLOSED`、`closed_time`、七天`reopen_deadline`并增加`version`。两条更新仅访问`roamly_support.customer_service_ticket`，时间统一由MySQL生成，不新增跨库读取、消息、Outbox或审计事实；本地测试已通过，VM事实与调度验收待完成。
+2026-10-29阶段19客服SLA与空闲关闭继续复用support V1/V2结构，不新增DDL：SLA刷新只把`sla_breached=0 AND sla_deadline<CURRENT_TIMESTAMP`且状态不是`RESOLVED/CLOSED`的行更新为超时；空闲关闭只处理`RESOLVED/WAITING_CUSTOMER/WAITING_MERCHANT`，以`last_message_time`或`update_time`早于数据库当前时间七天为条件，原子写入`CLOSED`、`closed_time`、七天`reopen_deadline`并增加`version`。两条更新仅访问`roamly_support.customer_service_ticket`，时间统一由MySQL生成，不新增跨库读取、消息、Outbox或审计事实。VM已验证V1/V2不变、精确状态/时间事实、重复执行不重复推进版本、执行器停机事实不变与恢复补做、跨identity库1142拒绝、夹具清零和跨版本恢复；阶段19数据边界标记“已实现”。
 
 2026-10-28阶段19消费者创建继续复用support V1结构，不新增DDL：support只写`customer_service_ticket`、可选`customer_service_message`和既有临时`customer_service_attachment`绑定；trade只读自身`voucher_order/user_voucher/voucher_redemption`，finance只读自身`voucher_refund`，分别返回最小订单链路ID。不存在跨库SQL、共享Mapper、共享Entity或分布式事务。VM已验证同链路创建、关联归属隐藏、链路冲突、附件失败整单回滚、trade/finance故障关闭、support V1/V2不变、support账号跨trade/finance库1142拒绝、夹具清理及三服务跨版本恢复，本子项数据边界标记“已实现”。
 

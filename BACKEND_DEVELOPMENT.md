@@ -84,7 +84,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | product | 公开与商户商品、媒体、审核、补贴、主动下架、库存、销量、交易权威能力及商品同步导出均已完成VM验收；单体不存在商户上架接口 | 已实现 |
 | trade | 点评资格、订单、关单、支付、核销预览、固定二维码、确认核销、次卡递减、撤销、退款预占、finance正反向账本、Outbox及订单/核销同步导出已完成VM验收；订单/券/核销查询等其余接口仍待迁移 | 开发中 |
 | finance | 运行基线、支付与核销账本、退款全链路、管理端服务费/账本、商户资金、结算查询、T+1生成/首次Mock执行、公开重试及退款/账本/结算导出已完成VM验收；其他服务资源导出待迁移 | 开发中 |
-| support | 独立运行基线、消费者/商户主链路、公开附件及管理端查询、认领、回复、内部备注、附件、状态、转交、标签和快捷回复已完成VM验收；SLA刷新与空闲关闭已本地实现，待VM调度验收 | 开发中 |
+| support | 35项客服HTTP操作、消费者/商户/管理端主链路、附件、审计恢复、SLA刷新与空闲关闭均已完成VM验收 | 已实现 |
 | discovery | 店铺发现和展示投影 | 未实现 |
 
 ## 4. 架构与数据流
@@ -140,7 +140,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 16 | 核销、次卡与撤销 | 已实现（预览、固定二维码、确认核销、次卡递减、撤销、finance正反向账本、Outbox、双库回滚、依赖故障及跨版本恢复均完成VM验收） |
 | 17 | 退款、租约与恢复 | 已实现（申请/查询/审核、Worker租约、事务外Mock、重试、结果回写、资金冲回、RocketMQ和XXL-JOB均完成VM验收） |
 | 18 | 账本、结算与导出 | 已实现（finance服务费、账本、商户资金、T+1结算、失败重试及自有导出，platform审计、merchant入驻、product商品和trade订单/核销导出均完成VM验收） |
-| 19 | 客服与服务等级 | 开发中（support运行基线、消费者/商户主链路、公开附件及管理端查询/认领/回复/内部备注/附件/状态/转交/标签/快捷回复已完成VM验收；SLA刷新与空闲关闭已本地实现，待VM调度验收） |
+| 19 | 客服与服务等级 | 已实现（单体35项客服HTTP操作集合、八表数据边界、审计恢复、SLA刷新与空闲关闭均已完成VM验收） |
 | 20 | 任务与观测 | 开发中（XXL-JOB Admin、当前五个任务及其独立根Trace、六个运行服务指标、Prometheus、Grafana、Alertmanager内网路由、Loki/Alloy集中日志、Tempo/Alloy OTLP接收基础、Gateway→merchant、Gateway→content→identity、Gateway→platform→identity、merchant→trade链路及两条RocketMQ传播已实现；其他业务消息、尚未迁移服务追踪与外部告警通知未实现） |
 | 21 | 单体与微服务全量对齐验收 | 未实现 |
 | 22 | 部署、回滚、恢复与运维文档 | 未实现 |
@@ -1207,8 +1207,10 @@ platform新增仅供`roamly-support`使用的三个精确内部POST能力：保�
 
 聚焦support 10项、platform 2项通过；完整聚合回归通过infrastructure 33项（7跳过）、clients 45项、platform 91项（19跳过）和support 104项，共273项零失败。首轮VM门禁确认快捷回复业务事实成功，但共享`AuditAppendCommand`仍拒绝新对象类型，使Outbox保持未确认；工具自动恢复上一健康镜像。提交`5df34e2`精确补齐共享对象枚举后完成24项VM检查：读写权限、个人可见性、团队角色、去空格、默认/显式排序、所有者、软删除、失败零副作用、创建/删除及范围审计、platform停机恢复、14条管理端OpenAPI、support V2/platform V6、双向跨库1142拒绝、快捷回复及全部夹具清零、旧版三个路由不存在、当前版本恢复和恢复后完整复验。当前support/platform均运行`5df34e2`镜像，只读根保持且仅Gateway发布18080；证据见`docs/verification/support-admin-commands.json`。本子项标记“已实现”，进程强杀、断电、多实例调度竞争和TLS仍未验证。
 
-## 2026-10-29 阶段19客服SLA与空闲关闭（本地已实现，VM待验收）
+## 2026-10-29 阶段19客服SLA与空闲关闭（已实现，阶段19完成）
 
 support新增两个仅在部署显式启用时注册的XXL-JOB处理器：`supportSlaRefresh`负责把截止时间已过、尚未标记且状态不是`RESOLVED/CLOSED`的工单标记为SLA超时；`supportIdleClose`负责关闭`RESOLVED/WAITING_CUSTOMER/WAITING_MERCHANT`中最后消息时间或更新时间已满七天的工单，并以数据库当前时间建立新的七天重开窗口。两项规则逐项复用单体条件，均为support自有库单条更新，不读取其他服务、不修改消息或审计事实，也不建立本地`@Scheduled`线程。
 
-任务入口统一接入既有XXL-JOB 3.4.2与OpenTelemetry根Span；配置默认关闭，启用时必须提供调度中心地址、访问令牌、执行器名称、内网端口和日志目录。新增服务、配置和运行时契约测试后，`mvn -pl roamly-support -am test`通过infrastructure 33项（7项环境跳过）、clients 45项和support 109项，共187项零失败；依赖树确认`xxl-job-core 3.4.2`和可选`lombok 1.18.46`。本切片不新增Flyway、公开接口、服务身份或跨库事务；VM执行器注册、两条调度定义、真实触发、数据事实、故障恢复和跨版本回退尚未验证，因此阶段19继续“开发中”。
+任务入口统一接入既有XXL-JOB 3.4.2与OpenTelemetry根Span；配置默认关闭，启用时必须提供调度中心地址、访问令牌、执行器名称、内网端口和日志目录。新增服务、配置和运行时契约测试后，`mvn -pl roamly-support -am test`通过infrastructure 33项（7项环境跳过）、clients 45项和support 109项，共187项零失败；依赖树确认`xxl-job-core 3.4.2`和可选`lombok 1.18.46`。本切片不新增Flyway、公开接口、服务身份或跨库事务。
+
+VM以`8178abb`镜像完成12项最终门禁：唯一内网执行器、分钟/小时串行任务、SLA状态选择、两种空闲时钟、七天重开窗口、版本单次推进、重复执行无副作用、执行器停机500及恢复后真实200补做、两任务保持激活、support V2和跨identity库1142拒绝、35项客服HTTP操作与单体集合完全一致、旧镜像无执行器、当前恢复后完整复验、夹具清零、只读根与唯一Gateway 18080。前三次执行分别暴露过近触发、验证连接时区和心跳时间断言问题，均在失败后暂停任务、清理夹具并自动恢复旧镜像；未修改业务规则或放宽门禁。证据见`docs/verification/support-sla.json`和`support-deployment.json`。阶段19至此标记“已实现”；MySQL故障、进程强杀、断电、多实例调度竞争和TLS仍留作阶段20/22韧性验收。

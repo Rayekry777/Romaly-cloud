@@ -1,0 +1,57 @@
+{
+  "gitSha": "8178abb459beca63302d36e855873b0a1916b271",
+  "imageId": "sha256:f60597ef233905a93ce3cdd21bd292434bd10038cddd82b2a5f857ca2bc5b01b",
+  "release": "/home/ub001/roamly-cloud/releases/8178abb459beca63302d36e855873b0a1916b271/support-sla",
+  "verifiedAt": "2026-10-29T13:37:55.474383+00:00",
+  "checks": [
+    "support remains V2 and its account cannot read identity",
+    "support executor registered with reviewed minute and hourly serial schedules",
+    "minute handler marks only overdue non-terminal tickets without changing version",
+    "hourly handler honors status and either-idle-clock rules with seven-day reopen window",
+    "repeated idle close is a no-op and does not advance ticket versions twice",
+    "executor outage records a trigger failure and recovery applies the pending SLA fact",
+    "both maintenance schedules remain active with future trigger times",
+    "customer-service HTTP operation set matches 35-operation monolith baseline",
+    "support HTTP surface remains unchanged across SLA deployment",
+    "previous support release has no XXL-JOB executor",
+    "current support release restored and maintenance verification rerun",
+    "read-only root bounded logs and only Gateway port published"
+  ],
+  "allPassed": true,
+  "databaseMigration": "V2",
+  "fixtureRows": 0,
+  "xxlJobGroupId": 8,
+  "xxlJobIds": {
+    "supportSlaRefresh": 15,
+    "supportIdleClose": 16
+  },
+  "jobHandlers": [
+    "supportSlaRefresh",
+    "supportIdleClose"
+  ],
+  "schedules": {
+    "supportSlaRefresh": "0 * * * * ? *",
+    "supportIdleClose": "0 0 * * * ? *"
+  },
+  "baselineCustomerServiceOperations": 35,
+  "deployedCustomerServiceOperations": 35,
+  "slaRefreshImplemented": true,
+  "slaRefreshVerified": true,
+  "idleCloseImplemented": true,
+  "idleCloseVerified": true,
+  "fullSupportDomainImplemented": true,
+  "stage19Implemented": true,
+  "executorOutageRecoveryVerified": true,
+  "crossVersionRollbackVerified": true,
+  "credentialsExposed": false,
+  "publishedPorts": [
+    18080
+  ],
+  "notVerified": [
+    "MySQL outage",
+    "process kill",
+    "power failure",
+    "multi-instance scheduling contention",
+    "TLS"
+  ]
+}
