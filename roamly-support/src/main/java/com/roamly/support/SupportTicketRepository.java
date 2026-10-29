@@ -6,6 +6,7 @@ import com.ray.vo.CustomerServiceMessageVO;
 import com.ray.vo.CustomerServiceMessagePageVO;
 import com.ray.vo.CustomerServiceTagVO;
 import com.ray.vo.CustomerServiceTicketVO;
+import com.ray.vo.CustomerServiceTransferVO;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Clock;
@@ -270,6 +271,46 @@ public class SupportTicketRepository {
                 target, now.plusDays(7), target,
                 now, ticketId, version);
         requireSingleMutation(updated);
+    }
+
+    /** 归一为已认领状态并切换受理人，不覆盖任何历史转交记录。 */
+    public void completeTransfer(long ticketId, int version,
+            long targetAdminId, LocalDateTime now) {
+        int updated = jdbc.update("""
+                UPDATE customer_service_ticket
+                SET assignee_admin_id=?,status='CLAIMED',
+                    waiting_customer_since=NULL,waiting_merchant_since=NULL,
+                    update_time=?,version=version+1
+                WHERE id=? AND version=?
+                """, targetAdminId, now, ticketId, version);
+        requireSingleMutation(updated);
+    }
+
+    /** 追加原受理人、目标受理人、操作人和原因，记录只追加不更新。 */
+    public void insertTransfer(long id, long ticketId, long fromAdminId,
+            long toAdminId, long operatorAdminId, String reason) {
+        int inserted = jdbc.update("""
+                INSERT INTO customer_service_transfer(
+                    id,ticket_id,from_admin_id,to_admin_id,operator_admin_id,reason)
+                VALUES (?,?,?,?,?,?)
+                """, id, ticketId, fromAdminId, toAdminId, operatorAdminId, reason);
+        requireSingleMutation(inserted);
+    }
+
+    /** 按单体的创建时间、ID正序返回全部转交历史。 */
+    public List<CustomerServiceTransferVO> listTransfers(long ticketId) {
+        return jdbc.query("""
+                SELECT id,ticket_id,from_admin_id,to_admin_id,operator_admin_id,
+                       reason,create_time
+                FROM customer_service_transfer
+                WHERE ticket_id=? ORDER BY create_time,id
+                """, (row, index) -> new CustomerServiceTransferVO(
+                        Long.toString(row.getLong("id")),
+                        Long.toString(row.getLong("ticket_id")),
+                        Long.toString(row.getLong("from_admin_id")),
+                        Long.toString(row.getLong("to_admin_id")),
+                        Long.toString(row.getLong("operator_admin_id")),
+                        row.getString("reason"), localTime(row, "create_time")), ticketId);
     }
 
     /** 锁定管理端回复所需的工单最小状态。 */

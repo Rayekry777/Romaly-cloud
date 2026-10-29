@@ -101,6 +101,8 @@ VM首轮字段诊断确认应用时间写入`TIMESTAMP`会因JVM与数据库时�
 
 2026-10-29阶段19客服人工状态迁移不新增DDL。support在已`FOR UPDATE`锁定的`customer_service_ticket`行上以`version`条件同时更新`status`、必要的`assignee_admin_id`、等待/解决/关闭时间与版本；系统消息只追加`customer_service_message`，审计Outbox与工单事实同事务提交。提交`570c50c`已在VM真实MySQL验证五条合法迁移、非法/越权命令零事实、五条系统消息、五条原eventId审计、platform停机恢复和夹具清零；support仍为V2、platform仍为V6，账号双向跨库读取返回1142，旧版回退和当前恢复未降级数据库或删除卷。本数据子项标记“已实现”。
 
+2026-10-29阶段19工单转交不新增DDL。目标管理员当前状态和角色在support事务外由identity权威接口确认；support事务内以既有`customer_service_ticket.version`条件切换`assignee_admin_id`、归一`CLAIMED`并清空两个等待时间，只追加`customer_service_transfer`、`customer_service_message`和`event_outbox`。转交历史按既有`idx_customer_service_transfer_ticket(ticket_id,create_time,id)`读取，不覆盖历史记录，不读取identity数据库；support保持V2、platform保持V6。当前仅本地实现，真实MySQL原子性、跨库拒绝、旧版回退和当前恢复待VM验收。
+
 提交`b796a93`已在VM真实MySQL验证临时期限为24小时、删除时间由数据库生成、support Flyway仍只有V1/V2、support账号跨merchant库读取返回1142，夹具在两轮检查后清理，旧support回退与当前恢复均未执行数据库降级或删除卷。本公开附件数据子项标记“已实现”。
 
 2026-10-22商品公开查询切片只读`roamly_product`七张商品事实表，门店当前状态和最小展示摘要通过merchant权威接口获得，不复制或跨库读取`shop`。VM已确认product保持V1/V2，共七张业务表和五张技术表；product与merchant账号双向跨库访问均被拒绝，业务夹具在验收后清理。首次版本回滚和当前恢复均未执行数据库降级或删除数据卷，本子项数据边界标记“已实现”。

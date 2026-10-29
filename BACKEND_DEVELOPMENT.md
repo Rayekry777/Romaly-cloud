@@ -1182,3 +1182,9 @@ platform新增仅供`roamly-support`使用的三个精确内部POST能力：保�
 同步修正单体的聚合不变式缺陷：原`OPEN -> CLAIMED`仅改状态而未设置受理人，现在单体和微服务都在同一工单锁内自动绑定当前管理员，不改其他状态机、权限或错误码。单体提交`8f0da74`的客服10项测试通过；微服务定向support 13项和platform白名单1项通过，聚合回归通过infrastructure 33项（7跳过）、clients 45项、platform 90项（19跳过）和support 81项，共249项零失败。本切片不新增Flyway。
 
 提交`570c50c`构建的support/platform镜像完成16项VM检查：未知枚举400、权限拒绝、五条合法迁移、关闭后非法迁移、非受理人拒绝、`OPEN -> CLAIMED`原子绑定、等待/解决/关闭时间事实、版本和五条系统消息、失败命令零Outbox、support Outbox到platform审计、platform停机保留原eventId并恢复、七条管理命令OpenAPI、support V2/platform V6、双向跨库1142拒绝、夹具清零、旧版回退和当前恢复。首次部署因support生产端审计白名单遗漏新动作而返回500，业务与Outbox由同一本地事务完整回滚，脚本恢复旧镜像；补齐白名单并保留未迁移转交动作拒绝测试后完整复验通过。当前两服务运行`570c50c`镜像，只读根保持且仅Gateway发布18080；证据见`docs/verification/support-admin-commands.json`。本子项标记“已实现”，进程强杀、断电、多实例竞争和TLS仍未验证。
+
+## 2026-10-29 阶段19客服工单转交（本地已实现，VM待验收）
+
+新增单体兼容的`POST /v1/admin/customer-service/tickets/{id}/transfer`和`GET /v1/admin/customer-service/tickets/{id}/transfers`。写命令先实时要求`CUSTOMER_SERVICE_MANAGE`，再以support既有`identity.admin.verify`服务身份调用管理员按ID权威接口；只有当前启用的`CUSTOMER_SERVICE`或`PLATFORM_ADMIN`可以成为目标，停用、不存在和角色不符统一保持`INVALID_TRANSFER_TARGET`。目标校验不转发外部Bearer，并在support数据库事务开始前完成，identity不可用时返回503且不锁定工单。
+
+本地事务锁定工单后只允许当前受理人操作，`PLATFORM_ADMIN`保留代理治理权限；未认领、相同受理人、`RESOLVED/CLOSED`和非法状态保持单体错误。成功后工单归一为`CLAIMED`并清空消费者/商户等待时间，同时只追加`customer_service_transfer`原受理人、目标受理人、操作人和去空格原因，追加内部系统消息及`CUSTOMER_SERVICE_TICKET_TRANSFERRED`审计Outbox。platform只为support既有审计scope增加该动作，标签动作仍被拒绝。转交历史实时要求`CUSTOMER_SERVICE_READ`，只读support自有表并按创建时间和ID正序返回。本切片不新增Flyway、服务身份scope、跨库SQL或分布式事务；聚焦support 11项和platform 1项通过，完整回归通过infrastructure 33项（7跳过）、clients 45项、platform 90项（19跳过）和support 90项，共258项零失败。VM验证完成前不标记“已实现”。
