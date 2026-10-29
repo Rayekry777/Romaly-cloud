@@ -38,6 +38,22 @@ class SupportAdminAuthorityTest {
     }
 
     @Test
+    void requiresManagePermissionIndependentlyFromReadPermission() {
+        when(request.getHeaders("Authorization"))
+                .thenReturn(Collections.enumeration(List.of("Bearer admin-token")));
+        when(request.getHeader("X-Roamly-Request-Id")).thenReturn("support-admin-write");
+        when(request.getHeader("traceparent")).thenReturn(TRACE);
+        AdminAuthority expected = new AdminAuthority(
+                "9", "CUSTOMER_SERVICE", List.of("CUSTOMER_SERVICE_MANAGE"));
+        when(identity.adminSession("Bearer admin-token", "CUSTOMER_SERVICE_MANAGE",
+                "support-admin-write", TRACE)).thenReturn(expected);
+
+        assertEquals(expected, new SupportAdminAuthority(identity, request).requireManage());
+        verify(identity).adminSession("Bearer admin-token", "CUSTOMER_SERVICE_MANAGE",
+                "support-admin-write", TRACE);
+    }
+
+    @Test
     void rejectsMissingBearerAndIncompleteAuthority() {
         when(request.getHeaders("Authorization")).thenReturn(Collections.emptyEnumeration());
         assertEquals("UNAUTHORIZED", assertThrows(SupportBusinessException.class,

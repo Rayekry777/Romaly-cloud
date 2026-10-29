@@ -202,6 +202,113 @@ public class SupportTicketRepository {
         return count != null && count == 1;
     }
 
+    /** 仅把未分配的开放工单原子推进为已认领。 */
+    public boolean claimOpenTicket(long ticketId, long adminId) {
+        return jdbc.update("""
+                UPDATE customer_service_ticket
+                SET assignee_admin_id=?,status='CLAIMED',
+                    update_time=CURRENT_TIMESTAMP,version=version+1
+                WHERE id=? AND assignee_admin_id IS NULL AND status='OPEN'
+                """, adminId, ticketId) == 1;
+    }
+
+    /** 读取认领后的当前版本，供审计事件标识聚合顺序。 */
+    public int currentVersion(long ticketId) {
+        Integer value = jdbc.queryForObject(
+                "SELECT version FROM customer_service_ticket WHERE id=?",
+                Integer.class, ticketId);
+        if (value == null) throw new IllegalStateException("Support ticket version missing");
+        return value;
+    }
+
+    /** 写入只对管理员可见的系统消息。 */
+    public void insertSystemMessage(long messageId, long ticketId,
+            long operatorAdminId, String content) {
+        int inserted = jdbc.update("""
+                INSERT INTO customer_service_message(
+                    id,ticket_id,sender_type,sender_id,visibility,message_type,content)
+                VALUES (?,?,'SYSTEM',?,'INTERNAL','SYSTEM',?)
+                """, messageId, ticketId, operatorAdminId, content);
+        requireSingleMutation(inserted);
+    }
+
+    /** 对齐单体认领系统消息带来的内部备注和最后消息事实。 */
+    public void completeClaimMessage(long ticketId, LocalDateTime now) {
+        int updated = jdbc.update("""
+                UPDATE customer_service_ticket
+                SET has_internal_note=1,last_message_time=?,update_time=?
+                WHERE id=?
+                """, now, now, ticketId);
+        requireSingleMutation(updated);
+    }
+
+    /** 锁定管理端回复所需的工单最小状态。 */
+    public AdminTicketState lockAdmin(long ticketId) {
+        List<AdminTicketState> rows = jdbc.query("""
+                SELECT status,applicant_type,assignee_admin_id,version
+                FROM customer_service_ticket WHERE id=? FOR UPDATE
+                """, (row, index) -> new AdminTicketState(
+                        row.getString("status"), row.getString("applicant_type"),
+                        nullableLong(row, "assignee_admin_id"), row.getInt("version")),
+                ticketId);
+        return rows.isEmpty() ? null : rows.getFirst();
+    }
+
+    /** 写入管理员公开回复或内部备注。 */
+    public void insertAdminMessage(long messageId, long ticketId, long adminId,
+            String visibility, String content, String messageType) {
+        int inserted = jdbc.update("""
+                INSERT INTO customer_service_message(
+                    id,ticket_id,sender_type,sender_id,visibility,message_type,content)
+                VALUES (?,?,'ADMIN',?,?,?,?)
+                """, messageId, ticketId, adminId, visibility, messageType, content);
+        requireSingleMutation(inserted);
+    }
+
+    /** 原子绑定当前管理员在同一工单上传且仍有效的临时附件。 */
+    public void bindAdminAttachments(long ticketId, long messageId, long adminId,
+            List<Long> attachmentIds, LocalDateTime now) {
+        for (Long attachmentId : attachmentIds) {
+            int updated = jdbc.update("""
+                    UPDATE customer_service_attachment
+                    SET message_id=?,status='BOUND',bound_at=?,expires_at=NULL
+                    WHERE id=? AND ticket_id=? AND status='TEMPORARY'
+                      AND uploader_type='ADMIN' AND uploader_id=? AND expires_at>?
+                    """, messageId, now, attachmentId, ticketId, adminId, now);
+            if (updated != 1) {
+                throw SupportBusinessException.conflict(
+                        "ATTACHMENT_BIND_CONFLICT", "附件不存在、已过期或已绑定");
+            }
+        }
+    }
+
+    /** 内部备注只更新备注标志、最后消息时间和聚合版本。 */
+    public void completeAdminInternalNote(long ticketId, int version,
+            LocalDateTime now) {
+        int updated = jdbc.update("""
+                UPDATE customer_service_ticket
+                SET has_internal_note=1,last_message_time=?,update_time=?,version=version+1
+                WHERE id=? AND version=?
+                """, now, now, ticketId, version);
+        requireSingleMutation(updated);
+    }
+
+    /** 公开回复推进申请人等待状态并固定首次响应时间。 */
+    public void completeAdminPublicReply(long ticketId, int version,
+            String target, LocalDateTime now) {
+        int updated = jdbc.update("""
+                UPDATE customer_service_ticket
+                SET status=?,first_response_time=COALESCE(first_response_time,?),
+                    last_response_time=?,last_message_time=?,
+                    waiting_customer_since=CASE WHEN ?='WAITING_CUSTOMER' THEN ? ELSE NULL END,
+                    waiting_merchant_since=CASE WHEN ?='WAITING_MERCHANT' THEN ? ELSE NULL END,
+                    update_time=?,version=version+1
+                WHERE id=? AND version=?
+                """, target, now, now, now,
+                target, now, target, now, now, ticketId, version);
+        requireSingleMutation(updated);
+    }
+
     /** 判断工单是否严格属于当前消费者申请人。 */
     public boolean ownedByConsumer(long userId, long ticketId) {
         Long count = jdbc.queryForObject("""
@@ -656,6 +763,10 @@ public class SupportTicketRepository {
     /** 已加锁工单执行状态机所需的最小事实。 */
     public record TicketState(String status, Long assigneeAdminId,
             LocalDateTime reopenDeadline, int version) {}
+
+    /** 管理员回复状态机所需的已锁定最小事实。 */
+    public record AdminTicketState(String status, String applicantType,
+            Long assigneeAdminId, int version) {}
 
     /** 附件权限与对象读取所需的support本地最小事实。 */
     public record AttachmentRow(long id, long ticketId, Long messageId, String status,

@@ -3,7 +3,7 @@
 本文档约束 Roamly-cloud 的架构、接口状态、数据演进和阶段验收。运行时 OpenAPI 是 HTTP 契约真源；各服务 Flyway 历史是数据库结构真源。
 
 version: 1
-updatedAt: 2026-10-28
+updatedAt: 2026-10-29
 scope: Roamly 单体到独立微服务的等价迁移
 reviewStatus: confirmed
 implementationStatus: 开发中
@@ -84,7 +84,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | product | 公开与商户商品、媒体、审核、补贴、主动下架、库存、销量、交易权威能力及商品同步导出均已完成VM验收；单体不存在商户上架接口 | 已实现 |
 | trade | 点评资格、订单、关单、支付、核销预览、固定二维码、确认核销、次卡递减、撤销、退款预占、finance正反向账本、Outbox及订单/核销同步导出已完成VM验收；订单/券/核销查询等其余接口仍待迁移 | 开发中 |
 | finance | 运行基线、支付与核销账本、退款全链路、管理端服务费/账本、商户资金、结算查询、T+1生成/首次Mock执行、公开重试及退款/账本/结算导出已完成VM验收；其他服务资源导出待迁移 | 开发中 |
-| support | 独立运行基线、消费者与商户的创建/查询/消息/回复/公开附件、消费者关闭重开、最小交易上下文及platform客服私有对象均已完成VM验收；管理端、标签转交和SLA未实现 | 开发中 |
+| support | 独立运行基线、消费者/商户主链路、公开附件和管理端只读工作台已完成VM验收；管理端认领、回复、内部备注、附件及可靠审计已本地实现待VM验收，状态转交、标签快捷回复和SLA未实现 | 开发中 |
 | discovery | 店铺发现和展示投影 | 未实现 |
 
 ## 4. 架构与数据流
@@ -140,7 +140,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 16 | 核销、次卡与撤销 | 已实现（预览、固定二维码、确认核销、次卡递减、撤销、finance正反向账本、Outbox、双库回滚、依赖故障及跨版本恢复均完成VM验收） |
 | 17 | 退款、租约与恢复 | 已实现（申请/查询/审核、Worker租约、事务外Mock、重试、结果回写、资金冲回、RocketMQ和XXL-JOB均完成VM验收） |
 | 18 | 账本、结算与导出 | 已实现（finance服务费、账本、商户资金、T+1结算、失败重试及自有导出，platform审计、merchant入驻、product商品和trade订单/核销导出均完成VM验收） |
-| 19 | 客服与服务等级 | 开发中（support运行基线、消费者/商户主链路和公开附件及platform附件对象均已完成VM验收；管理端、标签转交和SLA未实现） |
+| 19 | 客服与服务等级 | 开发中（support运行基线、消费者/商户主链路、公开附件和管理端只读工作台已完成VM验收；管理端认领/回复/内部备注/附件与可靠审计已本地实现待VM验收；状态转交、标签快捷回复和SLA未实现） |
 | 20 | 任务与观测 | 开发中（XXL-JOB Admin、当前五个任务及其独立根Trace、六个运行服务指标、Prometheus、Grafana、Alertmanager内网路由、Loki/Alloy集中日志、Tempo/Alloy OTLP接收基础、Gateway→merchant、Gateway→content→identity、Gateway→platform→identity、merchant→trade链路及两条RocketMQ传播已实现；其他业务消息、尚未迁移服务追踪与外部告警通知未实现） |
 | 21 | 单体与微服务全量对齐验收 | 未实现 |
 | 22 | 部署、回滚、恢复与运维文档 | 未实现 |
@@ -1166,3 +1166,11 @@ platform新增仅供`roamly-support`使用的三个精确内部POST能力：保�
 本切片不新增Flyway、业务依赖、跨库SQL或分布式事务，也不包含认领、回复、状态、转交、标签、快捷回复和管理端附件命令。新增8项授权与查询测试后，完整回归通过infrastructure 33项（7项环境跳过）、clients 45项和support 61项，共139项零失败，聚合编译成功。
 
 提交`c07fbbf`完成12组VM检查：真实管理员登录与`CUSTOMER_SERVICE_READ`拒绝、六类队列、SLA/优先级排序、组合筛选、内部消息、管理端附件路径、游标单调性、业务事实只读、identity停机503与恢复、实际OpenAPI/Knife4j、Gateway内部隔离、support V2、跨库1142拒绝、夹具清理、上一identity/support版本回退、当前恢复和恢复后复验、容器只读根及唯一Gateway 18080端口全部通过。独立`support-identity-admin-v1`只拥有`identity.admin.verify`，私钥仅保存在VM受限环境文件。证据见`docs/verification/support-admin-query.json`、两个服务部署证据和实际OpenAPI；三个管理端只读接口标记“已实现”，阶段19仍因管理写操作、管理端附件、标签快捷回复与SLA任务未完成而保持“开发中”。
+
+## 2026-10-29 阶段19管理端认领、回复、内部备注与附件（本地已实现，VM待验收）
+
+本地已迁移管理端认领、公开回复和内部备注三个写命令，并补齐管理端附件上传、读取和临时删除。每个写命令按`CUSTOMER_SERVICE_MANAGE`向identity实时授权；附件沿用单体`CUSTOMER_SERVICE_READ`语义。认领使用`OPEN + assignee IS NULL`条件更新保证并发只有一个胜者；公开回复只允许`CLAIMED -> WAITING_CUSTOMER/WAITING_MERCHANT`，内部备注只更新消息、备注标志和版本。非当前受理人禁止回复，`PLATFORM_ADMIN`保留单体超级管理员代理权限。
+
+修复了不适合微服务的同步审计复制方案：工单、消息、附件绑定、版本和`OperationAuditRecorded` Outbox在support本地事务同成同败；提交后投递器以原eventId调用platform幂等审计入口，platform失败时保留事件重试，不回滚或重复客服事实。platform仅为`roamly-support + platform.audit.support`接受三个白名单动作，不放宽identity、merchant或product审计边界。
+
+本地已通过infrastructure 33项（7项环境跳过）、clients 45项、platform 90项（19项环境跳过）和support 76项，共244项零失败，聚合编译成功。当前状态仍为“开发中”；实际Gateway、双账号权限、并发认领、附件事务回滚、platform审计恢复、OpenAPI、跨库拒绝和跨版本恢复完成前不标记“已实现”。

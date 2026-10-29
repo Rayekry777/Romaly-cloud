@@ -26,6 +26,9 @@ public class AuditAppendServiceImpl implements AuditAppendService {
             "MERCHANT_VOUCHER_SUBMITTED", "MERCHANT_VOUCHER_OFF_SALE");
     private static final Set<String> PRODUCT_ADMIN_ACTIONS = Set.of(
             "VOUCHER_PLATFORM_SUBSIDY_UPDATED", "VOUCHER_APPROVED", "VOUCHER_REJECTED");
+    private static final Set<String> SUPPORT_ADMIN_ACTIONS = Set.of(
+            "CUSTOMER_SERVICE_TICKET_CLAIMED", "CUSTOMER_SERVICE_REPLY_CREATED",
+            "CUSTOMER_SERVICE_INTERNAL_NOTE_CREATED");
     private final JdbcCommandDeduplication dedup;
     private final AuditAppendRepository repository;
     private final JsonMapper json=JsonMapper.builder().build();
@@ -41,6 +44,7 @@ public class AuditAppendServiceImpl implements AuditAppendService {
                     && "ADMIN_USER".equals(command.objectType());
             case "roamly-merchant" -> "ADMIN".equals(command.actorType()) && merchantActionAllowed(command);
             case "roamly-product" -> productActionAllowed(command);
+            case "roamly-support" -> supportActionAllowed(command);
             default -> false;
         };
         if(!allowed) throw BusinessException.forbidden("AUDIT_ACTION_DENIED","调用服务无权记录该领域动作");
@@ -67,5 +71,11 @@ public class AuditAppendServiceImpl implements AuditAppendService {
                         && PRODUCT_MERCHANT_ACTIONS.contains(command.action()))
                     || ("ADMIN".equals(command.actorType())
                         && PRODUCT_ADMIN_ACTIONS.contains(command.action())));
+    }
+
+    static boolean supportActionAllowed(AuditAppendCommand command) {
+        return "ADMIN".equals(command.actorType())
+                && "CUSTOMER_SERVICE_TICKET".equals(command.objectType())
+                && SUPPORT_ADMIN_ACTIONS.contains(command.action());
     }
 }

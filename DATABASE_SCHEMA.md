@@ -95,6 +95,8 @@ finance自V5起另有`refund_order_decision_guard`，只用于同订单退款审
 
 提交`c07fbbf`已在VM验证管理端六类队列、组合筛选、内部消息、管理员游标单调推进及业务事实只读快照。support Flyway仍为V1/V2，support账号读取identity管理员表返回1142；两轮夹具均清理为零，上一identity/support版本回退与当前恢复没有执行数据库降级或删除卷。本管理端只读数据子项标记“已实现”。
 
+2026-10-29阶段19管理端认领、回复、内部备注与附件本地切片不新增DDL。并发认领条件更新既有`customer_service_ticket.assignee_admin_id/status/version`；系统消息、管理员回复与备注只追加`customer_service_message`；附件只在同工单、`ADMIN + adminId`、`TEMPORARY`且未过期时推进为`BOUND`。工单写入和`event_outbox` 审计事件共用support本地事务；提交后platform只在自有`operation_audit_log/command_deduplication`事务幂等追加审计。两个服务不互写表、不共享Mapper/Entity、不使用跨库事务。support继续V2、platform继续V6；真实MySQL事务回滚、审计恢复和跨库拒绝待VM验收。
+
 VM首轮字段诊断确认应用时间写入`TIMESTAMP`会因JVM与数据库时区解释差异把临时期限扩为32小时。无需DDL，写入已改为在support本地SQL中使用`DATE_ADD(CURRENT_TIMESTAMP, INTERVAL 24 HOUR)`，删除时间使用同一数据库时钟；业务期限仍严格为24小时，且不依赖容器默认时区。
 
 提交`b796a93`已在VM真实MySQL验证临时期限为24小时、删除时间由数据库生成、support Flyway仍只有V1/V2、support账号跨merchant库读取返回1142，夹具在两轮检查后清理，旧support回退与当前恢复均未执行数据库降级或删除卷。本公开附件数据子项标记“已实现”。

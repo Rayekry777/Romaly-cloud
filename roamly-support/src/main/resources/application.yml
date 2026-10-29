@@ -33,6 +33,10 @@ spring:
             connectTimeout: 2000
             readTimeout: 12000
             loggerLevel: none
+          platformAuditClient:
+            connectTimeout: 2000
+            readTimeout: 3000
+            loggerLevel: none
   servlet:
     multipart:
       max-file-size: 10MB
@@ -79,6 +83,13 @@ ray:
       caller: ${RAY_INTERNAL_SUPPORT_MEDIA_CALLER:${RAY_INTERNAL_CALLER:roamly-support}}
       key-id: ${RAY_INTERNAL_SUPPORT_MEDIA_KEY_ID:unconfigured}
       private-key: ${RAY_INTERNAL_SUPPORT_MEDIA_PRIVATE_KEY:unconfigured}
+    audit:
+      caller: ${RAY_INTERNAL_AUDIT_CALLER:${RAY_INTERNAL_CALLER:roamly-support}}
+      key-id: ${RAY_INTERNAL_AUDIT_KEY_ID:unconfigured}
+      private-key: ${RAY_INTERNAL_AUDIT_PRIVATE_KEY:unconfigured}
+  audit:
+    transport: ${RAY_AUDIT_TRANSPORT:disabled}
+    delivery-delay-ms: ${RAY_AUDIT_DELIVERY_DELAY_MS:1000}
 springdoc:
   swagger-ui:
     enabled: false

@@ -25,6 +25,7 @@ public class SupportAttachmentServiceImpl implements SupportAttachmentService {
     private static final long MAX_SIZE = 10L * 1024 * 1024;
     private final SupportConsumerAuthority consumerAuthority;
     private final SupportMerchantAuthority merchantAuthority;
+    private final SupportAdminAuthority adminAuthority;
     private final SupportTicketRepository repository;
     private final SupportMediaClient media;
     private final IdentifierGenerator identifiers;
@@ -32,11 +33,13 @@ public class SupportAttachmentServiceImpl implements SupportAttachmentService {
     private final JsonMapper json = JsonMapper.builder().build();
 
     public SupportAttachmentServiceImpl(SupportConsumerAuthority consumerAuthority,
-            SupportMerchantAuthority merchantAuthority, SupportTicketRepository repository,
+            SupportMerchantAuthority merchantAuthority, SupportAdminAuthority adminAuthority,
+            SupportTicketRepository repository,
             SupportMediaClient media, IdentifierGenerator identifiers,
             HttpServletRequest request) {
         this.consumerAuthority = consumerAuthority;
         this.merchantAuthority = merchantAuthority;
+        this.adminAuthority = adminAuthority;
         this.repository = repository;
         this.media = media;
         this.identifiers = identifiers;
@@ -98,7 +101,7 @@ public class SupportAttachmentServiceImpl implements SupportAttachmentService {
                 || !Long.valueOf(access.id()).equals(attachment.uploaderId()))) {
             throw notFound();
         }
-        if (attachment.messageId() != null
+        if (attachment.messageId() != null && actor != Actor.ADMIN
                 && !"PUBLIC".equals(attachment.messageVisibility())) {
             throw notFound();
         }
@@ -139,10 +142,13 @@ public class SupportAttachmentServiceImpl implements SupportAttachmentService {
             case CONSUMER -> SupportIds.parse(consumerAuthority.require().id(), "userId");
             case MERCHANT -> SupportIds.parse(
                     merchantAuthority.require().id(), "merchantAccountId");
+            case ADMIN -> SupportIds.parse(adminAuthority.requireRead().id(), "adminId");
         };
-        boolean owned = actor == Actor.CONSUMER
-                ? repository.ownedByConsumer(id, ticketId)
-                : repository.ownedByMerchant(id, ticketId);
+        boolean owned = switch (actor) {
+            case CONSUMER -> repository.ownedByConsumer(id, ticketId);
+            case MERCHANT -> repository.ownedByMerchant(id, ticketId);
+            case ADMIN -> repository.exists(ticketId);
+        };
         if (!owned) {
             throw SupportBusinessException.notFound(
                     "TICKET_NOT_FOUND", "客服工单不存在");
@@ -240,9 +246,11 @@ public class SupportAttachmentServiceImpl implements SupportAttachmentService {
 
     private CustomerServiceAttachmentVO view(long id, long ticketId, Long messageId,
             String status, String filename, String mimeType, long byteSize, Actor actor) {
-        String prefix = actor == Actor.CONSUMER
-                ? "/v1/users/me/customer-service/tickets/"
-                : "/v1/merchant/customer-service/tickets/";
+        String prefix = switch (actor) {
+            case CONSUMER -> "/v1/users/me/customer-service/tickets/";
+            case MERCHANT -> "/v1/merchant/customer-service/tickets/";
+            case ADMIN -> "/v1/admin/customer-service/tickets/";
+        };
         return new CustomerServiceAttachmentVO(Long.toString(id), Long.toString(ticketId),
                 SupportIds.format(messageId), status, filename, mimeType, byteSize,
                 prefix + ticketId + "/attachments/" + id + "/content");

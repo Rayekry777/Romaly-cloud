@@ -11,10 +11,11 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import tools.jackson.databind.json.JsonMapper;
 
-/** 每个客服管理请求都向identity实时确认会话与客服只读权限。 */
+/** 每个客服管理请求都向identity实时确认会话与所需权限。 */
 @Service
 public class SupportAdminAuthority {
     static final String READ_PERMISSION = "CUSTOMER_SERVICE_READ";
+    static final String MANAGE_PERMISSION = "CUSTOMER_SERVICE_MANAGE";
     private static final Logger log = LoggerFactory.getLogger(SupportAdminAuthority.class);
     private final IdentityClient identity;
     private final HttpServletRequest request;
@@ -27,6 +28,15 @@ public class SupportAdminAuthority {
 
     /** 返回具备客服读取权限的有效管理员；identity异常时失败关闭。 */
     public AdminAuthority requireRead() {
+        return require(READ_PERMISSION);
+    }
+
+    /** 返回具备客服治理权限的有效管理员；不以只读权限替代写授权。 */
+    public AdminAuthority requireManage() {
+        return require(MANAGE_PERMISSION);
+    }
+
+    private AdminAuthority require(String permission) {
         var values = Collections.list(request.getHeaders("Authorization"));
         if (values.size() != 1 || !values.getFirst().startsWith("Bearer ")
                 || values.getFirst().length() <= 7) {
@@ -37,9 +47,9 @@ public class SupportAdminAuthority {
         String traceparent = traceparent();
         try {
             AdminAuthority authority = identity.adminSession(values.getFirst(),
-                    READ_PERMISSION, requestId, traceparent);
+                    permission, requestId, traceparent);
             if (authority == null || authority.permissions() == null
-                    || !authority.permissions().contains(READ_PERMISSION)) {
+                    || !authority.permissions().contains(permission)) {
                 throw new SupportBusinessException(
                         403, "ADMIN_FORBIDDEN", "当前管理员无权执行该操作");
             }

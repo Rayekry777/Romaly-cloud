@@ -24,7 +24,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
-/** 消费者和商户分别访问本人客服工单内的私有图片附件。 */
+/** 三个登录域分别访问其受权客服工单内的私有图片附件。 */
 @RestController
 @SecurityRequirement(name = "BearerAuth")
 @Tag(name = "客服附件")
@@ -181,6 +181,40 @@ public class SupportAttachmentController {
         service.deleteTemporary(SupportIds.parse(ticketId, "ticketId"),
                 SupportIds.parse(attachmentId, "attachmentId"),
                 SupportAttachmentService.Actor.MERCHANT);
+        return ResponseEntity.noContent().build();
+    }
+
+    /** 为管理员可读的工单上传当前管理员拥有的临时图片。 */
+    @PostMapping(value = "/v1/admin/customer-service/tickets/{ticketId}/attachments",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(summary = "客服上传工单附件",
+            operationId = "uploadAdminCustomerServiceAttachment")
+    public Result<CustomerServiceAttachmentVO> adminUpload(
+            @PathVariable String ticketId, @RequestParam("file") MultipartFile file) {
+        return Result.ok(service.upload(SupportIds.parse(ticketId, "ticketId"), file,
+                SupportAttachmentService.Actor.ADMIN));
+    }
+
+    /** 管理员可读取工单内的公开或内部附件。 */
+    @GetMapping("/v1/admin/customer-service/tickets/{ticketId}/attachments/{attachmentId}/content")
+    @Operation(summary = "客服读取工单附件",
+            operationId = "getAdminCustomerServiceAttachmentContent")
+    public ResponseEntity<byte[]> adminContent(
+            @PathVariable String ticketId, @PathVariable String attachmentId) {
+        return content(service.read(SupportIds.parse(ticketId, "ticketId"),
+                SupportIds.parse(attachmentId, "attachmentId"),
+                SupportAttachmentService.Actor.ADMIN));
+    }
+
+    /** 管理员只能删除本人上传且尚未绑定的临时附件。 */
+    @DeleteMapping("/v1/admin/customer-service/tickets/{ticketId}/attachments/{attachmentId}")
+    @Operation(summary = "客服删除临时附件",
+            operationId = "deleteAdminCustomerServiceAttachment")
+    public ResponseEntity<Void> adminDelete(
+            @PathVariable String ticketId, @PathVariable String attachmentId) {
+        service.deleteTemporary(SupportIds.parse(ticketId, "ticketId"),
+                SupportIds.parse(attachmentId, "attachmentId"),
+                SupportAttachmentService.Actor.ADMIN);
         return ResponseEntity.noContent().build();
     }
 

@@ -1,6 +1,6 @@
 # Support 微服务对齐记录
 
-updatedAt: 2026-10-28
+updatedAt: 2026-10-29
 stage: 19
 status: 开发中
 
@@ -97,19 +97,29 @@ support已本地实现消费者与商户各自的上传、内容读取和临时�
 
 提交`c07fbbf`完成12组VM检查：管理员认证与权限拒绝、六类队列和SLA优先级排序、状态/申请人/标签组合筛选、内部消息和管理端附件路径、before/after游标与`GREATEST`防回退、工单/消息/附件只读快照、identity停机503与恢复、实际OpenAPI/Knife4j、Gateway内部路径拒绝、support V2、跨identity库1142拒绝、上一identity/support版本回退、当前恢复及恢复后完整复验、只读根和唯一Gateway端口均通过。证据见`docs/verification/support-admin-query.json`；三个管理端只读接口标记“已实现”。
 
+## 管理端认领、回复、内部备注和附件（本地已实现，VM待验收）
+
+管理端新增`POST /v1/admin/customer-service/tickets/{id}/claim`、`messages`和`internal-notes`三个单体兼容命令。写操作实时要求`CUSTOMER_SERVICE_MANAGE`；认领使用带状态与空受理人条件的单条SQL，失败后继续区分404与`TICKET_ALREADY_CLAIMED`。公开回复要求已认领且当前为`CLAIMED`，按申请人进入`WAITING_CUSTOMER`或`WAITING_MERCHANT`；内部备注在非关闭状态下不修改主状态。只有当前受理人可回复，`PLATFORM_ADMIN`保留单体的代理权限。
+
+管理端附件同步补齐上传、私有内容读取和临时删除：上传与删除沿用单体`CUSTOMER_SERVICE_READ`，临时附件只对本人可见可删，绑定后管理员可读取公开或内部消息附件。回复事务使用工单ID、上传者类型/ID、临时状态和有效期条件绑定零至九个附件，任一冲突使消息、已绑附件、工单版本和审计Outbox整单回滚。
+
+单体的审计与工单同库，微服务不使用“业务提交后同步HTTP审计”，避免返回503后用户重试重复写消息。support在业务本地事务内追加`OperationAuditRecorded` Outbox，提交后以eventId作为platform幂等键投递；platform故障只增加投递尝试并延后重试，不改工单结果。受信范围固定为`platform.audit.support`，动作只包含认领、公开回复和内部备注。
+
+本地聚合回归共244项零失败，包含support 76项、platform 90项、clients 45项和infrastructure 33项（环境项按原规则跳过）。当前不增加Flyway，support仍为V2、platform仍为V6。真实Gateway、并发认领、附件整事务回滚、platform审计故障恢复、OpenAPI、跨库拒绝、旧版回退与当前恢复完成前不标记“已实现”。
+
 ## 后续顺序
 
-1. 迁移认领、公开回复、内部备注、状态迁移和转交；
-2. 迁移管理端附件、标签、快捷回复、SLA刷新与空闲关闭；
+1. 完成认领、回复、内部备注、管理端附件和审计恢复的VM验收；
+2. 迁移人工状态迁移、转交、标签、快捷回复、SLA刷新与空闲关闭；
 3. 完成管理命令的并发、审计和实时刷新补偿；
 4. identity、merchant、trade、finance、platform其余最小内部上下文与故障关闭；
 5. 单体行为、权限、并发、OpenAPI、真实数据库和跨版本恢复验收。
 
 ## 未实现与风险
 
-- 管理端工作台写操作、附件、标签、快捷回复和SLA任务；
-- 管理员登录域权威认证已完成只读接口VM验收，写操作仍未接入；
+- 管理端认领、回复、内部备注、附件和审计恢复尚未完成VM验收；状态、转交、标签、快捷回复和SLA任务尚未实现；
+- 管理员登录域权威认证已完成只读接口VM验收，写权限的真实VM门禁待验收；
 - 商户与管理端的订单、券、退款、核销和结算上下文；
-- 消费者与商户附件对象、公开接口和元数据事务已VM验收，管理端附件尚未迁移；
+- 消费者与商户附件对象、公开接口和元数据事务已VM验收，管理端附件已本地实现待VM验收；
 - RocketMQ实时刷新、XXL-JOB SLA任务及故障重放；
 - 进程强杀、断电、多实例竞争和TLS。

@@ -3,6 +3,7 @@ package com.roamly.support;
 import com.roamly.clients.ConsumerIdentityClient;
 import com.roamly.clients.IdentityClient;
 import com.roamly.clients.MerchantClient;
+import com.roamly.clients.PlatformAuditClient;
 import com.roamly.clients.SupportRefundContextClient;
 import com.roamly.clients.SupportTradeContextClient;
 import com.roamly.clients.SupportMediaClient;
@@ -18,7 +19,8 @@ import org.springframework.context.annotation.Bean;
 @EnableFeignClients(clients = {ConsumerIdentityClient.class,
         IdentityClient.class,
         MerchantClient.class, SupportTradeContextClient.class,
-        SupportRefundContextClient.class, SupportMediaClient.class})
+        SupportRefundContextClient.class, SupportMediaClient.class,
+        PlatformAuditClient.class})
 public class SupportApplication {
     public static void main(String[] args) {
         SpringApplication.run(SupportApplication.class, args);

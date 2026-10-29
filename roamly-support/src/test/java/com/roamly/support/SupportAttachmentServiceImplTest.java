@@ -32,6 +32,7 @@ class SupportAttachmentServiceImplTest {
     private static final byte[] PNG = new byte[] {1, 2, 3, 4};
     private SupportConsumerAuthority consumers;
     private SupportMerchantAuthority merchants;
+    private SupportAdminAuthority admins;
     private SupportTicketRepository repository;
     private SupportMediaClient media;
     private IdentifierGenerator identifiers;
@@ -41,6 +42,7 @@ class SupportAttachmentServiceImplTest {
     void setUp() {
         consumers = mock(SupportConsumerAuthority.class);
         merchants = mock(SupportMerchantAuthority.class);
+        admins = mock(SupportAdminAuthority.class);
         repository = mock(SupportTicketRepository.class);
         media = mock(SupportMediaClient.class);
         identifiers = mock(IdentifierGenerator.class);
@@ -51,7 +53,9 @@ class SupportAttachmentServiceImplTest {
         when(merchants.require()).thenReturn(new MerchantAuthority(
                 "17", "OWNER", "ACTIVE", "27", List.of("SHOP_MANAGE"),
                 "负责人", "测试门店", null, "ACTIVE"));
-        service = new SupportAttachmentServiceImpl(consumers, merchants, repository,
+        when(admins.requireRead()).thenReturn(new com.roamly.api.identity.AdminAuthority(
+                "29", "CUSTOMER_SERVICE", List.of("CUSTOMER_SERVICE_READ")));
+        service = new SupportAttachmentServiceImpl(consumers, merchants, admins, repository,
                 media, identifiers, request);
     }
 
@@ -190,6 +194,26 @@ class SupportAttachmentServiceImplTest {
         assertEquals(409, error.status());
         assertEquals("ATTACHMENT_NOT_TEMPORARY", error.code());
         verify(media, never()).delete(anyString(), any(), anyString(), anyString());
+    }
+
+    @Test
+    void administratorReadsInternalAndOwnsOnlyOwnTemporaryAttachment() {
+        when(repository.exists(71L)).thenReturn(true);
+        when(repository.findAttachment(71L, 19L)).thenReturn(row(
+                31L, "BOUND", "CONSUMER", 7L, "INTERNAL"));
+        when(media.content(eq(new SupportMediaObjectCommand(
+                "customer-service/71/19.png")), anyString(), anyString()))
+                .thenReturn(new SupportMediaContentSnapshot(
+                        "image/png", Base64.getEncoder().encodeToString(PNG)));
+
+        assertArrayEquals(PNG, service.read(71L, 19L,
+                SupportAttachmentService.Actor.ADMIN).content());
+
+        when(repository.findAttachment(71L, 19L)).thenReturn(row(
+                null, "TEMPORARY", "ADMIN", 30L, null));
+        assertEquals("ATTACHMENT_NOT_FOUND", assertThrows(
+                SupportBusinessException.class, () -> service.read(
+                        71L, 19L, SupportAttachmentService.Actor.ADMIN)).code());
     }
 
     private MockMultipartFile file() {
