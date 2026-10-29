@@ -31,22 +31,25 @@ def wait_healthy(ssh, container, timeout=180):
     raise AssertionError(container + ' did not become healthy')
 
 
-def wait_registration(database, not_before_epoch=0, timeout=90):
+def wait_registration(database, after_update=None, timeout=90):
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         with database.cursor() as cursor:
-            cursor.execute("""SELECT registry_value,UNIX_TIMESTAMP(update_time)
+            cursor.execute("""SELECT registry_value,
+                DATE_FORMAT(update_time,'%%Y-%%m-%%d %%H:%%i:%%s'),
+                TIMESTAMPDIFF(SECOND,update_time,NOW())
                 FROM xxl_job_registry WHERE registry_group='EXECUTOR'
                   AND registry_key='roamly-support'""")
             rows = cursor.fetchall()
         if len(rows) == 1 and rows[0][0] == 'http://support:9994' \
-                and rows[0][1] is not None and rows[0][1] >= not_before_epoch:
+                and rows[0][1] is not None and -5 <= rows[0][2] <= 30 \
+                and (after_update is None or rows[0][1] > after_update):
             return rows[0][1]
         time.sleep(1)
     raise AssertionError('Support executor did not publish a fresh internal registration')
 
 
-def set_active(database, job_id, active, trigger_delay_ms=1000):
+def set_active(database, job_id, active, trigger_delay_ms=5000):
     with database.cursor() as cursor:
         cursor.execute("""UPDATE xxl_job_info SET trigger_status=%s,
             trigger_next_time=%s,update_time=NOW() WHERE id=%s""",
@@ -69,8 +72,10 @@ def wait_log(database, job_id, after, success, timeout=150):
                 (job_id, after))
             row = cursor.fetchone()
         if row and ((row[1] == 200 and row[2] == 200) if success else row[1] != 200):
-            if row[3] != 'http://support:9994':
+            if success and row[3] != 'http://support:9994':
                 raise AssertionError('Support job used an unexpected executor address')
+            if not success and row[3] not in (None, 'http://support:9994'):
+                raise AssertionError('Support job failure used an unexpected executor address')
             return row
         time.sleep(1)
     expectation = 'success' if success else 'trigger failure'
@@ -126,7 +131,7 @@ def verify(ssh):
                     raise
         checks.append('support remains V2 and its account cannot read identity')
 
-        wait_registration(scheduler)
+        registered_at = wait_registration(scheduler)
         jobs = read_jobs(scheduler)
         expected = {
             'supportSlaRefresh': ('CRON', SLA_SCHEDULE, 'DO_NOTHING', 'FIRST',
@@ -232,7 +237,7 @@ def verify(ssh):
         capture(ssh, 'docker start roamly-cloud-support-1')
         support_stopped = False
         wait_healthy(ssh, 'roamly-cloud-support-1')
-        wait_registration(scheduler, int(time.time()) - 10)
+        wait_registration(scheduler, registered_at)
         recovery_before = max_log(scheduler, sla_id)
         set_active(scheduler, sla_id, True)
         recovery_log = wait_log(scheduler, sla_id, recovery_before, True)
