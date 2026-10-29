@@ -1,9 +1,9 @@
 {
-  "gitSha": "8bc9bb272799f290a23660c93399d86fc4c9d96c",
-  "supportImageId": "sha256:282eaf73544ebb38bf8b61b9f0b11012b4865807530ef3adfed9f0c6caf4e8dc",
-  "platformImageId": "sha256:3ad6892c587fad22c2f4870708c2b225e2cf68f5771d93b9f739dcaa0313b1f7",
-  "release": "/home/ub001/roamly-cloud/releases/8bc9bb272799f290a23660c93399d86fc4c9d96c/support-admin-commands",
-  "verifiedAt": "2026-10-29T12:56:24.429952+00:00",
+  "gitSha": "5df34e21c95bc476601059f384c7a77c142d2540",
+  "supportImageId": "sha256:9d954616e6cbec7fcf4b7f264ff84a9fb94a0bc3786911261f074577eb1d7e61",
+  "platformImageId": "sha256:8741ddf1f62d83d47ba964a348eb05b01bcdf783e01f579e9f64e4c8fc86a7f0",
+  "release": "/home/ub001/roamly-cloud/releases/5df34e21c95bc476601059f384c7a77c142d2540/support-admin-commands",
+  "verifiedAt": "2026-10-29T13:14:18.981038+00:00",
   "checks": [
     "claim authentication permission and missing ticket errors verified",
     "concurrent claim has one winner one version and one system message",
@@ -18,10 +18,13 @@
     "identity outage fails transfer before local transaction and recovers",
     "tag dictionary permission validation and pre-delete rollback verified",
     "tag replacement order clear concurrency and unchanged ticket version verified",
+    "quick reply authentication scope and personal visibility verified",
+    "quick reply trim defaults ownership soft delete and atomic Outbox verified",
     "attachment conflict rolls back message binding version and audit Outbox",
     "support Outbox reaches platform idempotent audit facts including status transfer and tags",
+    "quick reply create delete audit actions and scope reasons verified",
     "platform outage preserves command and recovers original audit event",
-    "eleven administrator command tag transfer and attachment OpenAPI contracts verified",
+    "fourteen administrator command quick reply tag transfer and attachment OpenAPI contracts verified",
     "support V2 platform V6 and bidirectional database denial verified",
     "previous support/platform rollback and current release restore",
     "restored administrator command verification rerun",
@@ -38,6 +41,7 @@
     "transfers": 0,
     "tags": 0,
     "ticketTags": 0,
+    "quickReplies": 0,
     "supportAuditEvents": 0,
     "platformAuditFacts": 0
   },
@@ -49,6 +53,8 @@
   "adminTransferVerified": true,
   "adminTagImplemented": true,
   "adminTagVerified": true,
+  "adminQuickReplyImplemented": true,
+  "adminQuickReplyVerified": true,
   "adminAttachmentImplemented": true,
   "adminAttachmentVerified": true,
   "supportAuditOutboxImplemented": true,
@@ -70,7 +76,6 @@
     "TLS"
   ],
   "notImplemented": [
-    "quick reply management",
     "SLA jobs"
   ]
 }

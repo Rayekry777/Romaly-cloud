@@ -2034,6 +2034,136 @@
         ]
       }
     },
+    "/v1/admin/customer-service/quick-replies": {
+      "get": {
+        "tags": [
+          "管理端客服"
+        ],
+        "summary": "查询快捷回复",
+        "operationId": "listCustomerServiceQuickReplies",
+        "responses": {
+          "200": {
+            "description": "查询成功",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultListCustomerServiceQuickReplyVO"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "管理员登录无效或已过期",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "缺少客服读取权限",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "管理员认证服务不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "管理端客服"
+        ],
+        "summary": "创建快捷回复",
+        "operationId": "createCustomerServiceQuickReply",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerServiceQuickReplyDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "创建成功",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultCustomerServiceQuickReplyVO"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "模板内容或范围无效",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "管理员登录无效或已过期",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "缺少权限或团队模板角色不符",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "管理员认证服务不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
     "/v1/users/me/customer-service/tickets/{ticketId}/attachments/{attachmentId}/content": {
       "get": {
         "tags": [
@@ -3117,6 +3247,85 @@
           }
         ]
       }
+    },
+    "/v1/admin/customer-service/quick-replies/{id}": {
+      "delete": {
+        "tags": [
+          "管理端客服"
+        ],
+        "summary": "删除快捷回复",
+        "operationId": "deleteCustomerServiceQuickReply",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "删除成功"
+          },
+          "400": {
+            "description": "模板ID无效",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "管理员登录无效或已过期",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "缺少权限或不是模板维护者",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "模板不存在或已删除",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "管理员认证服务不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -3540,6 +3749,79 @@
           "reason"
         ]
       },
+      "CustomerServiceQuickReplyDTO": {
+        "description": "快捷回复模板",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 0
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 0
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "PERSONAL",
+              "TEAM"
+            ],
+            "minLength": 1
+          },
+          "sortOrder": {
+            "type": "integer",
+            "format": "int32",
+            "maximum": 9999,
+            "minimum": 0
+          }
+        },
+        "required": [
+          "content",
+          "scope",
+          "title"
+        ]
+      },
+      "CustomerServiceQuickReplyVO": {
+        "description": "客服快捷回复",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "ownerAdminId": {
+            "type": "string"
+          },
+          "sortOrder": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "ResultCustomerServiceQuickReplyVO": {
+        "type": "object",
+        "description": "统一成功响应",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/CustomerServiceQuickReplyVO"
+          }
+        }
+      },
       "PageResultCustomerServiceTicketVO": {
         "type": "object",
         "description": "标准页码分页结果",
@@ -3685,6 +3967,24 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/CustomerServiceTagVO"
+            }
+          }
+        }
+      },
+      "ResultListCustomerServiceQuickReplyVO": {
+        "type": "object",
+        "description": "统一成功响应",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomerServiceQuickReplyVO"
             }
           }
         }

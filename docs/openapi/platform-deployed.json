@@ -5089,9 +5089,10 @@
               "MERCHANT_APPLICATION",
               "SHOP",
               "VOUCHER_PRODUCT",
-              "CUSTOMER_SERVICE_TICKET"
+              "CUSTOMER_SERVICE_TICKET",
+              "CUSTOMER_SERVICE_QUICK_REPLY"
             ],
-            "pattern": "ADMIN_USER|MERCHANT_APPLICATION|SHOP|VOUCHER_PRODUCT|CUSTOMER_SERVICE_TICKET"
+            "pattern": "ADMIN_USER|MERCHANT_APPLICATION|SHOP|VOUCHER_PRODUCT|CUSTOMER_SERVICE_TICKET|CUSTOMER_SERVICE_QUICK_REPLY"
           },
           "objectId": {
             "type": "string",
