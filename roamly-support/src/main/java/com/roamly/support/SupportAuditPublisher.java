@@ -1,9 +1,15 @@
 package com.roamly.support;
 
 import com.roamly.api.platform.AuditAppendCommand;
+import com.roamly.api.platform.AuditReceipt;
 import com.roamly.clients.PlatformAuditClient;
 import com.roamly.infrastructure.event.JdbcOutbox;
 import feign.FeignException;
+import io.opentelemetry.api.trace.Span;
+import io.opentelemetry.api.trace.SpanContext;
+import io.opentelemetry.api.trace.TraceFlags;
+import io.opentelemetry.api.trace.TraceState;
+import io.opentelemetry.context.Scope;
 import java.time.Duration;
 import java.util.UUID;
 import org.slf4j.Logger;
@@ -43,10 +49,16 @@ public class SupportAuditPublisher {
         try {
             var command = json.treeToValue(
                     delivery.event().payload(), AuditAppendCommand.class);
-            String traceparent = "00-" + UUID.randomUUID().toString().replace("-", "")
-                    + "-1234567890abcdef-01";
-            var receipt = platform.append(delivery.event().eventId(), command,
-                    delivery.event().traceId(), traceparent);
+            String traceId = UUID.randomUUID().toString().replace("-", "");
+            String spanId = UUID.randomUUID().toString().replace("-", "").substring(0, 16);
+            String traceparent = "00-" + traceId + "-" + spanId + "-01";
+            Span transport = Span.wrap(SpanContext.create(
+                    traceId, spanId, TraceFlags.getSampled(), TraceState.getDefault()));
+            AuditReceipt receipt;
+            try (Scope ignored = transport.makeCurrent()) {
+                receipt = platform.append(delivery.event().eventId(), command,
+                        delivery.event().traceId(), traceparent);
+            }
             if (receipt == null || receipt.auditId() == null
                     || !receipt.auditId().matches("[1-9][0-9]{0,18}")) {
                 throw new IllegalStateException("Invalid audit receipt");
