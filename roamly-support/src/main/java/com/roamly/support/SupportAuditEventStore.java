@@ -23,7 +23,8 @@ public class SupportAuditEventStore {
             "CUSTOMER_SERVICE_REPLY_CREATED",
             "CUSTOMER_SERVICE_INTERNAL_NOTE_CREATED",
             "CUSTOMER_SERVICE_STATUS_CHANGED",
-            "CUSTOMER_SERVICE_TICKET_TRANSFERRED");
+            "CUSTOMER_SERVICE_TICKET_TRANSFERRED",
+            "CUSTOMER_SERVICE_TAGS_REPLACED");
     private final JdbcOutbox outbox;
     private final JsonMapper json = JsonMapper.builder().build();
 

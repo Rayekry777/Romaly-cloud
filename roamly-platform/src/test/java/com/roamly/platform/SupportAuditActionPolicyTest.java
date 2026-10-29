@@ -20,12 +20,14 @@ class SupportAuditActionPolicyTest {
                 "ADMIN", "CUSTOMER_SERVICE_STATUS_CHANGED", "CUSTOMER_SERVICE_TICKET")));
         assertTrue(AuditAppendServiceImpl.supportActionAllowed(command(
                 "ADMIN", "CUSTOMER_SERVICE_TICKET_TRANSFERRED", "CUSTOMER_SERVICE_TICKET")));
+        assertTrue(AuditAppendServiceImpl.supportActionAllowed(command(
+                "ADMIN", "CUSTOMER_SERVICE_TAGS_REPLACED", "CUSTOMER_SERVICE_TICKET")));
         assertFalse(AuditAppendServiceImpl.supportActionAllowed(command(
                 "MERCHANT", "CUSTOMER_SERVICE_REPLY_CREATED", "CUSTOMER_SERVICE_TICKET")));
         assertFalse(AuditAppendServiceImpl.supportActionAllowed(command(
                 "ADMIN", "CUSTOMER_SERVICE_REPLY_CREATED", "VOUCHER_PRODUCT")));
         assertFalse(AuditAppendServiceImpl.supportActionAllowed(command(
-                "ADMIN", "CUSTOMER_SERVICE_TAGS_REPLACED", "CUSTOMER_SERVICE_TICKET")));
+                "ADMIN", "CUSTOMER_SERVICE_QUICK_REPLY_CREATED", "CUSTOMER_SERVICE_TICKET")));
     }
 
     private AuditAppendCommand command(String actor, String action, String object) {

@@ -29,7 +29,7 @@ public class AuditAppendServiceImpl implements AuditAppendService {
     private static final Set<String> SUPPORT_ADMIN_ACTIONS = Set.of(
             "CUSTOMER_SERVICE_TICKET_CLAIMED", "CUSTOMER_SERVICE_REPLY_CREATED",
             "CUSTOMER_SERVICE_INTERNAL_NOTE_CREATED", "CUSTOMER_SERVICE_STATUS_CHANGED",
-            "CUSTOMER_SERVICE_TICKET_TRANSFERRED");
+            "CUSTOMER_SERVICE_TICKET_TRANSFERRED", "CUSTOMER_SERVICE_TAGS_REPLACED");
     private final JdbcCommandDeduplication dedup;
     private final AuditAppendRepository repository;
     private final JsonMapper json=JsonMapper.builder().build();

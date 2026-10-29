@@ -38,9 +38,11 @@ class SupportAuditEventStoreTest {
     }
 
     @Test
-    void rejectsUnmigratedAuditAction() {
+    void allowsTagReplacementAndRejectsUnmigratedAuditAction() {
+        store.append(new AdminAuthority("9", "PLATFORM_ADMIN", List.of()),
+                "CUSTOMER_SERVICE_TAGS_REPLACED", 71L, 6L);
         assertThrows(IllegalArgumentException.class, () -> store.append(
                 new AdminAuthority("9", "PLATFORM_ADMIN", List.of()),
-                "CUSTOMER_SERVICE_TAGS_REPLACED", 71L, 6L));
+                "CUSTOMER_SERVICE_QUICK_REPLY_CREATED", 71L, 6L));
     }
 }

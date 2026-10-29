@@ -313,6 +313,43 @@ public class SupportTicketRepository {
                         row.getString("reason"), localTime(row, "create_time")), ticketId);
     }
 
+    /** 返回启用标签字典，顺序与单体一致。 */
+    public List<CustomerServiceTagVO> listEnabledTags() {
+        return jdbc.query("""
+                SELECT id,code,name,color FROM customer_service_tag
+                WHERE enabled=1 ORDER BY id
+                """, (row, index) -> new CustomerServiceTagVO(
+                        Long.toString(row.getLong("id")), row.getString("code"),
+                        row.getString("name"), row.getString("color")));
+    }
+
+    /** 统计请求集合中仍启用的标签，用于在删除旧关系前完整校验。 */
+    public int countEnabledTags(List<Long> tagIds) {
+        if (tagIds.isEmpty()) {
+            return 0;
+        }
+        String placeholders = String.join(",", Collections.nCopies(tagIds.size(), "?"));
+        Long count = jdbc.queryForObject("SELECT COUNT(*) FROM customer_service_tag"
+                + " WHERE enabled=1 AND id IN (" + placeholders + ")",
+                Long.class, tagIds.toArray());
+        return Math.toIntExact(count == null ? 0 : count);
+    }
+
+    /** 删除工单当前标签关系；调用方负责事务和工单行锁。 */
+    public void deleteTicketTags(long ticketId) {
+        jdbc.update("DELETE FROM customer_service_ticket_tag WHERE ticket_id=?", ticketId);
+    }
+
+    /** 按请求顺序追加新的工单标签关系。 */
+    public void insertTicketTag(long id, long ticketId, long tagId, long adminId) {
+        int inserted = jdbc.update("""
+                INSERT INTO customer_service_ticket_tag(
+                    id,ticket_id,tag_id,created_by_admin_id)
+                VALUES (?,?,?,?)
+                """, id, ticketId, tagId, adminId);
+        requireSingleMutation(inserted);
+    }
+
     /** 锁定管理端回复所需的工单最小状态。 */
     public AdminTicketState lockAdmin(long ticketId) {
         List<AdminTicketState> rows = jdbc.query("""

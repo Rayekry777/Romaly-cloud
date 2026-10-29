@@ -84,7 +84,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | product | 公开与商户商品、媒体、审核、补贴、主动下架、库存、销量、交易权威能力及商品同步导出均已完成VM验收；单体不存在商户上架接口 | 已实现 |
 | trade | 点评资格、订单、关单、支付、核销预览、固定二维码、确认核销、次卡递减、撤销、退款预占、finance正反向账本、Outbox及订单/核销同步导出已完成VM验收；订单/券/核销查询等其余接口仍待迁移 | 开发中 |
 | finance | 运行基线、支付与核销账本、退款全链路、管理端服务费/账本、商户资金、结算查询、T+1生成/首次Mock执行、公开重试及退款/账本/结算导出已完成VM验收；其他服务资源导出待迁移 | 开发中 |
-| support | 独立运行基线、消费者/商户主链路、公开附件和管理端只读工作台已完成VM验收；管理端认领、回复、内部备注、附件及可靠审计已本地实现待VM验收，状态转交、标签快捷回复和SLA未实现 | 开发中 |
+| support | 独立运行基线、消费者/商户主链路、公开附件及管理端查询、认领、回复、内部备注、附件、状态和转交已完成VM验收；标签已本地实现待VM验收，快捷回复和SLA未实现 | 开发中 |
 | discovery | 店铺发现和展示投影 | 未实现 |
 
 ## 4. 架构与数据流
@@ -140,7 +140,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 16 | 核销、次卡与撤销 | 已实现（预览、固定二维码、确认核销、次卡递减、撤销、finance正反向账本、Outbox、双库回滚、依赖故障及跨版本恢复均完成VM验收） |
 | 17 | 退款、租约与恢复 | 已实现（申请/查询/审核、Worker租约、事务外Mock、重试、结果回写、资金冲回、RocketMQ和XXL-JOB均完成VM验收） |
 | 18 | 账本、结算与导出 | 已实现（finance服务费、账本、商户资金、T+1结算、失败重试及自有导出，platform审计、merchant入驻、product商品和trade订单/核销导出均完成VM验收） |
-| 19 | 客服与服务等级 | 开发中（support运行基线、消费者/商户主链路、公开附件和管理端只读工作台已完成VM验收；管理端认领/回复/内部备注/附件与可靠审计已本地实现待VM验收；状态转交、标签快捷回复和SLA未实现） |
+| 19 | 客服与服务等级 | 开发中（support运行基线、消费者/商户主链路、公开附件及管理端查询/认领/回复/内部备注/附件/状态/转交已完成VM验收；标签已本地实现待VM验收，快捷回复和SLA未实现） |
 | 20 | 任务与观测 | 开发中（XXL-JOB Admin、当前五个任务及其独立根Trace、六个运行服务指标、Prometheus、Grafana、Alertmanager内网路由、Loki/Alloy集中日志、Tempo/Alloy OTLP接收基础、Gateway→merchant、Gateway→content→identity、Gateway→platform→identity、merchant→trade链路及两条RocketMQ传播已实现；其他业务消息、尚未迁移服务追踪与外部告警通知未实现） |
 | 21 | 单体与微服务全量对齐验收 | 未实现 |
 | 22 | 部署、回滚、恢复与运维文档 | 未实现 |
@@ -1190,3 +1190,9 @@ platform新增仅供`roamly-support`使用的三个精确内部POST能力：保�
 本地事务锁定工单后只允许当前受理人操作，`PLATFORM_ADMIN`保留代理治理权限；未认领、相同受理人、`RESOLVED/CLOSED`和非法状态保持单体错误。成功后工单归一为`CLAIMED`并清空消费者/商户等待时间，同时只追加`customer_service_transfer`原受理人、目标受理人、操作人和去空格原因，追加内部系统消息及`CUSTOMER_SERVICE_TICKET_TRANSFERRED`审计Outbox。platform只为support既有审计scope增加该动作，标签动作仍被拒绝。转交历史实时要求`CUSTOMER_SERVICE_READ`，只读support自有表并按创建时间和ID正序返回。本切片不新增Flyway、服务身份scope、跨库SQL或分布式事务；聚焦support 11项和platform 1项通过，完整回归通过infrastructure 33项（7跳过）、clients 45项、platform 90项（19跳过）和support 90项，共258项零失败。
 
 提交`1ee549c`构建的support/platform镜像完成19项VM检查：转交权限、目标管理员启用状态和角色、非法ID、当前受理人及平台管理员代理、未认领/相同受理人/已解决拒绝、等待状态归一、历史顺序、版本与系统消息、失败零写入、identity停机时事务前503及恢复、原eventId审计落platform、运行OpenAPI、support V2/platform V6、双向跨库1142拒绝、夹具清零、旧版接口不存在及当前版本恢复后复验。首轮部署因新增转交夹具插入旧固定索引中导致既有“未认领回复”工具断言误取行，脚本自动恢复旧镜像；修正夹具顺序和数量断言后业务代码无需变更即通过。当前两服务运行`1ee549c`镜像，只读根保持且仅Gateway发布18080；证据见`docs/verification/support-admin-commands.json`。本子项标记“已实现”，进程强杀、断电、多实例竞争和TLS仍未验证。
+
+## 2026-10-29 阶段19客服工单标签（本地已实现，VM待验收）
+
+新增单体兼容的`GET /v1/admin/customer-service/tags`和`PUT /v1/admin/customer-service/tickets/{id}/tags`。标签字典每次实时要求`CUSTOMER_SERVICE_READ`并只返回启用项；完整替换实时要求`CUSTOMER_SERVICE_MANAGE`，保持最多10个正整数字符串ID、拒绝重复、拒绝不存在或停用标签、空集合清空全部关系的契约。请求ID顺序被保存在新关系中并由工单详情按关系ID返回。
+
+写操作先锁定support自有工单，再完整验证标签集合，随后删除旧关系、按请求顺序插入`customer_service_ticket_tag`并写`CUSTOMER_SERVICE_TAGS_REPLACED`审计Outbox，全部处于同一本地事务。标签变化沿用单体语义，不修改工单主状态、时间和`version`，不新增系统消息；platform仅增加该精确审计动作，快捷回复动作仍拒绝。本切片不新增Flyway、服务身份scope、远程调用、跨库SQL或分布式事务。聚焦support 8项、platform 1项通过；完整回归通过infrastructure 33项（7跳过）、clients 45项、platform 90项（19跳过）和support 96项，共264项零失败。真实Gateway、MySQL原子性、OpenAPI、审计恢复、跨版本回退和夹具清理完成前不标记“已实现”。

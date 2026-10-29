@@ -8,6 +8,7 @@ import com.ray.vo.CustomerServiceMessagePageVO;
 import com.ray.vo.CustomerServiceTagVO;
 import com.ray.vo.CustomerServiceTicketVO;
 import com.ray.dto.CustomerServiceCreateDTO;
+import com.ray.dto.CustomerServiceTagUpdateDTO;
 import io.swagger.v3.core.converter.AnnotatedType;
 import io.swagger.v3.core.converter.ModelConverters;
 import io.swagger.v3.oas.models.Components;
@@ -83,6 +84,7 @@ public class SupportWebConfiguration implements WebMvcConfigurer {
                     SupportErrorResult.class, SupportFieldError.class,
                     Result.class, PageResult.class, CustomerServiceTicketVO.class,
                     CustomerServiceCreateDTO.class,
+                    CustomerServiceTagUpdateDTO.class,
                     CustomerServiceMessageVO.class, CustomerServiceMessagePageVO.class,
                     CustomerServiceAttachmentVO.class,
                     CustomerServiceTagVO.class)) {
