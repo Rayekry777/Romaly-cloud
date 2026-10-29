@@ -21,7 +21,8 @@ public class SupportAuditEventStore {
     private static final Set<String> ACTIONS = Set.of(
             "CUSTOMER_SERVICE_TICKET_CLAIMED",
             "CUSTOMER_SERVICE_REPLY_CREATED",
-            "CUSTOMER_SERVICE_INTERNAL_NOTE_CREATED");
+            "CUSTOMER_SERVICE_INTERNAL_NOTE_CREATED",
+            "CUSTOMER_SERVICE_STATUS_CHANGED");
     private final JdbcOutbox outbox;
     private final JsonMapper json = JsonMapper.builder().build();
 

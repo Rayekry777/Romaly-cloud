@@ -21,7 +21,7 @@ class SupportAuditEventStoreTest {
     void writesVersionedCustomerServiceAuditEnvelope() {
         store.append(new AdminAuthority("9", "CUSTOMER_SERVICE",
                         List.of("CUSTOMER_SERVICE_MANAGE")),
-                "CUSTOMER_SERVICE_REPLY_CREATED", 71L, 5L);
+                "CUSTOMER_SERVICE_STATUS_CHANGED", 71L, 5L);
 
         ArgumentCaptor<DomainEvent> event = ArgumentCaptor.forClass(DomainEvent.class);
         verify(outbox).append(event.capture(),
@@ -41,6 +41,6 @@ class SupportAuditEventStoreTest {
     void rejectsUnmigratedAuditAction() {
         assertThrows(IllegalArgumentException.class, () -> store.append(
                 new AdminAuthority("9", "PLATFORM_ADMIN", List.of()),
-                "CUSTOMER_SERVICE_STATUS_CHANGED", 71L, 6L));
+                "CUSTOMER_SERVICE_TICKET_TRANSFERRED", 71L, 6L));
     }
 }
