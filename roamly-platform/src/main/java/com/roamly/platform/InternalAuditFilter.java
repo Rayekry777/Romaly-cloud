@@ -11,6 +11,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.dao.DataAccessException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 import tools.jackson.databind.json.JsonMapper;
@@ -19,6 +21,7 @@ import tools.jackson.databind.json.JsonMapper;
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE+10)
 public class InternalAuditFilter extends OncePerRequestFilter {
+    private static final Logger log = LoggerFactory.getLogger(InternalAuditFilter.class);
     static final String PATH="/internal/v1/audit-logs";
     private record Trust(String caller,PublicKey key,Set<String> scopes) {}
     private final Map<String,Trust> keys;
@@ -79,6 +82,7 @@ public class InternalAuditFilter extends OncePerRequestFilter {
         },response);
     }
     private void reject(HttpServletResponse response,int status,String code) throws IOException {
+        log.warn("[内部审计门禁] 请求被拒绝，status={}，code={}", status, code);
         response.setStatus(status);response.setContentType("application/json");response.setCharacterEncoding("UTF-8");
         response.getWriter().write("{\"code\":\""+code+"\",\"message\":\"内部审计请求未通过验证\",\"fieldErrors\":[]}");
     }
