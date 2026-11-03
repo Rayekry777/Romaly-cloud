@@ -1,8 +1,8 @@
 {
-  "gitSha": "745a46b5a3d8a767ee548e22ef7a8969b947f8a5",
-  "imageId": "sha256:e8c4b8eff3d8a8d87ee568374789a5a622db2be369245ebe53c3e7f9ae71c5cd",
-  "release": "/home/ub001/roamly-cloud/releases/745a46b5a3d8a767ee548e22ef7a8969b947f8a5/trade-admin-orders",
-  "verifiedAt": "2026-11-03T13:13:21.653943+00:00",
+  "gitSha": "c94443661fedc15a97edb7834e2bf98b506c4941",
+  "imageId": "sha256:7d7dff014ec779c782a3d20daf1be213de2bcde5912d604d8e4132198280f8b0",
+  "release": "/home/ub001/roamly-cloud/releases/c94443661fedc15a97edb7834e2bf98b506c4941/trade-admin-order-detail",
+  "verifiedAt": "2026-11-03T13:41:06.924325+00:00",
   "transport": "SIGNED_HTTP_VM_NETWORK_MYSQL_REDIS_NACOS",
   "scope": "consumer and merchant authenticated public; internal service identities including finance.refund.write and trade.finance-summary.read",
   "checks": [
@@ -54,18 +54,26 @@
   "orderExpiryScanVerified": true,
   "tradeXxlJobExecutorConfigured": true,
   "tradeXxlJobExecutorRegistered": true,
-  "latestVerificationEvidence": "docs/verification/trade-admin-orders.json",
+  "latestVerificationEvidence": "docs/verification/trade-admin-order-detail.json",
   "latestChecks": [
     "anonymous and unauthorized roles rejected",
     "string IDs, exact snapshot amounts and original zero-subsidy summary",
     "stable pages, six case-insensitive statuses, blank filter and long offset",
     "invalid state and pagination fail without database writes",
+    "order historical snapshot and current unpublished product/inactive shop summary stay separate",
+    "current owner changes visible immediately and comma-only images do not fail",
+    "absent and deleted relationships preserve null summaries; order errors remain exact",
+    "each owner outage returns 503; null/missing orders skip unavailable owners and recovery succeeds",
+    "three actual OpenAPI documents and references, unchanged V2/V4/V5 and Gateway internal isolation",
+    "detail fixtures in all three owner databases cleaned",
     "current account restrictions and identity outage/recovery",
     "actual OpenAPI refs, operationId, security, errors and Knife4j",
     "order facts unchanged, trade V5 and cross-database reads denied",
     "only verification-owned order/admin fixtures cleaned",
-    "previous trade image rollback and full current verification repeated",
-    "current trade image, read-only root and Gateway-only port isolation"
+    "three previous owner/caller images restored and new paths absent",
+    "current three images restored and full verification repeated",
+    "23 components ready; authoritative images, read-only roots and Gateway-only ports",
+    "unrelated application containers preserved and bounded logs checked"
   ],
   "orderDelayImplemented": true,
   "orderDelayVerified": true,
@@ -111,5 +119,6 @@
   "merchantSupportContextAuthorityImplemented": true,
   "merchantSupportContextAuthorityVerified": true,
   "adminOrderListImplemented": true,
-  "adminOrderListVerified": true
+  "adminOrderListVerified": true,
+  "adminOrderDetailVerified": true
 }

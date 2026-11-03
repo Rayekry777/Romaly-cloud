@@ -1566,6 +1566,103 @@
         ]
       }
     },
+    "/v1/admin/orders/{id}": {
+      "get": {
+        "tags": [
+          "管理端订单"
+        ],
+        "summary": "查询订单详情",
+        "operationId": "getAdminOrder",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "订单ID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "订单详情",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoucherOrderDetailVO"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "订单ID无效",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "管理员登录失效",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "无交易读取权限或需先改密",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "订单不存在",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "身份或展示权威服务不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
     "/internal/v1/products/{productId}/order-existence": {
       "get": {
         "tags": [
@@ -2851,6 +2948,465 @@
           },
           "data": {
             "$ref": "#/components/schemas/PageResultVoucherOrderVO"
+          }
+        }
+      },
+      "BusinessDayHoursDTO": {
+        "type": "object",
+        "description": "某一天的营业安排",
+        "properties": {
+          "dayOfWeek": {
+            "type": "string",
+            "description": "星期枚举",
+            "enum": [
+              "MONDAY",
+              "TUESDAY",
+              "WEDNESDAY",
+              "THURSDAY",
+              "FRIDAY",
+              "SATURDAY",
+              "SUNDAY"
+            ]
+          },
+          "closed": {
+            "type": "boolean",
+            "description": "是否休息"
+          },
+          "periods": {
+            "type": "array",
+            "description": "营业时段，最多三段",
+            "items": {
+              "$ref": "#/components/schemas/BusinessPeriodDTO"
+            },
+            "maxItems": 3,
+            "minItems": 0
+          }
+        },
+        "required": [
+          "closed",
+          "dayOfWeek",
+          "periods"
+        ]
+      },
+      "BusinessPeriodDTO": {
+        "type": "object",
+        "description": "单段营业时间",
+        "properties": {
+          "open": {
+            "type": "string",
+            "description": "开始时间",
+            "example": "09:00",
+            "minLength": 1,
+            "pattern": "(?:[01]\\d|2[0-3]):[0-5]\\d"
+          },
+          "close": {
+            "type": "string",
+            "description": "结束时间",
+            "example": "21:00",
+            "minLength": 1,
+            "pattern": "(?:[01]\\d|2[0-3]):[0-5]\\d"
+          }
+        },
+        "required": [
+          "close",
+          "open"
+        ]
+      },
+      "ResultVoucherOrderDetailVO": {
+        "type": "object",
+        "description": "统一成功响应",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/VoucherOrderDetailVO"
+          }
+        }
+      },
+      "ShopSummaryVO": {
+        "type": "object",
+        "description": "动态关联商户摘要",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "商户 ID",
+            "example": "4"
+          },
+          "name": {
+            "type": "string",
+            "description": "商户名称",
+            "example": "Mamala"
+          },
+          "typeId": {
+            "type": "string",
+            "description": "商户分类 ID",
+            "example": "1"
+          },
+          "cover": {
+            "type": "string",
+            "description": "封面资源地址"
+          },
+          "address": {
+            "type": "string",
+            "description": "地址"
+          },
+          "score": {
+            "type": "integer",
+            "format": "int32",
+            "description": "评分放大 10 倍后的整数",
+            "example": 49
+          }
+        }
+      },
+      "UserVoucherVO": {
+        "type": "object",
+        "description": "用户券",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "3001"
+          },
+          "voucherCode": {
+            "type": "string"
+          },
+          "orderId": {
+            "type": "string",
+            "example": "1720000000000"
+          },
+          "productId": {
+            "type": "string",
+            "example": "1001"
+          },
+          "productTitle": {
+            "type": "string"
+          },
+          "shop": {
+            "$ref": "#/components/schemas/ShopSummaryVO"
+          },
+          "status": {
+            "type": "string"
+          },
+          "validFrom": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expireTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "usedTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "usageRules": {
+            "type": "string"
+          }
+        }
+      },
+      "VoucherOrderDetailVO": {
+        "type": "object",
+        "description": "团购订单详情",
+        "properties": {
+          "order": {
+            "$ref": "#/components/schemas/VoucherOrderVO"
+          },
+          "product": {
+            "$ref": "#/components/schemas/VoucherProductVO"
+          },
+          "shop": {
+            "$ref": "#/components/schemas/ShopSummaryVO"
+          },
+          "serverTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "paymentExpireTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "paymentStatus": {
+            "type": "string"
+          },
+          "vouchers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserVoucherVO"
+            }
+          }
+        }
+      },
+      "VoucherPackageItemVO": {
+        "type": "object",
+        "description": "团购商品套餐明细",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "unitPriceAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "sortOrder": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "VoucherProductCashRuleVO": {
+        "type": "object",
+        "properties": {
+          "faceValueAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "minimumSpendAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "description": {
+            "type": "string"
+          }
+        }
+      },
+      "VoucherProductDiscountRuleVO": {
+        "type": "object",
+        "properties": {
+          "discountText": {
+            "type": "string"
+          },
+          "applicableScope": {
+            "type": "string"
+          },
+          "usagePeriodText": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          }
+        }
+      },
+      "VoucherProductMultiUseRuleVO": {
+        "type": "object",
+        "properties": {
+          "totalUseCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "useUnit": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          }
+        }
+      },
+      "VoucherProductSectionVO": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "sectionType": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "sortOrder": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "VoucherProductTagVO": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "iconKey": {
+            "type": "string"
+          },
+          "colorToken": {
+            "type": "string"
+          },
+          "sortOrder": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "VoucherProductVO": {
+        "type": "object",
+        "description": "团购商品",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "1001"
+          },
+          "shopId": {
+            "type": "string",
+            "example": "4"
+          },
+          "title": {
+            "type": "string"
+          },
+          "subtitle": {
+            "type": "string"
+          },
+          "cover": {
+            "type": "string"
+          },
+          "payAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "originalAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "stock": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "soldCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "perUserLimit": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "productType": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "saleStartTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "saleEndTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "validityText": {
+            "type": "string"
+          },
+          "usageRules": {
+            "type": "string"
+          },
+          "productTypeLabel": {
+            "type": "string"
+          },
+          "saleStatusLabel": {
+            "type": "string"
+          },
+          "faceValueAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "minimumSpendAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalUseCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "validityTypeLabel": {
+            "type": "string"
+          },
+          "validBeginTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "validEndTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "validDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "usageRuleRows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BusinessDayHoursDTO"
+            }
+          },
+          "excludedDates": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          "reservationRequired": {
+            "type": "boolean"
+          },
+          "reservationNotice": {
+            "type": "string"
+          },
+          "stackable": {
+            "type": "boolean"
+          },
+          "refundAnytime": {
+            "type": "boolean"
+          },
+          "refundExpired": {
+            "type": "boolean"
+          },
+          "packageItems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VoucherPackageItemVO"
+            }
+          },
+          "details": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VoucherProductSectionVO"
+            }
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VoucherProductTagVO"
+            }
+          },
+          "cashRule": {
+            "$ref": "#/components/schemas/VoucherProductCashRuleVO"
+          },
+          "discountRule": {
+            "$ref": "#/components/schemas/VoucherProductDiscountRuleVO"
+          },
+          "multiUseRule": {
+            "$ref": "#/components/schemas/VoucherProductMultiUseRuleVO"
+          },
+          "voucherLabel": {
+            "type": "string"
           }
         }
       },

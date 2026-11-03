@@ -1,8 +1,8 @@
 {
-  "gitSha": "98039c58d3853419d1e98627cbe014d64bdf4e11",
-  "imageId": "sha256:32789e1d0dc091296e3debb6e12bf710682f3f4e97f4b7bb1662b9fc16524c26",
-  "release": "/home/ub001/roamly-cloud/releases/98039c58d3853419d1e98627cbe014d64bdf4e11/support-merchant-read",
-  "verifiedAt": "2026-10-28T08:38:35.843765+00:00",
+  "gitSha": "c94443661fedc15a97edb7834e2bf98b506c4941",
+  "imageId": "sha256:7323d548fcbbb22717345441aaa21d16ecd7b59adb3edb4117f4e0bd6fc50a10",
+  "release": "/home/ub001/roamly-cloud/releases/c94443661fedc15a97edb7834e2bf98b506c4941/trade-admin-order-detail",
+  "verifiedAt": "2026-11-03T13:41:06.924325+00:00",
   "externalBaseUrl": "http://192.168.126.129:18080/api",
   "publishedService": "gateway",
   "publishedPorts": [],
@@ -169,7 +169,7 @@
   "financeSessionTrustConfigGitSha": "f944476b5fd5652a1b03b92cc6c435d70fc17ea8",
   "merchantApplicationExportImplemented": true,
   "merchantApplicationExportVerified": true,
-  "latestVerificationEvidence": "docs/verification/merchant-application-export.json",
+  "latestVerificationEvidence": "docs/verification/trade-admin-order-detail.json",
   "rollbackVerified": true,
   "checks": [
     "authentication and MERCHANT_APPLICATION_REVIEW permission",
@@ -184,16 +184,24 @@
     "read-only roots, bounded logs and only Gateway port published"
   ],
   "latestChecks": [
-    "authentication and MERCHANT_APPLICATION_REVIEW permission",
-    "three exact routes return valid XLSX with authoritative application",
-    "unmigrated order export remains on platform generic route",
-    "identity outage fails closed and application export recovers",
-    "real MySQL 10001-row dataset is rejected without partial XLSX",
-    "actual OpenAPI binary response, security, errors and internal isolation",
-    "merchant remains V4 and cross-database reads are denied",
-    "administrator, nonce and application export fixtures cleaned",
-    "previous merchant and gateway lack exact export, current restored",
-    "read-only roots, bounded logs and only Gateway port published"
+    "anonymous and unauthorized roles rejected",
+    "string IDs, exact snapshot amounts and original zero-subsidy summary",
+    "stable pages, six case-insensitive statuses, blank filter and long offset",
+    "invalid state and pagination fail without database writes",
+    "order historical snapshot and current unpublished product/inactive shop summary stay separate",
+    "current owner changes visible immediately and comma-only images do not fail",
+    "absent and deleted relationships preserve null summaries; order errors remain exact",
+    "each owner outage returns 503; null/missing orders skip unavailable owners and recovery succeeds",
+    "three actual OpenAPI documents and references, unchanged V2/V4/V5 and Gateway internal isolation",
+    "detail fixtures in all three owner databases cleaned",
+    "current account restrictions and identity outage/recovery",
+    "actual OpenAPI refs, operationId, security, errors and Knife4j",
+    "order facts unchanged, trade V5 and cross-database reads denied",
+    "only verification-owned order/admin fixtures cleaned",
+    "three previous owner/caller images restored and new paths absent",
+    "current three images restored and full verification repeated",
+    "23 components ready; authoritative images, read-only roots and Gateway-only ports",
+    "unrelated application containers preserved and bounded logs checked"
   ],
   "notVerified": [
     "product and trade resource exports",
@@ -204,5 +212,6 @@
   "merchantAuthorityOperatingFieldsImplemented": true,
   "merchantAuthorityOperatingFieldsVerified": true,
   "supportSessionIdentityKeyId": "support-merchant-session-v1",
-  "latestSupportEvidence": "docs/verification/support-merchant-read.json"
+  "latestSupportEvidence": "docs/verification/support-merchant-read.json",
+  "adminOrderDetailVerified": true
 }

@@ -1,0 +1,47 @@
+{
+  "gitSha": "c94443661fedc15a97edb7834e2bf98b506c4941",
+  "images": {
+    "merchant": "sha256:7323d548fcbbb22717345441aaa21d16ecd7b59adb3edb4117f4e0bd6fc50a10",
+    "product": "sha256:ebb0a68814d981e14acf032ce6d7058e31f07e89e6d9efaf6c2eb8f3f9824b71",
+    "trade": "sha256:7d7dff014ec779c782a3d20daf1be213de2bcde5912d604d8e4132198280f8b0"
+  },
+  "release": "/home/ub001/roamly-cloud/releases/c94443661fedc15a97edb7834e2bf98b506c4941/trade-admin-order-detail",
+  "verifiedAt": "2026-11-03T13:41:06.924325+00:00",
+  "allPassed": true,
+  "checks": [
+    "anonymous and unauthorized roles rejected",
+    "string IDs, exact snapshot amounts and original zero-subsidy summary",
+    "stable pages, six case-insensitive statuses, blank filter and long offset",
+    "invalid state and pagination fail without database writes",
+    "order historical snapshot and current unpublished product/inactive shop summary stay separate",
+    "current owner changes visible immediately and comma-only images do not fail",
+    "absent and deleted relationships preserve null summaries; order errors remain exact",
+    "each owner outage returns 503; null/missing orders skip unavailable owners and recovery succeeds",
+    "three actual OpenAPI documents and references, unchanged V2/V4/V5 and Gateway internal isolation",
+    "detail fixtures in all three owner databases cleaned",
+    "current account restrictions and identity outage/recovery",
+    "actual OpenAPI refs, operationId, security, errors and Knife4j",
+    "order facts unchanged, trade V5 and cross-database reads denied",
+    "only verification-owned order/admin fixtures cleaned",
+    "three previous owner/caller images restored and new paths absent",
+    "current three images restored and full verification repeated",
+    "23 components ready; authoritative images, read-only roots and Gateway-only ports",
+    "unrelated application containers preserved and bounded logs checked"
+  ],
+  "fixtureRows": {
+    "orders": 0,
+    "admins": 0
+  },
+  "databaseMigrations": {
+    "merchant": "V4",
+    "product": "V2",
+    "trade": "V5"
+  },
+  "notVerified": [
+    "full live-monolith parity",
+    "process kill",
+    "power loss",
+    "multi-instance contention",
+    "TLS"
+  ]
+}
