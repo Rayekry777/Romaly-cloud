@@ -96,8 +96,10 @@ def verify(ssh):
                     guards.add(guard)
                     cursor.execute(f"""CREATE TRIGGER `{name}` BEFORE UPDATE ON voucher_order
                         FOR EACH ROW BEGIN IF NEW.id={orders[index]} AND NEW.status='{status}' THEN
-                        SET @cancel_guard=GET_LOCK('{guard}',6);
-                        IF @cancel_guard=1 THEN DO RELEASE_LOCK('{guard}'); END IF; END IF; END""")
+                        SET @cancel_entered=GET_LOCK('entered_{guard}',0);
+                        SET @cancel_guard=GET_LOCK('{guard}',8);
+                        IF @cancel_guard=1 THEN DO RELEASE_LOCK('{guard}'); END IF;
+                        IF @cancel_entered=1 THEN DO RELEASE_LOCK('entered_{guard}'); END IF; END IF; END""")
                 triggers.add(name)
             return name, guard
 
@@ -106,10 +108,11 @@ def verify(ssh):
                 cursor.execute('SELECT RELEASE_LOCK(%s)', (guard,)); guards.discard(guard)
                 cursor.execute('DROP TRIGGER IF EXISTS roamly_trade.`' + name + '`'); triggers.discard(name)
 
-        def blocked():
+        def blocked(guard):
             with root.cursor() as cursor:
-                cursor.execute("SELECT COUNT(*) FROM information_schema.PROCESSLIST WHERE USER='roamly_trade' AND STATE='User lock'")
-                return cursor.fetchone()[0] > 0
+                # Trigger-internal waits do not reliably surface as PROCESSLIST User lock.
+                cursor.execute('SELECT IS_USED_LOCK(%s)', ('entered_' + guard,))
+                return cursor.fetchone()[0] is not None
 
         def release(guard):
             with root.cursor() as cursor: cursor.execute('SELECT RELEASE_LOCK(%s)', (guard,))
@@ -196,7 +199,7 @@ def verify(ssh):
                 name,guard=install_trigger(index,winner_status)
                 try:
                     with ThreadPoolExecutor(max_workers=2) as pool:
-                        first=pool.submit(winner,index); wait_for(blocked,bool,4)
+                        first=pool.submit(winner,index); wait_for(lambda: blocked(guard),bool,4)
                         second=pool.submit(loser,index); time.sleep(.3); release(guard)
                         success,failure=first.result(timeout=40),second.result(timeout=40)
                     if failure[0]!=409 or failure[1].get('code')!='ORDER_STATUS_CONFLICT': raise AssertionError('Payment/cancel loser differs')
@@ -218,14 +221,14 @@ def verify(ssh):
                 try:
                     with ThreadPoolExecutor(max_workers=1) as pool:
                         if index==9:
-                            future=pool.submit(raw_cancel,index); wait_for(blocked,bool,4); activate(xxl,job_id)
+                            future=pool.submit(raw_cancel,index); wait_for(lambda: blocked(guard),bool,4); activate(xxl,job_id)
                             def triggered():
                                 with xxl.cursor() as cursor:
                                     cursor.execute('SELECT COUNT(*) FROM xxl_job_log WHERE job_id=%s AND id>%s AND trigger_code=200',(job_id,before)); return cursor.fetchone()[0]>0
-                            wait_for(triggered,bool,4); release(guard); result=future.result(timeout=40)
+                            wait_for(triggered,bool,6); release(guard); result=future.result(timeout=40)
                             if result[0]!=204: raise AssertionError('Cancel-first expiry race failed')
                         else:
-                            activate(xxl,job_id); wait_for(blocked,bool,8)
+                            activate(xxl,job_id); wait_for(lambda: blocked(guard),bool,12)
                             future=pool.submit(raw_cancel,index); time.sleep(.3); release(guard); result=future.result(timeout=40)
                             if result[0]!=409 or result[1]['code']!='ORDER_STATUS_CONFLICT': raise AssertionError('Expiry-first cancellation did not lose')
                     wait_job_log(xxl,job_id,before,200,timeout=40)
