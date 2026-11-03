@@ -60,7 +60,7 @@ class ProductTradeClientRuntimeTest {
                             headers.getFirst(ServiceRequestProof.REQUEST_ID), headers.getFirst("traceparent"),
                             null, xid, key, body);
                     boolean read = "GET".equals(exchange.getRequestMethod())
-                            && path.matches("/internal/v1/products/31/(purchase|redemption)-snapshot")
+                            && path.matches("/internal/v1/products/31/(?:(purchase|redemption)-snapshot|order-summary)")
                             && body.length == 0 && key == null;
                     boolean command = "POST".equals(exchange.getRequestMethod())
                             && path.matches("/internal/v1/products/31/(stock-reservations|stock-restorations|sales-confirmations)")
@@ -69,7 +69,9 @@ class ProductTradeClientRuntimeTest {
                             && (read ? xid == null : xid == null || xid.equals("10.0.0.1:8091:12345"))
                             && ServiceRequestProof.verify(headers.getFirst(ServiceRequestProof.TOKEN),
                                     KEYS.getPublic(), signed, Clock.systemUTC()) != null;
-                    byte[] response = (path.endsWith("/redemption-snapshot")
+                    byte[] response = (path.endsWith("/order-summary")
+                            ? "{\"id\":\"31\",\"shopId\":\"10\",\"title\":\"当前商品\",\"status\":\"OFF_SALE\"}"
+                            : path.endsWith("/redemption-snapshot")
                             ? "{\"productId\":\"31\",\"shopId\":\"10\",\"title\":\"套餐\",\"productType\":\"CASH\",\"productTypeLabel\":\"代金券\",\"benefitText\":\"面值 10.00 元\",\"validityText\":\"购买后 30 天内有效\",\"usageRules\":\"不可叠加\"}"
                             : read
                             ? "{\"productId\":\"31\",\"shopId\":\"10\",\"productType\":\"CASH\",\"title\":\"套餐\",\"priceAmount\":500,\"merchantSubsidyAmount\":20,\"platformDiscountAmount\":30,\"totalUseCount\":1,\"purchaseLimit\":3,\"availableStock\":8,\"reviewStatus\":\"APPROVED\",\"saleStatus\":\"ON_SALE\",\"validityType\":\"RELATIVE\",\"validDays\":30,\"version\":4}"
@@ -112,6 +114,7 @@ class ProductTradeClientRuntimeTest {
                 command).availableStock());
         client.restore("31", "restore-order-31", null, "request-restore-31", TRACE, command);
         client.confirmSold("31", "confirm-order-31", null, "request-confirm-31", TRACE, command);
-        assertEquals(before + 5, CALLS.get());
+        assertEquals("31", client.orderSummary("31", "request-order-31", TRACE).id());
+        assertEquals(before + 6, CALLS.get());
     }
 }

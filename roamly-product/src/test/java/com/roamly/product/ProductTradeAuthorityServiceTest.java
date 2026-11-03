@@ -43,6 +43,20 @@ class ProductTradeAuthorityServiceTest {
         assertEquals(1, annotated);
     }
 
+    @Test void orderSummaryRetainsUnpublishedProductWithoutWritingOrPriceRecalculation() {
+        var product = product().setSaleStatus("OFF_SALE").setReviewStatus("DRAFT")
+                .setSubTitle("当前副标题").setMarketAmount(900L).setAvailableStock(0);
+        when(products.findTradeSnapshot(31L)).thenReturn(product);
+        var result = service.orderSummary(31L);
+        assertEquals("OFF_SALE", result.status());
+        assertEquals(0, result.stock());
+        assertEquals(900L, result.originalAmount());
+        assertEquals("当前副标题", result.subtitle());
+        assertEquals("VOUCHER_PRODUCT_NOT_FOUND", assertThrows(BusinessException.class,
+                () -> service.orderSummary(99L)).code());
+        org.mockito.Mockito.verifyNoInteractions(commands);
+    }
+
     @Test
     void returnsRawPurchaseFactsWithoutRecomputingShopAvailability() {
         when(products.findTradeSnapshot(31L)).thenReturn(product());

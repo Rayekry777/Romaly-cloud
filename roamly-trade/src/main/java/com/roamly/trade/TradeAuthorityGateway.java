@@ -82,6 +82,38 @@ public class TradeAuthorityGateway {
         }
     }
 
+    /** 读取订单当前商品摘要，只有权威业务404才返回空展示。 */
+    public com.roamly.api.product.ProductOrderSummary orderProduct(Long productId) {
+        Context context = context();
+        try {
+            var result = products.orderSummary(productId.toString(), context.requestId(), context.traceparent());
+            if (result == null || !productId.toString().equals(result.id())) {
+                throw new BusinessException(503, "PRODUCT_AUTHORITY_UNAVAILABLE", "商品摘要无效");
+            }
+            return result;
+        } catch (FeignException exception) {
+            if (exception.status() == 404 && "VOUCHER_PRODUCT_NOT_FOUND".equals(reviewedCode(exception))) return null;
+            log.warn("[管理订单摘要] product权威查询失败，status={}", exception.status());
+            throw new BusinessException(503, "PRODUCT_AUTHORITY_UNAVAILABLE", "商品服务暂不可用");
+        }
+    }
+
+    /** 门店缺失可返回空展示，服务故障和错误签名不得伪装成记录缺失。 */
+    public com.roamly.api.merchant.ShopOrderSummary orderShop(Long shopId) {
+        Context context = context();
+        try {
+            var result = shops.orderSummary(shopId.toString(), context.requestId(), context.traceparent());
+            if (result == null || !shopId.toString().equals(result.id())) {
+                throw new BusinessException(503, "MERCHANT_AUTHORITY_UNAVAILABLE", "门店摘要无效");
+            }
+            return result;
+        } catch (FeignException exception) {
+            if (exception.status() == 404 && "SHOP_NOT_FOUND".equals(reviewedCode(exception))) return null;
+            log.warn("[管理订单摘要] merchant权威查询失败，status={}", exception.status());
+            throw new BusinessException(503, "MERCHANT_AUTHORITY_UNAVAILABLE", "门店服务暂不可用");
+        }
+    }
+
     /** 读取product核销展示快照；历史商品缺失时保持单体的空展示字段语义。 */
     public ProductRedemptionSnapshot redemptionProduct(Long productId) {
         Context context = context();

@@ -38,7 +38,7 @@
 | GET | `/v1/admin/merchant-applications/{applicationId}/media/{mediaId}/content` | merchant | `AdminMerchantApplicationController_content` | 已实现（17项单体、本地与VM真实字节链路及回滚恢复通过） |
 | POST | `/v1/admin/merchant-applications/{applicationId}/rejection` | merchant | `AdminMerchantApplicationController_reject` | 未实现 |
 | GET | `/v1/admin/orders` | trade | `AdminOrderController_list` | 已实现（当前源码operationId为listAdminOrders；VM真实分页/权限/只读/故障与回滚复验通过） |
-| GET | `/v1/admin/orders/{id}` | trade | `AdminOrderController_get` | 未实现 |
+| GET | `/v1/admin/orders/{id}` | trade | `AdminOrderController_get` | 开发中（当前单体operationId为getAdminOrder；三服务摘要与VM验收开发中） |
 | GET | `/v1/admin/redemptions` | trade | `AdminRedemptionController_list` | 未实现 |
 | GET | `/v1/admin/redemptions/{id}` | trade | `AdminRedemptionController_get` | 未实现 |
 | GET | `/v1/admin/refunds` | finance | `AdminRefundController_list` | 已实现（VM八类队列、权限、稳定分页、只读性及identity故障恢复通过） |

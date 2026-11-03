@@ -8,6 +8,8 @@ scope: Roamly 单体到独立微服务的等价迁移
 reviewStatus: confirmed
 implementationStatus: 开发中
 
+2026-11-03管理端订单详情开发中：订单历史摘要只读trade，当前商品及门店摘要由product和merchant的新增签名只读接口提供；下架、停用仍展示，权威业务404才返回空摘要，依赖故障503。复用已有交易读取scope和凭据，扩展精确路径白名单；不新增DDL或依赖。公共VO按单体结构迁移，不共享Entity。门店图片只有逗号时首图分割越界的缺陷同步在单体与微服务修复，其他首图空白保留。
+
 2026-11-03管理端订单列表已实现：`GET /v1/admin/orders`复用trade已有`TRADE_READ`权威鉴权，仅查询本库订单快照。`745a46b`完成10组VM门禁，含六种状态、稳定分页、极大页码、字符串ID与金额摘要、即时改密限制、identity故障恢复、订单事实只读、实际OpenAPI/Knife4j、V5与跨库拒绝、夹具清零及旧版回退后完整复验。infrastructure 33项（7项环境跳过）、clients 45项和trade 125项零失败；无DDL、新依赖、内部契约或网关变化。证据见`docs/verification/trade-admin-orders.json`，详情与其他交易查询仍待迁移。
 singleMonolithBaseline: 61530c8
 

@@ -12,7 +12,7 @@ import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 
-/** 仅允许trade读取单个门店的交易营业状态。 */
+/** 仅允许trade读取单个门店的交易营业状态或订单展示摘要。 */
 public class ShopTradeClientConfiguration {
     @Bean Retryer shopTradeRetryer() { return Retryer.NEVER_RETRY; }
     @Bean Logger.Level shopTradeLoggerLevel() { return Logger.Level.NONE; }
@@ -27,7 +27,7 @@ public class ShopTradeClientConfiguration {
     private void sign(RequestTemplate template, String caller, String keyId, String privateKey) {
         URI uri = URI.create(template.url());
         boolean allowed = "GET".equals(template.method())
-                && uri.getRawPath().matches("/internal/v1/shops/[1-9][0-9]*/trade-availability")
+                && uri.getRawPath().matches("/internal/v1/shops/[1-9][0-9]*/trade-(?:availability|summary)")
                 && uri.getRawQuery() == null && template.body() == null;
         if (!allowed || header(template, "Authorization") != null
                 || header(template, "TX_XID") != null || header(template, "Idempotency-Key") != null) {

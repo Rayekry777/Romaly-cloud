@@ -1,0 +1,50 @@
+package com.roamly.trade;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+import com.ray.exception.BusinessException;
+import com.roamly.clients.*;
+import feign.FeignException;
+import feign.Request;
+import feign.Response;
+import java.nio.charset.StandardCharsets;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.MockHttpServletRequest;
+
+/** 只有所有者明确业务404能代表缺失，路由与身份故障不能隐藏。 */
+class AdminOrderSummaryGatewayTest {
+    private final ProductTradeClient products = mock(ProductTradeClient.class);
+    private final ShopTradeClient shops = mock(ShopTradeClient.class);
+    private final TradeAuthorityGateway gateway = new TradeAuthorityGateway(mock(ConsumerIdentityClient.class),
+            products, shops, mock(FinancePaymentClient.class), mock(FinanceRedemptionClient.class),
+            mock(MerchantClient.class), new MockHttpServletRequest());
+
+    @Test void productBusiness404IsNullButUnknown404AndNullReplyFailClosed() {
+        when(products.orderSummary(eq("1"), anyString(), anyString()))
+                .thenThrow(error(404, "VOUCHER_PRODUCT_NOT_FOUND"));
+        assertNull(gateway.orderProduct(1L));
+        when(products.orderSummary(eq("1"), anyString(), anyString()))
+                .thenThrow(error(404, "RESOURCE_NOT_FOUND"));
+        assertEquals("PRODUCT_AUTHORITY_UNAVAILABLE", assertThrows(BusinessException.class,
+                () -> gateway.orderProduct(1L)).code());
+        when(products.orderSummary(eq("1"), anyString(), anyString())).thenReturn(null);
+        assertEquals(503, assertThrows(BusinessException.class, () -> gateway.orderProduct(1L)).status());
+    }
+
+    @Test void shopBusiness404IsNullButUnauthorizedReplyFailsClosed() {
+        when(shops.orderSummary(eq("2"), anyString(), anyString())).thenThrow(error(404, "SHOP_NOT_FOUND"));
+        assertNull(gateway.orderShop(2L));
+        when(shops.orderSummary(eq("2"), anyString(), anyString())).thenThrow(error(401, "INVALID_SERVICE_IDENTITY"));
+        assertEquals("MERCHANT_AUTHORITY_UNAVAILABLE", assertThrows(BusinessException.class,
+                () -> gateway.orderShop(2L)).code());
+    }
+
+    private FeignException error(int status, String code) {
+        var request = Request.create(Request.HttpMethod.GET, "http://owner/internal/test", Map.of(),
+                null, StandardCharsets.UTF_8, null);
+        return FeignException.errorStatus("orderSummary", Response.builder().status(status)
+                .reason("test").request(request).body("{\"code\":\"" + code + "\"}", StandardCharsets.UTF_8).build());
+    }
+}

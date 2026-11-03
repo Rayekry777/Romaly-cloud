@@ -17,6 +17,15 @@ public class AdminOrderQueryRepository {
 
     public AdminOrderQueryRepository(JdbcTemplate jdbc) { this.jdbc = jdbc; }
 
+    /** 按主键读取原订单摘要，不锁行或补全其他服务的事实。 */
+    public VoucherOrderVO find(Long id) {
+        return jdbc.query("""
+                SELECT id,user_id,shop_id,product_id,product_title,quantity,unit_price,
+                       total_amount,pay_amount,status,create_time,pay_time,update_time,
+                       payment_expire_time FROM voucher_order WHERE id=?
+                """, (row, index) -> order(row), id).stream().findFirst().orElse(null);
+    }
+
     /** 使用参数化状态过滤和long偏移，超出末页时保留请求页码。 */
     public PageResult<VoucherOrderVO> list(String status, int page, int size) {
         String where = status == null ? "" : " WHERE status=?";

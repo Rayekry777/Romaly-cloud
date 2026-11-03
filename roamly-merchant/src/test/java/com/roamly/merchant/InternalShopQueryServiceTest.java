@@ -19,6 +19,18 @@ class InternalShopQueryServiceTest {
     private final MerchantAccountMapper accounts = mock(MerchantAccountMapper.class);
     private final InternalShopQueryService service = new InternalShopQueryService(shops, accounts);
 
+    @Test void orderSummaryPreservesRawCoverAndHandlesCommaOnlyImages() {
+        var shop = new Shop().setId(99L).setName("停用门店").setStatus("SUSPENDED")
+                .setImages(" raw cover ,other").setScore(null);
+        when(shops.selectById(99L)).thenReturn(shop);
+        assertEquals(" raw cover ", service.tradeSummary("99").cover());
+        assertEquals(0, service.tradeSummary("99").score());
+        shop.setImages(",,,");
+        assertEquals("", service.tradeSummary("99").cover());
+        assertEquals("SHOP_NOT_FOUND", assertThrows(BusinessException.class,
+                () -> service.tradeSummary("100")).code());
+    }
+
     @Test
     void returnsInactiveShopAndPreservesMonolithSummaryRules() {
         Shop shop = new Shop().setId(9L).setName("历史门店").setTypeId(3L)

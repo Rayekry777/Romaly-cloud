@@ -21,7 +21,7 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
-/** 从merchant权威门店表构造content所需的最小只读摘要。 */
+/** 从merchant权威门店表构造内容、商品和交易需要的最小只读摘要。 */
 @Service
 public class InternalShopQueryService {
     private final ShopMapper shops;
@@ -70,6 +70,16 @@ public class InternalShopQueryService {
             throw BusinessException.notFound("SHOP_NOT_FOUND", "商户不存在或已停用");
         }
         return new ShopTradeAvailability(shopId.toString());
+    }
+
+    /** 读取订单当前门店摘要，首图保留原始空白且逗号空集合不越界。 */
+    public com.roamly.api.merchant.ShopOrderSummary tradeSummary(String value) {
+        Shop shop = shops.selectById(parseId(value));
+        if (shop == null) throw BusinessException.notFound("SHOP_NOT_FOUND", "门店不存在");
+        return new com.roamly.api.merchant.ShopOrderSummary(shop.getId().toString(), shop.getName(),
+                shop.getTypeId() == null ? null : shop.getTypeId().toString(),
+                shop.getImages() == null ? null : shop.getImages().split(",", -1)[0],
+                shop.getAddress(), shop.getScore() == null ? 0 : shop.getScore());
     }
 
     /** 批量返回审核展示所需门店字段，并只关联每店TENANT主账号。 */

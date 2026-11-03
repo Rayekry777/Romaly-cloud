@@ -36,6 +36,23 @@ public class InternalShopController {
         this.service = service;
     }
 
+    /** 不按门店营业状态过滤的订单摘要。 */
+    @GetMapping("/{shopId}/trade-summary")
+    @Operation(summary = "查询订单关联门店摘要", operationId = "InternalShopController_tradeSummary")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "门店摘要", useReturnTypeSchema = true),
+        @ApiResponse(responseCode = "400", description = "门店ID无效", content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "401", description = "服务身份无效或重放", content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "403", description = "缺少交易读取范围", content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "404", description = "门店不存在", content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "503", description = "防重放存储不可用", content = @Content(schema = @Schema(implementation = ErrorResult.class)))
+    })
+    public com.roamly.api.merchant.ShopOrderSummary tradeSummary(
+            @Parameter(description = "门店ID", required = true)
+            @PathVariable @Pattern(regexp = "[1-9][0-9]*") String shopId) {
+        return service.tradeSummary(shopId);
+    }
+
     /** 返回动态详情需要的门店字段，停用和关闭门店仍可展示历史关联。 */
     @GetMapping("/{shopId}/content-summary")
     @Operation(summary = "查询动态关联门店摘要", operationId = "InternalShopController_contentSummary")

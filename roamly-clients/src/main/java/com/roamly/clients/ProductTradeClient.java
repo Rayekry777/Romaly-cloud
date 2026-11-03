@@ -15,6 +15,12 @@ import org.springframework.web.bind.annotation.RequestHeader;
 @FeignClient(name = "roamly-product", contextId = "productTradeClient",
         url = "${ray.product.trade-url:}", configuration = ProductTradeClientConfiguration.class)
 public interface ProductTradeClient {
+    /** 读取订单详情商品当前摘要，不判断商品是否可购买。 */
+    @GetMapping("/internal/v1/products/{productId}/order-summary")
+    com.roamly.api.product.ProductOrderSummary orderSummary(@PathVariable("productId") String productId,
+            @RequestHeader("X-Roamly-Request-Id") String requestId,
+            @RequestHeader("traceparent") String traceparent);
+
     @GetMapping("/internal/v1/products/{productId}/purchase-snapshot")
     ProductPurchaseSnapshot snapshot(@PathVariable("productId") String productId,
             @RequestHeader("X-Roamly-Request-Id") String requestId,

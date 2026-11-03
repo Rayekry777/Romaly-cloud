@@ -34,7 +34,7 @@ public class InternalServiceFilter extends OncePerRequestFilter {
     static final Pattern SHOP_PRODUCT_PATH = Pattern.compile(
             "/internal/v1/shops/[1-9][0-9]*/product-snapshot");
     static final Pattern SHOP_TRADE_PATH = Pattern.compile(
-            "/internal/v1/shops/[1-9][0-9]*/trade-availability");
+            "/internal/v1/shops/[1-9][0-9]*/trade-(?:availability|summary)");
     static final String SHOP_PRODUCT_REVIEW_PATH = "/internal/v1/shops/product-review-snapshots";
     static final String POST_PLACEMENT_PATH = "/internal/v1/content/post-placement";
     static final String CITY_CONTENT_PATH = "/internal/v1/cities/{cityCode}/content-availability";

@@ -45,6 +45,16 @@ public class ProductTradeAuthorityService {
         return toSnapshot(require(productId));
     }
 
+    /** 读取管理订单详情当前商品摘要，不按审核、销售、删除标记或库存过滤。 */
+    public com.roamly.api.product.ProductOrderSummary orderSummary(Long productId) {
+        VoucherProduct product = require(productId);
+        return new com.roamly.api.product.ProductOrderSummary(product.getId().toString(),
+                product.getShopId() == null ? null : product.getShopId().toString(),
+                product.getTitle(), product.getSubTitle(), product.getPriceAmount(), product.getMarketAmount(),
+                product.getAvailableStock(), product.getSoldCount(), product.getPurchaseLimit(),
+                product.getProductType(), product.getSaleStatus(), product.getSaleBeginTime(), product.getSaleEndTime());
+    }
+
     /** 读取已发券核销所需展示事实，不以当前上下架或库存状态判断履约资格。 */
     public ProductRedemptionSnapshot redemptionSnapshot(Long productId) {
         VoucherProduct product = require(productId);

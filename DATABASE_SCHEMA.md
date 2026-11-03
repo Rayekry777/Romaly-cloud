@@ -5,6 +5,8 @@
 updatedAt: 2026-10-29
 baselineBusinessTables: 51
 
+2026-11-03管理端订单详情开发中：trade只按主键读取`voucher_order`；product只按主键读取`voucher_product`；merchant只按主键读取`shop`。跨域仅返回最小摘要，不跨库Join、共享Entity或写业务表，沿用现有防重放技术存储。无Flyway、表、列、索引、账号与授权变更，merchant V4/product V2/trade V5保持不变。
+
 2026-11-03管理端订单列表已实现：只读trade V5既有`voucher_order`，状态参数化过滤，按`create_time DESC,id DESC`排序；不查询product、merchant、finance或identity数据库，鉴权通过既有内部HTTP。无新增表、列、索引、外键或Flyway。VM已逐字段确认查询前后订单事实不变、V5不变、trade账号跨identity库1142拒绝、全部订单和管理员夹具清零，旧版回退/当前恢复后复验通过。证据见`docs/verification/trade-admin-orders.json`。
 
 2026-11-03重启恢复验收工具只读取容器状态、发布清单与HTTP文档，不访问或修改业务/调度数据库，不新增迁移、表、字段、索引和账号；现有九库V2至V8版本保持不变。本门禁不证明资金不变量、全量业务对齐或断电恢复。

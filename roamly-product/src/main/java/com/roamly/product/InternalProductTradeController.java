@@ -48,6 +48,13 @@ public class InternalProductTradeController {
         return service.snapshot(productId);
     }
 
+    /** 提供历史订单所关联商品的当前摘要，不执行可购买判断。 */
+    @GetMapping("/{productId}/order-summary")
+    @Operation(operationId = "getProductOrderSummary", summary = "读取订单当前商品摘要")
+    public com.roamly.api.product.ProductOrderSummary orderSummary(@PathVariable @Positive Long productId) {
+        return service.orderSummary(productId);
+    }
+
     @GetMapping("/{productId}/redemption-snapshot")
     @Operation(operationId = "getProductRedemptionSnapshot", summary = "读取核销商品展示快照")
     public ProductRedemptionSnapshot redemptionSnapshot(@PathVariable @Positive Long productId) {

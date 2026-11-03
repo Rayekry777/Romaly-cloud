@@ -11,7 +11,7 @@ from verify_finance_refund_query import PASSWORD_HASH, capture, openapi, post, r
 from vm_tunnel import container_ip, forward
 
 
-def verify(ssh):
+def verify(ssh, detail_probe=None):
     suffix = secrets.token_hex(6)
     base = 8_700_000_000_000_000 + secrets.randbelow(100_000_000) * 10
     ids = [base + index for index in range(7)]
@@ -19,6 +19,7 @@ def verify(ssh):
     admins, tokens, checks = [], {}, []
     stopped = False
     api = None
+    related_apis = {}
     with ssh.open_sftp() as sftp, sftp.open(REMOTE_ROOT + '/core/.env') as stream:
         core = dict(line.split('=', 1) for line in stream.read().decode().splitlines() if '=' in line)
     with forward(ssh, container_ip(ssh, 'roamly-cloud-mysql-1'), 3306) as mysql_port:
@@ -94,6 +95,10 @@ def verify(ssh):
             for query in ('?page=0', '?size=101', '?size=0', '?page=abc'):
                 listing(query, reader, 400)
             checks.append('invalid state and pagination fail without database writes')
+            if detail_probe is not None:
+                extra = detail_probe(ssh, reader, ids, base)
+                checks.extend(extra['checks'])
+                related_apis = extra['openApis']
             with identity.cursor() as cursor:
                 cursor.execute('UPDATE admin_user SET force_password_change=1 WHERE id=%s', (admins[0],))
             if listing(token=reader, expected=403)['code'] != 'PASSWORD_CHANGE_REQUIRED':
@@ -160,4 +165,5 @@ def verify(ssh):
         if remaining_orders or remaining_admins:
             raise AssertionError('Order-list fixtures remain')
         checks.append('only verification-owned order/admin fixtures cleaned')
-    return {'checks': checks, 'tradeOpenApi': api, 'fixtureRows': {'orders': remaining_orders, 'admins': remaining_admins}}
+    return {'checks': checks, 'tradeOpenApi': api, 'relatedOpenApis': related_apis,
+            'fixtureRows': {'orders': remaining_orders, 'admins': remaining_admins}}

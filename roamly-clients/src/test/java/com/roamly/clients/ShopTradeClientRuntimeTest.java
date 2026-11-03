@@ -54,13 +54,15 @@ class ShopTradeClientRuntimeTest {
                             headers.getFirst(ServiceRequestProof.REQUEST_ID), headers.getFirst("traceparent"),
                             null, null, null, null);
                     boolean valid = "GET".equals(exchange.getRequestMethod()) && body.length == 0
-                            && path.equals("/internal/v1/shops/31/trade-availability")
+                            && path.matches("/internal/v1/shops/31/trade-(availability|summary)")
                             && headers.getFirst("Authorization") == null
                             && headers.getFirst("TX_XID") == null
                             && headers.getFirst("Idempotency-Key") == null
                             && ServiceRequestProof.verify(headers.getFirst(ServiceRequestProof.TOKEN),
                                     KEYS.getPublic(), signed, Clock.systemUTC()) != null;
-                    byte[] response = "{\"shopId\":\"31\"}".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                    byte[] response = (path.endsWith("/trade-summary")
+                            ? "{\"id\":\"31\",\"name\":\"停用门店\",\"cover\":\" cover \",\"score\":0}"
+                            : "{\"shopId\":\"31\"}").getBytes(java.nio.charset.StandardCharsets.UTF_8);
                     exchange.getResponseHeaders().set("Content-Type", "application/json");
                     exchange.sendResponseHeaders(valid ? 200 : 401, response.length);
                     exchange.getResponseBody().write(response);
@@ -89,5 +91,6 @@ class ShopTradeClientRuntimeTest {
     @Test
     void signsOnlyMinimalAvailabilityRead() {
         assertEquals("31", client.availability("31", "request-shop-31", TRACE).shopId());
+        assertEquals(" cover ", client.orderSummary("31", "request-order-shop-31", TRACE).cover());
     }
 }

@@ -1,0 +1,154 @@
+"""Deploy owner summary endpoints and administrator order detail as one verified slice."""
+from datetime import datetime, timezone
+import json
+from pathlib import Path
+import re
+import shutil
+import subprocess
+
+import yaml
+
+from artifact_integrity import require_embedded_dependencies
+from deploy_trade_redemption_confirmation import actual_openapi, capture, target, wait_for_discovery
+from remote import connect, execute, REMOTE_ROOT
+from verify_trade_admin_order_detail import verify
+from verify_vm_recovery import SERVICES as ALL_APPS, snapshot, validate_snapshot
+
+
+ROOT = Path(__file__).resolve().parents[1]
+SERVICES = ('merchant', 'product', 'trade')
+SOURCES = ['roamly-api', 'roamly-infrastructure', 'roamly-clients', 'roamly-merchant',
+    'roamly-product', 'roamly-trade', 'pom.xml', 'deploy/Dockerfile.runtime', 'deploy/Healthcheck.java',
+    'scripts/deploy_trade_admin_order_detail.py', 'scripts/verify_trade_admin_order_detail.py',
+    'scripts/verify_trade_admin_orders.py', 'scripts/verify_vm_recovery.py']
+NEW_PATHS = {'merchant': '/internal/v1/shops/{shopId}/trade-summary',
+             'product': '/internal/v1/products/{productId}/order-summary',
+             'trade': '/v1/admin/orders/{id}'}
+
+
+def main():
+    sha = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+    if subprocess.check_output(['git', 'status', '--porcelain', '--', *SOURCES], cwd=ROOT, text=True).strip():
+        raise RuntimeError('Commit detail sources and tooling before deployment')
+    maven = shutil.which('mvn.cmd') or shutil.which('mvn')
+    subprocess.run([maven, '--no-transfer-progress', '-pl', ','.join('roamly-' + name for name in SERVICES),
+        '-am', 'package', '-DskipTests'], cwd=ROOT, check=True)
+    jars = {name: ROOT / ('roamly-' + name + '/target/roamly-' + name + '-1.0.0-SNAPSHOT.jar') for name in SERVICES}
+    shared = [ROOT / ('roamly-' + name + '/target/roamly-' + name + '-1.0.0-SNAPSHOT.jar')
+              for name in ('api', 'infrastructure', 'clients')]
+    for jar in jars.values():
+        require_embedded_dependencies(jar, shared)
+    subprocess.run(['javac', '--release', '21', '-d', str(ROOT / '.runtime'), str(ROOT / 'deploy/Healthcheck.java')], check=True)
+    with connect() as ssh:
+        previous, composes = {}, {}
+        with ssh.open_sftp() as sftp:
+            for name in ALL_APPS:
+                with sftp.open(REMOTE_ROOT + '/' + name + '-verified.json') as stream:
+                    previous[name] = json.loads(stream.read())
+            for name in SERVICES:
+                with sftp.open(previous[name]['release'] + '/compose.yaml') as stream:
+                    composes[name] = yaml.safe_load(stream.read())
+        compose = composes['trade']
+        for name in SERVICES:
+            compose['services'][name] = composes[name]['services'][name]
+        untouched = {name: capture(ssh, "docker inspect roamly-cloud-" + name + "-1 --format '{{.Id}}'")
+                     for name in ALL_APPS if name not in SERVICES}
+        base_image = previous['gateway']['baseImage']
+        if not re.fullmatch(r'[a-z0-9./:_-]+@sha256:[a-f0-9]{64}', base_image):
+            raise RuntimeError('Invalid immutable Java image')
+        release = f'{REMOTE_ROOT}/releases/{sha}/trade-admin-order-detail'
+        with ssh.open_sftp() as sftp:
+            for directory in (f'{REMOTE_ROOT}/releases/{sha}', release, *(release + '/' + name for name in SERVICES)):
+                try:
+                    sftp.mkdir(directory, mode=0o700)
+                except IOError:
+                    sftp.stat(directory)
+            for name, jar in jars.items():
+                for source, destination in ((jar, 'application.jar'),
+                        (ROOT / 'deploy/Dockerfile.runtime', 'Dockerfile'),
+                        (ROOT / '.runtime/Healthcheck.class', 'Healthcheck.class')):
+                    sftp.put(str(source), release + '/' + name + '/' + destination)
+        images = {}
+        for name in SERVICES:
+            if execute(ssh, f'cd {release}/{name} && docker build --build-arg JAVA_RUNTIME_IMAGE={base_image} '
+                    f'--label org.opencontainers.image.revision={sha} -t roamly-{name}:{sha} .'):
+                raise RuntimeError(name + ' image build failed')
+            image = capture(ssh, f"docker image inspect roamly-{name}:{sha} --format '{{{{.Id}}}}'")
+            if not re.fullmatch(r'sha256:[a-f0-9]{64}', image):
+                raise RuntimeError('Invalid content image ID')
+            images[name] = image
+            compose['services'][name]['image'] = image
+            compose['services'][name]['pull_policy'] = 'never'
+        with ssh.open_sftp() as sftp, sftp.open(release + '/compose.yaml', 'w') as stream:
+            stream.write(yaml.safe_dump(compose, sort_keys=False))
+        try:
+            command = f'cd {release} && docker compose --env-file {REMOTE_ROOT}/core/.env'
+            if execute(ssh, command + ' config --quiet'):
+                raise RuntimeError('Detail Compose validation failed')
+            for name in SERVICES:
+                target(ssh, release, name)
+            wait_for_discovery(ssh, ('identity', *SERVICES))
+            first = verify(ssh)
+            for name in reversed(SERVICES):
+                target(ssh, previous[name]['release'], name)
+            wait_for_discovery(ssh, SERVICES)
+            for name in SERVICES:
+                if NEW_PATHS[name] in actual_openapi(ssh, name)['paths']:
+                    raise RuntimeError(name + ': previous version unexpectedly contains new endpoint')
+            for name in SERVICES:
+                target(ssh, release, name)
+            wait_for_discovery(ssh, ('identity', *SERVICES))
+            restored = verify(ssh)
+            expected = dict(previous)
+            for name in SERVICES:
+                expected[name] = {'imageId': images[name]}
+                logs = capture(ssh, f'docker logs --since 10m --tail 1000 roamly-cloud-{name}-1 2>&1')
+                if re.search(r'BEGIN PRIVATE KEY|PRIVATE_KEY=|(?i:authorization\s*[:=]\s*bearer)', logs):
+                    raise RuntimeError('Sensitive marker in bounded service logs')
+            errors = validate_snapshot(snapshot(ssh), expected)
+            if errors:
+                raise RuntimeError('; '.join(errors))
+            if any(capture(ssh, 'docker inspect roamly-cloud-' + name + "-1 --format '{{.Id}}'") != identity
+                   for name, identity in untouched.items()):
+                raise RuntimeError('Unrelated application container recreated')
+        except Exception:
+            failures = []
+            for name in reversed(SERVICES):
+                try:
+                    target(ssh, previous[name]['release'], name)
+                except Exception:
+                    failures.append(name)
+            if failures:
+                raise RuntimeError('Rollback needs attention: ' + ','.join(failures))
+            raise
+        checks = [*first['checks'], 'three previous owner/caller images restored and new paths absent',
+                  'current three images restored and full verification repeated',
+                  '23 components ready; authoritative images, read-only roots and Gateway-only ports',
+                  'unrelated application containers preserved and bounded logs checked']
+        verified_at = datetime.now(timezone.utc).isoformat()
+        delivery = {'gitSha': sha, 'images': images, 'release': release,
+            'verifiedAt': verified_at, 'allPassed': True, 'checks': checks,
+            'fixtureRows': restored['fixtureRows'], 'databaseMigrations': {'merchant': 'V4', 'product': 'V2', 'trade': 'V5'},
+            'notVerified': ['full live-monolith parity', 'process kill', 'power loss', 'multi-instance contention', 'TLS']}
+        documents = restored['relatedOpenApis']
+        documents['trade'] = restored['tradeOpenApi']
+        with ssh.open_sftp() as sftp:
+            for name in SERVICES:
+                current = dict(previous[name])
+                current.update({'gitSha': sha, 'imageId': images[name], 'release': release, 'verifiedAt': verified_at,
+                    'adminOrderDetailVerified': True, 'deployedOpenApiVerified': True, 'rollbackVerified': True,
+                    'latestChecks': checks, 'latestVerificationEvidence': 'docs/verification/trade-admin-order-detail.json'})
+                with sftp.open(REMOTE_ROOT + '/' + name + '-verified.json', 'w') as stream:
+                    stream.write(json.dumps(current, ensure_ascii=False, indent=2))
+                (ROOT / ('docs/verification/' + name + '-deployment.json')).write_text(
+                    json.dumps(current, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+                (ROOT / ('docs/openapi/' + name + '-deployed.json')).write_text(
+                    json.dumps(documents[name], ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+        (ROOT / 'docs/openapi/trade.json').write_text(json.dumps(documents['trade'], ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+        (ROOT / 'docs/verification/trade-admin-order-detail.json').write_text(
+            json.dumps(delivery, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+        print(json.dumps({'gitSha': sha, 'checks': len(checks), 'allPassed': True}, indent=2))
+
+
+if __name__ == '__main__':
+    main()
