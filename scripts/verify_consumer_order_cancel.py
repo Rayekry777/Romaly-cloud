@@ -1,5 +1,6 @@
 """Verify consumer cancellation, Seata rollback and deterministic payment/expiry races."""
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
 import hashlib
 import json
 import secrets
@@ -15,6 +16,9 @@ from vm_tunnel import container_ip, forward
 
 
 def verify(ssh):
+    # Match trade's Asia/Shanghai LocalDateTime contract, independently of MySQL's UTC session.
+    def business_now():
+        return datetime.now(timezone(timedelta(hours=8))).replace(tzinfo=None, microsecond=0)
     base = 8_400_000_000_000_000 + secrets.randbelow(100_000_000) * 1000
     shop_id = base + 10
     orders = [base + 100 + index for index in range(19)]
@@ -160,10 +164,15 @@ def verify(ssh):
                 query('trade', """INSERT INTO voucher_order(id,user_id,product_id,shop_id,product_title,quantity,unit_price,total_amount,
                     merchant_subsidy_amount,platform_discount_amount,pay_amount,order_source,deal_channel,status,payment_expire_time,idempotency_key,request_fingerprint)
                     VALUES(%s,%s,%s,%s,'历史取消标题',%s,500,%s,%s,%s,%s,'ROAMLY','DIRECT',%s,
-                    DATE_ADD(NOW(),INTERVAL 1 HOUR),%s,%s)""", (order_id,users[1] if index==17 else users[0],None if index==1 else products[index],
-                    None if index==1 else shop_id,qty,qty*500,qty*20,qty*30,qty*450,status,'cancel-fixture-'+str(order_id),'d'*64))
+                    %s,%s,%s)""", (order_id,users[1] if index==17 else users[0],None if index==1 else products[index],
+                    None if index==1 else shop_id,qty,qty*500,qty*20,qty*30,qty*450,status,business_now()+timedelta(hours=1),'cancel-fixture-'+str(order_id),'d'*64))
             query('trade','UPDATE voucher_order SET payment_expire_time=NULL WHERE id=%s',(orders[0],))
-            query('trade','UPDATE voucher_order SET payment_expire_time=DATE_SUB(NOW(),INTERVAL 1 MINUTE) WHERE id=%s',(orders[2],))
+            query('trade','UPDATE voucher_order SET payment_expire_time=%s WHERE id=%s',(business_now()-timedelta(minutes=1),orders[2]))
+            presentation=request('GET','/v1/users/me/orders/'+str(orders[7]),tokens[0])['data']
+            interval=datetime.fromisoformat(presentation['paymentExpireTime'])-datetime.fromisoformat(presentation['serverTime'])
+            if not timedelta(minutes=30)<interval<timedelta(minutes=90):
+                raise AssertionError('Shanghai fixture deadline is not future relative to application serverTime')
+            record('explicit Shanghai fixture deadlines round-trip as future relative to application serverTime')
             if cancel(0, expected=401)['code'] != 'UNAUTHORIZED': raise AssertionError('Anonymous cancellation differs')
             if cancel(17,tokens[0],404)['code'] != 'ORDER_NOT_FOUND': raise AssertionError('Other consumer order exposed')
             if cancel(0,tokens[1],404)['code'] != 'ORDER_NOT_FOUND': raise AssertionError('Cross-user cancellation allowed')
@@ -221,7 +230,7 @@ def verify(ssh):
                 finally: drop(name,guard)
             record('forced payment-first and cancellation-first races preserve exclusive payment/voucher/ledger or inventory outcomes')
             for index in (9,10):
-                query('trade','UPDATE voucher_order SET payment_expire_time=DATE_SUB(NOW(),INTERVAL 1 MINUTE) WHERE id=%s',(orders[index],))
+                query('trade','UPDATE voucher_order SET payment_expire_time=%s WHERE id=%s',(business_now()-timedelta(minutes=1),orders[index]))
                 before=job_after(); name,guard=install_trigger(index,'CANCELED')
                 try:
                     with ThreadPoolExecutor(max_workers=1) as pool:
