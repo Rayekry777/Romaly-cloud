@@ -25,9 +25,10 @@ NEW_PATHS = {'product': '/internal/v1/products/order-presentations/{productIds}'
              'trade': '/v1/users/me/orders'}
 
 
-def main():
+def deploy(verify_probe, slice_name, new_paths, evidence_name, manifest_flag, extra_sources=()):
+    """Reuse the verified two-service release, rollback and manifest gates for read slices."""
     sha = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
-    if subprocess.check_output(['git', 'status', '--porcelain', '--', *SOURCES], cwd=ROOT, text=True).strip():
+    if subprocess.check_output(['git', 'status', '--porcelain', '--', *SOURCES, *extra_sources], cwd=ROOT, text=True).strip():
         raise RuntimeError('Commit detail sources and tooling before deployment')
     maven = shutil.which('mvn.cmd') or shutil.which('mvn')
     subprocess.run([maven, '--no-transfer-progress', '-pl', ','.join('roamly-' + name for name in SERVICES),
@@ -55,7 +56,7 @@ def main():
         base_image = previous['gateway']['baseImage']
         if not re.fullmatch(r'[a-z0-9./:_-]+@sha256:[a-f0-9]{64}', base_image):
             raise RuntimeError('Invalid immutable Java image')
-        release = f'{REMOTE_ROOT}/releases/{sha}/consumer-orders'
+        release = f'{REMOTE_ROOT}/releases/{sha}/{slice_name}'
         with ssh.open_sftp() as sftp:
             for directory in (f'{REMOTE_ROOT}/releases/{sha}', release, *(release + '/' + name for name in SERVICES)):
                 try:
@@ -87,17 +88,17 @@ def main():
             for name in SERVICES:
                 target(ssh, release, name)
             wait_for_discovery(ssh, ('identity', *SERVICES))
-            first = verify(ssh)
+            first = verify_probe(ssh)
             for name in reversed(SERVICES):
                 target(ssh, previous[name]['release'], name)
             wait_for_discovery(ssh, SERVICES)
-            for name in SERVICES:
-                if NEW_PATHS[name] in actual_openapi(ssh, name)['paths']:
+            for name, path in new_paths.items():
+                if path in actual_openapi(ssh, name)['paths']:
                     raise RuntimeError(name + ': previous version unexpectedly contains new endpoint')
             for name in SERVICES:
                 target(ssh, release, name)
             wait_for_discovery(ssh, ('identity', *SERVICES))
-            restored = verify(ssh)
+            restored = verify_probe(ssh)
             expected = dict(previous)
             for name in SERVICES:
                 expected[name] = {'imageId': images[name]}
@@ -135,8 +136,8 @@ def main():
             for name in SERVICES:
                 current = dict(previous[name])
                 current.update({'gitSha': sha, 'imageId': images[name], 'release': release, 'verifiedAt': verified_at,
-                    'consumerOrderListVerified': True, 'deployedOpenApiVerified': True, 'rollbackVerified': True,
-                    'latestChecks': checks, 'latestVerificationEvidence': 'docs/verification/consumer-orders.json'})
+                    manifest_flag: True, 'deployedOpenApiVerified': True, 'rollbackVerified': True,
+                    'latestChecks': checks, 'latestVerificationEvidence': 'docs/verification/' + evidence_name + '.json'})
                 with sftp.open(REMOTE_ROOT + '/' + name + '-verified.json', 'w') as stream:
                     stream.write(json.dumps(current, ensure_ascii=False, indent=2))
                 (ROOT / ('docs/verification/' + name + '-deployment.json')).write_text(
@@ -144,9 +145,13 @@ def main():
                 (ROOT / ('docs/openapi/' + name + '-deployed.json')).write_text(
                     json.dumps(documents[name], ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
         (ROOT / 'docs/openapi/trade.json').write_text(json.dumps(documents['trade'], ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-        (ROOT / 'docs/verification/consumer-orders.json').write_text(
+        (ROOT / ('docs/verification/' + evidence_name + '.json')).write_text(
             json.dumps(delivery, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
         print(json.dumps({'gitSha': sha, 'checks': len(checks), 'allPassed': True}, indent=2))
+
+
+def main():
+    deploy(verify, 'consumer-orders', NEW_PATHS, 'consumer-orders', 'consumerOrderListVerified')
 
 
 if __name__ == '__main__':

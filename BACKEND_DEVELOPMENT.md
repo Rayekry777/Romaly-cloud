@@ -8,6 +8,8 @@ scope: Roamly 单体到独立微服务的等价迁移
 reviewStatus: confirmed
 implementationStatus: 开发中
 
+2026-11-03消费者订单详情开发中：迁移`GET /v1/users/me/orders/{orderId}`，先校验消费者及订单归属，再按序号读取trade自有用户券；商品/门店当前展示通过既有签名摘要读取，商品摘要追加封面、有效期、使用规则和券型名，管理端原空字段保持。paymentStatus保留“存在发券即SUCCEEDED”语义，不引入finance推断，不自动过期券或创建二维码。无DDL或新依赖，VM门禁完成前保持开发中；同步修复单体消费者详情逗号图片越界。
+
 2026-11-03消费者订单列表已实现：`GET /v1/users/me/orders`按当前消费者隔离，`REFUNDING`保留售后聚合语义；当前券型从product权威批次读取全部候选后计数分页。`2615311`双服务镜像完成11组VM门禁与旧版回退/当前恢复后完整复验，覆盖102候选跨批筛选、四券型、归属、历史补贴/来源、空/删除关联、依赖故障、只读事实、V2/V5、跨库拒绝、夹具清零及其余七应用容器保持。trade仅用参数JSON_TABLE展开ID，不跨库Join；真实MySQL亦验证2^53以上及Long上界精确表示。本地334项聚合零失败（7项环境跳过）及后续10项聚焦通过，无DDL、依赖、网关或单体业务变化。证据见`docs/verification/consumer-orders.json`。
 
 2026-11-03管理端订单详情已实现：`GET /v1/admin/orders/{id}`由trade保留历史订单快照，product和merchant签名只读接口提供当前摘要；下架、停用仍展示，明确业务404才返回空摘要，依赖故障503。`c944436`三服务镜像完成18组VM门禁、旧版回退/接口缺失及当前恢复后完整复验，三库逐请求只读比对、夹具清零、V2/V4/V5、实际OpenAPI、23组件健康和其余六应用容器保持均通过。沿用交易读取scope及凭据，无DDL或依赖变化；首图逗号分割缺陷同步单体`61a50ba`。本地聚合483项零失败（7项环境跳过），随后7项详情聚焦与单体1项回归通过；全量运行单体对比仍留待阶段21。证据见`docs/verification/trade-admin-order-detail.json`。

@@ -190,7 +190,7 @@
 | PUT | `/v1/users/me/nickname` | identity | `UserController_updateNickname` | 已实现 |
 | GET | `/v1/users/me/orders` | trade | `VoucherTradeController_listOrders` | 已实现（当前operationId为listMyVoucherOrders；102候选跨批筛选/售后/归属/故障及回退VM验收通过） |
 | DELETE | `/v1/users/me/orders/{orderId}` | trade | `VoucherTradeController_cancel` | 未实现 |
-| GET | `/v1/users/me/orders/{orderId}` | trade | `VoucherTradeController_getOrder` | 未实现 |
+| GET | `/v1/users/me/orders/{orderId}` | trade | `VoucherTradeController_getOrder` | 开发中（当前operationId为getMyVoucherOrder；归属、券序号和当前展示验收中） |
 | POST | `/v1/users/me/orders/{orderId}/payments` | trade | `VoucherTradeController_pay` | 已实现（VM三服务提交/回滚、发券、销量、账本、Outbox、重放及支付/关单双向竞态已通过） |
 | POST | `/v1/users/me/orders/{orderId}/payments/prepare` | trade | `VoucherTradeController_prepare` | 已实现（VM已验证身份、归属、状态、期限、零写入、OpenAPI、依赖故障与回滚恢复） |
 | PUT | `/v1/users/me/password` | identity | `UserController_changePassword` | 已实现 |

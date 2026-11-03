@@ -9,4 +9,14 @@ public record ProductOrderSummary(
         @Schema(type = "string") String id, @Schema(type = "string") String shopId,
         String title, String subtitle, Long payAmount, Long originalAmount,
         Integer stock, Integer soldCount, Integer perUserLimit, String productType,
-        String status, LocalDateTime saleStartTime, LocalDateTime saleEndTime) {}
+        String status, LocalDateTime saleStartTime, LocalDateTime saleEndTime,
+        String cover, String validityText, String usageRules, String productTypeLabel) {
+    /** 保留旧调用方的最小摘要构造入口，新增展示字段不参与业务判断。 */
+    public ProductOrderSummary(String id, String shopId, String title, String subtitle,
+            Long payAmount, Long originalAmount, Integer stock, Integer soldCount,
+            Integer perUserLimit, String productType, String status,
+            LocalDateTime saleStartTime, LocalDateTime saleEndTime) {
+        this(id, shopId, title, subtitle, payAmount, originalAmount, stock, soldCount,
+                perUserLimit, productType, status, saleStartTime, saleEndTime, null, null, null, null);
+    }
+}

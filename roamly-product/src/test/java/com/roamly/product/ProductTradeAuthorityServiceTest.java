@@ -59,13 +59,17 @@ class ProductTradeAuthorityServiceTest {
 
     @Test void orderSummaryRetainsUnpublishedProductWithoutWritingOrPriceRecalculation() {
         var product = product().setSaleStatus("OFF_SALE").setReviewStatus("DRAFT")
-                .setSubTitle("当前副标题").setMarketAmount(900L).setAvailableStock(0);
+                .setSubTitle("当前副标题").setMarketAmount(900L).setAvailableStock(0).setCoverMediaId(77L);
         when(products.findTradeSnapshot(31L)).thenReturn(product);
         var result = service.orderSummary(31L);
         assertEquals("OFF_SALE", result.status());
         assertEquals(0, result.stock());
         assertEquals(900L, result.originalAmount());
         assertEquals("当前副标题", result.subtitle());
+        assertEquals("/v1/voucher-products/31/media/77/content", result.cover());
+        assertEquals("购买后 30 天内有效", result.validityText());
+        assertEquals("代金券", result.productTypeLabel());
+        assertEquals(com.ray.utils.converter.VoucherProductPresentation.usageRules(product), result.usageRules());
         assertEquals("VOUCHER_PRODUCT_NOT_FOUND", assertThrows(BusinessException.class,
                 () -> service.orderSummary(99L)).code());
         org.mockito.Mockito.verifyNoInteractions(commands);

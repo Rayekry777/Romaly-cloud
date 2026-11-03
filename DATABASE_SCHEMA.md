@@ -5,6 +5,8 @@
 updatedAt: 2026-10-29
 baselineBusinessTables: 51
 
+2026-11-03消费者订单详情开发中：仅按`id+user_id`读取trade `voucher_order`，再按`order_id`和`sequence_no`读取`user_voucher`；product和merchant各自只读当前商品/门店摘要。无DDL、跨库SQL、共享Entity或账户授权变化，V2/V4/V5不变，查询不触发券过期、二维码、支付、Outbox或账本写入。
+
 2026-11-03消费者订单列表已实现：只读trade `voucher_order`，按`user_id`及交易/售后状态取候选，product只读自身`voucher_product`返回最小展示摘要。匹配ID以参数JSON数组在trade查询中展开为关系，不创建业务表、投影、索引、跨库SQL或共享Entity。VM已验证102候选跨批筛选后COUNT/分页、两库逐请求业务事实不变、补贴/来源快照不改写、V2/V5、trade跨product库1142拒绝与三类夹具清零。原镜像回退及当前恢复复验通过，技术防重放继续复用V2，未执行DDL；证据见`docs/verification/consumer-orders.json`。
 
 2026-11-03管理端订单详情已实现：trade只按主键读取`voucher_order`；product只按主键读取`voucher_product`；merchant只按主键读取`shop`。跨域仅返回最小摘要，沿用既有防重放技术存储，不跨库Join或共享Entity。VM已逐请求比对三库业务事实不变，验证当前摘要变化不覆盖订单历史、删除关联的空展示与三库夹具清零；trade跨identity读取继续返回1142。无Flyway、表、列、索引、账号与授权变化，merchant V4/product V2/trade V5保持不变；三服务旧镜像在原结构上回退及当前恢复复验通过。证据见`docs/verification/trade-admin-order-detail.json`。

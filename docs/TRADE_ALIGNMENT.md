@@ -1,5 +1,9 @@
 # Trade 业务对齐记录
 
+## 2026-11-03 消费者订单详情（开发中）
+
+公开`GET /v1/users/me/orders/{orderId}`保留`getMyVoucherOrder`，先消费者归属再取券。订单金额/来源不覆盖，product既有摘要新增当前封面、有效期、使用说明和券型名，merchant继续提供停用门店摘要；管理端紧凑商品空字段保持。用户券按序号、各自关联商品门店读取，失效状态不自动推进、不创建二维码，paymentStatus只按是否发券决定。无DDL、新依赖、网关或内部授权变化。详见[消费者订单详情对齐](CONSUMER_ORDER_DETAIL.md)，本地和VM门禁完成前保持开发中；单体消费者逗号图片缺陷同步修复。
+
 ## 2026-11-03 消费者订单列表（已实现）
 
 迁移`GET /v1/users/me/orders`，operationId保持`listMyVoucherOrders`，默认page=1/size=10，1≤size≤100。身份由identity实时确认，所有trade SQL均绑定当前消费者user_id。`REFUNDING`使用`after_sale_status<>'NONE' OR status IN ('REFUNDING','REFUNDED')`，包含已驳回等非NONE售后历史；其他状态精确过滤，券型支持四类大小写归一，非法参数保留原错误码。

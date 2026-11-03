@@ -16,6 +16,32 @@ public class ConsumerOrderQueryRepository {
     private final JdbcTemplate jdbc;
     public ConsumerOrderQueryRepository(JdbcTemplate jdbc) { this.jdbc = jdbc; }
 
+    /** 订单不存在与其他消费者订单均返回空，不能先读取其他用户事实再校验归属。 */
+    public VoucherOrderVO find(Long orderId, Long userId) {
+        return jdbc.query("""
+                SELECT id,user_id,shop_id,product_id,product_title,quantity,unit_price,total_amount,
+                       merchant_subsidy_amount,platform_discount_amount,pay_amount,status,create_time,
+                       pay_time,update_time,payment_expire_time,order_source,deal_channel,promoter_role,
+                       promoter_name,content_address FROM voucher_order WHERE id=? AND user_id=?
+                """,
+                (row, index) -> snapshot(row), orderId, userId).stream().findFirst().orElse(null);
+    }
+
+    /** 仅读取已确认归属的订单内用户券，保持原序号顺序且不触发自动过期。 */
+    public List<OrderVoucher> vouchers(Long orderId) {
+        return jdbc.query("""
+                SELECT id,voucher_code,order_id,product_id,shop_id,status,valid_begin_time,expire_time,use_time
+                FROM user_voucher WHERE order_id=? ORDER BY sequence_no ASC
+                """, (row, index) -> new OrderVoucher(row.getString("id"), row.getString("voucher_code"),
+                row.getString("order_id"), row.getString("product_id"), row.getString("shop_id"),
+                row.getString("status"), time(row, "valid_begin_time"), time(row, "expire_time"),
+                time(row, "use_time")), orderId);
+    }
+
+    /** trade自有券事实，不携带二维码密钥或券码摘要。 */
+    public record OrderVoucher(String id, String code, String orderId, String productId, String shopId,
+            String status, LocalDateTime validFrom, LocalDateTime expireTime, LocalDateTime usedTime) {}
+
     /** 以商品ID游标有限读取候选集合，不能先对订单分页后再筛券型。 */
     public List<Long> candidates(Long userId, String status, long afterProductId) {
         var args = new ArrayList<Object>();
