@@ -5,6 +5,8 @@
 updatedAt: 2026-10-29
 baselineBusinessTables: 51
 
+2026-11-03管理端订单列表开发中：只读trade V5既有`voucher_order`，状态参数化过滤，按`create_time DESC,id DESC`排序；不查询product、merchant、finance或identity数据库，鉴权通过既有内部HTTP。无新增表、列、索引、外键或Flyway，历史订单不改写。
+
 2026-11-03重启恢复验收工具只读取容器状态、发布清单与HTTP文档，不访问或修改业务/调度数据库，不新增迁移、表、字段、索引和账号；现有九库V2至V8版本保持不变。本门禁不证明资金不变量、全量业务对齐或断电恢复。
 migrationStrategy: independent-database-per-service
 physicalForeignKeys: false

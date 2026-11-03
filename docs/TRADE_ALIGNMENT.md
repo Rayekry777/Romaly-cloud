@@ -1,5 +1,13 @@
 # Trade 业务对齐记录
 
+## 2026-11-03 管理端订单列表（开发中）
+
+迁移原`GET /v1/admin/orders`，运行operationId为当前单体源码的`listAdminOrders`。每次查询复用identity权威`TRADE_READ`鉴权，状态空白不筛选，非空支持trim和大小写归一，保留`REFUNDING/REFUNDED`历史值；未知状态返回`INVALID_STATUS`。页码从1开始、每页1至100，按`create_time DESC,id DESC`稳定分页，超大合法页码用long偏移返回空items及真实total。
+
+仅查询trade自有`voucher_order`，不调用商品或门店补全，不读取其他服务库。订单ID和orderNo相同且均为字符串；管理端原摘要构造器固定返回零商家补贴和零平台优惠，即使订单快照存在非零补贴仍保持该展示口径；取消时间只在`CANCELED`时使用更新时间。订单详情和其他订单/券查询不包含在本切片。
+
+本地五项Service和两项Controller测试覆盖鉴权优先级、全部状态、非法参数、极大页码与标准响应；`mvn -pl roamly-trade -am test`通过infrastructure 33项（7项环境跳过）、clients 45项和trade 125项，零失败。Python语法与服务边界检查通过。远程工具准备独立订单/管理员夹具，验证真实MySQL分页、快照只读、实时账号限制、identity停机恢复、实际OpenAPI/Knife4j、V5与跨库拒绝，并对trade单服务执行旧版本回退和当前恢复。VM通过前保持开发中；不新增DDL、依赖、服务身份和网关路由。
+
 本文记录阶段14开始后的交易域迁移边界。公开契约以运行时 OpenAPI 为准，订单与用户券结构以 trade Flyway 为准。
 
 ## 当前状态
