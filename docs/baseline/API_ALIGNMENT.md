@@ -188,7 +188,7 @@
 | GET | `/v1/users/me/following/{userId}` | content | `FollowController_status` | 已实现 |
 | PUT | `/v1/users/me/following/{userId}` | content | `FollowController_follow` | 已实现 |
 | PUT | `/v1/users/me/nickname` | identity | `UserController_updateNickname` | 已实现 |
-| GET | `/v1/users/me/orders` | trade | `VoucherTradeController_listOrders` | 开发中（当前operationId为listMyVoucherOrders；全候选券型筛选及VM验收开发中） |
+| GET | `/v1/users/me/orders` | trade | `VoucherTradeController_listOrders` | 已实现（当前operationId为listMyVoucherOrders；102候选跨批筛选/售后/归属/故障及回退VM验收通过） |
 | DELETE | `/v1/users/me/orders/{orderId}` | trade | `VoucherTradeController_cancel` | 未实现 |
 | GET | `/v1/users/me/orders/{orderId}` | trade | `VoucherTradeController_getOrder` | 未实现 |
 | POST | `/v1/users/me/orders/{orderId}/payments` | trade | `VoucherTradeController_pay` | 已实现（VM三服务提交/回滚、发券、销量、账本、Outbox、重放及支付/关单双向竞态已通过） |

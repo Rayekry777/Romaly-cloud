@@ -2558,6 +2558,136 @@
           }
         ]
       }
+    },
+    "/internal/v1/products/order-presentations/{productIds}": {
+      "get": {
+        "tags": [
+          "内部商品交易事实"
+        ],
+        "summary": "批量读取订单商品展示摘要",
+        "operationId": "getProductOrderPresentations",
+        "parameters": [
+          {
+            "name": "productIds",
+            "in": "path",
+            "description": "以连字符连接的1至100个正整数商品ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "[1-9][0-9]*(?:-[1-9][0-9]*){0,99}"
+            },
+            "example": "31-32"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "权威事实或命令回执",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProductOrderPresentation"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求或幂等键无效",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProductOrderPresentation"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "服务身份无效或请求重放",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProductOrderPresentation"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "调用范围不允许",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProductOrderPresentation"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "商品不存在",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProductOrderPresentation"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "商品不可购买或幂等冲突",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProductOrderPresentation"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "防重放存储不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProductOrderPresentation"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ServiceIdentity": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -3715,6 +3845,24 @@
           "saleEndTime": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "ProductOrderPresentation": {
+        "type": "object",
+        "description": "订单商品展示摘要",
+        "properties": {
+          "productId": {
+            "type": "string"
+          },
+          "productType": {
+            "type": "string"
+          },
+          "productTypeLabel": {
+            "type": "string"
+          },
+          "cover": {
+            "type": "string"
           }
         }
       },

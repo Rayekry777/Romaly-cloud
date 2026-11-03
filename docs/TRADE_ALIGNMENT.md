@@ -1,14 +1,16 @@
 # Trade 业务对齐记录
 
-## 2026-11-03 消费者订单列表（开发中）
+## 2026-11-03 消费者订单列表（已实现）
 
 迁移`GET /v1/users/me/orders`，operationId保持`listMyVoucherOrders`，默认page=1/size=10，1≤size≤100。身份由identity实时确认，所有trade SQL均绑定当前消费者user_id。`REFUNDING`使用`after_sale_status<>'NONE' OR status IN ('REFUNDING','REFUNDED')`，包含已驳回等非NONE售后历史；其他状态精确过滤，券型支持四类大小写归一，非法参数保留原错误码。
 
 有券型条件时，以商品ID游标从trade分批读取完整候选；product新增只读`/internal/v1/products/order-presentations/{productIds}`，每次最多100个以连字符连接的ID，只返回ID、当前券型、中文名和封面路径。沿用`product.trade.read`及既有服务密钥，GET路径整体签名，仍拒绝查询串、Bearer、正文、XID和幂等键；消费者Token只发identity。空缺商品不返回条目，错误服务回执、额外/重复ID或依赖故障返回503。
 
-全部候选筛选后，匹配ID通过参数JSON数组的`JSON_TABLE`关系参与trade本库COUNT与分页；不先分页再筛选、不跨库访问、不持久化商品投影。无券型条件仅批量读取当前页展示字段，空页跳过product。JSON_TABLE语法依据[MySQL 8.4官方文档](https://dev.mysql.com/doc/refman/8.4/en/json-table-functions.html)，真实语法与分页仍待VM门禁。历史订单补贴、标题、来源和带货快照保留，当前商品只补封面与券型；关联删除不删除未筛券型的历史订单。
+全部候选筛选后，匹配ID通过参数JSON数组的`JSON_TABLE`关系参与trade本库COUNT与分页；不先分页再筛选、不跨库访问、不持久化商品投影。无券型条件仅批量读取当前页展示字段，空页跳过product。JSON_TABLE语法依据[MySQL 8.4官方文档](https://dev.mysql.com/doc/refman/8.4/en/json-table-functions.html)，已由VM实际JDBC查询和只读Long边界SELECT验证。历史订单补贴、标题、来源和带货快照保留，当前商品只补封面与券型；关联删除不删除未筛券型的历史订单。
 
-本地聚合首轮通过infrastructure 33项（7项环境跳过）、clients 45项、product 118项和trade 138项；随后补充批次越界/重复回执门禁并完成10项聚焦复验。VM的trade账号已用只读SELECT验证参数JSON_TABLE可精确展开16位Long ID。VM计划覆盖102个候选商品跨批筛选、两用户隔离、售后聚合、全部券型、历史金额、空/删除关联、依赖停机、V2/V5、只读事实、回退恢复及夹具清理。无DDL、新依赖、网关路由或单体业务改动，VM验收前保持开发中。
+本地聚合通过infrastructure 33项（7项环境跳过）、clients 45项、product 118项和trade 138项；随后批次越界/重复回执门禁等10项聚焦复验通过。VM的trade账号另以只读SELECT验证2^53以上及Long最大值的参数展开精度，没有写入边界ID记录。
+
+`2615311`镜像完成11组VM门禁：102候选商品跨批筛选、全四券型总数/分页、两用户隔离、售后聚合及旧退款状态、真实非零补贴/来源、空和删除关联、非法参数/极大页码、product与identity分别停机及恢复、逐请求只读、实际OpenAPI、V2/V5、跨库拒绝和夹具清理均通过。旧product/trade镜像回退后新接口均不存在，恢复当前镜像后重复完整门禁通过；其余七应用容器ID保持、23组件健康、只读根、受限日志与唯一Gateway 18080门禁通过。证据见`docs/verification/consumer-orders.json`。本接口标记已实现；全量运行单体对比、进程强杀、断电、多实例与TLS仍未验收，无DDL、新依赖、网关或单体业务改动。
 
 ## 2026-11-03 管理端订单详情（已实现）
 
