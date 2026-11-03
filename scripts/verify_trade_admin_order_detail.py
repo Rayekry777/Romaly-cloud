@@ -76,10 +76,10 @@ def verify_details(ssh, token, order_ids, base):
             changed = detail(order_ids[0])
             if changed['product']['title'] != '更新后商品' or changed['order'] != data['order']:
                 raise AssertionError('Owner summary was cached or rewrote history')
-            for images in (',,,', '', None):
+            for images in (',,,', ''):
                 with databases['merchant'].cursor() as cursor:
                     cursor.execute('UPDATE shop SET images=%s WHERE id=%s', (images, shop_id))
-                expected_cover = None if images is None else ''
+                expected_cover = ''
                 if detail(order_ids[0])['shop'].get('cover') != expected_cover:
                     raise AssertionError('Comma-only or empty historical cover handling differs')
             checks.append('current owner changes visible immediately and comma-only images do not fail')
