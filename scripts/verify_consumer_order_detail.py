@@ -165,6 +165,7 @@ def verify(ssh):
                         for path in ('/doc.html', '/v3/api-docs'):
                             with urllib.request.urlopen(f'http://127.0.0.1:{app_port}' + path, timeout=20) as response:
                                 if response.status != 200: raise AssertionError('Actual document UI unavailable')
+                                response.read()
                     if name == 'product':
                         schema = document['components']['schemas']['ProductOrderSummary']['properties']
                         if not {'cover','validityText','usageRules','productTypeLabel'}.issubset(schema):

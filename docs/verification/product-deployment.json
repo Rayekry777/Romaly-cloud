@@ -1,8 +1,8 @@
 {
-  "gitSha": "2615311800ab392638f093f33289e4f98b10cc82",
-  "imageId": "sha256:2940663613a3f265155115169757b93948f9d9d8f6e3b80737d90724235e13f5",
-  "release": "/home/ub001/roamly-cloud/releases/2615311800ab392638f093f33289e4f98b10cc82/consumer-orders",
-  "verifiedAt": "2026-11-03T13:59:40.397917+00:00",
+  "gitSha": "0879d85e147a1bf1defd01c6d4aff74aa4f62cfe",
+  "imageId": "sha256:5cf7fdc9ce055ce82422fbf7d0fe903bf77ad688b8def7a930582390a2b6cd8f",
+  "release": "/home/ub001/roamly-cloud/releases/0879d85e147a1bf1defd01c6d4aff74aa4f62cfe/consumer-order-detail",
+  "verifiedAt": "2026-11-03T14:16:41.237389+00:00",
   "externalUrl": "http://192.168.126.129:18080/api/v1/shops/{shopId}/voucher-products",
   "checks": [
     "product executor and five-second serial job definition verified",
@@ -86,15 +86,15 @@
   "redemptionSnapshotImplemented": true,
   "redemptionSnapshotVerified": true,
   "refundPolicySnapshotVerified": true,
-  "latestVerificationEvidence": "docs/verification/consumer-orders.json",
+  "latestVerificationEvidence": "docs/verification/consumer-order-detail.json",
   "latestChecks": [
-    "consumer auth, ownership, default ten-item page, stable IDs and exact historical money/source",
-    "102 candidate products traverse multiple signed batches before count and pagination",
-    "after-sale aggregate includes rejected history and legacy refund states; deleted product keeps unfiltered order",
-    "invalid filters/pagination and extreme valid page preserve errors and totals",
-    "product/identity outage fail closed; empty page skips product; both recover",
-    "actual OpenAPI refs, exact internal path isolation, V2/V5 and cross-database read denial",
-    "only verification-owned users, products and orders cleaned",
+    "consumer identity, hidden cross-user resources and strict Long ID errors",
+    "historical money/source stays separate from current cover/rules and inactive owner presentation",
+    "five voucher states, sequence ordering, own associations and no lazy expiration or QR writes",
+    "owner changes visible immediately; null/deleted associations retain historical orders and vouchers",
+    "product/merchant/identity outages fail closed, unrelated null reads skip owners and recovery succeeds",
+    "actual OpenAPI/UI, additive owner schema, V2/V4/V5, internal isolation and cross-database denial",
+    "verification-owned users, orders, vouchers, products and shops cleaned",
     "previous product/trade images restored and new paths absent",
     "current product/trade images restored and full verification repeated",
     "23 components ready; authoritative images, read-only roots and Gateway-only ports",
@@ -115,5 +115,6 @@
   "xxlJobGroupId": 9,
   "xxlJobId": 18,
   "adminOrderDetailVerified": true,
-  "consumerOrderListVerified": true
+  "consumerOrderListVerified": true,
+  "consumerOrderDetailVerified": true
 }

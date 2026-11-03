@@ -3845,6 +3845,18 @@
           "saleEndTime": {
             "type": "string",
             "format": "date-time"
+          },
+          "cover": {
+            "type": "string"
+          },
+          "validityText": {
+            "type": "string"
+          },
+          "usageRules": {
+            "type": "string"
+          },
+          "productTypeLabel": {
+            "type": "string"
           }
         }
       },

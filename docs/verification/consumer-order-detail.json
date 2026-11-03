@@ -1,0 +1,43 @@
+{
+  "gitSha": "0879d85e147a1bf1defd01c6d4aff74aa4f62cfe",
+  "images": {
+    "product": "sha256:5cf7fdc9ce055ce82422fbf7d0fe903bf77ad688b8def7a930582390a2b6cd8f",
+    "trade": "sha256:7e1fef22ce8d5a55ed920437f2c629e3320cef62134308293f9070e6c3900d57"
+  },
+  "release": "/home/ub001/roamly-cloud/releases/0879d85e147a1bf1defd01c6d4aff74aa4f62cfe/consumer-order-detail",
+  "verifiedAt": "2026-11-03T14:16:41.237389+00:00",
+  "allPassed": true,
+  "checks": [
+    "consumer identity, hidden cross-user resources and strict Long ID errors",
+    "historical money/source stays separate from current cover/rules and inactive owner presentation",
+    "five voucher states, sequence ordering, own associations and no lazy expiration or QR writes",
+    "owner changes visible immediately; null/deleted associations retain historical orders and vouchers",
+    "product/merchant/identity outages fail closed, unrelated null reads skip owners and recovery succeeds",
+    "actual OpenAPI/UI, additive owner schema, V2/V4/V5, internal isolation and cross-database denial",
+    "verification-owned users, orders, vouchers, products and shops cleaned",
+    "previous product/trade images restored and new paths absent",
+    "current product/trade images restored and full verification repeated",
+    "23 components ready; authoritative images, read-only roots and Gateway-only ports",
+    "unrelated application containers preserved and bounded logs checked"
+  ],
+  "fixtureRows": {
+    "trade.event_outbox": 0,
+    "trade.user_voucher_qr_code": 0,
+    "trade.user_voucher": 0,
+    "trade.voucher_order": 0,
+    "product.voucher_product": 0,
+    "merchant.shop": 0,
+    "identity.user": 0
+  },
+  "databaseMigrations": {
+    "product": "V2",
+    "trade": "V5"
+  },
+  "notVerified": [
+    "full live-monolith parity",
+    "process kill",
+    "power loss",
+    "multi-instance contention",
+    "TLS"
+  ]
+}
