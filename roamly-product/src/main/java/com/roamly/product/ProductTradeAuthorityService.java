@@ -24,6 +24,32 @@ import java.util.Locale;
 /** 向trade提供商品购买快照以及库存、销量的唯一写入口。 */
 @Service
 public class ProductTradeAuthorityService {
+    /** 每次最多读取100个指定商品；不限制审核或上下架状态。 */
+    public java.util.List<com.roamly.api.product.ProductOrderPresentation> orderPresentations(String value) {
+        if (value == null || !value.matches("[1-9][0-9]*(?:-[1-9][0-9]*){0,99}")) {
+            throw BusinessException.badRequest("INVALID_PRODUCT_IDS", "商品ID列表无效");
+        }
+        java.util.Set<Long> ids = new java.util.LinkedHashSet<>();
+        try {
+            for (String id : value.split("-")) ids.add(Long.valueOf(id));
+        } catch (NumberFormatException exception) {
+            throw BusinessException.badRequest("INVALID_PRODUCT_IDS", "商品ID列表无效");
+        }
+        return products.selectList(new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<VoucherProduct>()
+                .in("id", ids).orderByAsc("id")).stream().map(product -> {
+                    String type = product.getProductType();
+                    String label = type;
+                    if (type != null) {
+                        try { label = VoucherProductType.valueOf(type).label(); }
+                        catch (IllegalArgumentException ignored) { /* 保留历史未知券型原文。 */ }
+                    }
+                    String cover = product.getCoverMediaId() == null ? null
+                            : "/v1/voucher-products/" + product.getId() + "/media/" + product.getCoverMediaId() + "/content";
+                    return new com.roamly.api.product.ProductOrderPresentation(
+                            product.getId().toString(), type, label, cover);
+                }).toList();
+    }
+
     private final VoucherProductMapper products;
     private final JdbcCommandDeduplication commands;
     private final JsonMapper json;

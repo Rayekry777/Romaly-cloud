@@ -22,6 +22,20 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 class ProductTradeAuthorityServiceTest {
+    @Test void batchPresentationIsMinimalAndAllowsOffSaleOrMissingProducts() {
+        var item = product().setSaleStatus("OFF_SALE").setCoverMediaId(77L);
+        when(products.selectList(org.mockito.ArgumentMatchers.any(com.baomidou.mybatisplus.core.conditions.Wrapper.class)))
+                .thenReturn(java.util.List.of(item));
+        var result = service.orderPresentations("31-32");
+        assertEquals(1, result.size());
+        assertEquals("31", result.getFirst().productId());
+        assertEquals("代金券", result.getFirst().productTypeLabel());
+        assertEquals("/v1/voucher-products/31/media/77/content", result.getFirst().cover());
+        assertEquals("INVALID_PRODUCT_IDS", assertThrows(BusinessException.class,
+                () -> service.orderPresentations("31,32")).code());
+        assertEquals("INVALID_PRODUCT_IDS", assertThrows(BusinessException.class,
+                () -> service.orderPresentations("9223372036854775808")).code());
+    }
     private final VoucherProductMapper products = mock(VoucherProductMapper.class);
     private final JdbcCommandDeduplication commands = mock(JdbcCommandDeduplication.class);
     private final JsonMapper json = JsonMapper.builder().build();

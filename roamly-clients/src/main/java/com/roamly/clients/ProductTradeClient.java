@@ -15,6 +15,13 @@ import org.springframework.web.bind.annotation.RequestHeader;
 @FeignClient(name = "roamly-product", contextId = "productTradeClient",
         url = "${ray.product.trade-url:}", configuration = ProductTradeClientConfiguration.class)
 public interface ProductTradeClient {
+    /** 用无查询串的固定签名GET一次读取至多100个商品的展示字段。 */
+    @GetMapping("/internal/v1/products/order-presentations/{productIds}")
+    java.util.List<com.roamly.api.product.ProductOrderPresentation> orderPresentations(
+            @PathVariable("productIds") String productIds,
+            @RequestHeader("X-Roamly-Request-Id") String requestId,
+            @RequestHeader("traceparent") String traceparent);
+
     /** 读取订单详情商品当前摘要，不判断商品是否可购买。 */
     @GetMapping("/internal/v1/products/{productId}/order-summary")
     com.roamly.api.product.ProductOrderSummary orderSummary(@PathVariable("productId") String productId,

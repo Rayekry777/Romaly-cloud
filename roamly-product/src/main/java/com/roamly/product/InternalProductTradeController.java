@@ -36,6 +36,16 @@ import org.springframework.web.bind.annotation.RestController;
     @ApiResponse(responseCode = "409", description = "商品不可购买或幂等冲突"),
     @ApiResponse(responseCode = "503", description = "防重放存储不可用")})
 public class InternalProductTradeController {
+    /** 批量读取当前订单展示摘要，缺失商品不出现在结果中。 */
+    @GetMapping("/order-presentations/{productIds}")
+    @Operation(operationId = "getProductOrderPresentations", summary = "批量读取订单商品展示摘要")
+    public java.util.List<com.roamly.api.product.ProductOrderPresentation> orderPresentations(
+            @io.swagger.v3.oas.annotations.Parameter(description = "以连字符连接的1至100个正整数商品ID", example = "31-32")
+            @PathVariable @jakarta.validation.constraints.Pattern(
+                    regexp = "[1-9][0-9]*(?:-[1-9][0-9]*){0,99}") String productIds) {
+        return service.orderPresentations(productIds);
+    }
+
     private final ProductTradeAuthorityService service;
 
     public InternalProductTradeController(ProductTradeAuthorityService service) {

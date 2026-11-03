@@ -15,6 +15,23 @@ import org.springframework.mock.web.MockHttpServletRequest;
 
 /** 只有所有者明确业务404能代表缺失，路由与身份故障不能隐藏。 */
 class AdminOrderSummaryGatewayTest {
+    @Test void batchPresentationRejectsUnexpectedAndDuplicateOwnerIds() {
+        var item = new com.roamly.api.product.ProductOrderPresentation("3", "CASH", "代金券", null);
+        when(products.orderPresentations(eq("1-2"), anyString(), anyString())).thenReturn(java.util.List.of(item));
+        assertEquals("PRODUCT_AUTHORITY_UNAVAILABLE", assertThrows(BusinessException.class,
+                () -> gateway.orderPresentations(java.util.List.of(1L, 2L))).code());
+        var duplicate = new com.roamly.api.product.ProductOrderPresentation("1", "CASH", "代金券", null);
+        when(products.orderPresentations(eq("1-2"), anyString(), anyString())).thenReturn(java.util.List.of(duplicate, duplicate));
+        assertEquals(503, assertThrows(BusinessException.class,
+                () -> gateway.orderPresentations(java.util.List.of(1L, 2L))).status());
+    }
+
+    @Test void emptyBatchSkipsOwnerAndMissingProductsMayReturnEmpty() {
+        assertTrue(gateway.orderPresentations(java.util.List.of()).isEmpty());
+        verifyNoInteractions(products);
+        when(products.orderPresentations(eq("1"), anyString(), anyString())).thenReturn(java.util.List.of());
+        assertTrue(gateway.orderPresentations(java.util.List.of(1L)).isEmpty());
+    }
     private final ProductTradeClient products = mock(ProductTradeClient.class);
     private final ShopTradeClient shops = mock(ShopTradeClient.class);
     private final TradeAuthorityGateway gateway = new TradeAuthorityGateway(mock(ConsumerIdentityClient.class),

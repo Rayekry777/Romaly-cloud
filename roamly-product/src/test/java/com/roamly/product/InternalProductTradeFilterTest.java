@@ -42,6 +42,11 @@ class InternalProductTradeFilterTest {
         filter.doFilter(orderRead, new MockHttpServletResponse(), orderChain);
         assertNotNull(orderChain.getRequest());
 
+        var batch = request("GET", "/internal/v1/products/order-presentations/31-32", null, null);
+        var batchChain = new MockFilterChain();
+        filter.doFilter(batch, new MockHttpServletResponse(), batchChain);
+        assertNotNull(batchChain.getRequest());
+
         var write = request("POST", "/internal/v1/products/31/stock-reservations",
                 "reserve-order-31", "{\"quantity\":2}");
         var writeChain = new MockFilterChain();

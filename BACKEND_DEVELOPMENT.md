@@ -8,6 +8,8 @@ scope: Roamly 单体到独立微服务的等价迁移
 reviewStatus: confirmed
 implementationStatus: 开发中
 
+2026-11-03消费者订单列表开发中：迁移`GET /v1/users/me/orders`，按当前消费者归属隔离，`REFUNDING`保留售后聚合语义；当前券型从product权威批次读取全部候选后计数分页。trade仅用参数JSON_TABLE展开匹配ID集合，不跨库Join。保留订单实际补贴/来源快照，封面和券型为当前展示。新增受既有scope保护的至多100商品批次读取，无DDL或依赖变化；VM验收前保持开发中。
+
 2026-11-03管理端订单详情已实现：`GET /v1/admin/orders/{id}`由trade保留历史订单快照，product和merchant签名只读接口提供当前摘要；下架、停用仍展示，明确业务404才返回空摘要，依赖故障503。`c944436`三服务镜像完成18组VM门禁、旧版回退/接口缺失及当前恢复后完整复验，三库逐请求只读比对、夹具清零、V2/V4/V5、实际OpenAPI、23组件健康和其余六应用容器保持均通过。沿用交易读取scope及凭据，无DDL或依赖变化；首图逗号分割缺陷同步单体`61a50ba`。本地聚合483项零失败（7项环境跳过），随后7项详情聚焦与单体1项回归通过；全量运行单体对比仍留待阶段21。证据见`docs/verification/trade-admin-order-detail.json`。
 
 2026-11-03管理端订单列表已实现：`GET /v1/admin/orders`复用trade已有`TRADE_READ`权威鉴权，仅查询本库订单快照。`745a46b`完成10组VM门禁，含六种状态、稳定分页、极大页码、字符串ID与金额摘要、即时改密限制、identity故障恢复、订单事实只读、实际OpenAPI/Knife4j、V5与跨库拒绝、夹具清零及旧版回退后完整复验。infrastructure 33项（7项环境跳过）、clients 45项和trade 125项零失败；无DDL、新依赖、内部契约或网关变化。证据见`docs/verification/trade-admin-orders.json`，详情与其他交易查询仍待迁移。

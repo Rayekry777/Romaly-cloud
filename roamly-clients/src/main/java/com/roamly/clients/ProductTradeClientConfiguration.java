@@ -16,7 +16,8 @@ import org.springframework.context.annotation.Bean;
 /** 只允许trade调用固定商品交易快照、订单摘要和数量命令端点。 */
 public class ProductTradeClientConfiguration {
     private static final Pattern SNAPSHOT = Pattern.compile(
-            "/internal/v1/products/[1-9][0-9]*/(?:(?:purchase|redemption)-snapshot|order-summary)");
+            "/internal/v1/products/(?:[1-9][0-9]*/(?:(?:purchase|redemption)-snapshot|order-summary)"
+                    + "|order-presentations/[1-9][0-9]*(?:-[1-9][0-9]*){0,99})");
     private static final Pattern COMMAND = Pattern.compile(
             "/internal/v1/products/[1-9][0-9]*/(stock-reservations|stock-restorations|sales-confirmations)");
 

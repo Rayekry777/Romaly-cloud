@@ -1,5 +1,15 @@
 # Trade 业务对齐记录
 
+## 2026-11-03 消费者订单列表（开发中）
+
+迁移`GET /v1/users/me/orders`，operationId保持`listMyVoucherOrders`，默认page=1/size=10，1≤size≤100。身份由identity实时确认，所有trade SQL均绑定当前消费者user_id。`REFUNDING`使用`after_sale_status<>'NONE' OR status IN ('REFUNDING','REFUNDED')`，包含已驳回等非NONE售后历史；其他状态精确过滤，券型支持四类大小写归一，非法参数保留原错误码。
+
+有券型条件时，以商品ID游标从trade分批读取完整候选；product新增只读`/internal/v1/products/order-presentations/{productIds}`，每次最多100个以连字符连接的ID，只返回ID、当前券型、中文名和封面路径。沿用`product.trade.read`及既有服务密钥，GET路径整体签名，仍拒绝查询串、Bearer、正文、XID和幂等键；消费者Token只发identity。空缺商品不返回条目，错误服务回执、额外/重复ID或依赖故障返回503。
+
+全部候选筛选后，匹配ID通过参数JSON数组的`JSON_TABLE`关系参与trade本库COUNT与分页；不先分页再筛选、不跨库访问、不持久化商品投影。无券型条件仅批量读取当前页展示字段，空页跳过product。JSON_TABLE语法依据[MySQL 8.4官方文档](https://dev.mysql.com/doc/refman/8.4/en/json-table-functions.html)，真实语法与分页仍待VM门禁。历史订单补贴、标题、来源和带货快照保留，当前商品只补封面与券型；关联删除不删除未筛券型的历史订单。
+
+本地聚合首轮通过infrastructure 33项（7项环境跳过）、clients 45项、product 118项和trade 138项；随后补充批次越界/重复回执门禁并完成10项聚焦复验。VM的trade账号已用只读SELECT验证参数JSON_TABLE可精确展开16位Long ID。VM计划覆盖102个候选商品跨批筛选、两用户隔离、售后聚合、全部券型、历史金额、空/删除关联、依赖停机、V2/V5、只读事实、回退恢复及夹具清理。无DDL、新依赖、网关路由或单体业务改动，VM验收前保持开发中。
+
 ## 2026-11-03 管理端订单详情（已实现）
 
 首次VM门禁在停用门店夹具创建时被`chk_shop_suspension`拒绝，原因是漏填原约束要求的停用时间与原因。工具已清理夹具并恢复三个旧版健康镜像；补齐合法夹具元数据后重跑，未修改业务代码、数据库约束或接收端权限。

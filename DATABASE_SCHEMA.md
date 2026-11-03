@@ -5,6 +5,8 @@
 updatedAt: 2026-10-29
 baselineBusinessTables: 51
 
+2026-11-03消费者订单列表开发中：只读trade `voucher_order`，按`user_id`及交易/售后状态取候选，product只读自身`voucher_product`返回最小展示摘要。匹配商品ID以参数JSON数组在trade查询中展开为临时关系，不创建表、投影、索引、跨库SQL或共享Entity。既有merchant V4/product V2/trade V5不变；技术防重放继续复用V2。
+
 2026-11-03管理端订单详情已实现：trade只按主键读取`voucher_order`；product只按主键读取`voucher_product`；merchant只按主键读取`shop`。跨域仅返回最小摘要，沿用既有防重放技术存储，不跨库Join或共享Entity。VM已逐请求比对三库业务事实不变，验证当前摘要变化不覆盖订单历史、删除关联的空展示与三库夹具清零；trade跨identity读取继续返回1142。无Flyway、表、列、索引、账号与授权变化，merchant V4/product V2/trade V5保持不变；三服务旧镜像在原结构上回退及当前恢复复验通过。证据见`docs/verification/trade-admin-order-detail.json`。
 
 2026-11-03管理端订单列表已实现：只读trade V5既有`voucher_order`，状态参数化过滤，按`create_time DESC,id DESC`排序；不查询product、merchant、finance或identity数据库，鉴权通过既有内部HTTP。无新增表、列、索引、外键或Flyway。VM已逐字段确认查询前后订单事实不变、V5不变、trade账号跨identity库1142拒绝、全部订单和管理员夹具清零，旧版回退/当前恢复后复验通过。证据见`docs/verification/trade-admin-orders.json`。

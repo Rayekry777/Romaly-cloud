@@ -34,6 +34,33 @@ import tools.jackson.databind.json.JsonMapper;
 @Slf4j
 @Service
 public class TradeAuthorityGateway {
+    /** 读取最小批量展示快照；任何越界、重复或无效回执均失败关闭。 */
+    public java.util.Map<Long, com.roamly.api.product.ProductOrderPresentation> orderPresentations(
+            java.util.List<Long> ids) {
+        if (ids.isEmpty()) return java.util.Map.of();
+        if (ids.size() > 100 || ids.stream().anyMatch(id -> id == null || id <= 0)) {
+            throw new IllegalArgumentException("Order presentation batch out of bounds");
+        }
+        Context context = context();
+        try {
+            String key = ids.stream().map(String::valueOf).collect(java.util.stream.Collectors.joining("-"));
+            var response = products.orderPresentations(key, context.requestId(), context.traceparent());
+            if (response == null || response.size() > ids.size()) throw new IllegalArgumentException("Invalid presentation reply");
+            var expected = new java.util.HashSet<>(ids);
+            var result = new java.util.LinkedHashMap<Long, com.roamly.api.product.ProductOrderPresentation>();
+            for (var item : response) {
+                Long id = item == null ? null : Long.valueOf(item.productId());
+                if (!expected.contains(id) || result.putIfAbsent(id, item) != null) {
+                    throw new IllegalArgumentException("Unexpected presentation identity");
+                }
+            }
+            return java.util.Map.copyOf(result);
+        } catch (RuntimeException exception) {
+            log.warn("[消费者订单列表] product展示批次查询失败，failureType={}", exception.getClass().getSimpleName());
+            throw new BusinessException(503, "PRODUCT_AUTHORITY_UNAVAILABLE", "商品服务暂不可用");
+        }
+    }
+
     private static final String CONTEXT_ATTRIBUTE = TradeAuthorityGateway.class.getName() + ".context";
     private final ConsumerIdentityClient identity;
     private final ProductTradeClient products;
