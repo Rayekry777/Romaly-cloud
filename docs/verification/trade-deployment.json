@@ -1,8 +1,8 @@
 {
-  "gitSha": "0879d85e147a1bf1defd01c6d4aff74aa4f62cfe",
-  "imageId": "sha256:7e1fef22ce8d5a55ed920437f2c629e3320cef62134308293f9070e6c3900d57",
-  "release": "/home/ub001/roamly-cloud/releases/0879d85e147a1bf1defd01c6d4aff74aa4f62cfe/consumer-order-detail",
-  "verifiedAt": "2026-11-03T14:16:41.237389+00:00",
+  "gitSha": "33270f23558d13caaea60baef67b1769f4fd392e",
+  "imageId": "sha256:709ec80c03415c4fb4238672b90e2223107cceb4c22de1727e65ce91576b6611",
+  "release": "/home/ub001/roamly-cloud/releases/33270f23558d13caaea60baef67b1769f4fd392e/consumer-order-cancel",
+  "verifiedAt": "2026-11-03T14:51:02.451158+00:00",
   "transport": "SIGNED_HTTP_VM_NETWORK_MYSQL_REDIS_NACOS",
   "scope": "consumer and merchant authenticated public; internal service identities including finance.refund.write and trade.finance-summary.read",
   "checks": [
@@ -54,17 +54,20 @@
   "orderExpiryScanVerified": true,
   "tradeXxlJobExecutorConfigured": true,
   "tradeXxlJobExecutorRegistered": true,
-  "latestVerificationEvidence": "docs/verification/consumer-order-detail.json",
+  "latestVerificationEvidence": "docs/verification/consumer-order-cancel.json",
   "latestChecks": [
-    "consumer identity, hidden cross-user resources and strict Long ID errors",
-    "historical money/source stays separate from current cover/rules and inactive owner presentation",
-    "five voucher states, sequence ordering, own associations and no lazy expiration or QR writes",
-    "owner changes visible immediately; null/deleted associations retain historical orders and vouchers",
-    "product/merchant/identity outages fail closed, unrelated null reads skip owners and recovery succeeds",
-    "actual OpenAPI/UI, additive owner schema, V2/V4/V5, internal isolation and cross-database denial",
-    "verification-owned users, orders, vouchers, products and shops cleaned",
-    "previous product/trade images restored and new paths absent",
-    "current product/trade images restored and full verification repeated",
+    "explicit Shanghai fixture deadlines round-trip as future relative to application serverTime",
+    "consumer identity, hidden ownership, Long ID validation and five terminal-state conflicts",
+    "204 commit restores sold-out inventory once; null relationships and overdue pending orders retain baseline semantics",
+    "missing-product 500 and identity/product outage rollback preserve facts; recovery permits one cancellation",
+    "late trade Outbox failure compensates committed product branch and command receipt; retry commits once",
+    "two concurrent cancellation requests yield one 204, one 409 and one inventory return",
+    "forced payment-first and cancellation-first races preserve exclusive payment/voucher/ledger or inventory outcomes",
+    "real XXL-JOB expiry and cancellation forced in both orders restore stock and append OrderClosed exactly once",
+    "actual OpenAPI/UI, empty 204 schema, unchanged V5/V2/V8 and internal/database isolation",
+    "owned business and command fixtures cleaned; temporary triggers/locks removed and original expiry schedule restored",
+    "previous trade images restored and new operations absent",
+    "current trade images restored and full verification repeated",
     "23 components ready; authoritative images, read-only roots and Gateway-only ports",
     "unrelated application containers preserved and bounded logs checked"
   ],
@@ -115,5 +118,6 @@
   "adminOrderListVerified": true,
   "adminOrderDetailVerified": true,
   "consumerOrderListVerified": true,
-  "consumerOrderDetailVerified": true
+  "consumerOrderDetailVerified": true,
+  "consumerOrderCancelVerified": true
 }

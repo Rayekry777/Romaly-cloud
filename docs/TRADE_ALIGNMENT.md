@@ -1,5 +1,9 @@
 # Trade 业务对齐记录
 
+## 2026-11-03 消费者主动取消（已实现）
+
+`DELETE /v1/users/me/orders/{orderId}`保持204、归属404、重复/终态409及到期未关闭可取消。订单行锁及条件更新与product返库、USER_CANCELED Outbox处于短Seata事务，沿用既有关单返库幂等键；明确商品缺失保持原500，依赖故障503。`33270f2`仅trade镜像通过14组VM门禁及旧版回退/恢复后完整复验，双库末端补偿、重复并发、支付/取消及真实XXL-JOB关单/取消双向均通过，十类夹具清零、调度恢复、23组件与其余八应用容器保持。232项聚合（7环境跳过）及15项专项零失败，无业务迁移、新依赖或单体改动。详见[消费者主动取消](CONSUMER_ORDER_CANCEL.md)及`docs/verification/consumer-order-cancel.json`；全量运行单体对比与运行韧性仍属后续验收。
+
 ## 2026-11-03 消费者订单详情（已实现）
 
 公开`GET /v1/users/me/orders/{orderId}`保留`getMyVoucherOrder`，先消费者归属再取券。订单金额/来源不覆盖，product既有摘要新增当前封面、有效期、使用说明和券型名，merchant继续提供停用门店摘要；管理端紧凑商品空字段保持。用户券按序号、各自关联商品门店读取，失效状态不自动推进、不创建二维码，paymentStatus只按是否发券决定。无DDL、新依赖、网关或内部授权变化。本地342项最终零失败（7项环境跳过），单体同步`6b91e1b`首图修复且1项回归通过；`0879d85`镜像11组VM门禁和回退恢复复验通过，七类夹具清零、23组件就绪和其余七应用容器保持。详见[消费者订单详情对齐](CONSUMER_ORDER_DETAIL.md)及`docs/verification/consumer-order-detail.json`；全量运行单体对比、强杀、断电、多实例和TLS仍未验收。

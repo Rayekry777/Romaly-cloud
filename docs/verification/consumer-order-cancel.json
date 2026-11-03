@@ -1,0 +1,47 @@
+{
+  "gitSha": "33270f23558d13caaea60baef67b1769f4fd392e",
+  "images": {
+    "trade": "sha256:709ec80c03415c4fb4238672b90e2223107cceb4c22de1727e65ce91576b6611"
+  },
+  "release": "/home/ub001/roamly-cloud/releases/33270f23558d13caaea60baef67b1769f4fd392e/consumer-order-cancel",
+  "verifiedAt": "2026-11-03T14:51:02.451158+00:00",
+  "allPassed": true,
+  "checks": [
+    "explicit Shanghai fixture deadlines round-trip as future relative to application serverTime",
+    "consumer identity, hidden ownership, Long ID validation and five terminal-state conflicts",
+    "204 commit restores sold-out inventory once; null relationships and overdue pending orders retain baseline semantics",
+    "missing-product 500 and identity/product outage rollback preserve facts; recovery permits one cancellation",
+    "late trade Outbox failure compensates committed product branch and command receipt; retry commits once",
+    "two concurrent cancellation requests yield one 204, one 409 and one inventory return",
+    "forced payment-first and cancellation-first races preserve exclusive payment/voucher/ledger or inventory outcomes",
+    "real XXL-JOB expiry and cancellation forced in both orders restore stock and append OrderClosed exactly once",
+    "actual OpenAPI/UI, empty 204 schema, unchanged V5/V2/V8 and internal/database isolation",
+    "owned business and command fixtures cleaned; temporary triggers/locks removed and original expiry schedule restored",
+    "previous trade images restored and new operations absent",
+    "current trade images restored and full verification repeated",
+    "23 components ready; authoritative images, read-only roots and Gateway-only ports",
+    "unrelated application containers preserved and bounded logs checked"
+  ],
+  "fixtureRows": {
+    "finance.fund_ledger_entry": 0,
+    "finance.payment_transaction": 0,
+    "trade.user_voucher": 0,
+    "trade.event_outbox": 0,
+    "trade.voucher_order": 0,
+    "product.voucher_product": 0,
+    "merchant.shop": 0,
+    "identity.user": 0,
+    "product.command_deduplication": 0,
+    "finance.command_deduplication": 0
+  },
+  "databaseMigrations": {
+    "trade": "V5"
+  },
+  "notVerified": [
+    "full live-monolith parity",
+    "process kill",
+    "power loss",
+    "multi-instance contention",
+    "TLS"
+  ]
+}

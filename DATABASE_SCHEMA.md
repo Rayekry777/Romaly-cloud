@@ -5,7 +5,7 @@
 updatedAt: 2026-10-29
 baselineBusinessTables: 51
 
-2026-11-03消费者主动取消开发中：仅更新trade `voucher_order.status/update_time`及V2 Outbox，由product既有签名命令更新自身库存和防重回执；同Seata全局事务持有订单行锁并执行状态条件更新。无新表、列、索引、外键、数据库账号或跨库SQL，trade V5/product V2/finance V8保持。
+2026-11-03消费者主动取消已实现：trade仅更新`voucher_order.status/update_time`及V2 Outbox，product既有签名命令独占库存与防重回执。VM验证末端Outbox注入失败后product库存/版本和命令回执一起补偿，重试仅返还一次；支付及真实XXL-JOB关单的双向裁决无混合券/资金/库存事实。无新表、列、索引、外键、账号或跨库SQL，V5/V2/V8保持，原调度恢复、验收临时触发器已清理，十类业务/命令夹具清零。旧镜像健康回退及当前恢复复验通过，证据见`docs/verification/consumer-order-cancel.json`；安全防重放nonce保留既有生命周期，不按测试前后差集删除。
 
 2026-11-03消费者订单详情已实现：仅按`id+user_id`读取trade `voucher_order`，再按`order_id`和`sequence_no`读取`user_voucher`；product和merchant各自只读当前摘要。VM已验证查询前后订单、券、商品、门店、二维码和所属Outbox事实不变，五种券状态不自动过期，各券关联独立，V2/V4/V5及跨库1142拒绝保持。无DDL、共享Entity或账号授权变化，三依赖故障和旧版回退/当前恢复复验通过，七类夹具全部清零；证据见`docs/verification/consumer-order-detail.json`。
 
