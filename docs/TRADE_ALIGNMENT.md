@@ -2,6 +2,8 @@
 
 ## 2026-11-03 管理端订单详情（开发中）
 
+首次VM门禁在停用门店夹具创建时被`chk_shop_suspension`拒绝，原因是漏填原约束要求的停用时间与原因。工具已清理夹具并恢复三个旧版健康镜像；补齐合法夹具元数据后重跑，未修改业务代码、数据库约束或接收端权限。
+
 新增原`GET /v1/admin/orders/{id}`，operationId保持当前单体源码的`getAdminOrder`。trade先执行identity实时`TRADE_READ`鉴权，再读取自有订单；历史订单标题/金额/有效期不被当前商品摘要覆盖。product新增`/internal/v1/products/{productId}/order-summary`，merchant新增`/internal/v1/shops/{shopId}/trade-summary`，沿用既有`product.trade.read`与`merchant.shop.trade-read`专用身份，并同时扩展发送/接收精确路径白名单，不传外部Bearer、不参与Seata。关联下架或未审核商品、停用门店仍展示；只有所有者返回明确业务404才省略摘要，服务故障503；空关联和不存在订单不调用无关服务。
 
 公开详情、商品、门店及空券列表使用单体VO结构，包含原商品构造器的五类空数组。当前商品详情、封面或持券人事实不被额外加入。发现原门店图片仅逗号会分割越界，同步修复单体和merchant，首图空白与空字符串保持原值。当前只完成源码与本地验证，实际三服务OpenAPI、签名、故障、回退恢复和夹具门禁完成前不标记已实现；无DDL、依赖或网关路由变化。

@@ -44,8 +44,8 @@ def verify_details(ssh, token, order_ids, base):
         def insert_shop(images=' raw cover ,second'):
             with databases['merchant'].cursor() as cursor:
                 cursor.execute("""INSERT INTO shop(id,name,type_id,images,address,x,y,sold,comments,score,
-                    status,source_application_id,business_hours_json)
-                    VALUES(%s,'停用门店',1,%s,'测试路',120.1,30.2,0,0,0,'SUSPENDED',%s,'[]')""",
+                    status,source_application_id,business_hours_json,suspended_at,suspension_reason)
+                    VALUES(%s,'停用门店',1,%s,'测试路',120.1,30.2,0,0,0,'SUSPENDED',%s,'[]',NOW(),'订单详情验收停用')""",
                     (shop_id, images, shop_id))
         try:
             insert_product()
