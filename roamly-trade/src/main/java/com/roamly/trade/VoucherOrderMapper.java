@@ -55,6 +55,14 @@ public interface VoucherOrderMapper {
             """)
     int markPaid(@Param("id") Long id, @Param("paidTime") LocalDateTime paidTime);
 
+    /** 主动取消不限制到期时间；归属与待支付条件同时参与最终更新。 */
+    @Update("""
+            UPDATE voucher_order SET status='CANCELED',update_time=#{now}
+            WHERE id=#{id} AND user_id=#{userId} AND status='PENDING_PAYMENT'
+            """)
+    int cancelIfPending(@Param("id") Long id, @Param("userId") Long userId,
+            @Param("now") LocalDateTime now);
+
     /** Reads one order from the trade authority database for delayed-close handling. */
     @Select("""
             SELECT id,user_id,product_id,shop_id,product_title,quantity,unit_price,total_amount,

@@ -18,6 +18,22 @@ import org.mockito.ArgumentCaptor;
 import tools.jackson.databind.json.JsonMapper;
 
 class TradeOrderEventStoreTest {
+    @Test void canceledHistoricalOrderCanHaveNullRelationshipsAndUsesUserReason() {
+        var outbox = mock(JdbcOutbox.class);
+        var store = new TradeOrderEventStore(outbox, JsonMapper.builder().build(), CLOCK);
+        var original = order();
+        var order = new VoucherOrderSnapshot(original.id(), original.userId(), null, null, original.productTitle(),
+                null, original.unitPrice(), original.totalAmount(), original.merchantSubsidyAmount(),
+                original.platformDiscountAmount(), original.payAmount(), original.orderSource(), original.dealChannel(),
+                original.status(), original.afterSaleStatus(), original.paymentExpireTime(), original.idempotencyKey(),
+                original.requestFingerprint(), original.createTime(), null, original.updateTime(), null, null);
+        store.appendCanceled(order, "request", "xid");
+        var captured = ArgumentCaptor.forClass(DomainEvent.class);
+        verify(outbox).append(captured.capture(), eq("roamly.domain-event"), eq("xid"));
+        assertEquals("USER_CANCELED", captured.getValue().payload().path("reason").asString());
+        assertEquals(true, captured.getValue().payload().path("productId").isNull());
+        assertEquals(1, captured.getValue().payload().path("quantity").asInt());
+    }
     private static final Clock CLOCK = Clock.fixed(
             Instant.parse("2026-10-23T08:00:00Z"), ZoneOffset.UTC);
 

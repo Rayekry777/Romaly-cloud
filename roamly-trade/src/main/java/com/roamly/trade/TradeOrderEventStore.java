@@ -63,15 +63,24 @@ public class TradeOrderEventStore {
 
     /** 将不可变关单事实与订单状态保存在同一trade事务。 */
     public void appendClosed(VoucherOrderSnapshot order, String traceId, String xid) {
+        appendClosed(order, traceId, xid, "PAYMENT_EXPIRED");
+    }
+
+    /** 主动取消复用关单事实，区分原因并容忍单体允许的空关联历史订单。 */
+    public void appendCanceled(VoucherOrderSnapshot order, String traceId, String xid) {
+        appendClosed(order, traceId, xid, "USER_CANCELED");
+    }
+
+    private void appendClosed(VoucherOrderSnapshot order, String traceId, String xid, String reason) {
         String eventId = UUID.randomUUID().toString();
         var payload = json.createObjectNode()
                 .put("orderId", order.id().toString())
                 .put("userId", order.userId().toString())
-                .put("productId", order.productId().toString())
-                .put("shopId", order.shopId().toString())
-                .put("quantity", order.quantity())
+                .put("productId", order.productId() == null ? null : order.productId().toString())
+                .put("shopId", order.shopId() == null ? null : order.shopId().toString())
+                .put("quantity", order.quantity() == null ? 1 : order.quantity())
                 .put("status", "CANCELED")
-                .put("reason", "PAYMENT_EXPIRED");
+                .put("reason", reason);
         outbox.append(new DomainEvent(eventId, CLOSED_EVENT_TYPE, "VoucherOrder", order.id().toString(),
                 1, Instant.now(clock), traceId, "roamly-trade", payload), DOMAIN_TOPIC, xid);
     }
