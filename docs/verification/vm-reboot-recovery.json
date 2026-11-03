@@ -1,0 +1,355 @@
+{
+  "verifiedAt": "2026-11-03T12:53:29.436844+00:00",
+  "sourceBaseGitSha": "dc9382ce04e3b8b5649a9b0cc9d24d60542cc8c2",
+  "toolingSha256": "b9fe9fb2c25c53889e187f6c9fdf62dd4fcf196cbe71758330b55ec9c1a9383e",
+  "readOnlyRemoteChecks": true,
+  "allPassed": true,
+  "checks": [
+    "23 required containers ready; nine application images match authoritative VM manifests",
+    "application roots read-only; no OOM; only Gateway 18080 published",
+    "eight actual service OpenAPI method/path/operationId sets match deployed contracts",
+    "Gateway city/section routes available; internal and actuator paths hidden",
+    "no container restarts during HTTP and OpenAPI verification"
+  ],
+  "notVerified": [
+    "financial invariants and full business parity",
+    "power-loss durability",
+    "cross-version rollback",
+    "multi-instance recovery"
+  ],
+  "releases": {
+    "gateway": {
+      "imageId": "sha256:51ceda52b679f73faed191fd447cf738db9d95b0d6c41fd76d054d89e988a289",
+      "gitSha": "962b128704161b2eb38fbedffb40abc508a9ecb1"
+    },
+    "identity": {
+      "imageId": "sha256:9e50ba8207de04459f13a48a6ae3cd6680dc8035b3059fe35d0ceeb1f47dd8cf",
+      "gitSha": "7f31ffeaabf336b74ba9b9bc3754fa9878fdb405"
+    },
+    "merchant": {
+      "imageId": "sha256:32789e1d0dc091296e3debb6e12bf710682f3f4e97f4b7bb1662b9fc16524c26",
+      "gitSha": "98039c58d3853419d1e98627cbe014d64bdf4e11"
+    },
+    "platform": {
+      "imageId": "sha256:8741ddf1f62d83d47ba964a348eb05b01bcdf783e01f579e9f64e4c8fc86a7f0",
+      "gitSha": "5df34e21c95bc476601059f384c7a77c142d2540"
+    },
+    "content": {
+      "imageId": "sha256:5a9362478a6b31a1e174c5c4c4be81d259d68fa4832cad8136700e4531143a57",
+      "gitSha": "561421f70cc7ca67babc2fbfa3ae8e332e669db8"
+    },
+    "product": {
+      "imageId": "sha256:a1164fa899b49766c0ebf9e816461063ec4bb43a4eaff744a356836a4ba2294c",
+      "gitSha": "ec735cb04cddd49413fe62949501a3d88a7a8e80"
+    },
+    "trade": {
+      "imageId": "sha256:252b03518f10bb212e933a2fccbb4870107b4b93b09c7a46a8d8a45517984786",
+      "gitSha": "39a67d89c5f5c42c9f66b064a2f150456761e688"
+    },
+    "finance": {
+      "imageId": "sha256:95fdb809afd0bd70aaeec44f1177492ee4034a6db9ff99751209e0f4838dc562",
+      "gitSha": "39a67d89c5f5c42c9f66b064a2f150456761e688"
+    },
+    "support": {
+      "imageId": "sha256:ac98fc134a1f546b8bc4156179f026871fd17cdc5d771b992f9d4e38a835a8bd",
+      "gitSha": "36c68d5c45174d4289cd2b7cfa4763fb38cd3939"
+    }
+  },
+  "containers": {
+    "product": {
+      "name": "/roamly-cloud-product-1",
+      "imageId": "sha256:a1164fa899b49766c0ebf9e816461063ec4bb43a4eaff744a356836a4ba2294c",
+      "running": true,
+      "oomKilled": false,
+      "restartCount": 1,
+      "health": "healthy",
+      "readOnlyRoot": true,
+      "ports": {
+        "8080/tcp": null
+      }
+    },
+    "support": {
+      "name": "/roamly-cloud-support-1",
+      "imageId": "sha256:ac98fc134a1f546b8bc4156179f026871fd17cdc5d771b992f9d4e38a835a8bd",
+      "running": true,
+      "oomKilled": false,
+      "restartCount": 1,
+      "health": "healthy",
+      "readOnlyRoot": true,
+      "ports": {
+        "8080/tcp": null
+      }
+    },
+    "platform": {
+      "name": "/roamly-cloud-platform-1",
+      "imageId": "sha256:8741ddf1f62d83d47ba964a348eb05b01bcdf783e01f579e9f64e4c8fc86a7f0",
+      "running": true,
+      "oomKilled": false,
+      "restartCount": 1,
+      "health": "healthy",
+      "readOnlyRoot": true,
+      "ports": {
+        "8080/tcp": null
+      }
+    },
+    "identity": {
+      "name": "/roamly-cloud-identity-1",
+      "imageId": "sha256:9e50ba8207de04459f13a48a6ae3cd6680dc8035b3059fe35d0ceeb1f47dd8cf",
+      "running": true,
+      "oomKilled": false,
+      "restartCount": 0,
+      "health": "healthy",
+      "readOnlyRoot": true,
+      "ports": {
+        "8080/tcp": null,
+        "9998/tcp": null
+      }
+    },
+    "trade": {
+      "name": "/roamly-cloud-trade-1",
+      "imageId": "sha256:252b03518f10bb212e933a2fccbb4870107b4b93b09c7a46a8d8a45517984786",
+      "running": true,
+      "oomKilled": false,
+      "restartCount": 1,
+      "health": "healthy",
+      "readOnlyRoot": true,
+      "ports": {
+        "8080/tcp": null,
+        "9996/tcp": null
+      }
+    },
+    "finance": {
+      "name": "/roamly-cloud-finance-1",
+      "imageId": "sha256:95fdb809afd0bd70aaeec44f1177492ee4034a6db9ff99751209e0f4838dc562",
+      "running": true,
+      "oomKilled": false,
+      "restartCount": 1,
+      "health": "healthy",
+      "readOnlyRoot": true,
+      "ports": {
+        "8080/tcp": null,
+        "9995/tcp": null
+      }
+    },
+    "merchant": {
+      "name": "/roamly-cloud-merchant-1",
+      "imageId": "sha256:32789e1d0dc091296e3debb6e12bf710682f3f4e97f4b7bb1662b9fc16524c26",
+      "running": true,
+      "oomKilled": false,
+      "restartCount": 0,
+      "health": "healthy",
+      "readOnlyRoot": true,
+      "ports": {
+        "8080/tcp": null,
+        "9997/tcp": null
+      }
+    },
+    "gateway": {
+      "name": "/roamly-cloud-gateway-1",
+      "imageId": "sha256:51ceda52b679f73faed191fd447cf738db9d95b0d6c41fd76d054d89e988a289",
+      "running": true,
+      "oomKilled": false,
+      "restartCount": 1,
+      "health": "healthy",
+      "readOnlyRoot": true,
+      "ports": {
+        "8080/tcp": [
+          {
+            "HostIp": "0.0.0.0",
+            "HostPort": "18080"
+          },
+          {
+            "HostIp": "::",
+            "HostPort": "18080"
+          }
+        ]
+      }
+    },
+    "rocketmq-broker": {
+      "name": "/roamly-cloud-rocketmq-broker-1",
+      "imageId": "sha256:5b3513cf6b89d7e7e63450166e6e08c4e834d41c26f0b6be4928ab596540ad9e",
+      "running": true,
+      "oomKilled": false,
+      "restartCount": 0,
+      "health": "healthy",
+      "readOnlyRoot": true,
+      "ports": {}
+    },
+    "rocketmq-nameserver": {
+      "name": "/roamly-cloud-rocketmq-nameserver-1",
+      "imageId": "sha256:5b3513cf6b89d7e7e63450166e6e08c4e834d41c26f0b6be4928ab596540ad9e",
+      "running": true,
+      "oomKilled": false,
+      "restartCount": 0,
+      "health": "healthy",
+      "readOnlyRoot": true,
+      "ports": {}
+    },
+    "grafana": {
+      "name": "/roamly-cloud-grafana-1",
+      "imageId": "sha256:ac461fb352abc50da10a51c7d02462e9c05488f11f53f14b3ad79a8145f638a0",
+      "running": true,
+      "oomKilled": false,
+      "restartCount": 0,
+      "health": "healthy",
+      "readOnlyRoot": true,
+      "ports": {
+        "3000/tcp": null
+      }
+    },
+    "tempo": {
+      "name": "/roamly-cloud-tempo-1",
+      "imageId": "sha256:3076b8dcdfb32fd6bc5ccef85e7b7313e6199b9cb84366257fc17ecb696db5fd",
+      "running": true,
+      "oomKilled": false,
+      "restartCount": 0,
+      "health": null,
+      "readOnlyRoot": true,
+      "ports": {}
+    },
+    "alloy": {
+      "name": "/roamly-cloud-alloy-1",
+      "imageId": "sha256:2aa2099af76c0098d4af7a4d6e48f86cb66dc1a000222ad927a1c67c6542d13f",
+      "running": true,
+      "oomKilled": false,
+      "restartCount": 0,
+      "health": null,
+      "readOnlyRoot": true,
+      "ports": {}
+    },
+    "loki": {
+      "name": "/roamly-cloud-loki-1",
+      "imageId": "sha256:1107dd5274e0ada47e42472b7a7e71f3b2a2fe878878108f3e2f9e51528f0193",
+      "running": true,
+      "oomKilled": false,
+      "restartCount": 0,
+      "health": null,
+      "readOnlyRoot": true,
+      "ports": {
+        "3100/tcp": null
+      }
+    },
+    "alertmanager": {
+      "name": "/roamly-cloud-alertmanager-1",
+      "imageId": "sha256:e9733bafb1bdef9b00e25a21f8f99dc26a22224bf16641ad754d1649f4c3357a",
+      "running": true,
+      "oomKilled": false,
+      "restartCount": 0,
+      "health": "healthy",
+      "readOnlyRoot": true,
+      "ports": {
+        "9093/tcp": null
+      }
+    },
+    "prometheus": {
+      "name": "/roamly-cloud-prometheus-1",
+      "imageId": "sha256:5ce7540c3c00ef4ab0c9d2c995c6a5b9c421f44b4a115d97a2c7af3b1c21cbb0",
+      "running": true,
+      "oomKilled": false,
+      "restartCount": 0,
+      "health": "healthy",
+      "readOnlyRoot": true,
+      "ports": {
+        "9090/tcp": null
+      }
+    },
+    "content": {
+      "name": "/roamly-cloud-content-1",
+      "imageId": "sha256:5a9362478a6b31a1e174c5c4c4be81d259d68fa4832cad8136700e4531143a57",
+      "running": true,
+      "oomKilled": false,
+      "restartCount": 1,
+      "health": "healthy",
+      "readOnlyRoot": true,
+      "ports": {
+        "8080/tcp": null
+      }
+    },
+    "xxl-job-admin": {
+      "name": "/roamly-cloud-xxl-job-admin-1",
+      "imageId": "sha256:c33773c5e80bb5d7151bd7e3a34f51eaca0a0b436e40e4269fe177be6a8fcd0a",
+      "running": true,
+      "oomKilled": false,
+      "restartCount": 0,
+      "health": "healthy",
+      "readOnlyRoot": true,
+      "ports": {
+        "8080/tcp": null
+      }
+    },
+    "seata-server": {
+      "name": "/roamly-cloud-seata-server-1",
+      "imageId": "sha256:3c415d8e519e4e4a53d17a92b50d2d94bbdffa862b0af99b8dc3d03eaf858eca",
+      "running": true,
+      "oomKilled": false,
+      "restartCount": 2,
+      "health": "healthy",
+      "readOnlyRoot": true,
+      "ports": {}
+    },
+    "seaweedfs": {
+      "name": "/roamly-cloud-seaweedfs-1",
+      "imageId": "sha256:ce9e796f1fe6f06968f4c04bdaf8f678dad9c8acdfef3d244133d71bfa6bf882",
+      "running": true,
+      "oomKilled": false,
+      "restartCount": 0,
+      "health": "healthy",
+      "readOnlyRoot": true,
+      "ports": {
+        "18080/tcp": null,
+        "18888/tcp": null,
+        "19333/tcp": null,
+        "7333/tcp": null,
+        "8080/tcp": null,
+        "8333/tcp": null,
+        "8888/tcp": null,
+        "9333/tcp": null
+      }
+    },
+    "nacos": {
+      "name": "/roamly-cloud-nacos-1",
+      "imageId": "sha256:e80cfde6c93cda4f4a33c76a0f89e0a9e2dd67178073ec6d750a337a5be4c41a",
+      "running": true,
+      "oomKilled": false,
+      "restartCount": 0,
+      "health": "healthy",
+      "readOnlyRoot": true,
+      "ports": {}
+    },
+    "redis": {
+      "name": "/roamly-cloud-redis-1",
+      "imageId": "sha256:44960b3100c48159a66d28c18b0588c193492e25f7551d60e51dd464fc3eca5b",
+      "running": true,
+      "oomKilled": false,
+      "restartCount": 0,
+      "health": "healthy",
+      "readOnlyRoot": false,
+      "ports": {
+        "6379/tcp": null
+      }
+    },
+    "mysql": {
+      "name": "/roamly-cloud-mysql-1",
+      "imageId": "sha256:0f51e63e537a1f176423fa03ef559aabe6fa4372a53160a44bc7e75da7d15364",
+      "running": true,
+      "oomKilled": false,
+      "restartCount": 0,
+      "health": "healthy",
+      "readOnlyRoot": false,
+      "ports": {
+        "3306/tcp": null,
+        "33060/tcp": null
+      }
+    }
+  },
+  "openApiOperations": {
+    "identity": 33,
+    "merchant": 50,
+    "platform": 35,
+    "content": 28,
+    "product": 22,
+    "trade": 18,
+    "finance": 29,
+    "support": 35
+  }
+}

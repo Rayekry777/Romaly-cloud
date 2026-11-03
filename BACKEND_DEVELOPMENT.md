@@ -9,6 +9,8 @@ reviewStatus: confirmed
 implementationStatus: 开发中
 singleMonolithBaseline: 61530c8
 
+2026-11-03阶段22正常重启恢复门禁子项已实现：只读VM检查通过23容器健康、九应用与各自远端权威发布清单镜像一致、应用只读根、无OOM、Gateway唯一18080端口、八服务共250项运行OpenAPI、城市/分区200及内部和Actuator404，检查期间容器重启数不变。修正identity导出遗漏的两个已有内部GET，未改运行接口。六项门禁回归、Python语法及服务数据边界检查通过，证据见`docs/verification/vm-reboot-recovery.json`。不改变业务、Flyway或依赖，阶段22整体继续开发中，断电、备份恢复和跨版本演练另验收。
+
 2026-10-15已完成子项：platform管理端30秒一次性事件票据与SSE建连，`roamly-realtime-event`最小权限消费、Inbox去重、签名Redis跨实例SSE与merchant WebSocket投递，以及管理员会话跨platform实例失效均已通过本地与VM验收。其他业务域生产仍未实现。
 
 2026-10-27当前子项：RocketMQ、identity审计消息链路、Seata协调器及阶段14订单、阶段15支付均已完成VM验收。阶段16的商户券码/二维码预览、消费者固定二维码、确认核销、次卡递减、撤销、finance正反向账本和Outbox也已完成真实Gateway、双库提交/回滚、依赖故障及跨版本恢复验收，阶段16标记“已实现”。阶段17的消费者退款申请/查询、管理端只读与审批/驳回、30秒数据库租约、事务外Mock渠道、10秒重试、过期Worker恢复、trade结果命令、支付/逐券/不可变账本结果事务、RocketMQ唤醒与XXL-JOB扫描均已完成VM验收，阶段17标记“已实现”。毒消息死信查询/人工重放、真实进程强杀、断电、多实例租约竞争和TLS仍属于后续运行韧性范围。详见[交易对齐记录](docs/TRADE_ALIGNMENT.md)、[资金对齐记录](docs/FINANCE_ALIGNMENT.md)、[事件持久化记录](docs/EVENT_STORAGE.md)和[Seata对齐记录](docs/SEATA_ALIGNMENT.md)。
@@ -143,7 +145,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 19 | 客服与服务等级 | 已实现（单体35项客服HTTP操作集合、八表数据边界、审计恢复、SLA刷新与空闲关闭均已完成VM验收） |
 | 20 | 任务与观测 | 开发中（XXL-JOB Admin、当前五个任务及其独立根Trace、六个运行服务指标、Prometheus、Grafana、Alertmanager内网路由、Loki/Alloy集中日志、Tempo/Alloy OTLP接收基础、Gateway→merchant、Gateway→content→identity、Gateway→platform→identity、merchant→trade链路及两条RocketMQ传播已实现；其他业务消息、尚未迁移服务追踪与外部告警通知未实现） |
 | 21 | 单体与微服务全量对齐验收 | 未实现 |
-| 22 | 部署、回滚、恢复与运维文档 | 未实现 |
+| 22 | 部署、回滚、恢复与运维文档 | 开发中（正常重启恢复门禁已实现；完整备份、恢复与运维交付未完成） |
 
 ## 8. 验收条件
 
