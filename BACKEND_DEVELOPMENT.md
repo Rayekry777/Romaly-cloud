@@ -8,7 +8,7 @@ scope: Roamly 单体到独立微服务的等价迁移
 reviewStatus: confirmed
 implementationStatus: 开发中
 
-2026-11-03管理端订单列表开发中：迁移`GET /v1/admin/orders`，复用trade已有`TRADE_READ`权威鉴权；仅查询本库订单快照，保持状态过滤、创建时间/ID倒序、页码/总数、历史默认值和零补贴摘要口径。无DDL、新依赖或内部契约变化；VM验收前保持开发中。
+2026-11-03管理端订单列表已实现：`GET /v1/admin/orders`复用trade已有`TRADE_READ`权威鉴权，仅查询本库订单快照。`745a46b`完成10组VM门禁，含六种状态、稳定分页、极大页码、字符串ID与金额摘要、即时改密限制、identity故障恢复、订单事实只读、实际OpenAPI/Knife4j、V5与跨库拒绝、夹具清零及旧版回退后完整复验。infrastructure 33项（7项环境跳过）、clients 45项和trade 125项零失败；无DDL、新依赖、内部契约或网关变化。证据见`docs/verification/trade-admin-orders.json`，详情与其他交易查询仍待迁移。
 singleMonolithBaseline: 61530c8
 
 2026-11-03阶段22正常重启恢复门禁子项已实现：只读VM检查通过23容器健康、九应用与各自远端权威发布清单镜像一致、应用只读根、无OOM、Gateway唯一18080端口、八服务共250项运行OpenAPI、城市/分区200及内部和Actuator404，检查期间容器重启数不变。修正identity导出遗漏的两个已有内部GET，未改运行接口。六项门禁回归、Python语法及服务数据边界检查通过，证据见`docs/verification/vm-reboot-recovery.json`。不改变业务、Flyway或依赖，阶段22整体继续开发中，断电、备份恢复和跨版本演练另验收。

@@ -1,8 +1,8 @@
 {
-  "gitSha": "39a67d89c5f5c42c9f66b064a2f150456761e688",
-  "imageId": "sha256:252b03518f10bb212e933a2fccbb4870107b4b93b09c7a46a8d8a45517984786",
-  "release": "/home/ub001/roamly-cloud/releases/39a67d89c5f5c42c9f66b064a2f150456761e688/support-merchant-commands",
-  "verifiedAt": "2026-10-28T09:38:23.836338+00:00",
+  "gitSha": "745a46b5a3d8a767ee548e22ef7a8969b947f8a5",
+  "imageId": "sha256:e8c4b8eff3d8a8d87ee568374789a5a622db2be369245ebe53c3e7f9ae71c5cd",
+  "release": "/home/ub001/roamly-cloud/releases/745a46b5a3d8a767ee548e22ef7a8969b947f8a5/trade-admin-orders",
+  "verifiedAt": "2026-11-03T13:13:21.653943+00:00",
   "transport": "SIGNED_HTTP_VM_NETWORK_MYSQL_REDIS_NACOS",
   "scope": "consumer and merchant authenticated public; internal service identities including finance.refund.write and trade.finance-summary.read",
   "checks": [
@@ -54,18 +54,18 @@
   "orderExpiryScanVerified": true,
   "tradeXxlJobExecutorConfigured": true,
   "tradeXxlJobExecutorRegistered": true,
-  "latestVerificationEvidence": "docs/verification/trade-export.json",
+  "latestVerificationEvidence": "docs/verification/trade-admin-orders.json",
   "latestChecks": [
-    "authentication and TRADE_READ permission",
-    "two exact routes return valid XLSX with authoritative trade facts",
-    "unknown export resource remains on platform generic route",
-    "identity outage fails closed and trade export recovers",
-    "real MySQL 10001-row dataset is rejected without partial XLSX",
-    "actual OpenAPI, Knife4j, security, errors and internal isolation",
-    "trade remains V5 and cross-database reads are denied",
-    "administrator, nonce, order and redemption fixtures cleaned",
-    "previous identity/trade/gateway rollback and current release restore",
-    "read-only roots, bounded logs and only Gateway port published"
+    "anonymous and unauthorized roles rejected",
+    "string IDs, exact snapshot amounts and original zero-subsidy summary",
+    "stable pages, six case-insensitive statuses, blank filter and long offset",
+    "invalid state and pagination fail without database writes",
+    "current account restrictions and identity outage/recovery",
+    "actual OpenAPI refs, operationId, security, errors and Knife4j",
+    "order facts unchanged, trade V5 and cross-database reads denied",
+    "only verification-owned order/admin fixtures cleaned",
+    "previous trade image rollback and full current verification repeated",
+    "current trade image, read-only root and Gateway-only port isolation"
   ],
   "orderDelayImplemented": true,
   "orderDelayVerified": true,
@@ -109,5 +109,7 @@
   "supportContextAuthorityVerified": true,
   "latestSupportEvidence": "docs/verification/support-merchant-commands.json",
   "merchantSupportContextAuthorityImplemented": true,
-  "merchantSupportContextAuthorityVerified": true
+  "merchantSupportContextAuthorityVerified": true,
+  "adminOrderListImplemented": true,
+  "adminOrderListVerified": true
 }
