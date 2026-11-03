@@ -202,7 +202,12 @@ def verify(ssh):
                         first=pool.submit(winner,index); wait_for(lambda: blocked(guard),bool,4)
                         second=pool.submit(loser,index); time.sleep(.3); release(guard)
                         success,failure=first.result(timeout=40),second.result(timeout=40)
-                    if failure[0]!=409 or failure[1].get('code')!='ORDER_STATUS_CONFLICT': raise AssertionError('Payment/cancel loser differs')
+                    if failure[0]!=409 or failure[1].get('code')!='ORDER_STATUS_CONFLICT':
+                        raise AssertionError('Payment/cancel loser differs: ' + json.dumps({
+                            'fixtureIndex':index, 'winnerHttp':success[0],
+                            'winnerCode':success[1].get('code') if success[1] else None,
+                            'loserHttp':failure[0], 'loserCode':failure[1].get('code') if failure[1] else None,
+                            'orderState':state(index)['order'][0][0]}))
                     if index==7:
                         if success[0]!=204: raise AssertionError('Cancel winner failed')
                         closed(index)
