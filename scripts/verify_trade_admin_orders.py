@@ -38,7 +38,7 @@ def verify(ssh):
         try:
             with identity.cursor() as cursor:
                 for role in ('FINANCE', 'MERCHANT_REVIEWER'):
-                    username = 'order-list-' + role.lower() + '-' + suffix
+                    username = 'ord-' + ('fin' if role == 'FINANCE' else 'review') + '-' + suffix
                     cursor.execute("""INSERT INTO admin_user(username,password_hash,display_name,role,status,
                         force_password_change,version) VALUES(%s,%s,'订单查询验收',%s,'ACTIVE',0,0)""",
                         (username, PASSWORD_HASH, role))

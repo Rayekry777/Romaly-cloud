@@ -2,6 +2,8 @@
 
 ## 2026-11-03 管理端订单列表（开发中）
 
+首次VM验收在测试管理员创建时发现夹具用户名超过既有32字符限制，尚未请求订单列表；工具已清理本次夹具并自动恢复上一健康trade镜像。仅缩短验收用户名后重新执行，业务代码与数据库约束不变。
+
 迁移原`GET /v1/admin/orders`，运行operationId为当前单体源码的`listAdminOrders`。每次查询复用identity权威`TRADE_READ`鉴权，状态空白不筛选，非空支持trim和大小写归一，保留`REFUNDING/REFUNDED`历史值；未知状态返回`INVALID_STATUS`。页码从1开始、每页1至100，按`create_time DESC,id DESC`稳定分页，超大合法页码用long偏移返回空items及真实total。
 
 仅查询trade自有`voucher_order`，不调用商品或门店补全，不读取其他服务库。订单ID和orderNo相同且均为字符串；管理端原摘要构造器固定返回零商家补贴和零平台优惠，即使订单快照存在非零补贴仍保持该展示口径；取消时间只在`CANCELED`时使用更新时间。订单详情和其他订单/券查询不包含在本切片。
