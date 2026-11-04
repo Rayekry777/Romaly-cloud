@@ -4230,6 +4230,93 @@
         ]
       }
     },
+    "/internal/v1/merchants/redemption-reader": {
+      "get": {
+        "tags": [
+          "内部商户身份"
+        ],
+        "summary": "校验当前商户核销读取资格",
+        "operationId": "InternalMerchantController_redemptionReader",
+        "responses": {
+          "403": {
+            "description": "服务无此能力权限",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "账号绑定门店缺失",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "商户权威会话",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MerchantAuthority"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "服务签名或商户会话无效",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "身份依赖不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数或服务错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "请求参数或服务错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ServiceIdentity": [],
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
     "/internal/v1/merchants/order-reader": {
       "get": {
         "tags": [

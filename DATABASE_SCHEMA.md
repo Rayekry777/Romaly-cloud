@@ -5,7 +5,7 @@
 updatedAt: 2026-11-04
 baselineBusinessTables: 51
 
-2026-11-04商户核销收入明细开发中：仅按核销ID与merchant权威shop_id读取trade `voucher_redemption`的八项收入快照，不连接或重算finance账本/退款/结算。merchant只读自有账号/门店并按原门禁注销失效会话。无表、列、索引、Flyway或跨库授权变化，保持merchant V4/trade V5。
+2026-11-04商户核销收入明细已实现：只按核销ID与merchant权威shop_id读取trade `voucher_redemption`八项冻结金额，不连接或重算finance账本/退款/结算；merchant只读账号/门店并按原规则注销失效Redis会话。VM逐请求比对六类事实不变，确认撤销、零值、大金额及缺失当前订单/用户券关联时仍返回原快照，旧版回退/当前恢复复验通过，七类夹具清零。无表、列、索引、Flyway或跨库授权变化，merchant V4/trade V5及跨库1142保持；证据见`docs/verification/merchant-redemption-income.json`。安全nonce保留原生命周期。
 
 2026-11-04商户订单查询已实现：trade只按merchant权威shop_id读取`voucher_order`，merchant只读自身账号和门店确认经营状态与ORDER_READ；停用时按单体注销当前Redis会话。VM逐请求比对订单、券、核销、Outbox、账号和门店事实不变；原CHECK继续拒绝非法ACTIVE租户空绑定，夹具合法维护账号/门店停用字段。无新表、字段、索引、Flyway或跨库授权，merchant V4/trade V5保持，trade跨merchant读取仍为1142；七类夹具清零、旧版回退和当前恢复复验通过。证据见`docs/verification/merchant-orders.json`，安全nonce保留原生命周期，不按测试前后差集删除。
 

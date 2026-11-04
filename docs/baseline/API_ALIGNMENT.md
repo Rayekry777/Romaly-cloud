@@ -125,7 +125,7 @@
 | POST | `/v1/merchant/redemptions/previews/by-code` | trade | `MerchantRedemptionController_preview` | 已实现 |
 | POST | `/v1/merchant/redemptions/previews/by-qr-token` | trade | `MerchantRedemptionController_previewQr` | 已实现（VM签名/到期/绑定/跨店、只读性、故障及回滚通过） |
 | GET | `/v1/merchant/redemptions/{id}` | trade | `MerchantRedemptionController_get` | 未实现 |
-| GET | `/v1/merchant/redemptions/{id}/income-breakdown` | trade | `MerchantRedemptionController_income` | 开发中（原八项快照、核销员读取及经营门禁，待VM验收） |
+| GET | `/v1/merchant/redemptions/{id}/income-breakdown` | trade | `MerchantRedemptionController_income` | 已实现（原八项快照、核销员读取/订单权限隔离、经营门禁/注销、故障及回退VM验收通过） |
 | PUT | `/v1/merchant/redemptions/{id}/note` | trade | `MerchantRedemptionController_updateNote` | 未实现 |
 | POST | `/v1/merchant/redemptions/{id}/reversal` | trade | `MerchantRedemptionController_reverse` | 已实现（VM权限、单次/次卡恢复、退款/结算门禁、反向账本、Seata回滚、依赖故障及跨版本恢复通过） |
 | GET | `/v1/merchant/reference/cities` | merchant | `MerchantReferenceController_cities` | 未实现 |

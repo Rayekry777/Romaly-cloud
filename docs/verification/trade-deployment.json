@@ -1,8 +1,8 @@
 {
-  "gitSha": "16cd7eb7fde12e1c857a584b7683aa02fe1c2b75",
-  "imageId": "sha256:cf2724411556e0c055c31526da8ad48b0346c8f5e1ef704c63491e69c6ac1867",
-  "release": "/home/ub001/roamly-cloud/releases/16cd7eb7fde12e1c857a584b7683aa02fe1c2b75/merchant-orders",
-  "verifiedAt": "2026-11-04T06:22:19.715020+00:00",
+  "gitSha": "63ead07f84e6a8a0579e60a9feaf9b81f6f986fe",
+  "imageId": "sha256:6f707e670167e0ed0f25ec546d1462cc3ec16cfc544adebd5df80505c1cd2f1b",
+  "release": "/home/ub001/roamly-cloud/releases/63ead07f84e6a8a0579e60a9feaf9b81f6f986fe/merchant-redemption-income",
+  "verifiedAt": "2026-11-04T06:36:58.778677+00:00",
   "transport": "SIGNED_HTTP_VM_NETWORK_MYSQL_REDIS_NACOS",
   "scope": "consumer and merchant authenticated public; internal service identities including finance.refund.write and trade.finance-summary.read",
   "checks": [
@@ -54,16 +54,14 @@
   "orderExpiryScanVerified": true,
   "tradeXxlJobExecutorConfigured": true,
   "tradeXxlJobExecutorRegistered": true,
-  "latestVerificationEvidence": "docs/verification/merchant-orders.json",
+  "latestVerificationEvidence": "docs/verification/merchant-redemption-income.json",
   "latestChecks": [
-    "merchant-only authentication, verifier/visitor/pending denial and database rejection of invalid active-tenant binding",
-    "two-shop isolation, ignored caller scope, exact count, default twenty and stable ID-tie pages",
-    "six exact statuses exclude PAID after-sale history; historical zero-subsidy fields, times and Long pagination match",
-    "live role/account changes apply immediately; disable sources retain errors and revoke current token",
-    "suspended/missing shop and deleted account preserve business errors and current-session revocation",
-    "merchant authority outage returns explicit 503 with unchanged facts and recovers",
-    "actual OpenAPI/UI/Schema, bearer-only internal denial, Gateway isolation, V4/V5 and cross-database denial",
-    "orders/vouchers/redemptions/Outbox, merchant accounts/shops and cross-domain user fixtures cleaned",
+    "merchant domain, pre-ID activation gate and strict positive Long errors",
+    "tenant/manager/verifier read eight exact fields; reversed, zero and large snapshots; shop isolation and old ORDER_READ retained",
+    "live role and disable sources, suspended/missing shop and deleted account enforce original errors and token revocation",
+    "merchant outage fails closed without writes and recovers",
+    "actual OpenAPI/UI/eight-field schema, internal isolation, V4/V5 and cross-database denial",
+    "redemption/related trade facts, merchant scope and cross-domain fixtures cleaned",
     "previous merchant/trade images restored and new operations absent",
     "current merchant/trade images restored and full verification repeated",
     "23 components ready; authoritative images, read-only roots and Gateway-only ports",
@@ -119,5 +117,6 @@
   "consumerOrderDetailVerified": true,
   "consumerOrderCancelVerified": true,
   "consumerVouchersVerified": true,
-  "merchantOrdersVerified": true
+  "merchantOrdersVerified": true,
+  "merchantRedemptionIncomeVerified": true
 }
