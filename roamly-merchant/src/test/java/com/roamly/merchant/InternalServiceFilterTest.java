@@ -302,6 +302,50 @@ class InternalServiceFilterTest {
         assertEquals(204, response.getStatus());
     }
 
+    @SuppressWarnings("unchecked")
+    @Test
+    void orderReaderRequiresTradeScopeAndBoundContextAndRejectsReplay() throws Exception {
+        var pair = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
+        String privateKey = Base64.getEncoder().encodeToString(pair.getPrivate().getEncoded());
+        String trace = "00-12345678901234567890123456789012-1234567890123456-01";
+        for (String variant : List.of("valid","other-caller","wrong-scope","query","xid","key","no-bearer")) {
+            String caller = variant.equals("other-caller") ? "roamly-platform" : "roamly-trade";
+            String scope = variant.equals("wrong-scope") ? "merchant.shop.trade-read" : "merchant.session.verify";
+            String config = JsonMapper.builder().build().writeValueAsString(Map.of("order-v1",Map.of(
+                    "caller",caller,"publicKey",Base64.getEncoder().encodeToString(pair.getPublic().getEncoded()),"scopes",List.of(scope))));
+            var redis = mock(StringRedisTemplate.class);
+            ValueOperations<String,String> values = mock(ValueOperations.class);
+            when(redis.opsForValue()).thenReturn(values);
+            when(values.setIfAbsent(anyString(),eq("1"),any(Duration.class))).thenReturn(true,false);
+            var filter = new InternalServiceFilter(config,redis);
+            String authorization = variant.equals("no-bearer") ? null : "Bearer test-order-reader";
+            String query = variant.equals("query") ? "shopId=9" : null;
+            String xid = variant.equals("xid") ? "test:1:1" : null;
+            String key = variant.equals("key") ? "test-key" : null;
+            String path = InternalServiceFilter.ORDER_READER_PATH;
+            var signed = new ServiceRequestProof.Request("roamly-merchant",caller,"GET",path,query,"order-reader-test",trace,authorization,xid,key,null);
+            String proof = ServiceRequestProof.sign(privateKey,"order-v1",signed,Clock.systemUTC());
+            var request = new MockHttpServletRequest("GET",path);
+            request.setQueryString(query);
+            request.addHeader(ServiceRequestProof.CALLER,caller);
+            request.addHeader(ServiceRequestProof.TOKEN,proof);
+            request.addHeader(ServiceRequestProof.REQUEST_ID,"order-reader-test");
+            request.addHeader("traceparent",trace);
+            if (authorization != null) request.addHeader("Authorization",authorization);
+            if (xid != null) request.addHeader("TX_XID",xid);
+            if (key != null) request.addHeader("Idempotency-Key",key);
+            var response = new MockHttpServletResponse();
+            filter.doFilter(request,response,(req,res) -> ((MockHttpServletResponse) res).setStatus(204));
+            assertEquals(variant.equals("valid") ? 204 : 403,response.getStatus(),variant);
+            if (variant.equals("valid")) {
+                var replay = new MockHttpServletResponse();
+                filter.doFilter(request,replay,(req,res) -> {});
+                assertEquals(401,replay.getStatus());
+                assertTrue(replay.getContentAsString().contains("SERVICE_REQUEST_REPLAYED"));
+            }
+        }
+    }
+
     private MockHttpServletRequest request(String path, String trace, String authorization, String proof) {
         var request = new MockHttpServletRequest("GET", path);
         request.addHeader(ServiceRequestProof.CALLER, "roamly-platform");

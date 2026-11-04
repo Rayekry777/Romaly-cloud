@@ -278,6 +278,47 @@ class MerchantAuthServiceImplTest {
         verify(stpLogic).logout();
     }
 
+    @Test
+    void orderReaderRequiresOrderPermissionAndActiveBoundShop() {
+        when(stpLogic.getLoginIdAsLong()).thenReturn(8L);
+        var account = account(MerchantAccountStatus.ACTIVE).setShopId(3L);
+        when(mapper.selectById(8L)).thenReturn(account);
+        when(shopMapper.selectById(3L)).thenReturn(new Shop().setId(3L).setName("门店").setStatus("ACTIVE"));
+        for (String role : new String[]{"TENANT","MANAGER"}) {
+            account.setRole(role);
+            assertEquals("3",service.currentOrderReader().shopId());
+        }
+        for (String role : new String[]{"VERIFIER","VISITOR"}) {
+            account.setRole(role);
+            assertEquals("MERCHANT_FORBIDDEN",assertThrows(BusinessException.class,service::currentOrderReader).code());
+        }
+        verify(stpLogic,never()).logout();
+    }
+
+    @Test
+    void orderReaderUsesExistingDisableAndMissingShopLogout() {
+        when(stpLogic.getLoginIdAsLong()).thenReturn(8L);
+        var account = account(MerchantAccountStatus.DISABLED).setShopId(3L);
+        when(mapper.selectById(8L)).thenReturn(account);
+        assertEquals("MERCHANT_ACCOUNT_DISABLED",assertThrows(BusinessException.class,service::currentOrderReader).code());
+        account.setDisabledSource("SHOP_SUSPENSION");
+        assertEquals("MERCHANT_SHOP_SUSPENDED",assertThrows(BusinessException.class,service::currentOrderReader).code());
+        account.setStatus("ACTIVE");
+        assertEquals("MERCHANT_SHOP_NOT_FOUND",assertThrows(BusinessException.class,service::currentOrderReader).code());
+        org.mockito.Mockito.verify(stpLogic,org.mockito.Mockito.times(3)).logout();
+    }
+
+    @Test
+    void orderReaderUnactivatedAndUnboundAccountDoesNotReachOrders() {
+        when(stpLogic.getLoginIdAsLong()).thenReturn(8L);
+        var account = account(MerchantAccountStatus.NOT_APPLIED);
+        when(mapper.selectById(8L)).thenReturn(account);
+        assertEquals("MERCHANT_ACTIVATION_REQUIRED",assertThrows(BusinessException.class,service::currentOrderReader).code());
+        account.setStatus("ACTIVE");
+        assertEquals("MERCHANT_ACTIVATION_REQUIRED",assertThrows(BusinessException.class,service::currentOrderReader).code());
+        verify(stpLogic,never()).logout();
+    }
+
     private static Stream<MerchantAccountStatus> statusCases() {
         return Stream.of(MerchantAccountStatus.values());
     }

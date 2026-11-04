@@ -1,0 +1,14 @@
+# 商户订单列表对齐
+
+2026-11-04状态：开发中。基线为单体`MerchantOrderServiceImpl.list/toOrder`、`MerchantAuthServiceImpl.assertRequestAllowed/requirePermission`及公开商户拦截器。
+
+- 保留`GET /v1/merchant/orders`与`listMerchantOrders`，默认page=1/size=20，最大100。状态支持六种订单状态、大小写及首尾空格归一；空白不筛选，REFUNDING仅精确状态，不使用消费者售后聚合条件。
+- merchant新增`GET /internal/v1/merchants/order-reader`，仅接受已信任roamly-trade及既有merchant.session.verify范围。服务签名绑定唯一Bearer、请求ID、trace及精确路径；拒绝查询串、正文、XID、幂等键和其他调用者，nonce保持原65秒防重放。trade仅为此GET安装前置拦截器，保留单体“经营门禁先于Controller参数绑定/校验”的顺序，同一次请求内缓存权威结果，Service仍显式要求权限。
+- 该入口复用原经营门禁、ORDER_READ和权威会话摘要，停用账号/门店/缺失门店会注销当前商户Token；其他未激活账号403，TENANT/MANAGER允许，VERIFIER/VISITOR403。trade不复制固定角色权限目录，也不接受客户端指定门店范围；只接受已激活、有ORDER_READ且门店活动的有效回执。
+- trade只透传明确白名单业务状态码：401 UNAUTHORIZED；403 MERCHANT_ACCOUNT_DISABLED/MERCHANT_SHOP_SUSPENDED/MERCHANT_ACTIVATION_REQUIRED/MERCHANT_FORBIDDEN；409 MERCHANT_SHOP_NOT_FOUND。签名或scope拒绝、旧merchant缺接口、超时和未知错误统一503，不伪装成无数据。
+- trade仅查询自有voucher_order，WHERE绑定权威shop_id和可选status，先COUNT再按create_time DESC,id DESC分页，偏移使用Long。返回原紧凑摘要：历史标题/金额、零补贴、取消时间仅CANCELED有值，封面/券型/来源等扩展字段为空，不读取用户资料、product或finance，也不自动关单或刷新券状态。
+- 无DDL、新依赖、scope或网关调整，merchant V4/trade V5保持。服务发布先merchant后trade，回退先trade后merchant；其他使用旧session入口的业务不受本次专用门禁影响。单体本轮无需改动，既有经营门禁和查询规则保持。
+
+本地验证：`mvn --no-transfer-progress -pl roamly-merchant,roamly-trade -am test`最终通过infrastructure 33项（7项环境跳过）、clients 46项、merchant 162项和trade 172项，共413项零失败。覆盖专用签名、精确调用者/scope/上下文/重放门禁、ORDER_READ及注销、前置授权顺序、回执与错误白名单和分页语义；Python语法及服务归属检查通过。无依赖变动，沿用已验证BOM。
+
+待VM验收：实际OpenAPI，真实Gateway多门店/角色/实时状态/Token注销，merchant故障恢复、旧版回退和当前恢复后完整复验，以及夹具清零。全量运行单体对比仍留阶段21。

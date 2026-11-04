@@ -5,6 +5,8 @@
 updatedAt: 2026-11-04
 baselineBusinessTables: 51
 
+2026-11-04商户订单查询开发中：trade只按权威shop_id读取`voucher_order`，merchant只读取自身账号与门店来确认经营状态和ORDER_READ。无新表、字段、索引、Flyway或跨库授权；状态机、库存、券与资金不写入，停用门禁按单体注销当前Redis会话。目标保持merchant V4/trade V5。
+
 2026-11-04消费者券包查询已实现：仅复用trade V5 `user_voucher`，本人`UNUSED + expire_time IS NOT NULL + expire_time<=NOW()`条件更新触发原有update_time自动维护；其余券事实、核销、二维码、Outbox与其他所有者数据不写入。VM逐请求事实比对验证过期集合、NOW等值边界、其他状态/其他用户不变及展示依赖故障后本地更新保留；列表先按归属/状态过滤再COUNT/分页。无新表、字段、索引、Flyway、账号、授权或跨库SQL，V2/V4/V5保持，旧镜像回退与当前恢复复验通过，八类业务夹具清零；安全Nonce保留正常生命周期。证据见`docs/verification/consumer-vouchers.json`。
 
 2026-11-03消费者主动取消已实现：trade仅更新`voucher_order.status/update_time`及V2 Outbox，product既有签名命令独占库存与防重回执。VM验证末端Outbox注入失败后product库存/版本和命令回执一起补偿，重试仅返还一次；支付及真实XXL-JOB关单的双向裁决无混合券/资金/库存事实。无新表、列、索引、外键、账号或跨库SQL，V5/V2/V8保持，原调度恢复、验收临时触发器已清理，十类业务/命令夹具清零。旧镜像健康回退及当前恢复复验通过，证据见`docs/verification/consumer-order-cancel.json`；安全防重放nonce保留既有生命周期，不按测试前后差集删除。

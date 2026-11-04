@@ -62,6 +62,7 @@ public class TradeAuthorityGateway {
     }
 
     private static final String CONTEXT_ATTRIBUTE = TradeAuthorityGateway.class.getName() + ".context";
+    private static final String MERCHANT_ORDER_ATTRIBUTE = TradeAuthorityGateway.class.getName() + ".merchant-order";
     private final ConsumerIdentityClient identity;
     private final ProductTradeClient products;
     private final ShopTradeClient shops;
@@ -107,6 +108,52 @@ public class TradeAuthorityGateway {
             log.warn("[核销预览] merchant权威摘要无效");
             throw new BusinessException(503, "MERCHANT_AUTH_SERVICE_UNAVAILABLE", "商户认证服务暂不可用");
         }
+    }
+
+    /** 订单读取由merchant执行原经营门禁；只透传已审核的业务拒绝码。 */
+    public MerchantAuthority requireMerchantOrderReader() {
+        if (request.getAttribute(MERCHANT_ORDER_ATTRIBUTE) instanceof MerchantAuthority existing) return existing;
+        Context context = context();
+        try {
+            MerchantAuthority authority = merchants.orderReader(bearer(), context.requestId(), context.traceparent());
+            if (authority == null || !positiveId(authority.id()) || !positiveId(authority.shopId())
+                    || !"ACTIVE".equals(authority.status()) || !"ACTIVE".equals(authority.shopStatus())
+                    || !authority.permissions().contains("merchant:order:read")) {
+                throw new IllegalArgumentException("Invalid merchant order authority");
+            }
+            request.setAttribute(MERCHANT_ORDER_ATTRIBUTE, authority);
+            return authority;
+        } catch (BusinessException exception) {
+            throw exception;
+        } catch (FeignException exception) {
+            String code = reviewedCode(exception);
+            String reviewedMessage = "MERCHANT_SHOP_SUSPENDED".equals(code)
+                    ? json.readTree(exception.contentUTF8()).path("message").asString() : "";
+            String message = switch (code) {
+                case "MERCHANT_ACCOUNT_DISABLED" -> "商户账号已停用";
+                case "MERCHANT_SHOP_SUSPENDED" -> "所属门店已停用".equals(reviewedMessage)
+                        ? "所属门店已停用" : "所属门店当前不可经营";
+                case "MERCHANT_ACTIVATION_REQUIRED" -> "商户账号尚未激活";
+                case "MERCHANT_FORBIDDEN" -> "当前角色无权执行该操作";
+                default -> null;
+            };
+            if (exception.status() == 403 && message != null) throw new BusinessException(403, code, message);
+            if (exception.status() == 409 && "MERCHANT_SHOP_NOT_FOUND".equals(code)) {
+                throw BusinessException.conflict(code, "商户账号绑定的门店不存在");
+            }
+            if (exception.status() == 401 && "UNAUTHORIZED".equals(code)) {
+                throw new BusinessException(401, code, "登录已失效，请重新登录");
+            }
+            log.warn("[商户订单身份] merchant权威校验失败，status={}", exception.status());
+            throw new BusinessException(503, "MERCHANT_AUTH_SERVICE_UNAVAILABLE", "商户认证服务暂不可用");
+        } catch (RuntimeException exception) {
+            log.warn("[商户订单身份] merchant权威摘要无效");
+            throw new BusinessException(503, "MERCHANT_AUTH_SERVICE_UNAVAILABLE", "商户认证服务暂不可用");
+        }
+    }
+
+    private boolean positiveId(String value) {
+        return value != null && value.matches("[1-9][0-9]*") && Long.parseLong(value) > 0;
     }
 
     /** 读取订单当前商品摘要，只有权威业务404才返回空展示。 */

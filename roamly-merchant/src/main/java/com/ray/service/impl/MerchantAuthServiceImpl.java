@@ -204,6 +204,18 @@ public class MerchantAuthServiceImpl implements MerchantAuthService {
                         : shop == null ? "MISSING" : shop.getStatus());
     }
 
+    /** 复用公开经营门禁与ORDER_READ，保持停用错误、会话注销和未绑定门店的语义。 */
+    @Override
+    public MerchantAuthority currentOrderReader() {
+        assertRequestAllowed("GET", "/v1/merchant/orders");
+        requirePermission(MerchantPermissionCatalog.ORDER_READ);
+        MerchantAuthority authority = currentAuthority();
+        if (authority.shopId() == null) {
+            throw BusinessException.forbidden("MERCHANT_ACTIVATION_REQUIRED", "商户账号尚未激活");
+        }
+        return authority;
+    }
+
     /** 只注销当前商户端 Token。 */
     @Override
     public void logout() {

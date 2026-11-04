@@ -1,5 +1,7 @@
 # Merchant 服务对齐
 
+2026-11-04商户订单读取资格开发中：新增只允许trade与既有merchant.session.verify调用的`GET /internal/v1/merchants/order-reader`，复用经营状态门禁、ORDER_READ和当前会话注销，再返回最小MerchantAuthority。拒绝其他调用方、查询串、正文、XID和幂等键；不修改旧session含义、不新增scope或DDL。与trade门店订单列表共同完成VM验收后更新状态，详见[商户订单](MERCHANT_ORDERS.md)。
+
 updatedAt: 2026-10-20
 status: 公开参考字典、真实定位、认证、账号资料安全与头像、内部权威会话、动态门店摘要、公开入驻、批准/驳回及员工域已通过VM验收；阶段9开发中
 

@@ -1,5 +1,9 @@
 # Trade 业务对齐记录
 
+## 2026-11-04 商户订单列表（开发中）
+
+目标`GET /v1/merchant/orders`保持默认20、门店隔离、六状态精确过滤和原历史紧凑摘要。merchant专用身份能力复用经营门禁和ORDER_READ，停用与缺失门店仍由所有者注销当前Token；trade只读本库，不复制权限目录，不读商品、用户资料或资金。无新依赖、DDL或scope，验收详见[商户订单](MERCHANT_ORDERS.md)，VM完成前保持开发中。
+
 ## 2026-11-04 消费者券包列表与详情（已实现）
 
 新增`listMyVouchers/getMyVoucher`两个单体兼容GET，先验证当前消费者；保留本人未使用券以数据库NOW()惰性过期、状态不trim、六状态筛选后分页和归属404。当前商品/门店复用已有签名摘要，无新依赖、Flyway、scope或跨库SQL。后续HTTP失败不撤销已提交的惰性过期，不生成二维码、核销或Outbox。242项本地回归零失败（7项环境跳过）；`934b91c`仅trade镜像13组VM门禁、旧版两个GET缺失及恢复后完整复验通过，逐请求事实边界、三依赖故障、NOW等值/并发、八类夹具清零、23组件和其余八应用保持均已验证。运行OpenAPI/UI/Schema已导出补验，详细契约与限制见[消费者券包](CONSUMER_VOUCHERS.md)及`docs/verification/consumer-vouchers.json`；全量运行单体对比仍属阶段21。

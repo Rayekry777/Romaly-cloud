@@ -34,4 +34,14 @@ public class InternalMerchantController {
     @SecurityRequirement(name = "ServiceIdentity")
     @SecurityRequirement(name = "BearerAuth")
     public MerchantAuthority session() { return service.currentAuthority(); }
+
+    /** 仅trade经服务签名调用；先执行原商户经营门禁和订单读取权限。 */
+    @GetMapping("/order-reader")
+    @Operation(summary = "校验当前商户订单读取资格", operationId = "requireMerchantOrderReader")
+    @SecurityRequirement(name = "ServiceIdentity")
+    @SecurityRequirement(name = "BearerAuth")
+    @ApiResponses({
+        @ApiResponse(responseCode = "403", description = "账号、门店、激活或ORDER_READ拒绝", content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "409", description = "账号绑定门店缺失", content = @Content(schema = @Schema(implementation = ErrorResult.class)))})
+    public MerchantAuthority orderReader() { return service.currentOrderReader(); }
 }

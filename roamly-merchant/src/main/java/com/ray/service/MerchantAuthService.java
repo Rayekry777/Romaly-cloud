@@ -30,6 +30,9 @@ public interface MerchantAuthService {
     /** 返回当前会话的最小权威商户范围，不包含账号安全字段。 */
     MerchantAuthority currentAuthority();
 
+    /** 校验经营状态与订单读取权限，返回当前门店范围；停用时注销当前会话。 */
+    MerchantAuthority currentOrderReader();
+
     /** 返回当前商户会话对应的权威账号实体。 */
     MerchantAccount requireCurrentAccount();
 

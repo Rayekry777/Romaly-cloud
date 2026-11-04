@@ -29,7 +29,8 @@ def deploy(verify_probe, slice_name, new_paths, evidence_name, manifest_flag, ex
            services=SERVICES, new_method='get'):
     """Reuse the verified two-service release, rollback and manifest gates for read slices."""
     sha = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
-    if subprocess.check_output(['git', 'status', '--porcelain', '--', *SOURCES, *extra_sources], cwd=ROOT, text=True).strip():
+    if subprocess.check_output(['git', 'status', '--porcelain', '--', *SOURCES,
+            *('roamly-' + name for name in services), *extra_sources], cwd=ROOT, text=True).strip():
         raise RuntimeError('Commit detail sources and tooling before deployment')
     maven = shutil.which('mvn.cmd') or shutil.which('mvn')
     subprocess.run([maven, '--no-transfer-progress', '-pl', ','.join('roamly-' + name for name in services),
@@ -131,7 +132,7 @@ def deploy(verify_probe, slice_name, new_paths, evidence_name, manifest_flag, ex
         verified_at = datetime.now(timezone.utc).isoformat()
         delivery = {'gitSha': sha, 'images': images, 'release': release,
             'verifiedAt': verified_at, 'allPassed': True, 'checks': checks,
-            'fixtureRows': restored['fixtureRows'], 'databaseMigrations': {name: {'product': 'V2', 'trade': 'V5'}[name] for name in services},
+            'fixtureRows': restored['fixtureRows'], 'databaseMigrations': {name: {'merchant': 'V4', 'product': 'V2', 'trade': 'V5'}[name] for name in services},
             'notVerified': ['full live-monolith parity', 'process kill', 'power loss', 'multi-instance contention', 'TLS']}
         documents = restored['relatedOpenApis']
         documents['trade'] = restored['tradeOpenApi']
@@ -147,7 +148,8 @@ def deploy(verify_probe, slice_name, new_paths, evidence_name, manifest_flag, ex
                     json.dumps(current, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
                 (ROOT / ('docs/openapi/' + name + '-deployed.json')).write_text(
                     json.dumps(documents[name], ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-        (ROOT / 'docs/openapi/trade.json').write_text(json.dumps(documents['trade'], ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+                (ROOT / ('docs/openapi/' + name + '.json')).write_text(
+                    json.dumps(documents[name], ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
         (ROOT / ('docs/verification/' + evidence_name + '.json')).write_text(
             json.dumps(delivery, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
         print(json.dumps({'gitSha': sha, 'checks': len(checks), 'allPassed': True}, indent=2))

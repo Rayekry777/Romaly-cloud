@@ -8,6 +8,8 @@ scope: Roamly 单体到独立微服务的等价迁移
 reviewStatus: confirmed
 implementationStatus: 开发中
 
+2026-11-04商户订单列表：开发中。目标`GET /v1/merchant/orders`保留ORDER_READ、门店隔离、六状态精确筛选、默认size=20及历史零补贴摘要。merchant新增仅trade可调用的订单读取身份校验，复用经营门禁及当前Token注销，trade不复制角色权限目录。无新依赖、DDL或scope；真实OpenAPI、VM门禁和回退恢复完成后更新状态，详见`docs/MERCHANT_ORDERS.md`。
+
 2026-11-04消费者券包列表与详情已实现：保留本人到期UNUSED券以数据库NOW()惰性过期、六状态不trim筛选和默认分页；当前展示复用product/merchant权威摘要，非法状态400、归属404和展示故障503仍保留已提交过期，identity拒绝及非法分页不刷新。`934b91c`仅trade镜像通过13组VM门禁、旧版两接口缺失及当前恢复后完整复验，覆盖全部券状态/时间/字段、筛选后分页、并发和NOW边界、三个依赖故障、V2/V4/V5、跨库拒绝、八类夹具清零、23组件和其余八应用容器保持。242项本地回归零失败（7项环境跳过），实际OpenAPI/UI及分页Schema补验通过。无DDL、依赖、服务身份、网关或单体改动；详见`docs/CONSUMER_VOUCHERS.md`及`docs/verification/consumer-vouchers.json`。商户订单和其他核销查询继续迁移，全量运行单体对比仍待阶段21。
 
 2026-11-03消费者主动取消已实现：`DELETE /v1/users/me/orders/{orderId}`保留实时消费者认证、归属404隐藏、待支付限定、重复409及到期未关闭仍可取消；短Seata事务提交状态、product返库和USER_CANCELED Outbox。`33270f2`仅trade镜像通过14组VM门禁、旧版健康回退/DELETE缺失及当前恢复后完整复验，覆盖双库末端失败补偿、两依赖故障、重复并发、支付/取消双向、真实XXL-JOB关单/取消双向、实际OpenAPI、V5/V2/V8、跨库拒绝、十类夹具清零、调度恢复、23组件和其余八应用容器保持。本地232项聚合（7项环境跳过）及15项专项零失败。无新依赖、业务迁移或授权变化，验收临时触发器已清理；单体原条件更新和本地事务具备同等保护，本轮未改动。证据见`docs/verification/consumer-order-cancel.json`，全量运行单体对比仍待阶段21。

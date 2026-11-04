@@ -113,7 +113,7 @@ public class MerchantWebConfiguration implements WebMvcConfigurer {
             ModelConverters.getInstance().resolveAsResolvedSchema(new AnnotatedType(ErrorResult.class))
                     .referencedSchemas.forEach(api.getComponents()::addSchemas);
             api.getPaths().forEach((path, item) -> item.readOperations().forEach(operation -> {
-                if (path.equals("/internal/v1/merchants/session")) {
+                if (path.equals("/internal/v1/merchants/session") || path.equals("/internal/v1/merchants/order-reader")) {
                     operation.setSecurity(List.of(new SecurityRequirement()
                             .addList("ServiceIdentity").addList("BearerAuth")));
                 }
