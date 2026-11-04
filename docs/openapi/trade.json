@@ -1456,6 +1456,193 @@
         ]
       }
     },
+    "/v1/users/me/vouchers": {
+      "get": {
+        "tags": [
+          "团购订单与券包"
+        ],
+        "summary": "查询我的券包",
+        "operationId": "listMyVouchers",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "description": "UNUSED、PARTIALLY_USED、USED、EXPIRED、REFUNDING或REFUNDED",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1,
+              "minimum": 1
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 10,
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "用户券分页",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultPageResultUserVoucherVO"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "分页或状态无效",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "消费者会话失效",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "身份或展示权威服务不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/users/me/vouchers/{userVoucherId}": {
+      "get": {
+        "tags": [
+          "团购订单与券包"
+        ],
+        "summary": "查询用户券详情",
+        "operationId": "getMyVoucher",
+        "parameters": [
+          {
+            "name": "userVoucherId",
+            "in": "path",
+            "description": "用户券ID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "用户券详情",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultUserVoucherVO"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "用户券ID无效",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "消费者会话失效",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "用户券不存在或不属于当前用户",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "身份或展示权威服务不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
     "/v1/users/me/orders": {
       "get": {
         "tags": [
@@ -3188,6 +3375,148 @@
           }
         }
       },
+      "PageResultUserVoucherVO": {
+        "type": "object",
+        "description": "标准页码分页结果",
+        "properties": {
+          "items": {
+            "type": "array",
+            "description": "当前页数据",
+            "items": {
+              "$ref": "#/components/schemas/UserVoucherVO"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32",
+            "description": "当前页码",
+            "minimum": 1
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32",
+            "description": "每页条数",
+            "maximum": 100,
+            "minimum": 1
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "description": "总记录数",
+            "minimum": 0
+          }
+        }
+      },
+      "ResultPageResultUserVoucherVO": {
+        "type": "object",
+        "description": "统一成功响应",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PageResultUserVoucherVO"
+          }
+        }
+      },
+      "ShopSummaryVO": {
+        "type": "object",
+        "description": "动态关联商户摘要",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "商户 ID",
+            "example": "4"
+          },
+          "name": {
+            "type": "string",
+            "description": "商户名称",
+            "example": "Mamala"
+          },
+          "typeId": {
+            "type": "string",
+            "description": "商户分类 ID",
+            "example": "1"
+          },
+          "cover": {
+            "type": "string",
+            "description": "封面资源地址"
+          },
+          "address": {
+            "type": "string",
+            "description": "地址"
+          },
+          "score": {
+            "type": "integer",
+            "format": "int32",
+            "description": "评分放大 10 倍后的整数",
+            "example": 49
+          }
+        }
+      },
+      "UserVoucherVO": {
+        "type": "object",
+        "description": "用户券",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "3001"
+          },
+          "voucherCode": {
+            "type": "string"
+          },
+          "orderId": {
+            "type": "string",
+            "example": "1720000000000"
+          },
+          "productId": {
+            "type": "string",
+            "example": "1001"
+          },
+          "productTitle": {
+            "type": "string"
+          },
+          "shop": {
+            "$ref": "#/components/schemas/ShopSummaryVO"
+          },
+          "status": {
+            "type": "string"
+          },
+          "validFrom": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expireTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "usedTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "usageRules": {
+            "type": "string"
+          }
+        }
+      },
+      "ResultUserVoucherVO": {
+        "type": "object",
+        "description": "统一成功响应",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/UserVoucherVO"
+          }
+        }
+      },
       "PageResultVoucherOrderVO": {
         "type": "object",
         "description": "标准页码分页结果",
@@ -3308,86 +3637,6 @@
           },
           "data": {
             "$ref": "#/components/schemas/VoucherOrderDetailVO"
-          }
-        }
-      },
-      "ShopSummaryVO": {
-        "type": "object",
-        "description": "动态关联商户摘要",
-        "properties": {
-          "id": {
-            "type": "string",
-            "description": "商户 ID",
-            "example": "4"
-          },
-          "name": {
-            "type": "string",
-            "description": "商户名称",
-            "example": "Mamala"
-          },
-          "typeId": {
-            "type": "string",
-            "description": "商户分类 ID",
-            "example": "1"
-          },
-          "cover": {
-            "type": "string",
-            "description": "封面资源地址"
-          },
-          "address": {
-            "type": "string",
-            "description": "地址"
-          },
-          "score": {
-            "type": "integer",
-            "format": "int32",
-            "description": "评分放大 10 倍后的整数",
-            "example": 49
-          }
-        }
-      },
-      "UserVoucherVO": {
-        "type": "object",
-        "description": "用户券",
-        "properties": {
-          "id": {
-            "type": "string",
-            "example": "3001"
-          },
-          "voucherCode": {
-            "type": "string"
-          },
-          "orderId": {
-            "type": "string",
-            "example": "1720000000000"
-          },
-          "productId": {
-            "type": "string",
-            "example": "1001"
-          },
-          "productTitle": {
-            "type": "string"
-          },
-          "shop": {
-            "$ref": "#/components/schemas/ShopSummaryVO"
-          },
-          "status": {
-            "type": "string"
-          },
-          "validFrom": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "expireTime": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "usedTime": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "usageRules": {
-            "type": "string"
           }
         }
       },

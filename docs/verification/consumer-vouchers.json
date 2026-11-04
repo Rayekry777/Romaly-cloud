@@ -1,0 +1,44 @@
+{
+  "gitSha": "934b91c50f910f41ddb6c1a48c2353b0559961e2",
+  "images": {
+    "trade": "sha256:0772782e895db4f9cfb105ab720f76368ce06720240eba0bc9b991ffef1a6639"
+  },
+  "release": "/home/ub001/roamly-cloud/releases/934b91c50f910f41ddb6c1a48c2353b0559961e2/consumer-vouchers",
+  "verifiedAt": "2026-11-04T05:50:34.553586+00:00",
+  "allPassed": true,
+  "checks": [
+    "anonymous/Long/pagination rejection leaves all voucher facts unchanged",
+    "only current-user overdue UNUSED expires; partial/refund/used/null/future and other user unchanged",
+    "six case-insensitive states, blank/no-trim semantics, filtered count/pages and overflow-safe offset",
+    "detail hides foreign/missing vouchers after own expiration; own product/shop/rules and code preserved",
+    "current owner updates visible and missing/deleted owner records retain voucher facts",
+    "concurrent repeat queries converge and database NOW equality expires without QR/event writes",
+    "three owner outages fail closed; committed lazy expiry survives display failure; recovery succeeds",
+    "actual OpenAPI/UI/unique IDs, V2/V4/V5 and internal/cross-database isolation",
+    "verification-owned vouchers, orders, owners, users, QR/redemption and Outbox fixtures cleaned",
+    "previous trade images restored and new operations absent",
+    "current trade images restored and full verification repeated",
+    "23 components ready; authoritative images, read-only roots and Gateway-only ports",
+    "unrelated application containers preserved and bounded logs checked"
+  ],
+  "fixtureRows": {
+    "trade.event_outbox": 0,
+    "trade.user_voucher_qr_code": 0,
+    "trade.voucher_redemption": 0,
+    "trade.user_voucher": 0,
+    "trade.voucher_order": 0,
+    "product.voucher_product": 0,
+    "merchant.shop": 0,
+    "identity.user": 0
+  },
+  "databaseMigrations": {
+    "trade": "V5"
+  },
+  "notVerified": [
+    "full live-monolith parity",
+    "process kill",
+    "power loss",
+    "multi-instance contention",
+    "TLS"
+  ]
+}

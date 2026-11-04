@@ -206,8 +206,8 @@
 | GET | `/v1/users/me/refunds/{id}/timeline` | finance | `VoucherRefundController_timeline` | 已实现（VM审核与执行时间线投影、归属隐藏通过） |
 | DELETE | `/v1/users/me/section-follows/{sectionId}` | content | `SectionFollowController_unfollowSection` | 已实现（VM幂等取消、权限、故障及回滚恢复通过） |
 | PUT | `/v1/users/me/section-follows/{sectionId}` | content | `SectionFollowController_followSection` | 已实现（VM并发幂等、权限、故障及回滚恢复通过） |
-| GET | `/v1/users/me/vouchers` | trade | `VoucherTradeController_listVouchers` | 开发中（listMyVouchers；本人惰性过期及状态分页，待VM验收） |
-| GET | `/v1/users/me/vouchers/{userVoucherId}` | trade | `VoucherTradeController_getVoucher` | 开发中（getMyVoucher；归属隐藏及当前所有者展示，待VM验收） |
+| GET | `/v1/users/me/vouchers` | trade | `VoucherTradeController_listVouchers` | 已实现（listMyVouchers；本人惰性过期、六状态分页、依赖故障及回退VM验收通过） |
+| GET | `/v1/users/me/vouchers/{userVoucherId}` | trade | `VoucherTradeController_getVoucher` | 已实现（getMyVoucher；归属隐藏、当前展示、过期边界与恢复复验通过） |
 | POST | `/v1/users/me/vouchers/{voucherId}/qr-tokens` | trade | `VoucherQrTokenController_issue` | 已实现（VM惰性签发、重复稳定、权限、故障及回滚通过） |
 | POST | `/v1/users/me/vouchers/{voucherId}/refunds` | finance | `VoucherRefundController_request` | 已实现（VM单券退款、历史规则快照、Seata回滚、依赖故障及跨版本恢复通过） |
 | GET | `/v1/users/{userId}` | identity | `UserController_user` | 已实现 |
