@@ -16,3 +16,5 @@
 首轮VM启动暴露MVC配置构造器提前创建Feign客户端，导致mvcResourceUrlProvider循环初始化；两服务已由脚本自动回退上一健康镜像，未进入业务夹具阶段。已改为延迟解析前置门禁依赖，并新增“MVC初始化不创建Feign依赖”回归；不启用全局循环引用或改变授权顺序，修复镜像仍须完整部署验收。
 
 修复后`mvn -pl roamly-trade -am test -Dtest=MerchantOrder* -Dsurefire.failIfNoSpecifiedTests=false`通过clients 1项与trade 9项，共10项专项零失败；相关模块编译通过。
+
+第二次VM两服务启动健康，但探针插入“ACTIVE租户无门店”夹具被既有chk_merchant_role_binding约束拒绝，脚本清理已插入夹具并恢复旧镜像。探针改用合法VISITOR/PENDING来验证未激活拒绝，并单独确认3819约束阻止非法绑定；状态切换原子维护角色/绑定和停用时间，未修改或关闭数据库约束。非法历史摘要分支继续由本地测试覆盖，重新执行完整VM门禁。

@@ -63,12 +63,13 @@ def verify(ssh):
 
         try:
             shop(0); shop(1)
-            roles = ['TENANT','MANAGER','VERIFIER','TENANT','VISITOR','TENANT','TENANT']
+            roles = ['TENANT','MANAGER','VERIFIER','TENANT','VISITOR','VISITOR','TENANT']
             for index,account in enumerate(accounts):
                 phone = '139' + str(secrets.randbelow(100_000_000)).zfill(8); phones.append(phone)
                 sql('merchant',"""INSERT INTO merchant_account(id,phone,password_hash,nickname,role,status,shop_id,version)
                     VALUES(%s,%s,%s,'商户订单验收',%s,%s,%s,0)""",(account,phone,PASSWORD_HASH,roles[index],
-                    'NOT_APPLIED' if index == 4 else 'ACTIVE',None if index in (4,5) else shops[1] if index == 3 else shops[0]))
+                    'NOT_APPLIED' if index == 4 else 'PENDING' if index == 5 else 'ACTIVE',
+                    None if index in (4,5) else shops[1] if index == 3 else shops[0]))
             for index,order in enumerate(orders):
                 sql('trade',"""INSERT INTO voucher_order(id,user_id,product_id,shop_id,product_title,quantity,
                     unit_price,total_amount,merchant_subsidy_amount,platform_discount_amount,pay_amount,status,
@@ -80,7 +81,7 @@ def verify(ssh):
                     shops[0] if index < 24 else shops[1],states[index % 6],'REJECTED' if index == 1 else 'NONE',
                     'merchant-orders-' + str(order),'e'*64))
             reader = login(0); manager = login(1); verifier = login(2); other = login(3)
-            visitor = login(4); unbound = login(5); deleted = login(6)
+            visitor = login(4); pending = login(5); deleted = login(6)
             phone = '138' + str(secrets.randbelow(100_000_000)).zfill(8)
             with databases['identity'].cursor() as cursor:
                 cursor.execute("INSERT INTO user(phone,password_hash,nick_name,icon) VALUES(%s,%s,'商户查询跨域验收','')",(phone,PASSWORD_HASH))
@@ -91,9 +92,16 @@ def verify(ssh):
             if listing(token=consumer,expected=401)['code'] != 'UNAUTHORIZED': raise AssertionError('Consumer token entered merchant domain')
             if listing(token=verifier,expected=403)['code'] != 'MERCHANT_FORBIDDEN': raise AssertionError('Verifier can read orders')
             if listing('?page=0',verifier,403)['code'] != 'MERCHANT_FORBIDDEN': raise AssertionError('Permission gate must precede pagination')
-            for token in (visitor,unbound):
+            for token in (visitor,pending):
                 if listing(token=token,expected=403)['code'] != 'MERCHANT_ACTIVATION_REQUIRED': raise AssertionError('Unactivated scope accepted')
-            checks.append('merchant-only authentication, TENANT/MANAGER permission and verifier/visitor/unbound rejection')
+            before = facts()
+            try:
+                sql('merchant','UPDATE merchant_account SET shop_id=NULL WHERE id=%s',(accounts[0],))
+                raise AssertionError('Invalid active-tenant binding accepted')
+            except pymysql.err.OperationalError as error:
+                if error.args[0] != 3819: raise
+            if before != facts(): raise AssertionError('Rejected binding changed facts')
+            checks.append('merchant-only authentication, verifier/visitor/pending denial and database rejection of invalid active-tenant binding')
             data = listing(token=reader)
             own_ids = [str(item) for item in reversed(orders[:24])]
             if (data['page'],data['size'],data['total']) != (1,20,24) or [row['id'] for row in data['items']] != own_ids[:20]:
@@ -139,12 +147,13 @@ def verify(ssh):
             set_account(role='VERIFIER')
             if listing('?status=invalid',reader,403)['code'] != 'MERCHANT_FORBIDDEN': raise AssertionError('Authority must precede status parsing')
             set_account(role='TENANT'); listing(token=reader)
-            set_account(status='NOT_APPLIED')
+            set_account(status='NOT_APPLIED',role='VISITOR',shop_id=None)
             if listing(token=reader,expected=403)['code'] != 'MERCHANT_ACTIVATION_REQUIRED': raise AssertionError('Current account state cached')
-            set_account(status='ACTIVE'); listing(token=reader)
+            set_account(status='ACTIVE',role='TENANT',shop_id=shops[0]); listing(token=reader)
             for source,code,message in (('STAFF_MANAGEMENT','MERCHANT_ACCOUNT_DISABLED','商户账号已停用'),
                     ('SHOP_SUSPENSION','MERCHANT_SHOP_SUSPENDED','所属门店已停用')):
-                set_account(status='DISABLED',disabled_source=source,disabled_reason='验收')
+                set_account(status='DISABLED',disabled_source=source,disabled_reason='验收',
+                    disabled_at=sql('merchant','SELECT NOW()')[0][0])
                 error = listing('?size=101',token=reader,expected=403)
                 if error['code'] != code or error['message'] != message: raise AssertionError('Disabled source mapping differs')
                 if listing(token=reader,expected=401)['code'] != 'UNAUTHORIZED': raise AssertionError('Disabled current token not revoked')
