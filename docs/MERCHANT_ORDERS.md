@@ -12,3 +12,7 @@
 本地验证：`mvn --no-transfer-progress -pl roamly-merchant,roamly-trade -am test`最终通过infrastructure 33项（7项环境跳过）、clients 46项、merchant 162项和trade 172项，共413项零失败。覆盖专用签名、精确调用者/scope/上下文/重放门禁、ORDER_READ及注销、前置授权顺序、回执与错误白名单和分页语义；Python语法及服务归属检查通过。无依赖变动，沿用已验证BOM。
 
 待VM验收：实际OpenAPI，真实Gateway多门店/角色/实时状态/Token注销，merchant故障恢复、旧版回退和当前恢复后完整复验，以及夹具清零。全量运行单体对比仍留阶段21。
+
+首轮VM启动暴露MVC配置构造器提前创建Feign客户端，导致mvcResourceUrlProvider循环初始化；两服务已由脚本自动回退上一健康镜像，未进入业务夹具阶段。已改为延迟解析前置门禁依赖，并新增“MVC初始化不创建Feign依赖”回归；不启用全局循环引用或改变授权顺序，修复镜像仍须完整部署验收。
+
+修复后`mvn -pl roamly-trade -am test -Dtest=MerchantOrder* -Dsurefire.failIfNoSpecifiedTests=false`通过clients 1项与trade 9项，共10项专项零失败；相关模块编译通过。
