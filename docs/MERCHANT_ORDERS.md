@@ -18,3 +18,5 @@
 修复后`mvn -pl roamly-trade -am test -Dtest=MerchantOrder* -Dsurefire.failIfNoSpecifiedTests=false`通过clients 1项与trade 9项，共10项专项零失败；相关模块编译通过。
 
 第二次VM两服务启动健康，但探针插入“ACTIVE租户无门店”夹具被既有chk_merchant_role_binding约束拒绝，脚本清理已插入夹具并恢复旧镜像。探针改用合法VISITOR/PENDING来验证未激活拒绝，并单独确认3819约束阻止非法绑定；状态切换原子维护角色/绑定和停用时间，未修改或关闭数据库约束。非法历史摘要分支继续由本地测试覆盖，重新执行完整VM门禁。
+
+后续探针已通过门店分页、角色和账号停用注销，但门店停用夹具遗漏suspended_at/suspension_reason而被chk_shop_suspension拒绝；已按原迁移中的全部账号/门店CHECK核对并原子维护停用与恢复字段，同时输出不含凭据的已完成门禁说明。未修改服务源码或数据库约束，失败后仍清理夹具并回退，需重新完整复验。

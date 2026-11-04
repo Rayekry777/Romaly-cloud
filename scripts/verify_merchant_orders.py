@@ -11,12 +11,19 @@ from verify_finance_refund_query import PASSWORD_HASH, capture, openapi, post, r
 from vm_tunnel import container_ip, forward
 
 
+class CheckLog(list):
+    """Emit only completed gate descriptions so a rollback retains useful bounded progress."""
+    def append(self, item):
+        super().append(item)
+        print('PASS: ' + item, flush=True)
+
+
 def verify(ssh):
     base = 8_300_000_000_000_000 + secrets.randbelow(100_000_000) * 1000
     shops, accounts = [base + 10, base + 11], [base + 30 + index for index in range(7)]
     orders = [base + 100 + index for index in range(27)]
     states = ['PENDING_PAYMENT','PAID','CANCELED','COMPLETED','REFUNDING','REFUNDED']
-    phones, tokens, users, consumer_tokens, checks, apis = [], [], [], [], [], {}
+    phones, tokens, users, consumer_tokens, checks, apis = [], [], [], [], CheckLog(), {}
     stopped = False
     with ssh.open_sftp() as sftp, sftp.open(REMOTE_ROOT + '/core/.env') as stream:
         core = dict(line.split('=',1) for line in stream.read().decode().splitlines() if '=' in line)
@@ -159,12 +166,12 @@ def verify(ssh):
                 if listing(token=reader,expected=401)['code'] != 'UNAUTHORIZED': raise AssertionError('Disabled current token not revoked')
                 set_account(status='ACTIVE',disabled_source=None,disabled_reason=None,disabled_at=None); reader=login(0)
             checks.append('live role/account changes apply immediately; disable sources retain errors and revoke current token')
-            sql('merchant',"UPDATE shop SET status='SUSPENDED' WHERE id=%s",(shops[0],))
+            sql('merchant',"UPDATE shop SET status='SUSPENDED',suspended_at=NOW(),suspension_reason='订单验收' WHERE id=%s",(shops[0],))
             error = listing(token=reader,expected=403)
             if error['code'] != 'MERCHANT_SHOP_SUSPENDED' or error['message'] != '所属门店当前不可经营':
                 raise AssertionError('Suspended shop gate differs')
             listing(token=reader,expected=401)
-            sql('merchant',"UPDATE shop SET status='ACTIVE' WHERE id=%s",(shops[0],)); reader=login(0)
+            sql('merchant',"UPDATE shop SET status='ACTIVE',suspended_at=NULL,suspension_reason=NULL WHERE id=%s",(shops[0],)); reader=login(0)
             sql('merchant','DELETE FROM shop WHERE id=%s',(shops[0],))
             if listing(token=reader,expected=409)['code'] != 'MERCHANT_SHOP_NOT_FOUND': raise AssertionError('Missing shop gate differs')
             listing(token=reader,expected=401); shop(0); reader=login(0)
