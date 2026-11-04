@@ -1444,6 +1444,130 @@
         ]
       }
     },
+    "/internal/v1/redemptions/financial-contexts": {
+      "post": {
+        "tags": [
+          "内部核销资金查询"
+        ],
+        "summary": "批查核销资金权威状态",
+        "operationId": "queryRedemptionFinancialContexts",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RedemptionFinancialContextQuery"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "与输入顺序一致的完整上下文",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RedemptionFinancialContext"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "引用非法、重复或超过100项",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RedemptionFinancialContext"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "只读服务身份无效或重放",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RedemptionFinancialContext"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "调用者、范围或上下文不允许",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RedemptionFinancialContext"
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "正文超过16KiB",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RedemptionFinancialContext"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "防重放存储不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RedemptionFinancialContext"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "支付事实或幂等冲突",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ServiceIdentity": []
+          }
+        ]
+      }
+    },
     "/internal/v1/payments/captures": {
       "post": {
         "tags": [
@@ -3702,6 +3826,78 @@
             "format": "date-time"
           }
         }
+      },
+      "RedemptionFinancialContextQuery": {
+        "description": "核销资金上下文批量查询",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RedemptionFinancialReference"
+            },
+            "maxItems": 100,
+            "minItems": 1
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "RedemptionFinancialReference": {
+        "description": "已授权核销及用户券引用",
+        "properties": {
+          "redemptionId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "voucherId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          }
+        },
+        "required": [
+          "redemptionId",
+          "voucherId"
+        ]
+      },
+      "RedemptionFinancialContext": {
+        "description": "核销资金权威上下文",
+        "properties": {
+          "redemptionId": {
+            "type": "string"
+          },
+          "voucherId": {
+            "type": "string"
+          },
+          "latestRefundId": {
+            "type": "string",
+            "description": "按退款ID倒序取得的最近退款"
+          },
+          "latestRefunded": {
+            "type": "boolean",
+            "description": "仅最新退款是否成功"
+          },
+          "latestRefundActive": {
+            "type": "boolean",
+            "description": "仅最新退款是否满足单体展示活动状态"
+          },
+          "anyRefundSucceeded": {
+            "type": "boolean",
+            "description": "任意历史退款是否成功，供列表筛选"
+          },
+          "settled": {
+            "type": "boolean",
+            "description": "核销事件是否已有结算明细，不筛批次状态"
+          }
+        },
+        "required": [
+          "anyRefundSucceeded",
+          "latestRefundActive",
+          "latestRefunded",
+          "redemptionId",
+          "settled",
+          "voucherId"
+        ]
       },
       "PaymentCaptureCommand": {
         "description": "支付事实命令",

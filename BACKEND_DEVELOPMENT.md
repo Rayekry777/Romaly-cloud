@@ -8,9 +8,9 @@ scope: Roamly 单体到独立微服务的等价迁移
 reviewStatus: confirmed
 implementationStatus: 开发中
 
-2026-11-04核销资金权威批查：开发中。finance新增受限只读批量内部接口，分别返回最新退款ID/成功/活动、任意历史成功退款及结算明细存在性，保持单体详情与列表各自口径。每批1至100对核销/用户券ID，只读finance自有表；独立finance.redemption.read身份，不复用支付/核销写权限。无DDL或公开接口变化，trade业务接线与核销列表/详情另行迁移，详见`docs/REDEMPTION_FINANCIAL_CONTEXT.md`。
+2026-11-04核销资金权威批查已实现：finance内部只读批查按1至100对引用分别返回最新退款、任意历史成功退款和结算明细存在性，保留单体各自口径。独立finance.redemption.read身份及16KiB正文限制，不接收Bearer/XID/幂等键，响应缺状态时Feign解码失败。207项聚合（7项环境跳过）及8项专项通过；`3ee2e15`仅finance镜像10组VM门禁、旧版接口缺失及当前恢复后完整复验通过，含真实SQL各状态/ID排序、三类批次、Long精度/100项、读写身份双向拒绝与并发重放、实际OpenAPI/UI、V8/跨库1142、七类夹具清零、23组件及其余八应用保持。原29项操作不变，当前30项唯一操作。无DDL、新依赖或公开接口变化，现有环境文件不覆盖；trade业务接线及核销列表/详情仍未实现，见`docs/REDEMPTION_FINANCIAL_CONTEXT.md`与`docs/verification/redemption-financial-context.json`。
 
-2026-11-04商户核销收入明细已实现：`GET /v1/merchant/redemptions/{id}/income-breakdown`只读trade八项冻结收入快照；merchant提供独立核销读取资格，保留核销员可读、经营门禁/Token注销及ID解析前授权，不套用ORDER_READ。424项聚合零失败（7项环境跳过）；`63ead07`双服务镜像通过10组VM门禁、旧版两新操作缺失及当前恢复后完整复验，覆盖三角色/两门店、撤销/零值/大金额、原订单权限、状态即时生效、merchant停机503恢复、实际OpenAPI/UI/八字段Schema、V4/V5、跨库1142、六类事实只读、七类夹具清零、23组件与其余七应用保持。原merchant 52项/trade 26项操作不变，当前53/27项唯一操作。无DDL、新依赖、scope、网关或单体改动；列表/详情所需finance权威退款与结算状态仍未实现，详见`docs/MERCHANT_REDEMPTION_INCOME.md`及`docs/verification/merchant-redemption-income.json`。
+2026-11-04商户核销收入明细已实现：`GET /v1/merchant/redemptions/{id}/income-breakdown`只读trade八项冻结收入快照；merchant提供独立核销读取资格，保留核销员可读、经营门禁/Token注销及ID解析前授权，不套用ORDER_READ。424项聚合零失败（7项环境跳过）；`63ead07`双服务镜像通过10组VM门禁、旧版两新操作缺失及当前恢复后完整复验，覆盖三角色/两门店、撤销/零值/大金额、原订单权限、状态即时生效、merchant停机503恢复、实际OpenAPI/UI/八字段Schema、V4/V5、跨库1142、六类事实只读、七类夹具清零、23组件与其余七应用保持。原merchant 52项/trade 26项操作不变，当前53/27项唯一操作。无DDL、新依赖、scope、网关或单体改动；后续finance权威状态接口已单独验收，trade尚未接线，列表/详情仍未实现，详见`docs/MERCHANT_REDEMPTION_INCOME.md`及`docs/verification/merchant-redemption-income.json`。
 
 2026-11-04商户订单列表已实现：`GET /v1/merchant/orders`保留经营门禁先于参数绑定、ORDER_READ、门店隔离、六状态精确筛选、默认size=20和原历史零补贴摘要。merchant新增仅trade签名可调用的订单读取资格，复用当前Token注销与门店状态门禁；trade仅缓存本次请求回执并读取自有订单，不复制权限目录。`16cd7eb`双服务镜像通过12组VM门禁、旧版两个新操作缺失及当前恢复后完整复验，覆盖多角色/两门店、状态变更/注销、历史字段/排序、merchant停机503恢复、实际OpenAPI/UI、V4/V5、跨库1142、七类夹具清零、23组件与其余七应用容器保持。413项聚合（7项环境跳过）及10项专项零失败，后续merchant compile通过；原merchant 51项/trade 25项操作完整不变，各增加1项唯一操作。无DDL、依赖、scope、网关或单体改动；详见`docs/MERCHANT_ORDERS.md`及`docs/verification/merchant-orders.json`。其他核销查询继续迁移，全量运行单体对比仍待阶段21。
 
@@ -105,7 +105,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | merchant | 商户认证、入驻、员工、门店治理、地域分类、点评、媒体恢复及content专用门店摘要已完成VM验收；入驻申请同步导出已完成VM验收 | 开发中 |
 | product | 公开与商户商品、媒体、审核、补贴、主动下架、库存、销量、交易权威能力及商品同步导出均已完成VM验收；单体不存在商户上架接口 | 已实现 |
 | trade | 点评资格、订单、关单、主动取消、支付、核销预览、固定二维码、确认核销、次卡递减、撤销、核销收入明细、退款预占、finance正反向账本、Outbox、订单/核销同步导出、管理端与消费者订单列表/详情、消费者券包列表/详情、商户订单列表已完成VM验收；其他核销查询仍待迁移 | 开发中 |
-| finance | 运行基线、支付与核销账本、退款全链路、管理端服务费/账本、商户资金、结算查询、T+1生成/首次Mock执行、公开重试及退款/账本/结算导出已完成VM验收；其他服务资源导出待迁移 | 开发中 |
+| finance | 运行基线、支付与核销账本、退款全链路、管理端服务费/账本、商户资金、结算查询、T+1生成/首次Mock执行、公开重试、退款/账本/结算导出及核销资金只读批查已完成VM验收；其他服务资源导出待迁移 | 开发中 |
 | support | 35项客服HTTP操作、消费者/商户/管理端主链路、附件、审计恢复、SLA刷新与空闲关闭均已完成VM验收 | 已实现 |
 | discovery | 店铺发现和展示投影 | 未实现 |
 

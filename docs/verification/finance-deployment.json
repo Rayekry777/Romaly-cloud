@@ -1,8 +1,8 @@
 {
-  "gitSha": "39a67d89c5f5c42c9f66b064a2f150456761e688",
-  "imageId": "sha256:95fdb809afd0bd70aaeec44f1177492ee4034a6db9ff99751209e0f4838dc562",
-  "release": "/home/ub001/roamly-cloud/releases/39a67d89c5f5c42c9f66b064a2f150456761e688/support-merchant-commands",
-  "verifiedAt": "2026-10-28T09:38:23.836338+00:00",
+  "gitSha": "3ee2e15975ee5b987e12a18d65f86723da070a32",
+  "imageId": "sha256:5963c2a4cd18e4223c68861664070c0b38681618c8803d8831c4abdf9107697e",
+  "release": "/home/ub001/roamly-cloud/releases/3ee2e15975ee5b987e12a18d65f86723da070a32/redemption-financial-context",
+  "verifiedAt": "2026-11-04T07:00:06.819955+00:00",
   "checks": [
     "authentication and per-resource administrator permission",
     "six exact routes return valid XLSX with authoritative rows and aliases",
@@ -57,18 +57,18 @@
     "power failure",
     "TLS"
   ],
-  "latestVerificationEvidence": "docs/verification/finance-export.json",
+  "latestVerificationEvidence": "docs/verification/redemption-financial-context.json",
   "latestChecks": [
-    "authentication and per-resource administrator permission",
-    "six exact routes return valid XLSX with authoritative rows and aliases",
-    "unmigrated order export remains outside finance ownership",
-    "identity outage fails closed and export recovers",
-    "real MySQL 10001-row dataset is rejected without partial XLSX",
-    "actual OpenAPI binary response, security, errors and internal isolation",
-    "finance remains V8 and cross-database reads are denied",
-    "administrator, nonce and all finance export fixtures cleaned",
-    "previous finance and gateway releases lack exact export, current restored",
-    "read-only roots, bounded logs and only Gateway port published"
+    "latest refund by ID, any historical success, all five active states and legacy success aliases remain distinct",
+    "settlement-item existence ignores batch status; no item remains unsettled; repeated voucher and compatibility-column isolation",
+    "Long max and above-2^53 precision, missing defaults, 100-item boundary and invalid/duplicate/oversized requests",
+    "real write credential cannot read; read identity cannot write; context/signature/expiry/caller and concurrent replay rejected",
+    "actual OpenAPI/UI/minimal schema and bounds, Gateway isolation, V8 and cross-database denial",
+    "refund/item/attempt, ledger/settlement and Outbox fixtures cleaned; security nonces retained for normal expiry",
+    "previous finance images restored and new operations absent",
+    "current finance images restored and full verification repeated",
+    "23 components ready; authoritative images, read-only roots and Gateway-only ports",
+    "unrelated application containers preserved and bounded logs checked"
   ],
   "paymentCaptureCommandImplemented": true,
   "paymentCaptureFailureAndBoundaryVerified": true,
@@ -130,5 +130,6 @@
   "supportContextAuthorityVerified": true,
   "latestSupportEvidence": "docs/verification/support-merchant-commands.json",
   "merchantSupportContextAuthorityImplemented": true,
-  "merchantSupportContextAuthorityVerified": true
+  "merchantSupportContextAuthorityVerified": true,
+  "redemptionFinancialContextVerified": true
 }

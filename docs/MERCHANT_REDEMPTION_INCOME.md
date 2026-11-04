@@ -15,4 +15,4 @@ VM验收：`63ead07`双服务镜像完成10组门禁及旧版健康回退/两个
 
 运行OpenAPI/UI/八项integer Schema、内部Bearer单独调用401、Gateway内部404、V4/V5、trade跨merchant库1142拒绝均通过；七类夹具清零，23组件就绪、只读根及Gateway唯一18080保持，其他七应用容器ID未变。导出后比对原merchant 52项、trade 26项操作全部不变，当前各53/27项operationId唯一，canonical与deployed导出一致。证据见`docs/verification/merchant-redemption-income.json`和两服务部署记录。
 
-IDEA沿用merchant/trade现有开发配置，以本店TENANT/MANAGER/VERIFIER会话调用上述GET；Gateway完整路径为`/api/v1/merchant/redemptions/{id}/income-breakdown`。使用已有本店核销ID，临时验收账户已清理。列表/详情及finance权威状态未实现；全量运行单体对比、进程强杀、断电、多实例竞争和TLS仍待后续阶段。
+IDEA沿用merchant/trade现有开发配置，以本店TENANT/MANAGER/VERIFIER会话调用上述GET；Gateway完整路径为`/api/v1/merchant/redemptions/{id}/income-breakdown`。使用已有本店核销ID，临时验收账户已清理。finance权威接口已在[后续子项](REDEMPTION_FINANCIAL_CONTEXT.md)验收，trade尚未接线，列表/详情未实现；全量运行单体对比、进程强杀、断电、多实例竞争和TLS仍待后续阶段。
