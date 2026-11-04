@@ -33,6 +33,9 @@ public interface MerchantAuthService {
     /** 校验经营状态与订单读取权限，返回当前门店范围；停用时注销当前会话。 */
     MerchantAuthority currentOrderReader();
 
+    /** 校验核销查询经营资格，允许已激活核销员读取本店核销，不额外要求ORDER_READ。 */
+    MerchantAuthority currentRedemptionReader();
+
     /** 返回当前商户会话对应的权威账号实体。 */
     MerchantAccount requireCurrentAccount();
 

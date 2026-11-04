@@ -308,6 +308,7 @@ class InternalServiceFilterTest {
         var pair = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
         String privateKey = Base64.getEncoder().encodeToString(pair.getPrivate().getEncoded());
         String trace = "00-12345678901234567890123456789012-1234567890123456-01";
+        for (String path : List.of(InternalServiceFilter.ORDER_READER_PATH, InternalServiceFilter.REDEMPTION_READER_PATH))
         for (String variant : List.of("valid","other-caller","wrong-scope","query","xid","key","no-bearer")) {
             String caller = variant.equals("other-caller") ? "roamly-platform" : "roamly-trade";
             String scope = variant.equals("wrong-scope") ? "merchant.shop.trade-read" : "merchant.session.verify";
@@ -322,7 +323,6 @@ class InternalServiceFilterTest {
             String query = variant.equals("query") ? "shopId=9" : null;
             String xid = variant.equals("xid") ? "test:1:1" : null;
             String key = variant.equals("key") ? "test-key" : null;
-            String path = InternalServiceFilter.ORDER_READER_PATH;
             var signed = new ServiceRequestProof.Request("roamly-merchant",caller,"GET",path,query,"order-reader-test",trace,authorization,xid,key,null);
             String proof = ServiceRequestProof.sign(privateKey,"order-v1",signed,Clock.systemUTC());
             var request = new MockHttpServletRequest("GET",path);

@@ -112,16 +112,28 @@ public class TradeAuthorityGateway {
 
     /** 订单读取由merchant执行原经营门禁；只透传已审核的业务拒绝码。 */
     public MerchantAuthority requireMerchantOrderReader() {
-        if (request.getAttribute(MERCHANT_ORDER_ATTRIBUTE) instanceof MerchantAuthority existing) return existing;
+        return merchantReader(false);
+    }
+
+    /** 核销读取保留原经营门禁，核销员无需订单读取权限。 */
+    public MerchantAuthority requireMerchantRedemptionReader() {
+        return merchantReader(true);
+    }
+
+    private MerchantAuthority merchantReader(boolean redemption) {
+        String cacheKey = redemption ? TradeAuthorityGateway.class.getName() + ".merchant-redemption" : MERCHANT_ORDER_ATTRIBUTE;
+        if (request.getAttribute(cacheKey) instanceof MerchantAuthority existing) return existing;
         Context context = context();
         try {
-            MerchantAuthority authority = merchants.orderReader(bearer(), context.requestId(), context.traceparent());
+            MerchantAuthority authority = redemption
+                    ? merchants.redemptionReader(bearer(), context.requestId(), context.traceparent())
+                    : merchants.orderReader(bearer(), context.requestId(), context.traceparent());
             if (authority == null || !positiveId(authority.id()) || !positiveId(authority.shopId())
                     || !"ACTIVE".equals(authority.status()) || !"ACTIVE".equals(authority.shopStatus())
-                    || !authority.permissions().contains("merchant:order:read")) {
-                throw new IllegalArgumentException("Invalid merchant order authority");
+                    || (!redemption && !authority.permissions().contains("merchant:order:read"))) {
+                throw new IllegalArgumentException("Invalid merchant reader authority");
             }
-            request.setAttribute(MERCHANT_ORDER_ATTRIBUTE, authority);
+            request.setAttribute(cacheKey, authority);
             return authority;
         } catch (BusinessException exception) {
             throw exception;
@@ -144,10 +156,10 @@ public class TradeAuthorityGateway {
             if (exception.status() == 401 && "UNAUTHORIZED".equals(code)) {
                 throw new BusinessException(401, code, "登录已失效，请重新登录");
             }
-            log.warn("[商户订单身份] merchant权威校验失败，status={}", exception.status());
+            log.warn("[商户查询身份] merchant权威校验失败，status={}", exception.status());
             throw new BusinessException(503, "MERCHANT_AUTH_SERVICE_UNAVAILABLE", "商户认证服务暂不可用");
         } catch (RuntimeException exception) {
-            log.warn("[商户订单身份] merchant权威摘要无效");
+            log.warn("[商户查询身份] merchant权威摘要无效");
             throw new BusinessException(503, "MERCHANT_AUTH_SERVICE_UNAVAILABLE", "商户认证服务暂不可用");
         }
     }

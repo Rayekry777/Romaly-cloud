@@ -30,6 +30,7 @@ import tools.jackson.databind.json.JsonMapper;
 public class InternalServiceFilter extends OncePerRequestFilter {
     static final String SESSION_PATH = "/internal/v1/merchants/session";
     static final String ORDER_READER_PATH = "/internal/v1/merchants/order-reader";
+    static final String REDEMPTION_READER_PATH = "/internal/v1/merchants/redemption-reader";
     static final Pattern SHOP_CONTENT_PATH = Pattern.compile(
             "/internal/v1/shops/[1-9][0-9]*/content-(?:summary|availability)");
     static final Pattern SHOP_PRODUCT_PATH = Pattern.compile(
@@ -100,8 +101,8 @@ public class InternalServiceFilter extends OncePerRequestFilter {
         String nonce = ServiceRequestProof.verify(token, trust.key(), signed, Clock.systemUTC());
         if (nonce == null) { reject(response, 401, "INVALID_SERVICE_IDENTITY"); return; }
         String path = request.getRequestURI();
-        boolean orderReader = ORDER_READER_PATH.equals(path);
-        boolean session = SESSION_PATH.equals(path) || orderReader;
+        boolean businessReader = ORDER_READER_PATH.equals(path) || REDEMPTION_READER_PATH.equals(path);
+        boolean session = SESSION_PATH.equals(path) || businessReader;
         boolean shopContent = SHOP_CONTENT_PATH.matcher(path).matches();
         boolean shopProduct = SHOP_PRODUCT_PATH.matcher(path).matches()
                 || SHOP_PRODUCT_REVIEW_PATH.equals(path);
@@ -115,7 +116,7 @@ public class InternalServiceFilter extends OncePerRequestFilter {
                 : postPlacement ? "merchant.post.placement"
                 : cityContent ? "merchant.city.content-read" : null;
         if (requiredScope == null || !trust.scopes().contains(requiredScope)
-                || (orderReader && (!"roamly-trade".equals(trust.caller()) || request.getQueryString() != null
+                || (businessReader && (!"roamly-trade".equals(trust.caller()) || request.getQueryString() != null
                         || request.getHeader("Authorization") == null || request.getHeader("TX_XID") != null
                         || request.getHeader("Idempotency-Key") != null))
                 || ((shopContent || shopProduct || shopTrade || postPlacement || cityContent) && (request.getHeader("Authorization") != null

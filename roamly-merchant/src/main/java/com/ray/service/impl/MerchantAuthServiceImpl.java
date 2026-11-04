@@ -216,6 +216,17 @@ public class MerchantAuthServiceImpl implements MerchantAuthService {
         return authority;
     }
 
+    /** 核销查询复用原经营门禁和operator激活规则，权限不收窄为订单读取。 */
+    @Override
+    public MerchantAuthority currentRedemptionReader() {
+        assertRequestAllowed("GET", "/v1/merchant/redemptions");
+        MerchantAuthority authority = currentAuthority();
+        if (!"ACTIVE".equals(authority.status()) || authority.shopId() == null) {
+            throw BusinessException.forbidden("MERCHANT_ACTIVATION_REQUIRED", "商户账号尚未激活");
+        }
+        return authority;
+    }
+
     /** 只注销当前商户端 Token。 */
     @Override
     public void logout() {

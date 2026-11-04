@@ -1,5 +1,7 @@
 # Merchant 服务对齐
 
+2026-11-04核销读取资格开发中：新增trade专用`GET /internal/v1/merchants/redemption-reader`，复用原经营状态和当前会话注销，已激活核销员可读取本店历史核销，不套用ORDER_READ。使用原merchant.session.verify且限制精确路径/调用者/上下文，无新scope、依赖或DDL，详见[商户核销收入](MERCHANT_REDEMPTION_INCOME.md)。
+
 2026-11-04商户订单读取资格已实现：新增只允许trade与既有merchant.session.verify调用的`GET /internal/v1/merchants/order-reader`，复用经营门禁、ORDER_READ和当前会话注销，再返回最小MerchantAuthority。拒绝其他调用方、查询串、正文、XID和幂等键；旧session含义、scope和DDL不变。`16cd7eb`与trade共同完成12组VM门禁、旧版新操作缺失及当前恢复后完整复验，角色/状态/Token注销、停机503恢复、V4/V5与夹具清理均通过。merchant原51项操作不变，当前52项唯一操作，专题与运行OpenAPI已同步，详见[商户订单](MERCHANT_ORDERS.md)。
 
 updatedAt: 2026-11-04

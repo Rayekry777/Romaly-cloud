@@ -24,7 +24,8 @@ public class MerchantClientConfiguration {
             @Value("${ray.internal.merchant-session.private-key:${ray.internal.private-key}}") String key) {
         return template -> {
             URI uri = URI.create(template.url());
-            if (!List.of("/internal/v1/merchants/session", "/internal/v1/merchants/order-reader").contains(uri.getRawPath())) {
+            if (!List.of("/internal/v1/merchants/session", "/internal/v1/merchants/order-reader",
+                    "/internal/v1/merchants/redemption-reader").contains(uri.getRawPath())) {
                 throw new IllegalArgumentException("Merchant client path not allowed");
             }
             String id = header(template, ServiceRequestProof.REQUEST_ID);

@@ -319,6 +319,34 @@ class MerchantAuthServiceImplTest {
         verify(stpLogic,never()).logout();
     }
 
+    @Test
+    void redemptionReaderPreservesVerifierAccessWithoutOrderPermission() {
+        when(stpLogic.getLoginIdAsLong()).thenReturn(8L);
+        var account = account(MerchantAccountStatus.ACTIVE).setShopId(3L);
+        when(mapper.selectById(8L)).thenReturn(account);
+        when(shopMapper.selectById(3L)).thenReturn(new Shop().setId(3L).setStatus("ACTIVE"));
+        for (String role : new String[]{"TENANT","MANAGER","VERIFIER"}) {
+            account.setRole(role);
+            assertEquals("3",service.currentRedemptionReader().shopId());
+        }
+        account.setRole("VERIFIER");
+        assertTrue(!service.currentRedemptionReader().permissions().contains(MerchantPermissionCatalog.ORDER_READ));
+        verify(stpLogic,never()).logout();
+    }
+
+    @Test
+    void redemptionReaderRetainsActivationDisableAndMissingShopErrors() {
+        when(stpLogic.getLoginIdAsLong()).thenReturn(8L);
+        var account = account(MerchantAccountStatus.NOT_APPLIED);
+        when(mapper.selectById(8L)).thenReturn(account);
+        assertEquals("MERCHANT_ACTIVATION_REQUIRED",assertThrows(BusinessException.class,service::currentRedemptionReader).code());
+        account.setStatus("DISABLED").setShopId(3L).setDisabledSource("SHOP_SUSPENSION");
+        assertEquals("MERCHANT_SHOP_SUSPENDED",assertThrows(BusinessException.class,service::currentRedemptionReader).code());
+        account.setStatus("ACTIVE");
+        assertEquals("MERCHANT_SHOP_NOT_FOUND",assertThrows(BusinessException.class,service::currentRedemptionReader).code());
+        org.mockito.Mockito.verify(stpLogic,org.mockito.Mockito.times(2)).logout();
+    }
+
     private static Stream<MerchantAccountStatus> statusCases() {
         return Stream.of(MerchantAccountStatus.values());
     }

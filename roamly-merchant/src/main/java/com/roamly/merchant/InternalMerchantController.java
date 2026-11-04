@@ -44,4 +44,14 @@ public class InternalMerchantController {
         @ApiResponse(responseCode = "403", description = "账号、门店、激活或ORDER_READ拒绝", content = @Content(schema = @Schema(implementation = ErrorResult.class))),
         @ApiResponse(responseCode = "409", description = "账号绑定门店缺失", content = @Content(schema = @Schema(implementation = ErrorResult.class)))})
     public MerchantAuthority orderReader() { return service.currentOrderReader(); }
+
+    /** trade核销查询使用的经营资格，保留核销员对本店记录的读取能力。 */
+    @GetMapping("/redemption-reader")
+    @Operation(summary = "校验当前商户核销读取资格", operationId = "InternalMerchantController_redemptionReader")
+    @SecurityRequirement(name = "ServiceIdentity")
+    @SecurityRequirement(name = "BearerAuth")
+    @ApiResponses({
+        @ApiResponse(responseCode = "403", description = "账号、门店或激活状态拒绝", content = @Content(schema = @Schema(implementation = ErrorResult.class))),
+        @ApiResponse(responseCode = "409", description = "账号绑定门店缺失", content = @Content(schema = @Schema(implementation = ErrorResult.class)))})
+    public MerchantAuthority redemptionReader() { return service.currentRedemptionReader(); }
 }
