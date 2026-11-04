@@ -212,9 +212,9 @@ def verify(ssh):
             with databases['identity'].cursor() as cursor:
                 cursor.execute("INSERT INTO user(phone,password_hash,nick_name,icon) VALUES(%s,%s,'核销详情跨域验收','')", (phone, PASSWORD_HASH)); users.append(cursor.lastrowid)
             consumer = post('/v1/auth/password-sessions', {'phone': phone, 'password': 'Roamly123'})['data']['accessToken']; consumer_tokens.append(consumer)
-            admin_suffix = secrets.token_hex(6)
+            admin_suffix = secrets.token_hex(5)
             for role in ('FINANCE', 'MERCHANT_REVIEWER'):
-                username = 'redemption-' + role.lower() + '-' + admin_suffix
+                username = 'rq-' + role.lower() + '-' + admin_suffix
                 with databases['identity'].cursor() as cursor:
                     cursor.execute("""INSERT INTO admin_user(username,password_hash,display_name,role,status,force_password_change,version)
                         VALUES(%s,%s,'核销详情验收',%s,'ACTIVE',0,0)""", (username, PASSWORD_HASH, role)); admins.append(cursor.lastrowid)
