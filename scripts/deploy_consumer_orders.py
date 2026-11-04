@@ -93,9 +93,11 @@ def deploy(verify_probe, slice_name, new_paths, evidence_name, manifest_flag, ex
             for name in reversed(services):
                 target(ssh, previous[name]['release'], name)
             wait_for_discovery(ssh, services)
-            for name, path in new_paths.items():
-                if new_method in actual_openapi(ssh, name)['paths'].get(path, {}):
-                    raise RuntimeError(name + ': previous version unexpectedly contains new endpoint')
+            for name, paths in new_paths.items():
+                previous_paths = actual_openapi(ssh, name)['paths']
+                for path in (paths,) if isinstance(paths, str) else paths:
+                    if new_method in previous_paths.get(path, {}):
+                        raise RuntimeError(name + ': previous version unexpectedly contains new endpoint')
             for name in services:
                 target(ssh, release, name)
             wait_for_discovery(ssh, ('identity', *services))

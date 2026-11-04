@@ -1,5 +1,9 @@
 # Trade 业务对齐记录
 
+## 2026-11-04 消费者券包列表与详情（开发中）
+
+新增`listMyVouchers/getMyVoucher`两个单体兼容GET，先验证当前消费者；保留本人未使用券以数据库NOW()惰性过期、状态不trim、六状态筛选后分页和归属404。当前商品/门店复用已有签名摘要，无新依赖、Flyway、scope或跨库SQL。后续HTTP失败不撤销已提交的惰性过期，不生成二维码、核销或Outbox。详细契约与验收见[消费者券包](CONSUMER_VOUCHERS.md)，VM完成前保持开发中。
+
 ## 2026-11-03 消费者主动取消（已实现）
 
 `DELETE /v1/users/me/orders/{orderId}`保持204、归属404、重复/终态409及到期未关闭可取消。订单行锁及条件更新与product返库、USER_CANCELED Outbox处于短Seata事务，沿用既有关单返库幂等键；明确商品缺失保持原500，依赖故障503。`33270f2`仅trade镜像通过14组VM门禁及旧版回退/恢复后完整复验，双库末端补偿、重复并发、支付/取消及真实XXL-JOB关单/取消双向均通过，十类夹具清零、调度恢复、23组件与其余八应用容器保持。232项聚合（7环境跳过）及15项专项零失败，无业务迁移、新依赖或单体改动。详见[消费者主动取消](CONSUMER_ORDER_CANCEL.md)及`docs/verification/consumer-order-cancel.json`；全量运行单体对比与运行韧性仍属后续验收。
