@@ -1,5 +1,9 @@
 # Finance 对齐记录
 
+## 2026-11-04 核销资金权威批查（开发中）
+
+新增独立finance.redemption.read内部批查，保留最新退款、任意历史成功退款和结算明细存在性的各自口径，单条SQL按原顺序返回1至100对引用。独立只读身份与资金写权限隔离，复用技术nonce，不新增DDL、依赖或公开接口。207项聚合（7项环境跳过）及8项专项通过；VM完成前保持开发中，trade业务接线待后续，详见[核销资金上下文](REDEMPTION_FINANCIAL_CONTEXT.md)。
+
 ## 运行基线（已实现）
 
 `roamly-finance`是`payment_transaction`、退款、资金账本和结算事实的唯一写入服务。当前切片只建立可运行边界：Java 21、Spring Boot 4.0.8、Nacos、Seata 2.5.0客户端、MyBatis-Plus、独立MySQL/Flyway、Actuator、Prometheus、OpenTelemetry和Knife4j/OpenAPI。

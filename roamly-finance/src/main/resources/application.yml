@@ -53,6 +53,7 @@ mybatis-plus:
     map-underscore-to-camel-case: true
 ray:
   internal:
+    redemption-read-trusted-keys: ${RAY_INTERNAL_REDEMPTION_READ_TRUSTED_KEYS:{}}
     caller: ${RAY_INTERNAL_CALLER:roamly-finance}
     key-id: ${RAY_INTERNAL_KEY_ID:unconfigured}
     private-key: ${RAY_INTERNAL_PRIVATE_KEY:unconfigured}

@@ -26,7 +26,7 @@ NEW_PATHS = {'product': '/internal/v1/products/order-presentations/{productIds}'
 
 
 def deploy(verify_probe, slice_name, new_paths, evidence_name, manifest_flag, extra_sources=(),
-           services=SERVICES, new_method='get'):
+           services=SERVICES, new_method='get', configure=None):
     """Reuse the verified two-service release, rollback and manifest gates for read slices."""
     sha = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
     if subprocess.check_output(['git', 'status', '--porcelain', '--', *SOURCES,
@@ -50,9 +50,11 @@ def deploy(verify_probe, slice_name, new_paths, evidence_name, manifest_flag, ex
             for name in services:
                 with sftp.open(previous[name]['release'] + '/compose.yaml') as stream:
                     composes[name] = yaml.safe_load(stream.read())
-        compose = composes['trade']
+        compose = composes[services[-1]]
         for name in services:
             compose['services'][name] = composes[name]['services'][name]
+        if configure is not None:
+            configure(ssh,compose,previous)
         untouched = {name: capture(ssh, "docker inspect roamly-cloud-" + name + "-1 --format '{{.Id}}'")
                      for name in ALL_APPS if name not in services}
         base_image = previous['gateway']['baseImage']
@@ -132,10 +134,11 @@ def deploy(verify_probe, slice_name, new_paths, evidence_name, manifest_flag, ex
         verified_at = datetime.now(timezone.utc).isoformat()
         delivery = {'gitSha': sha, 'images': images, 'release': release,
             'verifiedAt': verified_at, 'allPassed': True, 'checks': checks,
-            'fixtureRows': restored['fixtureRows'], 'databaseMigrations': {name: {'merchant': 'V4', 'product': 'V2', 'trade': 'V5'}[name] for name in services},
+            'fixtureRows': restored['fixtureRows'], 'databaseMigrations': {name: {'merchant': 'V4', 'product': 'V2', 'trade': 'V5', 'finance': 'V8'}[name] for name in services},
             'notVerified': ['full live-monolith parity', 'process kill', 'power loss', 'multi-instance contention', 'TLS']}
-        documents = restored['relatedOpenApis']
-        documents['trade'] = restored['tradeOpenApi']
+        documents = dict(restored['relatedOpenApis'])
+        if 'tradeOpenApi' in restored:
+            documents['trade'] = restored['tradeOpenApi']
         with ssh.open_sftp() as sftp:
             for name in services:
                 current = dict(previous[name])

@@ -7,6 +7,8 @@ import com.roamly.api.finance.RedemptionRecognitionCommand;
 import com.roamly.api.finance.RedemptionRecognitionReceipt;
 import com.roamly.api.finance.RedemptionReversalCommand;
 import com.roamly.api.finance.RedemptionReversalReceipt;
+import com.roamly.api.finance.RedemptionFinancialContext;
+import com.roamly.api.finance.RedemptionFinancialContextQuery;
 import com.roamly.api.support.SupportRefundContext;
 import com.roamly.api.support.SupportRefundContextQuery;
 import com.roamly.api.support.MerchantSupportRefundContextQuery;
@@ -72,6 +74,7 @@ public class FinanceWebConfiguration implements WebMvcConfigurer {
                     PaymentCaptureReceipt.class, PaymentResolutionReceipt.class,
                     RedemptionRecognitionCommand.class, RedemptionRecognitionReceipt.class,
                     RedemptionReversalCommand.class, RedemptionReversalReceipt.class,
+                    RedemptionFinancialContext.class, RedemptionFinancialContextQuery.class,
                     ConsumerRefundDTO.class, VoucherRefundDTO.class, Result.class,
                     PageResult.class, RefundTimelineEventVO.class,
                     CommissionRuleVO.class, FundLedgerEntryVO.class,
@@ -95,6 +98,9 @@ public class FinanceWebConfiguration implements WebMvcConfigurer {
                 ensureError(operation.getResponses(), "409", "支付事实或幂等冲突");
                 ensureError(operation.getResponses(), "500", "服务器内部错误");
                 ensureError(operation.getResponses(), "503", "防重放存储暂不可用");
+                if (path.equals("/internal/v1/redemptions/financial-contexts")) {
+                    ensureError(operation.getResponses(), "413", "正文超过16KiB");
+                }
             }));
         };
     }
