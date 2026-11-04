@@ -8,6 +8,8 @@ scope: Roamly 单体到独立微服务的等价迁移
 reviewStatus: confirmed
 implementationStatus: 开发中
 
+2026-11-04核销查询批次：开发中。本轮并行迁移商户核销列表/详情、管理端核销列表/详情共四个GET，接入已验收的finance只读批查。保持历史31字段、最新退款展示与任意历史退款筛选的区别、门店/TRADE_READ权限及先筛选后分页；候选以时间和ID双键游标扫描，防止批间置顶插入重复计数。302项聚合（7项环境跳过）及修正后19项专项零失败；运行OpenAPI与VM更新/回退恢复待完成，无DDL、新依赖或资金写权限变化，见`docs/REDEMPTION_QUERIES.md`。214项公开接口缺口核查见`docs/MIGRATION_GAP_AUDIT.md`，当前196已实现/4开发中/14未实现，不等于全量行为验收完成。
+
 2026-11-04核销资金权威批查已实现：finance内部只读批查按1至100对引用分别返回最新退款、任意历史成功退款和结算明细存在性，保留单体各自口径。独立finance.redemption.read身份及16KiB正文限制，不接收Bearer/XID/幂等键，响应缺状态时Feign解码失败。207项聚合（7项环境跳过）及8项专项通过；`3ee2e15`仅finance镜像10组VM门禁、旧版接口缺失及当前恢复后完整复验通过，含真实SQL各状态/ID排序、三类批次、Long精度/100项、读写身份双向拒绝与并发重放、实际OpenAPI/UI、V8/跨库1142、七类夹具清零、23组件及其余八应用保持。原29项操作不变，当前30项唯一操作。无DDL、新依赖或公开接口变化，现有环境文件不覆盖；trade业务接线及核销列表/详情仍未实现，见`docs/REDEMPTION_FINANCIAL_CONTEXT.md`与`docs/verification/redemption-financial-context.json`。
 
 2026-11-04商户核销收入明细已实现：`GET /v1/merchant/redemptions/{id}/income-breakdown`只读trade八项冻结收入快照；merchant提供独立核销读取资格，保留核销员可读、经营门禁/Token注销及ID解析前授权，不套用ORDER_READ。424项聚合零失败（7项环境跳过）；`63ead07`双服务镜像通过10组VM门禁、旧版两新操作缺失及当前恢复后完整复验，覆盖三角色/两门店、撤销/零值/大金额、原订单权限、状态即时生效、merchant停机503恢复、实际OpenAPI/UI/八字段Schema、V4/V5、跨库1142、六类事实只读、七类夹具清零、23组件与其余七应用保持。原merchant 52项/trade 26项操作不变，当前53/27项唯一操作。无DDL、新依赖、scope、网关或单体改动；后续finance权威状态接口已单独验收，trade尚未接线，列表/详情仍未实现，详见`docs/MERCHANT_REDEMPTION_INCOME.md`及`docs/verification/merchant-redemption-income.json`。

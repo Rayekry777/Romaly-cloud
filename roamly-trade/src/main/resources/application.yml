@@ -52,6 +52,10 @@ ray:
       caller: ${RAY_INTERNAL_FINANCE_REDEMPTION_CALLER}
       key-id: ${RAY_INTERNAL_FINANCE_REDEMPTION_KEY_ID}
       private-key: ${RAY_INTERNAL_FINANCE_REDEMPTION_PRIVATE_KEY}
+    finance-redemption-read:
+      caller: ${RAY_INTERNAL_FINANCE_REDEMPTION_READ_CALLER}
+      key-id: ${RAY_INTERNAL_FINANCE_REDEMPTION_READ_KEY_ID}
+      private-key: ${RAY_INTERNAL_FINANCE_REDEMPTION_READ_PRIVATE_KEY}
     merchant-session:
       caller: ${RAY_INTERNAL_MERCHANT_SESSION_CALLER:${RAY_INTERNAL_CALLER}}
       key-id: ${RAY_INTERNAL_MERCHANT_SESSION_KEY_ID:${RAY_INTERNAL_KEY_ID}}
@@ -85,6 +89,10 @@ spring:
             readTimeout: 3000
             loggerLevel: none
           financePaymentClient:
+            connectTimeout: 2000
+            readTimeout: 3000
+            loggerLevel: none
+          financeRedemptionReadClient:
             connectTimeout: 2000
             readTimeout: 3000
             loggerLevel: none

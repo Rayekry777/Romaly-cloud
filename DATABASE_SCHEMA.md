@@ -5,6 +5,8 @@
 updatedAt: 2026-11-04
 baselineBusinessTables: 51
 
+2026-11-04核销查询批次开发中：trade只读自有voucher_redemption、user_voucher、voucher_order；finance退款/结算通过已验收内部HTTP批查，不跨库Join。历史use_count与金额快照不重算，列表筛选先于COUNT/分页，采用每批100条的redeemed_time/id双键游标，基于既有NOT NULL约束推进，不为HTTP读取持有长事务或锁。无DDL或授权变化，保持trade V5/finance V8；真实SQL、只读事实与回退恢复待VM验收。
+
 2026-11-04核销资金上下文已实现：finance单条SELECT只读voucher_refund、voucher_refund_item、fund_ledger_entry和settlement_item，JSON_TABLE按字符串Long展开有限引用，窗口函数分别计算最新ID退款与任意历史成功；结算按精确核销账本事件是否存在明细判断。VM验证最新ID优先于创建时间、兼容列不参与关联、三类批次状态不影响存在性、100项和Long精度、查询前后业务事实不变及七类夹具清零。仅复用V2 command_deduplication技术nonce，真实并发同nonce一成功一拒绝，保留正常到期清理；无DDL、账号或跨库授权变化，finance保持V8、跨trade读取1142，旧版回退与当前恢复复验通过，见`docs/verification/redemption-financial-context.json`。
 
 2026-11-04商户核销收入明细已实现：只按核销ID与merchant权威shop_id读取trade `voucher_redemption`八项冻结金额，不连接或重算finance账本/退款/结算；merchant只读账号/门店并按原规则注销失效Redis会话。VM逐请求比对六类事实不变，确认撤销、零值、大金额及缺失当前订单/用户券关联时仍返回原快照，旧版回退/当前恢复复验通过，七类夹具清零。无表、列、索引、Flyway或跨库授权变化，merchant V4/trade V5及跨库1142保持；证据见`docs/verification/merchant-redemption-income.json`。安全nonce保留原生命周期。
