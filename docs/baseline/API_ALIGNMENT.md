@@ -39,8 +39,8 @@
 | POST | `/v1/admin/merchant-applications/{applicationId}/rejection` | merchant | `AdminMerchantApplicationController_reject` | 已实现 |
 | GET | `/v1/admin/orders` | trade | `AdminOrderController_list` | 已实现（当前源码operationId为listAdminOrders；VM真实分页/权限/只读/故障与回滚复验通过） |
 | GET | `/v1/admin/orders/{id}` | trade | `AdminOrderController_get` | 已实现（当前单体operationId为getAdminOrder；三服务签名摘要/故障/只读/回退恢复VM验收通过） |
-| GET | `/v1/admin/redemptions` | trade | `AdminRedemptionController_list` | 开发中 |
-| GET | `/v1/admin/redemptions/{id}` | trade | `AdminRedemptionController_get` | 开发中 |
+| GET | `/v1/admin/redemptions` | trade | `AdminRedemptionController_list` | 已实现 |
+| GET | `/v1/admin/redemptions/{id}` | trade | `AdminRedemptionController_get` | 已实现 |
 | GET | `/v1/admin/refunds` | finance | `AdminRefundController_list` | 已实现（VM八类队列、权限、稳定分页、只读性及identity故障恢复通过） |
 | POST | `/v1/admin/refunds` | finance | `AdminRefundController_create` | 未实现 |
 | GET | `/v1/admin/refunds/{id}` | finance | `AdminRefundController_get` | 已实现（VM详情快照、权限及统一字符串ID错误通过） |
@@ -120,11 +120,11 @@
 | GET | `/v1/merchant/finance/summary` | finance | `FinanceController_summary` | 已实现（VM验收） |
 | GET | `/v1/merchant/finance/today` | finance | `FinanceController_today` | 已实现（VM验收） |
 | GET | `/v1/merchant/orders` | trade | `MerchantOrderController_list` | 已实现（listMerchantOrders；经营门禁/Token注销、ORDER_READ、两店分页、故障与回退VM验收通过） |
-| GET | `/v1/merchant/redemptions` | trade | `MerchantRedemptionController_list` | 开发中 |
+| GET | `/v1/merchant/redemptions` | trade | `MerchantRedemptionController_list` | 已实现 |
 | POST | `/v1/merchant/redemptions` | trade | `MerchantRedemptionController_confirm` | 已实现（单次/次卡、幂等与预览防重、Seata回滚、finance账本及Outbox已完成VM验收） |
 | POST | `/v1/merchant/redemptions/previews/by-code` | trade | `MerchantRedemptionController_preview` | 已实现 |
 | POST | `/v1/merchant/redemptions/previews/by-qr-token` | trade | `MerchantRedemptionController_previewQr` | 已实现（VM签名/到期/绑定/跨店、只读性、故障及回滚通过） |
-| GET | `/v1/merchant/redemptions/{id}` | trade | `MerchantRedemptionController_get` | 开发中 |
+| GET | `/v1/merchant/redemptions/{id}` | trade | `MerchantRedemptionController_get` | 已实现 |
 | GET | `/v1/merchant/redemptions/{id}/income-breakdown` | trade | `MerchantRedemptionController_income` | 已实现（原八项快照、核销员读取/订单权限隔离、经营门禁/注销、故障及回退VM验收通过） |
 | PUT | `/v1/merchant/redemptions/{id}/note` | trade | `MerchantRedemptionController_updateNote` | 未实现 |
 | POST | `/v1/merchant/redemptions/{id}/reversal` | trade | `MerchantRedemptionController_reverse` | 已实现（VM权限、单次/次卡恢复、退款/结算门禁、反向账本、Seata回滚、依赖故障及跨版本恢复通过） |

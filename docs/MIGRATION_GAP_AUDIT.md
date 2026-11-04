@@ -2,7 +2,7 @@
 
 2026-11-04只读核查结论：逐项比较`docs/baseline/API_ALIGNMENT.md`原214项公开接口、各服务Controller源码、保存的实际部署OpenAPI及既有VM验收证据。原清单的63条“未实现/开发中”中，45条已有三类证据支持，属于清单陈旧；18条尚未出现在对应部署OpenAPI，其中4条为当前核销查询开发批次，另14条为真实公开入口缺口。本次仅修正45条旧状态并记录核查，不运行Maven、连接VM或重新执行验收，不把历史证据视作本轮实时复验。
 
-修正后清单为196项已实现、4项开发中、14项未实现。这里的“已实现”表示对应功能已有源码、实际部署文档及既有验证证据，不表示阶段21全量单体对比、所有混合错误优先级、断电或多实例故障验收完成。后续发布仍需实际运行OpenAPI与接口复验。
+核查当时修正后清单为196项已实现、4项开发中、14项未实现。随后本批四GET完成14组VM门禁及回退恢复复验，当前清单为200项已实现、0项开发中、14项未实现。这里的“已实现”表示对应功能已有源码、实际部署文档及验证证据，不表示阶段21全量单体对比、所有接口混合错误优先级、断电或多实例故障验收完成。后续发布仍需实际运行OpenAPI与接口复验。
 
 ## 真实缺口与依赖
 
@@ -27,7 +27,7 @@
 
 ## 当前开发批次与待证实边界
 
-`GET /v1/merchant/redemptions`、`GET /v1/merchant/redemptions/{id}`、`GET /v1/admin/redemptions`、`GET /v1/admin/redemptions/{id}`当前由独立批次实现，源码正在整合，保存的trade部署OpenAPI尚无这四GET，因此继续保持开发中。Maven结果、运行OpenAPI、权限/31字段、finance筛选先于COUNT分页、VM更新及回退恢复由该批次完成后另行确认，详见[核销查询契约](REDEMPTION_QUERIES.md)。
+`GET /v1/merchant/redemptions`、`GET /v1/merchant/redemptions/{id}`、`GET /v1/admin/redemptions`、`GET /v1/admin/redemptions/{id}`在核查时开发中，现已随`4de7da1`完成：302项聚合（7项环境跳过）及19项游标专项零失败，14组VM门禁、旧版四操作缺失及当前恢复后完整复验通过。实际trade部署OpenAPI新增四GET且原27项操作及Schema不变，权限/31字段、123候选筛选后COUNT分页及管理员混合错误顺序均已验证，详见[核销查询契约](REDEMPTION_QUERIES.md)和[运行证据](verification/redemption-queries.json)。
 
 其余45项三类证据均有对应文件，未发现“仅有接口声明却无任何既有VM证据”的额外待证实入口；证据不涵盖的全量行为仍待阶段21。特别是管理端非法ID与无权限同时出现时的错误优先级，不能用已部署OpenAPI存在或普通权限用例推定完全一致。merchant早期聚合JSON中“fullMerchantDomainImplemented”等宽泛历史标记也不能覆盖本表尚缺的公开门店接口。
 

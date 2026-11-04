@@ -8,7 +8,7 @@ scope: Roamly 单体到独立微服务的等价迁移
 reviewStatus: confirmed
 implementationStatus: 开发中
 
-2026-11-04核销查询批次：开发中。本轮并行迁移商户核销列表/详情、管理端核销列表/详情共四个GET，接入已验收的finance只读批查。保持历史31字段、最新退款展示与任意历史退款筛选的区别、门店/TRADE_READ权限及先筛选后分页；候选以时间和ID双键游标扫描，防止批间置顶插入重复计数。302项聚合（7项环境跳过）及修正后19项专项零失败；运行OpenAPI与VM更新/回退恢复待完成，无DDL、新依赖或资金写权限变化，见`docs/REDEMPTION_QUERIES.md`。214项公开接口缺口核查见`docs/MIGRATION_GAP_AUDIT.md`，当前196已实现/4开发中/14未实现，不等于全量行为验收完成。
+2026-11-04核销查询四GET已实现：商户/管理端列表与详情共用31字段，finance独立只读批查保留最新退款展示与任意历史成功筛选的区别。候选每100条按时间/ID游标扫描后计数分页，避免批间置顶插入重复；管理前置门禁保持会话/改密、参数、角色权限顺序。302项聚合（7项环境跳过）及修正后19项专项零失败；`4de7da1`仅trade镜像通过14组VM门禁及旧版四接口缺失、当前恢复后完整复验，涵盖123候选、31字段/快照、权限、三依赖故障、实际OpenAPI/UI、V5/V8、跨库1142、夹具清零及23组件/其余八应用保持。原27项操作和Schema不变，当前31项唯一操作。无DDL、新依赖或资金写权限变化，见`docs/REDEMPTION_QUERIES.md`及`docs/verification/redemption-queries.json`。214项公开接口清单现为200已实现/14未实现，证据核查见`docs/MIGRATION_GAP_AUDIT.md`，不等于阶段21全量行为验收完成。
 
 2026-11-04核销资金权威批查已实现：finance内部只读批查按1至100对引用分别返回最新退款、任意历史成功退款和结算明细存在性，保留单体各自口径。独立finance.redemption.read身份及16KiB正文限制，不接收Bearer/XID/幂等键，响应缺状态时Feign解码失败。207项聚合（7项环境跳过）及8项专项通过；`3ee2e15`仅finance镜像10组VM门禁、旧版接口缺失及当前恢复后完整复验通过，含真实SQL各状态/ID排序、三类批次、Long精度/100项、读写身份双向拒绝与并发重放、实际OpenAPI/UI、V8/跨库1142、七类夹具清零、23组件及其余八应用保持。原29项操作不变，当前30项唯一操作。无DDL、新依赖或公开接口变化，现有环境文件不覆盖；trade业务接线及核销列表/详情仍未实现，见`docs/REDEMPTION_FINANCIAL_CONTEXT.md`与`docs/verification/redemption-financial-context.json`。
 

@@ -1,0 +1,77 @@
+{
+  "gitSha": "4de7da112e0be724acc0faef7ef5bc5241365310",
+  "images": {
+    "trade": "sha256:5841dd4fdfdd8488fa90a4db5202ec3d50e50ee0052614fd095e70f7bbc6b9ba"
+  },
+  "release": "/home/ub001/roamly-cloud/releases/4de7da112e0be724acc0faef7ef5bc5241365310/redemption-queries",
+  "verifiedAt": "2026-11-04T07:31:47.243783+00:00",
+  "allPassed": true,
+  "checks": [
+    "separate merchant/admin identities, session-before-parameters-before-role denial, pre-ID activation, TRADE_READ, positive Long IDs and hidden cross-shop/missing resources",
+    "31 exact fields, historical use counts/money/names/order sources, missing associations and no voucher expiry or QR/event writes",
+    "latest refund flags, historical-success/latest-rejection split, reversal refund precedence, settlement and assist-refund independence",
+    "merchant roles/shop isolation, all five normalized statuses, latest-vs-any refund semantics and 123 candidates filtered before count/page across the 100-row boundary",
+    "inclusive-from/exclusive-to, title/operator/order/SHA256 voucher-code and LIKE searches, keyword/range/page errors and full-domain admin sorting/count",
+    "owner renames do not rewrite snapshots; existing income/orders APIs and verifier ORDER_READ denial remain compatible",
+    "current admin password restrictions and merchant/shop disable revoke current sessions without business writes",
+    "finance/merchant/identity outages fail closed and recover; missing resources skip finance and unrelated authorities remain independent",
+    "actual OpenAPI/UI/31-field schema, internal isolation, V5/V8 and both cross-database read denials",
+    "trade/finance facts, owners, users and administrators cleaned; normal security nonce lifecycle retained",
+    "previous trade images restored and new operations absent",
+    "current trade images restored and full verification repeated",
+    "23 components ready; authoritative images, read-only roots and Gateway-only ports",
+    "unrelated application containers preserved and bounded logs checked"
+  ],
+  "fixtureRows": {
+    "finance.voucher_refund_item": 0,
+    "finance.voucher_refund_attempt": 0,
+    "finance.voucher_refund": 0,
+    "finance.settlement_item": 0,
+    "finance.settlement_batch": 0,
+    "finance.fund_ledger_entry": 0,
+    "finance.event_outbox": 0,
+    "trade.event_outbox": 0,
+    "trade.user_voucher_qr_code": 0,
+    "trade.voucher_redemption": 0,
+    "trade.user_voucher": 0,
+    "trade.voucher_order": 0,
+    "merchant.merchant_account": 0,
+    "merchant.shop": 0,
+    "identity.admin_user": 0,
+    "identity.user": 0
+  },
+  "databaseMigrations": {
+    "trade": "V5"
+  },
+  "notVerified": [
+    "full live-monolith parity",
+    "process kill",
+    "power loss",
+    "multi-instance contention",
+    "TLS"
+  ],
+  "openApiCompatibility": {
+    "previousOperations": 27,
+    "currentOperations": 31,
+    "previousOperationsUnchanged": true,
+    "previousSchemasUnchanged": true,
+    "operationIdsUnique": true,
+    "baselineOpenApiGitRef": "4de7da112e0be724acc0faef7ef5bc5241365310",
+    "previousDeploymentGitSha": "63ead07f84e6a8a0579e60a9feaf9b81f6f986fe"
+  },
+  "localVerification": {
+    "aggregate": {
+      "testsRun": 302,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 7
+    },
+    "postKeysetFocused": {
+      "testsRun": 19,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "serviceBoundaryTests": 2
+  }
+}
