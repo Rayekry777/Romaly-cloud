@@ -1,0 +1,44 @@
+{
+  "gitSha": "16cd7eb7fde12e1c857a584b7683aa02fe1c2b75",
+  "images": {
+    "merchant": "sha256:d47628a9eb57ca32f0167190c780073495cf35225efcfda2e6a4661caab2a63f",
+    "trade": "sha256:cf2724411556e0c055c31526da8ad48b0346c8f5e1ef704c63491e69c6ac1867"
+  },
+  "release": "/home/ub001/roamly-cloud/releases/16cd7eb7fde12e1c857a584b7683aa02fe1c2b75/merchant-orders",
+  "verifiedAt": "2026-11-04T06:22:19.715020+00:00",
+  "allPassed": true,
+  "checks": [
+    "merchant-only authentication, verifier/visitor/pending denial and database rejection of invalid active-tenant binding",
+    "two-shop isolation, ignored caller scope, exact count, default twenty and stable ID-tie pages",
+    "six exact statuses exclude PAID after-sale history; historical zero-subsidy fields, times and Long pagination match",
+    "live role/account changes apply immediately; disable sources retain errors and revoke current token",
+    "suspended/missing shop and deleted account preserve business errors and current-session revocation",
+    "merchant authority outage returns explicit 503 with unchanged facts and recovers",
+    "actual OpenAPI/UI/Schema, bearer-only internal denial, Gateway isolation, V4/V5 and cross-database denial",
+    "orders/vouchers/redemptions/Outbox, merchant accounts/shops and cross-domain user fixtures cleaned",
+    "previous merchant/trade images restored and new operations absent",
+    "current merchant/trade images restored and full verification repeated",
+    "23 components ready; authoritative images, read-only roots and Gateway-only ports",
+    "unrelated application containers preserved and bounded logs checked"
+  ],
+  "fixtureRows": {
+    "trade.event_outbox": 0,
+    "trade.voucher_redemption": 0,
+    "trade.user_voucher": 0,
+    "trade.voucher_order": 0,
+    "merchant.merchant_account": 0,
+    "merchant.shop": 0,
+    "identity.user": 0
+  },
+  "databaseMigrations": {
+    "merchant": "V4",
+    "trade": "V5"
+  },
+  "notVerified": [
+    "full live-monolith parity",
+    "process kill",
+    "power loss",
+    "multi-instance contention",
+    "TLS"
+  ]
+}

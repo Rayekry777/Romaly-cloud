@@ -1,8 +1,8 @@
 {
-  "gitSha": "c94443661fedc15a97edb7834e2bf98b506c4941",
-  "imageId": "sha256:7323d548fcbbb22717345441aaa21d16ecd7b59adb3edb4117f4e0bd6fc50a10",
-  "release": "/home/ub001/roamly-cloud/releases/c94443661fedc15a97edb7834e2bf98b506c4941/trade-admin-order-detail",
-  "verifiedAt": "2026-11-03T13:41:06.924325+00:00",
+  "gitSha": "16cd7eb7fde12e1c857a584b7683aa02fe1c2b75",
+  "imageId": "sha256:d47628a9eb57ca32f0167190c780073495cf35225efcfda2e6a4661caab2a63f",
+  "release": "/home/ub001/roamly-cloud/releases/16cd7eb7fde12e1c857a584b7683aa02fe1c2b75/merchant-orders",
+  "verifiedAt": "2026-11-04T06:22:19.715020+00:00",
   "externalBaseUrl": "http://192.168.126.129:18080/api",
   "publishedService": "gateway",
   "publishedPorts": [],
@@ -169,7 +169,7 @@
   "financeSessionTrustConfigGitSha": "f944476b5fd5652a1b03b92cc6c435d70fc17ea8",
   "merchantApplicationExportImplemented": true,
   "merchantApplicationExportVerified": true,
-  "latestVerificationEvidence": "docs/verification/trade-admin-order-detail.json",
+  "latestVerificationEvidence": "docs/verification/merchant-orders.json",
   "rollbackVerified": true,
   "checks": [
     "authentication and MERCHANT_APPLICATION_REVIEW permission",
@@ -184,22 +184,16 @@
     "read-only roots, bounded logs and only Gateway port published"
   ],
   "latestChecks": [
-    "anonymous and unauthorized roles rejected",
-    "string IDs, exact snapshot amounts and original zero-subsidy summary",
-    "stable pages, six case-insensitive statuses, blank filter and long offset",
-    "invalid state and pagination fail without database writes",
-    "order historical snapshot and current unpublished product/inactive shop summary stay separate",
-    "current owner changes visible immediately and comma-only images do not fail",
-    "absent and deleted relationships preserve null summaries; order errors remain exact",
-    "each owner outage returns 503; null/missing orders skip unavailable owners and recovery succeeds",
-    "three actual OpenAPI documents and references, unchanged V2/V4/V5 and Gateway internal isolation",
-    "detail fixtures in all three owner databases cleaned",
-    "current account restrictions and identity outage/recovery",
-    "actual OpenAPI refs, operationId, security, errors and Knife4j",
-    "order facts unchanged, trade V5 and cross-database reads denied",
-    "only verification-owned order/admin fixtures cleaned",
-    "three previous owner/caller images restored and new paths absent",
-    "current three images restored and full verification repeated",
+    "merchant-only authentication, verifier/visitor/pending denial and database rejection of invalid active-tenant binding",
+    "two-shop isolation, ignored caller scope, exact count, default twenty and stable ID-tie pages",
+    "six exact statuses exclude PAID after-sale history; historical zero-subsidy fields, times and Long pagination match",
+    "live role/account changes apply immediately; disable sources retain errors and revoke current token",
+    "suspended/missing shop and deleted account preserve business errors and current-session revocation",
+    "merchant authority outage returns explicit 503 with unchanged facts and recovers",
+    "actual OpenAPI/UI/Schema, bearer-only internal denial, Gateway isolation, V4/V5 and cross-database denial",
+    "orders/vouchers/redemptions/Outbox, merchant accounts/shops and cross-domain user fixtures cleaned",
+    "previous merchant/trade images restored and new operations absent",
+    "current merchant/trade images restored and full verification repeated",
     "23 components ready; authoritative images, read-only roots and Gateway-only ports",
     "unrelated application containers preserved and bounded logs checked"
   ],
@@ -213,5 +207,6 @@
   "merchantAuthorityOperatingFieldsVerified": true,
   "supportSessionIdentityKeyId": "support-merchant-session-v1",
   "latestSupportEvidence": "docs/verification/support-merchant-read.json",
-  "adminOrderDetailVerified": true
+  "adminOrderDetailVerified": true,
+  "merchantOrdersVerified": true
 }

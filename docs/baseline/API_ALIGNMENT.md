@@ -119,7 +119,7 @@
 | GET | `/v1/merchant/finance/service-fee-policy` | finance | `FinanceController_serviceFeePolicy` | 已实现（VM验收） |
 | GET | `/v1/merchant/finance/summary` | finance | `FinanceController_summary` | 已实现（VM验收） |
 | GET | `/v1/merchant/finance/today` | finance | `FinanceController_today` | 已实现（VM验收） |
-| GET | `/v1/merchant/orders` | trade | `MerchantOrderController_list` | 开发中（listMerchantOrders；经营门禁、ORDER_READ和门店分页，待VM验收） |
+| GET | `/v1/merchant/orders` | trade | `MerchantOrderController_list` | 已实现（listMerchantOrders；经营门禁/Token注销、ORDER_READ、两店分页、故障与回退VM验收通过） |
 | GET | `/v1/merchant/redemptions` | trade | `MerchantRedemptionController_list` | 未实现 |
 | POST | `/v1/merchant/redemptions` | trade | `MerchantRedemptionController_confirm` | 已实现（单次/次卡、幂等与预览防重、Seata回滚、finance账本及Outbox已完成VM验收） |
 | POST | `/v1/merchant/redemptions/previews/by-code` | trade | `MerchantRedemptionController_preview` | 已实现 |

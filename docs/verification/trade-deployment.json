@@ -1,8 +1,8 @@
 {
-  "gitSha": "934b91c50f910f41ddb6c1a48c2353b0559961e2",
-  "imageId": "sha256:0772782e895db4f9cfb105ab720f76368ce06720240eba0bc9b991ffef1a6639",
-  "release": "/home/ub001/roamly-cloud/releases/934b91c50f910f41ddb6c1a48c2353b0559961e2/consumer-vouchers",
-  "verifiedAt": "2026-11-04T05:50:34.553586+00:00",
+  "gitSha": "16cd7eb7fde12e1c857a584b7683aa02fe1c2b75",
+  "imageId": "sha256:cf2724411556e0c055c31526da8ad48b0346c8f5e1ef704c63491e69c6ac1867",
+  "release": "/home/ub001/roamly-cloud/releases/16cd7eb7fde12e1c857a584b7683aa02fe1c2b75/merchant-orders",
+  "verifiedAt": "2026-11-04T06:22:19.715020+00:00",
   "transport": "SIGNED_HTTP_VM_NETWORK_MYSQL_REDIS_NACOS",
   "scope": "consumer and merchant authenticated public; internal service identities including finance.refund.write and trade.finance-summary.read",
   "checks": [
@@ -54,19 +54,18 @@
   "orderExpiryScanVerified": true,
   "tradeXxlJobExecutorConfigured": true,
   "tradeXxlJobExecutorRegistered": true,
-  "latestVerificationEvidence": "docs/verification/consumer-vouchers.json",
+  "latestVerificationEvidence": "docs/verification/merchant-orders.json",
   "latestChecks": [
-    "anonymous/Long/pagination rejection leaves all voucher facts unchanged",
-    "only current-user overdue UNUSED expires; partial/refund/used/null/future and other user unchanged",
-    "six case-insensitive states, blank/no-trim semantics, filtered count/pages and overflow-safe offset",
-    "detail hides foreign/missing vouchers after own expiration; own product/shop/rules and code preserved",
-    "current owner updates visible and missing/deleted owner records retain voucher facts",
-    "concurrent repeat queries converge and database NOW equality expires without QR/event writes",
-    "three owner outages fail closed; committed lazy expiry survives display failure; recovery succeeds",
-    "actual OpenAPI/UI/unique IDs, V2/V4/V5 and internal/cross-database isolation",
-    "verification-owned vouchers, orders, owners, users, QR/redemption and Outbox fixtures cleaned",
-    "previous trade images restored and new operations absent",
-    "current trade images restored and full verification repeated",
+    "merchant-only authentication, verifier/visitor/pending denial and database rejection of invalid active-tenant binding",
+    "two-shop isolation, ignored caller scope, exact count, default twenty and stable ID-tie pages",
+    "six exact statuses exclude PAID after-sale history; historical zero-subsidy fields, times and Long pagination match",
+    "live role/account changes apply immediately; disable sources retain errors and revoke current token",
+    "suspended/missing shop and deleted account preserve business errors and current-session revocation",
+    "merchant authority outage returns explicit 503 with unchanged facts and recovers",
+    "actual OpenAPI/UI/Schema, bearer-only internal denial, Gateway isolation, V4/V5 and cross-database denial",
+    "orders/vouchers/redemptions/Outbox, merchant accounts/shops and cross-domain user fixtures cleaned",
+    "previous merchant/trade images restored and new operations absent",
+    "current merchant/trade images restored and full verification repeated",
     "23 components ready; authoritative images, read-only roots and Gateway-only ports",
     "unrelated application containers preserved and bounded logs checked"
   ],
@@ -119,5 +118,6 @@
   "consumerOrderListVerified": true,
   "consumerOrderDetailVerified": true,
   "consumerOrderCancelVerified": true,
-  "consumerVouchersVerified": true
+  "consumerVouchersVerified": true,
+  "merchantOrdersVerified": true
 }
