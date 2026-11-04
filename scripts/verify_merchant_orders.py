@@ -193,8 +193,8 @@ def verify(ssh):
                     if not required.issubset(op['responses']): raise AssertionError('Actual error contract missing')
                     expected_security = [{'BearerAuth':[]}] if name == 'trade' else [{'ServiceIdentity':[],'BearerAuth':[]}]
                     if op.get('security') != expected_security: raise AssertionError('Actual security differs')
-                    if op['operationId'] != ('listMerchantOrders' if name == 'trade' else 'requireMerchantOrderReader'):
-                        raise AssertionError('Operation identity differs')
+                    if op['operationId'] != ('listMerchantOrders' if name == 'trade' else 'InternalMerchantController_orderReader'):
+                        raise AssertionError(name + ' operation identity differs: ' + op['operationId'])
                     if name == 'trade':
                         params = {item['name']:item['schema'] for item in op['parameters']}
                         if params['page'].get('minimum') != 1 or params['page'].get('default') != 1 \

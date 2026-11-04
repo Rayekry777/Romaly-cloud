@@ -37,7 +37,7 @@ public class InternalMerchantController {
 
     /** 仅trade经服务签名调用；先执行原商户经营门禁和订单读取权限。 */
     @GetMapping("/order-reader")
-    @Operation(summary = "校验当前商户订单读取资格", operationId = "requireMerchantOrderReader")
+    @Operation(summary = "校验当前商户订单读取资格", operationId = "InternalMerchantController_orderReader")
     @SecurityRequirement(name = "ServiceIdentity")
     @SecurityRequirement(name = "BearerAuth")
     @ApiResponses({
