@@ -41,7 +41,9 @@ public class MerchantDiscoveryReferenceConfiguration {
             boolean reference = GET_ROUTES.contains(path) && query == null;
             boolean location = "/internal/v1/discovery/location-context".equals(path)
                     && validLocationQuery(query);
-            boolean allowed = "GET".equals(template.method()) && (reference || location)
+            boolean bootstrap = "/internal/v1/discovery/bootstrap/shops".equals(path)
+                    && validPageQuery(query);
+            boolean allowed = "GET".equals(template.method()) && (reference || location || bootstrap)
                     && template.body() == null && "roamly-discovery".equals(caller);
             if (!allowed) {
                 throw new IllegalStateException("merchant discovery reference route is not allowlisted");
@@ -68,6 +70,10 @@ public class MerchantDiscoveryReferenceConfiguration {
     private static boolean validLocationQuery(String query) {
         String number = "-?(?:[0-9]{1,3}(?:\\.[0-9]+)?|\\.[0-9]+)(?:[Ee][+-]?[0-9]+)?";
         return query != null && query.matches("longitude=" + number + "&latitude=" + number);
+    }
+
+    private static boolean validPageQuery(String query) {
+        return query != null && query.matches("afterId=[0-9]{1,19}&limit=[1-9][0-9]{0,2}");
     }
 
     private static String header(feign.RequestTemplate template, String name) {

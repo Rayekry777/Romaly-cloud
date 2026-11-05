@@ -10,6 +10,17 @@ spring:
     nacos:
       discovery:
         enabled: false
+    openfeign:
+      client:
+        config:
+          discoveryMerchantReference:
+            connectTimeout: 2000
+            readTimeout: 5000
+            loggerLevel: none
+          discoveryProductSnapshot:
+            connectTimeout: 2000
+            readTimeout: 5000
+            loggerLevel: none
   datasource:
     url: jdbc:mysql://${DB_HOST}:${DB_PORT:3306}/roamly_discovery?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai&characterEncoding=UTF-8
     username: roamly_discovery
@@ -21,13 +32,32 @@ spring:
     clean-disabled: true
     validate-on-migrate: true
 ray:
+  job:
+    enabled: ${XXL_JOB_ENABLED:false}
+    admin-addresses: ${XXL_JOB_ADMIN_ADDRESSES:}
+    access-token: ${XXL_JOB_ACCESS_TOKEN:}
+    app-name: roamly-discovery
+    address: ${XXL_JOB_EXECUTOR_ADDRESS:}
+    ip: ${XXL_JOB_EXECUTOR_IP:}
+    port: ${XXL_JOB_EXECUTOR_PORT:9998}
+    log-path: ${XXL_JOB_LOG_PATH:/tmp/xxl-job}
+    log-retention-days: ${XXL_JOB_LOG_RETENTION_DAYS:30}
+  discovery:
+    bootstrap:
+      page-size: ${RAY_DISCOVERY_BOOTSTRAP_PAGE_SIZE:200}
   merchant:
     discovery-reference-url: ${RAY_MERCHANT_DISCOVERY_REFERENCE_URL:}
+  product:
+    discovery-snapshot-url: ${RAY_PRODUCT_DISCOVERY_SNAPSHOT_URL:}
   internal:
     discovery-reference:
       caller: roamly-discovery
       key-id: ${RAY_DISCOVERY_MERCHANT_KEY_ID:}
       private-key: ${RAY_DISCOVERY_MERCHANT_PRIVATE_KEY:}
+    product-discovery:
+      caller: roamly-discovery
+      key-id: ${RAY_DISCOVERY_PRODUCT_KEY_ID:}
+      private-key: ${RAY_DISCOVERY_PRODUCT_PRIVATE_KEY:}
 springdoc:
   swagger-ui:
     enabled: false

@@ -3,6 +3,8 @@ package com.roamly.discovery;
 import com.roamly.api.merchant.DiscoveryCityReference;
 import com.roamly.api.merchant.DiscoveryLocationReference;
 import com.roamly.api.merchant.DiscoveryShopTypeReference;
+import com.roamly.api.discovery.DiscoveryShopSnapshot;
+import com.roamly.api.discovery.DiscoverySnapshotPage;
 import java.util.List;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -25,6 +27,12 @@ public interface MerchantDiscoveryReferenceClient {
     @GetMapping("/internal/v1/discovery/location-context")
     DiscoveryLocationReference resolve(@RequestParam("longitude") Double longitude,
             @RequestParam("latitude") Double latitude,
+            @RequestHeader("X-Roamly-Request-Id") String requestId,
+            @RequestHeader("traceparent") String traceparent);
+
+    @GetMapping("/internal/v1/discovery/bootstrap/shops")
+    DiscoverySnapshotPage<DiscoveryShopSnapshot> shops(@RequestParam("afterId") long afterId,
+            @RequestParam("limit") int limit,
             @RequestHeader("X-Roamly-Request-Id") String requestId,
             @RequestHeader("traceparent") String traceparent);
 }

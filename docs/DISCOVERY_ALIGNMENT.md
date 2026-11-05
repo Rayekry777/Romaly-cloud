@@ -36,6 +36,6 @@ merchant/product/trade发布的增量事件必须携带足以覆盖投影的已�
 4. 本地验证空库与升级迁移、重复/乱序/死信重放、0/1/2/多券、上下架/库存/时间窗、关键词、定位覆盖、四排序和大页码。
 5. VM验证真实事件、投影重建、实际OpenAPI/Knife4j、依赖中断时只读已提交投影、跨库1142、旧镜像回退和当前恢复。展示投影P95目标小于3秒。
 
-本地实现进度（2026-11-05）：独立Boot读取应用、V3三张投影/检查点表、匿名公开Controller、自有投影SQL、merchant城市/分类/定位最小引用、独立`merchant.discovery.reference-read`签名范围、Knife4j/OpenAPI已落地；13项服务、迁移契约、签名Filter/Controller和随机端口测试通过。查询不访问外域数据库，可售金额缺失时失败关闭。
+本地实现进度（2026-11-05）：独立Boot读取应用、V3三张投影/检查点表、匿名公开Controller、自有投影SQL、merchant城市/分类/定位最小引用、独立`merchant.discovery.reference-read`签名范围、Knife4j/OpenAPI已落地。V4进一步加入可恢复历史bootstrap：merchant/product以独立签名身份按ID游标返回最小权威快照，每页投影和checkpoint在同一本地事务提交，聚合版本拒绝旧快照覆盖，CAS游标拒绝并发旧执行者；失败续跑，完整轮次完成后才删除源端已不存在且在本轮开始前的投影。XXL handler为`discoveryProjectionBootstrap`且默认关闭。discovery全量20项中19通过、真实MySQL条件测试1项因本机无专用实例跳过。
 
-当前未验证：V3真实MySQL执行、完整领域事件、Broker消费、历史bootstrap、增量checkpoint、全量重建、真实投影数据、VM部署、跨版本回滚和阶段21全量单体对比。由于投影初始为空且尚无填充链路，本接口继续保持“开发中”。
+当前未验证：V3/V4真实MySQL执行、完整领域事件、Broker消费、Inbox去重、trade销量增量、真实全量bootstrap、VM密钥与XXL注册、跨版本回滚和阶段21全量单体对比。历史校准链路已有源码，但实时增量缺失且尚无真实投影数据，本接口继续保持“开发中”。

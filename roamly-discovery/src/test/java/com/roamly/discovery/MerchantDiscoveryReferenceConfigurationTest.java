@@ -48,6 +48,17 @@ class MerchantDiscoveryReferenceConfigurationTest {
                 "/internal/v1/discovery/location-context?longitude=120.1&latitude=30.2&extra=1")));
     }
 
+    @Test
+    void bootstrapRouteRequiresCanonicalKeysetQuery() throws Exception {
+        var pair = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
+        String privateKey = Base64.getEncoder().encodeToString(pair.getPrivate().getEncoded());
+        var interceptor = new MerchantDiscoveryReferenceConfiguration().discoveryReferenceBoundary(
+                "roamly-discovery", "discovery-v1", privateKey);
+        interceptor.apply(template("/internal/v1/discovery/bootstrap/shops?afterId=0&limit=200"));
+        assertThrows(IllegalStateException.class, () -> interceptor.apply(template(
+                "/internal/v1/discovery/bootstrap/shops?limit=200&afterId=0")));
+    }
+
     private static RequestTemplate template(String url) {
         RequestTemplate template = new RequestTemplate();
         template.method("GET");

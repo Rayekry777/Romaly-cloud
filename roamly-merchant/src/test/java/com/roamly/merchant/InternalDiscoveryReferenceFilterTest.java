@@ -43,7 +43,8 @@ class InternalDiscoveryReferenceFilterTest {
 
         for (String target : List.of("/internal/v1/discovery/cities",
                 "/internal/v1/discovery/shop-types",
-                "/internal/v1/discovery/location-context?longitude=120.1&latitude=30.2")) {
+                "/internal/v1/discovery/location-context?longitude=120.1&latitude=30.2",
+                "/internal/v1/discovery/bootstrap/shops?afterId=0&limit=200")) {
             String[] parts = target.split("\\?", 2);
             String query = parts.length == 2 ? parts[1] : null;
             MockHttpServletRequest request = signed(parts[0], query, privateKey, target.hashCode());

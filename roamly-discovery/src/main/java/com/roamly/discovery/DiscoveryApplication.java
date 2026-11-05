@@ -6,7 +6,7 @@ import org.springframework.cloud.openfeign.EnableFeignClients;
 
 /** Runs the discovery projection reader without access to another service's database. */
 @SpringBootApplication
-@EnableFeignClients(clients = MerchantDiscoveryReferenceClient.class)
+@EnableFeignClients(clients = {MerchantDiscoveryReferenceClient.class, ProductDiscoverySnapshotClient.class})
 public class DiscoveryApplication {
     public static void main(String[] args) {
         SpringApplication.run(DiscoveryApplication.class, args);

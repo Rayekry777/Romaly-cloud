@@ -37,6 +37,7 @@ public class InternalServiceFilter extends OncePerRequestFilter {
     static final String DISCOVERY_CITIES_PATH = "/internal/v1/discovery/cities";
     static final String DISCOVERY_TYPES_PATH = "/internal/v1/discovery/shop-types";
     static final String DISCOVERY_LOCATION_PATH = "/internal/v1/discovery/location-context";
+    static final String DISCOVERY_SHOPS_PATH = "/internal/v1/discovery/bootstrap/shops";
     static final Pattern SHOP_CONTENT_PATH = Pattern.compile(
             "/internal/v1/shops/[1-9][0-9]*/content-(?:summary|availability)");
     static final Pattern SHOP_PRODUCT_PATH = Pattern.compile(
@@ -122,7 +123,8 @@ public class InternalServiceFilter extends OncePerRequestFilter {
         boolean postPlacement = POST_PLACEMENT_PATH.equals(path);
         boolean cityContent = CITY_CONTENT_REQUEST_PATH.matcher(path).matches();
         boolean discoveryReference = DISCOVERY_CITIES_PATH.equals(path)
-                || DISCOVERY_TYPES_PATH.equals(path) || DISCOVERY_LOCATION_PATH.equals(path);
+                || DISCOVERY_TYPES_PATH.equals(path) || DISCOVERY_LOCATION_PATH.equals(path)
+                || DISCOVERY_SHOPS_PATH.equals(path);
         String requiredScope = session ? "merchant.session.verify"
                 : shopContent ? "merchant.shop.content-read"
                 : shopProduct ? "merchant.shop.product-read"
@@ -167,6 +169,9 @@ public class InternalServiceFilter extends OncePerRequestFilter {
     private static boolean validDiscoveryQuery(String path, String query) {
         if (DISCOVERY_CITIES_PATH.equals(path) || DISCOVERY_TYPES_PATH.equals(path)) {
             return query == null;
+        }
+        if (DISCOVERY_SHOPS_PATH.equals(path)) {
+            return query != null && query.matches("afterId=[0-9]{1,19}&limit=[1-9][0-9]{0,2}");
         }
         String number = "-?(?:[0-9]{1,3}(?:\\.[0-9]+)?|\\.[0-9]+)(?:[Ee][+-]?[0-9]+)?";
         return query != null && query.matches("longitude=" + number + "&latitude=" + number);

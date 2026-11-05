@@ -22,6 +22,7 @@ ray:
   internal:
     product-trade-trusted-keys: ${RAY_INTERNAL_PRODUCT_TRADE_TRUSTED_KEYS:{}}
     product-shop-applicability-trusted-keys: ${RAY_INTERNAL_PRODUCT_SHOP_APPLICABILITY_TRUSTED_KEYS:{}}
+    discovery-trusted-keys: ${RAY_INTERNAL_DISCOVERY_TRUSTED_KEYS:{}}
     caller: ${RAY_INTERNAL_MERCHANT_CALLER:roamly-product}
     key-id: ${RAY_INTERNAL_MERCHANT_KEY_ID}
     private-key: ${RAY_INTERNAL_MERCHANT_PRIVATE_KEY}

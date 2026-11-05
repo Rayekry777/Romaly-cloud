@@ -24,4 +24,19 @@ class DiscoveryMigrationContractTest {
         assertFalse(normalized.contains("roamly_product."));
         assertFalse(normalized.contains("roamly_trade."));
     }
+
+    @Test
+    void v4AddsRestartMarkersAndFencedCheckpointWithoutBusinessTables() throws Exception {
+        String sql = Files.readString(Path.of(
+                "src/main/resources/db/migration/V4__restartable_projection_bootstrap.sql"));
+        String normalized = sql.toLowerCase(Locale.ROOT);
+        assertTrue(normalized.contains("bootstrap_run_id"));
+        assertTrue(normalized.contains("cursor_id"));
+        assertTrue(normalized.contains("run_state"));
+        assertTrue(normalized.contains("started_at"));
+        assertFalse(normalized.contains("create table shop"));
+        assertFalse(normalized.contains("create table voucher_product"));
+        assertFalse(normalized.contains("roamly_merchant."));
+        assertFalse(normalized.contains("roamly_product."));
+    }
 }
