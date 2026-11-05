@@ -9,6 +9,8 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
+import json
 
 
 PATH = Path(__file__).with_name("deploy_discovery_product_events.py")
@@ -29,6 +31,7 @@ class DiscoveryProductDeploymentContractTest(unittest.TestCase):
         forbidden = [
             "docker compose down -v", "docker volume rm roamly-cloud_mysql-data",
             "docker system prune -af", "rm -rf /home/ub001/roamly-cloud",
+            "docker builder prune -f", "docker image prune -af", "docker image rm old-image",
             "cp /tmp/example /home/ub001/roamly-cloud/core/.env",
             "mysql -e 'DROP DATABASE roamly_discovery'",
         ]
@@ -165,6 +168,41 @@ class DiscoveryProductDeploymentContractTest(unittest.TestCase):
         source = PATH.read_text(encoding="utf-8")
         self.assertIn("/api/internal/v1/discovery/bootstrap/products?afterId=0&limit=1", source)
         self.assertNotIn("/api/internal/v1/products/1/discovery-snapshot", source)
+
+    def test_postbuild_gate_runs_before_acl_and_keeps_old_healthy_images_on_failure(self):
+        source = PATH.read_text(encoding="utf-8")
+        self.assertLess(source.index("postbuild = postbuild_runtime_gate("),
+                        source.index("acl_env = ensure_discovery_acl("))
+        previous = {name: "/old/" + name for name in MODULE.SERVICES}
+        current = {name: {"imageId": "sha256:old-" + name} for name in MODULE.SERVICES}
+        states = {MODULE.CONTAINERS[name]: {"image": current[name]["imageId"], "health": "healthy"}
+                  for name in MODULE.SERVICES}
+        original = RuntimeError("disk reached91percent")
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "docs/verification").mkdir(parents=True)
+            with patch.object(MODULE, "ROOT", root), \
+                    patch.object(MODULE, "preflight_runtime", side_effect=original), \
+                    patch.object(MODULE, "container_state", side_effect=lambda _, name: states[name]), \
+                    patch.object(MODULE, "target") as restore:
+                with self.assertRaises(RuntimeError) as raised:
+                    MODULE.postbuild_runtime_gate(object(), "a" * 40, "/release", previous, current, {})
+                self.assertIs(original, raised.exception)
+                restore.assert_not_called()
+            files = list((root / "docs/verification").glob("discovery-product-events-attempt-*.json"))
+            self.assertEqual(1, len(files))
+            evidence = json.loads(files[0].read_text(encoding="utf-8"))
+            self.assertEqual("POST_BUILD_RUNTIME_PREFLIGHT", evidence["failureStage"])
+            self.assertTrue(evidence["previousReleasesRestored"])
+            self.assertFalse(evidence["cacheImagesOrVolumesRemoved"])
+            self.assertFalse(evidence["applicationUpdateStarted"])
+
+    def test_postbuild_gate_returns_successful_read_only_observation(self):
+        observation = {"rootUsedPercent": 90, "rootAvailableKiB": 20_000_000, "brokerHealthy": True}
+        with patch.object(MODULE, "preflight_runtime", return_value=observation), \
+                patch.object(MODULE, "target") as restore:
+            self.assertIs(observation, MODULE.postbuild_runtime_gate(object(), "a" * 40, "/release", {}, {}, {}))
+            restore.assert_not_called()
 
 
 if __name__ == "__main__":

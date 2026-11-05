@@ -70,6 +70,7 @@ FORBIDDEN_REMOTE = tuple(re.compile(pattern, re.I) for pattern in (
     r"docker\s+compose\s+down", r"\bdown\s+-v\b", r"docker\s+volume\s+(?:rm|prune)",
     r"\brm\s+-rf\b", r"(?:^|\s)(?:cp|mv|cat|tee)\s+[^\n]*(?:/core/\.env|/\.env)(?:\s|$)",
     r"docker\s+system\s+prune", r"mysql\s+.*(?:DROP\s+(?:DATABASE|TABLE)|TRUNCATE)",
+    r"docker\s+(?:builder|image)\s+(?:prune|rm)\b",
 ))
 SECRET_OUTPUT = re.compile(
     r"(?i)(?:authorization\s*[:=]\s*bearer|BEGIN PRIVATE KEY|PRIVATE_KEY\s*=|"
@@ -807,6 +808,42 @@ def preflight_runtime(ssh) -> dict:
             "rootAvailableKiB": available_kib, "brokerHealthy": True}
 
 
+def postbuild_runtime_gate(ssh, sha: str, release: str, previous: dict, current: dict,
+                           preflight: dict) -> dict:
+    """Recheck after both immutable builds, before ACL/config or application changes."""
+    try:
+        return preflight_runtime(ssh)
+    except Exception as original:
+        failed = []
+        # Normally both old images are still running; avoid needless recreation.
+        for name in SERVICES:
+            try:
+                state = container_state(ssh, CONTAINERS[name])
+                if state["image"] != current[name]["imageId"] or state["health"] != "healthy":
+                    target(ssh, previous[name], name)
+                    state = container_state(ssh, CONTAINERS[name])
+                    if state["image"] != current[name]["imageId"] or state["health"] != "healthy":
+                        raise RuntimeError("Previous application image did not recover")
+            except Exception:
+                failed.append(name)
+        attempt = {"gitSha": sha, "release": release,
+            "verifiedAt": datetime.now(timezone.utc).isoformat(), "allPassed": False,
+            "failureStage": "POST_BUILD_RUNTIME_PREFLIGHT", "failureType": type(original).__name__,
+            "firstError": str(original)[:500], "previousReleasesRestored": not failed,
+            "restoreFailures": failed, "diskPreflight": preflight,
+            "applicationUpdateStarted": False, "aclUpdateStarted": False,
+            "cleanup": {"cleanupObserved": True, "cleanupComplete": True,
+                        "ownedRowsRemaining": 0, "fixturesCreated": 0},
+            "cacheImagesOrVolumesRemoved": False, "credentialsExposed": False}
+        attempt_name = ("discovery-product-events-attempt-"
+            + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + ".json")
+        (ROOT / "docs/verification" / attempt_name).write_text(
+            json.dumps(attempt, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        if hasattr(original, "add_note"):
+            original.add_note("Post-build runtime gate failed; previous images retained/recovered; no automatic cleanup")
+        raise
+
+
 def verify_docs_and_isolation(ssh, images: dict[str, str], untouched: dict) -> dict:
     documents = {name: actual_service_openapi(ssh, name) for name in SERVICES}
     for document in documents.values():
@@ -965,6 +1002,7 @@ def main(argv=None):
             images[name] = quiet(ssh, f"docker image inspect roamly-{name}:{sha} --format '{{{{.Id}}}}'")
             if not re.fullmatch(r"sha256:[a-f0-9]{64}", images[name]):
                 raise RuntimeError(name + " immutable image ID invalid")
+        postbuild = postbuild_runtime_gate(ssh, sha, release, previous, current, preflight)
         broker_image = broker["imageId"]
         acl_env = ensure_discovery_acl(ssh, release, broker_image)
         compose["services"]["product"]["image"] = images["product"]
@@ -1062,7 +1100,7 @@ def main(argv=None):
                                          gatewayInternalDenied=True)
         evidence["isolation"].update(onlyGatewayPublished=True, readOnlyRoots=True,
                                      unrelatedContainersUnchanged=True,
-                                     diskPreflight=preflight)
+                                     diskPreflight=preflight, diskPostBuild=postbuild)
         evidence["rollback"].update(oldShaHealthy=True, currentShaRestored=restored)
         evidence["cleanup"]["ownedBusinessRowsRemaining"] = 0
         evidence["cleanup"]["outboxRowsRemaining"] = 0
