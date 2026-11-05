@@ -2,6 +2,8 @@
 
 2026-11-05状态：开发中。目标公开接口为`GET /v1/shops/discovery`，保持单体`discoverShops`的参数、错误码、响应结构、筛选、计分、排序与分页业务结果；处理方式改为discovery自有已提交投影，严禁运行时跨库Join、共享Entity或以同步读取外域数据库代替投影。
 
+二级release精确清理已把根盘从89%降至73%：132个Git可重建且无保护引用候选中只删除按分配块排序的最少72个，释放约32.70GB；当前/直接回滚、ba31准备制品、60个额外候选、镜像、容器、卷、build cache和恢复目录均未删除。第二次resume已通过Product专属账号真实`SEND_OK`、ACL和应用启动，证明Broker写保护阻断已解除；真实v1事件也进入Discovery Inbox一次。投影标题仍为空并非消费丢失，而是Product草稿更新事务把更新前锁定实体交给完整快照Outbox；验收SQL同时用`CONCAT`把NULL标题误判成无行。失败后原Product、Discovery缺席状态、发布指针和自有夹具已安全恢复，完整链路仍不得标记已实现。
+
 首次真实商品写链路已到达Product Outbox，但Broker在根盘89%时按`diskMaxUsedSpaceRatio=75`拒绝写入，事件保持`SENT`并按原eventId重试，未误标`CONFIRMED`。独立product-audit探针复现Broker code 14，排除Discovery消费导致生产确认失败。失败路径已恢复原Product、移除首次Discovery容器并清零全部自有夹具；finance V9、其他组件和消费进度未变。部署脚本已把根盘门禁从91%收紧为低于75%，并新增ACL/应用变更前的Product账号真实`SEND_OK`探针。完成二级精确镜像清理并降至73%以内前不得再次启动业务门禁。
 
 恢复准备已完成但业务门禁尚未重跑：引用闭合审计后精确删除9个可重建且无引用的历史trade镜像，根盘从91%恢复到89%；Product、finance V9、Broker与其余组件未重建，ba31 Product/Discovery准备镜像仍在。resume工具现强制绑定失败attempt中的image ID、revision、基础层、运行配置、应用JAR和Healthcheck摘要；基础digest标签缺席时以当前verified Gateway的完整公共基础层为不可变参考，拒绝只有零散共享层的镜像。部署前后实际核对finance V1至V9，并以临时文件原子替换两个verified指针且支持部分失败恢复。相关34项离线测试通过。本段只解除安全部署阻塞，不把真实Broker/Inbox/投影链路标记为已实现。
