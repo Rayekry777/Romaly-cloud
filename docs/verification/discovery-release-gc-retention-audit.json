@@ -1,0 +1,2030 @@
+{
+  "auditedAt": "2026-11-05T12:32:24.3908142Z",
+  "readOnly": true,
+  "deletionExecuted": false,
+  "pruneExecuted": false,
+  "envFilesRead": false,
+  "remoteRoot": "/home/ub001/roamly-cloud/releases",
+  "counts": {
+    "releaseDirectories": 153,
+    "selectedDirectories": 132,
+    "protectedDirectories": 21,
+    "currentDeclaredReleaseDirectories": 18,
+    "gitRebuildableSelected": 132
+  },
+  "disk": {
+    "before": {
+      "sizeBytes": 211180318720,
+      "usedBytes": 179869876224,
+      "availableBytes": 22489505792,
+      "usePercent": 89
+    },
+    "selectedAllocatedBytes": 43342344192,
+    "projected": {
+      "usedBytes": 136527532032,
+      "availableBytes": 65831849984,
+      "usePercentExact": 67.4679,
+      "dfCeilingPercent": 68.0
+    }
+  },
+  "safety": {
+    "selectedPathsAreExact": true,
+    "selectedUnderReleaseRoot": true,
+    "wildcardDeletionForbidden": true,
+    "containerOrVolumeDeletionForbidden": true,
+    "dockerPruneForbidden": true,
+    "allReleaseFilesHardlinkCountOne": true,
+    "releaseRootHasNoFilesystemMount": true,
+    "selectedContainerBindMountCount": 0,
+    "currentAndDirectRollbackIntersectionCount": 0,
+    "sourceRebuildRequiredForDeletedHistory": true
+  },
+  "protectedReleaseDirectories": [
+    {
+      "path": "/home/ub001/roamly-cloud/releases/0841f65224a7a2f6ea32519bcffdd69dc82f613b/finance-execution-lease-clock",
+      "allocatedBytes": 406097920,
+      "gitSha": "0841f65224a7a2f6ea32519bcffdd69dc82f613b",
+      "gitCommitExists": true,
+      "protectedReasons": [
+        "CURRENT_VERIFIED_OR_EXPLICIT_FINANCE_ROLLBACK"
+      ],
+      "selectedForDeletion": false,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": true
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/1856146ba6e4f80015e76f94cc51f7e9852d7369/xxl-job",
+      "allocatedBytes": 16384,
+      "gitSha": "1856146ba6e4f80015e76f94cc51f7e9852d7369",
+      "gitCommitExists": true,
+      "protectedReasons": [
+        "CURRENT_VERIFIED_OR_EXPLICIT_FINANCE_ROLLBACK"
+      ],
+      "selectedForDeletion": false,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": true
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/27c6d29b8776965f9fe04fe43afe0b38c99dcd7b/finance-merchant-today",
+      "allocatedBytes": 418648064,
+      "gitSha": "27c6d29b8776965f9fe04fe43afe0b38c99dcd7b",
+      "gitCommitExists": true,
+      "protectedReasons": [
+        "CURRENT_VERIFIED_OR_EXPLICIT_FINANCE_ROLLBACK"
+      ],
+      "selectedForDeletion": false,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": true
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/36c68d5c45174d4289cd2b7cfa4763fb38cd3939/support-audit-job",
+      "allocatedBytes": 162463744,
+      "gitSha": "36c68d5c45174d4289cd2b7cfa4763fb38cd3939",
+      "gitCommitExists": true,
+      "protectedReasons": [
+        "CURRENT_VERIFIED_OR_EXPLICIT_FINANCE_ROLLBACK"
+      ],
+      "selectedForDeletion": false,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": true
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/5c56eb29e1458a2f255676dacb197aab693c1436/identity-profile-city",
+      "allocatedBytes": 502120448,
+      "gitSha": "5c56eb29e1458a2f255676dacb197aab693c1436",
+      "gitCommitExists": true,
+      "protectedReasons": [
+        "CURRENT_VERIFIED_OR_EXPLICIT_FINANCE_ROLLBACK"
+      ],
+      "selectedForDeletion": false,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": true
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/5d0a0f61ddf74ad91fb4a3f48d95d35bcbbc0c05/grafana",
+      "allocatedBytes": 53248,
+      "gitSha": "5d0a0f61ddf74ad91fb4a3f48d95d35bcbbc0c05",
+      "gitCommitExists": true,
+      "protectedReasons": [
+        "CURRENT_VERIFIED_OR_EXPLICIT_FINANCE_ROLLBACK"
+      ],
+      "selectedForDeletion": false,
+      "containerBindMounted": true,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": true
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/5d0a0f61ddf74ad91fb4a3f48d95d35bcbbc0c05/logging",
+      "allocatedBytes": 16384,
+      "gitSha": "5d0a0f61ddf74ad91fb4a3f48d95d35bcbbc0c05",
+      "gitCommitExists": true,
+      "protectedReasons": [
+        "CURRENT_VERIFIED_OR_EXPLICIT_FINANCE_ROLLBACK"
+      ],
+      "selectedForDeletion": false,
+      "containerBindMounted": true,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": true
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/5d0a0f61ddf74ad91fb4a3f48d95d35bcbbc0c05/tempo",
+      "allocatedBytes": 12288,
+      "gitSha": "5d0a0f61ddf74ad91fb4a3f48d95d35bcbbc0c05",
+      "gitCommitExists": true,
+      "protectedReasons": [
+        "CURRENT_VERIFIED_OR_EXPLICIT_FINANCE_ROLLBACK"
+      ],
+      "selectedForDeletion": false,
+      "containerBindMounted": true,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": true
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/5ddfda76cb41109301fb7fe0e3be322bdf09e209/platform-audit-export",
+      "allocatedBytes": 177922048,
+      "gitSha": "5ddfda76cb41109301fb7fe0e3be322bdf09e209",
+      "gitCommitExists": true,
+      "protectedReasons": [
+        "PLATFORM_DIRECT_ROLLBACK_REVISION"
+      ],
+      "selectedForDeletion": false,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": true
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/962b128704161b2eb38fbedffb40abc508a9ecb1/trade-export",
+      "allocatedBytes": 357748736,
+      "gitSha": "962b128704161b2eb38fbedffb40abc508a9ecb1",
+      "gitCommitExists": true,
+      "protectedReasons": [
+        "CURRENT_VERIFIED_OR_EXPLICIT_FINANCE_ROLLBACK"
+      ],
+      "selectedForDeletion": false,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": true
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/99ed4d76f3d38a4a22365a655490e7564604e447/logging",
+      "allocatedBytes": 8192,
+      "gitSha": "99ed4d76f3d38a4a22365a655490e7564604e447",
+      "gitCommitExists": false,
+      "protectedReasons": [
+        "GIT_COMMIT_NOT_REBUILDABLE"
+      ],
+      "selectedForDeletion": false,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/b325455da288d18f388a5e3b9c74540f407cad96/alertmanager",
+      "allocatedBytes": 12288,
+      "gitSha": "b325455da288d18f388a5e3b9c74540f407cad96",
+      "gitCommitExists": true,
+      "protectedReasons": [
+        "CURRENT_VERIFIED_OR_EXPLICIT_FINANCE_ROLLBACK"
+      ],
+      "selectedForDeletion": false,
+      "containerBindMounted": true,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": true
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/b325455da288d18f388a5e3b9c74540f407cad96/prometheus",
+      "allocatedBytes": 16384,
+      "gitSha": "b325455da288d18f388a5e3b9c74540f407cad96",
+      "gitCommitExists": true,
+      "protectedReasons": [
+        "CURRENT_VERIFIED_OR_EXPLICIT_FINANCE_ROLLBACK"
+      ],
+      "selectedForDeletion": false,
+      "containerBindMounted": true,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": true
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/ba223b2072a7f6204dfc658993f11413044ea615/merchant-after-sales-queries",
+      "allocatedBytes": 797528064,
+      "gitSha": "ba223b2072a7f6204dfc658993f11413044ea615",
+      "gitCommitExists": true,
+      "protectedReasons": [
+        "CURRENT_VERIFIED_OR_EXPLICIT_FINANCE_ROLLBACK"
+      ],
+      "selectedForDeletion": false,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": true
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/ba31e92a5c260741e20301a8b5aeab222cb57e66/discovery-product-events",
+      "allocatedBytes": 365191168,
+      "gitSha": "ba31e92a5c260741e20301a8b5aeab222cb57e66",
+      "gitCommitExists": true,
+      "protectedReasons": [
+        "PREPARED_DISCOVERY_RESUME_REVISION"
+      ],
+      "selectedForDeletion": false,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/bbe770c49e951f0d220ce9dc8512bb3fea254213/nacos",
+      "allocatedBytes": 212639744,
+      "gitSha": "bbe770c49e951f0d220ce9dc8512bb3fea254213",
+      "gitCommitExists": true,
+      "protectedReasons": [
+        "CURRENT_VERIFIED_OR_EXPLICIT_FINANCE_ROLLBACK"
+      ],
+      "selectedForDeletion": false,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": true
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/bbe770c49e951f0d220ce9dc8512bb3fea254213/rocketmq",
+      "allocatedBytes": 95879168,
+      "gitSha": "bbe770c49e951f0d220ce9dc8512bb3fea254213",
+      "gitCommitExists": true,
+      "protectedReasons": [
+        "CURRENT_VERIFIED_OR_EXPLICIT_FINANCE_ROLLBACK"
+      ],
+      "selectedForDeletion": false,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": true
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/bbe770c49e951f0d220ce9dc8512bb3fea254213/seata",
+      "allocatedBytes": 2625536,
+      "gitSha": "bbe770c49e951f0d220ce9dc8512bb3fea254213",
+      "gitCommitExists": true,
+      "protectedReasons": [
+        "CURRENT_VERIFIED_OR_EXPLICIT_FINANCE_ROLLBACK"
+      ],
+      "selectedForDeletion": false,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": true
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/bbe770c49e951f0d220ce9dc8512bb3fea254213/seaweedfs",
+      "allocatedBytes": 8192,
+      "gitSha": "bbe770c49e951f0d220ce9dc8512bb3fea254213",
+      "gitCommitExists": true,
+      "protectedReasons": [
+        "CURRENT_VERIFIED_OR_EXPLICIT_FINANCE_ROLLBACK"
+      ],
+      "selectedForDeletion": false,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": true
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/eb2c66e851e9e8d88a4b6ec0ceeee3d27ef302ae/managed-refund-writes",
+      "allocatedBytes": 419176448,
+      "gitSha": "eb2c66e851e9e8d88a4b6ec0ceeee3d27ef302ae",
+      "gitCommitExists": true,
+      "protectedReasons": [
+        "CURRENT_VERIFIED_OR_EXPLICIT_FINANCE_ROLLBACK"
+      ],
+      "selectedForDeletion": false,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": true
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/f9cfa09cd046bc2f91a712ee0f5574e54577b164/identity-avatar",
+      "allocatedBytes": 351948800,
+      "gitSha": "f9cfa09cd046bc2f91a712ee0f5574e54577b164",
+      "gitCommitExists": true,
+      "protectedReasons": [
+        "CURRENT_VERIFIED_OR_EXPLICIT_FINANCE_ROLLBACK"
+      ],
+      "selectedForDeletion": false,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": true
+    }
+  ],
+  "selectedReleaseDirectories": [
+    {
+      "path": "/home/ub001/roamly-cloud/releases/02038b29e4542b05728f004cd4c6ed85c0f37c93/support-merchant-commands",
+      "allocatedBytes": 572702720,
+      "gitSha": "02038b29e4542b05728f004cd4c6ed85c0f37c93",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/0879d85e147a1bf1defd01c6d4aff74aa4f62cfe/consumer-order-detail",
+      "allocatedBytes": 420184064,
+      "gitSha": "0879d85e147a1bf1defd01c6d4aff74aa4f62cfe",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/0954537a01f48752c30444bc95b6508a255b4134/finance-settlement-generation",
+      "allocatedBytes": 202854400,
+      "gitSha": "0954537a01f48752c30444bc95b6508a255b4134",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/0bb02a450fc09dabdaccaf115bc02f5edc67022f/support-sla",
+      "allocatedBytes": 162463744,
+      "gitSha": "0bb02a450fc09dabdaccaf115bc02f5edc67022f",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/0c089614313759d5fb8b42480a9fc54248a37658/support-consumer-create",
+      "allocatedBytes": 572686336,
+      "gitSha": "0c089614313759d5fb8b42480a9fc54248a37658",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/0e1a3cc82e446d24a4c596163e28ce2ce80410c8/support-admin-commands",
+      "allocatedBytes": 331943936,
+      "gitSha": "0e1a3cc82e446d24a4c596163e28ce2ce80410c8",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/0ebee564de184d64cf7665d80acbdc6b9bcad90c/finance-export",
+      "allocatedBytes": 344748032,
+      "gitSha": "0ebee564de184d64cf7665d80acbdc6b9bcad90c",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/114a44c5945cdae4d478fd4db29fe1b1b5e7f50b/trade-redemption-confirmation",
+      "allocatedBytes": 766787584,
+      "gitSha": "114a44c5945cdae4d478fd4db29fe1b1b5e7f50b",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/16cd7eb7fde12e1c857a584b7683aa02fe1c2b75/merchant-orders",
+      "allocatedBytes": 390078464,
+      "gitSha": "16cd7eb7fde12e1c857a584b7683aa02fe1c2b75",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/1845289b63d9f817086a6c6bdcd2499ef32a62c2/merchant-application-export",
+      "allocatedBytes": 315957248,
+      "gitSha": "1845289b63d9f817086a6c6bdcd2499ef32a62c2",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/1856146ba6e4f80015e76f94cc51f7e9852d7369/product",
+      "allocatedBytes": 195543040,
+      "gitSha": "1856146ba6e4f80015e76f94cc51f7e9852d7369",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/1856146ba6e4f80015e76f94cc51f7e9852d7369/trade",
+      "allocatedBytes": 206049280,
+      "gitSha": "1856146ba6e4f80015e76f94cc51f7e9852d7369",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/1a21c9b289a3aefeb5560ae2ad201f3931e43f34/identity-profile-city",
+      "allocatedBytes": 502112256,
+      "gitSha": "1a21c9b289a3aefeb5560ae2ad201f3931e43f34",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/1d77d14392461200bc5f43be3a9ac3ad8648c6ec/support-admin-commands",
+      "allocatedBytes": 331948032,
+      "gitSha": "1d77d14392461200bc5f43be3a9ac3ad8648c6ec",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/1d8b5cd9c40fc24ff3a2a7faf4f8912f467b63e8/support-admin-commands",
+      "allocatedBytes": 331943936,
+      "gitSha": "1d8b5cd9c40fc24ff3a2a7faf4f8912f467b63e8",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/1ee549cc50e65db02d2ff2bb72d8352f42016738/support-admin-commands",
+      "allocatedBytes": 331960320,
+      "gitSha": "1ee549cc50e65db02d2ff2bb72d8352f42016738",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/20166a6e9582f7ac0dc3b258085cc2f27bb883c8/identity-profile-city",
+      "allocatedBytes": 502120448,
+      "gitSha": "20166a6e9582f7ac0dc3b258085cc2f27bb883c8",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/2256b1f54a200f6bbf09d45593b2a769b1429dae/redemption-note",
+      "allocatedBytes": 394027008,
+      "gitSha": "2256b1f54a200f6bbf09d45593b2a769b1429dae",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/22d11f3ea985635d8cc90916c65637726ecbfc0c/merchant-after-sales-queries",
+      "allocatedBytes": 797528064,
+      "gitSha": "22d11f3ea985635d8cc90916c65637726ecbfc0c",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/2344f230f30500825ff65f043022c8b851bae492/support-consumer-read",
+      "allocatedBytes": 153903104,
+      "gitSha": "2344f230f30500825ff65f043022c8b851bae492",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/2615311800ab392638f093f33289e4f98b10cc82/consumer-orders",
+      "allocatedBytes": 420175872,
+      "gitSha": "2615311800ab392638f093f33289e4f98b10cc82",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/294cd9dfe2f55fdb13c3fcc81fe0b06dff97e3bf/rocketmq-probe",
+      "allocatedBytes": 95825920,
+      "gitSha": "294cd9dfe2f55fdb13c3fcc81fe0b06dff97e3bf",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/2bf9b00ab31dcf66d4930cca18d199076cf2fb98/support-admin-commands",
+      "allocatedBytes": 331980800,
+      "gitSha": "2bf9b00ab31dcf66d4930cca18d199076cf2fb98",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/2ea6967faae6e85e1ffb218ca1beaa11b6ae101f/finance-settlement-retry",
+      "allocatedBytes": 202862592,
+      "gitSha": "2ea6967faae6e85e1ffb218ca1beaa11b6ae101f",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/31a3d8c1625e6f35ea36e03c8e438d492f79722f/finance-refund-execution",
+      "allocatedBytes": 514433024,
+      "gitSha": "31a3d8c1625e6f35ea36e03c8e438d492f79722f",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/33270f23558d13caaea60baef67b1769f4fd392e/consumer-order-cancel",
+      "allocatedBytes": 215961600,
+      "gitSha": "33270f23558d13caaea60baef67b1769f4fd392e",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/332f9c1a1b48e5ff5640e069784cfe558a9f3d00/support-admin-commands",
+      "allocatedBytes": 331943936,
+      "gitSha": "332f9c1a1b48e5ff5640e069784cfe558a9f3d00",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/3340db68b6c28aa29b62d56a2f206789ac08a101/finance-admin-refund-query",
+      "allocatedBytes": 193101824,
+      "gitSha": "3340db68b6c28aa29b62d56a2f206789ac08a101",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/35e894bd13c3d3c53d2d40f07bd26b1b7cff5fb8/support-consumer-read",
+      "allocatedBytes": 153907200,
+      "gitSha": "35e894bd13c3d3c53d2d40f07bd26b1b7cff5fb8",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/39a67d89c5f5c42c9f66b064a2f150456761e688/support-merchant-commands",
+      "allocatedBytes": 572702720,
+      "gitSha": "39a67d89c5f5c42c9f66b064a2f150456761e688",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/3cd52ada4236cfa7e78f4121a223f07589330335/merchant-orders",
+      "allocatedBytes": 390078464,
+      "gitSha": "3cd52ada4236cfa7e78f4121a223f07589330335",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/3e4766b917a03800d913bc80923f28cacf92e1c8/trade-qr-preview",
+      "allocatedBytes": 215752704,
+      "gitSha": "3e4766b917a03800d913bc80923f28cacf92e1c8",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/3e51a97d2d14da441ac344136198b9b92bc3a1f9/product-audit-job",
+      "allocatedBytes": 204238848,
+      "gitSha": "3e51a97d2d14da441ac344136198b9b92bc3a1f9",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/3ee2e15975ee5b987e12a18d65f86723da070a32/redemption-financial-context",
+      "allocatedBytes": 202932224,
+      "gitSha": "3ee2e15975ee5b987e12a18d65f86723da070a32",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/3f193be21756b10e135513a8ba2440325b7d60f5/managed-refund-writes",
+      "allocatedBytes": 419168256,
+      "gitSha": "3f193be21756b10e135513a8ba2440325b7d60f5",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/41c6071a6dce1616604f51751f0d1f42ee1b4156/finance-refund-request",
+      "allocatedBytes": 604639232,
+      "gitSha": "41c6071a6dce1616604f51751f0d1f42ee1b4156",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/424673ecfec3db592b66611b46aa1132404de843/finance-settlement-query",
+      "allocatedBytes": 202825728,
+      "gitSha": "424673ecfec3db592b66611b46aa1132404de843",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/42e2c551421490ffcdda58d65d722f2ab48d8e8e/support-admin-commands",
+      "allocatedBytes": 331948032,
+      "gitSha": "42e2c551421490ffcdda58d65d722f2ab48d8e8e",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/458b0b68ab7812ba58977117eb024ad26499d207/support-admin-commands",
+      "allocatedBytes": 331948032,
+      "gitSha": "458b0b68ab7812ba58977117eb024ad26499d207",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/45b4d7eb7ee1ccc59d42683e2c9fb3632276af94/support-merchant-commands",
+      "allocatedBytes": 572702720,
+      "gitSha": "45b4d7eb7ee1ccc59d42683e2c9fb3632276af94",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/45d4d431a898f8069cd9cf92954c5bb381c08be9/public-shops",
+      "allocatedBytes": 378417152,
+      "gitSha": "45d4d431a898f8069cd9cf92954c5bb381c08be9",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/495fdafb8a44c606d88298e5591cf325d63f8c87/trade-qr-preview",
+      "allocatedBytes": 215752704,
+      "gitSha": "495fdafb8a44c606d88298e5591cf325d63f8c87",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/4d027aa40e9e7c4529e5bb063b1be1e0091d09de/consumer-order-cancel",
+      "allocatedBytes": 215961600,
+      "gitSha": "4d027aa40e9e7c4529e5bb063b1be1e0091d09de",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/4de7da112e0be724acc0faef7ef5bc5241365310/redemption-queries",
+      "allocatedBytes": 216031232,
+      "gitSha": "4de7da112e0be724acc0faef7ef5bc5241365310",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/4f62baa62b775ec32c56ecfad332c43649ff104b/platform",
+      "allocatedBytes": 177668096,
+      "gitSha": "4f62baa62b775ec32c56ecfad332c43649ff104b",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/4f62baa62b775ec32c56ecfad332c43649ff104b/product",
+      "allocatedBytes": 156364800,
+      "gitSha": "4f62baa62b775ec32c56ecfad332c43649ff104b",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/52aa14facfabe6c60f9171e6ca064ad1c91ecffe/finance-refund-execution",
+      "allocatedBytes": 514433024,
+      "gitSha": "52aa14facfabe6c60f9171e6ca064ad1c91ecffe",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/552f94db7506259ed99454e8af9d2638a8004d54/support-consumer-read",
+      "allocatedBytes": 153907200,
+      "gitSha": "552f94db7506259ed99454e8af9d2638a8004d54",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/55d9c07726bf45cddbb38c18a8e0fc6a1741e648/payment",
+      "allocatedBytes": 396935168,
+      "gitSha": "55d9c07726bf45cddbb38c18a8e0fc6a1741e648",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/561421f70cc7ca67babc2fbfa3ae8e332e669db8/content",
+      "allocatedBytes": 153939968,
+      "gitSha": "561421f70cc7ca67babc2fbfa3ae8e332e669db8",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/570c50cbe5362d090d58b92971379f638082c79a/support-admin-commands",
+      "allocatedBytes": 331956224,
+      "gitSha": "570c50cbe5362d090d58b92971379f638082c79a",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/57ccce34504706918f87fc3f75153dc706e20806/support-admin-commands",
+      "allocatedBytes": 331964416,
+      "gitSha": "57ccce34504706918f87fc3f75153dc706e20806",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/57f164a7da4cc1d6a38e1e7a9411fa7ffa80746f/merchant-after-sales-queries",
+      "allocatedBytes": 797519872,
+      "gitSha": "57f164a7da4cc1d6a38e1e7a9411fa7ffa80746f",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/592a95f8fa0f2fc683a9389738d975ef504892ae/redemption-queries",
+      "allocatedBytes": 216031232,
+      "gitSha": "592a95f8fa0f2fc683a9389738d975ef504892ae",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/5a93f4878584b964cee01bc3e061232328033940/public-shops",
+      "allocatedBytes": 378417152,
+      "gitSha": "5a93f4878584b964cee01bc3e061232328033940",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/5d2f5ffe9406caa81a4332086eedef3588888467/support-admin-commands",
+      "allocatedBytes": 331952128,
+      "gitSha": "5d2f5ffe9406caa81a4332086eedef3588888467",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/5df34e21c95bc476601059f384c7a77c142d2540/support-admin-commands",
+      "allocatedBytes": 331984896,
+      "gitSha": "5df34e21c95bc476601059f384c7a77c142d2540",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/5f6a0dfe6d8304bbb73ed062f9fd537213c1ecaf/merchant-after-sales-queries",
+      "allocatedBytes": 797519872,
+      "gitSha": "5f6a0dfe6d8304bbb73ed062f9fd537213c1ecaf",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/5fd50b163126cc4f528d407617929596f557019d/redemption-note",
+      "allocatedBytes": 394031104,
+      "gitSha": "5fd50b163126cc4f528d407617929596f557019d",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/627a9c221b0c8e97052fb44ea87c2f88c6a96721/finance-refund-execution",
+      "allocatedBytes": 514437120,
+      "gitSha": "627a9c221b0c8e97052fb44ea87c2f88c6a96721",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/63ead07f84e6a8a0579e60a9feaf9b81f6f986fe/merchant-redemption-income",
+      "allocatedBytes": 390086656,
+      "gitSha": "63ead07f84e6a8a0579e60a9feaf9b81f6f986fe",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/69d463009f5258adb08117a925c46ce17c935fe0/support-consumer-read",
+      "allocatedBytes": 153907200,
+      "gitSha": "69d463009f5258adb08117a925c46ce17c935fe0",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/6a8b30b17144fe14bfbc68b2fd2d381a3f50cfa8/trade-admin-orders",
+      "allocatedBytes": 215908352,
+      "gitSha": "6a8b30b17144fe14bfbc68b2fd2d381a3f50cfa8",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/6bcec46030a04c04a438e230eb0f86e820c37ed0/finance-refund-query",
+      "allocatedBytes": 193093632,
+      "gitSha": "6bcec46030a04c04a438e230eb0f86e820c37ed0",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/6da1844dd66ac0267a1ac26a3e9c6f25eae11f63/finance-merchant-summary",
+      "allocatedBytes": 202801152,
+      "gitSha": "6da1844dd66ac0267a1ac26a3e9c6f25eae11f63",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/6f8a38a31015a6005a4380d6c7d153d247c01a5d/support-consumer-read",
+      "allocatedBytes": 153894912,
+      "gitSha": "6f8a38a31015a6005a4380d6c7d153d247c01a5d",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/702e03e148e746f676bd495cbf7ee713922cb352/managed-refund-writes",
+      "allocatedBytes": 419164160,
+      "gitSha": "702e03e148e746f676bd495cbf7ee713922cb352",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/71f7ac8508e8873f2d3735d724eb4444ac255c25/identity-avatar",
+      "allocatedBytes": 351956992,
+      "gitSha": "71f7ac8508e8873f2d3735d724eb4444ac255c25",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/73eea701da1c9e621a5169bb97b3465938c520cc/finance-settlement-retry",
+      "allocatedBytes": 202862592,
+      "gitSha": "73eea701da1c9e621a5169bb97b3465938c520cc",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/7415933e1bb97b574e20171891277cb97c169f42/identity",
+      "allocatedBytes": 16384,
+      "gitSha": "7415933e1bb97b574e20171891277cb97c169f42",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/7415933e1bb97b574e20171891277cb97c169f42/merchant",
+      "allocatedBytes": 173838336,
+      "gitSha": "7415933e1bb97b574e20171891277cb97c169f42",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/7415933e1bb97b574e20171891277cb97c169f42/trade",
+      "allocatedBytes": 160514048,
+      "gitSha": "7415933e1bb97b574e20171891277cb97c169f42",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/745a46b5a3d8a767ee548e22ef7a8969b947f8a5/trade-admin-orders",
+      "allocatedBytes": 215908352,
+      "gitSha": "745a46b5a3d8a767ee548e22ef7a8969b947f8a5",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/757a6bc7db81315ae3adc85e1353bae9b97a2cf3/finance-settlement-query",
+      "allocatedBytes": 202825728,
+      "gitSha": "757a6bc7db81315ae3adc85e1353bae9b97a2cf3",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/758108e0dd21e88821d26c36c87f24a284a5eadd/finance-refund-execution",
+      "allocatedBytes": 514433024,
+      "gitSha": "758108e0dd21e88821d26c36c87f24a284a5eadd",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/7e31f68f53453bdddedc27db9cc7c1ce3b881115/support-sla",
+      "allocatedBytes": 162463744,
+      "gitSha": "7e31f68f53453bdddedc27db9cc7c1ce3b881115",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/7f31ffeaabf336b74ba9b9bc3754fa9878fdb405/finance-admin-refund-decision",
+      "allocatedBytes": 408936448,
+      "gitSha": "7f31ffeaabf336b74ba9b9bc3754fa9878fdb405",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/7f43ff020ffea38a06e75ea0b900941ff7f516ea/finance-admin-ledger",
+      "allocatedBytes": 202792960,
+      "gitSha": "7f43ff020ffea38a06e75ea0b900941ff7f516ea",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/8178abb459beca63302d36e855873b0a1916b271/support-sla",
+      "allocatedBytes": 162463744,
+      "gitSha": "8178abb459beca63302d36e855873b0a1916b271",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/82e500508805cd0efac65406c6cf33ab19f4e687/trade-redemption-confirmation",
+      "allocatedBytes": 766783488,
+      "gitSha": "82e500508805cd0efac65406c6cf33ab19f4e687",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/83d9ca9804c45281747fcd29777d88d06ae53962/support",
+      "allocatedBytes": 140111872,
+      "gitSha": "83d9ca9804c45281747fcd29777d88d06ae53962",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/8732f4d695360b91bf51b548f57f4c150599a5ce/trade-admin-order-detail",
+      "allocatedBytes": 594251776,
+      "gitSha": "8732f4d695360b91bf51b548f57f4c150599a5ce",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/879ffb8215541b31c32f40484e460561f0b7519a/trade-redemption-reversal",
+      "allocatedBytes": 397029376,
+      "gitSha": "879ffb8215541b31c32f40484e460561f0b7519a",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/8bc9bb272799f290a23660c93399d86fc4c9d96c/support-admin-commands",
+      "allocatedBytes": 331972608,
+      "gitSha": "8bc9bb272799f290a23660c93399d86fc4c9d96c",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/92dc8a5258d004a54c2174458e47fdd3036a6234/support-merchant-commands",
+      "allocatedBytes": 572702720,
+      "gitSha": "92dc8a5258d004a54c2174458e47fdd3036a6234",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/934b91c50f910f41ddb6c1a48c2353b0559961e2/consumer-vouchers",
+      "allocatedBytes": 215977984,
+      "gitSha": "934b91c50f910f41ddb6c1a48c2353b0559961e2",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/950e4fbb5458ef4356630f93227721d2c62cb79c/finance-settlement-query",
+      "allocatedBytes": 202825728,
+      "gitSha": "950e4fbb5458ef4356630f93227721d2c62cb79c",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/98039c58d3853419d1e98627cbe014d64bdf4e11/support-merchant-read",
+      "allocatedBytes": 328015872,
+      "gitSha": "98039c58d3853419d1e98627cbe014d64bdf4e11",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/988b0830f8b79c20a3ae5ea4d20f1fdd2a1db7f4/finance-export",
+      "allocatedBytes": 344743936,
+      "gitSha": "988b0830f8b79c20a3ae5ea4d20f1fdd2a1db7f4",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/992b4254d448e0bbeffcfb5df106897dd85c7ea1/support-attachments",
+      "allocatedBytes": 153968640,
+      "gitSha": "992b4254d448e0bbeffcfb5df106897dd85c7ea1",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/9b2b8b11864dcb99ef6ba4f70b1f354186b42028/support-admin-commands",
+      "allocatedBytes": 331948032,
+      "gitSha": "9b2b8b11864dcb99ef6ba4f70b1f354186b42028",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/a21ca14c893a643daa91ba0a6ea5a2ebea222e6c/finance-refund-execution",
+      "allocatedBytes": 514437120,
+      "gitSha": "a21ca14c893a643daa91ba0a6ea5a2ebea222e6c",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/a92295940f1426be174c9192e6c0c77dfe925d5a/support-attachments",
+      "allocatedBytes": 153968640,
+      "gitSha": "a92295940f1426be174c9192e6c0c77dfe925d5a",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/aa78d7ce41c2be2f8231608f3a60c4ea5ed0c07c/discovery-product-events",
+      "allocatedBytes": 365187072,
+      "gitSha": "aa78d7ce41c2be2f8231608f3a60c4ea5ed0c07c",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/ab170f57d0ff05f3d222ec0d5cfdaffd21aafb16/merchant-after-sales-queries",
+      "allocatedBytes": 797523968,
+      "gitSha": "ab170f57d0ff05f3d222ec0d5cfdaffd21aafb16",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/ac24320c3834d4a197d91bd51e744652029fd74b/finance-settlement-query",
+      "allocatedBytes": 202825728,
+      "gitSha": "ac24320c3834d4a197d91bd51e744652029fd74b",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/b0e359920ec74d1ccdc66948170884626590877f/merchant-orders",
+      "allocatedBytes": 390078464,
+      "gitSha": "b0e359920ec74d1ccdc66948170884626590877f",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/b325455da288d18f388a5e3b9c74540f407cad96/logging",
+      "allocatedBytes": 16384,
+      "gitSha": "b325455da288d18f388a5e3b9c74540f407cad96",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/b51c9866d4693ec5fac133f166d00e145aa1151b/finance-admin-refund-decision",
+      "allocatedBytes": 408940544,
+      "gitSha": "b51c9866d4693ec5fac133f166d00e145aa1151b",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/b796a937a84c814d34c37436af1455a7f65a832b/support-attachments",
+      "allocatedBytes": 153968640,
+      "gitSha": "b796a937a84c814d34c37436af1455a7f65a832b",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/b84a7a2108b51e10c21fff5b121bdf5c47eb7a2d/consumer-order-cancel",
+      "allocatedBytes": 215961600,
+      "gitSha": "b84a7a2108b51e10c21fff5b121bdf5c47eb7a2d",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/b9552056f639bb61b506f45123fb63a98f070fbb/support",
+      "allocatedBytes": 140111872,
+      "gitSha": "b9552056f639bb61b506f45123fb63a98f070fbb",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/ba57d7eef434946b30c5c150db98023cd9b58704/finance-refund-execution",
+      "allocatedBytes": 514433024,
+      "gitSha": "ba57d7eef434946b30c5c150db98023cd9b58704",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/beb5489bb23c8592b51e2548a0d4d8c6848c0feb/consumer-order-cancel",
+      "allocatedBytes": 215965696,
+      "gitSha": "beb5489bb23c8592b51e2548a0d4d8c6848c0feb",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/bf886f83de779a9e2f254becdfb8701047ff6041/support-consumer-read",
+      "allocatedBytes": 153899008,
+      "gitSha": "bf886f83de779a9e2f254becdfb8701047ff6041",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/c07fbbfbca5f9ee71b3ac652cfbfe15128860447/support-admin-query",
+      "allocatedBytes": 153985024,
+      "gitSha": "c07fbbfbca5f9ee71b3ac652cfbfe15128860447",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/c41efbc97b44b790cecdce6cdcf77927fbf4db35/support-admin-commands",
+      "allocatedBytes": 331968512,
+      "gitSha": "c41efbc97b44b790cecdce6cdcf77927fbf4db35",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/c69de2c2d5eccbeb7a59156a19548ebcc1c7b89d/merchant-orders",
+      "allocatedBytes": 390078464,
+      "gitSha": "c69de2c2d5eccbeb7a59156a19548ebcc1c7b89d",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/c94443661fedc15a97edb7834e2bf98b506c4941/trade-admin-order-detail",
+      "allocatedBytes": 594251776,
+      "gitSha": "c94443661fedc15a97edb7834e2bf98b506c4941",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/ca050c092b7aee06a51ba536e38e5d21a1d545ea/support-consumer-read",
+      "allocatedBytes": 153911296,
+      "gitSha": "ca050c092b7aee06a51ba536e38e5d21a1d545ea",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/d09043c5946f4c7541c37dafbd2cb63748f9d224/product-export",
+      "allocatedBytes": 337666048,
+      "gitSha": "d09043c5946f4c7541c37dafbd2cb63748f9d224",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/d723e00a6a540c786d0779871dc4aa3ae7af3c59/support-admin-commands",
+      "allocatedBytes": 331943936,
+      "gitSha": "d723e00a6a540c786d0779871dc4aa3ae7af3c59",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/d8c636fac30af24e9e1d66f7135619f33ce373f9/support-admin-commands",
+      "allocatedBytes": 331943936,
+      "gitSha": "d8c636fac30af24e9e1d66f7135619f33ce373f9",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/d916058f8f8220160b642f0fc9fc6fdf8fea9a2d/support-sla",
+      "allocatedBytes": 162467840,
+      "gitSha": "d916058f8f8220160b642f0fc9fc6fdf8fea9a2d",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/d9f71b1f810fdb99ee845d79988dcc50a785b727/support-admin-commands",
+      "allocatedBytes": 331956224,
+      "gitSha": "d9f71b1f810fdb99ee845d79988dcc50a785b727",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/daa7c1cdfe050d517c6c457eb62993afdd2ef0a4/finance-admin-ledger",
+      "allocatedBytes": 202792960,
+      "gitSha": "daa7c1cdfe050d517c6c457eb62993afdd2ef0a4",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/daca09918dfcd5de1aa09fd7ff7bb223d065d91a/finance-settlement-generation",
+      "allocatedBytes": 202858496,
+      "gitSha": "daca09918dfcd5de1aa09fd7ff7bb223d065d91a",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/db6250230f5ab935a7be90f3234b9e2fc6b0bf9b/trade-admin-order-detail",
+      "allocatedBytes": 594247680,
+      "gitSha": "db6250230f5ab935a7be90f3234b9e2fc6b0bf9b",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/e048496f9e02a1df5a858eac3700017281d420fd/trade-export",
+      "allocatedBytes": 357748736,
+      "gitSha": "e048496f9e02a1df5a858eac3700017281d420fd",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/e278a40df435ae99c00a3994ddd119805900f832/gateway",
+      "allocatedBytes": 141815808,
+      "gitSha": "e278a40df435ae99c00a3994ddd119805900f832",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/e278a40df435ae99c00a3994ddd119805900f832/merchant",
+      "allocatedBytes": 173719552,
+      "gitSha": "e278a40df435ae99c00a3994ddd119805900f832",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/e3e06dd2d57a13a7493a25a33307cd3a92d216f8/merchant-orders",
+      "allocatedBytes": 390074368,
+      "gitSha": "e3e06dd2d57a13a7493a25a33307cd3a92d216f8",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/e580b727f3a1993c37e5456bb73d5fa484402ade/finance-refund-request",
+      "allocatedBytes": 604643328,
+      "gitSha": "e580b727f3a1993c37e5456bb73d5fa484402ade",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/eba05496203f3ca5a13cbf5b76ea2d6d7d0cd538/identity-profile-city",
+      "allocatedBytes": 502112256,
+      "gitSha": "eba05496203f3ca5a13cbf5b76ea2d6d7d0cd538",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/ec735cb04cddd49413fe62949501a3d88a7a8e80/product-audit-job",
+      "allocatedBytes": 204234752,
+      "gitSha": "ec735cb04cddd49413fe62949501a3d88a7a8e80",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/ecb5a30db83db00077ff462176a3a336a0163bdb/managed-refund-writes",
+      "allocatedBytes": 419172352,
+      "gitSha": "ecb5a30db83db00077ff462176a3a336a0163bdb",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/f62e955d7c6ea9c3a16d60bd8c0d09ce28096ad7/redemption-preview",
+      "allocatedBytes": 411467776,
+      "gitSha": "f62e955d7c6ea9c3a16d60bd8c0d09ce28096ad7",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/f929d2c4bdd0c295ca79dc6656ac2fdb9b9fdcf2/product",
+      "allocatedBytes": 195538944,
+      "gitSha": "f929d2c4bdd0c295ca79dc6656ac2fdb9b9fdcf2",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/f929d2c4bdd0c295ca79dc6656ac2fdb9b9fdcf2/trade",
+      "allocatedBytes": 206053376,
+      "gitSha": "f929d2c4bdd0c295ca79dc6656ac2fdb9b9fdcf2",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/f92df084f7a90fab9061a36cfdd07f46ec732b83/platform",
+      "allocatedBytes": 177954816,
+      "gitSha": "f92df084f7a90fab9061a36cfdd07f46ec732b83",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/f944476b5fd5652a1b03b92cc6c435d70fc17ea8/finance-merchant-summary",
+      "allocatedBytes": 202801152,
+      "gitSha": "f944476b5fd5652a1b03b92cc6c435d70fc17ea8",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/fdc1434f61f7c2ec08ad4296bd5ccadcbdd7c813/merchant-after-sales-queries",
+      "allocatedBytes": 797519872,
+      "gitSha": "fdc1434f61f7c2ec08ad4296bd5ccadcbdd7c813",
+      "gitCommitExists": true,
+      "protectedReasons": null,
+      "selectedForDeletion": true,
+      "containerBindMounted": false,
+      "hardLinkedFiles": false,
+      "externalCurrentOrDirectRollbackPointer": false
+    }
+  ],
+  "currentVerifiedManifests": [
+    {
+      "path": "/home/ub001/roamly-cloud/alertmanager-verified.json",
+      "service": "alertmanager",
+      "declaredReleases": [
+        {
+          "field": "$.release",
+          "release": "/home/ub001/roamly-cloud/releases/b325455da288d18f388a5e3b9c74540f407cad96/alertmanager"
+        }
+      ],
+      "declaredRollbackRevisions": []
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/content-verified.json",
+      "service": "content",
+      "declaredReleases": [
+        {
+          "field": "$.release",
+          "release": "/home/ub001/roamly-cloud/releases/5c56eb29e1458a2f255676dacb197aab693c1436/identity-profile-city"
+        }
+      ],
+      "declaredRollbackRevisions": []
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/finance-verified.json",
+      "service": "finance",
+      "declaredReleases": [
+        {
+          "field": "$.release",
+          "release": "/home/ub001/roamly-cloud/releases/0841f65224a7a2f6ea32519bcffdd69dc82f613b/finance-execution-lease-clock"
+        },
+        {
+          "field": "$.settlementQueryRollbackRelease",
+          "release": "/home/ub001/roamly-cloud/releases/27c6d29b8776965f9fe04fe43afe0b38c99dcd7b/finance-merchant-today"
+        }
+      ],
+      "declaredRollbackRevisions": []
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/gateway-verified.json",
+      "service": "gateway",
+      "declaredReleases": [
+        {
+          "field": "$.release",
+          "release": "/home/ub001/roamly-cloud/releases/962b128704161b2eb38fbedffb40abc508a9ecb1/trade-export"
+        }
+      ],
+      "declaredRollbackRevisions": []
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/grafana-verified.json",
+      "service": "grafana",
+      "declaredReleases": [
+        {
+          "field": "$.release",
+          "release": "/home/ub001/roamly-cloud/releases/5d0a0f61ddf74ad91fb4a3f48d95d35bcbbc0c05/grafana"
+        }
+      ],
+      "declaredRollbackRevisions": []
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/identity-verified.json",
+      "service": "identity",
+      "declaredReleases": [
+        {
+          "field": "$.release",
+          "release": "/home/ub001/roamly-cloud/releases/f9cfa09cd046bc2f91a712ee0f5574e54577b164/identity-avatar"
+        }
+      ],
+      "declaredRollbackRevisions": []
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/loki-verified.json",
+      "service": "loki",
+      "declaredReleases": [
+        {
+          "field": "$.release",
+          "release": "/home/ub001/roamly-cloud/releases/5d0a0f61ddf74ad91fb4a3f48d95d35bcbbc0c05/logging"
+        }
+      ],
+      "declaredRollbackRevisions": []
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/merchant-verified.json",
+      "service": "merchant",
+      "declaredReleases": [
+        {
+          "field": "$.release",
+          "release": "/home/ub001/roamly-cloud/releases/ba223b2072a7f6204dfc658993f11413044ea615/merchant-after-sales-queries"
+        }
+      ],
+      "declaredRollbackRevisions": []
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/nacos-verified.json",
+      "service": "nacos",
+      "declaredReleases": [
+        {
+          "field": "$.release",
+          "release": "/home/ub001/roamly-cloud/releases/bbe770c49e951f0d220ce9dc8512bb3fea254213/nacos"
+        }
+      ],
+      "declaredRollbackRevisions": []
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/platform-verified.json",
+      "service": "platform",
+      "declaredReleases": [
+        {
+          "field": "$.release",
+          "release": "/home/ub001/roamly-cloud/releases/f9cfa09cd046bc2f91a712ee0f5574e54577b164/identity-avatar"
+        }
+      ],
+      "declaredRollbackRevisions": [
+        {
+          "field": "$.rollbackPreviousGitSha",
+          "gitSha": "5ddfda76cb41109301fb7fe0e3be322bdf09e209"
+        },
+        {
+          "field": "$.voucherMediaRollbackPreviousGitSha",
+          "gitSha": "18890c67028e03bc3aede7edf6e8d6147970d7ec"
+        }
+      ]
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/product-verified.json",
+      "service": "product",
+      "declaredReleases": [
+        {
+          "field": "$.release",
+          "release": "/home/ub001/roamly-cloud/releases/ba223b2072a7f6204dfc658993f11413044ea615/merchant-after-sales-queries"
+        }
+      ],
+      "declaredRollbackRevisions": []
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/prometheus-verified.json",
+      "service": "prometheus",
+      "declaredReleases": [
+        {
+          "field": "$.release",
+          "release": "/home/ub001/roamly-cloud/releases/b325455da288d18f388a5e3b9c74540f407cad96/prometheus"
+        }
+      ],
+      "declaredRollbackRevisions": []
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/rocketmq-verified.json",
+      "service": "rocketmq",
+      "declaredReleases": [
+        {
+          "field": "$.release",
+          "release": "/home/ub001/roamly-cloud/releases/bbe770c49e951f0d220ce9dc8512bb3fea254213/rocketmq"
+        }
+      ],
+      "declaredRollbackRevisions": []
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/seata-verified.json",
+      "service": "seata",
+      "declaredReleases": [
+        {
+          "field": "$.release",
+          "release": "/home/ub001/roamly-cloud/releases/bbe770c49e951f0d220ce9dc8512bb3fea254213/seata"
+        }
+      ],
+      "declaredRollbackRevisions": []
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/seaweedfs-verified.json",
+      "service": "seaweedfs",
+      "declaredReleases": [
+        {
+          "field": "$.release",
+          "release": "/home/ub001/roamly-cloud/releases/bbe770c49e951f0d220ce9dc8512bb3fea254213/seaweedfs"
+        }
+      ],
+      "declaredRollbackRevisions": []
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/support-verified.json",
+      "service": "support",
+      "declaredReleases": [
+        {
+          "field": "$.release",
+          "release": "/home/ub001/roamly-cloud/releases/36c68d5c45174d4289cd2b7cfa4763fb38cd3939/support-audit-job"
+        }
+      ],
+      "declaredRollbackRevisions": []
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/tempo-verified.json",
+      "service": "tempo",
+      "declaredReleases": [
+        {
+          "field": "$.release",
+          "release": "/home/ub001/roamly-cloud/releases/5d0a0f61ddf74ad91fb4a3f48d95d35bcbbc0c05/tempo"
+        }
+      ],
+      "declaredRollbackRevisions": []
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/trade-verified.json",
+      "service": "trade",
+      "declaredReleases": [
+        {
+          "field": "$.release",
+          "release": "/home/ub001/roamly-cloud/releases/eb2c66e851e9e8d88a4b6ec0ceeee3d27ef302ae/managed-refund-writes"
+        }
+      ],
+      "declaredRollbackRevisions": []
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/xxl-job-verified.json",
+      "service": "xxl-job",
+      "declaredReleases": [
+        {
+          "field": "$.release",
+          "release": "/home/ub001/roamly-cloud/releases/1856146ba6e4f80015e76f94cc51f7e9852d7369/xxl-job"
+        }
+      ],
+      "declaredRollbackRevisions": []
+    }
+  ],
+  "explicitRollbackGaps": [
+    {
+      "service": "platform",
+      "gitSha": "18890c67028e03bc3aede7edf6e8d6147970d7ec",
+      "releaseDirectoryPresent": false,
+      "imagePresent": false,
+      "existingGapBeforeCleanup": true,
+      "missingImageIds": [
+        "sha256:e6c1526f492defd722bce67f2ff1224b1ccfc1ec6e303ddd100a4e16edb29869"
+      ]
+    },
+    {
+      "service": "platform",
+      "gitSha": "5ddfda76cb41109301fb7fe0e3be322bdf09e209",
+      "releaseDirectoryPresent": true,
+      "composeImageCount": 6,
+      "composeImagesPresent": 1,
+      "composeImagesMissing": 5,
+      "existingGapBeforeCleanup": true,
+      "missingImageIds": [
+        "sha256:f2d3b41c973bcfdc8a363324da74cce53f3bad4eecb038970007146dc02a1337",
+        "sha256:67c16bb7c95c896cc681e690cd616cc39f7d12ce94af9c612f0c3230c9906db9",
+        "sha256:fb9a7960e7673f25a17da381d8110d2386f96e57e998dbfaf4e8a613ab44d693",
+        "sha256:c8c2d620aee81618fad8871658a72e3d95d21589e41b622652a712611eb6d70a",
+        "sha256:8fe6fcc2e86b8aa38a39d5aa883a75ac7c6cf87442dd4a8afd11ab03198d1e58"
+      ]
+    }
+  ],
+  "auditConclusion": "SAFE_FOR_EXACT_DIRECTORY_DELETION_ONLY_AFTER_IMMEDIATE_RECHECK",
+  "notes": [
+    "Selected directories are historical deployment artifacts only; their Git commits exist locally and can rebuild them.",
+    "Current verified releases, Finance explicit rollback, Platform direct rollback directory, ba31 prepared Discovery release, and the non-rebuildable 99ed logging directory remain protected.",
+    "The two Platform rollback gaps existed before this audit and are not caused or repaired by this cleanup.",
+    "No remote delete, deployment, image removal, container removal, volume removal, or prune was executed."
+  ]
+}
