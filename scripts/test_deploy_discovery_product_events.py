@@ -24,6 +24,18 @@ SPEC.loader.exec_module(MODULE)
 
 
 class DiscoveryProductDeploymentContractTest(unittest.TestCase):
+    def test_broker_outage_retry_keeps_sent_state_and_releases_lease(self):
+        waiting = ("event", "SENT", 2, object(), None, None, object())
+        self.assertTrue(MODULE.outbox_waits_for_retry_after_send_failure(waiting))
+        for row in (
+                None,
+                ("event", "PENDING", 2, object(), None, None, object()),
+                ("event", "SENT", 0, object(), None, None, object()),
+                ("event", "SENT", 2, object(), "lease", object(), object()),
+                ("event", "CONFIRMED", 2, object(), None, None, object())):
+            with self.subTest(row=row):
+                self.assertFalse(MODULE.outbox_waits_for_retry_after_send_failure(row))
+
     def test_artifact_dependencies_match_each_services_declared_reactor_libraries(self):
         namespace = {"m": "http://maven.apache.org/POM/4.0.0"}
         for name, expected in MODULE.EMBEDDED_MODULES.items():

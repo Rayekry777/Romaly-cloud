@@ -8,6 +8,8 @@ scope: Roamly 单体到独立微服务的等价迁移
 reviewStatus: confirmed
 implementationStatus: 开发中
 
+2026-11-05 Discovery Broker故障门禁断言已对齐既有Outbox语义、完整复验待执行：新Product快照已越过真实Inbox/投影、重复、乱序、同版本时间栅栏、毒消息事务回滚、Discovery重启和消费者停机恢复；Broker停机后真实v4商品写仍提交，Outbox同eventId重试9次。验收脚本误等`PENDING`，但`JdbcOutbox`既有契约是领取时置`SENT`，发送失败保持`SENT`、清空租约并设置下一可用时间，只有Broker确认才转`CONFIRMED`。门禁现显式检查`SENT + attempts>0 + lease_token/lease_until为空 + available_at存在`，并新增离线契约测试；失败批次已恢复旧Product、Broker健康、Discovery/发布指针缺席、23组件运行和自有夹具清理完成。该修正不改业务代码、表结构、公开接口或消息语义；第三次VM复验通过前阶段13仍为“开发中”。
+
 2026-11-05 Product草稿完整快照修复已完成本地验证、VM复验待执行：`ProductDraftUpdateTransaction`在条件更新主表并替换子表后，不再仅修改更新前锁定实体的版本，而是在同一事务内按主键重读商品并校验门店和目标版本，再用重读后的标题、库存、金额、状态和数据库更新时间写审计与`ProductDiscoveryChanged` Outbox并作为响应返回；重读缺失或不一致会回滚整个本地事务。部署门禁查询改为独立读取Inbox数量、标题和版本，不再用`CONCAT`混淆NULL与无行。2个聚焦类10项测试、Product/Discovery聚合compile、Python语法和34项部署安全测试通过；无DDL、依赖、公开OpenAPI、权限或状态机变化。单体路径更新后本就通过`selectById`重读响应，且审计不接收商品快照，经只读核查不存在同类缺陷，未机械修改。真实Broker、重复/乱序、故障恢复和回滚门禁尚未重跑，阶段13保持“开发中”。
 
 2026-11-05 Discovery二级制品清理与第二次真实复验已安全收口、商品更新快照缺陷待修复：153个历史release目录经Git可重建、verified/显式回滚、容器挂载和硬链接审计后，有132个符合清理边界；按实际占用从大到小只删除达到73%门禁所需的最少72个，释放约32.70GB，根盘由89%降至73%，另外60个候选和21个保护目录保留。未删除镜像、容器、数据卷、build cache、恢复目录或环境文件，304镜像、25容器、45卷、ba31准备镜像和当前/直接回滚制品保持；清理前既有6个Platform历史回滚镜像缺口未扩大。随后Product最小权限账号真实`SEND_OK`、ACL和服务启动通过，v1商品事件到达Discovery Inbox且只消费一次，但投影标题仍为空；失败流程已恢复原Product、移除首次Discovery、保持发布指针缺席并清理自有业务夹具。根因是草稿全量更新后用更新前锁定实体生成`ProductDiscoveryChanged`，验收又以`CONCAT(NULL,...)`误报为无投影行。阶段13和公开发现接口继续“开发中”，证据见`docs/verification/discovery-release-gc-retention-audit.json`、`discovery-release-gc-execution.json`和`discovery-product-events-attempt-20261105T124020Z.json`。

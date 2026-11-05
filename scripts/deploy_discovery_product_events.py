@@ -687,6 +687,12 @@ def wait_until(description: str, supplier, expected, timeout: int = 90):
     raise AssertionError(f"Timed out waiting for {description}; last sanitized state={last!r}")
 
 
+def outbox_waits_for_retry_after_send_failure(row) -> bool:
+    """Recognize the durable retry state after a claimed send fails before Broker confirmation."""
+    return row is not None and row[1] == "SENT" and row[2] > 0 \
+        and row[4] is None and row[5] is None and row[6] is not None
+
+
 def envelope(event_id: str, product_id: int, version: int, title: str,
              occurred_at: datetime, trace_id: str) -> tuple[str, str]:
     snapshot = {"productId": product_id, "shopId": product_id + 1, "title": title,
@@ -767,7 +773,8 @@ def verify_event_flow(ssh, release: str, broker_release: str,
 
     def business_event(version: int):
         with product.cursor() as cursor:
-            cursor.execute("""SELECT event_id,delivery_state,attempts,occurred_at FROM event_outbox
+            cursor.execute("""SELECT event_id,delivery_state,attempts,occurred_at,
+                lease_token,lease_until,available_at FROM event_outbox
                 WHERE event_type=%s AND aggregate_type='VoucherProduct' AND aggregate_id=%s
                 AND aggregate_version=%s ORDER BY created_at,event_id""",
                 (EVENT_TYPE, str(product_id), version))
@@ -946,7 +953,7 @@ def verify_event_flow(ssh, release: str, broker_release: str,
         if updated4["version"] != 4:
             raise AssertionError("Broker outage changed Product business commit result")
         event4 = wait_until("business Outbox retry during Broker outage", lambda: business_event(4),
-            lambda row: row is not None and row[1] == "PENDING" and row[2] > 0, 90)
+            outbox_waits_for_retry_after_send_failure, 90)
         discovery_event_ids.append(event4[0])
         quiet(ssh, broker_command + " up -d --wait --wait-timeout 180 rocketmq-nameserver rocketmq-broker")
         broker_stopped = False; wait_registered(ssh)
