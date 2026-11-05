@@ -98,7 +98,7 @@ public class FinanceRefundExecutionResultTransaction {
                 Long.toString(refund.orderId()), result,
                 items.stream().map(item -> Long.toString(item.voucherId())).toList(), now);
         RefundExecutionResultReceipt receipt = trade.apply(
-                derivedKey(attempt.idempotencyKey()), command);
+                derivedKey(attempt.idempotencyKey(), refund.version(), result), command);
         boolean valid = receipt != null && receipt.refundId().equals(command.refundId())
                 && receipt.orderId().equals(command.orderId()) && receipt.result().equals(result)
                 && ("SUCCEEDED".equals(result)
@@ -176,8 +176,9 @@ public class FinanceRefundExecutionResultTransaction {
         return value == null || value.length() <= 500 ? value : value.substring(0, 500);
     }
 
-    private String derivedKey(String key) {
-        String suffix = ":result";
+    private String derivedKey(String key, int refundVersion, String result) {
+        // 渠道键始终复用；履约结果命令按聚合版本区分人工重试前后的不同事实。
+        String suffix = ":result:" + refundVersion + ":" + result;
         return key.length() + suffix.length() <= 128 ? key + suffix
                 : "sha256:" + sha256(key + suffix);
     }

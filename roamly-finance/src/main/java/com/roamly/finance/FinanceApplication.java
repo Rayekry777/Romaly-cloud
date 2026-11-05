@@ -6,6 +6,7 @@ import com.roamly.clients.MerchantClient;
 import com.roamly.clients.MerchantAfterSalesClient;
 import com.roamly.clients.TradeRefundClient;
 import com.roamly.clients.TradeRefundReadClient;
+import com.roamly.clients.TradeManagedRefundClient;
 import com.roamly.clients.TradeFinanceClient;
 import java.time.Clock;
 import java.time.ZoneId;
@@ -18,7 +19,7 @@ import org.springframework.context.annotation.Bean;
 @SpringBootApplication
 @EnableFeignClients(clients = {ConsumerIdentityClient.class, IdentityClient.class,
         MerchantClient.class, MerchantAfterSalesClient.class, TradeRefundClient.class,
-        TradeRefundReadClient.class, TradeFinanceClient.class})
+        TradeRefundReadClient.class, TradeManagedRefundClient.class, TradeFinanceClient.class})
 public class FinanceApplication {
     public static void main(String[] args) {
         SpringApplication.run(FinanceApplication.class, args);

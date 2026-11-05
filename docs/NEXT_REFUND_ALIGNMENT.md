@@ -132,7 +132,7 @@ unit = total / quantity
 
 ## 5. 必须补齐的最小内部契约
 
-以下名称、路径和scope为设计建议，**尚未实现或授权**；应先固定DTO与方法签名，再分工编码。
+以下名称、路径和scope已经固定并完成本地源码/测试；真实密钥注入、数据库、Seata和VM门禁尚未验收。
 
 ### 5.1 finance→merchant售后身份
 
@@ -248,4 +248,4 @@ active退款为finance事实，finance必须在受协调锁保护的当前读中
 
 虚拟机运行`ba223b2`镜像已完成7组门禁：四个Gateway GET的筛选、稳定分页、当前商品标题、最新支付渠道、候选金额/规则和失败时间线；权限、错误顺序与跨店隐藏；四服务实际OpenAPI/Knife4j和内部签名安全；merchant、trade、product逐个停机时503失败关闭、事实零写入及恢复；finance/merchant/trade/product账号跨库读取均为MySQL 1142；旧镜像ID与端点契约恢复后再恢复当前镜像；23组件、四目标只读根、唯一Gateway 18080及无关容器保持。四库Flyway仍为finance V8、merchant V4、trade V5、product V2，会话和全部夹具清零。证据见[merchant-after-sales-queries.json](verification/merchant-after-sales-queries.json)。
 
-三项写接口仍按本文设计保持未实现，不得由四项只读完成状态推断为七项全部完成；阶段21全量对比、进程强杀、断电、多实例故障和TLS仍未验证。
+三项写接口已完成本地源码、聚焦测试、聚合回归和实际随机端口OpenAPI，但真实MySQL/Seata/MQ、Gateway、权限scope、依赖故障、旧镜像回滚及当前恢复尚未验收，因此仍标“开发中”；四项只读接口的既有VM完成状态不代表七项全部完成。阶段21全量对比、进程强杀、断电、多实例故障和TLS仍未验证。

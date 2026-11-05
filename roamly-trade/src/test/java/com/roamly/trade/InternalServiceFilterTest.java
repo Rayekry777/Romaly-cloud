@@ -29,6 +29,7 @@ class InternalServiceFilterTest {
         KeyPair merchant = keys();
         KeyPair product = keys();
         KeyPair finance = keys();
+        KeyPair managedFinance = keys();
         KeyPair financeSummary = keys();
         KeyPair support = keys();
         var trust = JsonMapper.builder().build().createObjectNode();
@@ -44,6 +45,10 @@ class InternalServiceFilterTest {
                 .put("caller", "roamly-finance")
                 .put("publicKey", encoded(finance.getPublic().getEncoded()))
                 .putArray("scopes").add("trade.refund.write");
+        trust.putObject("finance-trade-managed-refund-v1")
+                .put("caller", "roamly-finance")
+                .put("publicKey", encoded(managedFinance.getPublic().getEncoded()))
+                .putArray("scopes").add("trade.refund.managed.write");
         trust.putObject("finance-trade-summary-v1")
                 .put("caller", "roamly-finance")
                 .put("publicKey", encoded(financeSummary.getPublic().getEncoded()))
@@ -69,6 +74,8 @@ class InternalServiceFilterTest {
                 "/internal/v1/refunds/decisions", "decision-key-001");
         assertRefundAllowed(filter, finance, "finance-trade-refund-v1",
                 "/internal/v1/refunds/results", "result-key-001");
+        assertRefundAllowed(filter, managedFinance, "finance-trade-managed-refund-v1",
+                "/internal/v1/refunds/managed-reservations", "managed-key-001");
         String summaryPath =
                 "/internal/v1/finance/shops/31/days/2026-10-27/redemptions";
         assertAllowed(filter, financeSummary, "finance-trade-summary-v1",
@@ -87,6 +94,10 @@ class InternalServiceFilterTest {
                 summaryPath);
         assertDenied(filter, financeSummary, "finance-trade-summary-v1", "roamly-finance",
                 "/internal/v1/refunds/reservations");
+        assertDenied(filter, finance, "finance-trade-refund-v1", "roamly-finance",
+                "/internal/v1/refunds/managed-reservations");
+        assertDenied(filter, managedFinance, "finance-trade-managed-refund-v1",
+                "roamly-finance", "/internal/v1/refunds/reservations");
         assertDenied(filter, financeSummary, "finance-trade-summary-v1", "roamly-finance",
                 "/internal/v1/support/consumer-trade-context");
     }

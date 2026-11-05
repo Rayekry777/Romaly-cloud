@@ -96,6 +96,74 @@ class AdminRefundDecisionTransactionTest {
         verify(authorities, never()).decideRefund(anyString(), any());
     }
 
+    @Test void failedRetryReusesOriginalAttemptAndNeverChangesChannelKey() {
+        RootContext.bind("test-retry-xid");
+        when(repository.lockRefund(91L)).thenReturn(failed());
+        when(repository.lockExecutionAttempts(91L)).thenReturn(List.of(
+                new FinanceRefundRepository.ExecutionAttempt(93L, 91L, "first-channel-key",
+                        "MANUAL_REQUIRED", "SUCCESS", 300L, 3, null, null)));
+        when(authorities.decideRefund(anyString(), any())).thenReturn(
+                new RefundDecisionReceipt("91", "71", "APPROVED", "REFUNDING"));
+        when(repository.approve(91L, 9L, 300L, null, 3, time())).thenReturn(1);
+        when(repository.resetAttempt(93L, "SUCCESS", time())).thenReturn(1);
+
+        transaction.decide(91L, 9L, true, null, "manual-retry-key", "request-91");
+
+        verify(repository).resetAttempt(93L, "SUCCESS", time());
+        verify(repository).resetFailedItems(91L, time());
+        verify(repository, never()).insertAttempt(org.mockito.ArgumentMatchers.anyLong(),
+                org.mockito.ArgumentMatchers.anyLong(), anyString(), org.mockito.ArgumentMatchers.anyLong(), any());
+    }
+
+    @Test void failedRetryCannotResetValidOldLease() {
+        RootContext.bind("test-retry-xid");
+        when(repository.lockRefund(91L)).thenReturn(failed());
+        when(repository.lockExecutionAttempts(91L)).thenReturn(List.of(
+                new FinanceRefundRepository.ExecutionAttempt(93L, 91L, "first-channel-key",
+                        "PROCESSING", "SUCCESS", 300L, 3, "old-lease", time().plusSeconds(1))));
+        var error = org.junit.jupiter.api.Assertions.assertThrows(FinanceBusinessException.class,
+                () -> transaction.decide(91L, 9L, true, null, "manual-retry-key", "request-91"));
+        assertEquals("REFUND_EXECUTION_STATE_CONFLICT", error.code());
+        verify(authorities, never()).decideRefund(anyString(), any());
+    }
+
+    @Test void failedRetryRefreshesMockScenarioThenSucceedsWithOriginalChannelKey() {
+        RootContext.bind("test-retry-xid");
+        var scenario = new java.util.concurrent.atomic.AtomicReference<>("ALWAYS_FAIL");
+        when(repository.lockRefund(91L)).thenReturn(failed());
+        when(repository.lockExecutionAttempts(91L)).thenReturn(List.of(
+                new FinanceRefundRepository.ExecutionAttempt(93L, 91L, "first-channel-key",
+                        "MANUAL_REQUIRED", scenario.get(), 300L, 3, null, null)));
+        when(authorities.decideRefund(anyString(), any())).thenReturn(
+                new RefundDecisionReceipt("91", "71", "APPROVED", "REFUNDING"));
+        when(repository.approve(91L, 9L, 300L, null, 3, time())).thenReturn(1);
+        when(repository.resetAttempt(93L, "SUCCESS", time())).thenAnswer(call -> {
+            scenario.set(call.getArgument(1)); return 1;
+        });
+        transaction.decide(91L, 9L, true, null, "manual-retry-key", "request-91");
+
+        var leases = mock(FinanceRefundExecutionLeaseService.class);
+        var results = mock(FinanceRefundExecutionResultTransaction.class);
+        var gateway = org.mockito.Mockito.spy(new MockFinanceRefundGateway("SUCCESS"));
+        when(leases.claim(org.mockito.ArgumentMatchers.eq(93L), anyString())).thenReturn(
+                new FinanceRefundExecutionTask(93L, "first-channel-key", 300L, 1, scenario.get()));
+        when(results.apply(org.mockito.ArgumentMatchers.eq(93L), anyString(), any())).thenReturn(
+                new FinanceRefundExecutionResultTransaction.Outcome(true, "test-retry-xid"));
+        org.junit.jupiter.api.Assertions.assertTrue(
+                new FinanceRefundExecutionWorker(leases, results, gateway, events).execute(93L, "same-node"));
+        verify(gateway).refund("first-channel-key", 300L, 1, "SUCCESS");
+        var result = org.mockito.ArgumentCaptor.forClass(FinanceRefundGatewayResult.class);
+        verify(results).apply(org.mockito.ArgumentMatchers.eq(93L), anyString(), result.capture());
+        assertEquals(FinanceRefundGatewayResult.Status.SUCCESS, result.getValue().status());
+    }
+
+    private FinanceRefundRepository.Refund failed() {
+        return new FinanceRefundRepository.Refund(91L, 81L, 71L, 7L, 10L,
+                300L, "FAILED", "OTHER", "说明", "双人餐", "MOCK", "CONSUMER",
+                null, "FAILED", "failed", null, "MANUAL_APPROVED", "MANUAL_REQUIRED", null,
+                time(), time(), 3, 9L, 9L, null, 3, time(), null, time());
+    }
+
     private FinanceRefundRepository.Refund refund() {
         return new FinanceRefundRepository.Refund(91L, 81L, 71L, 7L, 10L,
                 300L, "REQUESTED", "OTHER", "说明", "双人餐", "MOCK", "CONSUMER",

@@ -8,7 +8,7 @@ scope: Roamly 单体到独立微服务的等价迁移
 reviewStatus: confirmed
 implementationStatus: 开发中
 
-2026-11-05剩余四接口进入开发：三项退款写入口集中复用同一管理来源资格、退款状态机、稳定渠道幂等键和租约仲裁；店铺发现独立建设discovery投影与公开查询，不以同步跨库读取代替投影，详细边界见`docs/DISCOVERY_ALIGNMENT.md`。当前公开清单为210项已实现、4项开发中；源码、测试、运行OpenAPI、VM故障与回滚门禁未全部完成前不标记已实现。上一售后查询与消费者头像批次已分别完成7组和12组VM门禁，证据见`docs/verification/merchant-after-sales-queries.json`与`docs/verification/identity-avatar.json`；阶段21全量行为对比仍未完成。
+2026-11-05剩余四接口继续开发：三项退款写入口已完成finance创建/人工重试、trade管理来源预占、独立签名scope、待审核不唤醒、FAILED复用原attempt/渠道键及唯一租约token；同步单体将退款说明上限与`varchar(100)`对齐，并修复同节点旧Worker可提交重领租约结果的缺陷。trade+finance全量聚合520项零失败（infrastructure 7项环境测试跳过），包含真实随机端口OpenAPI/Knife4j；真实MySQL、Seata、MQ、Gateway、并发和回滚VM门禁未完成。discovery已完成Boot读取应用、V3投影结构和merchant最小权威引用，但事件消费、历史bootstrap、checkpoint和重建仍未实现，详见`docs/DISCOVERY_ALIGNMENT.md`。当前公开清单为210项已实现、4项开发中，阶段21全量行为对比仍未完成。
 
 2026-11-05五接口并行批次已实现：核销备注由trade窄更新自有事实并以本地Outbox、RocketMQ和platform Inbox投递脱敏审计；消费者公开资料由identity编排content原始互动统计，城市偏好先经merchant权威校验再短事务更新已有资料；公开门店由merchant完成筛选、距离、排序和分页，product只提供商品适用关系。公开路径、DTO、权限、错误顺序、历史快照和业务口径保持单体一致，不跨库Join、不共享Entity。trade/platform 66项聚焦测试、门店26项、资料相关聚合444项（30项既有环境测试跳过）零失败；提交`2256b1f`、`45d4d43`、`5c56eb2`分别完成14、10、9组VM检查，覆盖实际OpenAPI、权限、依赖/Broker/platform故障恢复、消息去重、旧镜像基线回滚、跨库1142、夹具清理、23组件隔离及唯一Gateway 18080。单体同时以`6bbfea1`修复备注旧快照覆盖并发状态、以`89f31c6`修复门店大页码偏移溢出。本批无DDL或依赖升级，证据见三个专题文档与`docs/verification/redemption-note.json`、`public-shops.json`、`identity-profile-city.json`；214项公开接口现为205项已实现、9项未实现，阶段21全量行为对比仍未完成。
 

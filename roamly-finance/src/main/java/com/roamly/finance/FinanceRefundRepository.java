@@ -40,6 +40,74 @@ public class FinanceRefundRepository {
                 receipt.amount(), paymentProvider, idempotencyKey, now, now, now, now);
     }
 
+    /** 按商户或管理员来源写入退款，待人工审核时不生成通过金额或时间。 */
+    public int insertManagedRefund(long id, RefundReservationReceipt receipt, String source,
+            long applicantId, String reason, String description, String paymentProvider,
+            String idempotencyKey, LocalDateTime now) {
+        boolean approved = "AUTO_APPROVED".equals(receipt.decisionStatus());
+        return jdbc.update("""
+                INSERT INTO voucher_refund
+                  (id,voucher_id,order_id,user_id,shop_id,source,applicant_id,amount,status,
+                   reason,description,product_title,decision_status,execution_status,retry_count,
+                   approved_amount,payment_provider,version,idempotency_key,requested_time,
+                   approved_time,created_time,updated_time)
+                VALUES (?,?,?,?,?,?,?,?,'REQUESTED',?,?,?,?,
+                        'WAITING_EXECUTION',0,?,?,0,?,?,?,?,?)
+                """, id, identifier(receipt.items().getFirst().voucherId()),
+                identifier(receipt.orderId()), identifier(receipt.userId()),
+                identifier(receipt.shopId()), source, applicantId, receipt.amount(), reason,
+                description, receipt.productTitle(), receipt.decisionStatus(),
+                approved ? receipt.amount() : null, paymentProvider, idempotencyKey,
+                now, approved ? now : null, now, now);
+    }
+
+    /** 以全局唯一公开幂等键读取原业务指纹，不依赖新的命令去重命名空间。 */
+    public Replay findReplay(String key) {
+        List<Replay> rows = jdbc.query("""
+                SELECT id,order_id,user_id,source,applicant_id,reason,description
+                  FROM voucher_refund WHERE idempotency_key=?
+                """, (rs, row) -> new Replay(rs.getLong("id"), rs.getLong("order_id"),
+                rs.getLong("user_id"), rs.getString("source"), rs.getLong("applicant_id"),
+                rs.getString("reason"), rs.getString("description")), key);
+        return rows.isEmpty() ? null : rows.getFirst();
+    }
+
+    /** 订单协调锁内使用当前读获取活动退款券，避免可重复读使用等待锁前的旧快照。 */
+    public List<Long> lockActiveVoucherIds(long orderId) {
+        // Seata AT仅锁单表，分两次当前读，避免JOIN FOR UPDATE的锁解析限制。
+        List<Long> ids = jdbc.query("""
+                SELECT id FROM voucher_refund WHERE order_id=?
+                  AND status IN ('REQUESTED','PROCESSING','SUCCEEDED') ORDER BY id FOR UPDATE
+                """, (rs, row) -> rs.getLong("id"), orderId);
+        if (ids.isEmpty()) return List.of();
+        String placeholders = String.join(",", Collections.nCopies(ids.size(), "?"));
+        return jdbc.query("SELECT voucher_id FROM voucher_refund_item WHERE refund_id IN ("
+                        + placeholders + ") ORDER BY voucher_id,id FOR UPDATE",
+                (rs, row) -> rs.getLong("voucher_id"), ids.toArray());
+    }
+
+    /** 锁定原执行尝试；人工重试复用渠道键而不另建一笔退款任务。 */
+    public List<ExecutionAttempt> lockExecutionAttempts(long refundId) {
+        return jdbc.query("SELECT * FROM voucher_refund_attempt WHERE refund_id=? ORDER BY created_time,id FOR UPDATE",
+                (rs, row) -> executionAttempt(rs), refundId);
+    }
+
+    /** 仅在旧租约已无效时重置同一执行尝试，保留id及首次渠道幂等键。 */
+    public int resetAttempt(long id, String mockScenario, LocalDateTime now) {
+        return jdbc.update("""
+                UPDATE voucher_refund_attempt SET status='WAITING',retry_count=0,mock_scenario=?,
+                  lease_owner=NULL,lease_until=NULL,next_retry_at=NULL,finished_time=NULL
+                 WHERE id=? AND status<>'SUCCESS'
+                   AND (lease_until IS NULL OR lease_until<=?)
+                """, mockScenario, id, now);
+    }
+
+    /** 人工重试恢复失败逐券项，金额及核销快照保持原值。 */
+    public int resetFailedItems(long refundId, LocalDateTime now) {
+        return jdbc.update("UPDATE voucher_refund_item SET status='PENDING',updated_time=? WHERE refund_id=? AND status='FAILED'",
+                now, refundId);
+    }
+
     /** 写入一张券的退款金额快照。 */
     public int insertItem(long id, long refundId, RefundVoucherSnapshot item) {
         return jdbc.update("""
@@ -131,7 +199,7 @@ public class FinanceRefundRepository {
                        execution_status='WAITING_EXECUTION',approved_amount=?,approved_time=?,
                        current_handler_id=?,reviewer_admin_id=?,review_note=?,version=version+1,
                        updated_time=?
-                 WHERE id=? AND status='REQUESTED' AND version=?
+                 WHERE id=? AND status IN ('REQUESTED','FAILED') AND version=?
                 """, amount, now, adminId, adminId, reviewNote, now, refundId, expectedVersion);
     }
 
@@ -537,6 +605,10 @@ public class FinanceRefundRepository {
 
     /** 门店自然日成功退款金额及去重券数。 */
     public record DailyRefundSummary(long refundedVoucherCount, long refundAmount) {}
+
+    /** 公开幂等键对应的原申请身份和输入，不包含任何敏感凭据。 */
+    public record Replay(long id, long orderId, long userId, String source,
+            long applicantId, String reason, String description) {}
 
     private record ItemRow(long refundId, Item item) {}
 }

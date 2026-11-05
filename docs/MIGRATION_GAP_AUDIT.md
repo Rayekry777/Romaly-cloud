@@ -28,7 +28,7 @@
 
 可采用三个并行实现轨道：trade备注、identity资料、finance售后；第四执行位负责跨服务权威契约、merchant公开门店与集成验收。每个可运行批次仍分别更新根契约、数据库说明、实际OpenAPI、测试与VM证据后提交，本核查不替代这些交付门禁。
 
-当前剩余实现准备见[退款售后对齐](NEXT_REFUND_ALIGNMENT.md)：三项退款/售后写入口及discovery仍未实现。消费者资料、城市偏好和头像已完成各自VM证据闭环；FAILED人工重试的稳定渠道幂等键与USED资格/核销金额区别已经固定，剩余能力只有完成各自运行OpenAPI、数据库、故障与回滚门禁后才能计入已实现数量。
+当前剩余实现见[退款售后对齐](NEXT_REFUND_ALIGNMENT.md)、[管理退款写入口](MANAGED_REFUND_WRITES.md)与[店铺发现投影](DISCOVERY_ALIGNMENT.md)：三项退款写入口已完成源码、520项聚合回归和运行OpenAPI，discovery完成读取层/V3及13项本地测试；四项均因真实数据库、事件填充或VM故障/回滚门禁未闭环而保持“开发中”，不能计入已实现数量。
 
 ## 45条陈旧状态的逐项证据
 

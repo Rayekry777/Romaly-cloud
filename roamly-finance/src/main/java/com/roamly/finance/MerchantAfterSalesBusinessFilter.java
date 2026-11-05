@@ -26,9 +26,10 @@ public class MerchantAfterSalesBusinessFilter extends OncePerRequestFilter {
     }
 
     @Override protected boolean shouldNotFilter(HttpServletRequest request) {
-        return !"GET".equals(request.getMethod())
-                || !request.getRequestURI().matches(
-                        "/v1/merchant/after-sales(?:/candidate|/[^/]+(?:/timeline)?)?");
+        return !("GET".equals(request.getMethod()) && request.getRequestURI().matches(
+                        "/v1/merchant/after-sales(?:/candidate|/[^/]+(?:/timeline)?)?")
+                || "POST".equals(request.getMethod())
+                    && "/v1/merchant/after-sales".equals(request.getRequestURI()));
     }
 
     @Override protected void doFilterInternal(HttpServletRequest request,

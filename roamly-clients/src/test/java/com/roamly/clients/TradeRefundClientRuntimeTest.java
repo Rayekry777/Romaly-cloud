@@ -3,6 +3,7 @@ package com.roamly.clients;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.roamly.api.trade.RefundReservationCommand;
+import com.roamly.api.trade.ManagedRefundReservationCommand;
 import com.roamly.api.trade.RefundDecisionCommand;
 import com.roamly.api.trade.RefundDecisionVoucher;
 import com.roamly.api.trade.RefundExecutionResultCommand;
@@ -32,7 +33,7 @@ import org.springframework.test.context.DynamicPropertySource;
         webEnvironment = SpringBootTest.WebEnvironment.NONE)
 class TradeRefundClientRuntimeTest {
     @Configuration @EnableAutoConfiguration
-    @EnableFeignClients(clients = TradeRefundClient.class)
+    @EnableFeignClients(clients = {TradeRefundClient.class, TradeManagedRefundClient.class})
     static class Config {}
 
     static final String TRACE = "00-12345678901234567890123456789012-1234567890123456-01";
@@ -41,6 +42,7 @@ class TradeRefundClientRuntimeTest {
     static final ExecutorService EXECUTOR = Executors.newCachedThreadPool();
     static final HttpServer SERVER = server();
     @Autowired TradeRefundClient client;
+    @Autowired TradeManagedRefundClient managedClient;
 
     static KeyPair keys() {
         try { return KeyPairGenerator.getInstance("Ed25519").generateKeyPair(); }
@@ -63,12 +65,14 @@ class TradeRefundClientRuntimeTest {
                             headers.getFirst("Idempotency-Key"), body);
                     boolean reservation = "/internal/v1/refunds/reservations".equals(path)
                             && "refund-key-001".equals(headers.getFirst("Idempotency-Key"));
+                    boolean managed = "/internal/v1/refunds/managed-reservations".equals(path)
+                            && "managed-key-001".equals(headers.getFirst("Idempotency-Key"));
                     boolean decision = "/internal/v1/refunds/decisions".equals(path)
                             && "decision-key-001".equals(headers.getFirst("Idempotency-Key"));
                     boolean result = "/internal/v1/refunds/results".equals(path)
                             && "result-key-001".equals(headers.getFirst("Idempotency-Key"));
                     boolean valid = "POST".equals(exchange.getRequestMethod())
-                            && (reservation || decision || result)
+                            && (reservation || managed || decision || result)
                             && XID.equals(headers.getFirst("TX_XID"))
                             && headers.getFirst("Authorization") == null
                             && ServiceRequestProof.verify(headers.getFirst(ServiceRequestProof.TOKEN),
@@ -106,6 +110,13 @@ class TradeRefundClientRuntimeTest {
         registry.add("ray.internal.trade-refund.key-id", () -> "finance-trade-refund-v1");
         registry.add("ray.internal.trade-refund.private-key",
                 () -> Base64.getEncoder().encodeToString(KEYS.getPrivate().getEncoded()));
+        registry.add("spring.cloud.openfeign.client.config.tradeManagedRefundClient.url",
+                () -> "http://127.0.0.1:" + SERVER.getAddress().getPort());
+        registry.add("ray.internal.trade-managed-refund.caller", () -> "roamly-finance");
+        registry.add("ray.internal.trade-managed-refund.key-id",
+                () -> "finance-trade-managed-refund-v1");
+        registry.add("ray.internal.trade-managed-refund.private-key",
+                () -> Base64.getEncoder().encodeToString(KEYS.getPrivate().getEncoded()));
     }
 
     @AfterAll static void stop() { SERVER.stop(0); EXECUTOR.shutdownNow(); }
@@ -121,6 +132,19 @@ class TradeRefundClientRuntimeTest {
         assertEquals("91", receipt.refundId());
         assertEquals(601L, receipt.amount());
         assertEquals("81", receipt.items().getFirst().voucherId());
+    }
+
+    @Test
+    void signsExactManagedReservationCommandWithIndependentClient() {
+        var command = new ManagedRefundReservationCommand("91", "MERCHANT", "51", "71",
+                "10", List.of("81"), List.of(),
+                LocalDateTime.of(2026, 10, 25, 12, 0));
+
+        var receipt = managedClient.reserve("managed-key-001", XID,
+                "request-managed-refund-91", TRACE, command);
+
+        assertEquals("91", receipt.refundId());
+        assertEquals(601L, receipt.amount());
     }
 
     @Test

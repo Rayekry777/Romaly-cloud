@@ -13,6 +13,8 @@ import com.roamly.api.support.SupportRefundContext;
 import com.roamly.api.support.SupportRefundContextQuery;
 import com.roamly.api.support.MerchantSupportRefundContextQuery;
 import com.ray.dto.ConsumerRefundDTO;
+import com.ray.dto.AdminRefundDTO;
+import com.ray.dto.MerchantRefundDTO;
 import com.ray.dto.VoucherRefundDTO;
 import com.ray.result.PageResult;
 import com.ray.result.Result;
@@ -75,7 +77,8 @@ public class FinanceWebConfiguration implements WebMvcConfigurer {
                     RedemptionRecognitionCommand.class, RedemptionRecognitionReceipt.class,
                     RedemptionReversalCommand.class, RedemptionReversalReceipt.class,
                     RedemptionFinancialContext.class, RedemptionFinancialContextQuery.class,
-                    ConsumerRefundDTO.class, VoucherRefundDTO.class, Result.class,
+                    ConsumerRefundDTO.class, AdminRefundDTO.class, MerchantRefundDTO.class,
+                    VoucherRefundDTO.class, Result.class,
                     PageResult.class, RefundTimelineEventVO.class,
                     CommissionRuleVO.class, FundLedgerEntryVO.class,
                     MerchantFinanceSummaryVO.class, MerchantTodayFinanceVO.class,

@@ -63,7 +63,8 @@ public class TradeRefundRepository {
         return jdbc.update("""
                 UPDATE voucher_order SET after_sale_status='REFUNDING',update_time=?
                  WHERE id=? AND status='PAID'
-                   AND after_sale_status IN ('APPLYING','UNDER_REVIEW','APPROVED','REFUNDING')
+                   AND after_sale_status IN
+                       ('APPLYING','UNDER_REVIEW','APPROVED','REFUNDING','REFUND_FAILED')
                 """, now, orderId);
     }
 

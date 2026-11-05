@@ -51,13 +51,19 @@ class MerchantAfterSalesBusinessFilterTest {
     }
 
     @Test
-    void ignoresWriteAndAdjacentPublicPaths() throws Exception {
-        var post = new MockHttpServletRequest("POST", "/v1/merchant/after-sales");
+    void ignoresUnrelatedWriteAndAdjacentPublicPaths() throws Exception {
+        var post = new MockHttpServletRequest("POST", "/v1/merchant/after-sales/91");
         filter.doFilter(post, new MockHttpServletResponse(), new MockFilterChain());
         var adjacent = new MockHttpServletRequest("GET", "/v1/merchant/after-sales-extra");
         filter.doFilter(adjacent, new MockHttpServletResponse(), new MockFilterChain());
 
         verify(authority, never()).businessAccess(org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test void appliesOperatingGateToCreate() throws Exception {
+        var post = new MockHttpServletRequest("POST", "/v1/merchant/after-sales");
+        filter.doFilter(post, new MockHttpServletResponse(), new MockFilterChain());
+        verify(authority).businessAccess(post);
     }
 
     @Test

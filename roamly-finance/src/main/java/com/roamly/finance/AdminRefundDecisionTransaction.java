@@ -66,12 +66,24 @@ public class AdminRefundDecisionTransaction {
             throw FinanceBusinessException.notFound("REFUND_NOT_FOUND", "退款记录不存在");
         }
         refunds.lockRefundOrder(snapshot.orderId());
+        // 与Worker统一先锁attempt再锁refund；人工重试不能抢占有效租约。
+        var attempts = refunds.lockExecutionAttempts(refundId);
         FinanceRefundRepository.Refund locked = refunds.lockRefund(refundId);
         if (locked == null) {
             throw FinanceBusinessException.notFound("REFUND_NOT_FOUND", "退款记录不存在");
         }
-        if (!"REQUESTED".equals(locked.status()) || refunds.hasAttempt(refundId)) {
+        if (!("REQUESTED".equals(locked.status()) || approve && "FAILED".equals(locked.status()))
+                || "REQUESTED".equals(locked.status())
+                    && (!attempts.isEmpty() || refunds.hasAttempt(refundId))) {
             return new Outcome(refundId, false, RootContext.getXID());
+        }
+        LocalDateTime checkedAt = LocalDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS);
+        boolean retry = "FAILED".equals(locked.status());
+        if (retry && (attempts.size() > 1 || attempts.stream().anyMatch(attempt ->
+                "SUCCESS".equals(attempt.status()) || attempt.leaseUntil() != null
+                    && attempt.leaseUntil().isAfter(checkedAt)))) {
+            throw FinanceBusinessException.conflict("REFUND_EXECUTION_STATE_CONFLICT",
+                    "退款执行状态已变化");
         }
         String fingerprint = sha256(refundId + "|" + adminId + "|" + approve + "|"
                 + (reason == null ? "" : reason));
@@ -103,7 +115,13 @@ public class AdminRefundDecisionTransaction {
                             "REFUND_STATE_CONFLICT", "退款状态已变化");
                 }
                 if (approve) {
-                    if (refunds.insertAttempt(identifiers.nextId(this).longValue(), refundId,
+                    if (retry && !attempts.isEmpty()) {
+                        if (refunds.resetAttempt(attempts.getFirst().id(), mockScenario, now) != 1) {
+                            throw FinanceBusinessException.conflict(
+                                    "REFUND_EXECUTION_STATE_CONFLICT", "退款执行状态已变化");
+                        }
+                        refunds.resetFailedItems(refundId, now);
+                    } else if (refunds.insertAttempt(identifiers.nextId(this).longValue(), refundId,
                             derivedKey(idempotencyKey, ":execute"), refund.amount(), mockScenario) != 1) {
                         throw new IllegalStateException("Refund attempt insert returned no row");
                     }

@@ -14,6 +14,7 @@ import com.ray.vo.VoucherRedemptionVO;
 import com.ray.vo.RedemptionIncomeBreakdownVO;
 import com.roamly.api.trade.RefundReservationCommand;
 import com.roamly.api.trade.RefundReservationReceipt;
+import com.roamly.api.trade.ManagedRefundReservationCommand;
 import com.roamly.api.trade.RefundVoucherSnapshot;
 import com.roamly.api.trade.RefundDecisionCommand;
 import com.roamly.api.trade.RefundDecisionReceipt;
@@ -60,7 +61,8 @@ public class TradeWebConfiguration implements WebMvcConfigurer {
                     VoucherQrTokenPreviewDTO.class, VoucherRedemptionConfirmDTO.class,
                     VoucherRedemptionPreviewVO.class, VoucherQrTokenVO.class,
                     VoucherRedemptionVO.class, RedemptionIncomeBreakdownVO.class,
-                    RefundReservationCommand.class, RefundReservationReceipt.class,
+                    RefundReservationCommand.class, ManagedRefundReservationCommand.class,
+                    RefundReservationReceipt.class,
                     RefundVoucherSnapshot.class, RefundDecisionCommand.class,
                     RefundDecisionReceipt.class, RefundDecisionVoucher.class,
                     MerchantDailyRedemptionSummary.class, SupportTradeContext.class,

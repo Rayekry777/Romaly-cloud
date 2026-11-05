@@ -40,9 +40,11 @@ public class FinanceRefundEventStore {
         outbox.append(new DomainEvent(UUID.randomUUID().toString(), "RefundStatusChanged",
                 "VoucherRefund", Long.toString(refundId), 1, now, traceId,
                 "roamly-finance", payload), "roamly.domain-event", xid);
-        outbox.append(new DomainEvent(UUID.randomUUID().toString(), "RefundExecutionRequested",
-                "VoucherRefund", Long.toString(refundId), 1, now, traceId,
-                "roamly-finance", payload.deepCopy()), "roamly.refund-execution", xid);
+        if ("AUTO_APPROVED".equals(receipt.decisionStatus())) {
+            outbox.append(new DomainEvent(UUID.randomUUID().toString(), "RefundExecutionRequested",
+                    "VoucherRefund", Long.toString(refundId), 1, now, traceId,
+                    "roamly-finance", payload.deepCopy()), "roamly.refund-execution", xid);
+        }
         var realtime = json.createObjectNode().put("event", "REFUND_UPDATED")
                 .put("refundId", Long.toString(refundId)).put("userId", receipt.userId());
         outbox.append(new DomainEvent(UUID.randomUUID().toString(), "REFUND_UPDATED",

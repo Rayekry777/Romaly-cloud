@@ -87,6 +87,20 @@ class TradeRefundDecisionServiceTest {
                 org.mockito.ArgumentMatchers.anyBoolean(), any());
     }
 
+    @Test void failedRefundRetryRestoresOrderToRefunding() {
+        RootContext.bind("192.168.126.129:8091:703");
+        when(repository.lockOrder(71L)).thenReturn(order("REFUND_FAILED"));
+        when(repository.lockVoucher(81L)).thenReturn(voucher(81L));
+        when(repository.lockVoucher(82L)).thenReturn(voucher(82L));
+        when(repository.confirmOrderRefunding(71L, time())).thenReturn(1);
+
+        var receipt = service.decide("roamly-finance", "retry-key-001", command(true));
+
+        assertEquals("APPROVED", receipt.decision());
+        assertEquals("REFUNDING", receipt.orderAfterSaleStatus());
+        verify(repository).confirmOrderRefunding(71L, time());
+    }
+
     private RefundDecisionCommand command(boolean approve) {
         return new RefundDecisionCommand("91", "71", approve ? "APPROVED" : "REJECTED",
                 List.of(new RefundDecisionVoucher("82", true),

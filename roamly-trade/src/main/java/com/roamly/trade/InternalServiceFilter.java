@@ -39,6 +39,7 @@ public class InternalServiceFilter extends OncePerRequestFilter {
     static final String ELIGIBILITY_SCOPE = "trade.consumption-eligibility.read";
     static final String PRODUCT_ORDER_SCOPE = "trade.product-order.read";
     static final String REFUND_WRITE_SCOPE = "trade.refund.write";
+    static final String MANAGED_REFUND_WRITE_SCOPE = "trade.refund.managed.write";
     static final String REFUND_READ_SCOPE = "trade.refund.read";
     static final String FINANCE_SUMMARY_SCOPE = "trade.finance-summary.read";
     static final String SUPPORT_CONTEXT_SCOPE = "trade.support-context.read";
@@ -48,6 +49,8 @@ public class InternalServiceFilter extends OncePerRequestFilter {
     private static final Set<String> REFUND_PATHS = Set.of(
             "/internal/v1/refunds/reservations", "/internal/v1/refunds/decisions",
             "/internal/v1/refunds/results");
+    private static final String MANAGED_REFUND_PATH =
+            "/internal/v1/refunds/managed-reservations";
     private static final Pattern REFUND_CANDIDATE_PATH = Pattern.compile(
             "/internal/v1/refunds/merchant-candidates/shops/[1-9][0-9]*/keys/[0-9]+/[a-f0-9]{64}");
     private static final Pattern REFUND_REFERENCE_PATH = Pattern.compile(
@@ -79,6 +82,7 @@ public class InternalServiceFilter extends OncePerRequestFilter {
                     && scopes.equals(Set.of(PRODUCT_ORDER_SCOPE));
             boolean finance = caller.equals("roamly-finance")
                     && (scopes.equals(Set.of(REFUND_WRITE_SCOPE))
+                    || scopes.equals(Set.of(MANAGED_REFUND_WRITE_SCOPE))
                     || scopes.equals(Set.of(REFUND_READ_SCOPE))
                     || scopes.equals(Set.of(FINANCE_SUMMARY_SCOPE)));
             boolean support = caller.equals("roamly-support")
@@ -102,6 +106,8 @@ public class InternalServiceFilter extends OncePerRequestFilter {
             HttpServletResponse response, FilterChain chain) throws ServletException, IOException {
         String path = request.getRequestURI();
         boolean refund = REFUND_PATHS.contains(path);
+        boolean managedRefund = MANAGED_REFUND_PATH.equals(path);
+        boolean refundCommand = refund || managedRefund;
         boolean refundRead = REFUND_CANDIDATE_PATH.matcher(path).matches()
                 || REFUND_REFERENCE_PATH.matcher(path).matches()
                 || REFUND_CODE_PATH.matcher(path).matches();
@@ -118,17 +124,17 @@ public class InternalServiceFilter extends OncePerRequestFilter {
         int idempotencyHeaders = Collections.list(request.getHeaders("Idempotency-Key")).size();
         int xidHeaders = Collections.list(request.getHeaders("TX_XID")).size();
         if (request.getQueryString() != null || hasAny(request, "Authorization")
-                || refund && (!"POST".equals(request.getMethod())
+                || refundCommand && (!"POST".equals(request.getMethod())
                     || idempotencyHeaders != 1 || xidHeaders != 1)
                 || supportContext && (!"POST".equals(request.getMethod())
                     || idempotencyHeaders != 0 || xidHeaders != 0)
-                || !refund && !supportContext && (!"GET".equals(request.getMethod())
+                || !refundCommand && !supportContext && (!"GET".equals(request.getMethod())
                     || idempotencyHeaders != 0 || xidHeaders != 0)) {
             reject(response, 403, "SERVICE_SCOPE_DENIED"); return;
         }
-        String idempotencyKey = refund ? request.getHeader("Idempotency-Key") : null;
-        String xid = refund ? request.getHeader("TX_XID") : null;
-        if (refund && (!idempotencyKey.matches("[A-Za-z0-9._:-]{8,128}")
+        String idempotencyKey = refundCommand ? request.getHeader("Idempotency-Key") : null;
+        String xid = refundCommand ? request.getHeader("TX_XID") : null;
+        if (refundCommand && (!idempotencyKey.matches("[A-Za-z0-9._:-]{8,128}")
                 || !xid.matches("[A-Za-z0-9:._-]{1,128}"))) {
             reject(response, 400, "INVALID_REFUND_COMMAND_CONTEXT"); return;
         }
@@ -139,7 +145,7 @@ public class InternalServiceFilter extends OncePerRequestFilter {
         if (trust == null || !trust.caller().equals(request.getHeader(ServiceRequestProof.CALLER))) {
             reject(response, 401, "INVALID_SERVICE_IDENTITY"); return;
         }
-        boolean bodyRequest = refund || supportContext;
+        boolean bodyRequest = refundCommand || supportContext;
         byte[] body = request.getInputStream().readNBytes(bodyRequest ? MAX_REFUND_BODY + 1 : 1);
         if ((!bodyRequest && body.length != 0) || body.length > MAX_REFUND_BODY) {
             reject(response, bodyRequest ? 413 : 403,
@@ -160,6 +166,8 @@ public class InternalServiceFilter extends OncePerRequestFilter {
                 && trust.scopes().contains(PRODUCT_ORDER_SCOPE);
         boolean refundWrite = refund && trust.caller().equals("roamly-finance")
                 && trust.scopes().contains(REFUND_WRITE_SCOPE);
+        boolean managedRefundWrite = managedRefund && trust.caller().equals("roamly-finance")
+                && trust.scopes().contains(MANAGED_REFUND_WRITE_SCOPE);
         boolean refundReader = refundRead && trust.caller().equals("roamly-finance")
                 && trust.scopes().contains(REFUND_READ_SCOPE);
         boolean financeSummary = path.matches(
@@ -168,7 +176,7 @@ public class InternalServiceFilter extends OncePerRequestFilter {
                 && trust.scopes().contains(FINANCE_SUMMARY_SCOPE);
         boolean supportRead = supportContext && trust.caller().equals("roamly-support")
                 && trust.scopes().contains(SUPPORT_CONTEXT_SCOPE);
-        if (!eligibility && !productOrder && !refundWrite && !refundReader
+        if (!eligibility && !productOrder && !refundWrite && !managedRefundWrite && !refundReader
                 && !financeSummary && !supportRead) {
             reject(response, 403, "SERVICE_SCOPE_DENIED"); return;
         }

@@ -22,7 +22,8 @@ public class FinanceRefundExecutionWorker {
 
     /** 执行一次到期尝试；重复唤醒未取得租约时安全返回。 */
     public boolean execute(long attemptId, String workerId) {
-        FinanceRefundExecutionTask task = leases.claim(attemptId, workerId);
+        String leaseToken = "lease-" + java.util.UUID.randomUUID();
+        FinanceRefundExecutionTask task = leases.claim(attemptId, leaseToken);
         if (task == null) return false;
         FinanceRefundGatewayResult result;
         try {
@@ -37,7 +38,7 @@ public class FinanceRefundExecutionWorker {
         }
         try {
             FinanceRefundExecutionResultTransaction.Outcome outcome =
-                    results.apply(task.attemptId(), workerId, result);
+                    results.apply(task.attemptId(), leaseToken, result);
             if (outcome.applied()) events.markGlobalCommitted(outcome.xid());
         } catch (RuntimeException exception) {
             // 渠道结果依靠固定幂等键可安全重放；租约超时后扫描任务会恢复。
