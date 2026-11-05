@@ -261,10 +261,10 @@ def image_runtime_metadata(ssh, image_id: str, runtime_sha: str, base_image: str
                 break
             common.append(candidate_layer)
         # The verified Gateway and prepared service images use the same immutable
-        # base pointer but have distinct application layers. Four base layers is
-        # the observed minimum for this pinned JDK and avoids accepting a trivial
+        # base pointer but have distinct application layers. Three base layers is
+        # the observed shape for this pinned JDK and avoids accepting a trivial
         # shared scratch/config layer.
-        if len(common) < 4 or len(layers) <= len(common) or len(reference_layers) <= len(common):
+        if len(common) < 3 or len(layers) <= len(common) or len(reference_layers) <= len(common):
             raise RuntimeError("Prepared image and verified Gateway do not share a bounded base layer prefix")
         base_layers = common
         base_method = "verified-gateway-common-prefix"

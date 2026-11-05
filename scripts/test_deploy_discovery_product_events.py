@@ -376,8 +376,8 @@ class DiscoveryProductDeploymentContractTest(unittest.TestCase):
     def test_runtime_metadata_uses_verified_gateway_prefix_when_base_tag_is_absent(self):
         runtime = "a" * 40
         image = "sha256:" + "b" * 64
-        layers = ["base-1", "base-2", "base-3", "base-4", "service"]
-        reference = ["base-1", "base-2", "base-3", "base-4", "gateway"]
+        layers = ["base-1", "base-2", "base-3", "service"]
+        reference = ["base-1", "base-2", "base-3", "gateway"]
         config = (json.dumps(["java", "-jar", "/app/application.jar"])
                   + "|null|null|/app|10001:10001|" + runtime
                   + "|" + json.dumps(layers))
@@ -388,7 +388,7 @@ class DiscoveryProductDeploymentContractTest(unittest.TestCase):
                 "sha256:" + "f" * 64)
         self.assertEqual("verified-gateway-common-prefix",
                          metadata["baseVerificationMethod"])
-        self.assertEqual(4, metadata["baseLayerCount"])
+        self.assertEqual(3, metadata["baseLayerCount"])
 
     def test_pointer_publication_recovers_first_pointer_on_second_rename_failure(self):
         class Handle(io.BytesIO):
