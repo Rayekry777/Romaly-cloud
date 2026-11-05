@@ -39,12 +39,16 @@ public class UserController {
     private final UserAccountSecurityService securityService;
     private final UserService userService;
     private final UserProfileService userServiceProfile;
+    private final com.roamly.identity.IdentityPublicProfileQueryService publicProfiles;
+    private final com.roamly.identity.IdentityCityPreferenceService cityPreferences;
 
     public UserController(UserAccountSecurityService securityService, UserService userService,
-            UserProfileService userServiceProfile) {
+            UserProfileService userServiceProfile, com.roamly.identity.IdentityPublicProfileQueryService publicProfiles,
+            com.roamly.identity.IdentityCityPreferenceService cityPreferences) {
         this.securityService = securityService;
         this.userService = userService;
         this.userServiceProfile = userServiceProfile;
+        this.publicProfiles = publicProfiles; this.cityPreferences = cityPreferences;
     }
 
     /** 查询当前登录消费者摘要。 */
@@ -62,6 +66,32 @@ public class UserController {
     @ApiResponse(responseCode = "200", description = "查询成功", useReturnTypeSchema = true)
     public Result<UserVO> user(@PathVariable Long userId) {
         return Result.ok(userService.get(userId));
+    }
+
+    /** 匿名读取公开主页，无效Bearer也不改变此公开接口的认证语义。 */
+    @GetMapping("/{userId}/profile")
+    @SecurityRequirements
+    @Operation(summary="查询用户资料",operationId="getUserProfile")
+    @ApiResponses({@ApiResponse(responseCode="200",description="公开资料",useReturnTypeSchema=true),
+        @ApiResponse(responseCode="400",description="用户ID无效",content=@io.swagger.v3.oas.annotations.media.Content(
+            schema=@io.swagger.v3.oas.annotations.media.Schema(implementation=com.ray.result.ErrorResult.class))),@ApiResponse(responseCode="503",description="公开资料统计服务不可用",content=@io.swagger.v3.oas.annotations.media.Content(
+            schema=@io.swagger.v3.oas.annotations.media.Schema(implementation=com.ray.result.ErrorResult.class)))})
+    public Result<com.ray.vo.PublicUserProfileVO> profile(
+            @io.swagger.v3.oas.annotations.Parameter(description="用户ID") @PathVariable String userId) {
+        log.debug("[公开资料] 查询用户主页");
+        return Result.ok(publicProfiles.read(com.ray.utils.converter.IdUtils.parse(userId,"userId")));
+    }
+
+    /** 校验当前启用城市后更新内部偏好，成功无响应体。 */
+    @PutMapping("/me/city-preference")
+    @Operation(summary="同步内部城市偏好",operationId="updateCurrentUserCityPreference")
+    @ApiResponses({@ApiResponse(responseCode="204",description="更新成功"),
+        @ApiResponse(responseCode="503",description="城市服务不可用",content=@io.swagger.v3.oas.annotations.media.Content(
+            schema=@io.swagger.v3.oas.annotations.media.Schema(implementation=com.ray.result.ErrorResult.class)))})
+    public ResponseEntity<Void> updateCityPreference(@Valid @RequestBody com.ray.dto.CityPreferenceUpdateDTO request) {
+        log.info("[城市偏好] 请求更新内部偏好");
+        cityPreferences.update(request);
+        return ResponseEntity.noContent().build();
     }
 
     /** 查询本人私有资料。 */

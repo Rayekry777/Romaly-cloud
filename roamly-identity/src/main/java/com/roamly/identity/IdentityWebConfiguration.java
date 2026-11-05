@@ -70,10 +70,20 @@ public class IdentityWebConfiguration implements WebMvcConfigurer {
         return api -> {
             ModelConverters.getInstance().resolveAsResolvedSchema(new AnnotatedType(com.ray.result.ErrorResult.class))
                 .referencedSchemas.forEach(api.getComponents()::addSchemas);
+            for (Class<?> model : List.of(com.ray.vo.PublicUserProfileVO.class, com.ray.dto.CityPreferenceUpdateDTO.class))
+                ModelConverters.getInstance().resolveAsResolvedSchema(new AnnotatedType(model))
+                    .referencedSchemas.forEach(api.getComponents()::addSchemas);
             api.getPaths().forEach((path,item)->item.readOperations().forEach(operation->{
                 if(path.equals("/internal/v1/consumers/session") || path.equals("/internal/v1/admins/session"))
                     operation.setSecurity(List.of(new SecurityRequirement().addList("ServiceIdentity").addList("BearerAuth")));
-                if(path.equals("/v1/users/{userId}")) operation.setSecurity(List.of());
+                if(path.equals("/v1/users/{userId}") || path.equals("/v1/users/{userId}/profile")) operation.setSecurity(List.of());
+                if(path.equals("/v1/users/{userId}/profile")) {
+                    // Result的共享Schema名称不能表达不同泛型，此操作显式引用七字段公开资料。
+                    Schema<?> result = new ObjectSchema().addProperty("code",new StringSchema().example("OK"))
+                        .addProperty("message",new StringSchema()).addProperty("data",new Schema<>().$ref("#/components/schemas/PublicUserProfileVO"));
+                    operation.getResponses().get("200").setContent(new Content().addMediaType("application/json",new MediaType().schema(result)));
+                }
+                if(path.equals("/v1/users/me/city-preference")) operation.getResponses().remove("200");
                 if(path.equals("/v1/admin/auth/login")) {
                     operation.setSecurity(List.of());
                 } else if(path.startsWith("/v1/admin/")) {

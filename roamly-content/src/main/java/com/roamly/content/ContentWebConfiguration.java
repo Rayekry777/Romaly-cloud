@@ -68,7 +68,9 @@ public class ContentWebConfiguration implements WebMvcConfigurer {
         return new OpenAPI().info(new Info().title("Roamly content API").version("1.0.0"))
                 .servers(List.of(new Server().url("/api")))
                 .components(new Components().addSecuritySchemes("BearerAuth", new SecurityScheme()
-                        .type(SecurityScheme.Type.HTTP).scheme("bearer").bearerFormat("opaque")))
+                        .type(SecurityScheme.Type.HTTP).scheme("bearer").bearerFormat("opaque"))
+                        .addSecuritySchemes("ServiceIdentity",new SecurityScheme().type(SecurityScheme.Type.APIKEY)
+                            .in(SecurityScheme.In.HEADER).name("X-Roamly-Service-Token")))
                 .addSecurityItem(new SecurityRequirement().addList("BearerAuth"));
     }
     @Bean

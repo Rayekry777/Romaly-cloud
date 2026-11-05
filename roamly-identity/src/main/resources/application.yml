@@ -17,6 +17,14 @@ ray:
     log-path: /tmp/xxl-job
     log-retention-days: 30
   internal:
+    profile-counts:
+      caller: roamly-identity
+      key-id: ${RAY_INTERNAL_PROFILE_COUNTS_KEY_ID:}
+      private-key: ${RAY_INTERNAL_PROFILE_COUNTS_PRIVATE_KEY:}
+    profile-city:
+      caller: roamly-identity
+      key-id: ${RAY_INTERNAL_PROFILE_CITY_KEY_ID:}
+      private-key: ${RAY_INTERNAL_PROFILE_CITY_PRIVATE_KEY:}
     caller: roamly-identity
     key-id: identity-audit-v1
     private-key: ${INTERNAL_PRIVATE_KEY}
@@ -34,6 +42,14 @@ spring:
     openfeign:
       client:
         config:
+          contentUserProfileClient:
+            connectTimeout: 2000
+            readTimeout: 3000
+            loggerLevel: none
+          merchantProfileCityClient:
+            connectTimeout: 2000
+            readTimeout: 3000
+            loggerLevel: none
           platformAuditClient:
             connectTimeout: 2000
             readTimeout: 3000

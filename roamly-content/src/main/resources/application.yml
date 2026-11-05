@@ -3,6 +3,7 @@ server:
   forward-headers-strategy: none
 ray:
   internal:
+    profile-counts-trusted-keys: ${RAY_INTERNAL_PROFILE_COUNTS_TRUSTED_KEYS:{}}
     caller: ${RAY_INTERNAL_CALLER:roamly-content}
     key-id: ${RAY_INTERNAL_KEY_ID}
     private-key: ${INTERNAL_PRIVATE_KEY}

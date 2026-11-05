@@ -72,7 +72,8 @@ public class InternalServiceFilter extends OncePerRequestFilter {
     }
 
     @Override protected boolean shouldNotFilter(HttpServletRequest request) {
-        return !request.getRequestURI().startsWith("/internal");
+        return !request.getRequestURI().startsWith("/internal")
+                || InternalProfileCityFilter.ROUTE.matcher(request.getRequestURI()).matches();
     }
 
     @Override protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
