@@ -8,6 +8,8 @@ scope: Roamly 单体到独立微服务的等价迁移
 reviewStatus: confirmed
 implementationStatus: 开发中
 
+2026-11-05 Discovery商品事件首次真实写入门禁发现Broker磁盘保护，已完整恢复、修复门禁开发中：ba31 Product/Discovery通过制品、finance V9、ACL和启动门禁后，公开商品创建产生`ProductDiscoveryChanged`，但同一eventId在90秒内13次发送失败，Outbox保持`SENT`且未错误确认。独立product-audit最小权限探针同样收到Broker code 14；Broker实际`diskMaxUsedSpaceRatio=75`，根盘89%虽低于旧脚本91%阈值且容器健康，消息写入仍被拒绝。失败后原Product已恢复，Discovery容器/指针不存在，业务/Outbox/投影夹具0，消费组lag 0，finance V9和23组件保持，仅Broker按保留策略留存已越过的物理消息。部署门禁现改为根盘必须低于75%，并在任何ACL或应用变更前使用既有Product专属账号真实发送`SEND_OK`探针；Broker健康不再等同可写。下一次resume必须先通过二级镜像保留审计把磁盘降至73%以内。证据见`docs/verification/discovery-broker-disk-write-gate.json`。
+
 2026-11-05 Discovery恢复部署安全门禁已补强、业务复验待执行：完整只读审计核对313个镜像、25个容器、172份verified/Compose/验收文件和1120条引用，0读取失败、0未解析；随后只按完整image ID移除9个无容器、无发布/回滚引用且Git源码可重建的历史trade镜像，根盘由91%降至89%，Broker、23组件、finance V9及ba31 Product/Discovery准备镜像保持。未执行全局prune，未删除容器或数据卷。resume现额外绑定失败证据中的精确image ID、OCI revision、不可变基础镜像层、入口/用户/工作目录及`Healthcheck.class`摘要；基础digest标签存在时直接核对，标签已被清理时要求与当前verified Gateway共享现场确认的三层完整JDK基础前缀且双方各有独立后续层。部署前后核对finance verified镜像和真实Flyway V1至V9；Product/Discovery指针通过临时文件原子替换，第二项失败会恢复首项旧指针。34项离线安全测试、Python语法和diff检查通过。该工具加固不代表商品事件链路已验收，Discovery仍未运行；证据见`docs/verification/discovery-image-gc-audit.json`与`discovery-image-gc-execution.json`。
 
 2026-11-05 Discovery首次部署启动缺陷已本地修复、运行复验开发中：`ShopDiscoveryService`同时保留生产两参构造器和测试Clock构造器时，Spring无法自动选择注入入口，首次容器启动以`NoSuchMethodException: ShopDiscoveryService.<init>()`失败关闭。现为生产构造器显式添加`@Autowired`，并用真实`AnnotationConfigApplicationContext`固定无需伪造无参构造器即可创建Bean；6项Service测试与discovery聚合compile通过。失败批次已恢复原Product，Discovery容器与发布指针仍不存在，其他23组件及finance V9保持健康；Discovery数据库V1至V4迁移已成功且六张事实/投影表为0行。商品增量VM业务门禁尚未开始，接口与阶段13继续开发中，证据见`docs/verification/discovery-product-events-attempt-20261105T115319Z.json`。

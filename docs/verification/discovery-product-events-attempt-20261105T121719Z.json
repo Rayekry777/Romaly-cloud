@@ -1,0 +1,81 @@
+{
+  "gitSha": "ba31e92a5c260741e20301a8b5aeab222cb57e66",
+  "runtimeGitSha": "ba31e92a5c260741e20301a8b5aeab222cb57e66",
+  "verificationToolGitSha": "7e94a714c45e5aa98153283d1fe965df624dab27",
+  "buildResume": {
+    "requested": true,
+    "verified": true,
+    "attemptEvidence": "docs/verification/discovery-product-events-attempt-20261105T115857Z.json",
+    "provenanceMethod": "attempt-bound imageId + revision/base/runtime metadata + artifact digests",
+    "ociRevisionLabelVerified": true,
+    "baseImageVerified": true,
+    "runtimeConfigurationVerified": true,
+    "services": {
+      "product": {
+        "tag": "roamly-product:ba31e92a5c260741e20301a8b5aeab222cb57e66",
+        "imageId": "sha256:d9ad32aee692870ebc0cc8c8894a8fda8bb091669e03c7708f917b0043fc2f93",
+        "localJarSha256": "a3e2720b64062d2d4312eba8d0512f362c42fea1a636822ef76d5148ea01bb09",
+        "remoteJarSha256": "a3e2720b64062d2d4312eba8d0512f362c42fea1a636822ef76d5148ea01bb09",
+        "imageJarSha256": "a3e2720b64062d2d4312eba8d0512f362c42fea1a636822ef76d5148ea01bb09",
+        "healthcheckSha256": "18209ded053ae1ed91e16e50df42ac7436cc1799fddaa2374f7211c9fd336f94",
+        "preparedImageIdBound": true,
+        "revision": "ba31e92a5c260741e20301a8b5aeab222cb57e66",
+        "baseLayerCount": 3,
+        "imageLayerCount": 6,
+        "entrypointVerified": true,
+        "workingDirectoryVerified": true,
+        "runtimeUserVerified": true,
+        "baseVerificationMethod": "verified-gateway-common-prefix",
+        "offlineContainerNeverStarted": true,
+        "offlineContainerRemoved": true
+      },
+      "discovery": {
+        "tag": "roamly-discovery:ba31e92a5c260741e20301a8b5aeab222cb57e66",
+        "imageId": "sha256:085645e4b5b181a51b286d5b907f50139c0f214d304f75b55bd251df728e8d54",
+        "localJarSha256": "9a31b8294b3a132b10e6bc8e5241b284529d42fcc8f192027cf3b941df3e7afb",
+        "remoteJarSha256": "9a31b8294b3a132b10e6bc8e5241b284529d42fcc8f192027cf3b941df3e7afb",
+        "imageJarSha256": "9a31b8294b3a132b10e6bc8e5241b284529d42fcc8f192027cf3b941df3e7afb",
+        "healthcheckSha256": "18209ded053ae1ed91e16e50df42ac7436cc1799fddaa2374f7211c9fd336f94",
+        "preparedImageIdBound": true,
+        "revision": "ba31e92a5c260741e20301a8b5aeab222cb57e66",
+        "baseLayerCount": 3,
+        "imageLayerCount": 6,
+        "entrypointVerified": true,
+        "workingDirectoryVerified": true,
+        "runtimeUserVerified": true,
+        "baseVerificationMethod": "verified-gateway-common-prefix",
+        "offlineContainerNeverStarted": true,
+        "offlineContainerRemoved": true
+      }
+    }
+  },
+  "verifiedAt": "2026-11-05T12:17:19.990835+00:00",
+  "allPassed": false,
+  "failureType": "AssertionError",
+  "previousReleasesRestored": true,
+  "restoreFailures": [],
+  "cleanup": {
+    "cleanupObserved": true,
+    "cleanupComplete": true,
+    "restoreErrors": [],
+    "ownedRowsRemaining": 0,
+    "inboxReplayGuardsRetained": 0,
+    "poisonReplayGuardInserted": false
+  },
+  "diskPreflight": {
+    "rootUsedPercent": 89,
+    "rootAvailableKiB": 21990648,
+    "brokerHealthy": true
+  },
+  "diskPostBuild": {
+    "rootUsedPercent": 89,
+    "rootAvailableKiB": 21990476,
+    "brokerHealthy": true
+  },
+  "discoveryDeployment": {
+    "firstDeployment": true,
+    "previousAbsent": true
+  },
+  "volumesRemoved": false,
+  "credentialsExposed": false
+}

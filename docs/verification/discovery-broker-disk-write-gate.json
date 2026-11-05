@@ -1,0 +1,43 @@
+{
+  "observedAt": "2026-11-05T20:20:00+08:00",
+  "runtimeGitSha": "ba31e92a5c260741e20301a8b5aeab222cb57e66",
+  "verificationToolGitSha": "7e94a714c45e5aa98153283d1fe965df624dab27",
+  "attemptEvidence": "docs/verification/discovery-product-events-attempt-20261105T121719Z.json",
+  "allPassed": false,
+  "rootCause": "ROCKETMQ_DISK_WRITE_PROTECTION",
+  "observations": {
+    "rootUsedPercent": 89,
+    "rootAvailableKiB": 21984044,
+    "brokerContainerHealthy": true,
+    "productDiscoveryOutboxLastState": "SENT",
+    "productDiscoveryOutboxAttempts": 13,
+    "productDiscoveryOutboxConfirmed": false,
+    "independentProductPublisherProbeAccepted": false,
+    "independentProductPublisherBrokerCode": 14
+  },
+  "brokerDiskPolicy": {
+    "diskMaxUsedSpaceRatio": 75,
+    "diskSpaceCleanForciblyRatio": 85,
+    "diskSpaceWarningLevelRatio": 90,
+    "containerHealthDoesNotProveWriteAvailability": true
+  },
+  "conclusion": "The producer retried the same event because the Broker rejected writes while the root filesystem remained above the configured 75 percent write threshold; Discovery consumption cannot cause Product Outbox confirmation to remain SENT.",
+  "recovery": {
+    "previousProductRestored": true,
+    "discoveryContainerAbsent": true,
+    "discoveryVerifiedPointerAbsent": true,
+    "ownedRowsRemaining": 0,
+    "productDiscoveryOutboxRowsRemaining": 0,
+    "discoveryConsumerLag": 0,
+    "financeImageAndV9Unchanged": true,
+    "runningComponentCount": 23,
+    "onlyGatewayPublished": true,
+    "volumesRemoved": false
+  },
+  "newGateRequired": {
+    "rootUsedPercentMustBeBelow": 75,
+    "positiveProductPublisherSendBeforeAclOrApplicationChange": true,
+    "brokerHealthCheckStillRequired": true
+  },
+  "credentialsExposed": false
+}

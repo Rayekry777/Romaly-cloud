@@ -1,5 +1,7 @@
 # 实施进度与Git提交总结
 
+2026-11-05 Discovery真实商品事件首次写入因Broker磁盘保护失败并安全恢复：Product创建已产生发现事件，但根盘89%高于Broker `diskMaxUsedSpaceRatio=75`，同eventId发送13次均未确认；独立product-audit探针复现code 14。原Product、Discovery缺席状态、finance V9、23组件、消费lag和全部业务夹具均已恢复。部署前置门禁现要求根盘低于75%，并在任何ACL/应用变更前用既有Product账号得到真实`SEND_OK`。二级保留审计与精确历史镜像清理完成前不再resume，阶段13和公开接口继续开发中。
+
 2026-11-05 Discovery恢复部署门禁已加固：完整镜像引用审计0失败/0未解析，只精确删除9个无引用且可重建的旧trade镜像，根盘91%降至89%；无prune、无容器/卷删除，Broker、23组件、finance V9和ba31准备制品保持。resume新增精确image ID、revision、基础层、入口/用户/工作目录、JAR及Healthcheck摘要校验；基础digest标签缺失时以当前verified Gateway的完整公共基础前缀收口。finance前后真实V1至V9门禁，以及双verified指针临时文件原子替换和部分失败恢复均已加入。34项脚本测试、语法及diff检查通过。Discovery容器仍缺席，商品事件完整VM验收尚未执行，阶段13与公开发现接口继续开发中。
 
 2026-11-05 Discovery首次部署启动修复开发中：显式resume已校验运行源码SHA、失败attempt以及Product/Discovery本地、远程、镜像内JAR三重摘要，并在不重新构建的情况下通过磁盘/Broker门禁。首次启动随后发现`ShopDiscoveryService`多构造器未标注生产注入入口，Spring以缺少无参构造器失败；V1至V4迁移成功但未进入业务夹具。源码现为生产构造器添加`@Autowired`并增加真实Spring上下文回归，6项Service测试和聚合compile通过。VM已恢复原Product，Discovery容器/指针不存在，投影与事件事实0，finance V9和其余23组件未重建；完整Product→Discovery验收待新SHA复跑。

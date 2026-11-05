@@ -533,6 +533,10 @@ class DiscoveryProductDeploymentContractTest(unittest.TestCase):
         self.assertIn('admin.getAcl(BROKER,"User:"+USER)', source)
         self.assertNotIn('examineBrokerClusterInfo', source)
         self.assertIn('code(expected)!=16', source)
+        self.assertIn('productWrite(read("/run/roamly/product.env"))', source)
+        self.assertIn('result.getSendStatus()!=SendStatus.SEND_OK', source)
+        self.assertIn("Existing Product publisher account or Broker write path is unavailable",
+                      PATH.read_text(encoding="utf-8"))
 
     def test_embedded_acl_probe_compiles_against_rocketmq_531(self):
         javac = shutil.which("javac")
@@ -616,7 +620,7 @@ class DiscoveryProductDeploymentContractTest(unittest.TestCase):
 
     def test_runtime_preflight_and_failure_evidence_are_fail_closed(self):
         source = PATH.read_text(encoding="utf-8")
-        self.assertIn("used_percent >= 91", source)
+        self.assertIn("used_percent >= 75", source)
         self.assertIn("15 * 1024 * 1024", source)
         self.assertIn('broker["health"] != "healthy"', source)
         self.assertIn("discovery-product-events-attempt-", source)

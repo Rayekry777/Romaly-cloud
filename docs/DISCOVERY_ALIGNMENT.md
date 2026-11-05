@@ -2,6 +2,8 @@
 
 2026-11-05状态：开发中。目标公开接口为`GET /v1/shops/discovery`，保持单体`discoverShops`的参数、错误码、响应结构、筛选、计分、排序与分页业务结果；处理方式改为discovery自有已提交投影，严禁运行时跨库Join、共享Entity或以同步读取外域数据库代替投影。
 
+首次真实商品写链路已到达Product Outbox，但Broker在根盘89%时按`diskMaxUsedSpaceRatio=75`拒绝写入，事件保持`SENT`并按原eventId重试，未误标`CONFIRMED`。独立product-audit探针复现Broker code 14，排除Discovery消费导致生产确认失败。失败路径已恢复原Product、移除首次Discovery容器并清零全部自有夹具；finance V9、其他组件和消费进度未变。部署脚本已把根盘门禁从91%收紧为低于75%，并新增ACL/应用变更前的Product账号真实`SEND_OK`探针。完成二级精确镜像清理并降至73%以内前不得再次启动业务门禁。
+
 恢复准备已完成但业务门禁尚未重跑：引用闭合审计后精确删除9个可重建且无引用的历史trade镜像，根盘从91%恢复到89%；Product、finance V9、Broker与其余组件未重建，ba31 Product/Discovery准备镜像仍在。resume工具现强制绑定失败attempt中的image ID、revision、基础层、运行配置、应用JAR和Healthcheck摘要；基础digest标签缺席时以当前verified Gateway的完整公共基础层为不可变参考，拒绝只有零散共享层的镜像。部署前后实际核对finance V1至V9，并以临时文件原子替换两个verified指针且支持部分失败恢复。相关34项离线测试通过。本段只解除安全部署阻塞，不把真实Broker/Inbox/投影链路标记为已实现。
 
 首次VM部署已安全推进数据库V1至V4，但应用在业务夹具前因`ShopDiscoveryService`同时存在生产和测试构造器、Spring无可选注入入口而启动失败。现为生产两参构造器显式添加`@Autowired`，保留三参Clock构造器供确定性测试；真实`AnnotationConfigApplicationContext`回归及Service共6项通过。失败流程恢复原Product并精确移除本轮Discovery容器，Discovery发布指针仍不存在、投影/Inbox/Outbox事实为0；商品事件、ACL、故障恢复和公开查询尚未完成VM门禁，不得据此标记已实现。

@@ -592,7 +592,21 @@ public final class DiscoveryAclProbe {
     DefaultMQPullConsumer otherGroup=config(new DefaultMQPullConsumer("discovery-cross-group-denied",h));otherGroup.start();try{denied(()->otherGroup.pull(new MessageQueue(TOPIC,"roamly-broker",0),"*",0,1));}finally{otherGroup.shutdown();}
     DefaultMQAdminExt admin=config(new DefaultMQAdminExt(h,5000));admin.start();try{denied(()->admin.getAcl(BROKER,"User:"+USER));}finally{admin.shutdown();}
   }
-  public static void main(String[]args){try{Map<String,String>d=read("/run/roamly/discovery.env");if("setup".equals(args[0]))setup(read("/run/roamly/admin.yml"),d);else verify(d);System.out.println("ROAMLY_DISCOVERY_ACL_RESULT PASS");}catch(Exception e){System.err.println("ROAMLY_DISCOVERY_ACL_RESULT FAIL "+e.getClass().getSimpleName());System.exit(1);}}
+  static void productWrite(Map<String,String>p)throws Exception{
+    var h=hook(p.get("RAY_ROCKETMQ_AUDIT_ACCESS_KEY"),p.get("RAY_ROCKETMQ_AUDIT_SECRET_KEY"));
+    DefaultMQProducer writer=config(new DefaultMQProducer("roamly-product-preflight-"+UUID.randomUUID(),h));
+    writer.setRetryTimesWhenSendFailed(0);writer.setSendMsgTimeout(3000);writer.start();
+    try{
+      Message message=new Message(TOPIC,"InfrastructureVerification","discovery-preflight".getBytes());
+      message.setKeys(UUID.randomUUID().toString());SendResult result=writer.send(message);
+      if(result==null||result.getSendStatus()!=SendStatus.SEND_OK)throw new IllegalStateException("broker not writable");
+    }finally{writer.shutdown();}
+  }
+  public static void main(String[]args){try{
+    if("product".equals(args[0]))productWrite(read("/run/roamly/product.env"));
+    else{Map<String,String>d=read("/run/roamly/discovery.env");if("setup".equals(args[0]))setup(read("/run/roamly/admin.yml"),d);else verify(d);}
+    System.out.println("ROAMLY_DISCOVERY_ACL_RESULT PASS");
+  }catch(Exception e){System.err.println("ROAMLY_DISCOVERY_ACL_RESULT FAIL "+e.getClass().getSimpleName());System.exit(1);}}
 }'''
 
 
@@ -629,11 +643,14 @@ def ensure_discovery_acl(ssh, release: str, broker_image: str) -> str:
             stream.write(ACL_PROBE_SOURCE)
     mounts = (f"--mount type=bind,source={release}/DiscoveryAclProbe.java,target=/work/DiscoveryAclProbe.java,readonly "
               f"--mount type=bind,source={SECURITY}/tools.yml,target=/run/roamly/admin.yml,readonly "
+              f"--mount type=bind,source={SECURITY}/product-audit.env,target=/run/roamly/product.env,readonly "
               f"--mount type=bind,source={env_path},target=/run/roamly/discovery.env,readonly ")
     base = ("docker run --rm --network roamly-cloud_default --memory 384m --read-only "
             "--cap-drop ALL --security-opt no-new-privileges:true --tmpfs /tmp:rw,noexec,nosuid,size=64m "
             f"--entrypoint sh {mounts}{shlex.quote(broker_image)} -c ")
     compile_and = "'mkdir -p /tmp/classes && javac -cp \"/opt/rocketmq/lib/*\" -d /tmp/classes /work/DiscoveryAclProbe.java && java -cp \"/tmp/classes:/opt/rocketmq/lib/*\" DiscoveryAclProbe "
+    if "ROAMLY_DISCOVERY_ACL_RESULT PASS" not in quiet(ssh, base + compile_and + "product'"):
+        raise RuntimeError("Existing Product publisher account or Broker write path is unavailable")
     if "ROAMLY_DISCOVERY_ACL_RESULT PASS" not in quiet(ssh, base + compile_and + "setup'"):
         raise RuntimeError("Discovery ACL setup did not produce a sanitized pass marker")
     if "ROAMLY_DISCOVERY_ACL_RESULT PASS" not in quiet(ssh, base + compile_and + "verify'"):
@@ -1105,9 +1122,9 @@ def preflight_runtime(ssh) -> dict:
     if len(values) != 2 or not all(value.isdigit() for value in values):
         raise RuntimeError("Root filesystem preflight returned an invalid shape")
     used_percent, available_kib = map(int, values)
-    # The Broker previously entered disk protection at 91%; keep one percentage
-    # point and at least 15 GiB free before adding two immutable application images.
-    if used_percent >= 91 or available_kib < 15 * 1024 * 1024:
+    # RocketMQ rejects writes at its configured 75% disk ratio. Keep root below
+    # that authoritative threshold and retain the absolute free-space floor.
+    if used_percent >= 75 or available_kib < 15 * 1024 * 1024:
         raise RuntimeError("Root filesystem is too full for a safe immutable-image rollout")
     broker = container_state(ssh, "roamly-cloud-rocketmq-broker-1")
     if broker["health"] != "healthy":
