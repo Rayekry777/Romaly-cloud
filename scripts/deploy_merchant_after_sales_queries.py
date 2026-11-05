@@ -280,7 +280,7 @@ def logout_retry(token, attempts=3):
     last = None
     for index in range(attempts):
         try:
-            request('DELETE', '/v1/merchant/auth/session', token=token, expected=(204, 401))
+            request('POST', '/v1/merchant/auth/logout', token=token, expected=(204, 401))
             return
         except (AssertionError, urllib.error.URLError, TimeoutError) as error:
             last = error
