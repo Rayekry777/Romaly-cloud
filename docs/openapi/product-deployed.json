@@ -1749,6 +1749,73 @@
         ]
       }
     },
+    "/internal/v1/products/outbox/global-commits": {
+      "post": {
+        "tags": [
+          "内部商品交易事实"
+        ],
+        "summary": "确认商品分支全局事务已提交",
+        "operationId": "confirmProductGlobalCommit",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductGlobalOutcomeCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "权威事实或命令回执"
+          },
+          "400": {
+            "description": "请求或幂等键无效"
+          },
+          "401": {
+            "description": "服务身份无效或请求重放"
+          },
+          "403": {
+            "description": "调用范围不允许"
+          },
+          "404": {
+            "description": "商品不存在"
+          },
+          "409": {
+            "description": "商品不可购买或幂等冲突"
+          },
+          "503": {
+            "description": "防重放存储不可用"
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ServiceIdentity": []
+          }
+        ]
+      }
+    },
     "/v1/voucher-products/{productId}": {
       "get": {
         "tags": [
@@ -2785,6 +2852,97 @@
           }
         ]
       }
+    },
+    "/internal/v1/discovery/bootstrap/products": {
+      "get": {
+        "tags": [
+          "internal-discovery-product-snapshot-controller"
+        ],
+        "summary": "读取商品发现权威快照",
+        "operationId": "InternalDiscoveryProductSnapshotController_products",
+        "parameters": [
+          {
+            "name": "afterId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "default": 0,
+              "minimum": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 200,
+              "maximum": 500,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscoverySnapshotPageDiscoveryProductSnapshot"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "门店或商品不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "权威依赖暂不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ServiceIdentity": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -3777,6 +3935,20 @@
           }
         }
       },
+      "ProductGlobalOutcomeCommand": {
+        "description": "商品分支全局事务提交确认",
+        "properties": {
+          "xid": {
+            "type": "string",
+            "description": "Seata全局事务XID",
+            "minLength": 1,
+            "pattern": "[A-Za-z0-9:._-]{1,128}"
+          }
+        },
+        "required": [
+          "xid"
+        ]
+      },
       "ProductRedemptionSnapshot": {
         "type": "object",
         "description": "核销商品展示快照",
@@ -3995,6 +4167,88 @@
             "type": "boolean"
           },
           "refundExpired": {
+            "type": "boolean"
+          }
+        }
+      },
+      "DiscoveryProductSnapshot": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "shopId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "title": {
+            "type": "string"
+          },
+          "subTitle": {
+            "type": "string"
+          },
+          "productType": {
+            "type": "string"
+          },
+          "priceAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "marketAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalUseCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "soldCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "availableStock": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "reviewStatus": {
+            "type": "string"
+          },
+          "saleStatus": {
+            "type": "string"
+          },
+          "saleBeginTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "saleEndTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "aggregateVersion": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "DiscoverySnapshotPageDiscoveryProductSnapshot": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiscoveryProductSnapshot"
+            }
+          },
+          "nextAfterId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "hasMore": {
             "type": "boolean"
           }
         }

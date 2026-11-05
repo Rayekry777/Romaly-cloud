@@ -1,0 +1,36 @@
+{
+  "gitSha": "c08c4f872b8141f31d1467e8b1bc63b652681f30",
+  "runtimeGitSha": "c08c4f872b8141f31d1467e8b1bc63b652681f30",
+  "verificationToolGitSha": "c08c4f872b8141f31d1467e8b1bc63b652681f30",
+  "release": "/home/ub001/roamly-cloud/releases/c08c4f872b8141f31d1467e8b1bc63b652681f30/discovery-product-events",
+  "verifiedAt": "2026-11-05T12:55:59.709947+00:00",
+  "allPassed": false,
+  "failureStage": "POST_BUILD_RUNTIME_PREFLIGHT",
+  "failureType": "RuntimeError",
+  "firstError": "Root filesystem is too full for a safe immutable-image rollout",
+  "previousReleasesRestored": true,
+  "restoreFailures": [],
+  "diskPreflight": {
+    "rootUsedPercent": 74,
+    "rootAvailableKiB": 52117868,
+    "brokerHealthy": true
+  },
+  "applicationUpdateStarted": false,
+  "aclUpdateStarted": false,
+  "discoveryDeployment": {
+    "firstDeployment": true,
+    "previousAbsent": true
+  },
+  "cleanup": {
+    "cleanupObserved": true,
+    "cleanupComplete": true,
+    "ownedRowsRemaining": 0,
+    "fixturesCreated": 0
+  },
+  "cacheImagesOrVolumesRemoved": false,
+  "credentialsExposed": false,
+  "buildResume": {
+    "requested": false,
+    "verified": false
+  }
+}

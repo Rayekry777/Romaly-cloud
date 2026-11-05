@@ -8,6 +8,8 @@ scope: Roamly 单体到独立微服务的等价迁移
 reviewStatus: confirmed
 implementationStatus: 开发中
 
+2026-11-05 Product→Discovery商品增量投影子能力已实现并完成VM验收：`c08c4f8`在根盘73%预检、74%构建后通过14组门禁。真实公开商品创建/更新在product本地事务写完整`ProductDiscoveryChanged`，Product最小权限账号发送至`roamly-domain-event`，Discovery独立Sub-only账号以Inbox和投影效果同事务消费；重复eventId、旧版本、同版本旧/新时间、121字符毒消息回滚、消费者重启/停机追平、Broker停机时`SENT`保留同eventId及恢复确认均通过。Product旧镜像合同回滚、首次Discovery恢复缺席和当前双服务恢复通过；Product V2、Discovery真实V1至V4、Finance V9保持，实际OpenAPI/Knife4j和外部`/internal/**`拒绝通过，24组件健康且仅Gateway 18080暴露。验收夹具和Outbox均0，按消息保留策略仅留下9条Discovery与5条platform审计Inbox防重事实；未删卷或降级数据库。该子能力标记“已实现”，但阶段13及`GET /v1/shops/discovery`仍因Merchant门店完整事件、真实全量bootstrap、Seata XID分支、定制死信重放、断电/多Broker/TLS和阶段21未完成而保持“开发中”。证据见`docs/verification/discovery-product-events.json`及实际OpenAPI导出。
+
 2026-11-05 Discovery Broker故障门禁断言已对齐既有Outbox语义、完整复验待执行：新Product快照已越过真实Inbox/投影、重复、乱序、同版本时间栅栏、毒消息事务回滚、Discovery重启和消费者停机恢复；Broker停机后真实v4商品写仍提交，Outbox同eventId重试9次。验收脚本误等`PENDING`，但`JdbcOutbox`既有契约是领取时置`SENT`，发送失败保持`SENT`、清空租约并设置下一可用时间，只有Broker确认才转`CONFIRMED`。门禁现显式检查`SENT + attempts>0 + lease_token/lease_until为空 + available_at存在`，并新增离线契约测试；失败批次已恢复旧Product、Broker健康、Discovery/发布指针缺席、23组件运行和自有夹具清理完成。该修正不改业务代码、表结构、公开接口或消息语义；第三次VM复验通过前阶段13仍为“开发中”。
 
 2026-11-05 Product草稿完整快照修复已完成本地验证、VM复验待执行：`ProductDraftUpdateTransaction`在条件更新主表并替换子表后，不再仅修改更新前锁定实体的版本，而是在同一事务内按主键重读商品并校验门店和目标版本，再用重读后的标题、库存、金额、状态和数据库更新时间写审计与`ProductDiscoveryChanged` Outbox并作为响应返回；重读缺失或不一致会回滚整个本地事务。部署门禁查询改为独立读取Inbox数量、标题和版本，不再用`CONCAT`混淆NULL与无行。2个聚焦类10项测试、Product/Discovery聚合compile、Python语法和34项部署安全测试通过；无DDL、依赖、公开OpenAPI、权限或状态机变化。单体路径更新后本就通过`selectById`重读响应，且审计不接收商品快照，经只读核查不存在同类缺陷，未机械修改。真实Broker、重复/乱序、故障恢复和回滚门禁尚未重跑，阶段13保持“开发中”。

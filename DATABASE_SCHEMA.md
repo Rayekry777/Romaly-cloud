@@ -1,9 +1,11 @@
 # Roamly Cloud 数据库结构与服务归属
 
-结构基线为单体 ray-server/src/main/resources/schema-init.sql。本工程使用各服务独立 Flyway 迁移；9 个服务库已在隔离虚拟机验证当前历史：identity V3、merchant V4、platform V7、content V3、product V2、trade V5、finance V9、support V2、discovery V4。Discovery首次应用启动因构造器注入失败已恢复为无运行容器，但V3/V4迁移均成功，结构版本不回退。finance V9已由`0841f65`完成正式V8→V9及独立空库1..9迁移验证，仅归一租约元数据，没有表、列或索引变化。
+结构基线为单体 ray-server/src/main/resources/schema-init.sql。本工程使用各服务独立 Flyway 迁移；9 个服务库已在隔离虚拟机验证当前历史：identity V3、merchant V4、platform V7、content V3、product V2、trade V5、finance V9、support V2、discovery V4。Discovery V4现已由`c08c4f8`作为运行服务完成真实商品增量、Inbox/投影同事务、故障恢复和跨版本应用回滚验收；结构未降级。finance V9已由`0841f65`完成正式V8→V9及独立空库1..9迁移验证，仅归一租约元数据，没有表、列或索引变化。
 
 updatedAt: 2026-11-05
 baselineBusinessTables: 51
+
+2026-11-05 Discovery V4商品增量运行验收已实现（无新增DDL）：product继续复用V2 `event_outbox`，discovery复用V2 `event_consumption`并写V3 `product_discovery_projection`，V4 `bootstrap_run_id`在实时事件写入时保持NULL。真实Product V1/V2和Discovery V1至V4历史全部成功，双账号跨库读取返回1142；重复eventId、版本/发生时间栅栏和投影效果失败与Inbox同事务回滚通过。业务、投影和Outbox夹具均清零，仅保留9条Discovery及5条platform审计Inbox防重事实，数据库未清理、降级或删除卷。Merchant V5门店发现版本和门店事件尚未合入当前分支，阶段13整体仍开发中。
 
 2026-11-05 Discovery首次部署结构前进至V4、业务验收仍开发中：V3创建门店/商品投影与检查点，V4增加bootstrap轮次、游标、状态和清理索引；当前六张discovery事实/投影表均为0行。应用启动在业务夹具前因`ShopDiscoveryService`构造器选择失败，故没有发布指针或运行容器；源码已显式标注生产注入构造器并通过本地Spring上下文测试，尚待重新部署。没有修改已执行迁移、repair、清库或删除卷。
 
@@ -13,7 +15,7 @@ baselineBusinessTables: 51
 
 V9属于需维护窗口执行的单实例安全过渡，已按本轮流程执行：先暂停三项XXL任务、停旧finance、确认消费离线、Nacos实例0/Gateway503及无在途事务，再启动任务/消费/生产/Nacos/Seata均关闭的新镜像。旧应用不得在V9上作为主服务或Worker运行；本轮仅离线network-none且从未启动的制品检查，不声明旧Worker回滚成功。当前镜像与清理复核后已恢复原任务/消费；失败恢复只允许新静默镜像或停finance，不能修改已执行迁移。`next_retry_at`与其他业务时间字段的时区语义未在本租约专项内验证。
 
-2026-11-05剩余接口开发开始：discovery V3源码新增`shop_discovery_projection`、`product_discovery_projection`和`discovery_projection_checkpoint`；V4为两张投影增加`bootstrap_run_id`和清理索引，为检查点增加`run_id/cursor_id/run_state/started_at/completed_at`，支持分页提交、失败续跑、CAS栅栏及完整轮次后安全删除源端已不存在数据。商品增量链路不再新增DDL：product和discovery分别复用V2 `event_outbox/event_consumption`，商品投影写入V3表；库存、返还和销量分支事件保存Seata XID，只有trade明确成功回调或TC明确终态才解析，模糊状态保持UNKNOWN。结构/服务测试通过，真实MySQL集成测试已编写但本机无专用实例时按条件跳过；VM仍只验证到discovery V2，不得把源码V3/V4或增量消费误记为已部署结构。三项退款写入口复用finance V8与trade V5既有表，本批没有资金DDL；消费者单券在事务外只读解析不可变order_id，写事务统一先锁finance既有`refund_order_decision_guard`再锁trade订单/券，不新增表、列、索引、跨库SQL或跨库权限。三项写入口已由`eb2c66e`完成真实锁序并发、Seata回滚和跨库1142验收；绝对租约专项已完成V9运行验收，完整运行韧性验证继续开发中。
+2026-11-05剩余接口开发开始：discovery V3源码新增`shop_discovery_projection`、`product_discovery_projection`和`discovery_projection_checkpoint`；V4为两张投影增加`bootstrap_run_id`和清理索引，为检查点增加`run_id/cursor_id/run_state/started_at/completed_at`，支持分页提交、失败续跑、CAS栅栏及完整轮次后安全删除源端已不存在数据。商品增量链路不再新增DDL：product和discovery分别复用V2 `event_outbox/event_consumption`，商品投影写入V3表；库存、返还和销量分支事件保存Seata XID，只有trade明确成功回调或TC明确终态才解析，模糊状态保持UNKNOWN。结构/服务测试通过，真实MySQL集成测试已编写；后续`c08c4f8`已在VM完成Discovery V4和非Seata商品增量运行验收，Seata XID分支仍未验证。三项退款写入口复用finance V8与trade V5既有表，本批没有资金DDL；消费者单券在事务外只读解析不可变order_id，写事务统一先锁finance既有`refund_order_decision_guard`再锁trade订单/券，不新增表、列、索引、跨库SQL或跨库权限。三项写入口已由`eb2c66e`完成真实锁序并发、Seata回滚和跨库1142验收；绝对租约专项已完成V9运行验收，完整运行韧性验证继续开发中。
 
 2026-11-05售后查询与头像批次已实现：商户售后四个GET只读finance的voucher_refund、voucher_refund_item、voucher_refund_attempt，并通过最小内部HTTP读取merchant、trade、product权威事实；VM确认finance V8、merchant V4、trade V5、product V2历史不变，四账号跨库读取均为1142，查询前后事实不变且夹具清零。头像迁移identity V3 `user_avatar_change`保存操作意图、阶段、lease token/到期栅栏及单用户唯一活动操作；platform V7 `media_user_avatar_binding`保存操作历史、原过期时间、单用户唯一PREPARED及取消墓碑。VM已完成现有库V2→V3与V6→V7前向迁移、阶段CHECK/生成列唯一约束/恢复索引、两个账号双向跨库1142、两连接租约单赢家、旧镜像在新结构上健康回退和当前恢复；两表均为本服务技术状态，不建立跨库外键，夹具清零后仅保留有效Flyway历史和正式XXL任务。
 

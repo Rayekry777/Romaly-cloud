@@ -137,6 +137,42 @@
     "existingPlatformRollbackImageGapsBeforeCleanup": 6,
     "existingGapsChangedByCleanup": false
   },
+  "additionalCleanupPass": {
+    "executedAt": "2026-11-05T12:56:30Z",
+    "reason": "immutable Product and Discovery image build raised root usage to the Broker 75 percent write limit before any application update",
+    "deletedReleaseDirectories": [
+      "/home/ub001/roamly-cloud/releases/4de7da112e0be724acc0faef7ef5bc5241365310/redemption-queries",
+      "/home/ub001/roamly-cloud/releases/592a95f8fa0f2fc683a9389738d975ef504892ae/redemption-queries",
+      "/home/ub001/roamly-cloud/releases/934b91c50f910f41ddb6c1a48c2353b0559961e2/consumer-vouchers",
+      "/home/ub001/roamly-cloud/releases/beb5489bb23c8592b51e2548a0d4d8c6848c0feb/consumer-order-cancel",
+      "/home/ub001/roamly-cloud/releases/4d027aa40e9e7c4529e5bb063b1be1e0091d09de/consumer-order-cancel",
+      "/home/ub001/roamly-cloud/releases/33270f23558d13caaea60baef67b1769f4fd392e/consumer-order-cancel",
+      "/home/ub001/roamly-cloud/releases/b84a7a2108b51e10c21fff5b121bdf5c47eb7a2d/consumer-order-cancel",
+      "/home/ub001/roamly-cloud/releases/745a46b5a3d8a767ee548e22ef7a8969b947f8a5/trade-admin-orders",
+      "/home/ub001/roamly-cloud/releases/6a8b30b17144fe14bfbc68b2fd2d381a3f50cfa8/trade-admin-orders",
+      "/home/ub001/roamly-cloud/releases/3e4766b917a03800d913bc80923f28cacf92e1c8/trade-qr-preview",
+      "/home/ub001/roamly-cloud/releases/495fdafb8a44c606d88298e5591cf325d63f8c87/trade-qr-preview",
+      "/home/ub001/roamly-cloud/releases/f929d2c4bdd0c295ca79dc6656ac2fdb9b9fdcf2/trade",
+      "/home/ub001/roamly-cloud/releases/1856146ba6e4f80015e76f94cc51f7e9852d7369/trade",
+      "/home/ub001/roamly-cloud/releases/3e51a97d2d14da441ac344136198b9b92bc3a1f9/product-audit-job",
+      "/home/ub001/roamly-cloud/releases/ec735cb04cddd49413fe62949501a3d88a7a8e80/product-audit-job",
+      "/home/ub001/roamly-cloud/releases/3ee2e15975ee5b987e12a18d65f86723da070a32/redemption-financial-context"
+    ],
+    "selectedAllocatedBytes": 3398721536,
+    "diskBefore": {
+      "usedBytes": 150427025408,
+      "availableBytes": 51932356608,
+      "dfUsedPercent": 75
+    },
+    "diskAfter": {
+      "usedBytes": 147028307968,
+      "availableBytes": 55331074048,
+      "dfUsedPercent": 73
+    },
+    "totalHistoricalReleaseDirectoriesDeleted": 88,
+    "totalSelectedAllocatedBytes": 36096159744,
+    "imagesContainersVolumesOrRecoveryRemoved": false
+  },
   "subsequentDeployment": {
     "allPassed": false,
     "attemptEvidence": "docs/verification/discovery-product-events-attempt-20261105T124020Z.json",
@@ -144,5 +180,13 @@
     "previousReleasesRestored": true,
     "cleanupComplete": true,
     "discoveryPointerAbsent": true
+  },
+  "finalDeployment": {
+    "allPassed": true,
+    "gitSha": "c08c4f872b8141f31d1467e8b1bc63b652681f30",
+    "evidence": "docs/verification/discovery-product-events.json",
+    "checks": 14,
+    "componentsRunning": 24,
+    "gatewayOnlyPublishedHostPort": 18080
   }
 }

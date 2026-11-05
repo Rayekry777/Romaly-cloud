@@ -1,0 +1,196 @@
+{
+  "schemaVersion": 1,
+  "scope": "PRODUCT_LOCAL_BUSINESS_WRITES_TO_DISCOVERY",
+  "gitSha": "c08c4f872b8141f31d1467e8b1bc63b652681f30",
+  "verifiedAt": "2026-11-05T13:02:49.159892+00:00",
+  "target": {
+    "host": "192.168.126.129",
+    "gatewayPort": 18080,
+    "services": [
+      "product",
+      "discovery"
+    ]
+  },
+  "release": "/home/ub001/roamly-cloud/releases/c08c4f872b8141f31d1467e8b1bc63b652681f30/discovery-product-events",
+  "previousReleases": {
+    "product": "/home/ub001/roamly-cloud/releases/ba223b2072a7f6204dfc658993f11413044ea615/merchant-after-sales-queries",
+    "discovery": null
+  },
+  "discoveryDeployment": {
+    "firstDeployment": true,
+    "previousAbsent": true
+  },
+  "imageIds": {
+    "product": "sha256:76c5041db9b69add4b1022b72e848c9e1300e28062a2b1e2b72350677386bb33",
+    "discovery": "sha256:c911ef40419e497659f9ca4bb4567401a2d840368fa6a46267a7e69a2777f20b"
+  },
+  "migrations": {
+    "product": "V2",
+    "discovery": "V4",
+    "v3V4StructureVerified": true,
+    "flywayHistory": {
+      "product": [
+        [
+          "1",
+          true
+        ],
+        [
+          "2",
+          true
+        ]
+      ],
+      "discovery": [
+        [
+          "1",
+          true
+        ],
+        [
+          "2",
+          true
+        ],
+        [
+          "3",
+          true
+        ],
+        [
+          "4",
+          true
+        ]
+      ]
+    }
+  },
+  "acl": {
+    "account": "roamly-discovery-product",
+    "topic": "roamly-domain-event",
+    "group": "roamly-discovery-product",
+    "subscribeAllowed": true,
+    "publishDenied": true,
+    "crossTopicDenied": true,
+    "crossGroupDenied": true,
+    "administrationDenied": true,
+    "credentialsExposed": false
+  },
+  "transport": {
+    "logicalTopic": "roamly.domain-event",
+    "physicalTopic": "roamly-domain-event",
+    "brokerAccepted": true,
+    "outboxConfirmed": true,
+    "inboxConsumed": true,
+    "projectionApplied": true,
+    "source": "PRODUCT_PUBLIC_BUSINESS_API",
+    "localBusinessWriteVerified": true,
+    "fullTransactionBranchVerified": false
+  },
+  "transactionBranch": {
+    "xidInitiallyUnknown": false,
+    "unknownNotPublished": false,
+    "explicitCommitResolved": false,
+    "terminalTcRecoveryVerified": false,
+    "ambiguousTcStateHeldUnknown": false,
+    "verified": false
+  },
+  "idempotency": {
+    "duplicateEventIdDeduplicated": true,
+    "staleAggregateVersionRejected": true,
+    "sameVersionOlderOccurredAtRejected": true,
+    "sameVersionNewerOccurredAtApplied": true,
+    "inboxEffectFailureRolledBack": true
+  },
+  "recovery": {
+    "consumerRestartVerified": true,
+    "consumerOutageCatchupVerified": true,
+    "brokerOutageOutboxRetentionVerified": true,
+    "brokerRecoveryVerified": true
+  },
+  "documentation": {
+    "productOpenApi": true,
+    "discoveryOpenApi": true,
+    "productKnife4j": true,
+    "discoveryKnife4j": true,
+    "gatewayInternalDenied": true
+  },
+  "isolation": {
+    "onlyGatewayPublished": true,
+    "publishedPorts": [
+      18080
+    ],
+    "readOnlyRoots": true,
+    "unrelatedContainersUnchanged": true,
+    "diskPreflight": {
+      "rootUsedPercent": 73,
+      "rootAvailableKiB": 54032792,
+      "brokerHealthy": true
+    },
+    "diskPostBuild": {
+      "rootUsedPercent": 74,
+      "rootAvailableKiB": 53344736,
+      "brokerHealthy": true
+    },
+    "financeV9Unchanged": true,
+    "financeGuard": {
+      "imageId": "sha256:0539347e2f49e912c568f862f7394d96b382d0866620d6b3fa0cbbcfed2e1ee4",
+      "databaseMigration": "V9",
+      "flywayVersions": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9"
+      ],
+      "healthy": true
+    }
+  },
+  "rollback": {
+    "productOldShaHealthy": true,
+    "productOldContractVerified": true,
+    "discoveryPreviousAbsentRestored": true,
+    "currentShaRestored": true,
+    "databaseDowngraded": false,
+    "volumesRemoved": false
+  },
+  "cleanup": {
+    "exactFixtureIdsOnly": true,
+    "ownedBusinessRowsRemaining": 0,
+    "outboxRowsRemaining": 0,
+    "brokerMessagesRetainedUntilPolicyExpiry": true,
+    "inboxReplayGuardsRetained": 9,
+    "auditInboxReplayGuardsRetained": 5,
+    "manualReplayCanRecreateProjection": false,
+    "poisonReplayGuardInserted": true
+  },
+  "checks": [
+    "product/discovery Flyway V2/V4 and V3/V4 structures verified",
+    "service accounts deny cross-database reads with MySQL 1142",
+    "real Gateway Product create/update persisted product and ProductDiscoveryChanged facts",
+    "business Outbox confirmed through Broker and discovery Inbox/projection",
+    "duplicate eventId and aggregateVersion/occurredAt fences verified",
+    "Inbox and projection effect rolled back together on effect failure",
+    "discovery restart and consumer outage recovered actual Product writes",
+    "Broker outage retained the actual Product Outbox event and same eventId recovered",
+    "Seata XID transaction branch intentionally remains unclaimed by this acceptance slice",
+    "dedicated discovery ACL permits only Topic+Group subscription and denies write/admin/cross-scope",
+    "actual product/discovery OpenAPI references and Knife4j verified",
+    "Gateway internal path denied, read-only roots and only Gateway 18080 published",
+    "verified old product image/contract restored; first-deploy Discovery returned to absent; current SHA restored",
+    "exact owned business/outbox/projection fixtures cleaned; Inbox replay guards retained"
+  ],
+  "allPassed": true,
+  "notVerified": [
+    "Seata XID transaction-branch VM verification",
+    "merchant ShopStatusChanged incremental projection",
+    "custom dead-letter replay",
+    "power loss",
+    "multi-broker failover",
+    "TLS"
+  ],
+  "runtimeGitSha": "c08c4f872b8141f31d1467e8b1bc63b652681f30",
+  "verificationToolGitSha": "c08c4f872b8141f31d1467e8b1bc63b652681f30",
+  "buildResume": {
+    "requested": false,
+    "verified": false
+  }
+}

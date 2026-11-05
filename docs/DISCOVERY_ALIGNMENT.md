@@ -2,6 +2,8 @@
 
 2026-11-05状态：开发中。目标公开接口为`GET /v1/shops/discovery`，保持单体`discoverShops`的参数、错误码、响应结构、筛选、计分、排序与分页业务结果；处理方式改为discovery自有已提交投影，严禁运行时跨库Join、共享Entity或以同步读取外域数据库代替投影。
 
+商品增量投影子能力已实现并完成VM：`c08c4f8`通过14组真实门禁，Product公开创建/更新产生完整新快照，Pub-only账号经Broker投递，Discovery Sub-only账号以Inbox与投影效果同事务落库。重复eventId、旧版本、同版本旧/新发生时间、毒消息回滚、消费者重启/停机、Broker停机同eventId重试与恢复均通过；旧Product合同回滚、首次Discovery恢复缺席及当前恢复完成。Discovery V4现在运行，Product/Discovery实际OpenAPI和Knife4j已导出，24组件健康且仅Gateway暴露18080。该子能力标记“已实现”；门店实时事件、全量bootstrap和阶段21尚未完成，因此公开接口与阶段13仍为“开发中”。
+
 修复后的完整商品快照已在VM通过投影写入、重复/乱序/同版本时间栅栏、毒消息Inbox/效果同事务回滚、Discovery重启和消费者停机恢复。Broker停机故障注入时商品v4事实正常提交，Outbox保持同eventId并重试9次；既有存储语义是领取后为`SENT`，失败释放租约并延后可用时间，不会回退到`PENDING`。验收门禁已改为核对`SENT`、attempts、空租约和`available_at`，恢复后再要求同eventId确认和投影追平。第二次失败仅来自旧断言，运行环境已安全恢复；完整第三次复验未完成前仍不标记已实现。
 
 Product草稿全量覆盖现已在同一事务内重读更新后商品，并校验门店和目标版本后再生成审计/发现完整快照；因此标题、库存、金额、状态、版本和数据库更新时间均来自同一权威新行，重读异常会回滚。验收SQL已拆分Inbox计数、标题和版本，能够明确区分无行与NULL字段。聚焦10项测试、聚合compile和34项部署工具测试通过，无投影DDL或公开契约变化；VM完整重放、乱序、故障和回滚验证尚未执行，本节仍为“开发中”。
@@ -54,4 +56,4 @@ merchant/product/trade发布的增量事件必须携带足以覆盖投影的已�
 
 本地验证：P1/P2聚焦43项通过；包含XID保持、成功回调、回调不加入原全局事务、UNKNOWN有限恢复、审计/发现公平交替、提交命令签名及拒绝`TX_XID`、消费者配置失败关闭、Inbox重放去重和版本栅栏。`mvn -q -pl roamly-product,roamly-trade,roamly-discovery -am test`通过，五个参与模块合计529项、0失败、0错误、8项条件跳过；RocketMQ client/ACL均解析为5.3.1。
 
-当前未验证：V3/V4真实MySQL执行、merchant门店完整实时事件、真实Broker消费与ACL、定制死信Topic及人工重放、真实全量bootstrap、VM密钥与XXL注册、跨版本回滚和阶段21全量单体对比。商品增量开关尚未在VM启用，门店增量缺失且尚无真实投影数据，本接口继续保持“开发中”。
+当前已验证：Discovery V3/V4真实MySQL、Product非Seata业务事件、真实Broker消费、Product/Discovery最小ACL、Inbox去重、版本与时间栅栏、效果失败回滚、消费者/Broker恢复、Product应用跨版本回滚和实际OpenAPI。当前未验证：merchant门店完整实时事件、定制死信Topic及人工重放、真实全量bootstrap、XXL任务注册、Seata XID商品分支、断电、多Broker、TLS和阶段21全量单体对比。商品增量开关已在VM启用，门店增量仍缺失，本接口继续保持“开发中”。
