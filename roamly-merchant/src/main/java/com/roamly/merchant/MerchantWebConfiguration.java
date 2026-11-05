@@ -112,6 +112,8 @@ public class MerchantWebConfiguration implements WebMvcConfigurer {
         return api -> {
             ModelConverters.getInstance().resolveAsResolvedSchema(new AnnotatedType(ErrorResult.class))
                     .referencedSchemas.forEach(api.getComponents()::addSchemas);
+            ModelConverters.getInstance().resolveAsResolvedSchema(new AnnotatedType(com.ray.vo.ShopVO.class))
+                    .referencedSchemas.forEach(api.getComponents()::addSchemas);
             api.getPaths().forEach((path, item) -> item.readOperations().forEach(operation -> {
                 if (path.equals("/internal/v1/merchants/session") || path.equals("/internal/v1/merchants/order-reader")
                         || path.equals("/internal/v1/merchants/redemption-reader")) {
