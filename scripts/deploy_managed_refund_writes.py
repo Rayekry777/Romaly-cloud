@@ -263,7 +263,7 @@ def verify(ssh, release, credentials):
                 consumer_phone = '135' + f'{secrets.randbelow(10**8):08d}'
                 cursor.execute("INSERT INTO user(phone,password_hash,nick_name,icon) VALUES(%s,%s,'并发退款验收','')", (consumer_phone, PASSWORD_HASH))
                 consumer_ids.append(cursor.lastrowid)
-                for index, role in enumerate(('FINANCE', 'CUSTOMER_SERVICE', 'FINANCE')):
+                for index, role in enumerate(('FINANCE', 'MERCHANT_REVIEWER', 'FINANCE')):
                     cursor.execute("INSERT INTO admin_user(username,password_hash,display_name,role,status,force_password_change,version) VALUES(%s,%s,'退款写验收管理员',%s,'ACTIVE',%s,0)",
                                    (prefix + 'admin' + str(index), PASSWORD_HASH, role, int(index == 2)))
                     admins.append(cursor.lastrowid)
