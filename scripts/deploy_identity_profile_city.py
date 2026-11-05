@@ -156,6 +156,19 @@ def request(method, path, body=None, token=None, expected=200, code=None,
     return result
 
 
+def wait_for_request(method, path, body=None, token=None, expected=200, timeout=75):
+    """Wait until the recovered authority is usable, not merely registered."""
+    deadline = time.monotonic() + timeout
+    last_error = None
+    while time.monotonic() < deadline:
+        try:
+            return request(method, path, body, token=token, expected=expected)
+        except AssertionError as error:
+            last_error = error
+            time.sleep(2)
+    raise AssertionError('Recovered profile/city authority did not become usable') from last_error
+
+
 def signed_headers(credential, owner, path, request_id=None):
     """Match ServiceRequestProof, binding the audience and canonical trace context."""
     key_id = next(iter(credential['trustedKeys']))
@@ -395,7 +408,7 @@ def verify(ssh, release, credentials):
             target(ssh, release, 'content')
             stopped.remove('content')
             wait_for_discovery(ssh, ('content',))
-            if request('GET', profile_path)['data'] != expected:
+            if wait_for_request('GET', profile_path)['data'] != expected:
                 raise AssertionError('Content authority did not recover after restart')
             checks.append('stopped content yields 503, absent user remains 404 before authority, city command remains available and profile recovers')
 
@@ -412,7 +425,7 @@ def verify(ssh, release, credentials):
             target(ssh, release, 'merchant')
             stopped.remove('merchant')
             wait_for_discovery(ssh, ('merchant',))
-            request('PUT', PUBLIC_CITY, {'cityCode': city}, token=tokens[0], expected=204)
+            wait_for_request('PUT', PUBLIC_CITY, {'cityCode': city}, token=tokens[0], expected=204)
             checks.append('stopped merchant yields 503 with zero city writes; profile stays available and city command recovers')
             for name, database in databases.items():
                 if migrations(database) != histories[name]:
