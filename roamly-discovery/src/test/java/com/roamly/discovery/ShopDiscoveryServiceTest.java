@@ -2,6 +2,7 @@ package com.roamly.discovery;
 
 import com.roamly.api.merchant.DiscoveryLocationReference;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.inOrder;
@@ -18,6 +19,7 @@ import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 
 class ShopDiscoveryServiceTest {
     private final MerchantDiscoveryReferenceGateway merchant = mock(MerchantDiscoveryReferenceGateway.class);
@@ -31,6 +33,18 @@ class ShopDiscoveryServiceTest {
         when(merchant.validateCategory(1L, null))
                 .thenReturn(new MerchantDiscoveryReferenceGateway.DiscoveryCategory("美食", null));
         when(repository.load(any())).thenReturn(new DiscoveryProjectionPage(List.of(), 0L, Map.of()));
+    }
+
+    @Test
+    void productionConstructorIsResolvableBySpringWithoutAFalseDefaultConstructor() {
+        try (var context = new AnnotationConfigApplicationContext()) {
+            context.registerBean(MerchantDiscoveryReferenceGateway.class, () -> merchant);
+            context.registerBean(DiscoveryProjectionRepository.class, () -> repository);
+            context.register(ShopDiscoveryService.class);
+            context.refresh();
+
+            assertNotNull(context.getBean(ShopDiscoveryService.class));
+        }
     }
 
     @Test

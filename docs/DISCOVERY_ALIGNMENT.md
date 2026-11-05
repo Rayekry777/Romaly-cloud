@@ -2,6 +2,8 @@
 
 2026-11-05状态：开发中。目标公开接口为`GET /v1/shops/discovery`，保持单体`discoverShops`的参数、错误码、响应结构、筛选、计分、排序与分页业务结果；处理方式改为discovery自有已提交投影，严禁运行时跨库Join、共享Entity或以同步读取外域数据库代替投影。
 
+首次VM部署已安全推进数据库V1至V4，但应用在业务夹具前因`ShopDiscoveryService`同时存在生产和测试构造器、Spring无可选注入入口而启动失败。现为生产两参构造器显式添加`@Autowired`，保留三参Clock构造器供确定性测试；真实`AnnotationConfigApplicationContext`回归及Service共6项通过。失败流程恢复原Product并精确移除本轮Discovery容器，Discovery发布指针仍不存在、投影/Inbox/Outbox事实为0；商品事件、ACL、故障恢复和公开查询尚未完成VM门禁，不得据此标记已实现。
+
 ## 单体契约真源
 
 - 必填`cityCode`、字符串`categoryId`；可选`typeId`、最长100字符`keyword`、经纬度；`sort`默认`RECOMMENDED`，只允许`RECOMMENDED/DISTANCE/SALES/SCORE`；`page`默认1且最大1000000，`size`默认10且最大100。

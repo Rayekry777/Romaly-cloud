@@ -1,9 +1,11 @@
 # Roamly Cloud 数据库结构与服务归属
 
-结构基线为单体 ray-server/src/main/resources/schema-init.sql。本工程使用各服务独立 Flyway 迁移；9 个服务库已在隔离虚拟机验证当前历史：identity V3、merchant V4、platform V7、content V3、product V2、trade V5、finance V9、support V2、discovery V2。finance V9已由`0841f65`完成正式V8→V9及独立空库1..9迁移验证，仅归一租约元数据，没有表、列或索引变化。
+结构基线为单体 ray-server/src/main/resources/schema-init.sql。本工程使用各服务独立 Flyway 迁移；9 个服务库已在隔离虚拟机验证当前历史：identity V3、merchant V4、platform V7、content V3、product V2、trade V5、finance V9、support V2、discovery V4。Discovery首次应用启动因构造器注入失败已恢复为无运行容器，但V3/V4迁移均成功，结构版本不回退。finance V9已由`0841f65`完成正式V8→V9及独立空库1..9迁移验证，仅归一租约元数据，没有表、列或索引变化。
 
 updatedAt: 2026-11-05
 baselineBusinessTables: 51
+
+2026-11-05 Discovery首次部署结构前进至V4、业务验收仍开发中：V3创建门店/商品投影与检查点，V4增加bootstrap轮次、游标、状态和清理索引；当前六张discovery事实/投影表均为0行。应用启动在业务夹具前因`ShopDiscoveryService`构造器选择失败，故没有发布指针或运行容器；源码已显式标注生产注入构造器并通过本地Spring上下文测试，尚待重新部署。没有修改已执行迁移、repair、清库或删除卷。
 
 2026-11-05三项退款写入口及锁序修复已实现（无结构变化）：finance复用V5 `refund_order_decision_guard`、V2 `command_deduplication/event_outbox/event_consumption`及V1退款/逐券/执行尝试；trade复用V5既有订单、券与退款规则快照。有效订单先锁finance守卫，再进入任何命令去重写入及trade订单/券锁，管理员审核同序；非法order仍经过原去重等待/重放，不插入负order守卫。`eb2c66e`10组VM门禁确认同订单消费者/管理员退款双成功、死锁指标1→1、Seata末端回滚/同键恢复、四依赖与MQ恢复、原attempt/渠道键及唯一租约、双向跨库1142、旧镜像合同回滚和当前恢复，全部夹具及限定nonce归零。trade/finance实际OpenAPI各37项，23组件健康且唯一Gateway 18080；该批finance为V8、trade为V5，无表/列/索引/账号/授权/Flyway变更；当前finance已由后续V9数据归一迁移升级，见下节。证据见`docs/verification/managed-refund-writes.json`。
 

@@ -8,6 +8,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 /** Applies the monolith's validation, sorting and two-voucher selection rules. */
@@ -18,6 +19,7 @@ public class ShopDiscoveryService {
     private final DiscoveryProjectionRepository repository;
     private final Clock clock;
 
+    @Autowired
     public ShopDiscoveryService(MerchantDiscoveryReferenceGateway merchant,
             DiscoveryProjectionRepository repository) {
         this(merchant, repository, Clock.systemDefaultZone());

@@ -1,5 +1,7 @@
 # 实施进度与Git提交总结
 
+2026-11-05 Discovery首次部署启动修复开发中：显式resume已校验运行源码SHA、失败attempt以及Product/Discovery本地、远程、镜像内JAR三重摘要，并在不重新构建的情况下通过磁盘/Broker门禁。首次启动随后发现`ShopDiscoveryService`多构造器未标注生产注入入口，Spring以缺少无参构造器失败；V1至V4迁移成功但未进入业务夹具。源码现为生产构造器添加`@Autowired`并增加真实Spring上下文回归，6项Service测试和聚合compile通过。VM已恢复原Product，Discovery容器/指针不存在，投影与事件事实0，finance V9和其余23组件未重建；完整Product→Discovery验收待新SHA复跑。
+
 2026-11-05资金租约数据库时钟收口已实现并通过VM：finance退款和结算的claim、过期扫描、重领、管理员FAILED重试及结果回写不再用应用`LocalDateTime`裁决`TIMESTAMP lease_until`，而由MySQL `CURRENT_TIMESTAMP(6)`统一生成和判断；锁定attempt返回数据库计算的`leaseActive`。FAILED人工重试现分类全部历史attempt：`SUCCESS/WAITING/RETRY_WAITING`、有效`PROCESSING`、未知状态及任何含`PROCESSING`的多attempt历史均409；全为`MANUAL_REQUIRED/FAILED`时复用按`created_time,id`最早attempt及原渠道键；仅单个数据库已过期`PROCESSING`可复用，重置SQL使用相同数据库门禁。新增V9按5至300秒配置硬上限中的最大300秒修正旧偏移租约，只处理异常lease元数据，不改变业务状态、金额、幂等、尝试次数或`next_retry_at`。37项聚焦测试、五模块274项聚合（finance 180、clients 59、infrastructure 35且7项环境跳过）及聚合compile通过；`0841f65`已仅定向部署finance并通过8组VM门禁：空库1..9/15表与正式V8→V9、12行owned迁移夹具、退款/结算配置30秒而SQL实测29秒、UTC/+08会话一致、未来/过期门禁、旧/过期owner结果拒绝、两真实JDBC事务barrier后单赢家、跨库1142、37项实际OpenAPI、23组件健康、唯一18080及原三任务/消费恢复。夹具、临时库和临时账号均0；证据见`verification/finance-execution-lease-clock.json`，首轮维护前权限假设失败单独留证且没有VM变更。13项部署离线测试及5项managed V9夹具测试通过；未重跑完整managed VM。阶段17/18因真实渠道、强杀、断电、多实例、其他业务时间字段、TLS及阶段21未完成而保持开发中；用户两份脏脚本未修改，本次未提交。
 
 V9维护流程已完成：暂停原三任务并停止旧finance，确认消费离线、Nacos实例0/Gateway503及Seata/undo/UNKNOWN无在途事实；新维护镜像五项外部参与能力关闭，迁移/探针/清理后才恢复当前正常镜像。旧制品仅在network-none且从未启动的容器中提取静态合同，`workerRollbackVerified=false`，不得写成旧Worker或业务回滚成功。若失败只允许当前新静默镜像或保持finance停止；当前37项运行OpenAPI及真实XXL/消费在线已复核。
