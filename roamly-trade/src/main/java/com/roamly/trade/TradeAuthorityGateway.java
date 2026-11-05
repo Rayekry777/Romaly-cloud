@@ -25,6 +25,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.util.Collections;
 import java.util.UUID;
 import java.time.LocalDateTime;
+import java.util.function.Supplier;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.apache.seata.core.context.RootContext;
@@ -44,7 +45,8 @@ public class TradeAuthorityGateway {
         Context context = context();
         try {
             String key = ids.stream().map(String::valueOf).collect(java.util.stream.Collectors.joining("-"));
-            var response = products.orderPresentations(key, context.requestId(), context.traceparent());
+            var response = withoutGlobalTransaction(() -> products.orderPresentations(
+                    key, context.requestId(), context.traceparent()));
             if (response == null || response.size() > ids.size()) throw new IllegalArgumentException("Invalid presentation reply");
             var expected = new java.util.HashSet<>(ids);
             var result = new java.util.LinkedHashMap<Long, com.roamly.api.product.ProductOrderPresentation>();
@@ -58,6 +60,21 @@ public class TradeAuthorityGateway {
         } catch (RuntimeException exception) {
             log.warn("[消费者订单列表] product展示批次查询失败，failureType={}", exception.getClass().getSimpleName());
             throw new BusinessException(503, "PRODUCT_AUTHORITY_UNAVAILABLE", "商品服务暂不可用");
+        }
+    }
+
+    /**
+     * product展示查询不参与Seata分支；仅在该只读调用期间摘除XID并在异常路径原样恢复。
+     */
+    private <T> T withoutGlobalTransaction(Supplier<T> read) {
+        String suspended = RootContext.getXID();
+        if (suspended == null) return read.get();
+        RootContext.unbind();
+        try {
+            return read.get();
+        } finally {
+            if (RootContext.getXID() != null) RootContext.unbind();
+            RootContext.bind(suspended);
         }
     }
 
