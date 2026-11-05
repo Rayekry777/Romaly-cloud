@@ -5,7 +5,7 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
-/** 仅为已迁移的商户订单、核销读取和管理核销GET安装原前置门禁。 */
+/** 为已迁移的商户订单、核销GET与备注PUT安装原前置门禁。 */
 @Configuration
 public class MerchantOrderWebConfiguration implements WebMvcConfigurer {
     private final TradeAuthorityGateway gateway;
@@ -22,5 +22,7 @@ public class MerchantOrderWebConfiguration implements WebMvcConfigurer {
                         "/v1/merchant/redemptions/*/income-breakdown");
         registry.addInterceptor(new RedemptionAdminAccessInterceptor(admins))
                 .addPathPatterns("/v1/admin/redemptions", "/v1/admin/redemptions/*");
+        registry.addInterceptor(new RedemptionNoteAccessInterceptor(gateway))
+                .addPathPatterns("/v1/merchant/redemptions/*/note");
     }
 }

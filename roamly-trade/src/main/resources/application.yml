@@ -6,6 +6,10 @@ ray:
     hmac-secret: ${RAY_QR_HMAC_SECRET}
   payment:
     mode: ${RAY_PAYMENT_MODE:MOCK}
+  trade-audit:
+    transport: ${RAY_TRADE_AUDIT_TRANSPORT:disabled}
+    access-key: ${RAY_TRADE_AUDIT_ACCESS_KEY}
+    secret-key: ${RAY_TRADE_AUDIT_SECRET_KEY}
   rocketmq:
     order-delay-enabled: ${RAY_ROCKETMQ_ORDER_DELAY_ENABLED:false}
     namesrv-addr: ${RAY_ROCKETMQ_NAMESRV_ADDR:}

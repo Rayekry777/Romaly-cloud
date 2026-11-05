@@ -68,6 +68,31 @@ class PlatformAuditEventConsumerTest {
     }
 
     @Test
+    void validTradeRedemptionNoteAuditUsesTradeCaller() throws Exception {
+        JdbcInbox inbox = mock(JdbcInbox.class);
+        when(inbox.consume(anyString(), any(), any())).thenAnswer(invocation -> {
+            invocation.<Runnable>getArgument(2).run();
+            return true;
+        });
+        AuditAppendService append = mock(AuditAppendService.class);
+        PlatformAuditEventConsumer consumer = new PlatformAuditEventConsumer(inbox, append,
+                mock(PlatformAuditDeadLetterPublisher.class), mock(AdminSessionInvalidationFanout.class));
+        DomainEvent event = new DomainEvent("event-trade", "OperationAuditRecorded", "VoucherRedemption", "91", 0,
+                Instant.now(), "trace-trade", "roamly-trade",
+                json.createObjectNode().put("actorType", "MERCHANT").put("actorId", "7")
+                        .put("action", "REDEMPTION_NOTE_UPDATED")
+                        .put("objectType", "VOUCHER_REDEMPTION").put("objectId", "91")
+                        .put("result", "SUCCEEDED"));
+        MessageExt message = new MessageExt();
+        message.setTags("OperationAuditRecorded");
+        message.setBody(json.writeValueAsString(event).getBytes(StandardCharsets.UTF_8));
+
+        assertEquals(ConsumeConcurrentlyStatus.CONSUME_SUCCESS,
+                consumer.consumeMessage(List.of(message), null));
+        verify(append).append(eq("roamly-trade"), eq("event-trade"), any());
+    }
+
+    @Test
     void invalidProducerIsRetried() throws Exception {
         PlatformAuditEventConsumer consumer = new PlatformAuditEventConsumer(mock(JdbcInbox.class), mock(AuditAppendService.class),
             mock(PlatformAuditDeadLetterPublisher.class), mock(AdminSessionInvalidationFanout.class));

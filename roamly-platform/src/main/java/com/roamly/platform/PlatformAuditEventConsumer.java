@@ -28,6 +28,7 @@ public final class PlatformAuditEventConsumer implements MessageListenerConcurre
     private static final String CONSUMER = "roamly-platform-audit";
     private static final String IDENTITY_PRODUCER = "roamly-identity";
     private static final String PRODUCT_PRODUCER = "roamly-product";
+    private static final String TRADE_PRODUCER = "roamly-trade";
     private static final String ADMIN_AUDIT_EVENT_TYPE = "AdminAuditRecorded";
     private static final String OPERATION_AUDIT_EVENT_TYPE = "OperationAuditRecorded";
     private static final String SESSION_EVENT_TYPE = "AdminSessionInvalidated";
@@ -133,7 +134,8 @@ public final class PlatformAuditEventConsumer implements MessageListenerConcurre
                 || (SESSION_EVENT_TYPE.equals(event.eventType())
                     && IDENTITY_PRODUCER.equals(event.producerService()))
                 || (OPERATION_AUDIT_EVENT_TYPE.equals(event.eventType())
-                    && PRODUCT_PRODUCER.equals(event.producerService()));
+                    && (PRODUCT_PRODUCER.equals(event.producerService())
+                        || TRADE_PRODUCER.equals(event.producerService())));
     }
 
     private boolean validAdminId(String value) {

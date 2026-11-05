@@ -48,6 +48,7 @@ public class AuditAppendServiceImpl implements AuditAppendService {
                     && "ADMIN_USER".equals(command.objectType());
             case "roamly-merchant" -> "ADMIN".equals(command.actorType()) && merchantActionAllowed(command);
             case "roamly-product" -> productActionAllowed(command);
+            case "roamly-trade" -> tradeActionAllowed(command);
             case "roamly-support" -> supportActionAllowed(command);
             default -> false;
         };
@@ -75,6 +76,12 @@ public class AuditAppendServiceImpl implements AuditAppendService {
                         && PRODUCT_MERCHANT_ACTIONS.contains(command.action()))
                     || ("ADMIN".equals(command.actorType())
                         && PRODUCT_ADMIN_ACTIONS.contains(command.action())));
+    }
+
+    static boolean tradeActionAllowed(AuditAppendCommand command) {
+        return "MERCHANT".equals(command.actorType())
+                && "REDEMPTION_NOTE_UPDATED".equals(command.action())
+                && "VOUCHER_REDEMPTION".equals(command.objectType());
     }
 
     static boolean supportActionAllowed(AuditAppendCommand command) {
