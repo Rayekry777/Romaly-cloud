@@ -42,11 +42,11 @@
 | GET | `/v1/admin/redemptions` | trade | `AdminRedemptionController_list` | 已实现 |
 | GET | `/v1/admin/redemptions/{id}` | trade | `AdminRedemptionController_get` | 已实现 |
 | GET | `/v1/admin/refunds` | finance | `AdminRefundController_list` | 已实现（VM八类队列、权限、稳定分页、只读性及identity故障恢复通过） |
-| POST | `/v1/admin/refunds` | finance | `AdminRefundController_create` | 未实现 |
+| POST | `/v1/admin/refunds` | finance | `AdminRefundController_create` | 开发中 |
 | GET | `/v1/admin/refunds/{id}` | finance | `AdminRefundController_get` | 已实现（VM详情快照、权限及统一字符串ID错误通过） |
 | POST | `/v1/admin/refunds/{id}/approval` | finance | `AdminRefundController_approve` | 已实现（VM Seata双库提交/回滚、执行尝试、三类Outbox及跨版本恢复通过） |
 | POST | `/v1/admin/refunds/{id}/rejection` | finance | `AdminRefundController_reject` | 已实现（VM券恢复、订单售后重算、同订单并发及无执行唤醒通过） |
-| POST | `/v1/admin/refunds/{id}/retry` | finance | `AdminRefundController_retry` | 未实现 |
+| POST | `/v1/admin/refunds/{id}/retry` | finance | `AdminRefundController_retry` | 开发中 |
 | GET | `/v1/admin/refunds/{id}/timeline` | finance | `AdminRefundController_timeline` | 已实现（VM审核/执行时间线、权限与跨版本恢复通过） |
 | GET | `/v1/admin/settlements` | finance | `SettlementController_listAdmin` | 已实现（VM权限、分页、V7、回退恢复通过） |
 | GET | `/v1/admin/settlements/{id}` | finance | `SettlementController_getAdmin` | 已实现（VM详情与错误语义通过） |
@@ -92,7 +92,7 @@
 | POST | `/v1/merchant/account/phone-change/sms-codes` | merchant | `MerchantAccountController_sendPhoneChangeCode` | 已实现 |
 | GET | `/v1/merchant/account/profile` | merchant | `MerchantAccountController_profile` | 已实现 |
 | GET | `/v1/merchant/after-sales` | finance | `MerchantRefundController_list` | 已实现 |
-| POST | `/v1/merchant/after-sales` | finance | `MerchantRefundController_create` | 未实现 |
+| POST | `/v1/merchant/after-sales` | finance | `MerchantRefundController_create` | 开发中 |
 | GET | `/v1/merchant/after-sales/candidate` | finance | `MerchantRefundController_candidate` | 已实现 |
 | GET | `/v1/merchant/after-sales/{id}` | finance | `MerchantRefundController_get` | 已实现 |
 | GET | `/v1/merchant/after-sales/{id}/timeline` | finance | `MerchantRefundController_timeline` | 已实现 |
@@ -161,7 +161,7 @@
 | GET | `/v1/shop-types` | merchant | `ShopTypeController_list` | 已实现 |
 | GET | `/v1/shop-types/tree` | merchant | `ShopTypeController_tree` | 已实现 |
 | GET | `/v1/shops` | merchant | `ShopController_list` | 已实现（VM筛选、距离、排序、稳定分页、商品适用关系、依赖故障与回滚恢复通过） |
-| GET | `/v1/shops/discovery` | discovery | `ShopDiscoveryController_discover` | 未实现 |
+| GET | `/v1/shops/discovery` | discovery | `ShopDiscoveryController_discover` | 开发中 |
 | GET | `/v1/shops/{shopId}` | merchant | `ShopController_get` | 已实现（VM门店详情、距离口径、商品适用关系、实际OpenAPI及回滚恢复通过） |
 | GET | `/v1/shops/{shopId}/posts` | content | `listShopPosts` | 已实现（VM活动状态、探店过滤、游标、故障与回滚通过） |
 | GET | `/v1/shops/{shopId}/reviews` | merchant | `ShopReviewController_list` | 已实现 |
