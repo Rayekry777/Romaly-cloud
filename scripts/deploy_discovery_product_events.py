@@ -10,11 +10,19 @@ Run only after committing this script and its scoped application sources::
 
     python scripts/deploy_discovery_product_events.py \
         --confirm-target 192.168.126.129
+
+Already built images may be resumed only with an explicit committed runtime
+revision, after the attempt and all three application artifact digests match::
+
+    python scripts/deploy_discovery_product_events.py \
+        --confirm-target 192.168.126.129 --resume-built <40-character-runtime-sha>
 """
 from __future__ import annotations
 
 import argparse
+import contextlib
 from datetime import datetime, timedelta, timezone
+import hashlib
 import ipaddress
 import json
 from pathlib import Path
@@ -23,6 +31,7 @@ import secrets
 import shlex
 import shutil
 import subprocess
+import tarfile
 import time
 import urllib.error
 import urllib.parse
@@ -69,6 +78,10 @@ SOURCES = [
     "scripts/verify_product_draft_create.py", "scripts/verify_product_draft_update.py",
     "scripts/verify_nacos.py", "scripts/verify_finance_refund_query.py",
 ]
+RUNTIME_SOURCES = (
+    "roamly-api", "roamly-infrastructure", "roamly-clients", "roamly-product",
+    "roamly-discovery", "pom.xml", "deploy/Dockerfile.runtime", "deploy/Healthcheck.java",
+)
 
 FORBIDDEN_REMOTE = tuple(re.compile(pattern, re.I) for pattern in (
     r"docker\s+compose\s+down", r"\bdown\s+-v\b", r"docker\s+volume\s+(?:rm|prune)",
@@ -94,6 +107,140 @@ def verify_application_artifacts():
         dependencies = [ROOT / f"{module}/target/{module}-1.0.0-SNAPSHOT.jar"
                         for module in EMBEDDED_MODULES[name]]
         require_embedded_dependencies(jar, dependencies)
+
+
+def validate_resume_revision(runtime_sha: str, tool_sha: str):
+    """Allow a committed ancestor only when every runtime source is byte-identical."""
+    if not re.fullmatch(r"[a-f0-9]{40}", runtime_sha) or not re.fullmatch(r"[a-f0-9]{40}", tool_sha):
+        raise RuntimeError("Resume requires exact lowercase40-character Git revisions")
+    if subprocess.run(["git", "merge-base", "--is-ancestor", runtime_sha, tool_sha],
+                      cwd=ROOT, capture_output=True).returncode:
+        raise RuntimeError("Resume runtime revision is not an ancestor of the verifier HEAD")
+    if subprocess.run(["git", "diff", "--quiet", runtime_sha, tool_sha, "--", *RUNTIME_SOURCES],
+                      cwd=ROOT, capture_output=True).returncode:
+        raise RuntimeError("Runtime sources changed after the prepared image revision")
+
+
+def validate_resume_attempt(value: dict, runtime_sha: str, release: str):
+    if value.get("gitSha") != runtime_sha or value.get("release") != release \
+            or value.get("failureStage") != "POST_BUILD_RUNTIME_PREFLIGHT" \
+            or value.get("applicationUpdateStarted") is not False \
+            or value.get("aclUpdateStarted") is not False \
+            or value.get("previousReleasesRestored") is not True:
+        raise RuntimeError("Resume requires a same-revision post-build attempt with no ACL/application update")
+
+
+def find_resume_attempt(runtime_sha: str) -> Path:
+    release = f"{REMOTE_ROOT}/releases/{runtime_sha}/discovery-product-events"
+    candidates = []
+    for path in (ROOT / "docs/verification").glob("discovery-product-events-attempt-*.json"):
+        value = json.loads(path.read_text(encoding="utf-8"))
+        if value.get("gitSha") == runtime_sha and value.get("failureStage") == "POST_BUILD_RUNTIME_PREFLIGHT":
+            candidates.append((value.get("verifiedAt", ""), path, value))
+    if not candidates:
+        raise RuntimeError("No same-revision post-build runtime-gate attempt exists for resume")
+    _, path, value = max(candidates, key=lambda item: (item[0], item[1].name))
+    validate_resume_attempt(value, runtime_sha, release)
+    return path
+
+
+def hash_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        while block := stream.read(1024 * 1024):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def remote_file_sha256(ssh, path: str) -> str:
+    value = quiet(ssh, "sha256sum " + shlex.quote(path)).split()[0]
+    if not re.fullmatch(r"[a-f0-9]{64}", value):
+        raise RuntimeError("Remote application artifact checksum has an invalid shape")
+    return value
+
+
+def image_jar_sha256(ssh, image_id: str, service: str) -> str:
+    """Hash a never-started network-none image's JAR from a TAR stream without disk copies."""
+    if service not in SERVICES or not re.fullmatch(r"sha256:[a-f0-9]{64}", image_id):
+        raise RuntimeError("Invalid prepared image identity")
+    name = "roamly-resume-" + service + "-" + secrets.token_hex(5)
+    created, primary = None, None
+    try:
+        candidate = quiet(ssh, f"docker create --name {name} --network none --read-only "
+                          f"--entrypoint java {image_id} -version")
+        if not re.fullmatch(r"[a-f0-9]{64}", candidate):
+            raise RuntimeError("Offline artifact container ID is invalid")
+        created = candidate
+        state = quiet(ssh, "docker inspect --format "
+            "'{{.Image}}|{{.State.Running}}|{{.State.Status}}|{{.HostConfig.NetworkMode}}|{{.HostConfig.ReadonlyRootfs}}' "
+            + created).split("|")
+        if state != [image_id, "false", "created", "none", "true"]:
+            raise RuntimeError("Prepared artifact container is not never-started/network-none/read-only")
+        command = guard_remote_command(f"docker cp {created}:/app/application.jar -")
+        _, output, error = ssh.exec_command(command, timeout=300)
+        try:
+            digest, file_count = None, 0
+            with tarfile.open(fileobj=output, mode="r|*") as archive:
+                for member in archive:
+                    if not member.isfile() or Path(member.name).name != "application.jar" or member.size > 1024 ** 3:
+                        raise RuntimeError("Prepared application TAR stream has an unexpected member")
+                    file_count += 1
+                    hashed = hashlib.sha256()
+                    stream = archive.extractfile(member)
+                    while block := stream.read(1024 * 1024):
+                        hashed.update(block)
+                    digest = hashed.hexdigest()
+            output.read()
+            error.read()
+            if output.channel.recv_exit_status() or file_count != 1 or digest is None:
+                raise RuntimeError("Prepared image application checksum could not be read")
+            return digest
+        finally:
+            # End an interrupted TAR transfer before deleting its exact stopped
+            # container. Resource-close errors must not hide checksum failures.
+            with contextlib.suppress(Exception):
+                output.channel.close()
+    except BaseException as failure:
+        primary = failure
+        raise
+    finally:
+        if created is not None:
+            try:
+                quiet(ssh, "docker rm " + created)
+            except Exception as cleanup_error:
+                if primary is not None and hasattr(primary, "add_note"):
+                    primary.add_note("Exact offline resume container cleanup failed: " + type(cleanup_error).__name__)
+                else:
+                    raise RuntimeError("Exact offline resume container cleanup failed") from cleanup_error
+
+
+def verify_built_release(ssh, runtime_sha: str, release: str, attempt_path: Path) -> tuple[dict, dict]:
+    """Require local, uploaded and exact-tag image artifacts all to have the same SHA256."""
+    if release != f"{REMOTE_ROOT}/releases/{runtime_sha}/discovery-product-events":
+        raise RuntimeError("Resume release path does not match its exact runtime revision")
+    if not attempt_path.resolve().is_relative_to((ROOT / "docs/verification").resolve()):
+        raise RuntimeError("Resume attempt must belong to this repository verification directory")
+    validate_resume_attempt(json.loads(attempt_path.read_text(encoding="utf-8")), runtime_sha, release)
+    images, services = {}, {}
+    for name in SERVICES:
+        local_digest = hash_file(JARS[name])
+        remote_digest = remote_file_sha256(ssh, release + "/" + name + "/application.jar")
+        if local_digest != remote_digest:
+            raise RuntimeError(name + " local target and prepared remote JAR checksums differ")
+        tag = f"roamly-{name}:{runtime_sha}"
+        image_id = quiet(ssh, f"docker image inspect {tag} --format '{{{{.Id}}}}'")
+        if not re.fullmatch(r"sha256:[a-f0-9]{64}", image_id):
+            raise RuntimeError(name + " exact runtime image tag does not exist")
+        image_digest = image_jar_sha256(ssh, image_id, name)
+        if image_digest != local_digest:
+            raise RuntimeError(name + " prepared image JAR checksum differs from local/uploaded artifact")
+        images[name] = image_id
+        services[name] = {"tag": tag, "imageId": image_id, "localJarSha256": local_digest,
+                          "remoteJarSha256": remote_digest, "imageJarSha256": image_digest,
+                          "offlineContainerNeverStarted": True, "offlineContainerRemoved": True}
+    return images, {"verified": True, "attemptEvidence": str(attempt_path.relative_to(ROOT)).replace("\\", "/"),
+                    "provenanceMethod": "exact revision tag + imageId + three matching SHA256 digests",
+                    "ociRevisionLabelVerified": False, "services": services}
 
 
 def classify_first_deployment(manifest_present: bool, container_present: bool) -> bool:
@@ -882,7 +1029,8 @@ def preflight_runtime(ssh) -> dict:
 
 
 def postbuild_runtime_gate(ssh, sha: str, release: str, previous: dict, current: dict,
-                           preflight: dict) -> dict:
+                           preflight: dict, verification_tool_sha: str | None = None,
+                           build_resume: dict | None = None) -> dict:
     """Recheck after both immutable builds, before ACL/config or application changes."""
     try:
         return preflight_runtime(ssh)
@@ -903,7 +1051,8 @@ def postbuild_runtime_gate(ssh, sha: str, release: str, previous: dict, current:
                         raise RuntimeError("Previous application image did not recover")
             except Exception:
                 failed.append(name)
-        attempt = {"gitSha": sha, "release": release,
+        attempt = {"gitSha": sha, "runtimeGitSha": sha,
+            "verificationToolGitSha": verification_tool_sha or sha, "release": release,
             "verifiedAt": datetime.now(timezone.utc).isoformat(), "allPassed": False,
             "failureStage": "POST_BUILD_RUNTIME_PREFLIGHT", "failureType": type(original).__name__,
             "firstError": str(original)[:500], "previousReleasesRestored": not failed,
@@ -914,6 +1063,8 @@ def postbuild_runtime_gate(ssh, sha: str, release: str, previous: dict, current:
             "cleanup": {"cleanupObserved": True, "cleanupComplete": True,
                         "ownedRowsRemaining": 0, "fixturesCreated": 0},
             "cacheImagesOrVolumesRemoved": False, "credentialsExposed": False}
+        if build_resume is not None:
+            attempt["buildResume"] = build_resume
         attempt_name = ("discovery-product-events-attempt-"
             + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + ".json")
         (ROOT / "docs/verification" / attempt_name).write_text(
@@ -1022,29 +1173,40 @@ def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--confirm-target", required=True,
                         help="Must exactly match the authorized VM address")
+    parser.add_argument("--resume-built", metavar="RUNTIME_SHA",
+                        help="Resume exact prepared images only after all committed-source/artifact gates pass")
     args = parser.parse_args(argv)
     if args.confirm_target != HOST:
         parser.error("--confirm-target must exactly match the authorized VM")
+    if args.resume_built is not None and not re.fullmatch(r"[a-f0-9]{40}", args.resume_built):
+        parser.error("--resume-built requires an exact lowercase 40-character Git revision")
     return args
 
 
 def main(argv=None):
-    parse_args(argv)
-    sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
-    if not re.fullmatch(r"[a-f0-9]{40}", sha):
+    args = parse_args(argv)
+    tool_sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    if not re.fullmatch(r"[a-f0-9]{40}", tool_sha):
         raise SystemExit("Invalid Git revision")
+    sha = args.resume_built or tool_sha
     dirty = subprocess.check_output(["git", "status", "--porcelain", "--", *SOURCES],
                                     cwd=ROOT, text=True).strip()
     if dirty:
         raise SystemExit("Commit Product/Discovery sources and this acceptance tooling first")
-    maven = shutil.which("mvn.cmd") or shutil.which("mvn")
-    if not maven:
-        raise SystemExit("Maven executable not found")
-    subprocess.run([maven, "--no-transfer-progress", "-pl", "roamly-product,roamly-discovery",
-                    "-am", "clean", "package", "-DskipTests"], cwd=ROOT, check=True)
+    resume_attempt = None
+    if args.resume_built is not None:
+        validate_resume_revision(sha, tool_sha)
+        resume_attempt = find_resume_attempt(sha)
+    else:
+        maven = shutil.which("mvn.cmd") or shutil.which("mvn")
+        if not maven:
+            raise SystemExit("Maven executable not found")
+        subprocess.run([maven, "--no-transfer-progress", "-pl", "roamly-product,roamly-discovery",
+                        "-am", "clean", "package", "-DskipTests"], cwd=ROOT, check=True)
     verify_application_artifacts()
-    subprocess.run(["javac", "--release", "21", "-d", str(ROOT / ".runtime"),
-                    str(ROOT / "deploy/Healthcheck.java")], check=True)
+    if resume_attempt is None:
+        subprocess.run(["javac", "--release", "21", "-d", str(ROOT / ".runtime"),
+                        str(ROOT / "deploy/Healthcheck.java")], check=True)
 
     with connect() as ssh:
         preflight = preflight_runtime(ssh)
@@ -1073,29 +1235,35 @@ def main(argv=None):
                 raise RuntimeError(name + " previous release path is unsafe")
         untouched = application_snapshot(ssh)
         release = f"{REMOTE_ROOT}/releases/{sha}/discovery-product-events"
-        with ssh.open_sftp() as sftp:
-            for directory in (f"{REMOTE_ROOT}/releases/{sha}", release,
-                              *(release + "/" + name for name in SERVICES)):
-                try:
-                    sftp.mkdir(directory, mode=0o700)
-                except IOError:
-                    sftp.stat(directory)
-            for name in SERVICES:
-                directory = release + "/" + name
-                sftp.put(str(JARS[name]), directory + "/application.jar")
-                sftp.put(str(ROOT / "deploy/Dockerfile.runtime"), directory + "/Dockerfile")
-                sftp.put(str(ROOT / ".runtime/Healthcheck.class"), directory + "/Healthcheck.class")
         base = gateway["baseImage"]
         if not re.fullmatch(r"[a-z0-9./:_-]+@sha256:[a-f0-9]{64}", base):
             raise RuntimeError("Invalid immutable Java runtime image")
-        images = {}
-        for name in SERVICES:
-            quiet(ssh, f"cd {release}/{name} && docker build --build-arg JAVA_RUNTIME_IMAGE={base} "
-                  f"--label org.opencontainers.image.revision={sha} -t roamly-{name}:{sha} .", 900)
-            images[name] = quiet(ssh, f"docker image inspect roamly-{name}:{sha} --format '{{{{.Id}}}}'")
-            if not re.fullmatch(r"sha256:[a-f0-9]{64}", images[name]):
-                raise RuntimeError(name + " immutable image ID invalid")
-        postbuild = postbuild_runtime_gate(ssh, sha, release, previous, current, preflight)
+        build_resume = {"requested": resume_attempt is not None, "verified": False}
+        if resume_attempt is not None:
+            images, proof = verify_built_release(ssh, sha, release, resume_attempt)
+            build_resume.update(proof)
+        else:
+            with ssh.open_sftp() as sftp:
+                for directory in (f"{REMOTE_ROOT}/releases/{sha}", release,
+                                  *(release + "/" + name for name in SERVICES)):
+                    try:
+                        sftp.mkdir(directory, mode=0o700)
+                    except IOError:
+                        sftp.stat(directory)
+                for name in SERVICES:
+                    directory = release + "/" + name
+                    sftp.put(str(JARS[name]), directory + "/application.jar")
+                    sftp.put(str(ROOT / "deploy/Dockerfile.runtime"), directory + "/Dockerfile")
+                    sftp.put(str(ROOT / ".runtime/Healthcheck.class"), directory + "/Healthcheck.class")
+            images = {}
+            for name in SERVICES:
+                quiet(ssh, f"cd {release}/{name} && docker build --build-arg JAVA_RUNTIME_IMAGE={base} "
+                      f"--label org.opencontainers.image.revision={sha} -t roamly-{name}:{sha} .", 900)
+                images[name] = quiet(ssh, f"docker image inspect roamly-{name}:{sha} --format '{{{{.Id}}}}'")
+                if not re.fullmatch(r"sha256:[a-f0-9]{64}", images[name]):
+                    raise RuntimeError(name + " immutable image ID invalid")
+        postbuild = postbuild_runtime_gate(ssh, sha, release, previous, current, preflight,
+                                            tool_sha, build_resume)
         broker_image = broker["imageId"]
         acl_env = ensure_discovery_acl(ssh, release, broker_image)
         compose["services"]["product"]["image"] = images["product"]
@@ -1111,6 +1279,7 @@ def main(argv=None):
         cleanup_report = {"cleanupObserved": False, "cleanupComplete": False,
                           "restoreErrors": []}
         evidence = evidence_skeleton(sha, release, previous)
+        evidence.update(runtimeGitSha=sha, verificationToolGitSha=tool_sha, buildResume=build_resume)
         evidence["discoveryDeployment"].update(firstDeployment=first_deployment,
                                                 previousAbsent=first_deployment)
         discovery_creation_attempted = False
@@ -1150,6 +1319,9 @@ def main(argv=None):
                 failed = list(getattr(recovery_error, "restoreFailures", ("previous-state",)))
             attempt = {
                 "gitSha": sha,
+                "runtimeGitSha": sha,
+                "verificationToolGitSha": tool_sha,
+                "buildResume": build_resume,
                 "verifiedAt": datetime.now(timezone.utc).isoformat(),
                 "allPassed": False,
                 "failureType": type(original).__name__,
@@ -1216,6 +1388,7 @@ def main(argv=None):
         with ssh.open_sftp() as sftp:
             for name in SERVICES:
                 updated = {**(current[name] or {}), "gitSha": sha, "imageId": images[name],
+                           "runtimeGitSha": sha, "verificationToolGitSha": tool_sha,
                            "release": release, "verifiedAt": now,
                            "baseImage": base,
                            "latestVerificationEvidence": "docs/verification/discovery-product-events.json",
@@ -1242,7 +1415,8 @@ def main(argv=None):
         for name, document in documents.items():
             (ROOT / f"docs/openapi/{name}-deployed.json").write_text(
                 json.dumps(document, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        print(json.dumps({"gitSha": sha, "checks": len(evidence["checks"]),
+        print(json.dumps({"gitSha": sha, "runtimeGitSha": sha,
+                          "verificationToolGitSha": tool_sha, "checks": len(evidence["checks"]),
                           "allPassed": True, "fixturesRemaining": 0}, indent=2))
 
 

@@ -2,14 +2,16 @@
 import importlib.util
 import contextlib
 import io
+import inspect
 import os
 from pathlib import Path
 import shutil
 import subprocess
 import sys
 import tempfile
+from types import SimpleNamespace
 import unittest
-from unittest.mock import call, patch
+from unittest.mock import MagicMock, call, patch
 import json
 import xml.etree.ElementTree as ET
 
@@ -47,6 +49,15 @@ class DiscoveryProductDeploymentContractTest(unittest.TestCase):
             MODULE.parse_args(["--confirm-target", "192.168.126.200"])
         args = MODULE.parse_args(["--confirm-target", MODULE.HOST])
         self.assertEqual(MODULE.HOST, args.confirm_target)
+
+    def test_resume_parser_accepts_only_explicit_full_lowercase_revision(self):
+        for invalid in ("a" * 39, "A" * 40, "HEAD", "../release"):
+            with self.subTest(invalid=invalid), contextlib.redirect_stderr(io.StringIO()), \
+                    self.assertRaises(SystemExit):
+                MODULE.parse_args(["--confirm-target", MODULE.HOST, "--resume-built", invalid])
+        args = MODULE.parse_args(["--confirm-target", MODULE.HOST, "--resume-built", "a" * 40])
+        self.assertEqual("a" * 40, args.resume_built)
+        self.assertIsNone(MODULE.parse_args(["--confirm-target", MODULE.HOST]).resume_built)
 
     def test_rejects_destructive_and_env_overwrite_commands(self):
         forbidden = [
@@ -174,6 +185,221 @@ class DiscoveryProductDeploymentContractTest(unittest.TestCase):
             with self.subTest(forbidden=forbidden):
                 self.assertNotIn(forbidden, commands)
 
+    def test_resume_revision_rejects_invalid_nonancestor_and_runtime_source_drift(self):
+        runtime = "a" * 40
+        tool = "b" * 40
+        for invalid in ("a" * 39, "A" * 40, "not-a-sha"):
+            with self.subTest(invalid=invalid), self.assertRaisesRegex(
+                    RuntimeError, "lowercase40-character"):
+                MODULE.validate_resume_revision(invalid, tool)
+
+        with patch.object(MODULE.subprocess, "run",
+                          return_value=SimpleNamespace(returncode=1)) as run, \
+                self.assertRaisesRegex(RuntimeError, "not an ancestor"):
+            MODULE.validate_resume_revision(runtime, tool)
+        self.assertIn("--is-ancestor", run.call_args.args[0])
+
+        responses = (SimpleNamespace(returncode=0), SimpleNamespace(returncode=1))
+        with patch.object(MODULE.subprocess, "run", side_effect=responses) as run, \
+                self.assertRaisesRegex(RuntimeError, "Runtime sources changed"):
+            MODULE.validate_resume_revision(runtime, tool)
+        diff = run.call_args_list[1].args[0]
+        self.assertEqual(["git", "diff", "--quiet", runtime, tool, "--",
+                          *MODULE.RUNTIME_SOURCES], diff)
+
+    def test_find_resume_attempt_requires_same_revision_safe_preflight_evidence(self):
+        runtime = "a" * 40
+        release = (f"{MODULE.REMOTE_ROOT}/releases/{runtime}/"
+                   "discovery-product-events")
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            verification = root / "docs/verification"
+            verification.mkdir(parents=True)
+            with patch.object(MODULE, "ROOT", root), self.assertRaisesRegex(
+                    RuntimeError, "No same-revision"):
+                MODULE.find_resume_attempt(runtime)
+
+            unsafe = {
+                "gitSha": runtime, "release": release,
+                "failureStage": "POST_BUILD_RUNTIME_PREFLIGHT",
+                "applicationUpdateStarted": 0, "aclUpdateStarted": False,
+                "previousReleasesRestored": True, "verifiedAt": "2026-11-05T01:00:00Z",
+            }
+            unsafe_path = verification / "discovery-product-events-attempt-unsafe.json"
+            unsafe_path.write_text(json.dumps(unsafe), encoding="utf-8")
+            with patch.object(MODULE, "ROOT", root), self.assertRaisesRegex(
+                    RuntimeError, "no ACL/application update"):
+                MODULE.find_resume_attempt(runtime)
+
+            safe = {**unsafe, "applicationUpdateStarted": False,
+                    "verifiedAt": "2026-11-05T02:00:00Z"}
+            safe_path = verification / "discovery-product-events-attempt-safe.json"
+            safe_path.write_text(json.dumps(safe), encoding="utf-8")
+            with patch.object(MODULE, "ROOT", root):
+                self.assertEqual(safe_path, MODULE.find_resume_attempt(runtime))
+
+    @staticmethod
+    def _resume_fixture(root, runtime):
+        release = (f"{MODULE.REMOTE_ROOT}/releases/{runtime}/"
+                   "discovery-product-events")
+        path = root / "docs/verification/discovery-product-events-attempt-safe.json"
+        path.parent.mkdir(parents=True)
+        path.write_text(json.dumps({
+            "gitSha": runtime, "release": release,
+            "failureStage": "POST_BUILD_RUNTIME_PREFLIGHT",
+            "applicationUpdateStarted": False, "aclUpdateStarted": False,
+            "previousReleasesRestored": True,
+        }), encoding="utf-8")
+        return release, path
+
+    def test_resume_release_rejects_remote_and_image_jar_hash_mismatch(self):
+        runtime = "a" * 40
+        digest = "1" * 64
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            release, attempt = self._resume_fixture(root, runtime)
+            with patch.object(MODULE, "ROOT", root), \
+                    patch.object(MODULE, "hash_file", return_value=digest), \
+                    patch.object(MODULE, "remote_file_sha256", return_value="2" * 64), \
+                    patch.object(MODULE, "quiet") as inspect_image, \
+                    patch.object(MODULE, "image_jar_sha256") as image_hash, \
+                    self.assertRaisesRegex(RuntimeError, "local target.*remote JAR"):
+                MODULE.verify_built_release(object(), runtime, release, attempt)
+            inspect_image.assert_not_called()
+            image_hash.assert_not_called()
+
+            image_id = "sha256:" + "b" * 64
+            with patch.object(MODULE, "ROOT", root), \
+                    patch.object(MODULE, "hash_file", return_value=digest), \
+                    patch.object(MODULE, "remote_file_sha256", return_value=digest), \
+                    patch.object(MODULE, "quiet", return_value=image_id), \
+                    patch.object(MODULE, "image_jar_sha256", return_value="3" * 64), \
+                    self.assertRaisesRegex(RuntimeError, "image JAR checksum"):
+                MODULE.verify_built_release(object(), runtime, release, attempt)
+
+    def test_resume_release_accepts_exact_tags_and_three_matching_hashes(self):
+        runtime = "a" * 40
+        digest = "1" * 64
+        image_ids = {
+            "product": "sha256:" + "b" * 64,
+            "discovery": "sha256:" + "c" * 64,
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            release, attempt = self._resume_fixture(root, runtime)
+
+            def inspect_image(_ssh, command):
+                for service, image_id in image_ids.items():
+                    if f"roamly-{service}:{runtime}" in command:
+                        return image_id
+                self.fail("Unexpected image inspect command: " + command)
+
+            with patch.object(MODULE, "ROOT", root), \
+                    patch.object(MODULE, "hash_file", return_value=digest) as local_hash, \
+                    patch.object(MODULE, "remote_file_sha256", return_value=digest) as remote_hash, \
+                    patch.object(MODULE, "quiet", side_effect=inspect_image) as inspect, \
+                    patch.object(MODULE, "image_jar_sha256", return_value=digest) as image_hash:
+                images, proof = MODULE.verify_built_release(
+                    object(), runtime, release, attempt)
+
+        self.assertEqual(image_ids, images)
+        self.assertTrue(proof["verified"])
+        self.assertEqual(set(MODULE.SERVICES), set(proof["services"]))
+        self.assertEqual(2, local_hash.call_count)
+        self.assertEqual(2, remote_hash.call_count)
+        self.assertEqual(2, inspect.call_count)
+        self.assertEqual(2, image_hash.call_count)
+        for service in MODULE.SERVICES:
+            service_proof = proof["services"][service]
+            self.assertEqual(f"roamly-{service}:{runtime}", service_proof["tag"])
+            self.assertEqual(digest, service_proof["localJarSha256"])
+            self.assertEqual(digest, service_proof["remoteJarSha256"])
+            self.assertEqual(digest, service_proof["imageJarSha256"])
+            self.assertTrue(service_proof["offlineContainerNeverStarted"])
+            self.assertTrue(service_proof["offlineContainerRemoved"])
+
+    def test_image_jar_hash_helper_is_never_started_network_none_stream_only(self):
+        source = inspect.getsource(MODULE.image_jar_sha256)
+        self.assertIn("docker create --name", source)
+        self.assertIn("--network none", source)
+        self.assertIn("--read-only", source)
+        self.assertIn("--entrypoint java", source)
+        self.assertNotIn("docker start", source)
+        self.assertIn("docker cp {created}:/app/application.jar -", source)
+        self.assertIn('tarfile.open(fileobj=output, mode="r|*")', source)
+        self.assertIn("docker rm \" + created", source)
+
+    def test_main_resume_verifies_artifacts_then_runtime_gate_without_build_or_upload(self):
+        runtime, tool = "a" * 40, "b" * 40
+        previous = MODULE.REMOTE_ROOT + "/releases/" + "c" * 40 + "/product"
+        release = MODULE.REMOTE_ROOT + "/releases/" + runtime + "/discovery-product-events"
+        attempt = MODULE.ROOT / "docs/verification/discovery-product-events-attempt-safe.json"
+        sftp, ssh = MagicMock(), MagicMock()
+        sftp.__enter__.return_value = sftp
+        ssh.open_sftp.return_value = sftp
+        context = MagicMock()
+        context.__enter__.return_value = ssh
+        values = {
+            MODULE.REMOTE_ROOT + "/product-verified.json": json.dumps({
+                "release": previous, "imageId": "sha256:" + "c" * 64}),
+            MODULE.REMOTE_ROOT + "/gateway-verified.json": json.dumps({
+                "baseImage": "eclipse-temurin@sha256:" + "e" * 64}),
+            MODULE.REMOTE_ROOT + "/rocketmq-verified.json": json.dumps({
+                "imageId": "sha256:" + "f" * 64}),
+            previous + "/compose.yaml": "name: roamly-cloud\nservices:\n  product: {}\n",
+        }
+
+        def read_only_baseline(path, *args):
+            if path == MODULE.REMOTE_ROOT + "/discovery-verified.json":
+                raise FileNotFoundError(path)
+            self.assertFalse(args, "Resume must not open remote files for writing before its gates")
+            return io.StringIO(values[path])
+
+        sftp.open.side_effect = read_only_baseline
+        order = []
+        proof = {"verified": True, "services": {name: {} for name in MODULE.SERVICES}}
+        images = {name: "sha256:" + digit * 64
+                  for name, digit in zip(MODULE.SERVICES, ("1", "2"))}
+        sentinel = RuntimeError("stop at the final read-only runtime gate")
+
+        def verify(*args):
+            order.append("artifacts")
+            self.assertEqual((ssh, runtime, release, attempt), args)
+            return images, proof
+
+        def final_gate(*args):
+            order.append("runtime-gate")
+            self.assertEqual((tool, {"requested": True, **proof}), args[-2:])
+            raise sentinel
+
+        with patch.object(MODULE.subprocess, "check_output", side_effect=(tool, "")), \
+                patch.object(MODULE.subprocess, "run") as build, \
+                patch.object(MODULE.shutil, "which") as maven, \
+                patch.object(MODULE, "validate_resume_revision") as revisions, \
+                patch.object(MODULE, "find_resume_attempt", return_value=attempt), \
+                patch.object(MODULE, "verify_application_artifacts") as embedded, \
+                patch.object(MODULE, "connect", return_value=context), \
+                patch.object(MODULE, "preflight_runtime", return_value={}), \
+                patch.object(MODULE, "discovery_exists", return_value=False), \
+                patch.object(MODULE, "actual_service_openapi", return_value={}), \
+                patch.object(MODULE, "application_snapshot", return_value={}), \
+                patch.object(MODULE, "verify_built_release", side_effect=verify), \
+                patch.object(MODULE, "postbuild_runtime_gate", side_effect=final_gate), \
+                patch.object(MODULE, "quiet") as remote, \
+                patch.object(MODULE, "ensure_discovery_acl") as acl, \
+                self.assertRaises(RuntimeError) as raised:
+            MODULE.main(["--confirm-target", MODULE.HOST, "--resume-built", runtime])
+        self.assertIs(sentinel, raised.exception)
+        self.assertEqual(["artifacts", "runtime-gate"], order)
+        revisions.assert_called_once_with(runtime, tool)
+        embedded.assert_called_once_with()
+        build.assert_not_called()
+        maven.assert_not_called()
+        sftp.put.assert_not_called()
+        sftp.mkdir.assert_not_called()
+        remote.assert_not_called()
+        acl.assert_not_called()
+
     def test_acl_probe_has_exact_sub_only_resources_and_denials(self):
         source = MODULE.ACL_PROBE_SOURCE
         self.assertIn('"Topic:"+TOPIC', source)
@@ -228,7 +454,8 @@ class DiscoveryProductDeploymentContractTest(unittest.TestCase):
         source = PATH.read_text(encoding="utf-8")
         inspect_lines = [line.strip() for line in source.splitlines()
                          if 'docker inspect' in line and not line.lstrip().startswith('#')]
-        self.assertEqual(2, len(inspect_lines))
+        # Network IP, bounded runtime state and never-started resume artifact state.
+        self.assertEqual(3, len(inspect_lines))
         self.assertTrue(all("--format" in line for line in inspect_lines))
         self.assertNotIn("docker inspect " + '" + CONTAINERS', source)
 
@@ -296,7 +523,8 @@ class DiscoveryProductDeploymentContractTest(unittest.TestCase):
                     patch.object(MODULE, "container_state", side_effect=lambda _, name: states[name]), \
                     patch.object(MODULE, "target") as restore:
                 with self.assertRaises(RuntimeError) as raised:
-                    MODULE.postbuild_runtime_gate(object(), "a" * 40, "/release", previous, current, {})
+                    MODULE.postbuild_runtime_gate(object(), "a" * 40, "/release", previous,
+                        current, {}, "b" * 40, {"requested": True, "verified": True})
                 self.assertIs(original, raised.exception)
                 restore.assert_not_called()
             files = list((root / "docs/verification").glob("discovery-product-events-attempt-*.json"))
@@ -306,6 +534,9 @@ class DiscoveryProductDeploymentContractTest(unittest.TestCase):
             self.assertTrue(evidence["previousReleasesRestored"])
             self.assertFalse(evidence["cacheImagesOrVolumesRemoved"])
             self.assertFalse(evidence["applicationUpdateStarted"])
+            self.assertEqual("a" * 40, evidence["runtimeGitSha"])
+            self.assertEqual("b" * 40, evidence["verificationToolGitSha"])
+            self.assertEqual({"requested": True, "verified": True}, evidence["buildResume"])
 
     def test_postbuild_gate_returns_successful_read_only_observation(self):
         observation = {"rootUsedPercent": 90, "rootAvailableKiB": 20_000_000, "brokerHealthy": True}
