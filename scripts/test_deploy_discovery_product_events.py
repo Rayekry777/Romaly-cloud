@@ -249,6 +249,9 @@ class DiscoveryProductDeploymentContractTest(unittest.TestCase):
             "failureStage": "POST_BUILD_RUNTIME_PREFLIGHT",
             "applicationUpdateStarted": False, "aclUpdateStarted": False,
             "previousReleasesRestored": True,
+            "postFailureObservation": {"preparedImageIds": {
+                "product": "sha256:" + "b" * 64,
+                "discovery": "sha256:" + "c" * 64}},
         }), encoding="utf-8")
         return release, path
 
@@ -264,7 +267,8 @@ class DiscoveryProductDeploymentContractTest(unittest.TestCase):
                     patch.object(MODULE, "quiet") as inspect_image, \
                     patch.object(MODULE, "image_jar_sha256") as image_hash, \
                     self.assertRaisesRegex(RuntimeError, "local target.*remote JAR"):
-                MODULE.verify_built_release(object(), runtime, release, attempt)
+                MODULE.verify_built_release(object(), runtime, release, attempt,
+                                            "base@sha256:" + "e" * 64)
             inspect_image.assert_not_called()
             image_hash.assert_not_called()
 
@@ -275,7 +279,8 @@ class DiscoveryProductDeploymentContractTest(unittest.TestCase):
                     patch.object(MODULE, "quiet", return_value=image_id), \
                     patch.object(MODULE, "image_jar_sha256", return_value="3" * 64), \
                     self.assertRaisesRegex(RuntimeError, "image JAR checksum"):
-                MODULE.verify_built_release(object(), runtime, release, attempt)
+                MODULE.verify_built_release(object(), runtime, release, attempt,
+                                            "base@sha256:" + "e" * 64)
 
     def test_resume_release_accepts_exact_tags_and_three_matching_hashes(self):
         runtime = "a" * 40
@@ -298,17 +303,23 @@ class DiscoveryProductDeploymentContractTest(unittest.TestCase):
                     patch.object(MODULE, "hash_file", return_value=digest) as local_hash, \
                     patch.object(MODULE, "remote_file_sha256", return_value=digest) as remote_hash, \
                     patch.object(MODULE, "quiet", side_effect=inspect_image) as inspect, \
-                    patch.object(MODULE, "image_jar_sha256", return_value=digest) as image_hash:
+                    patch.object(MODULE, "image_jar_sha256", return_value=digest) as image_hash, \
+                    patch.object(MODULE, "image_file_sha256", return_value=digest) as health_hash, \
+                    patch.object(MODULE, "image_runtime_metadata", return_value={
+                        "revision": runtime, "baseLayerCount": 4, "imageLayerCount": 6}):
                 images, proof = MODULE.verify_built_release(
-                    object(), runtime, release, attempt)
+                    object(), runtime, release, attempt, "base@sha256:" + "e" * 64)
 
         self.assertEqual(image_ids, images)
         self.assertTrue(proof["verified"])
         self.assertEqual(set(MODULE.SERVICES), set(proof["services"]))
-        self.assertEqual(2, local_hash.call_count)
+        self.assertEqual(3, local_hash.call_count)
         self.assertEqual(2, remote_hash.call_count)
         self.assertEqual(2, inspect.call_count)
         self.assertEqual(2, image_hash.call_count)
+        self.assertEqual(2, health_hash.call_count)
+        self.assertTrue(proof["ociRevisionLabelVerified"])
+        self.assertTrue(proof["baseImageVerified"])
         for service in MODULE.SERVICES:
             service_proof = proof["services"][service]
             self.assertEqual(f"roamly-{service}:{runtime}", service_proof["tag"])
@@ -318,14 +329,94 @@ class DiscoveryProductDeploymentContractTest(unittest.TestCase):
             self.assertTrue(service_proof["offlineContainerNeverStarted"])
             self.assertTrue(service_proof["offlineContainerRemoved"])
 
+    def test_resume_release_rejects_retagged_prepared_image(self):
+        runtime = "a" * 40
+        digest = "1" * 64
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            release, attempt = self._resume_fixture(root, runtime)
+            with patch.object(MODULE, "ROOT", root), \
+                    patch.object(MODULE, "hash_file", return_value=digest), \
+                    patch.object(MODULE, "remote_file_sha256", return_value=digest), \
+                    patch.object(MODULE, "quiet", return_value="sha256:" + "d" * 64), \
+                    patch.object(MODULE, "image_jar_sha256") as image_hash, \
+                    self.assertRaisesRegex(RuntimeError, "no longer references"):
+                MODULE.verify_built_release(object(), runtime, release, attempt,
+                                            "base@sha256:" + "e" * 64)
+            image_hash.assert_not_called()
+
+    def test_runtime_metadata_binds_revision_base_and_bounded_configuration(self):
+        runtime = "a" * 40
+        image = "sha256:" + "b" * 64
+        config = (json.dumps(["java", "-jar", "/app/application.jar"])
+                  + "|null|null|/app|10001:10001|" + runtime
+                  + "|" + json.dumps(["layer-1", "layer-2", "application"]))
+        with patch.object(MODULE, "quiet", side_effect=(
+                config, json.dumps(["layer-1", "layer-2"]))) as query:
+            metadata = MODULE.image_runtime_metadata(
+                object(), image, runtime, "base@sha256:" + "e" * 64)
+        self.assertEqual(runtime, metadata["revision"])
+        self.assertEqual(2, metadata["baseLayerCount"])
+        self.assertEqual(3, metadata["imageLayerCount"])
+        self.assertEqual(2, query.call_count)
+
+        wrong = config.replace("|" + runtime + "|", "|" + "c" * 40 + "|")
+        with patch.object(MODULE, "quiet", side_effect=(
+                wrong, json.dumps(["layer-1", "layer-2"]))), \
+                self.assertRaisesRegex(RuntimeError, "revision label"):
+            MODULE.image_runtime_metadata(
+                object(), image, runtime, "base@sha256:" + "e" * 64)
+
+    def test_pointer_publication_recovers_first_pointer_on_second_rename_failure(self):
+        class Handle(io.BytesIO):
+            def __init__(self, owner, path, mode, initial=b""):
+                super().__init__(initial); self.owner, self.path, self.mode = owner, path, mode
+            def __enter__(self):
+                return self
+            def __exit__(self, *_):
+                if "w" in self.mode or "x" in self.mode:
+                    self.owner.files[self.path] = self.getvalue()
+                self.close()
+
+        class Sftp:
+            def __init__(self):
+                self.files = {
+                    MODULE.REMOTE_ROOT + "/product-verified.json": b'{"old":"product"}\n'}
+                self.discovery_failed = False
+            def __enter__(self): return self
+            def __exit__(self, *_): return False
+            def open(self, path, mode="r"):
+                if mode == "r":
+                    if path not in self.files: raise FileNotFoundError(path)
+                    return Handle(self, path, mode, self.files[path])
+                if "x" in mode and path in self.files: raise FileExistsError(path)
+                return Handle(self, path, mode)
+            def chmod(self, *_): pass
+            def posix_rename(self, source, target):
+                if target.endswith("discovery-verified.json") and not self.discovery_failed:
+                    self.discovery_failed = True
+                    raise OSError("injected second rename failure")
+                self.files[target] = self.files.pop(source)
+            def remove(self, path): self.files.pop(path)
+
+        sftp = Sftp()
+        ssh = SimpleNamespace(open_sftp=lambda: sftp)
+        with self.assertRaisesRegex(RuntimeError, "prior pointers restored"):
+            MODULE.publish_verified_pointers(ssh, {
+                "product": {"new": "product"}, "discovery": {"new": "discovery"}})
+        self.assertEqual(b'{"old":"product"}\n',
+                         sftp.files[MODULE.REMOTE_ROOT + "/product-verified.json"])
+        self.assertNotIn(MODULE.REMOTE_ROOT + "/discovery-verified.json", sftp.files)
+        self.assertFalse(any(".tmp-" in path or ".restore-" in path for path in sftp.files))
+
     def test_image_jar_hash_helper_is_never_started_network_none_stream_only(self):
-        source = inspect.getsource(MODULE.image_jar_sha256)
+        source = inspect.getsource(MODULE.image_file_sha256)
         self.assertIn("docker create --name", source)
         self.assertIn("--network none", source)
         self.assertIn("--read-only", source)
         self.assertIn("--entrypoint java", source)
         self.assertNotIn("docker start", source)
-        self.assertIn("docker cp {created}:/app/application.jar -", source)
+        self.assertIn("docker cp {created}:{path} -", source)
         self.assertIn('tarfile.open(fileobj=output, mode="r|*")', source)
         self.assertIn("docker rm \" + created", source)
 
@@ -346,6 +437,8 @@ class DiscoveryProductDeploymentContractTest(unittest.TestCase):
                 "baseImage": "eclipse-temurin@sha256:" + "e" * 64}),
             MODULE.REMOTE_ROOT + "/rocketmq-verified.json": json.dumps({
                 "imageId": "sha256:" + "f" * 64}),
+            MODULE.REMOTE_ROOT + "/finance-verified.json": json.dumps({
+                "imageId": "sha256:" + "9" * 64, "databaseMigration": "V9"}),
             previous + "/compose.yaml": "name: roamly-cloud\nservices:\n  product: {}\n",
         }
 
@@ -364,7 +457,8 @@ class DiscoveryProductDeploymentContractTest(unittest.TestCase):
 
         def verify(*args):
             order.append("artifacts")
-            self.assertEqual((ssh, runtime, release, attempt), args)
+            self.assertEqual((ssh, runtime, release, attempt,
+                              "eclipse-temurin@sha256:" + "e" * 64), args)
             return images, proof
 
         def final_gate(*args):
@@ -383,6 +477,8 @@ class DiscoveryProductDeploymentContractTest(unittest.TestCase):
                 patch.object(MODULE, "discovery_exists", return_value=False), \
                 patch.object(MODULE, "actual_service_openapi", return_value={}), \
                 patch.object(MODULE, "application_snapshot", return_value={}), \
+                patch.object(MODULE, "finance_runtime_guard", return_value={
+                    "imageId": "sha256:" + "9" * 64, "databaseMigration": "V9"}), \
                 patch.object(MODULE, "verify_built_release", side_effect=verify), \
                 patch.object(MODULE, "postbuild_runtime_gate", side_effect=final_gate), \
                 patch.object(MODULE, "quiet") as remote, \
@@ -393,7 +489,8 @@ class DiscoveryProductDeploymentContractTest(unittest.TestCase):
         self.assertEqual(["artifacts", "runtime-gate"], order)
         revisions.assert_called_once_with(runtime, tool)
         embedded.assert_called_once_with()
-        build.assert_not_called()
+        self.assertEqual(1, build.call_count)
+        self.assertEqual("javac", Path(build.call_args.args[0][0]).name.lower())
         maven.assert_not_called()
         sftp.put.assert_not_called()
         sftp.mkdir.assert_not_called()

@@ -159,10 +159,14 @@ def remote_file_sha256(ssh, path: str) -> str:
     return value
 
 
-def image_jar_sha256(ssh, image_id: str, service: str) -> str:
-    """Hash a never-started network-none image's JAR from a TAR stream without disk copies."""
+def image_file_sha256(ssh, image_id: str, service: str, path: str,
+                      expected_name: str, maximum_size: int) -> str:
+    """Hash one file from a never-started, network-none image without disk copies."""
     if service not in SERVICES or not re.fullmatch(r"sha256:[a-f0-9]{64}", image_id):
         raise RuntimeError("Invalid prepared image identity")
+    if path not in ("/app/application.jar", "/app/Healthcheck.class") \
+            or expected_name not in ("application.jar", "Healthcheck.class"):
+        raise RuntimeError("Invalid prepared image artifact path")
     name = "roamly-resume-" + service + "-" + secrets.token_hex(5)
     created, primary = None, None
     try:
@@ -176,13 +180,14 @@ def image_jar_sha256(ssh, image_id: str, service: str) -> str:
             + created).split("|")
         if state != [image_id, "false", "created", "none", "true"]:
             raise RuntimeError("Prepared artifact container is not never-started/network-none/read-only")
-        command = guard_remote_command(f"docker cp {created}:/app/application.jar -")
+        command = guard_remote_command(f"docker cp {created}:{path} -")
         _, output, error = ssh.exec_command(command, timeout=300)
         try:
             digest, file_count = None, 0
             with tarfile.open(fileobj=output, mode="r|*") as archive:
                 for member in archive:
-                    if not member.isfile() or Path(member.name).name != "application.jar" or member.size > 1024 ** 3:
+                    if not member.isfile() or Path(member.name).name != expected_name \
+                            or member.size > maximum_size:
                         raise RuntimeError("Prepared application TAR stream has an unexpected member")
                     file_count += 1
                     hashed = hashlib.sha256()
@@ -214,13 +219,60 @@ def image_jar_sha256(ssh, image_id: str, service: str) -> str:
                     raise RuntimeError("Exact offline resume container cleanup failed") from cleanup_error
 
 
-def verify_built_release(ssh, runtime_sha: str, release: str, attempt_path: Path) -> tuple[dict, dict]:
+def image_jar_sha256(ssh, image_id: str, service: str) -> str:
+    """Hash the application JAR from a never-started prepared image."""
+    return image_file_sha256(ssh, image_id, service, "/app/application.jar",
+                             "application.jar", 1024 ** 3)
+
+
+def image_runtime_metadata(ssh, image_id: str, runtime_sha: str, base_image: str) -> dict:
+    """Verify bounded immutable-image metadata without reading its environment."""
+    template = ("{{json .Config.Entrypoint}}|{{json .Config.Cmd}}|"
+                "{{json .Config.Healthcheck}}|{{.Config.WorkingDir}}|{{.Config.User}}|"
+                "{{index .Config.Labels \"org.opencontainers.image.revision\"}}|"
+                "{{json .RootFS.Layers}}")
+    values = quiet(ssh, "docker image inspect --format " + shlex.quote(template)
+                   + " " + shlex.quote(image_id)).split("|", 6)
+    if len(values) != 7:
+        raise RuntimeError("Prepared image metadata has an invalid shape")
+    entrypoint, command, healthcheck = map(json.loads, values[:3])
+    layers = json.loads(values[6])
+    base_layers = json.loads(quiet(
+        ssh, "docker image inspect --format '{{json .RootFS.Layers}}' "
+        + shlex.quote(base_image)))
+    if entrypoint != ["java", "-jar", "/app/application.jar"] or command is not None \
+            or healthcheck is not None or values[3] != "/app" or values[4] != "10001:10001" \
+            or values[5] != runtime_sha:
+        raise RuntimeError("Prepared image runtime configuration or revision label differs")
+    if not isinstance(layers, list) or not isinstance(base_layers, list) \
+            or layers[:len(base_layers)] != base_layers or len(layers) <= len(base_layers):
+        raise RuntimeError("Prepared image does not extend the verified immutable base image")
+    return {"revision": values[5], "baseLayerCount": len(base_layers),
+            "imageLayerCount": len(layers), "entrypointVerified": True,
+            "workingDirectoryVerified": True, "runtimeUserVerified": True}
+
+
+def prepared_image_ids(attempt: dict) -> dict:
+    """Read exact prepared image identities from the failed post-build observation."""
+    result = attempt.get("postFailureObservation", {}).get("preparedImageIds")
+    if not isinstance(result, dict) or set(result) != set(SERVICES) \
+            or not all(re.fullmatch(r"sha256:[a-f0-9]{64}", value or "")
+                       for value in result.values()):
+        raise RuntimeError("Resume attempt does not bind both exact prepared image IDs")
+    return result
+
+
+def verify_built_release(ssh, runtime_sha: str, release: str, attempt_path: Path,
+                         base_image: str) -> tuple[dict, dict]:
     """Require local, uploaded and exact-tag image artifacts all to have the same SHA256."""
     if release != f"{REMOTE_ROOT}/releases/{runtime_sha}/discovery-product-events":
         raise RuntimeError("Resume release path does not match its exact runtime revision")
     if not attempt_path.resolve().is_relative_to((ROOT / "docs/verification").resolve()):
         raise RuntimeError("Resume attempt must belong to this repository verification directory")
-    validate_resume_attempt(json.loads(attempt_path.read_text(encoding="utf-8")), runtime_sha, release)
+    attempt = json.loads(attempt_path.read_text(encoding="utf-8"))
+    validate_resume_attempt(attempt, runtime_sha, release)
+    expected_images = prepared_image_ids(attempt)
+    healthcheck_digest = hash_file(ROOT / ".runtime/Healthcheck.class")
     images, services = {}, {}
     for name in SERVICES:
         local_digest = hash_file(JARS[name])
@@ -231,16 +283,26 @@ def verify_built_release(ssh, runtime_sha: str, release: str, attempt_path: Path
         image_id = quiet(ssh, f"docker image inspect {tag} --format '{{{{.Id}}}}'")
         if not re.fullmatch(r"sha256:[a-f0-9]{64}", image_id):
             raise RuntimeError(name + " exact runtime image tag does not exist")
+        if image_id != expected_images[name]:
+            raise RuntimeError(name + " exact runtime tag no longer references the prepared image ID")
         image_digest = image_jar_sha256(ssh, image_id, name)
         if image_digest != local_digest:
             raise RuntimeError(name + " prepared image JAR checksum differs from local/uploaded artifact")
+        image_healthcheck_digest = image_file_sha256(
+            ssh, image_id, name, "/app/Healthcheck.class", "Healthcheck.class", 1024 ** 2)
+        if image_healthcheck_digest != healthcheck_digest:
+            raise RuntimeError(name + " prepared image healthcheck checksum differs")
+        metadata = image_runtime_metadata(ssh, image_id, runtime_sha, base_image)
         images[name] = image_id
         services[name] = {"tag": tag, "imageId": image_id, "localJarSha256": local_digest,
                           "remoteJarSha256": remote_digest, "imageJarSha256": image_digest,
+                          "healthcheckSha256": image_healthcheck_digest,
+                          "preparedImageIdBound": True, **metadata,
                           "offlineContainerNeverStarted": True, "offlineContainerRemoved": True}
     return images, {"verified": True, "attemptEvidence": str(attempt_path.relative_to(ROOT)).replace("\\", "/"),
-                    "provenanceMethod": "exact revision tag + imageId + three matching SHA256 digests",
-                    "ociRevisionLabelVerified": False, "services": services}
+                    "provenanceMethod": "attempt-bound imageId + revision/base/runtime metadata + artifact digests",
+                    "ociRevisionLabelVerified": True, "baseImageVerified": True,
+                    "runtimeConfigurationVerified": True, "services": services}
 
 
 def classify_first_deployment(manifest_present: bool, container_present: bool) -> bool:
@@ -1169,6 +1231,88 @@ def application_snapshot(ssh) -> dict:
             and parts[0] not in CONTAINERS.values()}
 
 
+def finance_runtime_guard(ssh, pointer: dict) -> dict:
+    """Prove the unrelated Finance runtime and forward-only V9 schema are unchanged."""
+    expected_image = pointer.get("imageId")
+    if pointer.get("databaseMigration") != "V9" \
+            or not re.fullmatch(r"sha256:[a-f0-9]{64}", expected_image or ""):
+        raise RuntimeError("Finance verified pointer is not an exact V9 runtime")
+    state = container_state(ssh, "roamly-cloud-finance-1")
+    if state["image"] != expected_image or state["health"] != "healthy" \
+            or state["portBindings"]:
+        raise RuntimeError("Finance runtime differs from its verified V9 pointer")
+    with ssh.open_sftp() as sftp, sftp.open(REMOTE_ROOT + "/core/.env") as stream:
+        values = dict(line.split("=", 1) for line in stream.read().decode().splitlines()
+                      if "=" in line and not line.startswith("#"))
+    tunnel = forward(ssh, container_network_ip(ssh, "roamly-cloud-mysql-1"), 3306)
+    port = tunnel.__enter__()
+    database = None
+    try:
+        database = pymysql.connect(host="127.0.0.1", port=port, autocommit=True,
+            user="roamly_finance", password=values["FINANCE_DB_PASSWORD"],
+            database="roamly_finance")
+        with database.cursor() as cursor:
+            cursor.execute("SELECT version,success FROM flyway_schema_history ORDER BY installed_rank")
+            history = [(str(version), bool(success)) for version, success in cursor.fetchall()]
+    finally:
+        if database is not None:
+            database.close()
+        tunnel.__exit__(None, None, None)
+    if history != [(str(version), True) for version in range(1, 10)]:
+        raise RuntimeError("Finance Flyway history is not the exact successful V1 through V9 chain")
+    return {"imageId": expected_image, "databaseMigration": "V9",
+            "flywayVersions": [version for version, _ in history], "healthy": True}
+
+
+def publish_verified_pointers(ssh, values: dict[str, dict]):
+    """Atomically replace each pointer and restore every prior value on partial failure."""
+    if set(values) != set(SERVICES):
+        raise RuntimeError("Verified pointer publication requires both application services")
+    token = secrets.token_hex(8)
+    with ssh.open_sftp() as sftp:
+        originals, staged, published = {}, {}, []
+        try:
+            for name in SERVICES:
+                target_path = f"{REMOTE_ROOT}/{name}-verified.json"
+                try:
+                    with sftp.open(target_path) as stream:
+                        originals[name] = stream.read()
+                except FileNotFoundError:
+                    originals[name] = None
+                staged[name] = target_path + ".tmp-" + token
+                payload = json.dumps(values[name], ensure_ascii=False, indent=2).encode() + b"\n"
+                with sftp.open(staged[name], "wx") as stream:
+                    sftp.chmod(staged[name], 0o600)
+                    stream.write(payload)
+                    stream.flush()
+            for name in SERVICES:
+                sftp.posix_rename(staged[name], f"{REMOTE_ROOT}/{name}-verified.json")
+                published.append(name)
+        except Exception as original:
+            recovery_errors = []
+            for name in reversed(published):
+                target_path = f"{REMOTE_ROOT}/{name}-verified.json"
+                try:
+                    if originals[name] is None:
+                        sftp.remove(target_path)
+                    else:
+                        restore_path = target_path + ".restore-" + token
+                        with sftp.open(restore_path, "wx") as stream:
+                            sftp.chmod(restore_path, 0o600)
+                            stream.write(originals[name])
+                            stream.flush()
+                        sftp.posix_rename(restore_path, target_path)
+                except Exception:
+                    recovery_errors.append(name)
+            for path in staged.values():
+                with contextlib.suppress(Exception):
+                    sftp.remove(path)
+            if recovery_errors:
+                raise RuntimeError("Verified pointer publication and recovery failed for: "
+                                   + ",".join(recovery_errors)) from original
+            raise RuntimeError("Verified pointer publication failed; prior pointers restored") from original
+
+
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--confirm-target", required=True,
@@ -1204,9 +1348,8 @@ def main(argv=None):
         subprocess.run([maven, "--no-transfer-progress", "-pl", "roamly-product,roamly-discovery",
                         "-am", "clean", "package", "-DskipTests"], cwd=ROOT, check=True)
     verify_application_artifacts()
-    if resume_attempt is None:
-        subprocess.run(["javac", "--release", "21", "-d", str(ROOT / ".runtime"),
-                        str(ROOT / "deploy/Healthcheck.java")], check=True)
+    subprocess.run(["javac", "--release", "21", "-d", str(ROOT / ".runtime"),
+                    str(ROOT / "deploy/Healthcheck.java")], check=True)
 
     with connect() as ssh:
         preflight = preflight_runtime(ssh)
@@ -1222,6 +1365,7 @@ def main(argv=None):
                     current[name] = None
             gateway = json.loads(sftp.open(REMOTE_ROOT + "/gateway-verified.json").read())
             broker = json.loads(sftp.open(REMOTE_ROOT + "/rocketmq-verified.json").read())
+            finance_pointer = json.loads(sftp.open(REMOTE_ROOT + "/finance-verified.json").read())
             previous = {name: current[name]["release"] if current[name] else None for name in SERVICES}
             compose = yaml.safe_load(sftp.open(previous["product"] + "/compose.yaml").read())
         first_deployment = classify_first_deployment(current["discovery"] is not None, discovery_exists(ssh))
@@ -1238,9 +1382,10 @@ def main(argv=None):
         base = gateway["baseImage"]
         if not re.fullmatch(r"[a-z0-9./:_-]+@sha256:[a-f0-9]{64}", base):
             raise RuntimeError("Invalid immutable Java runtime image")
+        finance_before = finance_runtime_guard(ssh, finance_pointer)
         build_resume = {"requested": resume_attempt is not None, "verified": False}
         if resume_attempt is not None:
-            images, proof = verify_built_release(ssh, sha, release, resume_attempt)
+            images, proof = verify_built_release(ssh, sha, release, resume_attempt, base)
             build_resume.update(proof)
         else:
             with ssh.open_sftp() as sftp:
@@ -1310,6 +1455,9 @@ def main(argv=None):
             restored_documents = verify_docs_and_isolation(ssh, images, untouched)
             if restored_documents != documents:
                 raise AssertionError("Current OpenAPI was not restored byte-for-byte")
+            finance_after = finance_runtime_guard(ssh, finance_pointer)
+            if finance_after != finance_before:
+                raise AssertionError("Finance V9 runtime or Flyway history changed during deployment")
         except Exception as original:
             try:
                 restore_previous_state(ssh, previous, current, images,
@@ -1368,7 +1516,8 @@ def main(argv=None):
                                          gatewayInternalDenied=True)
         evidence["isolation"].update(onlyGatewayPublished=True, readOnlyRoots=True,
                                      unrelatedContainersUnchanged=True,
-                                     diskPreflight=preflight, diskPostBuild=postbuild)
+                                     diskPreflight=preflight, diskPostBuild=postbuild,
+                                     financeV9Unchanged=True, financeGuard=finance_after)
         evidence["rollback"].update(**rollback_result, currentShaRestored=restored)
         evidence["cleanup"]["ownedBusinessRowsRemaining"] = 0
         evidence["cleanup"]["outboxRowsRemaining"] = 0
@@ -1385,31 +1534,31 @@ def main(argv=None):
         evidence["allPassed"] = True
 
         # Persist current-service pointers only after restoration and successful exact cleanup.
-        with ssh.open_sftp() as sftp:
-            for name in SERVICES:
-                updated = {**(current[name] or {}), "gitSha": sha, "imageId": images[name],
-                           "runtimeGitSha": sha, "verificationToolGitSha": tool_sha,
-                           "release": release, "verifiedAt": now,
-                           "baseImage": base,
-                           "latestVerificationEvidence": "docs/verification/discovery-product-events.json",
-                           "deployedOpenApiVerified": True, "rollbackVerified": True}
-                if name == "product":
-                    updated.update(productLocalDiscoveryOutboxImplemented=True,
-                                   productLocalDiscoveryOutboxVerified=True,
-                                   productDiscoveryTransactionBranchVerified=False)
-                else:
-                    updated.pop("rollbackVerified", None)
-                    updated.update(productDiscoveryConsumerImplemented=True,
-                                   productDiscoveryConsumerVerified=True,
-                                   productDiscoveryInboxDedupVerified=True,
-                                   firstDeployment=first_deployment,
-                                   previousAbsent=first_deployment,
-                                   previousStateRollbackVerified=True,
-                                   oldShaRollbackVerified=not first_deployment,
-                                   flywayVersions=["1", "2", "3", "4"],
-                                   databaseMigration="V4")
-                with sftp.open(f"{REMOTE_ROOT}/{name}-verified.json", "w") as stream:
-                    stream.write(json.dumps(updated, ensure_ascii=False, indent=2))
+        pointer_values = {}
+        for name in SERVICES:
+            updated = {**(current[name] or {}), "gitSha": sha, "imageId": images[name],
+                       "runtimeGitSha": sha, "verificationToolGitSha": tool_sha,
+                       "release": release, "verifiedAt": now,
+                       "baseImage": base,
+                       "latestVerificationEvidence": "docs/verification/discovery-product-events.json",
+                       "deployedOpenApiVerified": True, "rollbackVerified": True}
+            if name == "product":
+                updated.update(productLocalDiscoveryOutboxImplemented=True,
+                               productLocalDiscoveryOutboxVerified=True,
+                               productDiscoveryTransactionBranchVerified=False)
+            else:
+                updated.pop("rollbackVerified", None)
+                updated.update(productDiscoveryConsumerImplemented=True,
+                               productDiscoveryConsumerVerified=True,
+                               productDiscoveryInboxDedupVerified=True,
+                               firstDeployment=first_deployment,
+                               previousAbsent=first_deployment,
+                               previousStateRollbackVerified=True,
+                               oldShaRollbackVerified=not first_deployment,
+                               flywayVersions=["1", "2", "3", "4"],
+                               databaseMigration="V4")
+            pointer_values[name] = updated
+        publish_verified_pointers(ssh, pointer_values)
         EVIDENCE_PATH.write_text(json.dumps(evidence, ensure_ascii=False, indent=2) + "\n",
                                  encoding="utf-8")
         for name, document in documents.items():
