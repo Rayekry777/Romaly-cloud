@@ -8,7 +8,7 @@ scope: Roamly 单体到独立微服务的等价迁移
 reviewStatus: confirmed
 implementationStatus: 开发中
 
-2026-11-05售后查询与头像并行批次：开发中。商户售后列表、候选、详情、时间线四个只读入口已完成本地实现，由finance编排merchant身份/门店范围、trade订单与券事实及product当前退款资格；受影响六模块共807项测试，0失败、0错误、7项既有环境集成测试跳过。消费者头像源码、V3/V7迁移和专题文档也已完成，先后执行46项聚焦/回归及1项当前OTel Span签名补充测试均通过；identity拥有用户引用，platform拥有媒体绑定与对象生命周期，文件/对象调用不进入长数据库事务。两条线均保持原公开路径、DTO、状态/金额口径、权限与错误优先级，禁止跨库Join和共享Entity；VM真实迁移、实际OpenAPI、MySQL并发、XXL-JOB任务、依赖故障与跨版本回滚尚未验收，五个接口继续标开发中。
+2026-11-05售后查询与头像并行批次：商户售后列表、候选、详情、时间线四个只读入口已实现；finance编排merchant身份/门店范围、trade订单与券事实及product当前退款资格，不跨库Join或共享Entity。实现期六模块807项测试零失败（7项既有环境集成测试跳过）；修复真实Filter早于请求上下文绑定导致500后，又执行infrastructure 33项（7项跳过）、clients 57项、finance 141项全绿，并以真实随机端口证明未登录先返回401。`ba223b2`四服务镜像完成7组VM门禁：精确筛选/分页/金额/时间线、权限和错误顺序、实际OpenAPI/Knife4j、merchant/trade/product逐个停机失败关闭与恢复、四库跨库1142、旧镜像契约回滚后当前恢复、23组件隔离、会话与夹具清零；无DDL或依赖升级，证据见`docs/verification/merchant-after-sales-queries.json`。消费者头像源码、identity V3/platform V7迁移和47项本地验证已完成，但真实MySQL、XXL-JOB、对象故障、跨版本回滚与VM仍未验收，继续标“开发中”。214项公开接口当前为209项已实现、5项未实现；阶段21全量行为对比仍未完成。
 
 2026-11-05五接口并行批次已实现：核销备注由trade窄更新自有事实并以本地Outbox、RocketMQ和platform Inbox投递脱敏审计；消费者公开资料由identity编排content原始互动统计，城市偏好先经merchant权威校验再短事务更新已有资料；公开门店由merchant完成筛选、距离、排序和分页，product只提供商品适用关系。公开路径、DTO、权限、错误顺序、历史快照和业务口径保持单体一致，不跨库Join、不共享Entity。trade/platform 66项聚焦测试、门店26项、资料相关聚合444项（30项既有环境测试跳过）零失败；提交`2256b1f`、`45d4d43`、`5c56eb2`分别完成14、10、9组VM检查，覆盖实际OpenAPI、权限、依赖/Broker/platform故障恢复、消息去重、旧镜像基线回滚、跨库1142、夹具清理、23组件隔离及唯一Gateway 18080。单体同时以`6bbfea1`修复备注旧快照覆盖并发状态、以`89f31c6`修复门店大页码偏移溢出。本批无DDL或依赖升级，证据见三个专题文档与`docs/verification/redemption-note.json`、`public-shops.json`、`identity-profile-city.json`；214项公开接口现为205项已实现、9项未实现，阶段21全量行为对比仍未完成。
 

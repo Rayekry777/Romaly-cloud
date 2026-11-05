@@ -2949,6 +2949,146 @@
         ]
       }
     },
+    "/internal/v1/refunds/voucher-code-resolutions/shops/{shopId}/hashes/{codeHash}": {
+      "get": {
+        "tags": [
+          "内部退款交易查询"
+        ],
+        "summary": "解析本店退款券码",
+        "operationId": "resolveRefundVoucherCode",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "[1-9]\\d{0,18}"
+            }
+          },
+          {
+            "name": "codeHash",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "[a-f0-9]{64}"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefundVoucherCodeResolution"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ServiceIdentity": []
+          }
+        ]
+      }
+    },
+    "/internal/v1/refunds/order-references/{orderIds}": {
+      "get": {
+        "tags": [
+          "内部退款交易查询"
+        ],
+        "summary": "批量查询退款订单展示引用",
+        "operationId": "readRefundOrderReferences",
+        "parameters": [
+          {
+            "name": "orderIds",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RefundOrderReference"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ServiceIdentity": []
+          }
+        ]
+      }
+    },
+    "/internal/v1/refunds/merchant-candidates/shops/{shopId}/keys/{orderId}/{codeHash}": {
+      "get": {
+        "tags": [
+          "内部退款交易查询"
+        ],
+        "summary": "查询商户退款候选交易事实",
+        "operationId": "readMerchantRefundCandidate",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "[1-9]\\d{0,18}"
+            }
+          },
+          {
+            "name": "orderId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "\\d{1,19}"
+            }
+          },
+          {
+            "name": "codeHash",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "[a-f0-9]{64}"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MerchantRefundCandidateSnapshot"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ServiceIdentity": []
+          }
+        ]
+      }
+    },
     "/internal/v1/products/{productId}/order-existence": {
       "get": {
         "tags": [
@@ -4829,6 +4969,99 @@
           },
           "data": {
             "$ref": "#/components/schemas/RedemptionIncomeBreakdownVO"
+          }
+        }
+      },
+      "RefundVoucherCodeResolution": {
+        "type": "object",
+        "description": "退款券码解析结果",
+        "properties": {
+          "voucherId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "RefundOrderReference": {
+        "type": "object",
+        "description": "退款订单展示引用",
+        "properties": {
+          "orderId": {
+            "type": "string"
+          },
+          "productId": {
+            "type": "string"
+          },
+          "productTitle": {
+            "type": "string"
+          }
+        }
+      },
+      "MerchantRefundCandidateSnapshot": {
+        "type": "object",
+        "description": "商户退款候选交易快照",
+        "properties": {
+          "orderId": {
+            "type": "string"
+          },
+          "productTitle": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "payAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "matchedVoucherId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "vouchers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Voucher"
+            }
+          }
+        }
+      },
+      "Voucher": {
+        "type": "object",
+        "properties": {
+          "voucherId": {
+            "type": "string"
+          },
+          "sequenceNo": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "voucherCodeLast4": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "expireTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "productExists": {
+            "type": "boolean"
+          },
+          "refundAnytime": {
+            "type": "boolean"
+          },
+          "refundExpired": {
+            "type": "boolean"
           }
         }
       },

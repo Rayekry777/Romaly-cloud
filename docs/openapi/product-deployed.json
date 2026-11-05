@@ -3987,6 +3987,15 @@
           },
           "cover": {
             "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "refundAnytime": {
+            "type": "boolean"
+          },
+          "refundExpired": {
+            "type": "boolean"
           }
         }
       },

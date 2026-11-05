@@ -2,27 +2,18 @@
 
 2026-11-04只读核查结论：逐项比较`docs/baseline/API_ALIGNMENT.md`原214项公开接口、各服务Controller源码、保存的实际部署OpenAPI及既有VM验收证据。原清单的63条“未实现/开发中”中，45条已有三类证据支持，属于清单陈旧；18条尚未出现在对应部署OpenAPI，其中4条为当前核销查询开发批次，另14条为真实公开入口缺口。本次仅修正45条旧状态并记录核查，不运行Maven、连接VM或重新执行验收，不把历史证据视作本轮实时复验。
 
-核查当时修正后清单为196项已实现、4项开发中、14项未实现。随后本批四GET完成14组VM门禁及回退恢复复验，当前清单为200项已实现、0项开发中、14项未实现。这里的“已实现”表示对应功能已有源码、实际部署文档及验证证据，不表示阶段21全量单体对比、所有接口混合错误优先级、断电或多实例故障验收完成。后续发布仍需实际运行OpenAPI与接口复验。
+核查当时修正后清单为196项已实现、4项开发中、14项未实现。随后核销查询四GET、核销备注、消费者资料与城市偏好、公开门店两GET及本轮商户售后四GET均已完成各自VM门禁和回退恢复复验；当前清单为209项已实现、0项开发中、5项未实现。这里的“已实现”表示对应功能已有源码、实际部署文档及验证证据，不表示阶段21全量单体对比、所有接口混合错误优先级、断电或多实例故障验收完成。后续发布仍需实际运行OpenAPI与接口复验。
 
 ## 真实缺口与依赖
 
-以下14条入口在保存的部署OpenAPI缺失，且当前对应服务未找到可承接同方法/路径的完整Controller及业务实现。表中依赖是下一批设计和实现顺序，不代表已交付。
+以下5条入口仍未完成源码、部署OpenAPI与VM证据闭环。表中依赖是下一批设计和实现顺序，不代表已交付。
 
 | 所属服务 | 方法与路径 | 最小依赖及保留规则 |
 |---|---|---|
-| trade | `PUT /v1/merchant/redemptions/{id}/note` | 接当前核销详情31字段组装与merchant核销读取资格；本店404、note空白清空/trim、原备注长度校验；本地更新与审计Outbox一致提交，返回仍需finance权威上下文，不修改券/账本。 |
 | identity | `PUT /v1/users/me/avatar` | platform已有USER_AVATAR临时上传，但只有商户头像绑定专用内部命令；需新增消费者头像归属/用途校验、绑定/旧头像释放和失败恢复契约，保持本人账号锁及旧头像提交后清理，不能跨库写媒体。 |
-| identity | `PUT /v1/users/me/city-preference` | merchant启用城市权威查询及identity本地user_profile；保持城市缺失/停用404与原校验顺序、204无响应体，不向公开资料暴露内部城市字段。 |
-| identity | `GET /v1/users/{userId}/profile` | identity自有公开资料加content权威关注/粉丝/正常动态计数；需最小统计DTO与签名只读契约，匿名可读且不返回手机号/生日等私密字段，不跨库查询或用过期投影代替要求的当前口径。 |
 | finance | `POST /v1/admin/refunds` | 原REFUND_MANAGE、管理员来源幂等与指纹；复用订单/券权威校验、finance逐券退款、trade退款锁定和既有短Seata事务；管理端发起后统一审批/执行，不把申请直接当渠道成功。 |
 | finance | `POST /v1/admin/refunds/{id}/retry` | 复用既有审核/执行基础；单体复用decide且仅REQUESTED/FAILED进入分支，其他状态返回原记录；原执行幂等、尝试和账本约束仍生效，不能新增独立重复退款路径。 |
-| finance | `GET /v1/merchant/after-sales` | merchant专用AFTER_SALES_READ当前权威能力、门店范围、finance本地退款分页；status/stage互斥、精确关键词、原聚合阶段和稳定排序。现有finance通用merchant session不能替代专用权限校验。 |
-| finance | `GET /v1/merchant/after-sales/{id}` | 同上，资源按shop_id隐藏，缺失/跨店404，复用既有退款VO组装。 |
-| finance | `GET /v1/merchant/after-sales/{id}/timeline` | 同上，复用finance尝试/审核时间线和当前门店隔离；不扩大资金操作权限。 |
-| finance | `GET /v1/merchant/after-sales/candidate` | merchant专用AFTER_SALES_CREATE、trade本店订单及券权威最小快照/券码定位、finance活动退款；订单ID优先于完整券码、逐券退款资格和matchedVoucherId口径保持。 |
 | finance | `POST /v1/merchant/after-sales` | 同上CREATE权限及门店范围；复用finance逐券退款/指纹和trade短事务券锁定，不自动提升为管理端审批；与候选查询共用资格规则但命令必须重新校验。 |
-| merchant | `GET /v1/shops` | merchant本库门店/分类/地域事实加product真实适用门店权威查询；保持定位覆盖城市、城市隔离、DISTANCE/SCORE/POPULAR、商品适用过滤、总数与分页，禁止跨product库Join。 |
-| merchant | `GET /v1/shops/{shopId}` | merchant公开门店快照和坐标/距离规则；保留停用/缺失隐藏与原ShopVO，不让公开入口返回内部账号字段。 |
 | discovery | `GET /v1/shops/discovery` | 当前模块只有数据库迁移而无Java应用；先提供merchant/product/trade已提交事件、初始快照/检查点及投影消费者，再建设独立应用和网关；保持分类1/2与子类验证、城市/区县/定位、推荐/距离/销量/评分及热销+低价两券规则，全候选计分排序后分页。 |
 
 ## 当前开发批次与待证实边界
@@ -33,14 +24,13 @@
 
 ## 适合并行的下一批
 
-1. 先完成当前四GET验收，再将trade备注作为同域小批次；其查询组装和资金权威依赖已经具备。备注写入、审计和返回组装的失败边界需按单体事务语义明确验证。
-2. 可与trade并行开展identity资料批次：城市偏好先做最小城市权威契约，公开主页先做content计数，头像先做platform消费者绑定。三个方向分别落在merchant/content/platform，协作时按文件和内部scope拆分，避免同一UserController/Service并发修改。
-3. 可另开finance商户售后批次：先merchant READ/CREATE专用能力及trade候选最小查询，再并行做本地退款列表/详情/时间线与候选/创建；管理员代申请和重试复用既有退款编排，但应和商户创建共享幂等及资格实现，集中整合，避免分叉状态机。
-4. merchant公开门店详情可独立先做；门店列表先补product适用门店最小能力。discovery是独立更大批次，应在门店公开快照、商品摘要/销量事件和投影重建机制明确后接续，不以同步跨库读取替代服务边界。
+1. identity头像源码与恢复协议已完成，先执行V3/V7、真实对象、XXL恢复、租约栅栏和跨版本回滚VM门禁，验收前仍保持“开发中”。
+2. finance三项写入口可按共享资格与幂等实现集中推进：管理员发起、管理员人工重试、商户售后创建不能分叉退款状态机或渠道业务幂等键。
+3. discovery是独立更大批次，应在门店公开快照、商品摘要/销量事件和投影重建机制明确后接续，不以同步跨库读取替代服务边界。
 
 可采用三个并行实现轨道：trade备注、identity资料、finance售后；第四执行位负责跨服务权威契约、merchant公开门店与集成验收。每个可运行批次仍分别更新根契约、数据库说明、实际OpenAPI、测试与VM证据后提交，本核查不替代这些交付门禁。
 
-下一批已完成源码设计准备，尚无业务实现：[身份资料三接口](NEXT_IDENTITY_ALIGNMENT.md)、[退款与售后七接口](NEXT_REFUND_ALIGNMENT.md)。其中已记录FAILED人工重试的稳定渠道幂等键、USED资格/核销金额区别、头像持久意图与未知结果恢复，以及默认城市既有差异；不能将这些设计计入已实现数量。
+当前剩余实现准备见[身份资料对齐](NEXT_IDENTITY_ALIGNMENT.md)与[退款售后对齐](NEXT_REFUND_ALIGNMENT.md)：头像源码和V3/V7迁移已完成但VM尚未验收，三项退款/售后写入口及discovery仍未实现。FAILED人工重试的稳定渠道幂等键、USED资格/核销金额区别和头像未知结果恢复边界已经固定；只有完成各自运行OpenAPI、数据库、故障与回滚门禁后才能计入已实现数量。
 
 ## 45条陈旧状态的逐项证据
 

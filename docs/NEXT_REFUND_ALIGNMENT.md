@@ -1,6 +1,6 @@
 # 下一批七项退款与商户售后对齐设计
 
-日期：2026-11-05。状态：**四项商户售后只读接口已完成本地源码与测试，三项写接口未实现，虚拟机尚未部署验收**。本批设计不改变业务规则；发现既有逻辑缺陷时，先明确口径并同步单体与微服务，不能仅在新实现中悄悄修正。
+日期：2026-11-05。状态：**四项商户售后只读接口已完成源码、本地测试与虚拟机验收，三项写接口未实现**。本批设计不改变业务规则；发现既有逻辑缺陷时，先明确口径并同步单体与微服务，不能仅在新实现中悄悄修正。
 
 源码路径均相对于对应仓库根目录。单体为 `D:/JavaPro/roamly/Roamly`，微服务为 `D:/JavaPro/roamly/Roamly-cloud`。四项只读接口已修改 Java 并完成聚焦测试、跨模块测试和随机端口 OpenAPI 验证；本批尚未访问虚拟机、未执行真实数据库/Gateway 验收、未提交 Git。
 
@@ -241,4 +241,8 @@ active退款为finance事实，finance必须在受协调锁保护的当前读中
 
 本地验证结果：四项核心聚焦测试 48 项通过；补强后执行受影响模块全量测试，`roamly-infrastructure` 33 项（7 项环境集成测试跳过）、`roamly-clients` 57 项、`roamly-merchant` 192 项、`roamly-product` 126 项、`roamly-trade` 260 项、`roamly-finance` 139 项，共 807 项，失败与错误均为 0。候选回执、批量、内部 scope、参数与随机端口 OpenAPI 测试均包含在本轮结果中。
 
-仍未验证：虚拟机镜像、真实 MySQL/Flyway、Nacos 注册、Gateway 路由、真实商户 Token、两店隔离数据样例、依赖停机恢复、旧镜像回退和跨库 1142。三项写接口仍按本文设计保持未实现，不得由四项只读完成状态推断为七项全部完成。
+修复前置Filter早于请求上下文绑定导致真实容器500后，补充真实随机端口回归；最新聚合验证为`roamly-infrastructure`33项（7项既有环境集成测试跳过）、`roamly-clients`57项、`roamly-finance`141项，失败与错误均为0。
+
+虚拟机运行`ba223b2`镜像已完成7组门禁：四个Gateway GET的筛选、稳定分页、当前商品标题、最新支付渠道、候选金额/规则和失败时间线；权限、错误顺序与跨店隐藏；四服务实际OpenAPI/Knife4j和内部签名安全；merchant、trade、product逐个停机时503失败关闭、事实零写入及恢复；finance/merchant/trade/product账号跨库读取均为MySQL 1142；旧镜像ID与端点契约恢复后再恢复当前镜像；23组件、四目标只读根、唯一Gateway 18080及无关容器保持。四库Flyway仍为finance V8、merchant V4、trade V5、product V2，会话和全部夹具清零。证据见[merchant-after-sales-queries.json](verification/merchant-after-sales-queries.json)。
+
+三项写接口仍按本文设计保持未实现，不得由四项只读完成状态推断为七项全部完成；阶段21全量对比、进程强杀、断电、多实例故障和TLS仍未验证。

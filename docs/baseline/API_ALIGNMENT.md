@@ -91,11 +91,11 @@
 | PUT | `/v1/merchant/account/phone` | merchant | `MerchantAccountController_changePhone` | 已实现 |
 | POST | `/v1/merchant/account/phone-change/sms-codes` | merchant | `MerchantAccountController_sendPhoneChangeCode` | 已实现 |
 | GET | `/v1/merchant/account/profile` | merchant | `MerchantAccountController_profile` | 已实现 |
-| GET | `/v1/merchant/after-sales` | finance | `MerchantRefundController_list` | 开发中 |
+| GET | `/v1/merchant/after-sales` | finance | `MerchantRefundController_list` | 已实现 |
 | POST | `/v1/merchant/after-sales` | finance | `MerchantRefundController_create` | 未实现 |
-| GET | `/v1/merchant/after-sales/candidate` | finance | `MerchantRefundController_candidate` | 开发中 |
-| GET | `/v1/merchant/after-sales/{id}` | finance | `MerchantRefundController_get` | 开发中 |
-| GET | `/v1/merchant/after-sales/{id}/timeline` | finance | `MerchantRefundController_timeline` | 开发中 |
+| GET | `/v1/merchant/after-sales/candidate` | finance | `MerchantRefundController_candidate` | 已实现 |
+| GET | `/v1/merchant/after-sales/{id}` | finance | `MerchantRefundController_get` | 已实现 |
+| GET | `/v1/merchant/after-sales/{id}/timeline` | finance | `MerchantRefundController_timeline` | 已实现 |
 | GET | `/v1/merchant/application` | merchant | `MerchantApplicationController_current` | 已实现 |
 | PUT | `/v1/merchant/application` | merchant | `MerchantApplicationController_save` | 已实现 |
 | POST | `/v1/merchant/application/submission` | merchant | `MerchantApplicationController_submit` | 已实现 |
