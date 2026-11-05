@@ -97,7 +97,7 @@ identity审计生产端在roamly-domain-event消息用户属性注入当前W3C�
 
 已加入只写`roamly-domain-event`的`roamly-product-audit`账号生成、只读容器环境文件和增量bootstrap逻辑。现有密钥一律保留，脚本只创建缺失角色，任何既有字段漂移继续拒绝覆盖。有限探针已验证该账号真实发布成功，跨Topic、消费和管理操作均拒绝；保留数据卷重建NameServer与Broker后再次通过，既有业务和验收账号同时保持。凭据未进入探针输出、受限日志、镜像或Git，只有Gateway继续发布18080。本账号、ACL及product空草稿审计Outbox发布均已在VM验收；其他product领域事件仍未接入。
 
-trade核销备注迁移为`roamly-trade-audit`预留独立生产身份，只允许向`roamly-domain-event`发布；账号密钥采用一次生成、只读挂载和增量bootstrap，不复用product审计或订单延迟账号。有限探针已加入真实发布、跨Topic拒绝、消费拒绝和管理拒绝检查；源码编译通过，真实Broker账号创建、保留卷重建和业务Outbox链路仍须在对应提交后完成VM验收，因此当前保持“开发中”。本变更不新增业务表、技术表或Flyway。
+trade核销备注迁移使用独立生产身份`roamly-trade-audit`，只允许向`roamly-domain-event`发布；账号密钥采用一次生成、只读挂载和增量bootstrap，不复用product审计或订单延迟账号。VM有限探针已完成真实发布、跨Topic拒绝、消费拒绝、管理拒绝及保留卷重建后的重复检查，既有消息和其他身份继续有效，凭据未进入输出或受限日志；ACL子项标记“已实现”，证据见`docs/verification/rocketmq-acl.json`。trade业务Outbox到platform审计落库仍由备注接口子项单独验收。本变更不新增业务表、技术表或Flyway。
 
 ## 2026-10-23 trade延迟关单消息（已实现）
 
