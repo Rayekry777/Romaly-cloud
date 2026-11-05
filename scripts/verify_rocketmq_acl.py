@@ -54,6 +54,7 @@ def main():
         def probe(mode, event_id):
             role = {'bootstrap': 'bootstrap', 'send': 'producer', 'consume': 'consumer',
                     'merchant-realtime': 'merchant-realtime', 'product-audit': 'product-audit',
+                    'trade-audit': 'trade-audit',
                     'order-delay-producer-acl': 'trade-order-delay-producer',
                     'order-delay-consumer-acl': 'trade-order-delay-consumer'}[mode]
             command = (f'docker run --rm --network roamly-cloud_default --memory 384m --read-only '
@@ -81,6 +82,7 @@ def main():
         results = [probe('bootstrap', event_id), probe('send', event_id), probe('consume', event_id),
                    probe('merchant-realtime', str(uuid.uuid4())),
                    probe('product-audit', str(uuid.uuid4())),
+                   probe('trade-audit', str(uuid.uuid4())),
                    probe('order-delay-producer-acl', str(uuid.uuid4())),
                    probe('order-delay-consumer-acl', str(uuid.uuid4()))]
         command = compose_command(deployment['release'])
@@ -92,6 +94,7 @@ def main():
             results.append(probe('send', str(uuid.uuid4())))
             results.append(probe('merchant-realtime', str(uuid.uuid4())))
             results.append(probe('product-audit', str(uuid.uuid4())))
+            results.append(probe('trade-audit', str(uuid.uuid4())))
             results.append(probe('order-delay-producer-acl', str(uuid.uuid4())))
             results.append(probe('order-delay-consumer-acl', str(uuid.uuid4())))
             assert wait_message(ssh, historical['testMessageKey']) == old_rows
@@ -120,6 +123,7 @@ def main():
             healthyServices=peers + SERVICES, publishedPorts={'gateway': [18080]},
             credentialsAbsentFromProbeAndRestrictedBrokerLogs=True,
             orderDelayTopicType='DELAY', orderDelayAclVerified=True,
+            tradeAuditAclVerified=True,
             notVerified=['order-delay business Outbox/Inbox integration', 'order-delay delivery timing', 'DLQ',
                 'NameServer client authentication', 'TLS', 'cross-version broker rollback', 'power failure'])
         (ROOT / 'docs/verification/rocketmq-acl.json').write_text(json.dumps(evidence, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')

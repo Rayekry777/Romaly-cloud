@@ -48,6 +48,7 @@ public final class RocketMqProbe {
     private static final String PLATFORM_REALTIME_CONSUMER = "roamly-platform-realtime";
     private static final String MERCHANT_REALTIME_WRITER = "roamly-merchant-realtime";
     private static final String PRODUCT_AUDIT_WRITER = "roamly-product-audit";
+    private static final String TRADE_AUDIT_WRITER = "roamly-trade-audit";
     private static final String ORDER_DELAY_TOPIC = "roamly-order-delay";
     private static final String ORDER_DELAY_WRITER = "roamly-trade-order-delay-producer";
     private static final String ORDER_DELAY_CONSUMER = "roamly-trade-order-delay-consumer";
@@ -74,6 +75,7 @@ public final class RocketMqProbe {
                 case "consume" -> consume(credentials, eventId);
                 case "merchant-realtime" -> merchantRealtime(credentials, eventId);
                 case "product-audit" -> productAudit(credentials, eventId);
+                case "trade-audit" -> tradeAudit(credentials, eventId);
                 case "order-delay-producer-acl" -> orderDelayProducerAcl(credentials);
                 case "order-delay-consumer-acl" -> orderDelayConsumerAcl(credentials);
                 case "finance-producer-acl" -> financeProducerAcl(credentials);
@@ -160,6 +162,8 @@ public final class RocketMqProbe {
                     credentials.required("merchantRealtimePassword").asText());
             ensureUser(admin, PRODUCT_AUDIT_WRITER,
                     credentials.required("productAuditPassword").asText());
+            ensureUser(admin, TRADE_AUDIT_WRITER,
+                    credentials.required("tradeAuditPassword").asText());
             ensureUser(admin, ORDER_DELAY_WRITER,
                     credentials.required("tradeOrderDelayProducerPassword").asText());
             ensureUser(admin, ORDER_DELAY_CONSUMER,
@@ -182,6 +186,7 @@ public final class RocketMqProbe {
                     List.of("Topic:roamly-realtime-event", "Group:" + PLATFORM_REALTIME_CONSUMER), "Sub");
             ensureAcl(admin, MERCHANT_REALTIME_WRITER, List.of("Topic:roamly-realtime-event"), "Pub");
             ensureAcl(admin, PRODUCT_AUDIT_WRITER, List.of("Topic:" + TOPIC), "Pub");
+            ensureAcl(admin, TRADE_AUDIT_WRITER, List.of("Topic:" + TOPIC), "Pub");
             ensureAcl(admin, ORDER_DELAY_WRITER, List.of("Topic:" + ORDER_DELAY_TOPIC), "Pub");
             ensureAcl(admin, ORDER_DELAY_CONSUMER,
                     List.of("Topic:" + ORDER_DELAY_TOPIC, "Group:" + ORDER_DELAY_CONSUMER), "Sub");
@@ -420,6 +425,31 @@ public final class RocketMqProbe {
         }
         rejectAdministration(credentials);
         return List.of("product audit publish accepted", "other topic denied",
+                "consume denied", "management denied");
+    }
+
+    private static List<String> tradeAudit(JsonNode credentials, String eventId) throws Exception {
+        DefaultMQProducer writer = producer(hook(credentials));
+        try {
+            DomainEvent event = new DomainEvent(eventId, "InfrastructureVerification", "VERIFICATION", eventId, 1,
+                    Instant.parse("2026-11-05T00:00:00Z"), eventId, "roamly-trade",
+                    JSON.createObjectNode().put("purpose", "trade-audit-acl"));
+            new RocketMqEventTransport(writer).send(
+                    new JdbcOutbox.Delivery(event, "roamly.domain-event", "probe-only"));
+            denied("trade audit writer other topic", () ->
+                    writer.send(new Message("roamly-realtime-event", "denied".getBytes(StandardCharsets.UTF_8))));
+        } finally {
+            writer.shutdown();
+        }
+        DefaultMQPullConsumer reader = consumer(hook(credentials), "roamly-trade-audit-denied");
+        try {
+            denied("trade audit writer cannot consume", () -> reader.pull(
+                    new MessageQueue(TOPIC, "roamly-broker", 0), "*", 0, 1));
+        } finally {
+            reader.shutdown();
+        }
+        rejectAdministration(credentials);
+        return List.of("trade audit publish accepted", "other topic denied",
                 "consume denied", "management denied");
     }
 

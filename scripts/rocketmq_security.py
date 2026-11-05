@@ -80,6 +80,17 @@ def ensure_security(ssh):
             with sftp.open(product_audit_path, 'wx') as stream:
                 sftp.chmod(product_audit_path, 0o600)
                 stream.write(product_audit_password + '\n')
+        trade_audit_path = SECURITY + '/trade-audit-producer.secret'
+        try:
+            with sftp.open(trade_audit_path) as stream:
+                trade_audit_password = stream.read().decode().strip()
+            if not re.fullmatch(r'[0-9a-f]{64}', trade_audit_password):
+                raise RuntimeError('Invalid trade audit producer secret')
+        except FileNotFoundError:
+            trade_audit_password = secrets.token_hex(32)
+            with sftp.open(trade_audit_path, 'wx') as stream:
+                sftp.chmod(trade_audit_path, 0o600)
+                stream.write(trade_audit_password + '\n')
         delay_producer_path = SECURITY + '/trade-order-delay-producer.secret'
         try:
             with sftp.open(delay_producer_path) as stream:
@@ -148,6 +159,7 @@ def ensure_security(ssh):
                 platformRealtimePassword=realtime_password,
                 merchantRealtimePassword=merchant_realtime_password,
                 productAuditPassword=product_audit_password,
+                tradeAuditPassword=trade_audit_password,
                 tradeOrderDelayProducerPassword=delay_producer_password,
                 tradeOrderDelayConsumerPassword=delay_consumer_password,
                 platformDeadLetterPassword=dead_letter_password, deadLetterReplayPassword=replay_password,
@@ -178,6 +190,12 @@ def ensure_security(ssh):
                 'RAY_ROCKETMQ_NAMESRV_ADDR=rocketmq-nameserver:9876\n'
                 'RAY_ROCKETMQ_AUDIT_ACCESS_KEY=roamly-product-audit\n'
                 'RAY_ROCKETMQ_AUDIT_SECRET_KEY=' + product_audit_password + '\n',
+            'trade-audit.json': json.dumps(dict(username='roamly-trade-audit',
+                password=trade_audit_password)) + '\n',
+            'trade-audit.env': 'RAY_TRADE_AUDIT_TRANSPORT=rocketmq\n'
+                'RAY_ROCKETMQ_NAMESRV_ADDR=rocketmq-nameserver:9876\n'
+                'RAY_TRADE_AUDIT_ACCESS_KEY=roamly-trade-audit\n'
+                'RAY_TRADE_AUDIT_SECRET_KEY=' + trade_audit_password + '\n',
             'trade-order-delay-producer.json': json.dumps(dict(
                 username='roamly-trade-order-delay-producer', password=delay_producer_password)) + '\n',
             'trade-order-delay-consumer.json': json.dumps(dict(
@@ -226,6 +244,7 @@ def ensure_security(ssh):
                         missing = [key for key in ('auditProducerPassword', 'platformAuditPassword',
                             'platformRealtimePassword', 'merchantRealtimePassword', 'platformDeadLetterPassword',
                             'deadLetterReplayPassword', 'productAuditPassword',
+                            'tradeAuditPassword',
                             'tradeOrderDelayProducerPassword', 'tradeOrderDelayConsumerPassword',
                             'financeEventProducerPassword', 'financeRefundConsumerPassword',
                             'financeDeadLetterProducerPassword')
@@ -258,6 +277,7 @@ def ensure_security(ssh):
         return dict(credentials, identityAudit=audit_password, platformAudit=platform_password,
                     platformRealtime=realtime_password, merchantRealtime=merchant_realtime_password,
                     productAudit=product_audit_password,
+                    tradeAudit=trade_audit_password,
                     tradeOrderDelayProducer=delay_producer_password,
                     tradeOrderDelayConsumer=delay_consumer_password,
                     platformDeadLetter=dead_letter_password,
