@@ -532,6 +532,17 @@ def main():
                            for name in SERVICES}
         if any(previous_images[name] != evidence[name]['imageId'] for name in SERVICES):
             raise RuntimeError('Running profile/city service differs from its verified image')
+        if any(composes[name]['services'][name].get('image') != previous_images[name]
+               for name in SERVICES):
+            raise RuntimeError('Verified profile/city release Compose differs from its running image')
+        previous_documents = {name: actual_openapi(ssh, name) for name in SERVICES}
+        previous_contracts = {
+            'identity': {path: previous_documents['identity']['paths'].get(path)
+                         for path in (PUBLIC_PROFILE, PUBLIC_CITY)},
+            'content': {INTERNAL['content']:
+                        previous_documents['content']['paths'].get(INTERNAL['content'])},
+            'merchant': {INTERNAL['merchant']:
+                         previous_documents['merchant']['paths'].get(INTERNAL['merchant'])}}
         untouched = application_snapshot(ssh)
         paths, credentials = ensure_identities(ssh)
         compose = copy.deepcopy(composes['identity'])
@@ -593,9 +604,18 @@ def main():
                 target(ssh, previous[name], name)
             wait_for_discovery(ssh, SERVICES)
             old_documents = {name: actual_openapi(ssh, name) for name in SERVICES}
-            if any(path in old_documents['identity']['paths'] for path in (PUBLIC_PROFILE, PUBLIC_CITY)) \
-                    or any(INTERNAL[name] in old_documents[name]['paths'] for name in ('content', 'merchant')):
-                raise AssertionError('Previous images unexpectedly expose new profile/city endpoints')
+            restored_contracts = {
+                'identity': {path: old_documents['identity']['paths'].get(path)
+                             for path in (PUBLIC_PROFILE, PUBLIC_CITY)},
+                'content': {INTERNAL['content']:
+                            old_documents['content']['paths'].get(INTERNAL['content'])},
+                'merchant': {INTERNAL['merchant']:
+                             old_documents['merchant']['paths'].get(INTERNAL['merchant'])}}
+            restored_images = {
+                name: json.loads(capture(ssh, 'docker inspect ' + CONTAINERS[name]))[0]['Image']
+                for name in SERVICES}
+            if restored_images != previous_images or restored_contracts != previous_contracts:
+                raise AssertionError('Previous image or endpoint contract baseline was not restored')
             for name in SERVICES:
                 target(ssh, release, name)
             wait_for_discovery(ssh, SERVICES)
@@ -613,11 +633,15 @@ def main():
                                    + ','.join(failed)) from original
             raise
         now = datetime.now(timezone.utc).isoformat()
-        checks = [*result['checks'], 'three previous-image endpoint absences and restored current behavior verified',
+        checks = [*result['checks'], 'three previous-image IDs and endpoint contract baselines restored before current behavior verification',
                   '23 running cloud components, three healthy read-only roots, only Gateway18080 and unrelated container IDs verified']
         delivery = {'gitSha': sha, 'verifiedAt': now, 'allPassed': True, 'checks': checks,
                     'imageIds': images, 'release': release, 'previousReleases': previous,
                     'previousImageIds': previous_images, 'rollbackVerified': True,
+                     'previousEndpointPresence': {
+                         name: {path: operation is not None
+                                for path, operation in contracts.items()}
+                         for name, contracts in previous_contracts.items()},
                     'independentIdentityKeyIds': {name: data[0] for name, data in IDENTITIES.items()},
                     'identityScopes': {name: [data[1]] for name, data in IDENTITIES.items()},
                     'credentialPaths': {name: value['credentials'] for name, value in paths.items()},
