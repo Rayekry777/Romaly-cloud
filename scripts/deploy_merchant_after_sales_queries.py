@@ -97,6 +97,60 @@ def request(method, path, body=None, token=None, expected=200, code=None, base=N
     return value
 
 
+def target_retry(ssh, release, service, attempts=3):
+    """Retry only the idempotent, targeted Compose recovery operation."""
+    last = None
+    for index in range(attempts):
+        try:
+            target(ssh, release, service)
+            return
+        except Exception as error:
+            last = error
+            if index + 1 < attempts:
+                time.sleep(2 * (index + 1))
+    raise RuntimeError(service + ' targeted recovery did not stabilize') from last
+
+
+def actual_openapi_stable(ssh, service, attempts=5):
+    """Bound startup races without accepting a malformed deployed document."""
+    last = None
+    for index in range(attempts):
+        try:
+            return actual_openapi(ssh, service)
+        except Exception as error:
+            last = error
+            if index + 1 < attempts:
+                time.sleep(2)
+    raise RuntimeError(service + ' OpenAPI did not become readable') from last
+
+
+def bounded_diagnostics(ssh):
+    """Return state and marker counts only; never return env values or log text."""
+    result = {}
+    for name, container in CONTAINERS.items():
+        try:
+            inspected = json.loads(capture(
+                ssh, f"docker inspect {container} --format '{{{{json .State}}}}'"))
+            logs = capture(ssh, f'docker logs --since 10m --tail 240 {container} 2>&1')
+            result[name] = {
+                'status': inspected.get('Status'),
+                'exitCode': inspected.get('ExitCode'),
+                'health': inspected.get('Health', {}).get('Status'),
+                'restartCount': json.loads(capture(
+                    ssh, f"docker inspect {container} --format '{{{{json .RestartCount}}}}'")),
+                'boundedLogLines': len(logs.splitlines()),
+                'errorMarkers': len(re.findall(r'(?i)\b(?:error|fatal|exception)\b', logs))}
+        except Exception:
+            result[name] = {'diagnosticUnavailable': True}
+    return result
+
+
+def attach_note(error, message):
+    """Preserve the primary traceback while recording cleanup/recovery facts."""
+    if hasattr(error, 'add_note'):
+        error.add_note(message)
+
+
 def read_core(ssh):
     with ssh.open_sftp() as sftp, sftp.open(REMOTE_ROOT + '/core/.env') as stream:
         return dict(line.split('=', 1) for line in stream.read().decode().splitlines()
@@ -204,6 +258,37 @@ def migrations(database):
     return rows(database, 'SELECT version,success FROM flyway_schema_history ORDER BY installed_rank')
 
 
+def delete_fixture_rows(database, table, column, values, attempts=3):
+    """Retry transient MySQL transport failures, never constraint or assertion errors."""
+    for index in range(attempts):
+        try:
+            with database.cursor() as cursor:
+                cursor.execute(f'DELETE FROM {table} WHERE {column} IN %s', (tuple(values),))
+                cursor.execute(f'SELECT COUNT(*) FROM {table} WHERE {column} IN %s',
+                               (tuple(values),))
+                if cursor.fetchone()[0]:
+                    raise AssertionError('fixture cleanup did not reach zero')
+            return
+        except pymysql.OperationalError:
+            if index + 1 == attempts:
+                raise
+            time.sleep(index + 1)
+
+
+def logout_retry(token, attempts=3):
+    """Bound a transient Gateway race during fixture-session cleanup."""
+    last = None
+    for index in range(attempts):
+        try:
+            request('DELETE', '/v1/merchant/auth/session', token=token, expected=(204, 401))
+            return
+        except (AssertionError, urllib.error.URLError, TimeoutError) as error:
+            last = error
+            if index + 1 < attempts:
+                time.sleep(index + 1)
+    raise RuntimeError('Merchant fixture session cleanup did not stabilize') from last
+
+
 def fixture_snapshot(databases, ids):
     result = {}
     specs = {
@@ -230,7 +315,7 @@ def login(phone):
 def verify_openapi(ssh):
     documents = {}
     for name in SERVICES:
-        document = actual_openapi(ssh, name)
+        document = actual_openapi_stable(ssh, name)
         verify_refs(document)
         operation_ids = []
         for item in document['paths'].values():
@@ -291,7 +376,7 @@ def wait_query(token, timeout=80):
     while time.monotonic() < deadline:
         try:
             return request('GET', PUBLIC + '?page=1&size=1', token=token)
-        except AssertionError as error:
+        except (AssertionError, urllib.error.URLError, TimeoutError) as error:
             last = error
             time.sleep(2)
     raise AssertionError('After-sales dependency did not recover') from last
@@ -314,6 +399,7 @@ def verify(ssh, release):
     code_hash = hashlib.sha256(voucher_code.encode()).hexdigest()
     databases, histories, tokens, stopped = {}, {}, [], set()
     checks, documents, cleaned = [], {}, False
+    primary_error = None
     with forward(ssh, container_ip(ssh, 'roamly-cloud-mysql-1'), 3306) as port:
         try:
             for name in SERVICES:
@@ -484,16 +570,20 @@ def verify(ssh, release):
             for name, database in databases.items():
                 if migrations(database) != histories[name]:
                     raise AssertionError(name + ' Flyway history changed during read verification')
+        except BaseException as error:
+            primary_error = error
+            raise
         finally:
             failures = []
             for name in tuple(stopped):
                 try:
-                    target(ssh, release, name)
+                    target_retry(ssh, release, name)
+                    wait_for_discovery(ssh, (name,))
                 except Exception:
                     failures.append('restore-' + name)
             for token in tokens:
                 try:
-                    request('DELETE', '/v1/merchant/auth/session', token=token, expected=(204, 401))
+                    logout_retry(token)
                 except Exception:
                     failures.append('merchant-session')
             cleanup = (
@@ -510,18 +600,21 @@ def verify(ssh, release):
                 if owner not in databases:
                     continue
                 try:
-                    with databases[owner].cursor() as cursor:
-                        cursor.execute(f'DELETE FROM {table} WHERE {column} IN %s', (tuple(values),))
-                        cursor.execute(f'SELECT COUNT(*) FROM {table} WHERE {column} IN %s', (tuple(values),))
-                        if cursor.fetchone()[0]:
-                            raise AssertionError('fixture cleanup did not reach zero')
+                    delete_fixture_rows(databases[owner], table, column, values)
                 except Exception:
                     failures.append(owner + '.' + table)
-            for database in databases.values():
-                database.close()
+            for name, database in databases.items():
+                try:
+                    database.close()
+                except Exception:
+                    failures.append(name + '.connection-close')
             cleaned = not failures
             if failures:
-                raise RuntimeError('After-sales query cleanup failed: ' + ','.join(failures))
+                message = 'After-sales query cleanup failed: ' + ','.join(failures)
+                if primary_error is not None:
+                    attach_note(primary_error, message)
+                else:
+                    raise RuntimeError(message)
     checks.append('four service accounts cross-database denied with MySQL1142; Flyway histories unchanged; sessions and fixture rows cleaned')
     return {'checks': checks, 'openApi': documents, 'flywayHistory': histories,
             'fixturesRemaining': 0 if cleaned else None,
@@ -599,7 +692,7 @@ def main():
         if any(composes[name]['services'][name].get('image') != previous_images[name]
                for name in SERVICES):
             raise RuntimeError('Verified Compose image differs from the running service')
-        previous_documents = {name: actual_openapi(ssh, name) for name in SERVICES}
+        previous_documents = {name: actual_openapi_stable(ssh, name) for name in SERVICES}
         previous_contracts = {name: {path: previous_documents[name]['paths'].get(path)
                               for path in CONTRACT_PATHS[name]}
                               for name in SERVICES}
@@ -678,9 +771,9 @@ def main():
             wait_for_discovery(ssh, SERVICES)
             verify_openapi(ssh)
             for name in reversed(SERVICES):
-                target(ssh, previous[name], name)
+                target_retry(ssh, previous[name], name)
             wait_for_discovery(ssh, SERVICES)
-            old_documents = {name: actual_openapi(ssh, name) for name in SERVICES}
+            old_documents = {name: actual_openapi_stable(ssh, name) for name in SERVICES}
             restored_contracts = {name: {path: old_documents[name]['paths'].get(path)
                                   for path in CONTRACT_PATHS[name]}
                                   for name in SERVICES}
@@ -689,19 +782,22 @@ def main():
             if restored_images != previous_images or restored_contracts != previous_contracts:
                 raise AssertionError('Previous image/endpoint baseline was not restored')
             for name in SERVICES:
-                target(ssh, release, name)
+                target_retry(ssh, release, name)
             wait_for_discovery(ssh, SERVICES)
             result = verify(ssh, release)
             isolation(ssh, images, untouched)
         except Exception as original:
+            diagnostic = bounded_diagnostics(ssh)
             failed = []
             for name in SERVICES:
                 try:
-                    target(ssh, previous[name], name)
+                    target_retry(ssh, previous[name], name)
                 except Exception:
                     failed.append(name)
+            attach_note(original, 'Bounded service diagnostics: '
+                        + json.dumps(diagnostic, sort_keys=True, separators=(',', ':')))
             if failed:
-                raise RuntimeError('Gate and previous-image restore failed: ' + ','.join(failed)) from original
+                attach_note(original, 'Previous-image restore also failed: ' + ','.join(failed))
             raise
 
         now = datetime.now(timezone.utc).isoformat()
