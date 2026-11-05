@@ -268,7 +268,8 @@ class DiscoveryProductDeploymentContractTest(unittest.TestCase):
                     patch.object(MODULE, "image_jar_sha256") as image_hash, \
                     self.assertRaisesRegex(RuntimeError, "local target.*remote JAR"):
                 MODULE.verify_built_release(object(), runtime, release, attempt,
-                                            "base@sha256:" + "e" * 64)
+                                            "base@sha256:" + "e" * 64,
+                                            "sha256:" + "f" * 64)
             inspect_image.assert_not_called()
             image_hash.assert_not_called()
 
@@ -280,7 +281,8 @@ class DiscoveryProductDeploymentContractTest(unittest.TestCase):
                     patch.object(MODULE, "image_jar_sha256", return_value="3" * 64), \
                     self.assertRaisesRegex(RuntimeError, "image JAR checksum"):
                 MODULE.verify_built_release(object(), runtime, release, attempt,
-                                            "base@sha256:" + "e" * 64)
+                                            "base@sha256:" + "e" * 64,
+                                            "sha256:" + "f" * 64)
 
     def test_resume_release_accepts_exact_tags_and_three_matching_hashes(self):
         runtime = "a" * 40
@@ -308,7 +310,8 @@ class DiscoveryProductDeploymentContractTest(unittest.TestCase):
                     patch.object(MODULE, "image_runtime_metadata", return_value={
                         "revision": runtime, "baseLayerCount": 4, "imageLayerCount": 6}):
                 images, proof = MODULE.verify_built_release(
-                    object(), runtime, release, attempt, "base@sha256:" + "e" * 64)
+                    object(), runtime, release, attempt, "base@sha256:" + "e" * 64,
+                    "sha256:" + "f" * 64)
 
         self.assertEqual(image_ids, images)
         self.assertTrue(proof["verified"])
@@ -342,7 +345,8 @@ class DiscoveryProductDeploymentContractTest(unittest.TestCase):
                     patch.object(MODULE, "image_jar_sha256") as image_hash, \
                     self.assertRaisesRegex(RuntimeError, "no longer references"):
                 MODULE.verify_built_release(object(), runtime, release, attempt,
-                                            "base@sha256:" + "e" * 64)
+                                            "base@sha256:" + "e" * 64,
+                                            "sha256:" + "f" * 64)
             image_hash.assert_not_called()
 
     def test_runtime_metadata_binds_revision_base_and_bounded_configuration(self):
@@ -354,7 +358,8 @@ class DiscoveryProductDeploymentContractTest(unittest.TestCase):
         with patch.object(MODULE, "quiet", side_effect=(
                 config, json.dumps(["layer-1", "layer-2"]))) as query:
             metadata = MODULE.image_runtime_metadata(
-                object(), image, runtime, "base@sha256:" + "e" * 64)
+                object(), image, runtime, "base@sha256:" + "e" * 64,
+                "sha256:" + "f" * 64)
         self.assertEqual(runtime, metadata["revision"])
         self.assertEqual(2, metadata["baseLayerCount"])
         self.assertEqual(3, metadata["imageLayerCount"])
@@ -365,7 +370,25 @@ class DiscoveryProductDeploymentContractTest(unittest.TestCase):
                 wrong, json.dumps(["layer-1", "layer-2"]))), \
                 self.assertRaisesRegex(RuntimeError, "revision label"):
             MODULE.image_runtime_metadata(
-                object(), image, runtime, "base@sha256:" + "e" * 64)
+                object(), image, runtime, "base@sha256:" + "e" * 64,
+                "sha256:" + "f" * 64)
+
+    def test_runtime_metadata_uses_verified_gateway_prefix_when_base_tag_is_absent(self):
+        runtime = "a" * 40
+        image = "sha256:" + "b" * 64
+        layers = ["base-1", "base-2", "base-3", "base-4", "service"]
+        reference = ["base-1", "base-2", "base-3", "base-4", "gateway"]
+        config = (json.dumps(["java", "-jar", "/app/application.jar"])
+                  + "|null|null|/app|10001:10001|" + runtime
+                  + "|" + json.dumps(layers))
+        with patch.object(MODULE, "quiet", side_effect=(
+                config, RuntimeError("base tag absent"), json.dumps(reference))):
+            metadata = MODULE.image_runtime_metadata(
+                object(), image, runtime, "base@sha256:" + "e" * 64,
+                "sha256:" + "f" * 64)
+        self.assertEqual("verified-gateway-common-prefix",
+                         metadata["baseVerificationMethod"])
+        self.assertEqual(4, metadata["baseLayerCount"])
 
     def test_pointer_publication_recovers_first_pointer_on_second_rename_failure(self):
         class Handle(io.BytesIO):
@@ -434,7 +457,8 @@ class DiscoveryProductDeploymentContractTest(unittest.TestCase):
             MODULE.REMOTE_ROOT + "/product-verified.json": json.dumps({
                 "release": previous, "imageId": "sha256:" + "c" * 64}),
             MODULE.REMOTE_ROOT + "/gateway-verified.json": json.dumps({
-                "baseImage": "eclipse-temurin@sha256:" + "e" * 64}),
+                "baseImage": "eclipse-temurin@sha256:" + "e" * 64,
+                "imageId": "sha256:" + "8" * 64}),
             MODULE.REMOTE_ROOT + "/rocketmq-verified.json": json.dumps({
                 "imageId": "sha256:" + "f" * 64}),
             MODULE.REMOTE_ROOT + "/finance-verified.json": json.dumps({
@@ -458,7 +482,8 @@ class DiscoveryProductDeploymentContractTest(unittest.TestCase):
         def verify(*args):
             order.append("artifacts")
             self.assertEqual((ssh, runtime, release, attempt,
-                              "eclipse-temurin@sha256:" + "e" * 64), args)
+                              "eclipse-temurin@sha256:" + "e" * 64,
+                              "sha256:" + "8" * 64), args)
             return images, proof
 
         def final_gate(*args):

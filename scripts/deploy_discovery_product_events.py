@@ -225,7 +225,8 @@ def image_jar_sha256(ssh, image_id: str, service: str) -> str:
                              "application.jar", 1024 ** 3)
 
 
-def image_runtime_metadata(ssh, image_id: str, runtime_sha: str, base_image: str) -> dict:
+def image_runtime_metadata(ssh, image_id: str, runtime_sha: str, base_image: str,
+                           verified_reference_image: str) -> dict:
     """Verify bounded immutable-image metadata without reading its environment."""
     template = ("{{json .Config.Entrypoint}}|{{json .Config.Cmd}}|"
                 "{{json .Config.Healthcheck}}|{{.Config.WorkingDir}}|{{.Config.User}}|"
@@ -237,19 +238,43 @@ def image_runtime_metadata(ssh, image_id: str, runtime_sha: str, base_image: str
         raise RuntimeError("Prepared image metadata has an invalid shape")
     entrypoint, command, healthcheck = map(json.loads, values[:3])
     layers = json.loads(values[6])
-    base_layers = json.loads(quiet(
-        ssh, "docker image inspect --format '{{json .RootFS.Layers}}' "
-        + shlex.quote(base_image)))
     if entrypoint != ["java", "-jar", "/app/application.jar"] or command is not None \
             or healthcheck is not None or values[3] != "/app" or values[4] != "10001:10001" \
             or values[5] != runtime_sha:
         raise RuntimeError("Prepared image runtime configuration or revision label differs")
+    base_method = "immutable-base-digest"
+    try:
+        base_layers = json.loads(quiet(
+            ssh, "docker image inspect --format '{{json .RootFS.Layers}}' "
+            + shlex.quote(base_image)))
+    except RuntimeError:
+        if not re.fullmatch(r"sha256:[a-f0-9]{64}", verified_reference_image or ""):
+            raise RuntimeError("Verified base reference image identity is invalid")
+        reference_layers = json.loads(quiet(
+            ssh, "docker image inspect --format '{{json .RootFS.Layers}}' "
+            + shlex.quote(verified_reference_image)))
+        if not isinstance(reference_layers, list):
+            raise RuntimeError("Verified base reference layers have an invalid shape")
+        common = []
+        for candidate_layer, reference_layer in zip(layers, reference_layers):
+            if candidate_layer != reference_layer:
+                break
+            common.append(candidate_layer)
+        # The verified Gateway and prepared service images use the same immutable
+        # base pointer but have distinct application layers. Four base layers is
+        # the observed minimum for this pinned JDK and avoids accepting a trivial
+        # shared scratch/config layer.
+        if len(common) < 4 or len(layers) <= len(common) or len(reference_layers) <= len(common):
+            raise RuntimeError("Prepared image and verified Gateway do not share a bounded base layer prefix")
+        base_layers = common
+        base_method = "verified-gateway-common-prefix"
     if not isinstance(layers, list) or not isinstance(base_layers, list) \
             or layers[:len(base_layers)] != base_layers or len(layers) <= len(base_layers):
         raise RuntimeError("Prepared image does not extend the verified immutable base image")
     return {"revision": values[5], "baseLayerCount": len(base_layers),
             "imageLayerCount": len(layers), "entrypointVerified": True,
-            "workingDirectoryVerified": True, "runtimeUserVerified": True}
+            "workingDirectoryVerified": True, "runtimeUserVerified": True,
+            "baseVerificationMethod": base_method}
 
 
 def prepared_image_ids(attempt: dict) -> dict:
@@ -263,7 +288,7 @@ def prepared_image_ids(attempt: dict) -> dict:
 
 
 def verify_built_release(ssh, runtime_sha: str, release: str, attempt_path: Path,
-                         base_image: str) -> tuple[dict, dict]:
+                         base_image: str, verified_reference_image: str) -> tuple[dict, dict]:
     """Require local, uploaded and exact-tag image artifacts all to have the same SHA256."""
     if release != f"{REMOTE_ROOT}/releases/{runtime_sha}/discovery-product-events":
         raise RuntimeError("Resume release path does not match its exact runtime revision")
@@ -292,7 +317,8 @@ def verify_built_release(ssh, runtime_sha: str, release: str, attempt_path: Path
             ssh, image_id, name, "/app/Healthcheck.class", "Healthcheck.class", 1024 ** 2)
         if image_healthcheck_digest != healthcheck_digest:
             raise RuntimeError(name + " prepared image healthcheck checksum differs")
-        metadata = image_runtime_metadata(ssh, image_id, runtime_sha, base_image)
+        metadata = image_runtime_metadata(
+            ssh, image_id, runtime_sha, base_image, verified_reference_image)
         images[name] = image_id
         services[name] = {"tag": tag, "imageId": image_id, "localJarSha256": local_digest,
                           "remoteJarSha256": remote_digest, "imageJarSha256": image_digest,
@@ -1385,7 +1411,8 @@ def main(argv=None):
         finance_before = finance_runtime_guard(ssh, finance_pointer)
         build_resume = {"requested": resume_attempt is not None, "verified": False}
         if resume_attempt is not None:
-            images, proof = verify_built_release(ssh, sha, release, resume_attempt, base)
+            images, proof = verify_built_release(
+                ssh, sha, release, resume_attempt, base, gateway["imageId"])
             build_resume.update(proof)
         else:
             with ssh.open_sftp() as sftp:
