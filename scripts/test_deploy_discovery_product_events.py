@@ -1,0 +1,171 @@
+"""Pure safety and evidence-contract tests for the discovery VM acceptance gate."""
+import importlib.util
+import contextlib
+import io
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+
+PATH = Path(__file__).with_name("deploy_discovery_product_events.py")
+sys.path.insert(0, str(PATH.parent))
+SPEC = importlib.util.spec_from_file_location("deploy_discovery_product_events", PATH)
+MODULE = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(MODULE)
+
+
+class DiscoveryProductDeploymentContractTest(unittest.TestCase):
+    def test_rejects_wrong_target(self):
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            MODULE.parse_args(["--confirm-target", "192.168.126.200"])
+        args = MODULE.parse_args(["--confirm-target", MODULE.HOST])
+        self.assertEqual(MODULE.HOST, args.confirm_target)
+
+    def test_rejects_destructive_and_env_overwrite_commands(self):
+        forbidden = [
+            "docker compose down -v", "docker volume rm roamly-cloud_mysql-data",
+            "docker system prune -af", "rm -rf /home/ub001/roamly-cloud",
+            "cp /tmp/example /home/ub001/roamly-cloud/core/.env",
+            "mysql -e 'DROP DATABASE roamly_discovery'",
+        ]
+        for command in forbidden:
+            with self.subTest(command=command), self.assertRaises(ValueError):
+                MODULE.guard_remote_command(command)
+        self.assertIn("--no-deps", MODULE.guard_remote_command(
+            "docker compose up -d --no-deps product discovery"))
+
+    def test_discovery_service_is_private_and_fails_closed(self):
+        service = MODULE.discovery_service("sha256:" + "a" * 64, "/private/discovery.env")
+        self.assertNotIn("ports", service)
+        self.assertTrue(service["read_only"])
+        self.assertEqual("true", service["environment"]["RAY_DISCOVERY_EVENTS_ENABLED"])
+        self.assertEqual("${DISCOVERY_DB_PASSWORD:?}",
+                         service["environment"]["DISCOVERY_DB_PASSWORD"])
+        self.assertIn("/private/discovery.env", service["env_file"])
+        self.assertEqual(["ALL"], service["cap_drop"])
+
+    def test_evidence_contract_does_not_claim_unverified_capabilities(self):
+        evidence = MODULE.evidence_skeleton("a" * 40, "/release", {
+            "product": "/old-product", "discovery": "/old-discovery"})
+        self.assertFalse(evidence["allPassed"])
+        self.assertFalse(evidence["transport"]["projectionApplied"])
+        self.assertFalse(evidence["transport"]["fullTransactionBranchVerified"])
+        self.assertFalse(evidence["transactionBranch"]["verified"])
+        self.assertFalse(evidence["acl"]["administrationDenied"])
+        self.assertFalse(evidence["rollback"]["databaseDowngraded"])
+        self.assertFalse(evidence["rollback"]["volumesRemoved"])
+        self.assertTrue(evidence["cleanup"]["exactFixtureIdsOnly"])
+        self.assertIn("merchant ShopStatusChanged incremental projection", evidence["notVerified"])
+
+    def test_acl_probe_has_exact_sub_only_resources_and_denials(self):
+        source = MODULE.ACL_PROBE_SOURCE
+        self.assertIn('"Topic:"+TOPIC', source)
+        self.assertIn('"Group:"+GROUP', source)
+        self.assertIn('List.of("Sub")', source)
+        self.assertNotIn('List.of("Pub")', source)
+        self.assertIn('DefaultMQProducer writer', source)
+        self.assertIn('discovery-cross-group-denied', source)
+        self.assertIn('admin.getAcl(BROKER,"User:"+USER)', source)
+        self.assertNotIn('examineBrokerClusterInfo', source)
+        self.assertIn('code(expected)!=16', source)
+
+    def test_embedded_acl_probe_compiles_against_rocketmq_531(self):
+        javac = shutil.which("javac")
+        repository = Path.home() / ".m2/repository/org/apache/rocketmq"
+        jars = sorted(path for path in repository.glob("*/5.3.1/*.jar")
+                      if not path.name.endswith("-sources.jar"))
+        if not javac or not jars:
+            self.skipTest("JDK or RocketMQ 5.3.1 local artifacts unavailable")
+        with tempfile.TemporaryDirectory(prefix="roamly-discovery-acl-") as directory:
+            source = Path(directory) / "DiscoveryAclProbe.java"
+            source.write_text(MODULE.ACL_PROBE_SOURCE, encoding="utf-8")
+            completed = subprocess.run([javac, "--release", "21", "-cp",
+                os.pathsep.join(map(str, jars)), "-d", directory, str(source)],
+                capture_output=True, check=False)
+            diagnostic = (completed.stderr or b"").decode("utf-8", errors="replace")
+            self.assertEqual(0, completed.returncode,
+                msg="Embedded RocketMQ ACL probe did not compile: " + diagnostic[-1000:])
+
+    def test_fixture_cleanup_is_exact_not_prefix_or_range_based(self):
+        source = PATH.read_text(encoding="utf-8")
+        self.assertNotIn("DELETE FROM event_consumption WHERE consumer_name=%s", source)
+        self.assertIn("inboxReplayGuardsRetained", source)
+        self.assertIn("DELETE FROM product_discovery_projection WHERE product_id IN", source)
+        self.assertIn("DELETE FROM event_outbox WHERE event_id IN", source)
+        self.assertIn("DELETE FROM voucher_product WHERE id=%s AND shop_id=%s", source)
+        self.assertIn("DELETE FROM shop WHERE id=%s AND name=%s", source)
+        self.assertNotIn("DELETE FROM event_outbox WHERE event_id LIKE", source)
+        self.assertNotRegex(source.upper(), r"(?:CURSOR\.EXECUTE|QUIET)\([^\n]*TRUNCATE\s")
+
+    def test_source_contains_required_recovery_and_rollback_gates(self):
+        source = PATH.read_text(encoding="utf-8")
+        for marker in ("Duplicate business eventId", "Old version/time synthetic event", "docker restart",
+                       "consumer outage", "Broker outage", "old SHA rollback",
+                       "current SHA restored", "only Gateway 18080"):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, source)
+        for forbidden in ("docker compose down", "docker volume rm", "down -v"):
+            self.assertNotIn(forbidden, source.lower())
+
+    def test_only_bounded_docker_inspection_is_used(self):
+        source = PATH.read_text(encoding="utf-8")
+        inspect_lines = [line.strip() for line in source.splitlines()
+                         if 'docker inspect' in line and not line.lstrip().startswith('#')]
+        self.assertEqual(2, len(inspect_lines))
+        self.assertTrue(all("--format" in line for line in inspect_lines))
+        self.assertNotIn("docker inspect " + '" + CONTAINERS', source)
+
+    def test_all_published_bindings_are_parsed(self):
+        output = ("roamly-cloud-gateway-1|0.0.0.0:18080->8080/tcp, [::]:18080->8080/tcp\n"
+                  "roamly-cloud-product-1|8080/tcp\n"
+                  "bad-extra|127.0.0.1:19090->9090/tcp")
+        bindings = MODULE.published_bindings(output)
+        self.assertEqual([18080, 18080, 19090], [item["hostPort"] for item in bindings])
+        self.assertEqual({"roamly-cloud-gateway-1", "bad-extra"},
+                         {item["container"] for item in bindings})
+        with self.assertRaises(AssertionError):
+            MODULE.require_gateway_only(output)
+        accepted = MODULE.require_gateway_only(
+            "roamly-cloud-gateway-1|0.0.0.0:18080->8080/tcp, [::]:18080->8080/tcp\n"
+            "roamly-cloud-product-1|8080/tcp")
+        self.assertEqual({18080}, {item["hostPort"] for item in accepted})
+
+    def test_business_production_is_not_directly_forged(self):
+        source = PATH.read_text(encoding="utf-8")
+        self.assertIn('request("POST", "/v1/merchant/voucher-products"', source)
+        self.assertIn('request("PUT", f"/v1/merchant/voucher-products/{product_id}"', source)
+        self.assertNotIn("INSERT INTO voucher_product", source)
+        self.assertIn("fullTransactionBranchVerified=False", source)
+        self.assertIn("Seata XID transaction branch intentionally remains unclaimed", source)
+        self.assertNotIn("productDiscoveryOutboxVerified=True", source)
+        self.assertIn("productLocalDiscoveryOutboxVerified=True", source)
+
+    def test_same_version_and_effect_rollback_gates_exist(self):
+        source = PATH.read_text(encoding="utf-8")
+        for marker in ("projected_at - timedelta(microseconds=1)",
+                       "projected_at + timedelta(microseconds=1)",
+                       "Inbox/effect local transaction did not roll back together",
+                       "Poison-message replay guard did not remain effect-free"):
+            self.assertIn(marker, source)
+
+    def test_runtime_preflight_and_failure_evidence_are_fail_closed(self):
+        source = PATH.read_text(encoding="utf-8")
+        self.assertIn("used_percent >= 91", source)
+        self.assertIn("15 * 1024 * 1024", source)
+        self.assertIn('broker["health"] != "healthy"', source)
+        self.assertIn("discovery-product-events-attempt-", source)
+        self.assertIn('"previousReleasesRestored": not failed', source)
+        self.assertIn('"cleanup": cleanup_report', source)
+
+    def test_gateway_probe_uses_the_real_product_bootstrap_path(self):
+        source = PATH.read_text(encoding="utf-8")
+        self.assertIn("/api/internal/v1/discovery/bootstrap/products?afterId=0&limit=1", source)
+        self.assertNotIn("/api/internal/v1/products/1/discovery-snapshot", source)
+
+
+if __name__ == "__main__":
+    unittest.main()
