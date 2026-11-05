@@ -1,6 +1,6 @@
 # Identity剩余资料接口设计准备
 
-2026-11-04状态：未实现，仅设计准备。以下为单体与现有identity/platform/content/merchant源码的只读核对，不代表内部契约已创建或任何部署/测试已经完成。没有运行Maven、访问VM或修改业务源码；实施前仍需核对完整单体运行样例、实际OpenAPI和迁移版本。
+2026-11-05状态：三个公开接口均已实现并完成VM验收。公开资料与城市偏好证据见`verification/identity-profile-city.json`，头像的identity V3/platform V7、真实对象、XXL恢复、租约栅栏及跨版本回滚证据见`verification/identity-avatar.json`。下文保留实施前的业务口径与设计决策，完成状态以根契约、运行OpenAPI和上述证据为准。
 
 ## 三个公开接口及单体业务口径
 
@@ -43,7 +43,7 @@ DTO保持字符串`mediaId`的`@NotBlank`及`^[1-9]\\d*$`，正Long上界由原`
 | identity `com.ray.controller.UserController`、`UserProfileService`、`UserProfileServiceImpl` | 复用本人资料响应组装、性别默认及昵称限频；新增编排宜独立Service，最终由同一人集中接入口。 |
 | identity `UserMapper.selectByIdForUpdate`、`UserProfileMapper`、`User.avatarMediaId/icon`、`UserProfile.currentCityCode` | 自有表和锁已存在，无需外域Mapper；user当前无version，不能照抄商户version更新，需行锁/CAS和独立恢复序号设计。 |
 | identity `SaTokenCurrentUserProvider`、`IdentityWebConfiguration` | 复用登录域、公开路径和稳定运行时operationId；当前Application只显式注册`PlatformAuditClient`，新Feign必须显式加入，不能扫描所有客户端。 |
-| platform `ConsumerMediaService.upload/readPublic/deleteTemporary`、`ConsumerMediaRepository.find/findAll`、`ConsumerMediaAsset` | USER_AVATAR上传及兼容公开内容已存在；消费者头像绑定/释放尚不存在。不能复用写`business_media_asset`的商户头像命令。 |
+| platform `ConsumerMediaService.upload/readPublic/deleteTemporary`、`ConsumerMediaRepository.find/findAll`、`ConsumerMediaAsset` | USER_AVATAR上传及兼容公开内容已存在；消费者头像已通过独立V7绑定/释放协议实现，未复用写`business_media_asset`的商户头像命令。 |
 | platform `ConsumerMediaService.prepare/commit/rollback/snapshot`及post同类方法 | 可参考短事务、保存准备快照、命令指纹、固定操作ID和对象事务外清理；应新增avatar专用类/方法，避免扩大点评/动态用途范围。 |
 | platform `PlatformMediaCleanupService.cleanupOnce`与XXL-JOB `platformMediaCleanup` | 已能清理status=2且expire_time非空的消费者对象；新头像旧文件可沿用此重试生命周期。 |
 | merchant `InternalPostPlacementService.requireEnabledCity`、`CityMapper` | 城市启用SQL和404可复用；现有content城市Controller/客户端/Filter只允许六位数字，不能直接承接16字符资料DTO。 |
@@ -53,7 +53,7 @@ DTO保持字符串`mediaId`的`@NotBlank`及`^[1-9]\\d*$`，正Long上界由原`
 
 ## 建议新增的最小内部契约
 
-以下名称、路径和scope均为建议，尚未创建；实现前集中确定，避免各轨道自行定义不同协议。所有调用带服务签名、请求ID和traceparent，不透传外部Authorization或Seata XID；只读调用无Idempotency-Key、正文或查询串，写命令用独立业务幂等键。独立scope和凭据仅允许`roamly-identity`，不借用商户头像或content现有签名权限。
+以下名称、路径和scope已按设计固化并完成运行验收。所有调用带服务签名、请求ID和traceparent，不透传外部Authorization或Seata XID；只读调用无Idempotency-Key、正文或查询串，写命令用独立业务幂等键。独立scope和凭据仅允许`roamly-identity`，不借用商户头像或content现有签名权限。
 
 | 所有者 | 建议方法/路径 | 建议scope | 最小DTO |
 |---|---|---|---|
@@ -101,6 +101,6 @@ merchant新城市scope使用独立key配置或在明确范围内新增信任，�
 - 已有默认城市差异：单体`UserProfileServiceImpl.currentCityCode`缺失回退为`330100`；cloud `InternalConsumerServiceImpl.contentProfile`回退为`310100`，而identity V1的`user_profile.current_city_code`列默认仍为`330100`。这是既有差异待核查，需要对照种子、配置、注册写入和真实运行基线；本设计不选择业务默认、不擅自修复，也不把新城市偏好接口当作修复入口。
 - 现有content城市路径限制六位数字，而本次公开DTO允许16字符，已确认不能直接复用原客户端。城市大小写、数据库排序规则及非法输入与未登录组合仍需运行基线确认。
 - 公开资料匿名语义、私有`/me/profile`模板匹配、性别未知值、无效Bearer、已删除账号/孤立关注事实及计数Long精度需要专项回归；不能将资料聚合误改为身份状态治理。
-- 头像三阶段恢复、完整用户锁范围、并发两头像、同媒体重复、prepare前后崩溃、回执丢失、过期边界、旧媒体损坏、对象删除失败以及超时未知状态均未实现/未验证；不能仅凭参考商户/点评代码宣称已覆盖。
+- 头像持久恢复、用户锁范围、同媒体重复、过期边界、旧媒体损坏、platform/identity停止、XXL恢复和双连接租约竞争已完成本地与VM验收；真实进程强杀、断电、多JVM实例竞争和TLS仍未验证，不能由受控停止与阶段注入外推。
 - 新scope、服务身份密钥、nonce存储、防重放、只读凭据和服务网络均需独立配置/验收；不能将现有审计私钥或外部Bearer作为新的媒体/统计授权。
 - 全量运行单体对比、跨服务同时变更的观察一致性、进程强杀/断电、多实例租约竞争及TLS仍属后续验收。本文件不将阶段21或22标记完成。

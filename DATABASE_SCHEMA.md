@@ -5,7 +5,7 @@
 updatedAt: 2026-11-05
 baselineBusinessTables: 51
 
-2026-11-05售后查询与头像批次：商户售后四个GET只读finance的voucher_refund、voucher_refund_item、voucher_refund_attempt，并通过最小内部HTTP读取merchant、trade、product权威事实；VM已确认finance V8、merchant V4、trade V5、product V2历史不变，四账号跨库读取均为1142，查询前后事实不变且夹具清零，因此该只读切片无Flyway、跨库权限或跨库SQL变化。头像新增源码迁移identity V3 `user_avatar_change`（操作意图、阶段、lease token/到期栅栏及单用户唯一活动操作）和platform V7 `media_user_avatar_binding`（操作历史、原过期时间、单用户唯一PREPARED及取消墓碑）；两表均为本服务技术状态，不建立跨库外键。头像迁移尚未在VM执行，当前远程历史仍为identity V2/platform V6；空库、升级、真实并发与恢复验收前只按“开发中迁移”记录。
+2026-11-05售后查询与头像批次已实现：商户售后四个GET只读finance的voucher_refund、voucher_refund_item、voucher_refund_attempt，并通过最小内部HTTP读取merchant、trade、product权威事实；VM确认finance V8、merchant V4、trade V5、product V2历史不变，四账号跨库读取均为1142，查询前后事实不变且夹具清零。头像迁移identity V3 `user_avatar_change`保存操作意图、阶段、lease token/到期栅栏及单用户唯一活动操作；platform V7 `media_user_avatar_binding`保存操作历史、原过期时间、单用户唯一PREPARED及取消墓碑。VM已完成现有库V2→V3与V6→V7前向迁移、阶段CHECK/生成列唯一约束/恢复索引、两个账号双向跨库1142、两连接租约单赢家、旧镜像在新结构上健康回退和当前恢复；两表均为本服务技术状态，不建立跨库外键，夹具清零后仅保留有效Flyway历史和正式XXL任务。
 
 2026-11-05五接口并行批次已实现且无结构变化：trade仅窄更新自有voucher_redemption.merchant_note并在同一本地事务追加event_outbox；identity仅更新已有user_profile.current_city_code，merchant权威读取city活动状态；content只读follow/post统计；公开门店由merchant读取shop/city/district并按shop.type_id筛选，product只返回商品适用门店ID。VM确认identity V2、content V3、merchant V4、product V2、trade V5、platform V6历史均未变化，相关服务账号跨库读取仍返回1142；三个验收脚本均完成自身业务夹具与会话清理，资料链路限定nonce剩余0。未新增Flyway、表、列、索引、账号授权、跨库Join或共享Mapper，运行证据见`docs/verification/redemption-note.json`、`public-shops.json`和`identity-profile-city.json`。
 

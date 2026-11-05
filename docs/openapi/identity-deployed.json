@@ -647,6 +647,133 @@
         ]
       }
     },
+    "/v1/users/me/avatar": {
+      "put": {
+        "tags": [
+          "用户"
+        ],
+        "summary": "更新本人头像",
+        "operationId": "UserController_updateAvatar",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AvatarUpdateDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "头像引用与媒体绑定已确认",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CurrentUserProfileVO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "媒体不属于当前用户",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "媒体依赖或头像恢复暂不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "账号不存在",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求或账号状态错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "请求或账号状态错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "请求或账号状态错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "请求或账号状态错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "登录无效或已过期",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
     "/v1/admin/users/{adminUserId}": {
       "get": {
         "tags": [
@@ -3431,7 +3558,6 @@
         }
       },
       "CurrentUserProfileVO": {
-        "type": "object",
         "description": "本人个人资料",
         "properties": {
           "id": {
@@ -3575,6 +3701,19 @@
         },
         "required": [
           "cityCode"
+        ]
+      },
+      "AvatarUpdateDTO": {
+        "description": "头像更新请求",
+        "properties": {
+          "mediaId": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[1-9]\\d*$"
+          }
+        },
+        "required": [
+          "mediaId"
         ]
       },
       "AdminUserUpdateDTO": {

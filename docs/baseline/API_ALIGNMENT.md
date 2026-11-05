@@ -170,7 +170,7 @@
 | PUT | `/v1/shops/{shopId}/reviews/me` | merchant | `ShopReviewController_update` | 已实现 |
 | GET | `/v1/shops/{shopId}/voucher-products` | product | `VoucherProductController_listByShop` | 已实现 |
 | GET | `/v1/users/me` | identity | `UserController_me` | 已实现 |
-| PUT | `/v1/users/me/avatar` | identity | `UserController_updateAvatar` | 开发中 |
+| PUT | `/v1/users/me/avatar` | identity | `UserController_updateAvatar` | 已实现（VM真实对象、V3/V7、XXL恢复、租约栅栏及跨版本回滚通过） |
 | GET | `/v1/users/me/check-ins/streak` | identity | `UserController_streak` | 已实现 |
 | PUT | `/v1/users/me/check-ins/today` | identity | `UserController_checkIn` | 已实现 |
 | PUT | `/v1/users/me/city-preference` | identity | `UserController_updateCityPreference` | 已实现（VM城市权威校验、单列更新、错误顺序、依赖故障零写入及恢复通过） |
