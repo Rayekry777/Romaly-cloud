@@ -97,10 +97,14 @@ public class ProductDraftUpdateTransaction {
 
         replaceItems(productId, snapshot);
         replaceStructuredContent(productId, snapshot);
-        locked.setVersion(sourceVersion + 1);
-        auditEvents.appendDraftUpdated(authority, locked, traceId);
+        VoucherProduct updated = products.selectById(productId);
+        if (updated == null || !Long.valueOf(shopId).equals(updated.getShopId())
+                || !Integer.valueOf(sourceVersion + 1).equals(updated.getVersion())) {
+            throw new IllegalStateException("Updated voucher product snapshot is unavailable");
+        }
+        auditEvents.appendDraftUpdated(authority, updated, traceId);
         mediaChanges.record(productId, sourceVersion, fingerprint, operationId, authority.id());
-        return locked;
+        return updated;
     }
 
     private void replaceItems(long productId, ProductDraftSnapshot snapshot) {

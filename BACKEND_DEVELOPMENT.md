@@ -8,6 +8,8 @@ scope: Roamly 单体到独立微服务的等价迁移
 reviewStatus: confirmed
 implementationStatus: 开发中
 
+2026-11-05 Product草稿完整快照修复已完成本地验证、VM复验待执行：`ProductDraftUpdateTransaction`在条件更新主表并替换子表后，不再仅修改更新前锁定实体的版本，而是在同一事务内按主键重读商品并校验门店和目标版本，再用重读后的标题、库存、金额、状态和数据库更新时间写审计与`ProductDiscoveryChanged` Outbox并作为响应返回；重读缺失或不一致会回滚整个本地事务。部署门禁查询改为独立读取Inbox数量、标题和版本，不再用`CONCAT`混淆NULL与无行。2个聚焦类10项测试、Product/Discovery聚合compile、Python语法和34项部署安全测试通过；无DDL、依赖、公开OpenAPI、权限或状态机变化。单体路径更新后本就通过`selectById`重读响应，且审计不接收商品快照，经只读核查不存在同类缺陷，未机械修改。真实Broker、重复/乱序、故障恢复和回滚门禁尚未重跑，阶段13保持“开发中”。
+
 2026-11-05 Discovery二级制品清理与第二次真实复验已安全收口、商品更新快照缺陷待修复：153个历史release目录经Git可重建、verified/显式回滚、容器挂载和硬链接审计后，有132个符合清理边界；按实际占用从大到小只删除达到73%门禁所需的最少72个，释放约32.70GB，根盘由89%降至73%，另外60个候选和21个保护目录保留。未删除镜像、容器、数据卷、build cache、恢复目录或环境文件，304镜像、25容器、45卷、ba31准备镜像和当前/直接回滚制品保持；清理前既有6个Platform历史回滚镜像缺口未扩大。随后Product最小权限账号真实`SEND_OK`、ACL和服务启动通过，v1商品事件到达Discovery Inbox且只消费一次，但投影标题仍为空；失败流程已恢复原Product、移除首次Discovery、保持发布指针缺席并清理自有业务夹具。根因是草稿全量更新后用更新前锁定实体生成`ProductDiscoveryChanged`，验收又以`CONCAT(NULL,...)`误报为无投影行。阶段13和公开发现接口继续“开发中”，证据见`docs/verification/discovery-release-gc-retention-audit.json`、`discovery-release-gc-execution.json`和`discovery-product-events-attempt-20261105T124020Z.json`。
 
 2026-11-05 Discovery商品事件首次真实写入门禁发现Broker磁盘保护，已完整恢复、修复门禁开发中：ba31 Product/Discovery通过制品、finance V9、ACL和启动门禁后，公开商品创建产生`ProductDiscoveryChanged`，但同一eventId在90秒内13次发送失败，Outbox保持`SENT`且未错误确认。独立product-audit最小权限探针同样收到Broker code 14；Broker实际`diskMaxUsedSpaceRatio=75`，根盘89%虽低于旧脚本91%阈值且容器健康，消息写入仍被拒绝。失败后原Product已恢复，Discovery容器/指针不存在，业务/Outbox/投影夹具0，消费组lag 0，finance V9和23组件保持，仅Broker按保留策略留存已越过的物理消息。部署门禁现改为根盘必须低于75%，并在任何ACL或应用变更前使用既有Product专属账号真实发送`SEND_OK`探针；Broker健康不再等同可写。下一次resume必须先通过二级镜像保留审计把磁盘降至73%以内。证据见`docs/verification/discovery-broker-disk-write-gate.json`。

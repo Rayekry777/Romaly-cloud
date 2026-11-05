@@ -831,8 +831,10 @@ def verify_event_flow(ssh, release: str, broker_release: str,
         business = wait_business_event(1)
         wait_until("real Product business Inbox and projection", lambda: one(discovery, """SELECT
             (SELECT COUNT(*) FROM event_consumption WHERE consumer_name=%s AND event_id=%s),
-            (SELECT CONCAT(title,'|',aggregate_version) FROM product_discovery_projection WHERE product_id=%s)""",
-            (CONSUMER, business[0], product_id)), lambda row: row == (1, marker + "|1"), 120)
+            (SELECT title FROM product_discovery_projection WHERE product_id=%s),
+            (SELECT aggregate_version FROM product_discovery_projection WHERE product_id=%s)""",
+            (CONSUMER, business[0], product_id, product_id)),
+            lambda row: row == (1, marker, 1), 120)
 
         # Re-publish the real business eventId; the durable Inbox row is the replay guard.
         with product.cursor() as cursor:

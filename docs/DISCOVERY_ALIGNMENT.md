@@ -2,6 +2,8 @@
 
 2026-11-05状态：开发中。目标公开接口为`GET /v1/shops/discovery`，保持单体`discoverShops`的参数、错误码、响应结构、筛选、计分、排序与分页业务结果；处理方式改为discovery自有已提交投影，严禁运行时跨库Join、共享Entity或以同步读取外域数据库代替投影。
 
+Product草稿全量覆盖现已在同一事务内重读更新后商品，并校验门店和目标版本后再生成审计/发现完整快照；因此标题、库存、金额、状态、版本和数据库更新时间均来自同一权威新行，重读异常会回滚。验收SQL已拆分Inbox计数、标题和版本，能够明确区分无行与NULL字段。聚焦10项测试、聚合compile和34项部署工具测试通过，无投影DDL或公开契约变化；VM完整重放、乱序、故障和回滚验证尚未执行，本节仍为“开发中”。
+
 二级release精确清理已把根盘从89%降至73%：132个Git可重建且无保护引用候选中只删除按分配块排序的最少72个，释放约32.70GB；当前/直接回滚、ba31准备制品、60个额外候选、镜像、容器、卷、build cache和恢复目录均未删除。第二次resume已通过Product专属账号真实`SEND_OK`、ACL和应用启动，证明Broker写保护阻断已解除；真实v1事件也进入Discovery Inbox一次。投影标题仍为空并非消费丢失，而是Product草稿更新事务把更新前锁定实体交给完整快照Outbox；验收SQL同时用`CONCAT`把NULL标题误判成无行。失败后原Product、Discovery缺席状态、发布指针和自有夹具已安全恢复，完整链路仍不得标记已实现。
 
 首次真实商品写链路已到达Product Outbox，但Broker在根盘89%时按`diskMaxUsedSpaceRatio=75`拒绝写入，事件保持`SENT`并按原eventId重试，未误标`CONFIRMED`。独立product-audit探针复现Broker code 14，排除Discovery消费导致生产确认失败。失败路径已恢复原Product、移除首次Discovery容器并清零全部自有夹具；finance V9、其他组件和消费进度未变。部署脚本已把根盘门禁从91%收紧为低于75%，并新增ACL/应用变更前的Product账号真实`SEND_OK`探针。完成二级精确镜像清理并降至73%以内前不得再次启动业务门禁。
