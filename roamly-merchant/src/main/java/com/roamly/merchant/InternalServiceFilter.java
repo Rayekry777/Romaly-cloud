@@ -34,6 +34,9 @@ public class InternalServiceFilter extends OncePerRequestFilter {
     static final String AFTER_SALES_ACCESS_PATH = "/internal/v1/merchants/after-sales-access";
     static final String AFTER_SALES_READER_PATH = "/internal/v1/merchants/after-sales-reader";
     static final String AFTER_SALES_CREATOR_PATH = "/internal/v1/merchants/after-sales-creator";
+    static final String DISCOVERY_CITIES_PATH = "/internal/v1/discovery/cities";
+    static final String DISCOVERY_TYPES_PATH = "/internal/v1/discovery/shop-types";
+    static final String DISCOVERY_LOCATION_PATH = "/internal/v1/discovery/location-context";
     static final Pattern SHOP_CONTENT_PATH = Pattern.compile(
             "/internal/v1/shops/[1-9][0-9]*/content-(?:summary|availability)");
     static final Pattern SHOP_PRODUCT_PATH = Pattern.compile(
@@ -65,7 +68,8 @@ public class InternalServiceFilter extends OncePerRequestFilter {
                     || scopes.isEmpty() || !Set.of("merchant.session.verify", "merchant.shop.content-read",
                             "merchant.post.placement", "merchant.city.content-read", "merchant.shop.product-read",
                             "merchant.shop.trade-read", "merchant.after-sales.access",
-                            "merchant.after-sales.read", "merchant.after-sales.create")
+                            "merchant.after-sales.read", "merchant.after-sales.create",
+                            "merchant.discovery.reference-read")
                             .containsAll(scopes)) {
                 throw new IllegalArgumentException("Invalid merchant service trust");
             }
@@ -117,6 +121,8 @@ public class InternalServiceFilter extends OncePerRequestFilter {
         boolean shopTrade = SHOP_TRADE_PATH.matcher(path).matches();
         boolean postPlacement = POST_PLACEMENT_PATH.equals(path);
         boolean cityContent = CITY_CONTENT_REQUEST_PATH.matcher(path).matches();
+        boolean discoveryReference = DISCOVERY_CITIES_PATH.equals(path)
+                || DISCOVERY_TYPES_PATH.equals(path) || DISCOVERY_LOCATION_PATH.equals(path);
         String requiredScope = session ? "merchant.session.verify"
                 : shopContent ? "merchant.shop.content-read"
                 : shopProduct ? "merchant.shop.product-read"
@@ -125,7 +131,8 @@ public class InternalServiceFilter extends OncePerRequestFilter {
                 : cityContent ? "merchant.city.content-read"
                 : afterSalesAccess ? "merchant.after-sales.access"
                 : afterSalesReader ? "merchant.after-sales.read"
-                : afterSalesCreator ? "merchant.after-sales.create" : null;
+                : afterSalesCreator ? "merchant.after-sales.create"
+                : discoveryReference ? "merchant.discovery.reference-read" : null;
         if (requiredScope == null || !trust.scopes().contains(requiredScope)
                 || (businessReader && (!"roamly-trade".equals(trust.caller()) || request.getQueryString() != null
                         || request.getHeader("Authorization") == null || request.getHeader("TX_XID") != null
@@ -134,6 +141,10 @@ public class InternalServiceFilter extends OncePerRequestFilter {
                     && (!"roamly-finance".equals(trust.caller()) || request.getQueryString() != null
                         || request.getHeader("Authorization") == null || request.getHeader("TX_XID") != null
                         || request.getHeader("Idempotency-Key") != null))
+                || (discoveryReference && (!"roamly-discovery".equals(trust.caller())
+                    || !validDiscoveryQuery(path, request.getQueryString())
+                    || request.getHeader("Authorization") != null || request.getHeader("TX_XID") != null
+                    || request.getHeader("Idempotency-Key") != null))
                 || ((shopContent || shopProduct || shopTrade || postPlacement || cityContent) && (request.getHeader("Authorization") != null
                         || request.getHeader("TX_XID") != null
                         || request.getHeader("Idempotency-Key") != null))) {
@@ -151,6 +162,14 @@ public class InternalServiceFilter extends OncePerRequestFilter {
         response.setHeader("traceparent", signed.traceparent());
         request.setAttribute("roamly.service.caller", trust.caller());
         chain.doFilter(request, response);
+    }
+
+    private static boolean validDiscoveryQuery(String path, String query) {
+        if (DISCOVERY_CITIES_PATH.equals(path) || DISCOVERY_TYPES_PATH.equals(path)) {
+            return query == null;
+        }
+        String number = "-?(?:[0-9]{1,3}(?:\\.[0-9]+)?|\\.[0-9]+)(?:[Ee][+-]?[0-9]+)?";
+        return query != null && query.matches("longitude=" + number + "&latitude=" + number);
     }
 
     private void reject(HttpServletResponse response, int status, String code) throws IOException {

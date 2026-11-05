@@ -5,7 +5,7 @@
 updatedAt: 2026-11-05
 baselineBusinessTables: 51
 
-2026-11-05剩余接口开发开始：discovery计划以自身V3新增`shop_discovery_projection`、`product_discovery_projection`和`discovery_projection_checkpoint`，与既有V2 `event_consumption`在本地事务内完成事件去重、聚合版本防旧覆盖和重建检查点；迁移正在实现且尚未完成验证或执行，当前VM仍只验证到discovery V2，不得把计划表误记为已存在。三项退款写入口优先复用finance V8与trade V5既有表，是否需要新约束以最终实现和迁移为准；任何DDL须另增有序Flyway并完成空库/升级/回退兼容验收。
+2026-11-05剩余接口开发开始：discovery V3源码已新增`shop_discovery_projection`、`product_discovery_projection`和`discovery_projection_checkpoint`，与既有V2 `event_consumption`共同承载后续事件去重、聚合版本防旧覆盖和重建检查点；迁移结构契约测试通过，但尚未在真实MySQL或VM执行，当前VM仍只验证到discovery V2，不得把源码迁移误记为已部署结构。三项退款写入口复用finance V8与trade V5既有表，本批未新增资金DDL；任何后续DDL须另增有序Flyway并完成空库/升级/回退兼容验收。
 
 2026-11-05售后查询与头像批次已实现：商户售后四个GET只读finance的voucher_refund、voucher_refund_item、voucher_refund_attempt，并通过最小内部HTTP读取merchant、trade、product权威事实；VM确认finance V8、merchant V4、trade V5、product V2历史不变，四账号跨库读取均为1142，查询前后事实不变且夹具清零。头像迁移identity V3 `user_avatar_change`保存操作意图、阶段、lease token/到期栅栏及单用户唯一活动操作；platform V7 `media_user_avatar_binding`保存操作历史、原过期时间、单用户唯一PREPARED及取消墓碑。VM已完成现有库V2→V3与V6→V7前向迁移、阶段CHECK/生成列唯一约束/恢复索引、两个账号双向跨库1142、两连接租约单赢家、旧镜像在新结构上健康回退和当前恢复；两表均为本服务技术状态，不建立跨库外键，夹具清零后仅保留有效Flyway历史和正式XXL任务。
 
