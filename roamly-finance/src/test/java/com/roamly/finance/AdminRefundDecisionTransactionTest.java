@@ -23,6 +23,8 @@ import org.apache.seata.core.context.RootContext;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -108,15 +110,15 @@ class AdminRefundDecisionTransactionTest {
         when(repository.lockRefund(91L)).thenReturn(failed());
         when(repository.lockExecutionAttempts(91L)).thenReturn(List.of(
                 new FinanceRefundRepository.ExecutionAttempt(93L, 91L, "first-channel-key",
-                        "MANUAL_REQUIRED", "SUCCESS", 300L, 3, null, null)));
+                        "MANUAL_REQUIRED", "SUCCESS", 300L, 3, null, null, false)));
         when(authorities.decideRefund(anyString(), any())).thenReturn(
                 new RefundDecisionReceipt("91", "71", "APPROVED", "REFUNDING"));
         when(repository.approve(91L, 9L, 300L, null, 3, time())).thenReturn(1);
-        when(repository.resetAttempt(93L, "SUCCESS", time())).thenReturn(1);
+        when(repository.resetAttempt(93L, "SUCCESS")).thenReturn(1);
 
         transaction.decide(91L, 9L, true, null, "manual-retry-key", "request-91");
 
-        verify(repository).resetAttempt(93L, "SUCCESS", time());
+        verify(repository).resetAttempt(93L, "SUCCESS");
         verify(repository).resetFailedItems(91L, time());
         verify(repository, never()).insertAttempt(org.mockito.ArgumentMatchers.anyLong(),
                 org.mockito.ArgumentMatchers.anyLong(), anyString(), org.mockito.ArgumentMatchers.anyLong(), any());
@@ -127,9 +129,81 @@ class AdminRefundDecisionTransactionTest {
         when(repository.lockRefund(91L)).thenReturn(failed());
         when(repository.lockExecutionAttempts(91L)).thenReturn(List.of(
                 new FinanceRefundRepository.ExecutionAttempt(93L, 91L, "first-channel-key",
-                        "PROCESSING", "SUCCESS", 300L, 3, "old-lease", time().plusSeconds(1))));
+                        "PROCESSING", "SUCCESS", 300L, 3, "old-lease",
+                        time().minusYears(1), true)));
         var error = org.junit.jupiter.api.Assertions.assertThrows(FinanceBusinessException.class,
                 () -> transaction.decide(91L, 9L, true, null, "manual-retry-key", "request-91"));
+        assertEquals("REFUND_EXECUTION_STATE_CONFLICT", error.code());
+        verify(authorities, never()).decideRefund(anyString(), any());
+    }
+
+    @Test void failedRetryAllowsSingleExpiredProcessingAttempt() {
+        RootContext.bind("test-retry-xid");
+        when(repository.lockRefund(91L)).thenReturn(failed());
+        when(repository.lockExecutionAttempts(91L)).thenReturn(List.of(
+                new FinanceRefundRepository.ExecutionAttempt(93L, 91L, "first-channel-key",
+                        "PROCESSING", "SUCCESS", 300L, 3, "expired-lease",
+                        time().plusYears(1), false)));
+        when(authorities.decideRefund(anyString(), any())).thenReturn(
+                new RefundDecisionReceipt("91", "71", "APPROVED", "REFUNDING"));
+        when(repository.approve(91L, 9L, 300L, null, 3, time())).thenReturn(1);
+        when(repository.resetAttempt(93L, "SUCCESS")).thenReturn(1);
+
+        transaction.decide(91L, 9L, true, null, "manual-retry-key", "request-91");
+
+        verify(repository).resetAttempt(93L, "SUCCESS");
+    }
+
+    @Test void failedRetryReusesEarliestWhenAllHistoricalAttemptsAreTerminalFailures() {
+        RootContext.bind("test-retry-xid");
+        when(repository.lockRefund(91L)).thenReturn(failed());
+        when(repository.lockExecutionAttempts(91L)).thenReturn(List.of(
+                new FinanceRefundRepository.ExecutionAttempt(93L, 91L, "first-channel-key",
+                        "MANUAL_REQUIRED", "ALWAYS_FAIL", 300L, 3, null, null, false),
+                new FinanceRefundRepository.ExecutionAttempt(94L, 91L, "later-channel-key",
+                        "FAILED", "ALWAYS_FAIL", 300L, 1, null, null, false)));
+        when(authorities.decideRefund(anyString(), any())).thenReturn(
+                new RefundDecisionReceipt("91", "71", "APPROVED", "REFUNDING"));
+        when(repository.approve(91L, 9L, 300L, null, 3, time())).thenReturn(1);
+        when(repository.resetAttempt(93L, "SUCCESS")).thenReturn(1);
+
+        transaction.decide(91L, 9L, true, null, "manual-retry-key", "request-91");
+
+        verify(repository).resetAttempt(93L, "SUCCESS");
+        verify(repository, never()).resetAttempt(94L, "SUCCESS");
+    }
+
+    @Test void failedRetryRejectsMultipleAttemptsWhenAnyIsProcessing() {
+        RootContext.bind("test-retry-xid");
+        when(repository.lockRefund(91L)).thenReturn(failed());
+        when(repository.lockExecutionAttempts(91L)).thenReturn(List.of(
+                new FinanceRefundRepository.ExecutionAttempt(93L, 91L, "first-channel-key",
+                        "MANUAL_REQUIRED", "SUCCESS", 300L, 3, null, null, false),
+                new FinanceRefundRepository.ExecutionAttempt(94L, 91L, "later-channel-key",
+                        "PROCESSING", "SUCCESS", 300L, 1, "expired",
+                        time().minusYears(1), false)));
+
+        var error = org.junit.jupiter.api.Assertions.assertThrows(FinanceBusinessException.class,
+                () -> transaction.decide(91L, 9L, true, null,
+                        "manual-retry-key", "request-91"));
+
+        assertEquals("REFUND_EXECUTION_STATE_CONFLICT", error.code());
+        verify(authorities, never()).decideRefund(anyString(), any());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"SUCCESS", "WAITING", "RETRY_WAITING", "UNKNOWN"})
+    void failedRetryRejectsNonTerminalAttemptStates(String status) {
+        RootContext.bind("test-retry-xid");
+        when(repository.lockRefund(91L)).thenReturn(failed());
+        when(repository.lockExecutionAttempts(91L)).thenReturn(List.of(
+                new FinanceRefundRepository.ExecutionAttempt(93L, 91L, "first-channel-key",
+                        status, "SUCCESS", 300L, 3, null, null, false)));
+
+        var error = org.junit.jupiter.api.Assertions.assertThrows(FinanceBusinessException.class,
+                () -> transaction.decide(91L, 9L, true, null,
+                        "manual-retry-key", "request-91"));
+
         assertEquals("REFUND_EXECUTION_STATE_CONFLICT", error.code());
         verify(authorities, never()).decideRefund(anyString(), any());
     }
@@ -140,11 +214,11 @@ class AdminRefundDecisionTransactionTest {
         when(repository.lockRefund(91L)).thenReturn(failed());
         when(repository.lockExecutionAttempts(91L)).thenReturn(List.of(
                 new FinanceRefundRepository.ExecutionAttempt(93L, 91L, "first-channel-key",
-                        "MANUAL_REQUIRED", scenario.get(), 300L, 3, null, null)));
+                        "MANUAL_REQUIRED", scenario.get(), 300L, 3, null, null, false)));
         when(authorities.decideRefund(anyString(), any())).thenReturn(
                 new RefundDecisionReceipt("91", "71", "APPROVED", "REFUNDING"));
         when(repository.approve(91L, 9L, 300L, null, 3, time())).thenReturn(1);
-        when(repository.resetAttempt(93L, "SUCCESS", time())).thenAnswer(call -> {
+        when(repository.resetAttempt(93L, "SUCCESS")).thenAnswer(call -> {
             scenario.set(call.getArgument(1)); return 1;
         });
         transaction.decide(91L, 9L, true, null, "manual-retry-key", "request-91");

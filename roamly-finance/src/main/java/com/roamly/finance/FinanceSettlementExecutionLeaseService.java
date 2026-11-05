@@ -24,7 +24,7 @@ public class FinanceSettlementExecutionLeaseService {
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public FinanceSettlementExecutionTask claim(long attemptId, String workerId) {
         LocalDateTime now = LocalDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS);
-        if (settlements.claimAttempt(attemptId, workerId, now.plusSeconds(leaseSeconds), now) != 1) {
+        if (settlements.claimAttempt(attemptId, workerId, leaseSeconds, now) != 1) {
             return null;
         }
         var attempt = settlements.findAttempt(attemptId, false);

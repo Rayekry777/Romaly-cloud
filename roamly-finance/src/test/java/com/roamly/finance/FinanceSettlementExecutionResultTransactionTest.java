@@ -25,13 +25,13 @@ class FinanceSettlementExecutionResultTransactionTest {
             new FinanceSettlementExecutionResultTransaction(repository, events, clock);
 
     @Test void expiredLeaseCannotWriteBack() {
-        when(repository.findAttempt(101L, true)).thenReturn(attempt(time().minusSeconds(1)));
+        when(repository.findAttempt(101L, true)).thenReturn(attempt(false));
         assertFalse(transaction.apply(101L, "worker-a", success()));
         verify(repository, never()).lockBatch(91L);
     }
 
     @Test void successCompletesAttemptBatchAndOutbox() {
-        when(repository.findAttempt(101L, true)).thenReturn(attempt(time().plusSeconds(30)));
+        when(repository.findAttempt(101L, true)).thenReturn(attempt(true));
         when(repository.lockBatch(91L)).thenReturn(batch());
         when(repository.completeAttempt(101L, "MOCK-91", time())).thenReturn(1);
         when(repository.completeBatch(91L, time())).thenReturn(1);
@@ -42,7 +42,7 @@ class FinanceSettlementExecutionResultTransactionTest {
     }
 
     @Test void failureRecordsTerminalBatchForLaterExplicitRetry() {
-        when(repository.findAttempt(101L, true)).thenReturn(attempt(time().plusSeconds(30)));
+        when(repository.findAttempt(101L, true)).thenReturn(attempt(true));
         when(repository.lockBatch(91L)).thenReturn(batch());
         when(repository.failAttempt(101L, "failed", time())).thenReturn(1);
         when(repository.failBatch(91L, "failed", time())).thenReturn(1);
@@ -54,10 +54,10 @@ class FinanceSettlementExecutionResultTransactionTest {
         verify(events).appendResult(batch(), "FAILED", "failed", time());
     }
 
-    private FinanceSettlementCommandRepository.ExecutionAttempt attempt(LocalDateTime lease) {
+    private FinanceSettlementCommandRepository.ExecutionAttempt attempt(boolean leaseActive) {
         return new FinanceSettlementCommandRepository.ExecutionAttempt(101L, 91L,
                 "settlement:7:2026-10-27", "PROCESSING", 870, "SUCCESS", 1,
-                "worker-a", lease);
+                "worker-a", time().minusYears(1), leaseActive);
     }
     private FinanceSettlementCommandRepository.SettlementBatch batch() {
         return new FinanceSettlementCommandRepository.SettlementBatch(91L, 7L,

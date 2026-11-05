@@ -27,7 +27,7 @@ public class FinanceSettlementExecutionResultTransaction {
         var attempt = settlements.findAttempt(attemptId, true);
         if (attempt == null || !"PROCESSING".equals(attempt.status())
                 || !Objects.equals(workerId, attempt.leaseOwner())
-                || attempt.leaseUntil() == null || !attempt.leaseUntil().isAfter(now)) {
+                || !attempt.leaseActive()) {
             return false;
         }
         var batch = settlements.lockBatch(attempt.batchId());

@@ -1,13 +1,15 @@
 # Roamly Cloud 数据库结构与服务归属
 
-结构基线为单体 ray-server/src/main/resources/schema-init.sql。本工程使用各服务独立 Flyway 迁移；9 个服务库已在隔离虚拟机验证当前历史：identity V3、merchant V4、platform V7、content V3、product V2、trade V5、finance V8、support V2、discovery V2。
+结构基线为单体 ray-server/src/main/resources/schema-init.sql。本工程使用各服务独立 Flyway 迁移；9 个服务库已在隔离虚拟机验证当前历史：identity V3、merchant V4、platform V7、content V3、product V2、trade V5、finance V8、support V2、discovery V2。finance源码目标已新增V9租约数据修复，尚未在虚拟机执行，运行结构仍以V8为准。
 
 updatedAt: 2026-11-05
 baselineBusinessTables: 51
 
 2026-11-05三项退款写入口及锁序修复已实现（无结构变化）：finance复用V5 `refund_order_decision_guard`、V2 `command_deduplication/event_outbox/event_consumption`及V1退款/逐券/执行尝试；trade复用V5既有订单、券与退款规则快照。有效订单先锁finance守卫，再进入任何命令去重写入及trade订单/券锁，管理员审核同序；非法order仍经过原去重等待/重放，不插入负order守卫。`eb2c66e`10组VM门禁确认同订单消费者/管理员退款双成功、死锁指标1→1、Seata末端回滚/同键恢复、四依赖与MQ恢复、原attempt/渠道键及唯一租约、双向跨库1142、旧镜像合同回滚和当前恢复，全部夹具及限定nonce归零。trade/finance实际OpenAPI各37项，23组件健康且唯一Gateway 18080；finance仍V8、trade仍V5，无表/列/索引/账号/授权/Flyway变更。证据见`docs/verification/managed-refund-writes.json`。
 
-2026-11-05资金绝对时间租约P1（开发中）：`voucher_refund_attempt.lease_until`与`settlement_attempt.lease_until`的结构真源均为MySQL `TIMESTAMP`。本次只读探针确认MySQL会话为SYSTEM/UTC，而finance业务Clock与JDBC声明为Asia/Shanghai；验收夹具改用固定上海UTC+08的LocalDateTime参数并读回验证未来/过去，只复现应用既有参数语义，没有修复或证明租约绝对时刻、真实持续时间及跨时区恢复正确。阶段17/18整体继续开发中，需单独修复并运行验证；不得为完成本批修改已执行Flyway或宣称真实渠道、强杀、多实例、TLS、阶段21已完成。
+2026-11-05资金绝对时间租约P1已完成本地源码收口、运行验收开发中：`voucher_refund_attempt.lease_until`与`settlement_attempt.lease_until`继续使用既有MySQL `TIMESTAMP`，不改变列型或索引。领取截止时间、到期扫描、重领条件、结果有效门禁和FAILED人工重试门禁全部使用MySQL `CURRENT_TIMESTAMP(6)`；锁定查询投影`lease_active`布尔，Java不再比较租约的`LocalDateTime`。FAILED人工重试会锁定全部attempt并按`created_time,id`读取：成功、等待、重试等待、有效处理中、未知状态和任何含`PROCESSING`的多attempt历史均409；全部为`MANUAL_REQUIRED/FAILED`时只复用最早行及原渠道键；单行`PROCESSING`仅在数据库判定租约过期时可重置。重置DML的WHERE同样只允许失败终态或数据库已过期的处理中行。finance V9不新增表列，只在单实例升级时按Worker固定最大300秒硬上限，将异常超远未来的`PROCESSING`旧租约收口到数据库当前时间，并清除`WAITING/RETRY_WAITING`残留owner/lease；不更新`status`、`retry_count`、`next_retry_at`或资金事实。迁移契约及37项聚焦测试已通过，真实MySQL前向迁移、跨session时区、并发领取、旧镜像合同回滚与当前恢复尚未执行，因此VM仍为V8，阶段17/18继续开发中。
+
+V9属于需维护窗口执行的单实例安全过渡。执行前必须关闭finance调度和退款MQ唤醒/消费，并分别统计退款、结算表中`PROCESSING AND lease_until > CURRENT_TIMESTAMP(6) + INTERVAL 300 SECOND`及`WAITING/RETRY_WAITING`携带残留owner/lease的命中行；确认无有效`PROCESSING`租约、在途渠道调用或结算出款后才允许迁移。V9执行后禁止让旧finance镜像运行Worker：旧镜像仅可用于健康和静态契约核对，且调度/MQ必须保持关闭；恢复当前数据库时钟镜像并复核后才能重新启用任务。该限制不回写状态、金额、`next_retry_at`或历史资金事实。
 
 2026-11-05剩余接口开发开始：discovery V3源码新增`shop_discovery_projection`、`product_discovery_projection`和`discovery_projection_checkpoint`；V4为两张投影增加`bootstrap_run_id`和清理索引，为检查点增加`run_id/cursor_id/run_state/started_at/completed_at`，支持分页提交、失败续跑、CAS栅栏及完整轮次后安全删除源端已不存在数据。商品增量链路不再新增DDL：product和discovery分别复用V2 `event_outbox/event_consumption`，商品投影写入V3表；库存、返还和销量分支事件保存Seata XID，只有trade明确成功回调或TC明确终态才解析，模糊状态保持UNKNOWN。结构/服务测试通过，真实MySQL集成测试已编写但本机无专用实例时按条件跳过；VM仍只验证到discovery V2，不得把源码V3/V4或增量消费误记为已部署结构。三项退款写入口复用finance V8与trade V5既有表，本批没有资金DDL；消费者单券在事务外只读解析不可变order_id，写事务统一先锁finance既有`refund_order_decision_guard`再锁trade订单/券，不新增表、列、索引、跨库SQL或跨库权限。三项写入口已由`eb2c66e`完成真实锁序并发、Seata回滚和跨库1142验收；资金绝对时间租约P1及完整运行韧性验证继续开发中。
 
@@ -63,7 +65,7 @@ rate: basis points
 | roamly_content | content | content_section、section_follow、post、post_media、post_like、post_comment、post_comment_like、follow |
 | roamly_product | product | voucher_product、voucher_package_item、voucher_product_detail、voucher_product_tag、voucher_product_cash_rule、voucher_product_discount_rule、voucher_product_multi_use_rule |
 | roamly_trade | trade | voucher_order、user_voucher、user_voucher_qr_code、voucher_redemption；V3增加过期订单扫描复合索引，V4增加核销预览令牌唯一约束，V5增加发券时退款规则快照 |
-| roamly_finance | finance | payment_transaction、voucher_refund、voucher_refund_item、voucher_refund_attempt、commission_rule、fund_ledger_entry、settlement_batch、settlement_item、settlement_attempt；V3增加完成支付生命周期的订单唯一约束，V4增加退款商品标题快照，V5增加同订单退款审核协调表，V6增加商户自然日退款查询索引，V7增加结算批次稳定分页索引，V8增加账本分录全局结算唯一约束（均已实现） |
+| roamly_finance | finance | payment_transaction、voucher_refund、voucher_refund_item、voucher_refund_attempt、commission_rule、fund_ledger_entry、settlement_batch、settlement_item、settlement_attempt；V3增加完成支付生命周期的订单唯一约束，V4增加退款商品标题快照，V5增加同订单退款审核协调表，V6增加商户自然日退款查询索引，V7增加结算批次稳定分页索引，V8增加账本分录全局结算唯一约束；源码V9只规范旧租约数据，不新增表列索引，VM仍为V8 |
 | roamly_support | support | customer_service_ticket、customer_service_message、customer_service_attachment、customer_service_read_cursor、customer_service_tag、customer_service_ticket_tag、customer_service_transfer、customer_service_quick_reply |
 | roamly_discovery | discovery | shop_discovery_projection、product_discovery_projection、discovery_projection_checkpoint |
 

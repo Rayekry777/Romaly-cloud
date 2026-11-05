@@ -43,4 +43,22 @@ class FinanceRefundMigrationTest {
         assertTrue(!sql.contains("drop table") && !sql.contains("truncate")
                 && !sql.contains("delete from") && !sql.contains("references"));
     }
+
+    @Test
+    void normalizesOnlyLegacyLeaseMetadataWithDatabaseClock() throws Exception {
+        String sql;
+        try (var stream = getClass().getResourceAsStream(
+                "/db/migration/V9__normalize_legacy_execution_leases.sql")) {
+            sql = new String(stream.readAllBytes(), StandardCharsets.UTF_8).toLowerCase();
+        }
+        assertTrue(sql.contains("update voucher_refund_attempt")
+                && sql.contains("update settlement_attempt")
+                && sql.contains("timestampadd(second,300,current_timestamp(6))")
+                && sql.contains("status='processing'")
+                && sql.contains("status in ('waiting','retry_waiting')"));
+        assertTrue(!sql.contains("next_retry_at=") && !sql.contains("set status=")
+                && !sql.contains("global time_zone") && !sql.contains("session time_zone")
+                && !sql.contains("alter table") && !sql.contains("delete from")
+                && !sql.contains("truncate") && !sql.contains("drop table"));
+    }
 }

@@ -26,7 +26,7 @@ public class FinanceRefundExecutionLeaseService {
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public FinanceRefundExecutionTask claim(long attemptId, String workerId) {
         LocalDateTime now = LocalDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS);
-        if (refunds.claimAttempt(attemptId, workerId, now.plusSeconds(leaseSeconds), now) != 1) {
+        if (refunds.claimAttempt(attemptId, workerId, leaseSeconds, now) != 1) {
             return null;
         }
         FinanceRefundRepository.ExecutionAttempt attempt = refunds.findExecutionAttempt(attemptId);

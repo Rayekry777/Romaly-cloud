@@ -57,13 +57,13 @@ class FinanceRefundExecutionResultTransactionTest {
     @AfterEach void clear() { if (RootContext.getXID() != null) RootContext.unbind(); }
 
     @Test void expiredLeaseCannotWriteBack() {
-        when(repository.lockExecutionAttempt(101L)).thenReturn(attempt(1, time().minusSeconds(1)));
+        when(repository.lockExecutionAttempt(101L)).thenReturn(attempt(1, false));
         assertFalse(transaction.apply(101L, "worker-a", success()).applied());
         verify(repository, never()).lockRefund(91L);
     }
 
     @Test void successCommitsTradePaymentItemsAndImmutableLedgers() {
-        when(repository.lockExecutionAttempt(101L)).thenReturn(attempt(1, time().plusSeconds(30)));
+        when(repository.lockExecutionAttempt(101L)).thenReturn(attempt(1, true));
         when(trade.apply(any(), any())).thenReturn(new RefundExecutionResultReceipt(
                 "91", "71", "SUCCEEDED", "PARTIALLY_REFUNDED", false));
 
@@ -79,7 +79,7 @@ class FinanceRefundExecutionResultTransactionTest {
     }
 
     @Test void pendingResultSchedulesRetryWithoutTouchingTrade() {
-        when(repository.lockExecutionAttempt(101L)).thenReturn(attempt(1, time().plusSeconds(30)));
+        when(repository.lockExecutionAttempt(101L)).thenReturn(attempt(1, true));
         var pending = new FinanceRefundGatewayResult(
                 FinanceRefundGatewayResult.Status.PENDING, null, null, null);
 
@@ -90,7 +90,7 @@ class FinanceRefundExecutionResultTransactionTest {
     }
 
     @Test void exhaustedFailureLeavesVouchersForManualProcessing() {
-        when(repository.lockExecutionAttempt(101L)).thenReturn(attempt(3, time().plusSeconds(30)));
+        when(repository.lockExecutionAttempt(101L)).thenReturn(attempt(3, true));
         when(trade.apply(any(), any())).thenReturn(new RefundExecutionResultReceipt(
                 "91", "71", "MANUAL_REQUIRED", "REFUND_FAILED", false));
         var failure = new FinanceRefundGatewayResult(
@@ -109,9 +109,10 @@ class FinanceRefundExecutionResultTransactionTest {
         return new FinanceRefundGatewayResult(FinanceRefundGatewayResult.Status.SUCCESS,
                 "MOCK-REFUND-refund-exec-91", null, null);
     }
-    private FinanceRefundRepository.ExecutionAttempt attempt(int count, LocalDateTime leaseUntil) {
+    private FinanceRefundRepository.ExecutionAttempt attempt(int count, boolean leaseActive) {
         return new FinanceRefundRepository.ExecutionAttempt(101L, 91L, "refund-exec-91",
-                "PROCESSING", "SUCCESS", 300L, count, "worker-a", leaseUntil);
+                "PROCESSING", "SUCCESS", 300L, count, "worker-a",
+                time().minusYears(1), leaseActive);
     }
     private FinanceRefundRepository.Refund refund() {
         return new FinanceRefundRepository.Refund(91L, 81L, 71L, 7L, 10L,

@@ -78,14 +78,9 @@ public class AdminRefundDecisionTransaction {
                     && (!attempts.isEmpty() || refunds.hasAttempt(refundId))) {
             return new Outcome(refundId, false, RootContext.getXID());
         }
-        LocalDateTime checkedAt = LocalDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS);
         boolean retry = "FAILED".equals(locked.status());
-        if (retry && (attempts.size() > 1 || attempts.stream().anyMatch(attempt ->
-                "SUCCESS".equals(attempt.status()) || attempt.leaseUntil() != null
-                    && attempt.leaseUntil().isAfter(checkedAt)))) {
-            throw FinanceBusinessException.conflict("REFUND_EXECUTION_STATE_CONFLICT",
-                    "退款执行状态已变化");
-        }
+        FinanceRefundRepository.ExecutionAttempt retryAttempt = retry
+                ? retryAttempt(attempts) : null;
         String fingerprint = sha256(refundId + "|" + adminId + "|" + approve + "|"
                 + (reason == null ? "" : reason));
         try {
@@ -116,8 +111,8 @@ public class AdminRefundDecisionTransaction {
                             "REFUND_STATE_CONFLICT", "退款状态已变化");
                 }
                 if (approve) {
-                    if (retry && !attempts.isEmpty()) {
-                        if (refunds.resetAttempt(attempts.getFirst().id(), mockScenario, now) != 1) {
+                    if (retryAttempt != null) {
+                        if (refunds.resetAttempt(retryAttempt.id(), mockScenario) != 1) {
                             throw FinanceBusinessException.conflict(
                                     "REFUND_EXECUTION_STATE_CONFLICT", "退款执行状态已变化");
                         }
@@ -140,6 +135,21 @@ public class AdminRefundDecisionTransaction {
             throw FinanceBusinessException.conflict("REFUND_DECISION_IDEMPOTENCY_CONFLICT",
                     "幂等键已用于不同退款审核请求");
         }
+    }
+
+    /** 历史多attempt仅在全部为失败终态时复用最早渠道键。 */
+    private FinanceRefundRepository.ExecutionAttempt retryAttempt(
+            java.util.List<FinanceRefundRepository.ExecutionAttempt> attempts) {
+        if (attempts.isEmpty()) return null;
+        boolean multiple = attempts.size() > 1;
+        for (var attempt : attempts) {
+            String status = attempt.status();
+            if ("MANUAL_REQUIRED".equals(status) || "FAILED".equals(status)) continue;
+            if ("PROCESSING".equals(status) && !multiple && !attempt.leaseActive()) continue;
+            throw FinanceBusinessException.conflict("REFUND_EXECUTION_STATE_CONFLICT",
+                    "退款执行状态已变化");
+        }
+        return attempts.getFirst();
     }
 
     private void validateReceipt(FinanceRefundRepository.Refund refund, boolean approve,

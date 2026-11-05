@@ -81,40 +81,44 @@ public class FinanceSettlementCommandRepository {
                 SELECT id FROM settlement_attempt
                  WHERE ((status IN ('WAITING','RETRY_WAITING')
                          AND (next_retry_at IS NULL OR next_retry_at<=?)
-                         AND (lease_until IS NULL OR lease_until<?))
-                     OR (status='PROCESSING' AND lease_until<?))
+                         AND (lease_until IS NULL OR lease_until<=CURRENT_TIMESTAMP(6)))
+                     OR (status='PROCESSING' AND lease_until<=CURRENT_TIMESTAMP(6)))
                  ORDER BY id LIMIT ?
-                """, (rs, row) -> rs.getLong(1), now, now, now, limit);
+                """, (rs, row) -> rs.getLong(1), now, limit);
     }
 
-    public int claimAttempt(long attemptId, String workerId, LocalDateTime leaseUntil,
+    public int claimAttempt(long attemptId, String workerId, int leaseSeconds,
             LocalDateTime now) {
         return jdbc.update("""
                 UPDATE settlement_attempt
-                   SET status='PROCESSING',lease_owner=?,lease_until=?,
+                   SET status='PROCESSING',lease_owner=?,
+                       lease_until=TIMESTAMPADD(SECOND,?,CURRENT_TIMESTAMP(6)),
                        started_time=COALESCE(started_time,?),retry_count=retry_count+1
                  WHERE id=? AND ((status IN ('WAITING','RETRY_WAITING')
                          AND (next_retry_at IS NULL OR next_retry_at<=?)
-                         AND (lease_until IS NULL OR lease_until<?))
-                     OR (status='PROCESSING' AND lease_until<?))
-                """, workerId, leaseUntil, now, attemptId, now, now, now);
+                         AND (lease_until IS NULL OR lease_until<=CURRENT_TIMESTAMP(6)))
+                     OR (status='PROCESSING' AND lease_until<=CURRENT_TIMESTAMP(6)))
+                """, workerId, leaseSeconds, now, attemptId, now);
     }
 
     public ExecutionAttempt findAttempt(long id, boolean lock) {
-        return first(jdbc.query("SELECT * FROM settlement_attempt WHERE id=?"
+        return first(jdbc.query("SELECT *,lease_until>CURRENT_TIMESTAMP(6) AS lease_active "
+                        + "FROM settlement_attempt WHERE id=?"
                         + (lock ? " FOR UPDATE" : ""),
                 (rs, row) -> attempt(rs), id));
     }
 
     /** 按全局渠道幂等键查询原尝试，供公开重试安全重放。 */
     public ExecutionAttempt findAttemptByKey(String idempotencyKey) {
-        return first(jdbc.query("SELECT * FROM settlement_attempt WHERE idempotency_key=?",
+        return first(jdbc.query("SELECT *,lease_until>CURRENT_TIMESTAMP(6) AS lease_active "
+                        + "FROM settlement_attempt WHERE idempotency_key=?",
                 (rs, row) -> attempt(rs), idempotencyKey));
     }
 
     /** 唯一键竞争后使用锁定当前读观察已提交赢家，绕过可重复读旧快照。 */
     public ExecutionAttempt lockAttemptByKey(String idempotencyKey) {
-        return first(jdbc.query("SELECT * FROM settlement_attempt "
+        return first(jdbc.query("SELECT *,lease_until>CURRENT_TIMESTAMP(6) AS lease_active "
+                        + "FROM settlement_attempt "
                         + "WHERE idempotency_key=? FOR UPDATE",
                 (rs, row) -> attempt(rs), idempotencyKey));
     }
@@ -181,7 +185,7 @@ public class FinanceSettlementCommandRepository {
                 rs.getString("idempotency_key"), rs.getString("status"),
                 rs.getLong("request_amount"), rs.getString("mock_scenario"),
                 rs.getInt("retry_count"), rs.getString("lease_owner"),
-                lease == null ? null : lease.toLocalDateTime());
+                lease == null ? null : lease.toLocalDateTime(), rs.getBoolean("lease_active"));
     }
 
     public record LedgerEntry(long id, String entryType, String accountSide, long amount) {}
@@ -189,5 +193,5 @@ public class FinanceSettlementCommandRepository {
             String status, long totalAmount, int version) {}
     public record ExecutionAttempt(long id, long batchId, String idempotencyKey,
             String status, long requestAmount, String mockScenario, int retryCount,
-            String leaseOwner, LocalDateTime leaseUntil) {}
+            String leaseOwner, LocalDateTime leaseUntil, boolean leaseActive) {}
 }

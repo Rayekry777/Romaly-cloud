@@ -50,7 +50,7 @@ public class FinanceRefundExecutionResultTransaction {
                 refunds.lockExecutionAttempt(attemptId);
         if (attempt == null || !"PROCESSING".equals(attempt.status())
                 || !Objects.equals(workerId, attempt.leaseOwner())
-                || attempt.leaseUntil() == null || !attempt.leaseUntil().isAfter(now)) {
+                || !attempt.leaseActive()) {
             return new Outcome(false, RootContext.getXID());
         }
         FinanceRefundRepository.Refund refund = refunds.lockRefund(attempt.refundId());

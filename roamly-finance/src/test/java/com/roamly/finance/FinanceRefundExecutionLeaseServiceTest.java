@@ -22,15 +22,14 @@ class FinanceRefundExecutionLeaseServiceTest {
 
     @Test void returnsNullWhenAnotherWorkerOwnsTheAttempt() {
         assertNull(service.claim(101L, "worker-a"));
-        verify(repository).claimAttempt(101L, "worker-a",
-                time().plusSeconds(30), time());
+        verify(repository).claimAttempt(101L, "worker-a", 30, time());
     }
 
     @Test void claimsShortLeaseAndBuildsTransactionFreeGatewaySnapshot() {
         var attempt = new FinanceRefundRepository.ExecutionAttempt(101L, 91L,
                 "refund-exec-91", "PROCESSING", "FAIL_ONCE", 300L, 2,
-                "worker-a", time().plusSeconds(30));
-        when(repository.claimAttempt(101L, "worker-a", time().plusSeconds(30), time()))
+                "worker-a", time().plusSeconds(30), true);
+        when(repository.claimAttempt(101L, "worker-a", 30, time()))
                 .thenReturn(1);
         when(repository.findExecutionAttempt(101L)).thenReturn(attempt);
         when(repository.lockRefund(91L)).thenReturn(refund());

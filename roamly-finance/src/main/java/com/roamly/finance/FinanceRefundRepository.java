@@ -99,18 +99,20 @@ public class FinanceRefundRepository {
 
     /** 锁定原执行尝试；人工重试复用渠道键而不另建一笔退款任务。 */
     public List<ExecutionAttempt> lockExecutionAttempts(long refundId) {
-        return jdbc.query("SELECT * FROM voucher_refund_attempt WHERE refund_id=? ORDER BY created_time,id FOR UPDATE",
+        return jdbc.query("SELECT *,lease_until>CURRENT_TIMESTAMP(6) AS lease_active "
+                        + "FROM voucher_refund_attempt WHERE refund_id=? "
+                        + "ORDER BY created_time,id FOR UPDATE",
                 (rs, row) -> executionAttempt(rs), refundId);
     }
 
-    /** 仅在旧租约已无效时重置同一执行尝试，保留id及首次渠道幂等键。 */
-    public int resetAttempt(long id, String mockScenario, LocalDateTime now) {
+    /** 仅失败终态或数据库确认租约过期的执行中尝试可重置，保留首次渠道键。 */
+    public int resetAttempt(long id, String mockScenario) {
         return jdbc.update("""
                 UPDATE voucher_refund_attempt SET status='WAITING',retry_count=0,mock_scenario=?,
                   lease_owner=NULL,lease_until=NULL,next_retry_at=NULL,finished_time=NULL
-                 WHERE id=? AND status<>'SUCCESS'
-                   AND (lease_until IS NULL OR lease_until<=?)
-                """, mockScenario, id, now);
+                 WHERE id=? AND (status IN ('MANUAL_REQUIRED','FAILED')
+                    OR (status='PROCESSING' AND lease_until<=CURRENT_TIMESTAMP(6)))
+                """, mockScenario, id);
     }
 
     /** 人工重试恢复失败逐券项，金额及核销快照保持原值。 */
@@ -329,39 +331,41 @@ public class FinanceRefundRepository {
                     SELECT id FROM voucher_refund_attempt
                      WHERE refund_id=? AND (((status IN ('WAITING','RETRY_WAITING')
                        AND (next_retry_at IS NULL OR next_retry_at<=?)
-                       AND (lease_until IS NULL OR lease_until<?))
-                       OR (status='PROCESSING' AND lease_until<?)))
+                       AND (lease_until IS NULL OR lease_until<=CURRENT_TIMESTAMP(6)))
+                       OR (status='PROCESSING' AND lease_until<=CURRENT_TIMESTAMP(6))))
                      ORDER BY id LIMIT ?
-                    """, (rs, row) -> rs.getLong("id"), refundId, now, now, now, limit);
+                    """, (rs, row) -> rs.getLong("id"), refundId, now, limit);
         }
         return jdbc.query("""
                 SELECT id FROM voucher_refund_attempt
                  WHERE (((status IN ('WAITING','RETRY_WAITING')
                    AND (next_retry_at IS NULL OR next_retry_at<=?)
-                   AND (lease_until IS NULL OR lease_until<?))
-                   OR (status='PROCESSING' AND lease_until<?)))
+                   AND (lease_until IS NULL OR lease_until<=CURRENT_TIMESTAMP(6)))
+                   OR (status='PROCESSING' AND lease_until<=CURRENT_TIMESTAMP(6))))
                  ORDER BY id LIMIT ?
-                """, (rs, row) -> rs.getLong("id"), now, now, now, limit);
+                """, (rs, row) -> rs.getLong("id"), now, limit);
     }
 
     /** 以条件更新原子领取执行权并递增实际渠道尝试次数。 */
-    public int claimAttempt(long attemptId, String workerId, LocalDateTime leaseUntil,
+    public int claimAttempt(long attemptId, String workerId, int leaseSeconds,
             LocalDateTime now) {
         return jdbc.update("""
                 UPDATE voucher_refund_attempt
-                   SET status='PROCESSING',lease_owner=?,lease_until=?,
+                   SET status='PROCESSING',lease_owner=?,
+                       lease_until=TIMESTAMPADD(SECOND,?,CURRENT_TIMESTAMP(6)),
                        started_time=COALESCE(started_time,?),retry_count=retry_count+1
                  WHERE id=? AND (((status IN ('WAITING','RETRY_WAITING')
                    AND (next_retry_at IS NULL OR next_retry_at<=?)
-                   AND (lease_until IS NULL OR lease_until<?))
-                   OR (status='PROCESSING' AND lease_until<?)))
-                """, workerId, leaseUntil, now, attemptId, now, now, now);
+                   AND (lease_until IS NULL OR lease_until<=CURRENT_TIMESTAMP(6)))
+                   OR (status='PROCESSING' AND lease_until<=CURRENT_TIMESTAMP(6))))
+                """, workerId, leaseSeconds, now, attemptId, now);
     }
 
     /** 查询执行尝试的渠道调用快照。 */
     public ExecutionAttempt findExecutionAttempt(long attemptId) {
         List<ExecutionAttempt> rows = jdbc.query(
-                "SELECT * FROM voucher_refund_attempt WHERE id=?",
+                "SELECT *,lease_until>CURRENT_TIMESTAMP(6) AS lease_active "
+                        + "FROM voucher_refund_attempt WHERE id=?",
                 (rs, row) -> executionAttempt(rs), attemptId);
         return rows.isEmpty() ? null : rows.getFirst();
     }
@@ -369,7 +373,8 @@ public class FinanceRefundRepository {
     /** 锁定执行尝试，保证租约校验与结果回写原子完成。 */
     public ExecutionAttempt lockExecutionAttempt(long attemptId) {
         List<ExecutionAttempt> rows = jdbc.query(
-                "SELECT * FROM voucher_refund_attempt WHERE id=? FOR UPDATE",
+                "SELECT *,lease_until>CURRENT_TIMESTAMP(6) AS lease_active "
+                        + "FROM voucher_refund_attempt WHERE id=? FOR UPDATE",
                 (rs, row) -> executionAttempt(rs), attemptId);
         return rows.isEmpty() ? null : rows.getFirst();
     }
@@ -569,7 +574,7 @@ public class FinanceRefundRepository {
                 rs.getString("idempotency_key"), rs.getString("status"),
                 rs.getString("mock_scenario"), rs.getLong("request_amount"),
                 rs.getInt("retry_count"), rs.getString("lease_owner"),
-                time(rs, "lease_until"));
+                time(rs, "lease_until"), rs.getBoolean("lease_active"));
     }
 
     private long identifier(String value) { return Long.parseLong(value); }
@@ -609,7 +614,7 @@ public class FinanceRefundRepository {
     /** Worker调用渠道所需的持久化尝试快照。 */
     public record ExecutionAttempt(long id, long refundId, String idempotencyKey,
             String status, String mockScenario, long requestAmount, int retryCount,
-            String leaseOwner, LocalDateTime leaseUntil) {}
+            String leaseOwner, LocalDateTime leaseUntil, boolean leaseActive) {}
 
     /** 最近支付渠道与聚合状态。 */
     public record Payment(long id, String provider, String status) {}

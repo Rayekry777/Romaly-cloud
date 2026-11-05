@@ -23,16 +23,16 @@ class FinanceSettlementExecutionLeaseServiceTest {
 
     @Test void returnsNullWhenAnotherWorkerOwnsAttempt() {
         assertNull(service.claim(101L, "worker-a"));
-        verify(repository).claimAttempt(101L, "worker-a", time().plusSeconds(30), time());
+        verify(repository).claimAttempt(101L, "worker-a", 30, time());
     }
 
     @Test void returnsPersistedAttemptSnapshotAfterClaim() {
-        when(repository.claimAttempt(101L, "worker-a", time().plusSeconds(30), time()))
+        when(repository.claimAttempt(101L, "worker-a", 30, time()))
                 .thenReturn(1);
         when(repository.findAttempt(101L, false)).thenReturn(
                 new FinanceSettlementCommandRepository.ExecutionAttempt(101L, 91L,
                         "settlement:7:2026-10-27", "PROCESSING", 870, "SUCCESS", 1,
-                        "worker-a", time().plusSeconds(30)));
+                        "worker-a", time().plusSeconds(30), true));
 
         var task = service.claim(101L, "worker-a");
 

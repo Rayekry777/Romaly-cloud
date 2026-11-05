@@ -109,7 +109,7 @@ class FinanceSettlementRetryTransactionTest {
     }
     private FinanceSettlementCommandRepository.ExecutionAttempt attempt(long batchId) {
         return new FinanceSettlementCommandRepository.ExecutionAttempt(101L, batchId,
-                "retry-key-91", "SUCCESS", 870L, "SUCCESS", 1, null, null);
+                "retry-key-91", "SUCCESS", 870L, "SUCCESS", 1, null, null, false);
     }
     private LocalDateTime time() { return LocalDateTime.of(2026, 10, 27, 12, 0); }
 }

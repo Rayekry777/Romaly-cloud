@@ -1,5 +1,17 @@
 # Finance 对齐记录
 
+## 2026-11-05 退款与结算租约数据库时钟收口（本地已实现，运行验收开发中）
+
+退款和结算Worker仍使用配置的30秒默认租约，构造器继续把配置限制在5至300秒。区别是`lease_until`现在由领取SQL使用`TIMESTAMPADD(SECOND, ?, CURRENT_TIMESTAMP(6))`原子生成；可运行扫描、条件领取、管理员FAILED重试和结果回写都以同一数据库时钟判断。锁定attempt读取同时投影`lease_active`，应用业务Clock只继续生成审核、结果、账本和重试业务时间，不再解释租约绝对时刻。
+
+FAILED人工重试在退款和attempt行锁内分类全部历史执行尝试。`SUCCESS/WAITING/RETRY_WAITING`、数据库判定仍有效的`PROCESSING`及未知状态均返回409；多attempt历史只要包含`PROCESSING`也保守返回409，避免在歧义队列中选择渠道事实。全部为`MANUAL_REQUIRED/FAILED`时按查询的`created_time,id`顺序复用最早attempt及其原渠道幂等键；仅一个`PROCESSING`且数据库判定租约已过期时允许复用。最终reset DML再次以WHERE限制为失败终态或数据库已过期的处理中行，防止分类后状态变化被覆盖。
+
+finance V9只用于单实例安全过渡。300秒阈值直接来自退款和结算Worker不可突破的硬上限：`PROCESSING`且超过数据库当前时间300秒的租约属于旧墙上时钟偏移，迁移将其设为当前数据库时间以允许新Worker条件重领；`WAITING/RETRY_WAITING`本不应持有租约，迁移只清空残留owner/lease。迁移不改变业务状态、尝试次数、`next_retry_at`、金额、幂等键、渠道结果或表结构，也不修改MySQL全局/session、JDBC或JVM时区。
+
+V9上线前必须进入维护窗口：停止finance调度任务和退款RocketMQ唤醒/消费，分别统计退款、结算`PROCESSING`且`lease_until > CURRENT_TIMESTAMP(6) + INTERVAL 300 SECOND`的旧偏移行，以及`WAITING/RETRY_WAITING`仍携带owner/lease的异常行；确认没有有效`PROCESSING`租约、在途渠道调用或结算出款后才允许执行迁移。V9后旧finance镜像与数据库时钟租约语义不兼容，回滚旧镜像时Worker、MQ消费和调度必须继续关闭，旧镜像只允许健康与静态契约核对；恢复当前数据库时钟镜像并复核状态后，才允许重新启用任务。
+
+本地37项聚焦测试覆盖退款/结算claim SQL、数据库布尔门禁、等值过期边界、历史多attempt分类、原渠道键复用、管理员有效租约拒绝、结果成功/失败分支及V9非破坏性约束；五模块274项聚合通过，其中finance 180项、clients 59项、infrastructure 35项含7项环境跳过，聚合compile成功。`next_retry_at`仍按既有Asia/Shanghai应用时间写入并作为参数比较，其跨session时区语义不在本切片内。真实MySQL V8→V9、两连接竞争、旧偏移数据、旧镜像合同回滚与当前恢复尚未执行，不能据此宣称VM或阶段17/18已完成。
+
 ## 2026-11-04 核销资金权威批查（已实现）
 
 独立finance.redemption.read批查保留最新退款、任意历史成功退款和结算明细存在性的各自口径，单条SQL按原顺序返回1至100对引用。207项聚合（7项环境跳过）及8项专项通过；`3ee2e15`仅finance镜像10组VM门禁、旧版接口缺失及当前恢复后完整复验通过。真实SQL、三类批次/历史退款差异、Long精度/批量边界、原写凭据不能读及读凭据不能写、并发重放、运行OpenAPI、V8/跨库拒绝、七类夹具清零、23组件及其他八应用保持均通过。原29项操作不变，当前30项唯一操作。无DDL、新依赖或公开接口变化，独立目录权限验证且不覆盖旧环境；trade业务接线尚未实现，见[核销资金上下文](REDEMPTION_FINANCIAL_CONTEXT.md)。
