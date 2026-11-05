@@ -7,6 +7,13 @@ ray:
   realtime:
     transport: ${RAY_REALTIME_TRANSPORT:disabled}
     delivery-delay-ms: ${RAY_REALTIME_DELIVERY_DELAY_MS:1000}
+  discovery:
+    events:
+      enabled: ${RAY_MERCHANT_DISCOVERY_EVENTS_ENABLED:false}
+      delivery-delay-ms: ${RAY_MERCHANT_DISCOVERY_DELIVERY_DELAY_MS:1000}
+      namesrv-addr: ${RAY_MERCHANT_DISCOVERY_ROCKETMQ_NAMESRV_ADDR:}
+      access-key: ${RAY_MERCHANT_DISCOVERY_ROCKETMQ_ACCESS_KEY:}
+      secret-key: ${RAY_MERCHANT_DISCOVERY_ROCKETMQ_SECRET_KEY:}
   job:
     enabled: ${XXL_JOB_ENABLED:false}
     admin-addresses: ${XXL_JOB_ADMIN_ADDRESSES:http://xxl-job-admin:8080/xxl-job-admin}

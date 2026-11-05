@@ -18,13 +18,16 @@ class AdminMerchantApplicationReviewTransactionTest {
     private ShopMapper shops;
     private DistrictMapper districts;
     private MerchantRealtimeEventStore realtimeEvents;
+    private MerchantDiscoveryEventStore discoveryEvents;
     private AdminMerchantApplicationReviewTransaction transaction;
 
     @BeforeEach void setUp() {
         applications=mock(MerchantApplicationMapper.class);accounts=mock(MerchantAccountMapper.class);
         shops=mock(ShopMapper.class);districts=mock(DistrictMapper.class);
         realtimeEvents=mock(MerchantRealtimeEventStore.class);
-        transaction=new AdminMerchantApplicationReviewTransaction(applications,accounts,shops,districts,realtimeEvents);
+        discoveryEvents=mock(MerchantDiscoveryEventStore.class);
+        transaction=new AdminMerchantApplicationReviewTransaction(applications,accounts,shops,districts,
+            realtimeEvents,discoveryEvents);
     }
 
     @Test void approvalCreatesMappedShopAndAdvancesBothRows() {
@@ -45,8 +48,10 @@ class AdminMerchantApplicationReviewTransactionTest {
         ArgumentCaptor<Shop> shop=ArgumentCaptor.forClass(Shop.class);verify(shops).insert(shop.capture());
         assertEquals(101L,shop.getValue().getTypeId());assertEquals("330106",shop.getValue().getDistrictCode());
         assertEquals("09:00-18:00",shop.getValue().getOpenHours());assertEquals("ACTIVE",shop.getValue().getStatus());
+        assertEquals(1L,shop.getValue().getDiscoveryVersion());
         verify(applications).update(isNull(),any());verify(accounts).update(isNull(),any());
         verify(realtimeEvents).appendApplicationDecision(approved,30L,"review-key-1","request-1");
+        verify(discoveryEvents).appendShopChanged(30L,"request-1");
     }
 
     @Test void exactReplayDoesNotWriteAgain() {
@@ -60,7 +65,7 @@ class AdminMerchantApplicationReviewTransactionTest {
 
         assertSame(shop,result.shop());verify(shops,never()).insert(any(Shop.class));
         verify(applications,never()).update(any(),any());verify(accounts,never()).update(any(),any());
-        verifyNoInteractions(realtimeEvents);
+        verifyNoInteractions(realtimeEvents,discoveryEvents);
     }
 
     @Test void sameKeyDifferentFingerprintConflictsBeforeWrites() {

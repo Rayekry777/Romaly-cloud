@@ -2,6 +2,8 @@
 
 结构基线为单体 ray-server/src/main/resources/schema-init.sql。本工程使用各服务独立 Flyway 迁移；9 个服务库已在隔离虚拟机验证当前历史：identity V3、merchant V4、platform V7、content V3、product V2、trade V5、finance V9、support V2、discovery V4。Discovery V4现已由`c08c4f8`作为运行服务完成真实商品增量、Inbox/投影同事务、故障恢复和跨版本应用回滚验收；结构未降级。finance V9已由`0841f65`完成正式V8→V9及独立空库1..9迁移验证，仅归一租约元数据，没有表、列或索引变化。
 
+2026-11-05 merchant V5门店发现版本已加入源码、尚未部署：`shop.discovery_version BIGINT UNSIGNED NOT NULL DEFAULT 0`通过新增迁移从既有`shop.version`回填，之后只由入驻建店、治理和点评聚合成功事实递增，不参与管理端乐观锁。完整门店快照写入merchant既有`event_outbox`，discovery继续复用V2 `event_consumption`并写V3门店投影，无跨库SQL、共享Entity或新业务表。本地迁移契约、事件/投影及聚合回归通过；真实V4→V5、空库V1→V5、索引/数据回填和旧镜像兼容未验证，VM当前结构仍是merchant V4。
+
 updatedAt: 2026-11-05
 baselineBusinessTables: 51
 
@@ -344,6 +346,8 @@ platform V3新增`media_review_binding_state`技术表，主键`review_id`保证
 merchant点评专用OpenFeign边界不改变数据库归属。消费者会话与摘要只读identity，消费资格只读trade，媒体命令只写platform自有表；merchant仍将唯一写既有`shop_review`、`shop_review_media`和`shop`聚合。
 
 merchant V4只把`shop_review.content`从`NOT NULL`调整为可空，以支持逻辑删除后显式清除正文。迁移不新增表、索引、外键或数据库账号，不修改`uk_review_shop_user`、状态码和历史核销券字段，也不允许删除后重新点评。点评事实、媒体ID关系、门店点评数与十分制评分、`ShopReviewChanged` Outbox在同一个merchant本地事务提交；identity、trade和platform仍只通过最小内部接口参与。V1到V4已由修复镜像`c93e98a`在VM完整启动，列可空性为`YES`；24项业务场景及非空媒体创建、更新、恢复和删除均写入真实独立库并通过。首次缺少ID生成器Bean的镜像已自动回退，旧镜像在V4结构上保持健康，未执行数据库降级或卷删除。
+
+merchant V5在`shop`增加独立`discovery_version`并从治理`version`回填。点评聚合SQL同时重算`comments/score`并递增该版本；治理SQL同时递增治理`version`与发现版本；新建门店从发现版本1开始。完整`ShopDiscoveryChanged`与上述事实同一事务写入既有Outbox，幂等治理重放和已删除点评的幂等删除不会再次递增或追加事件。该结构仅完成本地迁移契约与代码测试，尚未在VM执行。
 
 ### merchant员工域基线（无结构变化）
 

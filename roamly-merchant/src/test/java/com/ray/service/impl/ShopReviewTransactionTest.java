@@ -27,6 +27,7 @@ class ShopReviewTransactionTest {
     private ShopReviewMapper reviews;
     private ShopReviewMediaMapper relations;
     private ReviewMediaChangeStore changes;
+    private MerchantDiscoveryEventStore discoveryEvents;
     private ShopReviewTransaction transaction;
 
     @BeforeEach
@@ -35,8 +36,39 @@ class ShopReviewTransactionTest {
         reviews = mock(ShopReviewMapper.class);
         relations = mock(ShopReviewMediaMapper.class);
         changes = mock(ReviewMediaChangeStore.class);
-        transaction = new ShopReviewTransaction(shops, reviews, relations, changes);
+        discoveryEvents = mock(MerchantDiscoveryEventStore.class);
+        transaction = new ShopReviewTransaction(shops, reviews, relations, changes, discoveryEvents);
         when(shops.selectByIdForUpdate(4L)).thenReturn(new Shop().setId(4L).setStatus("ACTIVE"));
+    }
+
+    @Test
+    void createRecalculatesAndAppendsCompleteShopDiscoveryFact() {
+        var review = new ShopReview().setId(21L).setShopId(4L).setUserId(8L)
+                .setScore(5).setContent("很好").setStatus(0);
+        when(reviews.insertExplicit(review)).thenReturn(1);
+        when(relations.insertRelation(org.mockito.ArgumentMatchers.any())).thenReturn(1);
+        when(shops.recalculateReviewSummary(4L)).thenReturn(1);
+        when(reviews.selectById(21L)).thenReturn(review);
+
+        transaction.create(review, List.of(9L), "operation", "event", "trace");
+
+        verify(shops).recalculateReviewSummary(4L);
+        verify(discoveryEvents).appendShopChanged(4L, "trace");
+    }
+
+    @Test
+    void updateRecalculatesAndAppendsCompleteShopDiscoveryFact() {
+        var review = new ShopReview().setId(20L).setShopId(4L).setUserId(8L)
+                .setScore(4).setContent("原内容").setStatus(0);
+        when(reviews.selectByShopAndUserForUpdate(4L, 8L)).thenReturn(review);
+        when(reviews.updateNormal(20L, 4L, 8L, 5, "新内容")).thenReturn(1);
+        when(shops.recalculateReviewSummary(4L)).thenReturn(1);
+        when(reviews.selectById(20L)).thenReturn(review);
+
+        transaction.update(4L, 8L, 5, "新内容", List.of(), "operation", "event", "trace");
+
+        verify(shops).recalculateReviewSummary(4L);
+        verify(discoveryEvents).appendShopChanged(4L, "trace");
     }
 
     @Test
@@ -47,7 +79,7 @@ class ShopReviewTransactionTest {
         assertFalse(transaction.delete(4L, 8L, "operation", "event", "trace"));
 
         verify(reviews, never()).deleteNormal(20L, 4L, 8L);
-        verifyNoInteractions(relations, changes);
+        verifyNoInteractions(relations, changes, discoveryEvents);
         verify(shops, never()).recalculateReviewSummary(4L);
     }
 
@@ -65,6 +97,7 @@ class ShopReviewTransactionTest {
         verify(shops).recalculateReviewSummary(4L);
         verify(changes).append("event", "DELETED", 20L, 4L, 8L,
                 "operation", List.of(), "trace");
+        verify(discoveryEvents).appendShopChanged(4L, "trace");
     }
 
     @Test

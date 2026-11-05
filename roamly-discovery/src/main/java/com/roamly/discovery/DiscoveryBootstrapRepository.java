@@ -54,26 +54,46 @@ public class DiscoveryBootstrapRepository {
                        aggregate_version,occurred_at,projected_at,bootstrap_run_id)
                     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP(6),?)
                     ON DUPLICATE KEY UPDATE
-                      name=IF(VALUES(aggregate_version)>=aggregate_version,VALUES(name),name),
-                      type_id=IF(VALUES(aggregate_version)>=aggregate_version,VALUES(type_id),type_id),
-                      category_id=IF(VALUES(aggregate_version)>=aggregate_version,VALUES(category_id),category_id),
-                      category_name=IF(VALUES(aggregate_version)>=aggregate_version,VALUES(category_name),category_name),
-                      type_name=IF(VALUES(aggregate_version)>=aggregate_version,VALUES(type_name),type_name),
-                      city_code=IF(VALUES(aggregate_version)>=aggregate_version,VALUES(city_code),city_code),
-                      district_code=IF(VALUES(aggregate_version)>=aggregate_version,VALUES(district_code),district_code),
-                      images=IF(VALUES(aggregate_version)>=aggregate_version,VALUES(images),images),
-                      area=IF(VALUES(aggregate_version)>=aggregate_version,VALUES(area),area),
-                      address=IF(VALUES(aggregate_version)>=aggregate_version,VALUES(address),address),
-                      longitude=IF(VALUES(aggregate_version)>=aggregate_version,VALUES(longitude),longitude),
-                      latitude=IF(VALUES(aggregate_version)>=aggregate_version,VALUES(latitude),latitude),
-                      avg_price=IF(VALUES(aggregate_version)>=aggregate_version,VALUES(avg_price),avg_price),
-                      sold=IF(VALUES(aggregate_version)>=aggregate_version,VALUES(sold),sold),
-                      comments=IF(VALUES(aggregate_version)>=aggregate_version,VALUES(comments),comments),
-                      score=IF(VALUES(aggregate_version)>=aggregate_version,VALUES(score),score),
-                      open_hours=IF(VALUES(aggregate_version)>=aggregate_version,VALUES(open_hours),open_hours),
-                      status=IF(VALUES(aggregate_version)>=aggregate_version,VALUES(status),status),
-                      occurred_at=IF(VALUES(aggregate_version)>=aggregate_version,VALUES(occurred_at),occurred_at),
-                      projected_at=IF(VALUES(aggregate_version)>=aggregate_version,VALUES(projected_at),projected_at),
+                      name=IF(VALUES(aggregate_version)>aggregate_version OR
+                        (VALUES(aggregate_version)=aggregate_version AND VALUES(occurred_at)>=occurred_at),VALUES(name),name),
+                      type_id=IF(VALUES(aggregate_version)>aggregate_version OR
+                        (VALUES(aggregate_version)=aggregate_version AND VALUES(occurred_at)>=occurred_at),VALUES(type_id),type_id),
+                      category_id=IF(VALUES(aggregate_version)>aggregate_version OR
+                        (VALUES(aggregate_version)=aggregate_version AND VALUES(occurred_at)>=occurred_at),VALUES(category_id),category_id),
+                      category_name=IF(VALUES(aggregate_version)>aggregate_version OR
+                        (VALUES(aggregate_version)=aggregate_version AND VALUES(occurred_at)>=occurred_at),VALUES(category_name),category_name),
+                      type_name=IF(VALUES(aggregate_version)>aggregate_version OR
+                        (VALUES(aggregate_version)=aggregate_version AND VALUES(occurred_at)>=occurred_at),VALUES(type_name),type_name),
+                      city_code=IF(VALUES(aggregate_version)>aggregate_version OR
+                        (VALUES(aggregate_version)=aggregate_version AND VALUES(occurred_at)>=occurred_at),VALUES(city_code),city_code),
+                      district_code=IF(VALUES(aggregate_version)>aggregate_version OR
+                        (VALUES(aggregate_version)=aggregate_version AND VALUES(occurred_at)>=occurred_at),VALUES(district_code),district_code),
+                      images=IF(VALUES(aggregate_version)>aggregate_version OR
+                        (VALUES(aggregate_version)=aggregate_version AND VALUES(occurred_at)>=occurred_at),VALUES(images),images),
+                      area=IF(VALUES(aggregate_version)>aggregate_version OR
+                        (VALUES(aggregate_version)=aggregate_version AND VALUES(occurred_at)>=occurred_at),VALUES(area),area),
+                      address=IF(VALUES(aggregate_version)>aggregate_version OR
+                        (VALUES(aggregate_version)=aggregate_version AND VALUES(occurred_at)>=occurred_at),VALUES(address),address),
+                      longitude=IF(VALUES(aggregate_version)>aggregate_version OR
+                        (VALUES(aggregate_version)=aggregate_version AND VALUES(occurred_at)>=occurred_at),VALUES(longitude),longitude),
+                      latitude=IF(VALUES(aggregate_version)>aggregate_version OR
+                        (VALUES(aggregate_version)=aggregate_version AND VALUES(occurred_at)>=occurred_at),VALUES(latitude),latitude),
+                      avg_price=IF(VALUES(aggregate_version)>aggregate_version OR
+                        (VALUES(aggregate_version)=aggregate_version AND VALUES(occurred_at)>=occurred_at),VALUES(avg_price),avg_price),
+                      sold=IF(VALUES(aggregate_version)>aggregate_version OR
+                        (VALUES(aggregate_version)=aggregate_version AND VALUES(occurred_at)>=occurred_at),VALUES(sold),sold),
+                      comments=IF(VALUES(aggregate_version)>aggregate_version OR
+                        (VALUES(aggregate_version)=aggregate_version AND VALUES(occurred_at)>=occurred_at),VALUES(comments),comments),
+                      score=IF(VALUES(aggregate_version)>aggregate_version OR
+                        (VALUES(aggregate_version)=aggregate_version AND VALUES(occurred_at)>=occurred_at),VALUES(score),score),
+                      open_hours=IF(VALUES(aggregate_version)>aggregate_version OR
+                        (VALUES(aggregate_version)=aggregate_version AND VALUES(occurred_at)>=occurred_at),VALUES(open_hours),open_hours),
+                      status=IF(VALUES(aggregate_version)>aggregate_version OR
+                        (VALUES(aggregate_version)=aggregate_version AND VALUES(occurred_at)>=occurred_at),VALUES(status),status),
+                      occurred_at=IF(VALUES(aggregate_version)>aggregate_version OR
+                        (VALUES(aggregate_version)=aggregate_version AND VALUES(occurred_at)>=occurred_at),VALUES(occurred_at),occurred_at),
+                      projected_at=IF(VALUES(aggregate_version)>aggregate_version OR
+                        (VALUES(aggregate_version)=aggregate_version AND VALUES(occurred_at)>=occurred_at),VALUES(projected_at),projected_at),
                       aggregate_version=GREATEST(aggregate_version,VALUES(aggregate_version)),
                       bootstrap_run_id=VALUES(bootstrap_run_id)
                     """, value.shopId(), value.name(), value.typeId(), value.categoryId(), value.categoryName(),
@@ -95,21 +115,36 @@ public class DiscoveryBootstrapRepository {
                        aggregate_version,occurred_at,projected_at,bootstrap_run_id)
                     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP(6),?)
                     ON DUPLICATE KEY UPDATE
-                      shop_id=IF(VALUES(aggregate_version)>=aggregate_version,VALUES(shop_id),shop_id),
-                      title=IF(VALUES(aggregate_version)>=aggregate_version,VALUES(title),title),
-                      sub_title=IF(VALUES(aggregate_version)>=aggregate_version,VALUES(sub_title),sub_title),
-                      product_type=IF(VALUES(aggregate_version)>=aggregate_version,VALUES(product_type),product_type),
-                      price_amount=IF(VALUES(aggregate_version)>=aggregate_version,VALUES(price_amount),price_amount),
-                      market_amount=IF(VALUES(aggregate_version)>=aggregate_version,VALUES(market_amount),market_amount),
-                      total_use_count=IF(VALUES(aggregate_version)>=aggregate_version,VALUES(total_use_count),total_use_count),
-                      sold_count=IF(VALUES(aggregate_version)>=aggregate_version,VALUES(sold_count),sold_count),
-                      available_stock=IF(VALUES(aggregate_version)>=aggregate_version,VALUES(available_stock),available_stock),
-                      review_status=IF(VALUES(aggregate_version)>=aggregate_version,VALUES(review_status),review_status),
-                      sale_status=IF(VALUES(aggregate_version)>=aggregate_version,VALUES(sale_status),sale_status),
-                      sale_begin_time=IF(VALUES(aggregate_version)>=aggregate_version,VALUES(sale_begin_time),sale_begin_time),
-                      sale_end_time=IF(VALUES(aggregate_version)>=aggregate_version,VALUES(sale_end_time),sale_end_time),
-                      occurred_at=IF(VALUES(aggregate_version)>=aggregate_version,VALUES(occurred_at),occurred_at),
-                      projected_at=IF(VALUES(aggregate_version)>=aggregate_version,VALUES(projected_at),projected_at),
+                      shop_id=IF(VALUES(aggregate_version)>aggregate_version OR
+                        (VALUES(aggregate_version)=aggregate_version AND VALUES(occurred_at)>=occurred_at),VALUES(shop_id),shop_id),
+                      title=IF(VALUES(aggregate_version)>aggregate_version OR
+                        (VALUES(aggregate_version)=aggregate_version AND VALUES(occurred_at)>=occurred_at),VALUES(title),title),
+                      sub_title=IF(VALUES(aggregate_version)>aggregate_version OR
+                        (VALUES(aggregate_version)=aggregate_version AND VALUES(occurred_at)>=occurred_at),VALUES(sub_title),sub_title),
+                      product_type=IF(VALUES(aggregate_version)>aggregate_version OR
+                        (VALUES(aggregate_version)=aggregate_version AND VALUES(occurred_at)>=occurred_at),VALUES(product_type),product_type),
+                      price_amount=IF(VALUES(aggregate_version)>aggregate_version OR
+                        (VALUES(aggregate_version)=aggregate_version AND VALUES(occurred_at)>=occurred_at),VALUES(price_amount),price_amount),
+                      market_amount=IF(VALUES(aggregate_version)>aggregate_version OR
+                        (VALUES(aggregate_version)=aggregate_version AND VALUES(occurred_at)>=occurred_at),VALUES(market_amount),market_amount),
+                      total_use_count=IF(VALUES(aggregate_version)>aggregate_version OR
+                        (VALUES(aggregate_version)=aggregate_version AND VALUES(occurred_at)>=occurred_at),VALUES(total_use_count),total_use_count),
+                      sold_count=IF(VALUES(aggregate_version)>aggregate_version OR
+                        (VALUES(aggregate_version)=aggregate_version AND VALUES(occurred_at)>=occurred_at),VALUES(sold_count),sold_count),
+                      available_stock=IF(VALUES(aggregate_version)>aggregate_version OR
+                        (VALUES(aggregate_version)=aggregate_version AND VALUES(occurred_at)>=occurred_at),VALUES(available_stock),available_stock),
+                      review_status=IF(VALUES(aggregate_version)>aggregate_version OR
+                        (VALUES(aggregate_version)=aggregate_version AND VALUES(occurred_at)>=occurred_at),VALUES(review_status),review_status),
+                      sale_status=IF(VALUES(aggregate_version)>aggregate_version OR
+                        (VALUES(aggregate_version)=aggregate_version AND VALUES(occurred_at)>=occurred_at),VALUES(sale_status),sale_status),
+                      sale_begin_time=IF(VALUES(aggregate_version)>aggregate_version OR
+                        (VALUES(aggregate_version)=aggregate_version AND VALUES(occurred_at)>=occurred_at),VALUES(sale_begin_time),sale_begin_time),
+                      sale_end_time=IF(VALUES(aggregate_version)>aggregate_version OR
+                        (VALUES(aggregate_version)=aggregate_version AND VALUES(occurred_at)>=occurred_at),VALUES(sale_end_time),sale_end_time),
+                      occurred_at=IF(VALUES(aggregate_version)>aggregate_version OR
+                        (VALUES(aggregate_version)=aggregate_version AND VALUES(occurred_at)>=occurred_at),VALUES(occurred_at),occurred_at),
+                      projected_at=IF(VALUES(aggregate_version)>aggregate_version OR
+                        (VALUES(aggregate_version)=aggregate_version AND VALUES(occurred_at)>=occurred_at),VALUES(projected_at),projected_at),
                       aggregate_version=GREATEST(aggregate_version,VALUES(aggregate_version)),
                       bootstrap_run_id=VALUES(bootstrap_run_id)
                     """, value.productId(), value.shopId(), value.title(), value.subTitle(), value.productType(),

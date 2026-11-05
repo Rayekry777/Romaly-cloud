@@ -15,6 +15,7 @@ implementationStatus: 开发中
 2026-11-05 Product草稿完整快照修复已完成本地验证、VM复验待执行：`ProductDraftUpdateTransaction`在条件更新主表并替换子表后，不再仅修改更新前锁定实体的版本，而是在同一事务内按主键重读商品并校验门店和目标版本，再用重读后的标题、库存、金额、状态和数据库更新时间写审计与`ProductDiscoveryChanged` Outbox并作为响应返回；重读缺失或不一致会回滚整个本地事务。部署门禁查询改为独立读取Inbox数量、标题和版本，不再用`CONCAT`混淆NULL与无行。2个聚焦类10项测试、Product/Discovery聚合compile、Python语法和34项部署安全测试通过；无DDL、依赖、公开OpenAPI、权限或状态机变化。单体路径更新后本就通过`selectById`重读响应，且审计不接收商品快照，经只读核查不存在同类缺陷，未机械修改。真实Broker、重复/乱序、故障恢复和回滚门禁尚未重跑，阶段13保持“开发中”。
 
 2026-11-05 Discovery二级制品清理与第二次真实复验已安全收口、商品更新快照缺陷待修复：153个历史release目录经Git可重建、verified/显式回滚、容器挂载和硬链接审计后，有132个符合清理边界；按实际占用从大到小只删除达到73%门禁所需的最少72个，释放约32.70GB，根盘由89%降至73%，另外60个候选和21个保护目录保留。未删除镜像、容器、数据卷、build cache、恢复目录或环境文件，304镜像、25容器、45卷、ba31准备镜像和当前/直接回滚制品保持；清理前既有6个Platform历史回滚镜像缺口未扩大。随后Product最小权限账号真实`SEND_OK`、ACL和服务启动通过，v1商品事件到达Discovery Inbox且只消费一次，但投影标题仍为空；失败流程已恢复原Product、移除首次Discovery、保持发布指针缺席并清理自有业务夹具。根因是草稿全量更新后用更新前锁定实体生成`ProductDiscoveryChanged`，验收又以`CONCAT(NULL,...)`误报为无投影行。阶段13和公开发现接口继续“开发中”，证据见`docs/verification/discovery-release-gc-retention-audit.json`、`discovery-release-gc-execution.json`和`discovery-product-events-attempt-20261105T124020Z.json`。
+2026-11-05 Discovery门店增量链路已完成本地源码、运行验收待执行：merchant新增V5 `shop.discovery_version`，从既有治理`version`回填但后续独立递增，避免点评聚合变化破坏管理端`expectedVersion`。入驻审核建店、门店治理和成功点评创建/更新/删除在原merchant本地事务内追加完整`ShopDiscoveryChanged`快照；既有不完整`ShopReviewChanged`只服务点评媒体恢复，新的专属发布器按eventType精确领取且使用独立ACL生产身份。discovery新增独立门店消费组、Inbox去重、完整投影写入以及`aggregateVersion + occurredAt`防旧覆盖；bootstrap同版本快照也增加时间栅栏，避免重建覆盖较新的实时事件。相关六模块330项通过，0失败/错误，8项条件跳过，聚合compile通过；真实merchant V5迁移、Broker ACL、XXL任务、重复/乱序/故障恢复、跨版本回滚与VM业务结果尚未验证，因此阶段13和公开发现接口继续“开发中”。
 
 2026-11-05 Discovery商品事件首次真实写入门禁发现Broker磁盘保护，已完整恢复、修复门禁开发中：ba31 Product/Discovery通过制品、finance V9、ACL和启动门禁后，公开商品创建产生`ProductDiscoveryChanged`，但同一eventId在90秒内13次发送失败，Outbox保持`SENT`且未错误确认。独立product-audit最小权限探针同样收到Broker code 14；Broker实际`diskMaxUsedSpaceRatio=75`，根盘89%虽低于旧脚本91%阈值且容器健康，消息写入仍被拒绝。失败后原Product已恢复，Discovery容器/指针不存在，业务/Outbox/投影夹具0，消费组lag 0，finance V9和23组件保持，仅Broker按保留策略留存已越过的物理消息。部署门禁现改为根盘必须低于75%，并在任何ACL或应用变更前使用既有Product专属账号真实发送`SEND_OK`探针；Broker健康不再等同可写。下一次resume必须先通过二级镜像保留审计把磁盘降至73%以内。证据见`docs/verification/discovery-broker-disk-write-gate.json`。
 
@@ -154,6 +155,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 服务初始 V1 | 从单体结构真源拆分 51 张表到独立数据库 | 已实现 |
 | 服务技术表 V2 | undo log、Outbox、消费去重、命令去重；真实数据库门控验证通过 | 已实现 |
 | merchant V3 | 单体已接受开发种子中的城市、区县与门店分类固定字典 | 已实现（VM V1→V3与2/6/16条数据已验收） |
+| merchant V5 | 门店发现独立聚合版本，从治理版本回填后由建店、治理和点评事实独立递增 | 开发中（本地迁移契约、写入与消费测试通过；真实MySQL/VM未验收） |
 | finance V3 | 完成支付生命周期按订单唯一，覆盖成功、部分退款和已退款状态 | 已实现（VM前向迁移、唯一冲突及旧镜像回退通过） |
 | trade V5 | 用户券固化发券时随时退、过期退规则快照 | 已实现（空库迁移、真实发券/退款快照及VM回滚验收通过） |
 | finance V4 | 退款单固化申请时商品标题快照 | 已实现（空库迁移、真实退款历史快照及VM回滚验收通过） |
@@ -185,7 +187,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 10 | 媒体、审计与实时连接 | 开发中（既有审计和媒体子项、两类媒体XXL-JOB清理、管理端票据/SSE建连、merchant WebSocket、RocketMQ实时消费、签名Redis跨实例权限投递、merchant审核/治理生产及管理员跨实例连接失效已完成VM验收；其他业务生产与恢复仍未完成） |
 | 11 | 内容与互动 | 已实现（28项实际OpenAPI、八张业务表、跨服务摘要、故障恢复及跨版本回滚通过） |
 | 12 | 商品、审核、库存与销量 | 已实现（公开与商户接口、审核补贴、主动下架、库存销量及交易权威能力均完成VM验收） |
-| 13 | 店铺发现投影 | 开发中（Boot读取应用、V3投影、V4可恢复历史bootstrap/校准、merchant/product最小快照和XXL入口已完成，discovery 20项中19通过/1项环境跳过；领域事件消费、Inbox去重、trade销量增量、真实MySQL与VM验收未完成） |
+| 13 | 店铺发现投影 | 开发中（Boot读取应用、V3投影、V4可恢复历史bootstrap/校准、商品及门店完整快照Outbox/Inbox和版本时间栅栏已本地完成；真实MySQL、Broker ACL、故障恢复、全量重建与VM验收未完成） |
 | 14 | 下单、库存预占与关单 | 已实现（订单确认、正式下单、版本化库存预占、订单快照、OrderCreated/OrderCloseScheduled Outbox、15分钟RocketMQ延迟关单、30秒过期扫描、Seata原子返库与OrderClosed均完成VM验收） |
 | 15 | 支付、发券与冻结账本 | 已实现（支付准备、finance支付事实、成功支付、冻结账本、trade全局编排、发券、销量、Outbox及支付/延迟关单双向竞态已完成VM验收） |
 | 16 | 核销、次卡与撤销 | 已实现（预览、固定二维码、确认核销、次卡递减、撤销、finance正反向账本、Outbox、双库回滚、依赖故障及跨版本恢复均完成VM验收） |

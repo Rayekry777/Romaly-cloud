@@ -26,13 +26,14 @@ public class AdminMerchantApplicationReviewTransaction {
     private final ShopMapper shops;
     private final DistrictMapper districts;
     private final MerchantRealtimeEventStore realtimeEvents;
+    private final MerchantDiscoveryEventStore discoveryEvents;
     private final JsonMapper json=JsonMapper.builder().build();
 
     public AdminMerchantApplicationReviewTransaction(MerchantApplicationMapper applications,
             MerchantAccountMapper accounts,ShopMapper shops,DistrictMapper districts,
-            MerchantRealtimeEventStore realtimeEvents) {
+            MerchantRealtimeEventStore realtimeEvents,MerchantDiscoveryEventStore discoveryEvents) {
         this.applications=applications;this.accounts=accounts;this.shops=shops;this.districts=districts;
-        this.realtimeEvents=realtimeEvents;
+        this.realtimeEvents=realtimeEvents;this.discoveryEvents=discoveryEvents;
     }
 
     /** 锁定申请后创建唯一来源门店并原子推进申请和账号。 */
@@ -63,6 +64,7 @@ public class AdminMerchantApplicationReviewTransaction {
         requireAccountUpdated(accountAffected);
         MerchantApplication committed=applications.selectById(applicationId);
         realtimeEvents.appendApplicationDecision(committed,shop.getId(),idempotencyKey,traceId);
+        discoveryEvents.appendShopChanged(shop.getId(),traceId);
         return new ReviewCommit(committed,shop,application.getMerchantAccountId());
     }
 
@@ -142,7 +144,8 @@ public class AdminMerchantApplicationReviewTransaction {
             .setX(toDouble(application.getLongitude())).setY(toDouble(application.getLatitude()))
             .setAvgPrice(0L).setSold(0).setComments(0).setScore(0).setOpenHours(openHours(application))
             .setStatus(ShopStatus.ACTIVE.name()).setSourceApplicationId(application.getId())
-            .setBusinessHoursJson(application.getBusinessHoursJson()).setActivatedAt(now).setVersion(0);
+            .setBusinessHoursJson(application.getBusinessHoursJson()).setActivatedAt(now).setVersion(0)
+            .setDiscoveryVersion(1L);
         try {
             if(shops.insert(shop)!=1) throw new IllegalStateException("审核门店创建失败");
         } catch(DuplicateKeyException exception) {

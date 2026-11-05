@@ -33,7 +33,8 @@ public class InternalDiscoverySnapshotController {
         List<DiscoveryShopSnapshot> rows = jdbc.query("""
                 SELECT s.id,s.name,s.type_id,root.id category_id,root.name category_name,t.name type_name,
                        s.city_code,s.district_code,s.images,s.area,s.address,s.x,s.y,s.avg_price,s.sold,
-                       s.comments,s.score,s.open_hours,s.status,s.version,COALESCE(s.update_time,s.create_time) occurred_at
+                       s.comments,s.score,s.open_hours,s.status,s.discovery_version,
+                       COALESCE(s.update_time,s.create_time) occurred_at
                   FROM shop s JOIN shop_type t ON t.id=s.type_id JOIN shop_type root ON root.id=t.parent_id
                  WHERE s.id>? AND root.id IN (1,2) ORDER BY s.id ASC LIMIT ?
                 """, (rs, row) -> new DiscoveryShopSnapshot(rs.getLong("id"), rs.getString("name"),
@@ -41,7 +42,8 @@ public class InternalDiscoverySnapshotController {
                 rs.getString("type_name"), rs.getString("city_code"), rs.getString("district_code"),
                 rs.getString("images"), rs.getString("area"), rs.getString("address"), rs.getDouble("x"),
                 rs.getDouble("y"), nullableLong(rs, "avg_price"), rs.getInt("sold"), rs.getInt("comments"),
-                rs.getInt("score"), rs.getString("open_hours"), rs.getString("status"), rs.getLong("version"),
+                rs.getInt("score"), rs.getString("open_hours"), rs.getString("status"),
+                rs.getLong("discovery_version"),
                 rs.getTimestamp("occurred_at").toLocalDateTime()), afterId, limit + 1);
         boolean more = rows.size() > limit;
         List<DiscoveryShopSnapshot> items = more ? List.copyOf(rows.subList(0, limit)) : List.copyOf(rows);

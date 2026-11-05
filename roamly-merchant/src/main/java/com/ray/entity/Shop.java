@@ -127,6 +127,9 @@ public class Shop implements Serializable {
     /** 乐观锁版本。 */
     private Integer version;
 
+    /** 发现投影聚合版本，不参与门店治理的expectedVersion校验。 */
+    private Long discoveryVersion;
+
     /**
      * 创建时间
      */

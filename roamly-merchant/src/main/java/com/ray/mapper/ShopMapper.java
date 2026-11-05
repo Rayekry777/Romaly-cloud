@@ -15,7 +15,8 @@ public interface ShopMapper extends BaseMapper<Shop> {
     /** 根据正常点评事实重算十分制评分和点评数。 */
     @Update("""
         UPDATE shop SET comments=(SELECT COUNT(*) FROM shop_review WHERE shop_id=#{shopId} AND status=0),
-          score=COALESCE((SELECT ROUND(AVG(score)*10) FROM shop_review WHERE shop_id=#{shopId} AND status=0),0)
+          score=COALESCE((SELECT ROUND(AVG(score)*10) FROM shop_review WHERE shop_id=#{shopId} AND status=0),0),
+          discovery_version=discovery_version+1
         WHERE id=#{shopId}
         """)
     int recalculateReviewSummary(@Param("shopId") Long shopId);

@@ -7,6 +7,7 @@
 2026-11-05 Product草稿更新快照缺陷已完成本地修复：主表条件更新和子表替换后在同一事务重读商品，校验门店/版本，再以完整新快照写审计和Discovery Outbox并返回；重读异常会整体回滚。部署断言改为分别读取Inbox、标题和版本。2个测试类10项、Product/Discovery聚合compile、Python语法和34项部署安全测试通过；无DDL、依赖、公开接口、权限和业务状态机变化。单体原路径已重读最新商品且审计不携带快照，无同类缺陷，因此未修改。VM完整链路复验待新提交执行，阶段13仍开发中。
 
 2026-11-05 Discovery二级release精确清理和第二次真实复验已执行：132个无保护引用且Git可重建的候选中只删除达到Broker余量所需的最少72个，释放约32.70GB，根盘89%降至73%；60个其他候选、21个保护目录、304镜像、25容器、45卷、ba31准备制品、当前/直接回滚和恢复数据保持，未执行任何prune或卷/容器删除。Product专属账号`SEND_OK`及真实事件投递已通过，事件进入Discovery Inbox一次，但v1投影标题为空；脚本安全恢复原Product、Discovery缺席和业务夹具0。根因已定位为Product草稿更新后使用旧锁定实体生成完整快照，且验收`CONCAT`对NULL的判定隐藏了“行存在但标题为空”。阶段13继续开发中。
+2026-11-05 Discovery门店增量本地实现完成、运行验收待执行：merchant V5新增独立`shop.discovery_version`并从治理版本回填，建店/治理/点评成功事实与完整`ShopDiscoveryChanged`在本地事务提交；专属发布器不会领取既有不完整`ShopReviewChanged`，且与实时通知使用不同生产身份。discovery新增独立门店消费组、Inbox去重和版本+时间投影栅栏，bootstrap同版本也拒绝较旧快照。六模块330项通过（8项条件跳过）且compile成功。真实V5迁移、ACL、XXL、Broker/MySQL、故障与跨版本恢复均未执行，阶段13和`GET /v1/shops/discovery`继续开发中。
 
 2026-11-05 Discovery真实商品事件首次写入因Broker磁盘保护失败并安全恢复：Product创建已产生发现事件，但根盘89%高于Broker `diskMaxUsedSpaceRatio=75`，同eventId发送13次均未确认；独立product-audit探针复现code 14。原Product、Discovery缺席状态、finance V9、23组件、消费lag和全部业务夹具均已恢复。部署前置门禁现要求根盘低于75%，并在任何ACL/应用变更前用既有Product账号得到真实`SEND_OK`。二级保留审计与精确历史镜像清理完成前不再resume，阶段13和公开接口继续开发中。
 

@@ -23,9 +23,11 @@ public class AdminShopGovernanceTransaction {
     private final ShopMapper shops;
     private final MerchantAccountMapper accounts;
     private final MerchantRealtimeEventStore realtimeEvents;
+    private final MerchantDiscoveryEventStore discoveryEvents;
     public AdminShopGovernanceTransaction(ShopMapper shops,MerchantAccountMapper accounts,
-            MerchantRealtimeEventStore realtimeEvents) {
+            MerchantRealtimeEventStore realtimeEvents,MerchantDiscoveryEventStore discoveryEvents) {
         this.shops=shops;this.accounts=accounts;this.realtimeEvents=realtimeEvents;
+        this.discoveryEvents=discoveryEvents;
     }
 
     /** 锁定门店和受影响账号，提交停用或恢复事实；精确重放不重复修改。 */
@@ -47,7 +49,7 @@ public class AdminShopGovernanceTransaction {
             .eq("status",expected.name()).eq("version",expectedVersion).set("status",target.name())
             .set("status_changed_by_admin_id",adminId).set("status_command_type",command.name())
             .set("status_idempotency_key",key).set("status_request_fingerprint",fingerprint)
-            .setSql("version=version+1");
+            .setSql("version=version+1,discovery_version=discovery_version+1");
         if(command==ShopGovernanceCommandType.SUSPENSION)
             update.set("suspended_at",now).set("suspension_reason",reason);
         else update.set("suspended_at",null).set("suspension_reason",null);
@@ -58,6 +60,7 @@ public class AdminShopGovernanceTransaction {
             throw BusinessException.conflict("SHOP_STATUS_CONFLICT","门店账号状态已变化，请重新加载");
         Shop committed=requireShop(shopId);
         realtimeEvents.appendShopGovernance(committed,command,key,traceId);
+        discoveryEvents.appendShopChanged(shopId,traceId);
         return new GovernanceCommit(committed,governed.stream().map(MerchantAccount::getId).toList(),affected,false);
     }
 

@@ -19,12 +19,14 @@ class AdminShopGovernanceTransactionTest {
     private ShopMapper shops;
     private MerchantAccountMapper accounts;
     private MerchantRealtimeEventStore realtimeEvents;
+    private MerchantDiscoveryEventStore discoveryEvents;
     private AdminShopGovernanceTransaction transaction;
 
     @BeforeEach void setUp() {
         shops=mock(ShopMapper.class);accounts=mock(MerchantAccountMapper.class);
         realtimeEvents=mock(MerchantRealtimeEventStore.class);
-        transaction=new AdminShopGovernanceTransaction(shops,accounts,realtimeEvents);
+        discoveryEvents=mock(MerchantDiscoveryEventStore.class);
+        transaction=new AdminShopGovernanceTransaction(shops,accounts,realtimeEvents,discoveryEvents);
     }
 
     @Test void suspensionAtomicallyAdvancesShopAndActiveAccounts() {
@@ -43,6 +45,7 @@ class AdminShopGovernanceTransactionTest {
         verify(accounts).update(isNull(),any());verify(shops).update(isNull(),any());
         verify(realtimeEvents).appendShopGovernance(suspended,ShopGovernanceCommandType.SUSPENSION,
             "govern-key","request-1");
+        verify(discoveryEvents).appendShopChanged(30L,"request-1");
     }
 
     @Test void activationOnlyLocksShopSuspensionAccountsAndExplicitlyClearsDisablement() {
@@ -78,7 +81,7 @@ class AdminShopGovernanceTransactionTest {
 
         assertTrue(result.replay());assertEquals(2,result.affectedAccountCount());
         verify(shops,never()).update(any(),any());verify(accounts,never()).update(any(),any());
-        verifyNoInteractions(realtimeEvents);
+        verifyNoInteractions(realtimeEvents,discoveryEvents);
     }
 
     @Test void sameKeyDifferentFingerprintConflictsBeforeWrites() {

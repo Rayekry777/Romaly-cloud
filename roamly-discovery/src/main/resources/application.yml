@@ -52,6 +52,13 @@ ray:
       secret-key: ${RAY_DISCOVERY_ROCKETMQ_SECRET_KEY:}
       consumer-group: roamly-discovery-product
       topic: roamly-domain-event
+    shop-events:
+      enabled: ${RAY_DISCOVERY_SHOP_EVENTS_ENABLED:false}
+      namesrv-addr: ${RAY_DISCOVERY_SHOP_ROCKETMQ_NAMESRV_ADDR:}
+      access-key: ${RAY_DISCOVERY_SHOP_ROCKETMQ_ACCESS_KEY:}
+      secret-key: ${RAY_DISCOVERY_SHOP_ROCKETMQ_SECRET_KEY:}
+      consumer-group: roamly-discovery-shop
+      topic: roamly-domain-event
   merchant:
     discovery-reference-url: ${RAY_MERCHANT_DISCOVERY_REFERENCE_URL:}
   product:

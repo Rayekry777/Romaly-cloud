@@ -54,6 +54,10 @@ merchant/product/trade发布的增量事件必须携带足以覆盖投影的已�
 
 商品实时增量链路已加入源码但默认关闭：product在原商品写事务中将完整`ProductDiscoveryChanged`快照与审计事件一并写入自身Outbox，库存预占、返还和销量确认也通过原命令幂等事务追加快照；交易分支事件保存Seata XID并保持`UNKNOWN`，trade全局事务切面成功返回后通过独立签名命令提供明确提交证据，命令明确拒绝继续携带`TX_XID`。回调失败时product有限扫描UNKNOWN并只接受TC明确`Committed/rollbacked/TimeoutRollbacked`终态，`Finished`及查询失败仍不猜测。既有Outbox发布器复用product专属ACL账号向`roamly-domain-event`投递，并在审计与发现事件都积压时公平交替领取，任一队列为空时服务另一队列。discovery使用独立消费组和ACL凭据，只订阅该事件；启用时nameserver、ACL凭据、消费组和物理Topic必须先通过非空及格式校验，否则消费者失败关闭。消息校验生产服务、聚合类型、ID、版本与必要快照字段后，通过本库`event_consumption`和投影更新同事务提交。重复`eventId`直接确认，乱序事件由`aggregateVersion`及同版本`occurredAt`栅栏阻止覆盖，投影始终不参与交易判断。草稿删除事件保留不可售快照，后续完整bootstrap会清理源端已删除行，不会使已删除草稿进入公开候选。
 
-本地验证：P1/P2聚焦43项通过；包含XID保持、成功回调、回调不加入原全局事务、UNKNOWN有限恢复、审计/发现公平交替、提交命令签名及拒绝`TX_XID`、消费者配置失败关闭、Inbox重放去重和版本栅栏。`mvn -q -pl roamly-product,roamly-trade,roamly-discovery -am test`通过，五个参与模块合计529项、0失败、0错误、8项条件跳过；RocketMQ client/ACL均解析为5.3.1。
+门店实时增量链路已完成本地源码但默认关闭：merchant V5为`shop`增加不参与治理乐观锁的`discovery_version`并从原`version`回填；审核建店、门店治理及成功点评创建/更新/删除在原本地事务内递增该版本并写完整`ShopDiscoveryChanged`。既有`ShopReviewChanged`继续只保存点评媒体恢复所需的不完整事实，新发布器以生产服务和eventType精确领取，使用与实时通知分离的ACL生产账号。discovery使用独立`roamly-discovery-shop`消费组和ACL账号，只订阅门店事件；信封与完整载荷校验后，以本地Inbox和门店投影同事务提交。实时投影及bootstrap均使用版本优先、同版本`occurredAt`不倒退的栅栏，避免历史重建覆盖较新实时快照。幂等治理重放和已删除点评的重复删除不追加新事件。
 
 当前已验证：Discovery V3/V4真实MySQL、Product非Seata业务事件、真实Broker消费、Product/Discovery最小ACL、Inbox去重、版本与时间栅栏、效果失败回滚、消费者/Broker恢复、Product应用跨版本回滚和实际OpenAPI。当前未验证：merchant门店完整实时事件、定制死信Topic及人工重放、真实全量bootstrap、XXL任务注册、Seata XID商品分支、断电、多Broker、TLS和阶段21全量单体对比。商品增量开关已在VM启用，门店增量仍缺失，本接口继续保持“开发中”。
+
+本地验证：商品链路原P1/P2聚焦43项及五模块529项保持通过。门店链路新增迁移、完整快照、精确Outbox领取、Broker失败保留、独立Inbox重复去重、非法生产者/版本拒绝、完整投影与版本时间栅栏测试；`mvn -pl roamly-merchant,roamly-discovery -am test`六模块合计330项、0失败、0错误、8项条件跳过，聚合compile通过。RocketMQ client/ACL仍由既有BOM解析为5.3.1。
+
+当前已验证：Discovery V3/V4真实MySQL、Product非Seata业务事件、真实Broker消费、Product/Discovery最小ACL、Inbox去重、版本与时间栅栏、效果失败回滚、消费者/Broker恢复、Product应用跨版本回滚和实际OpenAPI。当前未验证：merchant V5真实MySQL迁移与回填、门店完整实时事件和独立ACL、门店XXL任务、定制死信Topic及人工重放、真实全量bootstrap、Seata XID商品分支、断电、多Broker、TLS和阶段21全量单体对比。商品增量开关已在VM启用，门店增量仍只完成本地实现，本接口继续保持“开发中”。

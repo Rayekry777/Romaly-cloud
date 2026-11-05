@@ -19,13 +19,16 @@ public class ShopReviewTransaction {
     private final ShopReviewMapper reviews;
     private final ShopReviewMediaMapper relations;
     private final ReviewMediaChangeStore changes;
+    private final MerchantDiscoveryEventStore discoveryEvents;
 
     public ShopReviewTransaction(ShopMapper shops, ShopReviewMapper reviews,
-            ShopReviewMediaMapper relations, ReviewMediaChangeStore changes) {
+            ShopReviewMediaMapper relations, ReviewMediaChangeStore changes,
+            MerchantDiscoveryEventStore discoveryEvents) {
         this.shops = shops;
         this.reviews = reviews;
         this.relations = relations;
         this.changes = changes;
+        this.discoveryEvents = discoveryEvents;
     }
 
     /** 创建预分配ID的唯一点评并重算门店聚合。 */
@@ -45,6 +48,7 @@ public class ShopReviewTransaction {
         recalculate(review.getShopId());
         changes.append(eventId, "CREATED", review.getId(), review.getShopId(), review.getUserId(),
                 operationId, mediaIds, traceId);
+        discoveryEvents.appendShopChanged(review.getShopId(), traceId);
         return reviews.selectById(review.getId());
     }
 
@@ -66,6 +70,7 @@ public class ShopReviewTransaction {
         replaceRelations(review.getId(), mediaIds);
         recalculate(shopId);
         changes.append(eventId, "UPDATED", review.getId(), shopId, userId, operationId, mediaIds, traceId);
+        discoveryEvents.appendShopChanged(shopId, traceId);
         return reviews.selectById(review.getId());
     }
 
@@ -85,6 +90,7 @@ public class ShopReviewTransaction {
         relations.deleteByReview(review.getId());
         recalculate(shopId);
         changes.append(eventId, "DELETED", review.getId(), shopId, userId, operationId, List.of(), traceId);
+        discoveryEvents.appendShopChanged(shopId, traceId);
         return true;
     }
 
