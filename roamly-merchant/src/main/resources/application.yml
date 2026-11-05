@@ -2,6 +2,8 @@ server:
   port: ${SERVER_PORT:8080}
   forward-headers-strategy: none
 ray:
+  product:
+    shop-applicability-url: ${RAY_PRODUCT_SHOP_APPLICABILITY_URL:}
   realtime:
     transport: ${RAY_REALTIME_TRANSPORT:disabled}
     delivery-delay-ms: ${RAY_REALTIME_DELIVERY_DELAY_MS:1000}
@@ -20,6 +22,11 @@ ray:
     realtime-access-key: ${RAY_ROCKETMQ_REALTIME_ACCESS_KEY:}
     realtime-secret-key: ${RAY_ROCKETMQ_REALTIME_SECRET_KEY:}
   internal:
+    profile-city-trusted-keys: ${RAY_INTERNAL_PROFILE_CITY_TRUSTED_KEYS:{}}
+    product-shop-applicability:
+      caller: ${RAY_INTERNAL_PRODUCT_SHOP_APPLICABILITY_CALLER:roamly-merchant}
+      key-id: ${RAY_INTERNAL_PRODUCT_SHOP_APPLICABILITY_KEY_ID}
+      private-key: ${RAY_INTERNAL_PRODUCT_SHOP_APPLICABILITY_PRIVATE_KEY}
     trusted-keys: ${INTERNAL_TRUSTED_KEYS_JSON}
     caller: ${RAY_INTERNAL_CALLER:roamly-merchant}
     key-id: ${RAY_INTERNAL_KEY_ID:unused}
@@ -89,6 +96,10 @@ spring:
             readTimeout: 3000
             loggerLevel: none
           reviewMediaClient:
+            connectTimeout: 2000
+            readTimeout: 3000
+            loggerLevel: none
+          productShopApplicabilityClient:
             connectTimeout: 2000
             readTimeout: 3000
             loggerLevel: none

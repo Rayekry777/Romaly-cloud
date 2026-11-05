@@ -118,7 +118,8 @@ public class MerchantWebConfiguration implements WebMvcConfigurer {
                     operation.setSecurity(List.of(new SecurityRequirement()
                             .addList("ServiceIdentity").addList("BearerAuth")));
                 }
-                if (path.equals("/v1/cities") || path.startsWith("/v1/shop-types")
+                if (path.equals("/v1/shops") || path.equals("/v1/shops/{shopId}")
+                        || path.equals("/v1/cities") || path.startsWith("/v1/shop-types")
                         || path.equals("/v1/location/context")
                         || path.equals("/v1/merchant/auth/sms-codes")
                         || path.equals("/v1/merchant/auth/login")
@@ -129,6 +130,14 @@ public class MerchantWebConfiguration implements WebMvcConfigurer {
                 for (String status : List.of("400", "500")) {
                     operation.getResponses().putIfAbsent(status, new ApiResponse()
                             .description("请求参数或服务错误")
+                            .content(new Content().addMediaType("application/json", new MediaType()
+                                    .schema(new Schema<>().$ref("#/components/schemas/ErrorResult")))));
+                }
+                if (path.equals("/v1/shops") || path.equals("/v1/shops/{shopId}")) {
+                    operation.getResponses().putIfAbsent("404", new ApiResponse().description("城市未开放或商户不存在、已停用")
+                            .content(new Content().addMediaType("application/json", new MediaType()
+                                    .schema(new Schema<>().$ref("#/components/schemas/ErrorResult")))));
+                    operation.getResponses().putIfAbsent("503", new ApiResponse().description("商品权威查询暂不可用")
                             .content(new Content().addMediaType("application/json", new MediaType()
                                     .schema(new Schema<>().$ref("#/components/schemas/ErrorResult")))));
                 }

@@ -10,7 +10,8 @@ import org.springframework.cloud.openfeign.EnableFeignClients;
 @SpringBootApplication(scanBasePackages = {"com.roamly.merchant", "com.ray"})
 @MapperScan("com.ray.mapper")
 @EnableFeignClients(clients = {PlatformMediaClient.class,ReviewMediaClient.class,IdentityClient.class,
-        ConsumerIdentityClient.class,TradeEligibilityClient.class,PlatformAuditClient.class})
+        ConsumerIdentityClient.class,TradeEligibilityClient.class,PlatformAuditClient.class,
+        ProductShopApplicabilityClient.class})
 public class MerchantApplication {
     public static void main(String[] args) {
         SpringApplication.run(MerchantApplication.class, args);

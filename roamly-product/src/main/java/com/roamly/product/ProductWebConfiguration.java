@@ -100,7 +100,8 @@ public class ProductWebConfiguration implements WebMvcConfigurer {
                     MerchantVoucherPackageItemVO.class, BusinessMediaVO.class, PageResult.class,
                     PlatformSubsidyUpdateDTO.class, AdminVoucherReviewListItemVO.class,
                     AdminVoucherReviewDetailVO.class, ProductPurchaseSnapshot.class,
-                    ProductQuantityCommand.class, ProductQuantityReceipt.class)) {
+                    ProductQuantityCommand.class, ProductQuantityReceipt.class,
+                    com.roamly.api.product.ProductShopApplicability.class)) {
                 ModelConverters.getInstance().resolveAsResolvedSchema(new AnnotatedType(schema))
                         .referencedSchemas.forEach(api.getComponents()::addSchemas);
             }
