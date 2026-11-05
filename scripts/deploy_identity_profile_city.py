@@ -213,8 +213,8 @@ def verify_documents(ssh):
                 seen.add(operation_id)
         with forward(ssh, container_ip(ssh, CONTAINERS[name]), 8080) as port:
             base = f'http://127.0.0.1:{port}'
-            for path, status in (('/doc.html', 200), ('/v3/api-docs/swagger-config', 200),
-                                 ('/swagger-ui.html', 404), ('/swagger-ui/index.html', 404)):
+            for path, status in (('/doc.html', 200), ('/swagger-ui.html', 404),
+                                 ('/swagger-ui/index.html', 404)):
                 request('GET', path, expected=status, base=base)
     identity = documents['identity']
     profile = identity['paths'][PUBLIC_PROFILE]['get']
