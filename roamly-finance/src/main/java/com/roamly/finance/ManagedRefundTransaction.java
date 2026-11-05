@@ -24,9 +24,10 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.json.JsonMapper;
 
-/** 在短全局事务中创建代申请退款，锁内活动事实由finance负责，券与当前规则由trade负责。 */
+/** 先锁finance订单守卫，再操作去重与trade权威券，按原规则创建代申请退款。 */
 @Component
 public class ManagedRefundTransaction {
+    private static final String COMMAND = "MANAGED_REFUND_REQUEST";
     private final FinanceManagedRefundTradeGateway trade;
     private final FinanceRefundRepository refunds;
     private final AdminRefundDecisionTransaction decisions;
@@ -56,7 +57,7 @@ public class ManagedRefundTransaction {
         this.scenario = scenario == null ? "SUCCESS" : scenario.trim().toUpperCase(java.util.Locale.ROOT);
     }
 
-    /** ADMIN提交后同步人工批准；MERCHANT使用当前券状态决定自动执行或等待审核。 */
+    /** 有效订单先锁守卫再去重；非法订单保留原同键等待与指纹校验，不触碰守卫。 */
     @Transactional
     @GlobalTransactional(name = "roamly-request-managed-refund", timeoutMills = 10_000,
             rollbackFor = Exception.class)
@@ -69,7 +70,9 @@ public class ManagedRefundTransaction {
                 voucherIds.stream().sorted(java.util.Comparator.nullsFirst(Long::compareTo)).toList(),
                 reason, description == null ? json.nullNode() : json.valueToTree(description))));
         try {
-            var result = commands.execute("refund", "MANAGED_REFUND_REQUEST", key, fingerprint, () -> {
+            // 非法订单不写守卫，但仍由原去重门禁等待同键命令，保留并发指纹冲突优先。
+            if (orderId > 0) refunds.lockRefundOrder(orderId);
+            var result = commands.execute("refund", COMMAND, key, fingerprint, () -> {
                 var replay = refunds.findReplay(key);
                 if (replay != null) {
                     requireReplay(replay, source, applicantId, orderId, voucherIds, reason, description);
@@ -78,7 +81,6 @@ public class ManagedRefundTransaction {
                 }
                 if (orderId <= 0) throw FinanceBusinessException.conflict(
                         "REFUND_ORDER_NOT_ELIGIBLE", "订单当前不可退款");
-                refunds.lockRefundOrder(orderId);
                 var active = refunds.lockActiveVoucherIds(orderId).stream().distinct()
                         .filter(voucherIds::contains).sorted().map(String::valueOf).toList();
                 long refundId = identifiers.nextId(this).longValue();

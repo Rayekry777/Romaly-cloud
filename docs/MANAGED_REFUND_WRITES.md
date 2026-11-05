@@ -18,7 +18,9 @@ finance只写自身退款主表、逐券快照、原执行尝试、命令去重�
 
 finance在同一个短Seata事务内取得订单协调锁，并以两次单表`FOR UPDATE`当前读读取REQUESTED、PROCESSING、SUCCEEDED退款及其逐券集合；不使用跨库SQL或Seata不支持的JOIN锁。只向trade传递本次选择券交集、排序后的activeVoucherIds。trade锁订单和券后按原顺序判断订单PAID、券归属与状态、活动退款、当前商品存在和当前退款政策。非法管理员券ID在订单PAID判断后统一为409，不能被内部参数绑定提前改为400。
 
-消费者单券退款也必须遵循相同跨库锁序。finance在写事务外通过`trade.refund.read`精确GET，以`userId + voucherId`无锁读取发券后不可变的`orderId`；该接口只返回字符串订单ID，不返回券、订单或用户Entity，也不接受Bearer、XID、业务幂等键或正文。进入Seata后先创建/重放finance命令、锁`refund_order_decision_guard`，再调用trade预占并取得订单/券锁，最后写finance退款事实。订单内多券请求直接使用公开请求中的orderId但采用相同写事务锁序。这样消费者与管理来源均固定为finance守卫先于trade锁，避免同一订单跨来源并发产生锁反转；单券公开幂等指纹仍保留空orderId语义，不因内部预解析改变既有重放结果。为保持既有重放可用性，finance可在解析trade前无锁读取已完成命令，但只有Outbox同时存在相同XID、`VoucherRefund`聚合及`global_outcome=COMMITTED`时才返回原退款；指纹冲突仍409，命令未完成或全局结果未知仍进入权威解析和事务内二次去重。
+消费者单券退款也必须遵循相同跨库锁序。finance在写事务外通过`trade.refund.read`精确GET，以`userId + voucherId`无锁读取发券后不可变的`orderId`；该接口只返回字符串订单ID，不返回券、订单或用户Entity，也不接受Bearer、XID、业务幂等键或正文。进入Seata后先锁`refund_order_decision_guard`，再创建/重放finance命令，随后调用trade预占并取得订单/券锁，最后写finance退款事实。订单内多券请求直接使用公开请求中的orderId但采用相同写事务锁序。消费者、管理来源及人工审核的有效订单统一为finance守卫先于任何命令去重写入，并先于trade锁；单券公开幂等指纹仍保留空orderId语义，不因内部预解析改变既有重放结果。为保持既有重放可用性，finance可在解析trade前无锁读取已完成命令，但只有Outbox同时存在相同XID、`VoucherRefund`聚合及`global_outcome=COMMITTED`时才返回原退款；指纹冲突仍409，命令未完成或全局结果未知仍进入权威解析和事务内二次去重。
+
+锁序修复继续开发中：后续VM真实并发仍发现去重表gap锁与订单守卫互相等待，消费者返回500，MySQL错误1213/SQLSTATE40001，`lock_deadlocks`由0变1；见`docs/verification/managed-refund-writes-attempt-ecb5a30-2.json`。仅把守卫放在trade前仍不足，因为管理端即时批准还会创建审核去重行。本次将消费者与管理来源的有效订单守卫前移到最外层`commands.execute`之前，人工审核原有guard→dedup顺序保持。非法order不能写守卫，但仍进入原`commands.execute`等待同键赢家，再保留完成重放/指纹冲突/原退款核对优先于订单资格错误，避免无锁RR旧快照提前返回错误。单元测试将commands纳入三路径`InOrder`，并模拟负order同键等待；这些测试只证明调用顺序和模拟门禁语义，不能宣称真实MySQL gap锁已消除，必须以新SHA复跑真实并发。
 
 管理来源预占在Seata分支内仍需读取product当前退款政策和展示摘要，但该GET不是全局事务分支。首次VM运行发现Seata Feign会在发送阶段自动附加`TX_XID`，与product只读接口“拒绝XID”的安全契约冲突。trade现只在`orderPresentations`调用期间从线程上下文摘除XID，并在成功或异常的`finally`原样恢复；product客户端和服务端拒绝规则不放宽，库存预占/返还/销量确认等写命令仍显式传播XID。
 
@@ -45,6 +47,7 @@ FAILED人工重试复用原attempt的ID和首次渠道幂等键，不按新HTTP�
 - 最后针对重放先序、当前读防旧快照及Mock场景刷新复跑：`mvn -pl roamly-finance -am '-Dtest=AdminRefundDecisionTransactionTest,ManagedRefundTransactionTest' '-Dsurefire.failIfNoSpecifiedTests=false' test`，13项通过，和上述41项属于重叠验证，不累加为独立测试数。单体20项亦在Mock场景刷新后复跑通过。
 - 锁序与安全重放修复后执行`mvn -q -pl roamly-trade,roamly-finance -am test '-Dstyle.color=never'`：infrastructure 35项（7项环境跳过）、clients 59项、trade 272项、finance 166项，共532项，0失败/错误；新增内部客户端请求约束、过滤器scope、只读解析404、单券错误顺序、公开幂等指纹、全局提交证据门禁和finance守卫先于trade命令的顺序断言。
 - XID隔离执行`mvn -pl roamly-trade,roamly-clients -am '-Dtest=AdminOrderSummaryGatewayTest,TradeManagedRefundReservationServiceTest,ProductTradeClientRuntimeTest' '-Dsurefire.failIfNoSpecifiedTests=false' test`：clients 1项、trade 13项，0失败/错误；覆盖只读调用成功/异常恢复原XID、真实Feign读请求不含XID和写库存命令继续传播XID。
+- 本次guard→任何去重写入修复执行`mvn -pl roamly-finance -am '-Dtest=FinanceRefundTransactionTest,ManagedRefundTransactionTest,AdminRefundDecisionTransactionTest,FinanceRefundServiceTest,FinanceRuntimeContractTest' '-Dsurefire.failIfNoSpecifiedTests=false' test`：40项通过、0失败/错误/跳过；随后`mvn -pl roamly-finance -am compile`通过。负order经原命令门禁等待、完成直返及指纹冲突优先均有定向断言，真实MySQL同订单并发尚未复验，仍标开发中。
 - 两仓任务文件`git diff --check`通过；既有文件换行规范提示不影响结果。说明收紧和重试修复未生成DDL变化。
 
 首次VM尝试已完成新旧镜像健康回滚并安全清零夹具，但在业务用例初段发现并修复上述XID透传缺陷；该失败证据不能作为接口实现完成证据。尚需以新SHA完成真实库同订单消费者/管理来源并发、跨服务成功/回滚、MQ唤醒与扫描恢复、数据库账号跨库1142、独立scope与签名拒绝、旧镜像回滚和当前恢复。源码或mock通过不代表上述运行验收已完成；本批无Flyway结构变化，不执行repair或修改历史迁移。

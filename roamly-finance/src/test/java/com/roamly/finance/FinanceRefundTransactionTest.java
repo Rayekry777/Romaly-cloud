@@ -34,7 +34,7 @@ import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-/** 固定finance退款事实、逐券快照、执行尝试和Outbox处于同一全局分支。 */
+/** 固定退款写入调用顺序；模拟互斥测试不证明真实MySQL不存在gap锁或死锁。 */
 class FinanceRefundTransactionTest {
     private final FinanceAuthorityGateway authorities = mock(FinanceAuthorityGateway.class);
     private final FinanceRefundRepository repository = mock(FinanceRefundRepository.class);
@@ -135,8 +135,12 @@ class FinanceRefundTransactionTest {
         verify(repository).insertAttempt(93L, 91L, "refund-exec:91", 300L, "SUCCESS");
         verify(events).appendRequested(91L, receipt, "request-91",
                 "192.168.126.129:8091:601");
-        var writeOrder = inOrder(repository, authorities);
+        var writeOrder = inOrder(repository, commands, authorities);
         writeOrder.verify(repository).lockRefundOrder(71L);
+        writeOrder.verify(commands).execute(org.mockito.ArgumentMatchers.eq("consumer"),
+                org.mockito.ArgumentMatchers.eq("CONSUMER_REFUND_REQUEST"),
+                org.mockito.ArgumentMatchers.eq("refund-key-001"),
+                org.mockito.ArgumentMatchers.eq("a".repeat(64)), any());
         writeOrder.verify(authorities).reserveRefund(anyString(), any());
         writeOrder.verify(repository).insertRefund(91L, receipt, "PLAN_CHANGED", null,
                 "MOCK", "refund-key-001", LocalDateTime.of(2026, 10, 25, 12, 0));
@@ -161,7 +165,7 @@ class FinanceRefundTransactionTest {
     }
 
     @Test
-    void serializesSameOrderBeforeEitherTradeReservation() throws Exception {
+    void simulatesSerialTradeCallsBehindOrderGuard() throws Exception {
         ReentrantLock orderGuard = new ReentrantLock();
         CountDownLatch firstInsideTrade = new CountDownLatch(1);
         CountDownLatch allowFirstToReturn = new CountDownLatch(1);

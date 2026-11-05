@@ -167,7 +167,7 @@ public class FinanceRefundRepository {
         return rows.isEmpty() ? null : rows.getFirst();
     }
 
-    /** 在锁退款前固定取得订单级协调锁，避免同订单并发驳回遗漏最终汇总。 */
+    /** 在命令去重写入、trade锁或退款行锁之前取得订单守卫，统一跨来源写入顺序。 */
     public void lockRefundOrder(long orderId) {
         jdbc.update("""
                 INSERT INTO refund_order_decision_guard(order_id) VALUES (?)

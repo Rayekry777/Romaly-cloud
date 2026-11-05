@@ -14,6 +14,9 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 import org.apache.seata.core.context.RootContext;
 import org.junit.jupiter.api.*;
@@ -61,8 +64,10 @@ class ManagedRefundTransactionTest {
         verify(refunds).insertManagedRefund(eq(91L), eq(receipt), eq("MERCHANT"), eq(9L),
                 eq("OTHER"), eq("说明"), isNull(), eq("managed-key-001"), any());
         verify(events).appendRequested(91L, receipt, "request-1", "test-managed-xid");
-        var order = inOrder(refunds, trade);
+        var order = inOrder(refunds, commands, trade);
         order.verify(refunds).lockRefundOrder(71L);
+        order.verify(commands).execute(eq("refund"), eq("MANAGED_REFUND_REQUEST"),
+                eq("managed-key-001"), anyString(), any());
         order.verify(refunds).lockActiveVoucherIds(71L);
         order.verify(trade).reserve(anyString(), any());
     }
@@ -77,7 +82,11 @@ class ManagedRefundTransactionTest {
         when(decisions.decide(91L, 9L, true, null, "managed-key-001:approve", "request-1"))
                 .thenReturn(new AdminRefundDecisionTransaction.Outcome(91L, true, "test-managed-xid"));
         create("ADMIN", null);
-        verify(decisions).decide(91L, 9L, true, null, "managed-key-001:approve", "request-1");
+        var order = inOrder(refunds, commands, decisions);
+        order.verify(refunds).lockRefundOrder(71L);
+        order.verify(commands).execute(eq("refund"), eq("MANAGED_REFUND_REQUEST"),
+                eq("managed-key-001"), anyString(), any());
+        order.verify(decisions).decide(91L, 9L, true, null, "managed-key-001:approve", "request-1");
         verify(events, never()).appendRequested(anyLong(), any(), anyString(), anyString());
         verify(refunds, never()).insertAttempt(anyLong(), anyLong(), anyString(), anyLong(), any());
     }
@@ -109,6 +118,67 @@ class ManagedRefundTransactionTest {
                 "ADMIN", 9L, null, -1L, List.of(81L), "OTHER", null, "managed-key-001", "request-1"));
         assertEquals("REFUND_ORDER_NOT_ELIGIBLE", invalid.code());
         verifyNoInteractions(trade);
+        verify(refunds, never()).lockRefundOrder(anyLong());
+        verify(commands, times(2)).execute(eq("refund"), eq("MANAGED_REFUND_REQUEST"),
+                eq("managed-key-001"), anyString(), any());
+    }
+    @Test void invalidOrderKeepsCommandFingerprintConflictAheadOfEligibilityWithoutGuard() {
+        doThrow(new JdbcCommandDeduplication.FingerprintConflict()).when(commands)
+                .execute(eq("refund"), eq("MANAGED_REFUND_REQUEST"), eq("managed-key-001"), anyString(), any());
+        var error = assertThrows(FinanceBusinessException.class, () -> transaction.create(
+                "ADMIN", 9L, null, -1L, List.of(81L), "OTHER", null, "managed-key-001", "request-1"));
+        assertEquals("REFUND_IDEMPOTENCY_CONFLICT", error.code());
+        verify(refunds, never()).lockRefundOrder(anyLong());
+        verify(refunds, never()).findReplay(anyString());
+        verify(commands).execute(eq("refund"), eq("MANAGED_REFUND_REQUEST"),
+                eq("managed-key-001"), anyString(), any());
+    }
+    @Test void invalidOrderReplaysCompletedMatchingCommandWithoutCreatingGuard() {
+        var original = JsonMapper.builder().build().createObjectNode()
+                .put("refundId", "90").put("xid", "original-xid");
+        doReturn(original).when(commands).execute(eq("refund"), eq("MANAGED_REFUND_REQUEST"),
+                eq("managed-key-001"), anyString(), any());
+        var result = transaction.create("ADMIN", 9L, null, -1L, List.of(81L), "OTHER", null,
+                "managed-key-001", "request-1");
+        assertEquals(new ManagedRefundTransaction.Outcome(90L, "original-xid"), result);
+        verify(refunds, never()).lockRefundOrder(anyLong());
+        verify(commands).execute(eq("refund"), eq("MANAGED_REFUND_REQUEST"),
+                eq("managed-key-001"), anyString(), any());
+        verify(refunds, never()).findReplay(anyString());
+    }
+    /** 模拟同键命令尚未结束时的等待，不将此替代真实MySQL隔离与锁验收。 */
+    @Test void invalidOrderWaitsForCommandGateBeforeEligibility() throws Exception {
+        var entered = new CountDownLatch(1);
+        var winnerCommitted = new CountDownLatch(1);
+        doAnswer(invocation -> {
+            entered.countDown();
+            if (!winnerCommitted.await(2, TimeUnit.SECONDS)) {
+                throw new AssertionError("same-key winner was not released");
+            }
+            throw new JdbcCommandDeduplication.FingerprintConflict();
+        }).when(commands).execute(eq("refund"), eq("MANAGED_REFUND_REQUEST"),
+                eq("managed-key-001"), anyString(), any());
+        try (var executor = Executors.newSingleThreadExecutor()) {
+            var negative = executor.submit(() -> {
+                RootContext.bind("negative-order-xid");
+                try {
+                    return assertThrows(FinanceBusinessException.class, () -> transaction.create(
+                            "ADMIN", 9L, null, -1L, List.of(81L), "OTHER", null,
+                            "managed-key-001", "request-1"));
+                } finally {
+                    RootContext.unbind();
+                }
+            });
+            try {
+                assertTrue(entered.await(2, TimeUnit.SECONDS));
+                assertFalse(negative.isDone());
+            } finally {
+                winnerCommitted.countDown();
+            }
+            assertEquals("REFUND_IDEMPOTENCY_CONFLICT", negative.get(2, TimeUnit.SECONDS).code());
+        }
+        verify(refunds, never()).lockRefundOrder(anyLong());
+        verify(refunds, never()).findReplay(anyString());
     }
     @Test void malformedReceiptFailsClosedAndCreatesNoFact() {
         when(trade.reserve(anyString(), any())).thenReturn(new RefundReservationReceipt(

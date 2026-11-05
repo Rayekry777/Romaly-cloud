@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -69,6 +70,12 @@ class AdminRefundDecisionTransactionTest {
         verify(repository).insertAttempt(93L, 91L, "approve-key-001:execute", 300L, "SUCCESS");
         verify(events).appendDecision(refund(), 9L, true, null, "request-91",
                 "192.168.126.129:8091:801", time());
+        var order = inOrder(repository, commands, authorities);
+        order.verify(repository).lockRefundOrder(71L);
+        order.verify(commands).execute(org.mockito.ArgumentMatchers.eq("admin"),
+                org.mockito.ArgumentMatchers.eq("ADMIN_REFUND_DECISION"),
+                org.mockito.ArgumentMatchers.eq("approve-key-001"), anyString(), any());
+        order.verify(authorities).decideRefund(anyString(), any());
     }
 
     @Test void rejectionFailsItemsAndDoesNotCreateExecutionAttempt() {

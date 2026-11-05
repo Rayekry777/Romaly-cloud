@@ -18,7 +18,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.json.JsonMapper;
 
-/** 在短Seata事务中原子预占trade券并创建finance退款、明细、尝试和Outbox。 */
+/** 在短Seata事务中按订单守卫、命令去重、trade锁的顺序原子创建退款与执行事实。 */
 @Component
 public class FinanceRefundTransaction {
     private static final String COMMAND = "CONSUMER_REFUND_REQUEST";
@@ -76,6 +76,7 @@ public class FinanceRefundTransaction {
         }
     }
 
+    /** 先取得订单守卫再操作命令去重，避免与持守卫的人工批准形成gap锁反转。 */
     @Transactional
     @GlobalTransactional(name = "roamly-request-consumer-refund", timeoutMills = 10_000,
             rollbackFor = Exception.class)
@@ -86,9 +87,9 @@ public class FinanceRefundTransaction {
             throw new FinanceBusinessException(503, "REFUND_GLOBAL_TRANSACTION_REQUIRED",
                     "退款申请必须在全局事务中提交");
         }
+        refunds.lockRefundOrder(orderId);
         try {
             var result = commands.execute("consumer", COMMAND, idempotencyKey, fingerprint, () -> {
-                refunds.lockRefundOrder(orderId);
                 long refundId = identifiers.nextId(this).longValue();
                 LocalDateTime now = LocalDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS);
                 var command = new RefundReservationCommand(Long.toString(refundId),

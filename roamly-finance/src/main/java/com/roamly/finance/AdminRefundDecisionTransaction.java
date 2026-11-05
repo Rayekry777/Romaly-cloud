@@ -55,6 +55,7 @@ public class AdminRefundDecisionTransaction {
                 ? "SUCCESS" : mockScenario.trim().toUpperCase(java.util.Locale.ROOT);
     }
 
+    /** 先取得订单守卫和原执行事实锁，再进入审核命令去重与trade状态修改。 */
     @Transactional
     @GlobalTransactional(name = "roamly-admin-refund-decision", timeoutMills = 10_000,
             rollbackFor = Exception.class)
