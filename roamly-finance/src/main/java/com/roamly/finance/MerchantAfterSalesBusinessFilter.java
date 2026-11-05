@@ -34,7 +34,7 @@ public class MerchantAfterSalesBusinessFilter extends OncePerRequestFilter {
     @Override protected void doFilterInternal(HttpServletRequest request,
             HttpServletResponse response, FilterChain chain) throws ServletException, IOException {
         try {
-            authority.businessAccess();
+            authority.businessAccess(request);
             chain.doFilter(request, response);
         } catch (FinanceBusinessException exception) {
             response.setStatus(exception.status());

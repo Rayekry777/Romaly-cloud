@@ -27,24 +27,26 @@ public class FinanceMerchantAfterSalesAuthority {
         this.request = request;
     }
 
-    /** 在MVC参数绑定前只执行原商户会话与经营门禁。 */
-    public MerchantAuthority businessAccess() { return invoke(Mode.ACCESS); }
+    /** 在MVC参数绑定前使用过滤器持有的原始请求执行商户会话与经营门禁。 */
+    public MerchantAuthority businessAccess(HttpServletRequest servletRequest) {
+        return invoke(Mode.ACCESS, servletRequest);
+    }
     /** 参数绑定后校验AFTER_SALES_READ。 */
-    public MerchantAuthority reader() { return invoke(Mode.READER); }
+    public MerchantAuthority reader() { return invoke(Mode.READER, request); }
     /** candidate参数绑定后校验AFTER_SALES_CREATE。 */
-    public MerchantAuthority creator() { return invoke(Mode.CREATOR); }
+    public MerchantAuthority creator() { return invoke(Mode.CREATOR, request); }
     /** 返回当前请求的稳定请求ID。 */
-    public String requestId() { return context().requestId(); }
+    public String requestId() { return context(request).requestId(); }
     /** 返回当前请求的标准追踪上下文。 */
-    public String traceparent() { return context().traceparent(); }
+    public String traceparent() { return context(request).traceparent(); }
 
-    private MerchantAuthority invoke(Mode mode) {
-        Context context = context();
+    private MerchantAuthority invoke(Mode mode, HttpServletRequest servletRequest) {
+        Context context = context(servletRequest);
         try {
             MerchantAuthority authority = switch (mode) {
-                case ACCESS -> merchants.access(bearer(), context.requestId(), context.traceparent());
-                case READER -> merchants.reader(bearer(), context.requestId(), context.traceparent());
-                case CREATOR -> merchants.creator(bearer(), context.requestId(), context.traceparent());
+                case ACCESS -> merchants.access(bearer(servletRequest), context.requestId(), context.traceparent());
+                case READER -> merchants.reader(bearer(servletRequest), context.requestId(), context.traceparent());
+                case CREATOR -> merchants.creator(bearer(servletRequest), context.requestId(), context.traceparent());
             };
             validate(authority);
             return authority;
@@ -92,8 +94,8 @@ public class FinanceMerchantAfterSalesAuthority {
         catch (RuntimeException ignored) { return ""; }
     }
 
-    private String bearer() {
-        var values = Collections.list(request.getHeaders("Authorization"));
+    private String bearer(HttpServletRequest servletRequest) {
+        var values = Collections.list(servletRequest.getHeaders("Authorization"));
         if (values.size() != 1 || !values.getFirst().startsWith("Bearer ")
                 || values.getFirst().length() <= 7) {
             throw FinanceBusinessException.unauthorized("UNAUTHORIZED", "登录已失效，请重新登录");
@@ -101,17 +103,17 @@ public class FinanceMerchantAfterSalesAuthority {
         return values.getFirst();
     }
 
-    private Context context() {
-        Object existing = request.getAttribute(CONTEXT);
+    private Context context(HttpServletRequest servletRequest) {
+        Object existing = servletRequest.getAttribute(CONTEXT);
         if (existing instanceof Context value) return value;
-        String requestId = request.getHeader("X-Roamly-Request-Id");
+        String requestId = servletRequest.getHeader("X-Roamly-Request-Id");
         if (requestId == null || !requestId.matches("[A-Za-z0-9._:-]{1,128}")) requestId = UUID.randomUUID().toString();
-        String trace = request.getHeader("traceparent");
+        String trace = servletRequest.getHeader("traceparent");
         if (trace == null || !trace.matches("00-(?!0{32}-)[a-f0-9]{32}-(?!0{16}-)[a-f0-9]{16}-0[01]")) {
             trace = "00-" + UUID.randomUUID().toString().replace("-", "") + "-1234567890123456-01";
         }
         Context value = new Context(requestId, trace);
-        request.setAttribute(CONTEXT, value);
+        servletRequest.setAttribute(CONTEXT, value);
         return value;
     }
 

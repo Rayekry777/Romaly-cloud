@@ -7,6 +7,10 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.roamly.api.merchant.MerchantAuthority;
+import com.roamly.clients.MerchantAfterSalesClient;
+import jakarta.servlet.http.HttpServletRequest;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -27,15 +31,15 @@ class MerchantAfterSalesBusinessFilterTest {
 
         filter.doFilter(request, response, chain);
 
-        verify(authority).businessAccess();
+        verify(authority).businessAccess(request);
         assertTrue(chain.getRequest() != null);
     }
 
     @Test
     void returnsOperatingFailureWithoutEnteringMvc() throws Exception {
-        when(authority.businessAccess()).thenThrow(new FinanceBusinessException(
-                403, "MERCHANT_SHOP_SUSPENDED", "所属门店当前不可经营"));
         var request = new MockHttpServletRequest("GET", "/v1/merchant/after-sales/candidate");
+        when(authority.businessAccess(request)).thenThrow(new FinanceBusinessException(
+                403, "MERCHANT_SHOP_SUSPENDED", "所属门店当前不可经营"));
         var response = new MockHttpServletResponse();
         var chain = new MockFilterChain();
 
@@ -53,6 +57,28 @@ class MerchantAfterSalesBusinessFilterTest {
         var adjacent = new MockHttpServletRequest("GET", "/v1/merchant/after-sales-extra");
         filter.doFilter(adjacent, new MockHttpServletResponse(), new MockFilterChain());
 
-        verify(authority, never()).businessAccess();
+        verify(authority, never()).businessAccess(org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    void earlyFilterAccessUsesRawRequestWithoutRequestContextProxy() {
+        MerchantAfterSalesClient client = mock(MerchantAfterSalesClient.class);
+        HttpServletRequest requestProxy = mock(HttpServletRequest.class);
+        when(requestProxy.getAttribute(org.mockito.ArgumentMatchers.anyString()))
+                .thenThrow(new IllegalStateException("No thread-bound request found"));
+        var rawRequest = new MockHttpServletRequest("GET", "/v1/merchant/after-sales");
+        rawRequest.addHeader("Authorization", "Bearer merchant-token");
+        MerchantAuthority expected = new MerchantAuthority(
+                "1", "TENANT", "ACTIVE", "2", List.of("AFTER_SALES_READ"));
+        when(client.access(org.mockito.ArgumentMatchers.eq("Bearer merchant-token"),
+                org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.anyString()))
+                .thenReturn(expected);
+        var realAuthority = new FinanceMerchantAfterSalesAuthority(client, requestProxy);
+
+        MerchantAuthority result = realAuthority.businessAccess(rawRequest);
+
+        assertEquals(expected, result);
+        verify(client).access(org.mockito.ArgumentMatchers.eq("Bearer merchant-token"),
+                org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.anyString());
     }
 }
