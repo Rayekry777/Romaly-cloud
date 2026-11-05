@@ -36,6 +36,15 @@ public interface MerchantAuthService {
     /** 校验核销查询经营资格，允许已激活核销员读取本店核销，不额外要求ORDER_READ。 */
     MerchantAuthority currentRedemptionReader();
 
+    /** 只校验售后公开路径的会话和经营门禁，不检查具体售后权限。 */
+    MerchantAuthority currentAfterSalesAccess();
+
+    /** 校验售后读权限并返回当前门店范围。 */
+    MerchantAuthority currentAfterSalesReader();
+
+    /** 校验售后创建权限并返回当前门店范围。 */
+    MerchantAuthority currentAfterSalesCreator();
+
     /** 返回当前商户会话对应的权威账号实体。 */
     MerchantAccount requireCurrentAccount();
 

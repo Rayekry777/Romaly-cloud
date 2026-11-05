@@ -46,7 +46,8 @@ public class ProductTradeAuthorityService {
                     String cover = product.getCoverMediaId() == null ? null
                             : "/v1/voucher-products/" + product.getId() + "/media/" + product.getCoverMediaId() + "/content";
                     return new com.roamly.api.product.ProductOrderPresentation(
-                            product.getId().toString(), type, label, cover);
+                            product.getId().toString(), type, label, cover, product.getTitle(),
+                            product.getRefundAnytime(), product.getRefundExpired());
                 }).toList();
     }
 

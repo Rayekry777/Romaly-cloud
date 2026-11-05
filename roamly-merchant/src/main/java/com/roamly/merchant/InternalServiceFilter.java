@@ -31,6 +31,9 @@ public class InternalServiceFilter extends OncePerRequestFilter {
     static final String SESSION_PATH = "/internal/v1/merchants/session";
     static final String ORDER_READER_PATH = "/internal/v1/merchants/order-reader";
     static final String REDEMPTION_READER_PATH = "/internal/v1/merchants/redemption-reader";
+    static final String AFTER_SALES_ACCESS_PATH = "/internal/v1/merchants/after-sales-access";
+    static final String AFTER_SALES_READER_PATH = "/internal/v1/merchants/after-sales-reader";
+    static final String AFTER_SALES_CREATOR_PATH = "/internal/v1/merchants/after-sales-creator";
     static final Pattern SHOP_CONTENT_PATH = Pattern.compile(
             "/internal/v1/shops/[1-9][0-9]*/content-(?:summary|availability)");
     static final Pattern SHOP_PRODUCT_PATH = Pattern.compile(
@@ -61,7 +64,8 @@ public class InternalServiceFilter extends OncePerRequestFilter {
                     || !caller.matches("roamly-[a-z-]{1,32}")
                     || scopes.isEmpty() || !Set.of("merchant.session.verify", "merchant.shop.content-read",
                             "merchant.post.placement", "merchant.city.content-read", "merchant.shop.product-read",
-                            "merchant.shop.trade-read")
+                            "merchant.shop.trade-read", "merchant.after-sales.access",
+                            "merchant.after-sales.read", "merchant.after-sales.create")
                             .containsAll(scopes)) {
                 throw new IllegalArgumentException("Invalid merchant service trust");
             }
@@ -103,6 +107,9 @@ public class InternalServiceFilter extends OncePerRequestFilter {
         if (nonce == null) { reject(response, 401, "INVALID_SERVICE_IDENTITY"); return; }
         String path = request.getRequestURI();
         boolean businessReader = ORDER_READER_PATH.equals(path) || REDEMPTION_READER_PATH.equals(path);
+        boolean afterSalesAccess = AFTER_SALES_ACCESS_PATH.equals(path);
+        boolean afterSalesReader = AFTER_SALES_READER_PATH.equals(path);
+        boolean afterSalesCreator = AFTER_SALES_CREATOR_PATH.equals(path);
         boolean session = SESSION_PATH.equals(path) || businessReader;
         boolean shopContent = SHOP_CONTENT_PATH.matcher(path).matches();
         boolean shopProduct = SHOP_PRODUCT_PATH.matcher(path).matches()
@@ -115,9 +122,16 @@ public class InternalServiceFilter extends OncePerRequestFilter {
                 : shopProduct ? "merchant.shop.product-read"
                 : shopTrade ? "merchant.shop.trade-read"
                 : postPlacement ? "merchant.post.placement"
-                : cityContent ? "merchant.city.content-read" : null;
+                : cityContent ? "merchant.city.content-read"
+                : afterSalesAccess ? "merchant.after-sales.access"
+                : afterSalesReader ? "merchant.after-sales.read"
+                : afterSalesCreator ? "merchant.after-sales.create" : null;
         if (requiredScope == null || !trust.scopes().contains(requiredScope)
                 || (businessReader && (!"roamly-trade".equals(trust.caller()) || request.getQueryString() != null
+                        || request.getHeader("Authorization") == null || request.getHeader("TX_XID") != null
+                        || request.getHeader("Idempotency-Key") != null))
+                || ((afterSalesAccess || afterSalesReader || afterSalesCreator)
+                    && (!"roamly-finance".equals(trust.caller()) || request.getQueryString() != null
                         || request.getHeader("Authorization") == null || request.getHeader("TX_XID") != null
                         || request.getHeader("Idempotency-Key") != null))
                 || ((shopContent || shopProduct || shopTrade || postPlacement || cityContent) && (request.getHeader("Authorization") != null

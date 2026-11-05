@@ -54,4 +54,25 @@ public class InternalMerchantController {
         @ApiResponse(responseCode = "403", description = "账号、门店或激活状态拒绝", content = @Content(schema = @Schema(implementation = ErrorResult.class))),
         @ApiResponse(responseCode = "409", description = "账号绑定门店缺失", content = @Content(schema = @Schema(implementation = ErrorResult.class)))})
     public MerchantAuthority redemptionReader() { return service.currentRedemptionReader(); }
+
+    /** finance在MVC参数绑定前调用，只恢复原商户经营门禁顺序。 */
+    @GetMapping("/after-sales-access")
+    @Operation(summary = "校验商户售后经营门禁", operationId = "InternalMerchantController_afterSalesAccess")
+    @SecurityRequirement(name = "ServiceIdentity")
+    @SecurityRequirement(name = "BearerAuth")
+    public MerchantAuthority afterSalesAccess() { return service.currentAfterSalesAccess(); }
+
+    /** finance在参数绑定后调用，仅允许拥有AFTER_SALES_READ的角色。 */
+    @GetMapping("/after-sales-reader")
+    @Operation(summary = "校验商户售后读权限", operationId = "InternalMerchantController_afterSalesReader")
+    @SecurityRequirement(name = "ServiceIdentity")
+    @SecurityRequirement(name = "BearerAuth")
+    public MerchantAuthority afterSalesReader() { return service.currentAfterSalesReader(); }
+
+    /** finance在candidate参数绑定后调用，VERIFIER不可读取。 */
+    @GetMapping("/after-sales-creator")
+    @Operation(summary = "校验商户售后创建权限", operationId = "InternalMerchantController_afterSalesCreator")
+    @SecurityRequirement(name = "ServiceIdentity")
+    @SecurityRequirement(name = "BearerAuth")
+    public MerchantAuthority afterSalesCreator() { return service.currentAfterSalesCreator(); }
 }

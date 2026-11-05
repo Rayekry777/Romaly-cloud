@@ -1,17 +1,17 @@
 # 下一批七项退款与商户售后对齐设计
 
-日期：2026-11-04。状态：**未实现**。本文件仅记录源码扫描、设计落点和待验收风险，不代表七项接口、内部契约、配置或部署已经完成。本批设计不改变业务规则；发现既有逻辑缺陷时，先明确口径并同步单体与微服务，不能仅在新实现中悄悄修正。
+日期：2026-11-05。状态：**四项商户售后只读接口已完成本地源码与测试，三项写接口未实现，虚拟机尚未部署验收**。本批设计不改变业务规则；发现既有逻辑缺陷时，先明确口径并同步单体与微服务，不能仅在新实现中悄悄修正。
 
-源码路径均相对于对应仓库根目录。单体为 `D:/JavaPro/roamly/Roamly`，微服务为 `D:/JavaPro/roamly/Roamly-cloud`。本次准备未修改 Java、未运行 Maven、未访问虚拟机、未提交 Git。
+源码路径均相对于对应仓库根目录。单体为 `D:/JavaPro/roamly/Roamly`，微服务为 `D:/JavaPro/roamly/Roamly-cloud`。四项只读接口已修改 Java 并完成聚焦测试、跨模块测试和随机端口 OpenAPI 验证；本批尚未访问虚拟机、未执行真实数据库/Gateway 验收、未提交 Git。
 
 ## 1. 七个公开接口与单体真源
 
 | 方法和路径 | 稳定 operationId | 单体方法 | 关键权限或结果 |
 |---|---|---|---|
-| `GET /v1/merchant/after-sales` | `listMerchantAfterSales` | `merchantList(status,stage,keyword,page,size)` | `merchant:after-sales:read`，本店，精确状态或聚合阶段，不能同时使用 |
-| `GET /v1/merchant/after-sales/candidate` | `getMerchantRefundCandidate` | `merchantCandidate(keyword)` | `merchant:after-sales:create`，订单号优先、完整券码其次，不修改券状态 |
-| `GET /v1/merchant/after-sales/{id}` | `getMerchantAfterSale` | `merchantGet(id)` | `merchant:after-sales:read`，不存在及跨店均404 |
-| `GET /v1/merchant/after-sales/{id}/timeline` | `getMerchantAfterSaleTimeline` | `merchantTimeline(id)` | 同上，复用原时间线事件与排序 |
+| `GET /v1/merchant/after-sales` | `MerchantRefundController_list` | `merchantList(status,stage,keyword,page,size)` | `merchant:after-sales:read`，本店，精确状态或聚合阶段，不能同时使用 |
+| `GET /v1/merchant/after-sales/candidate` | `MerchantRefundController_candidate` | `merchantCandidate(keyword)` | `merchant:after-sales:create`，订单号优先、完整券码其次，不修改券状态 |
+| `GET /v1/merchant/after-sales/{id}` | `MerchantRefundController_get` | `merchantGet(id)` | `merchant:after-sales:read`，不存在及跨店均404 |
+| `GET /v1/merchant/after-sales/{id}/timeline` | `MerchantRefundController_timeline` | `merchantTimeline(id)` | 同上，复用原时间线事件与排序 |
 | `POST /v1/merchant/after-sales` | `createMerchantAfterSale` | `merchantRequest(request,key)` | `merchant:after-sales:create`，来源MERCHANT，申请人为当前商户账号 |
 | `POST /v1/admin/refunds` | `createAdminRefund` | `adminRequest(request,key)` | `REFUND_MANAGE`，来源ADMIN，发起后立即经过原人工审批入口 |
 | `POST /v1/admin/refunds/{id}/retry` | `retryAdminRefund` | `decide(id,true,null,key)` | `REFUND_MANAGE`，原方法允许FAILED人工重试，不能直接复用当前仅处理REQUESTED的实现 |
@@ -228,4 +228,17 @@ active退款为finance事实，finance必须在受协调锁保护的当前读中
 12. 当前商品改名、缺商品/缺订单、最新支付渠道变化的展示决定经两端样例证明；既有消费者/管理员查询和审批保持回归。
 13. 新读接口重复/错配/缺行/越界批次、精确scope/反向拒绝、外部internal拒绝、实际OpenAPI/UI与Schema；只读请求前后业务事实、券、核销、账本、attempt和Outbox不变。
 
-以上全部属于后续实施与验收目标；本文件不以设计或只读扫描代替编译、测试、数据库事实、真实Gateway或回滚验证。
+## 10. 四项只读接口当前实现证据
+
+已完成的本地源码能力：
+
+- finance 提供列表、候选、详情和时间线四个公开 GET，经营门禁在 MVC 参数绑定前执行，读/创建权限在参数绑定后分别由 merchant 权威校验；VERIFIER 不获得售后读写权限。
+- finance 只查询自身退款、逐券和支付事实；trade 只查询自身订单与用户券；product 返回当前标题及退款规则；没有跨库 Join、共享 Entity 或跨库 Mapper。
+- 列表保留 status 不 trim、stage 映射、精确 ID/券码关键词、`created_time DESC,id DESC`、最新支付按 `created_time DESC,id DESC` 和当前商品标题口径。
+- 候选保留数字订单优先、券码后备、`sequence_no,id` 顺序、UNUSED/USED 商户资格、到期边界、活动退款三状态、订单金额尾差分摊和历史 quantity 原值。商品种类超过 100 时按 100 分批读取权威规则，不截断公开券列表。
+- 内部 read scope、精确路径、caller、Bearer/XID/幂等上下文限制均有测试；候选 404 只透传可信业务错误码，路由 404、空回执、旧协议或畸形回执均失败关闭为 503。
+- 随机端口 `/v3/api-docs` 和 `/doc.html` 已验证四个 operationId、安全声明、404/503 声明；缺参数和类型错误保持 `INVALID_PARAMETER`，约束失败继续保持原 `VALIDATION_FAILED`。
+
+本地验证结果：四项核心聚焦测试 48 项通过；补强后执行受影响模块全量测试，`roamly-infrastructure` 33 项（7 项环境集成测试跳过）、`roamly-clients` 57 项、`roamly-merchant` 192 项、`roamly-product` 126 项、`roamly-trade` 260 项、`roamly-finance` 139 项，共 807 项，失败与错误均为 0。候选回执、批量、内部 scope、参数与随机端口 OpenAPI 测试均包含在本轮结果中。
+
+仍未验证：虚拟机镜像、真实 MySQL/Flyway、Nacos 注册、Gateway 路由、真实商户 Token、两店隔离数据样例、依赖停机恢复、旧镜像回退和跨库 1142。三项写接口仍按本文设计保持未实现，不得由四项只读完成状态推断为七项全部完成。

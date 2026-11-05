@@ -347,6 +347,25 @@ class MerchantAuthServiceImplTest {
         org.mockito.Mockito.verify(stpLogic,org.mockito.Mockito.times(2)).logout();
     }
 
+    @Test
+    void afterSalesAccessSeparatesOperatingGateFromReadAndCreatePermissions() {
+        when(stpLogic.getLoginIdAsLong()).thenReturn(8L);
+        var account = account(MerchantAccountStatus.ACTIVE)
+                .setRole(MerchantRole.VERIFIER.name()).setShopId(3L);
+        when(mapper.selectById(8L)).thenReturn(account);
+        when(shopMapper.selectById(3L)).thenReturn(new Shop().setId(3L).setStatus("ACTIVE"));
+
+        assertEquals("3", service.currentAfterSalesAccess().shopId());
+        assertEquals("MERCHANT_FORBIDDEN",
+                assertThrows(BusinessException.class, service::currentAfterSalesReader).code());
+        assertEquals("MERCHANT_FORBIDDEN",
+                assertThrows(BusinessException.class, service::currentAfterSalesCreator).code());
+
+        account.setRole(MerchantRole.MANAGER.name());
+        assertEquals("3", service.currentAfterSalesReader().shopId());
+        assertEquals("3", service.currentAfterSalesCreator().shopId());
+    }
+
     private static Stream<MerchantAccountStatus> statusCases() {
         return Stream.of(MerchantAccountStatus.values());
     }

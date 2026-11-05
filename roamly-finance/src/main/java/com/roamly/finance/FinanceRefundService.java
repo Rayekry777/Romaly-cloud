@@ -189,6 +189,24 @@ public class FinanceRefundService {
 
     private VoucherRefundVO toView(FinanceRefundRepository.Refund refund,
             List<FinanceRefundRepository.Item> refundItems) {
+        return toView(refund, refundItems, refund.productTitle(), refund.paymentProvider());
+    }
+
+    /** 使用当前商品标题与finance最新支付渠道组装商户售后视图。 */
+    VoucherRefundVO merchantView(FinanceRefundRepository.Refund refund,
+            List<FinanceRefundRepository.Item> refundItems, String productTitle,
+            String paymentProvider) {
+        return toView(refund, refundItems, productTitle, paymentProvider);
+    }
+
+    /** 复用现有时间线口径组装商户可见事件。 */
+    List<RefundTimelineEventVO> merchantTimeline(FinanceRefundRepository.Refund refund) {
+        return timeline(refund);
+    }
+
+    private VoucherRefundVO toView(FinanceRefundRepository.Refund refund,
+            List<FinanceRefundRepository.Item> refundItems, String productTitle,
+            String paymentProvider) {
         List<VoucherRefundItemVO> items = refundItems.stream()
                 .map(item -> new VoucherRefundItemVO(Long.toString(item.id()),
                         Long.toString(item.voucherId()), item.redeemed(), item.saleAmount(),
@@ -200,7 +218,7 @@ public class FinanceRefundService {
         return new VoucherRefundVO(Long.toString(refund.id()),
                 Long.toString(refund.voucherId()), Long.toString(refund.orderId()), refund.amount(),
                 refund.status(), refund.reason(), reasonLabel(refund.reason()), refund.description(),
-                refund.productTitle(), refund.paymentProvider(), Long.toString(refund.id()),
+                productTitle, paymentProvider, Long.toString(refund.id()),
                 Long.toString(refund.orderId()), refund.requestedTime(), refund.processedTime(),
                 refund.source(), refund.rejectReason(), refund.failureCode(), refund.failureMessage(),
                 refund.providerRefundNo(), refund.decisionStatus(), refund.executionStatus(),
@@ -281,6 +299,7 @@ public class FinanceRefundService {
                 Map.entry("QUEUE_TOO_LONG", "预约不上/排队太久"),
                 Map.entry("CANNOT_CONTACT_SHOP", "联系不上商家"),
                 Map.entry("SHOP_NOT_SERVING", "商家营业但不接待"),
+                Map.entry("SHOP_EXCEPTION", "商户发起退款"),
                 Map.entry("OTHER", "其他")).getOrDefault(code, code);
     }
 

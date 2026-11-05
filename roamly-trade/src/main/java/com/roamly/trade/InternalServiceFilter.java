@@ -23,6 +23,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
@@ -38,6 +39,7 @@ public class InternalServiceFilter extends OncePerRequestFilter {
     static final String ELIGIBILITY_SCOPE = "trade.consumption-eligibility.read";
     static final String PRODUCT_ORDER_SCOPE = "trade.product-order.read";
     static final String REFUND_WRITE_SCOPE = "trade.refund.write";
+    static final String REFUND_READ_SCOPE = "trade.refund.read";
     static final String FINANCE_SUMMARY_SCOPE = "trade.finance-summary.read";
     static final String SUPPORT_CONTEXT_SCOPE = "trade.support-context.read";
     private static final Set<String> SUPPORT_CONTEXT_PATHS = Set.of(
@@ -46,6 +48,12 @@ public class InternalServiceFilter extends OncePerRequestFilter {
     private static final Set<String> REFUND_PATHS = Set.of(
             "/internal/v1/refunds/reservations", "/internal/v1/refunds/decisions",
             "/internal/v1/refunds/results");
+    private static final Pattern REFUND_CANDIDATE_PATH = Pattern.compile(
+            "/internal/v1/refunds/merchant-candidates/shops/[1-9][0-9]*/keys/[0-9]+/[a-f0-9]{64}");
+    private static final Pattern REFUND_REFERENCE_PATH = Pattern.compile(
+            "/internal/v1/refunds/order-references/[1-9][0-9]*(?:-[1-9][0-9]*){0,99}");
+    private static final Pattern REFUND_CODE_PATH = Pattern.compile(
+            "/internal/v1/refunds/voucher-code-resolutions/shops/[1-9][0-9]*/hashes/[a-f0-9]{64}");
     private static final int MAX_REFUND_BODY = 8192;
 
     private record Trust(String caller, PublicKey key, Set<String> scopes) {}
@@ -71,6 +79,7 @@ public class InternalServiceFilter extends OncePerRequestFilter {
                     && scopes.equals(Set.of(PRODUCT_ORDER_SCOPE));
             boolean finance = caller.equals("roamly-finance")
                     && (scopes.equals(Set.of(REFUND_WRITE_SCOPE))
+                    || scopes.equals(Set.of(REFUND_READ_SCOPE))
                     || scopes.equals(Set.of(FINANCE_SUMMARY_SCOPE)));
             boolean support = caller.equals("roamly-support")
                     && scopes.equals(Set.of(SUPPORT_CONTEXT_SCOPE));
@@ -93,6 +102,9 @@ public class InternalServiceFilter extends OncePerRequestFilter {
             HttpServletResponse response, FilterChain chain) throws ServletException, IOException {
         String path = request.getRequestURI();
         boolean refund = REFUND_PATHS.contains(path);
+        boolean refundRead = REFUND_CANDIDATE_PATH.matcher(path).matches()
+                || REFUND_REFERENCE_PATH.matcher(path).matches()
+                || REFUND_CODE_PATH.matcher(path).matches();
         boolean supportContext = SUPPORT_CONTEXT_PATHS.contains(path);
         for (String name : List.of(ServiceRequestProof.TOKEN, ServiceRequestProof.CALLER,
                 ServiceRequestProof.REQUEST_ID, "traceparent")) {
@@ -148,13 +160,16 @@ public class InternalServiceFilter extends OncePerRequestFilter {
                 && trust.scopes().contains(PRODUCT_ORDER_SCOPE);
         boolean refundWrite = refund && trust.caller().equals("roamly-finance")
                 && trust.scopes().contains(REFUND_WRITE_SCOPE);
+        boolean refundReader = refundRead && trust.caller().equals("roamly-finance")
+                && trust.scopes().contains(REFUND_READ_SCOPE);
         boolean financeSummary = path.matches(
                 "/internal/v1/finance/shops/[1-9][0-9]*/days/[0-9]{4}-[0-9]{2}-[0-9]{2}/redemptions")
                 && trust.caller().equals("roamly-finance")
                 && trust.scopes().contains(FINANCE_SUMMARY_SCOPE);
         boolean supportRead = supportContext && trust.caller().equals("roamly-support")
                 && trust.scopes().contains(SUPPORT_CONTEXT_SCOPE);
-        if (!eligibility && !productOrder && !refundWrite && !financeSummary && !supportRead) {
+        if (!eligibility && !productOrder && !refundWrite && !refundReader
+                && !financeSummary && !supportRead) {
             reject(response, 403, "SERVICE_SCOPE_DENIED"); return;
         }
         try {

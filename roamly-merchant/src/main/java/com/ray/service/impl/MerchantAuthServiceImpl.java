@@ -227,11 +227,42 @@ public class MerchantAuthServiceImpl implements MerchantAuthService {
         return authority;
     }
 
+    /** 保留商户售后公开路径在Controller参数绑定前的经营门禁。 */
+    @Override
+    public MerchantAuthority currentAfterSalesAccess() {
+        assertRequestAllowed("GET", "/v1/merchant/after-sales");
+        return requireActiveShopAuthority();
+    }
+
+    /** 经营门禁通过后校验AFTER_SALES_READ。 */
+    @Override
+    public MerchantAuthority currentAfterSalesReader() {
+        MerchantAuthority authority = currentAfterSalesAccess();
+        requirePermission(MerchantPermissionCatalog.AFTER_SALES_READ);
+        return authority;
+    }
+
+    /** 经营门禁通过后校验AFTER_SALES_CREATE。 */
+    @Override
+    public MerchantAuthority currentAfterSalesCreator() {
+        MerchantAuthority authority = currentAfterSalesAccess();
+        requirePermission(MerchantPermissionCatalog.AFTER_SALES_CREATE);
+        return authority;
+    }
+
     /** 只注销当前商户端 Token。 */
     @Override
     public void logout() {
         merchantStpLogic.logout();
         log.info("[商户登出] 当前商户登录令牌已失效");
+    }
+
+    private MerchantAuthority requireActiveShopAuthority() {
+        MerchantAuthority authority = currentAuthority();
+        if (!"ACTIVE".equals(authority.status()) || authority.shopId() == null) {
+            throw BusinessException.forbidden("MERCHANT_ACTIVATION_REQUIRED", "商户账号尚未激活");
+        }
+        return authority;
     }
 
     /** 账号资料允许全部已登录状态访问，经营请求继续执行状态和门店门禁。 */
