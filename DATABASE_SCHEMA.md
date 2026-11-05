@@ -5,9 +5,11 @@
 updatedAt: 2026-11-05
 baselineBusinessTables: 51
 
+2026-11-05售后查询与头像批次开发中：商户售后四个GET计划只读finance退款/退款项/执行尝试，并通过最小内部HTTP读取merchant、trade、product权威事实，不新增跨库权限或跨库SQL。头像命令可能需要identity持久操作意图和platform幂等绑定/恢复技术状态，是否新增表、列或有序Flyway须以最终并发与崩溃恢复设计为准；当前尚未创建或执行任何迁移，不得按已存在结构统计。
+
 2026-11-05五接口并行批次已实现且无结构变化：trade仅窄更新自有voucher_redemption.merchant_note并在同一本地事务追加event_outbox；identity仅更新已有user_profile.current_city_code，merchant权威读取city活动状态；content只读follow/post统计；公开门店由merchant读取shop/city/district并按shop.type_id筛选，product只返回商品适用门店ID。VM确认identity V2、content V3、merchant V4、product V2、trade V5、platform V6历史均未变化，相关服务账号跨库读取仍返回1142；三个验收脚本均完成自身业务夹具与会话清理，资料链路限定nonce剩余0。未新增Flyway、表、列、索引、账号授权、跨库Join或共享Mapper，运行证据见`docs/verification/redemption-note.json`、`public-shops.json`和`identity-profile-city.json`。
 
-下一批资料/售后仅设计：现有identity V2、platform V6、merchant V4、content V3、trade V5、finance V8不变。消费者头像持久意图/绑定恢复可能需要新增技术表，但表名、约束和新迁移尚未确定或执行；不得按已建表统计。退款人工重试的稳定渠道键与历史金额口径先核对再决定是否需新迁移，不改写已执行Flyway，见`docs/NEXT_IDENTITY_ALIGNMENT.md`及`docs/NEXT_REFUND_ALIGNMENT.md`。
+后续售后写命令仍仅设计：现有identity V2、platform V6、merchant V4、content V3、trade V5、finance V8基线不变。退款人工重试的稳定渠道键与历史金额口径先核对再决定是否需新迁移，不改写已执行Flyway，见`docs/NEXT_IDENTITY_ALIGNMENT.md`及`docs/NEXT_REFUND_ALIGNMENT.md`。
 
 2026-11-04核销查询四GET已实现：trade只读自有voucher_redemption、user_voucher、voucher_order；finance退款/结算通过独立内部HTTP批查，不跨库Join。历史use_count与金额快照不重算，列表筛选先于COUNT/分页，每批100条按redeemed_time/id双键游标及既有NOT NULL约束推进，不为HTTP持有长事务或锁。VM已验证123候选跨批筛选/计数/分页、逐请求事实只读、不触发券到期/二维码/Outbox、夹具清零、V5/V8及双向跨库1142拒绝；旧版回退与当前恢复完整复验通过。无DDL、表、列、索引、账号或跨库授权变化，安全nonce保持原生命周期，证据见`docs/verification/redemption-queries.json`。
 

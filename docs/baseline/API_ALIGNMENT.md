@@ -91,11 +91,11 @@
 | PUT | `/v1/merchant/account/phone` | merchant | `MerchantAccountController_changePhone` | 已实现 |
 | POST | `/v1/merchant/account/phone-change/sms-codes` | merchant | `MerchantAccountController_sendPhoneChangeCode` | 已实现 |
 | GET | `/v1/merchant/account/profile` | merchant | `MerchantAccountController_profile` | 已实现 |
-| GET | `/v1/merchant/after-sales` | finance | `MerchantRefundController_list` | 未实现 |
+| GET | `/v1/merchant/after-sales` | finance | `MerchantRefundController_list` | 开发中 |
 | POST | `/v1/merchant/after-sales` | finance | `MerchantRefundController_create` | 未实现 |
-| GET | `/v1/merchant/after-sales/candidate` | finance | `MerchantRefundController_candidate` | 未实现 |
-| GET | `/v1/merchant/after-sales/{id}` | finance | `MerchantRefundController_get` | 未实现 |
-| GET | `/v1/merchant/after-sales/{id}/timeline` | finance | `MerchantRefundController_timeline` | 未实现 |
+| GET | `/v1/merchant/after-sales/candidate` | finance | `MerchantRefundController_candidate` | 开发中 |
+| GET | `/v1/merchant/after-sales/{id}` | finance | `MerchantRefundController_get` | 开发中 |
+| GET | `/v1/merchant/after-sales/{id}/timeline` | finance | `MerchantRefundController_timeline` | 开发中 |
 | GET | `/v1/merchant/application` | merchant | `MerchantApplicationController_current` | 已实现 |
 | PUT | `/v1/merchant/application` | merchant | `MerchantApplicationController_save` | 已实现 |
 | POST | `/v1/merchant/application/submission` | merchant | `MerchantApplicationController_submit` | 已实现 |
@@ -170,7 +170,7 @@
 | PUT | `/v1/shops/{shopId}/reviews/me` | merchant | `ShopReviewController_update` | 已实现 |
 | GET | `/v1/shops/{shopId}/voucher-products` | product | `VoucherProductController_listByShop` | 已实现 |
 | GET | `/v1/users/me` | identity | `UserController_me` | 已实现 |
-| PUT | `/v1/users/me/avatar` | identity | `UserController_updateAvatar` | 未实现 |
+| PUT | `/v1/users/me/avatar` | identity | `UserController_updateAvatar` | 开发中 |
 | GET | `/v1/users/me/check-ins/streak` | identity | `UserController_streak` | 已实现 |
 | PUT | `/v1/users/me/check-ins/today` | identity | `UserController_checkIn` | 已实现 |
 | PUT | `/v1/users/me/city-preference` | identity | `UserController_updateCityPreference` | 已实现（VM城市权威校验、单列更新、错误顺序、依赖故障零写入及恢复通过） |
