@@ -96,6 +96,65 @@ def verify_application_artifacts():
         require_embedded_dependencies(jar, dependencies)
 
 
+def classify_first_deployment(manifest_present: bool, container_present: bool) -> bool:
+    """A first deploy has neither a verified pointer nor an existing container."""
+    if manifest_present != container_present:
+        raise RuntimeError("Discovery verified pointer/container state drift requires review")
+    return not manifest_present
+
+
+def discovery_exists(ssh) -> bool:
+    names = quiet(ssh, "docker ps -a --filter name=roamly-cloud-discovery-1 --format '{{.Names}}'")
+    return CONTAINERS["discovery"] in names.splitlines()
+
+
+def remove_created_discovery(ssh, image: str, creation_attempted: bool):
+    """Remove only this run's newly created app container; never its image/database/volumes."""
+    if not discovery_exists(ssh):
+        return
+    if not creation_attempted:
+        raise RuntimeError("Refusing to remove an unowned Discovery container")
+    state = container_state(ssh, CONTAINERS["discovery"])
+    if state["image"] != image or state.get("composeProject") != "roamly-cloud" \
+            or state.get("composeService") != "discovery":
+        raise RuntimeError("New Discovery container ownership does not match this run")
+    quiet(ssh, "docker stop " + CONTAINERS["discovery"])
+    quiet(ssh, "docker rm " + CONTAINERS["discovery"])
+    if discovery_exists(ssh):
+        raise AssertionError("First-deploy Discovery container did not return to absent")
+
+
+def restore_previous_state(ssh, previous: dict, current: dict, images: dict,
+                           first_deployment: bool, discovery_creation_attempted: bool) -> dict:
+    """Restore product's verified image and Discovery's actual prior image-or-absent state."""
+    failed = []
+    for name in SERVICES:
+        try:
+            if name == "discovery" and first_deployment:
+                remove_created_discovery(ssh, images["discovery"], discovery_creation_attempted)
+            else:
+                target(ssh, previous[name], name)
+                state = container_state(ssh, CONTAINERS[name])
+                if state["image"] != current[name]["imageId"] or state["health"] != "healthy":
+                    raise AssertionError("Previous application image was not restored")
+        except Exception:
+            failed.append(name)
+    if not failed:
+        try:
+            wait_services(ssh, ("product",) if first_deployment else SERVICES)
+        except Exception:
+            failed.append("service-health")
+    if failed:
+        failure = RuntimeError("Previous application state recovery failed: " + ",".join(failed))
+        failure.restoreFailures = failed
+        raise failure
+    result = {"productOldShaHealthy": True,
+              "discoveryPreviousAbsentRestored": first_deployment}
+    if not first_deployment:
+        result["discoveryOldShaHealthy"] = True
+    return result
+
+
 def quiet(ssh, command: str, timeout: int = 300) -> str:
     """Capture bounded output without echoing commands, credentials, or raw SDK errors."""
     guard_remote_command(command)
@@ -160,7 +219,7 @@ def actual_service_openapi(ssh, service: str) -> dict:
             return json.loads(response.read())
 
 
-def evidence_skeleton(git_sha: str, release: str, previous: dict[str, str]) -> dict:
+def evidence_skeleton(git_sha: str, release: str, previous: dict[str, str | None]) -> dict:
     """Stable evidence contract written only after all gates and cleanup pass."""
     return {
         "schemaVersion": 1,
@@ -170,6 +229,7 @@ def evidence_skeleton(git_sha: str, release: str, previous: dict[str, str]) -> d
         "target": {"host": HOST, "gatewayPort": 18080, "services": list(SERVICES)},
         "release": release,
         "previousReleases": dict(previous),
+        "discoveryDeployment": {"firstDeployment": False, "previousAbsent": False},
         "imageIds": {},
         "migrations": {"product": "V2", "discovery": "V4", "v3V4StructureVerified": False},
         "acl": {"account": ACL_USER, "topic": TOPIC, "group": CONSUMER,
@@ -202,7 +262,8 @@ def evidence_skeleton(git_sha: str, release: str, previous: dict[str, str]) -> d
                           "gatewayInternalDenied": False},
         "isolation": {"onlyGatewayPublished": False, "publishedPorts": [18080],
                       "readOnlyRoots": False, "unrelatedContainersUnchanged": False},
-        "rollback": {"oldShaHealthy": False, "currentShaRestored": False,
+        "rollback": {"productOldShaHealthy": False, "productOldContractVerified": False,
+                     "discoveryPreviousAbsentRestored": False, "currentShaRestored": False,
                      "databaseDowngraded": False, "volumesRemoved": False},
         "cleanup": {"exactFixtureIdsOnly": True, "ownedBusinessRowsRemaining": None,
                     "outboxRowsRemaining": None,
@@ -830,6 +891,10 @@ def postbuild_runtime_gate(ssh, sha: str, release: str, previous: dict, current:
         # Normally both old images are still running; avoid needless recreation.
         for name in SERVICES:
             try:
+                if current[name] is None:
+                    if name != "discovery" or discovery_exists(ssh):
+                        raise RuntimeError("Unexpected service appeared before first deployment")
+                    continue
                 state = container_state(ssh, CONTAINERS[name])
                 if state["image"] != current[name]["imageId"] or state["health"] != "healthy":
                     target(ssh, previous[name], name)
@@ -844,6 +909,8 @@ def postbuild_runtime_gate(ssh, sha: str, release: str, previous: dict, current:
             "firstError": str(original)[:500], "previousReleasesRestored": not failed,
             "restoreFailures": failed, "diskPreflight": preflight,
             "applicationUpdateStarted": False, "aclUpdateStarted": False,
+            "discoveryDeployment": {"firstDeployment": current.get("discovery") is None,
+                                    "previousAbsent": current.get("discovery") is None},
             "cleanup": {"cleanupObserved": True, "cleanupComplete": True,
                         "ownedRowsRemaining": 0, "fixturesCreated": 0},
             "cacheImagesOrVolumesRemoved": False, "credentialsExposed": False}
@@ -902,14 +969,18 @@ def verify_docs_and_isolation(ssh, images: dict[str, str], untouched: dict) -> d
 
 def container_state(ssh, container: str) -> dict:
     """Read only non-sensitive container fields; never return Config/Env or a full inspect."""
-    values = quiet(ssh, "docker inspect --format "
-        "'{{.Image}}|{{.HostConfig.ReadonlyRootfs}}|"
-        "{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}|"
-        "{{json .HostConfig.PortBindings}}' " + shlex.quote(container)).split("|", 3)
-    if len(values) != 4:
+    template = ('{{.Image}}|{{.HostConfig.ReadonlyRootfs}}|'
+        '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}|'
+        '{{json .HostConfig.PortBindings}}|'
+        '{{json (index .Config.Labels "com.docker.compose.project")}}|'
+        '{{json (index .Config.Labels "com.docker.compose.service")}}')
+    values = quiet(ssh, "docker inspect --format " + shlex.quote(template)
+                   + " " + shlex.quote(container)).split("|", 5)
+    if len(values) != 6:
         raise AssertionError("Bounded container inspection returned an invalid shape")
     return {"image": values[0], "readOnlyRoot": values[1].lower() == "true",
-            "health": values[2], "portBindings": json.loads(values[3])}
+            "health": values[2], "portBindings": json.loads(values[3]),
+            "composeProject": json.loads(values[4]), "composeService": json.loads(values[5])}
 
 
 def published_bindings(output: str) -> list[dict]:
@@ -978,13 +1049,26 @@ def main(argv=None):
     with connect() as ssh:
         preflight = preflight_runtime(ssh)
         with ssh.open_sftp() as sftp:
-            current = {name: json.loads(sftp.open(f"{REMOTE_ROOT}/{name}-verified.json").read())
-                       for name in SERVICES}
+            current = {}
+            for name in SERVICES:
+                try:
+                    with sftp.open(f"{REMOTE_ROOT}/{name}-verified.json") as stream:
+                        current[name] = json.loads(stream.read())
+                except FileNotFoundError:
+                    if name != "discovery":
+                        raise
+                    current[name] = None
             gateway = json.loads(sftp.open(REMOTE_ROOT + "/gateway-verified.json").read())
             broker = json.loads(sftp.open(REMOTE_ROOT + "/rocketmq-verified.json").read())
-            previous = {name: current[name]["release"] for name in SERVICES}
+            previous = {name: current[name]["release"] if current[name] else None for name in SERVICES}
             compose = yaml.safe_load(sftp.open(previous["product"] + "/compose.yaml").read())
+        first_deployment = classify_first_deployment(current["discovery"] is not None, discovery_exists(ssh))
+        if compose.get("name") != "roamly-cloud" or "product" not in compose.get("services", {}):
+            raise RuntimeError("Product baseline must use the existing roamly-cloud Compose project")
+        previous_product_document = actual_service_openapi(ssh, "product")
         for name, path in previous.items():
+            if name == "discovery" and first_deployment and path is None:
+                continue
             if not re.fullmatch(re.escape(REMOTE_ROOT) + r"/releases/[a-f0-9]{40}/[^\s]+", path):
                 raise RuntimeError(name + " previous release path is unsafe")
         untouched = application_snapshot(ssh)
@@ -1027,8 +1111,13 @@ def main(argv=None):
         cleanup_report = {"cleanupObserved": False, "cleanupComplete": False,
                           "restoreErrors": []}
         evidence = evidence_skeleton(sha, release, previous)
+        evidence["discoveryDeployment"].update(firstDeployment=first_deployment,
+                                                previousAbsent=first_deployment)
+        discovery_creation_attempted = False
+        rollback_result = {}
         try:
             quiet(ssh, command + " config --quiet")
+            discovery_creation_attempted = first_deployment
             quiet(ssh, command + " up -d --no-deps --wait --wait-timeout 240 product discovery", 300)
             wait_services(ssh, SERVICES)
             # Repeat ACL denial checks after the real application has joined its consumer group.
@@ -1036,14 +1125,15 @@ def main(argv=None):
             result = verify_event_flow(ssh, release, broker["release"], cleanup_report)
             documents = verify_docs_and_isolation(ssh, images, untouched)
 
-            # Roll back only the two applications; databases and volumes are deliberately left forward-only.
-            for name in SERVICES:
-                target(ssh, previous[name], name)
-            wait_services(ssh, SERVICES)
-            for name in SERVICES:
-                state = container_state(ssh, CONTAINERS[name])
-                if state["health"] != "healthy":
-                    raise AssertionError(name + " old SHA rollback is unhealthy on forward schema")
+            # Product old SHA rollback is real; first Discovery deployment returns
+            # to absent, never to a fabricated old release. Databases stay forward-only.
+            rollback_result = restore_previous_state(ssh, previous, current, images,
+                first_deployment, discovery_creation_attempted)
+            old_product_document = actual_service_openapi(ssh, "product")
+            if any(old_product_document.get(key) != previous_product_document.get(key)
+                   for key in ("paths", "components")):
+                raise AssertionError("Product old SHA rollback contract differs from its verified baseline")
+            rollback_result["productOldContractVerified"] = True
             for name in SERVICES:
                 target(ssh, release, name)
             wait_services(ssh, SERVICES)
@@ -1052,17 +1142,12 @@ def main(argv=None):
             if restored_documents != documents:
                 raise AssertionError("Current OpenAPI was not restored byte-for-byte")
         except Exception as original:
-            failed = []
-            for name in SERVICES:
-                try:
-                    target(ssh, previous[name], name)
-                except Exception:
-                    failed.append(name)
-            if not failed:
-                try:
-                    wait_services(ssh, SERVICES)
-                except Exception:
-                    failed.append("service-health")
+            try:
+                restore_previous_state(ssh, previous, current, images,
+                    first_deployment, discovery_creation_attempted)
+                failed = []
+            except Exception as recovery_error:
+                failed = list(getattr(recovery_error, "restoreFailures", ("previous-state",)))
             attempt = {
                 "gitSha": sha,
                 "verifiedAt": datetime.now(timezone.utc).isoformat(),
@@ -1072,6 +1157,8 @@ def main(argv=None):
                 "restoreFailures": failed,
                 "cleanup": cleanup_report,
                 "diskPreflight": preflight,
+                "diskPostBuild": postbuild,
+                "discoveryDeployment": evidence["discoveryDeployment"],
                 "volumesRemoved": False,
                 "credentialsExposed": False,
             }
@@ -1110,7 +1197,7 @@ def main(argv=None):
         evidence["isolation"].update(onlyGatewayPublished=True, readOnlyRoots=True,
                                      unrelatedContainersUnchanged=True,
                                      diskPreflight=preflight, diskPostBuild=postbuild)
-        evidence["rollback"].update(oldShaHealthy=True, currentShaRestored=restored)
+        evidence["rollback"].update(**rollback_result, currentShaRestored=restored)
         evidence["cleanup"]["ownedBusinessRowsRemaining"] = 0
         evidence["cleanup"]["outboxRowsRemaining"] = 0
         evidence["cleanup"]["inboxReplayGuardsRetained"] = result["replayGuardRowsRetained"]
@@ -1120,15 +1207,17 @@ def main(argv=None):
             "dedicated discovery ACL permits only Topic+Group subscription and denies write/admin/cross-scope",
             "actual product/discovery OpenAPI references and Knife4j verified",
             "Gateway internal path denied, read-only roots and only Gateway 18080 published",
-            "previous verified images healthy on forward schema; current SHA restored without volume changes",
+            ("verified old product image/contract restored; first-deploy Discovery returned to absent; current SHA restored"
+             if first_deployment else "previous verified images healthy on forward schema; current SHA restored without volume changes"),
             "exact owned business/outbox/projection fixtures cleaned; Inbox replay guards retained"]
         evidence["allPassed"] = True
 
         # Persist current-service pointers only after restoration and successful exact cleanup.
         with ssh.open_sftp() as sftp:
             for name in SERVICES:
-                updated = {**current[name], "gitSha": sha, "imageId": images[name],
+                updated = {**(current[name] or {}), "gitSha": sha, "imageId": images[name],
                            "release": release, "verifiedAt": now,
+                           "baseImage": base,
                            "latestVerificationEvidence": "docs/verification/discovery-product-events.json",
                            "deployedOpenApiVerified": True, "rollbackVerified": True}
                 if name == "product":
@@ -1136,9 +1225,15 @@ def main(argv=None):
                                    productLocalDiscoveryOutboxVerified=True,
                                    productDiscoveryTransactionBranchVerified=False)
                 else:
+                    updated.pop("rollbackVerified", None)
                     updated.update(productDiscoveryConsumerImplemented=True,
                                    productDiscoveryConsumerVerified=True,
                                    productDiscoveryInboxDedupVerified=True,
+                                   firstDeployment=first_deployment,
+                                   previousAbsent=first_deployment,
+                                   previousStateRollbackVerified=True,
+                                   oldShaRollbackVerified=not first_deployment,
+                                   flywayVersions=["1", "2", "3", "4"],
                                    databaseMigration="V4")
                 with sftp.open(f"{REMOTE_ROOT}/{name}-verified.json", "w") as stream:
                     stream.write(json.dumps(updated, ensure_ascii=False, indent=2))

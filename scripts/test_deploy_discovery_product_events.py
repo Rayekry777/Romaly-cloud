@@ -9,7 +9,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import call, patch
 import json
 import xml.etree.ElementTree as ET
 
@@ -84,6 +84,95 @@ class DiscoveryProductDeploymentContractTest(unittest.TestCase):
         self.assertFalse(evidence["rollback"]["volumesRemoved"])
         self.assertTrue(evidence["cleanup"]["exactFixtureIdsOnly"])
         self.assertIn("merchant ShopStatusChanged incremental projection", evidence["notVerified"])
+
+    def test_first_deployment_requires_manifest_and_container_to_agree(self):
+        self.assertTrue(MODULE.classify_first_deployment(False, False))
+        self.assertFalse(MODULE.classify_first_deployment(True, True))
+        for manifest, container in ((True, False), (False, True)):
+            with self.subTest(manifest=manifest, container=container), \
+                    self.assertRaises(RuntimeError):
+                MODULE.classify_first_deployment(manifest, container)
+
+    def test_evidence_separates_product_rollback_from_first_discovery_absence(self):
+        evidence = MODULE.evidence_skeleton("a" * 40, "/release", {
+            "product": "/old-product", "discovery": None})
+        self.assertEqual({"firstDeployment": False, "previousAbsent": False},
+                         evidence["discoveryDeployment"])
+        rollback = evidence["rollback"]
+        self.assertNotIn("oldShaHealthy", rollback)
+        self.assertFalse(rollback["productOldShaHealthy"])
+        self.assertFalse(rollback["productOldContractVerified"])
+        self.assertFalse(rollback["discoveryPreviousAbsentRestored"])
+        self.assertFalse(rollback["currentShaRestored"])
+        self.assertFalse(rollback["databaseDowngraded"])
+        self.assertFalse(rollback["volumesRemoved"])
+
+    def test_first_deployment_restore_targets_only_old_product_and_removes_owned_discovery(self):
+        ssh = object()
+        previous = {"product": "/old/product", "discovery": None}
+        current = {"product": {"imageId": "sha256:old-product"}, "discovery": None}
+        images = {"product": "sha256:new-product", "discovery": "sha256:new-discovery"}
+        with patch.object(MODULE, "target") as target, \
+                patch.object(MODULE, "remove_created_discovery") as remove, \
+                patch.object(MODULE, "container_state", return_value={
+                    "image": "sha256:old-product", "health": "healthy",
+                    "composeProject": "roamly-cloud", "composeService": "product"}), \
+                patch.object(MODULE, "wait_services") as wait:
+            result = MODULE.restore_previous_state(
+                ssh, previous, current, images, True, True)
+
+        target.assert_called_once_with(ssh, "/old/product", "product")
+        remove.assert_called_once_with(ssh, "sha256:new-discovery", True)
+        wait.assert_called_once_with(ssh, ("product",))
+        self.assertEqual({"productOldShaHealthy": True,
+                          "discoveryPreviousAbsentRestored": True}, result)
+        self.assertNotIn("discoveryOldShaHealthy", result)
+
+    def test_unowned_or_mismatched_discovery_is_never_removed(self):
+        ssh = object()
+        with patch.object(MODULE, "discovery_exists", return_value=True), \
+                patch.object(MODULE, "container_state") as state, \
+                patch.object(MODULE, "quiet") as quiet, self.assertRaisesRegex(
+                    RuntimeError, "unowned Discovery"):
+            MODULE.remove_created_discovery(ssh, "sha256:new-discovery", False)
+        state.assert_not_called()
+        quiet.assert_not_called()
+
+        mismatches = (
+            {"image": "sha256:other", "composeProject": "roamly-cloud",
+             "composeService": "discovery"},
+            {"image": "sha256:new-discovery", "composeProject": "other",
+             "composeService": "discovery"},
+            {"image": "sha256:new-discovery", "composeProject": "roamly-cloud",
+             "composeService": "product"},
+        )
+        for container in mismatches:
+            with self.subTest(container=container), \
+                    patch.object(MODULE, "discovery_exists", return_value=True), \
+                    patch.object(MODULE, "container_state", return_value=container), \
+                    patch.object(MODULE, "quiet") as quiet, self.assertRaisesRegex(
+                        RuntimeError, "ownership does not match"):
+                MODULE.remove_created_discovery(ssh, "sha256:new-discovery", True)
+            quiet.assert_not_called()
+
+    def test_owned_first_deployment_discovery_is_stopped_removed_and_confirmed_absent(self):
+        ssh = object()
+        container = {"image": "sha256:new-discovery", "health": "healthy",
+                     "composeProject": "roamly-cloud", "composeService": "discovery"}
+        with patch.object(MODULE, "discovery_exists", side_effect=(True, False)) as exists, \
+                patch.object(MODULE, "container_state", return_value=container), \
+                patch.object(MODULE, "quiet") as quiet:
+            MODULE.remove_created_discovery(ssh, "sha256:new-discovery", True)
+
+        self.assertEqual(2, exists.call_count)
+        self.assertEqual([
+            call(ssh, "docker stop roamly-cloud-discovery-1"),
+            call(ssh, "docker rm roamly-cloud-discovery-1"),
+        ], quiet.call_args_list)
+        commands = "\n".join(call.args[1] for call in quiet.call_args_list)
+        for forbidden in ("-v", "volume", "image rm", "rmi"):
+            with self.subTest(forbidden=forbidden):
+                self.assertNotIn(forbidden, commands)
 
     def test_acl_probe_has_exact_sub_only_resources_and_denials(self):
         source = MODULE.ACL_PROBE_SOURCE
