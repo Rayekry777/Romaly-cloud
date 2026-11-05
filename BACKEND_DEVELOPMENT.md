@@ -8,7 +8,7 @@ scope: Roamly 单体到独立微服务的等价迁移
 reviewStatus: confirmed
 implementationStatus: 开发中
 
-2026-11-05售后查询与头像并行批次：开发中。并行迁移商户售后列表、候选、详情、时间线四个只读入口，以及消费者头像更新一个命令入口。售后由finance编排merchant身份/门店范围、trade订单与券事实及product当前退款资格；头像由identity拥有用户引用、platform拥有媒体绑定与对象生命周期，文件/对象调用不进入长数据库事务。保持原公开路径、DTO、状态/金额口径、权限与错误优先级，禁止跨库Join和共享Entity；代码、测试、实际OpenAPI、数据库文档与VM故障/回滚门禁全部完成前不标已实现。
+2026-11-05售后查询与头像并行批次：开发中。并行迁移商户售后列表、候选、详情、时间线四个只读入口，以及消费者头像更新一个命令入口。售后由finance编排merchant身份/门店范围、trade订单与券事实及product当前退款资格；头像由identity拥有用户引用、platform拥有媒体绑定与对象生命周期，文件/对象调用不进入长数据库事务。头像源码、V3/V7迁移和专题文档已完成，先后执行46项聚焦/回归及1项当前OTel Span签名补充测试均通过；VM仍运行identity V2/platform V6，真实迁移、MySQL并发、XXL-JOB任务与故障回滚未验收，继续标开发中。保持原公开路径、DTO、状态/金额口径、权限与错误优先级，禁止跨库Join和共享Entity；两条线的实际OpenAPI、数据库文档与VM门禁全部完成前不标已实现。
 
 2026-11-05五接口并行批次已实现：核销备注由trade窄更新自有事实并以本地Outbox、RocketMQ和platform Inbox投递脱敏审计；消费者公开资料由identity编排content原始互动统计，城市偏好先经merchant权威校验再短事务更新已有资料；公开门店由merchant完成筛选、距离、排序和分页，product只提供商品适用关系。公开路径、DTO、权限、错误顺序、历史快照和业务口径保持单体一致，不跨库Join、不共享Entity。trade/platform 66项聚焦测试、门店26项、资料相关聚合444项（30项既有环境测试跳过）零失败；提交`2256b1f`、`45d4d43`、`5c56eb2`分别完成14、10、9组VM检查，覆盖实际OpenAPI、权限、依赖/Broker/platform故障恢复、消息去重、旧镜像基线回滚、跨库1142、夹具清理、23组件隔离及唯一Gateway 18080。单体同时以`6bbfea1`修复备注旧快照覆盖并发状态、以`89f31c6`修复门店大页码偏移溢出。本批无DDL或依赖升级，证据见三个专题文档与`docs/verification/redemption-note.json`、`public-shops.json`、`identity-profile-city.json`；214项公开接口现为205项已实现、9项未实现，阶段21全量行为对比仍未完成。
 

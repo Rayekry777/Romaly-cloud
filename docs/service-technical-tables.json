@@ -2,7 +2,11 @@
   "platform": [
     "media_review_binding_state",
     "media_post_binding_state",
-    "business_media_voucher_binding_state"
+    "business_media_voucher_binding_state",
+    "media_user_avatar_binding"
+  ],
+  "identity": [
+    "user_avatar_change"
   ],
   "finance": [
     "refund_order_decision_guard"

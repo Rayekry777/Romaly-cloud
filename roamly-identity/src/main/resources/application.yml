@@ -17,6 +17,9 @@ ray:
     log-path: /tmp/xxl-job
     log-retention-days: 30
   internal:
+    user-avatar:
+      key-id: ${RAY_INTERNAL_USER_AVATAR_KEY_ID:}
+      private-key: ${RAY_INTERNAL_USER_AVATAR_PRIVATE_KEY:}
     profile-counts:
       caller: roamly-identity
       key-id: ${RAY_INTERNAL_PROFILE_COUNTS_KEY_ID:}
@@ -42,6 +45,10 @@ spring:
     openfeign:
       client:
         config:
+          userAvatarMediaClient:
+            connectTimeout: 2000
+            readTimeout: 3000
+            loggerLevel: none
           contentUserProfileClient:
             connectTimeout: 2000
             readTimeout: 3000

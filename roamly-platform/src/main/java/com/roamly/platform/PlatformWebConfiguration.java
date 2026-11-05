@@ -100,6 +100,7 @@ public class PlatformWebConfiguration implements WebMvcConfigurer {
             api.getPaths().values().forEach(item -> item.readOperations().forEach(op -> {
                 boolean internalAudit=op.getOperationId().equals("InternalAuditController_append");
                 boolean internalMedia=op.getOperationId().startsWith("InternalMediaController_")
+                        || Set.of("prepareUserAvatarMedia","commitUserAvatarMedia","rollbackUserAvatarMedia","getUserAvatarMediaSnapshot").contains(op.getOperationId())
                         || Set.of("uploadSupportMediaObject", "readSupportMediaObject",
                                 "deleteSupportMediaObject").contains(op.getOperationId());
                 boolean media=op.getOperationId().startsWith("BusinessMediaController_");

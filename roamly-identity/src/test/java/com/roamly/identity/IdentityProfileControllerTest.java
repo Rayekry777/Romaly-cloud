@@ -14,7 +14,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 class IdentityProfileControllerTest {
     final IdentityPublicProfileQueryService profiles=mock(IdentityPublicProfileQueryService.class);
     final IdentityCityPreferenceService cities=mock(IdentityCityPreferenceService.class);
-    UserController controller() { return new UserController(mock(UserAccountSecurityService.class),mock(UserService.class),mock(UserProfileService.class),profiles,cities); }
+    UserController controller() { return new UserController(mock(UserAccountSecurityService.class),mock(UserService.class),mock(UserProfileService.class),profiles,cities,mock(IdentityAvatarService.class)); }
     @Test void publicProfileParsesLongAndExposesExactlySevenFieldsWithInvalidBearer() throws Exception {
         when(profiles.read(9007199254740993L)).thenReturn(new PublicUserProfileVO("9007199254740993","名字","/media/a",UserGender.UNDISCLOSED,1,2,3));
         var mvc=MockMvcBuilders.standaloneSetup(controller()).setControllerAdvice(new GlobalExceptionHandler()).build();

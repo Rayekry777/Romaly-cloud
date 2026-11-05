@@ -89,6 +89,7 @@ ray:
     realtime-access-key: ${RAY_ROCKETMQ_REALTIME_ACCESS_KEY:}
     realtime-secret-key: ${RAY_ROCKETMQ_REALTIME_SECRET_KEY:}
   internal:
+    user-avatar-trusted-keys: ${RAY_INTERNAL_USER_AVATAR_TRUSTED_KEYS:{}}
     audit-trusted-keys: ${AUDIT_TRUSTED_KEYS_JSON:{}}
     media-trusted-keys: ${MEDIA_TRUSTED_KEYS_JSON:{}}
     caller: roamly-platform

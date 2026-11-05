@@ -41,14 +41,27 @@ public class UserController {
     private final UserProfileService userServiceProfile;
     private final com.roamly.identity.IdentityPublicProfileQueryService publicProfiles;
     private final com.roamly.identity.IdentityCityPreferenceService cityPreferences;
+    private final com.roamly.identity.IdentityAvatarService avatars;
 
     public UserController(UserAccountSecurityService securityService, UserService userService,
             UserProfileService userServiceProfile, com.roamly.identity.IdentityPublicProfileQueryService publicProfiles,
-            com.roamly.identity.IdentityCityPreferenceService cityPreferences) {
+            com.roamly.identity.IdentityCityPreferenceService cityPreferences, com.roamly.identity.IdentityAvatarService avatars) {
         this.securityService = securityService;
         this.userService = userService;
         this.userServiceProfile = userServiceProfile;
         this.publicProfiles = publicProfiles; this.cityPreferences = cityPreferences;
+        this.avatars = avatars;
+    }
+
+    /** 更新本人头像，确认跨服务绑定后返回现有私有资料结构。 */
+    @PutMapping("/me/avatar")
+    @Operation(summary="更新本人头像",operationId="updateCurrentUserAvatar")
+    @ApiResponses({@ApiResponse(responseCode="200",description="头像引用与媒体绑定已确认",useReturnTypeSchema=true),
+        @ApiResponse(responseCode="403",description="媒体不属于当前用户",content=@Content(schema=@Schema(implementation=ErrorResult.class))),
+        @ApiResponse(responseCode="503",description="媒体依赖或头像恢复暂不可用",content=@Content(schema=@Schema(implementation=ErrorResult.class)))})
+    public Result<com.ray.vo.CurrentUserProfileVO> updateAvatar(@Valid @RequestBody com.ray.dto.AvatarUpdateDTO request) {
+        log.info("[消费者头像] 请求替换本人头像");
+        return Result.ok(avatars.update(request));
     }
 
     /** 查询当前登录消费者摘要。 */

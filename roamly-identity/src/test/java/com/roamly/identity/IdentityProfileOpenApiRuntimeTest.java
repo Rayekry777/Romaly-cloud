@@ -27,6 +27,7 @@ class IdentityProfileOpenApiRuntimeTest {
         @Bean UserProfileService profiles() { return mock(UserProfileService.class); }
         @Bean AdminAuthService admins() { return mock(AdminAuthService.class); }
         @Bean IdentityCityPreferenceService cities() { return mock(IdentityCityPreferenceService.class); }
+        @Bean IdentityAvatarService avatars() { return mock(IdentityAvatarService.class); }
         @Bean IdentityPublicProfileQueryService publicProfiles() {
             var mock=mock(IdentityPublicProfileQueryService.class);
             when(mock.read(9L)).thenReturn(new PublicUserProfileVO("9","公开名字","/media/a",UserGender.UNDISCLOSED,1,2,3)); return mock;
@@ -49,11 +50,16 @@ class IdentityProfileOpenApiRuntimeTest {
         assertEquals("UserController_updateCityPreference",city.path("operationId").asString()); assertTrue(city.path("responses").has("204")); assertFalse(city.path("responses").has("200"));
         assertTrue(city.path("responses").has("401"));
         assertEquals("^[A-Za-z0-9_-]{1,16}$",doc.at("/components/schemas/CityPreferenceUpdateDTO/properties/cityCode/pattern").asString());
+        var avatar=doc.at("/paths/~1v1~1users~1me~1avatar/put");
+        assertEquals("UserController_updateAvatar",avatar.path("operationId").asString());assertTrue(avatar.path("responses").has("503"));
+        assertEquals("#/components/schemas/CurrentUserProfileVO",avatar.at("/responses/200/content/application~1json/schema/properties/data/$ref").asString());
+        assertEquals("^[1-9]\\d*$",doc.at("/components/schemas/AvatarUpdateDTO/properties/mediaId/pattern").asString());
         assertEquals(200,call("GET","/doc.html",null,null).statusCode());assertEquals(404,call("GET","/swagger-ui.html",null,null).statusCode());
     }
     @Test void actualConsumerInterceptorPrecedesMalformedCityBodyAndPublicProfileIgnoresInvalidBearer() throws Exception {
         var rejected=call("PUT","/v1/users/me/city-preference","{bad",null); assertEquals(401,rejected.statusCode());
         assertEquals("UNAUTHORIZED",JsonMapper.builder().build().readTree(rejected.body()).path("code").asString());
+        assertEquals(401,call("PUT","/v1/users/me/avatar","{bad",null).statusCode());
         assertEquals(200,call("GET","/v1/users/9/profile",null,null).statusCode());
         assertEquals(200,call("GET","/v1/users/9/profile",null,"Bearer invalid-public-token").statusCode());
         assertEquals(400,call("GET","/v1/users/not-a-long/profile",null,null).statusCode());

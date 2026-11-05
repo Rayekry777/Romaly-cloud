@@ -70,7 +70,8 @@ public class IdentityWebConfiguration implements WebMvcConfigurer {
         return api -> {
             ModelConverters.getInstance().resolveAsResolvedSchema(new AnnotatedType(com.ray.result.ErrorResult.class))
                 .referencedSchemas.forEach(api.getComponents()::addSchemas);
-            for (Class<?> model : List.of(com.ray.vo.PublicUserProfileVO.class, com.ray.dto.CityPreferenceUpdateDTO.class))
+            for (Class<?> model : List.of(com.ray.vo.PublicUserProfileVO.class, com.ray.dto.CityPreferenceUpdateDTO.class,
+                    com.ray.dto.AvatarUpdateDTO.class,com.ray.vo.CurrentUserProfileVO.class))
                 ModelConverters.getInstance().resolveAsResolvedSchema(new AnnotatedType(model))
                     .referencedSchemas.forEach(api.getComponents()::addSchemas);
             api.getPaths().forEach((path,item)->item.readOperations().forEach(operation->{
@@ -84,6 +85,11 @@ public class IdentityWebConfiguration implements WebMvcConfigurer {
                     operation.getResponses().get("200").setContent(new Content().addMediaType("application/json",new MediaType().schema(result)));
                 }
                 if(path.equals("/v1/users/me/city-preference")) operation.getResponses().remove("200");
+                if(path.equals("/v1/users/me/avatar")) {
+                    Schema<?> result=new ObjectSchema().addProperty("code",new StringSchema()).addProperty("message",new StringSchema())
+                        .addProperty("data",new Schema<>().$ref("#/components/schemas/CurrentUserProfileVO"));
+                    operation.getResponses().get("200").setContent(new Content().addMediaType("application/json",new MediaType().schema(result)));
+                }
                 if(path.equals("/v1/admin/auth/login")) {
                     operation.setSecurity(List.of());
                 } else if(path.startsWith("/v1/admin/")) {
