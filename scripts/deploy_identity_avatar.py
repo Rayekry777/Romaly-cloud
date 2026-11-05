@@ -501,8 +501,8 @@ def verify(ssh, release, private):
             wrong_key_id = next(iter(wrong_scope['trustedKeys']))
             internal(ssh, private, 'snapshot', committed, 401, 'INVALID_SERVICE_IDENTITY', headers=
                      _signed_headers(wrong_private, wrong_key_id, 'roamly-identity', 'POST', PATHS['snapshot'], body))
-            with forward(ssh, container_ip(ssh, CONTAINERS['platform']), 8080) as port:
-                base = f'http://127.0.0.1:{port}'
+            with forward(ssh, container_ip(ssh, CONTAINERS['platform']), 8080) as platform_port:
+                base = f'http://127.0.0.1:{platform_port}'
                 request('POST', PATHS['prepare'], raw=b'{', expected=401, base=base)
                 request('POST', '/internal/v1/%75ser-avatar-media/binding-preparations', raw=b'{', expected=401, base=base)
             alias = PREFIX + '%70reparations'
