@@ -1,0 +1,105 @@
+{
+  "gitSha": "ecb5a30db83db00077ff462176a3a336a0163bdb",
+  "attempt": 1,
+  "verifiedAt": "2026-11-05T09:11:42.899150+00:00",
+  "allPassed": false,
+  "firstError": {
+    "case": "same-order concurrency metric precheck",
+    "message": "MySQL deadlock counter is unavailable",
+    "oldQuery": "SHOW GLOBAL STATUS LIKE Innodb_deadlocks",
+    "correctQuery": "information_schema.INNODB_METRICS where name='lock_deadlocks'"
+  },
+  "secondaryCleanupFailure": {
+    "cause": "Broker SERVICE_NOT_AVAILABLE responseCode14 after root filesystem reached91percent",
+    "identityEventStateBeforeRecovery": [
+      [
+        "AdminSessionInvalidated",
+        "SENT"
+      ],
+      [
+        "AdminSessionInvalidated",
+        "SENT"
+      ],
+      [
+        "AdminAuditRecorded",
+        "SENT"
+      ],
+      [
+        "AdminSessionInvalidated",
+        "SENT"
+      ],
+      [
+        "AdminAuditRecorded",
+        "SENT"
+      ],
+      [
+        "AdminAuditRecorded",
+        "SENT"
+      ],
+      [
+        "AdminAuditRecorded",
+        "SENT"
+      ],
+      [
+        "AdminAuditRecorded",
+        "SENT"
+      ],
+      [
+        "AdminAuditRecorded",
+        "SENT"
+      ]
+    ],
+    "pendingEvents": 9,
+    "ownedActorIds": [
+      892,
+      893,
+      894
+    ],
+    "ownedConsumerIds": [
+      2200
+    ]
+  },
+  "passedBeforeFailure": [
+    "merchant UNUSED auto with dual amounts and stable primary voucher",
+    "merchant USED pending review with no attempt/no wakeup",
+    "administrator immediate manual approval",
+    "late finance failure Seata rollback then same-key recovery"
+  ],
+  "previousImagesRestored": true,
+  "previousServices": {
+    "trade": {
+      "imageId": "sha256:bb54c7fbdbb0d441fbea5252a4fb35470f0a9f2d7d021cbf821968e419b1363b",
+      "running": true,
+      "health": "healthy"
+    },
+    "finance": {
+      "imageId": "sha256:67e88524e26fee7da9ab4b9137194361ff46879a95269ff5f58df74d3194ece9",
+      "running": true,
+      "health": "healthy"
+    }
+  },
+  "cacheRecoveryEvidence": "docs/verification/managed-refund-build-cache-recovery.json",
+  "cleanupComplete": true,
+  "credentialsExposed": false,
+  "notVerified": [
+    "same-order concurrent commands",
+    "four dependency outages",
+    "consumer replay during trade outage",
+    "manual retry recovery",
+    "new internal GET gates",
+    "full stage21 parity"
+  ],
+  "postRecovery": {
+    "eventsAutomaticallyConfirmed": 9,
+    "platformInboxObserved": 9,
+    "platformAuditObserved": 6,
+    "remainingOwnedRows": {
+      "identityEvents": 0,
+      "platformInbox": 0,
+      "platformAudit": 0,
+      "adminAccounts": 0,
+      "consumerAccounts": 0
+    },
+    "brokerRecoveryEvidence": "docs/verification/managed-refund-broker-recovery.json"
+  }
+}

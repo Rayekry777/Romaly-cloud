@@ -377,8 +377,8 @@ def verify(ssh, release, credentials):
                 barrier.wait(timeout=10)
                 return create('concurrent', actor=at, admin=True, selected=[vouchers['concurrent'][1]])['data']
 
-            deadlocks_before = query_one(root, "SHOW GLOBAL STATUS LIKE 'Innodb_deadlocks'")
-            if deadlocks_before is None or not str(deadlocks_before[1]).isdigit():
+            deadlocks_before = query_one(root, "SELECT count,status FROM information_schema.INNODB_METRICS WHERE name=%s", ('lock_deadlocks',))
+            if deadlocks_before is None or not str(deadlocks_before[0]).isdigit() or deadlocks_before[1] != 'enabled':
                 raise AssertionError('MySQL deadlock counter is unavailable')
             concurrent_started = time.monotonic()
             with ThreadPoolExecutor(max_workers=2) as executor:
@@ -386,7 +386,7 @@ def verify(ssh, release, credentials):
                 consumer_refund, concurrent_admin = [future.result(timeout=45) for future in futures]
             if time.monotonic() - concurrent_started >= 40:
                 raise AssertionError('Same-order consumer/managed commands exceeded bounded completion time')
-            if query_one(root, "SHOW GLOBAL STATUS LIKE 'Innodb_deadlocks'") != deadlocks_before:
+            if query_one(root, "SELECT count,status FROM information_schema.INNODB_METRICS WHERE name=%s", ('lock_deadlocks',)) != deadlocks_before:
                 raise AssertionError('MySQL detected a deadlock during same-order refund commands')
             if consumer_refund['id'] == concurrent_admin['id'] or consumer_refund['amount'] != 700 \
                     or concurrent_admin['amount'] != 700:
