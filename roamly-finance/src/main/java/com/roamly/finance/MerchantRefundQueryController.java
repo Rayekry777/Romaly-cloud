@@ -44,6 +44,7 @@ public class MerchantRefundQueryController {
 
     @GetMapping
     @Operation(summary = "查询门店售后", operationId = "MerchantRefundController_list")
+    @ApiResponse(responseCode = "200", description = "查询成功", useReturnTypeSchema = true)
     public Result<PageResult<VoucherRefundVO>> list(
             @Parameter(description = "精确退款状态；不能与stage同时使用")
             @RequestParam(required = false) String status,
@@ -61,7 +62,10 @@ public class MerchantRefundQueryController {
 
     @GetMapping("/candidate")
     @Operation(summary = "查询退款候选订单", operationId = "MerchantRefundController_candidate")
-    @ApiResponse(responseCode = "404", description = "本店订单号或完整券码未命中", content = @Content(schema = @Schema(implementation = FinanceErrorResult.class)))
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "查询成功", useReturnTypeSchema = true),
+        @ApiResponse(responseCode = "404", description = "本店订单号或完整券码未命中", content = @Content(schema = @Schema(implementation = FinanceErrorResult.class)))
+    })
     public Result<MerchantRefundCandidateVO> candidate(
             @Parameter(description = "本店订单号或完整券码", required = true)
             @RequestParam @NotBlank @Size(max = 64) String keyword) {
@@ -70,14 +74,20 @@ public class MerchantRefundQueryController {
 
     @GetMapping("/{id}")
     @Operation(summary = "查询售后详情", operationId = "MerchantRefundController_get")
-    @ApiResponse(responseCode = "404", description = "售后不存在或不属于当前门店", content = @Content(schema = @Schema(implementation = FinanceErrorResult.class)))
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "查询成功", useReturnTypeSchema = true),
+        @ApiResponse(responseCode = "404", description = "售后不存在或不属于当前门店", content = @Content(schema = @Schema(implementation = FinanceErrorResult.class)))
+    })
     public Result<VoucherRefundVO> get(@PathVariable String id) {
         return Result.ok(service.get(parseId(id)));
     }
 
     @GetMapping("/{id}/timeline")
     @Operation(summary = "查询售后时间线", operationId = "MerchantRefundController_timeline")
-    @ApiResponse(responseCode = "404", description = "售后不存在或不属于当前门店", content = @Content(schema = @Schema(implementation = FinanceErrorResult.class)))
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "查询成功", useReturnTypeSchema = true),
+        @ApiResponse(responseCode = "404", description = "售后不存在或不属于当前门店", content = @Content(schema = @Schema(implementation = FinanceErrorResult.class)))
+    })
     public Result<List<RefundTimelineEventVO>> timeline(@PathVariable String id) {
         return Result.ok(service.timeline(parseId(id)));
     }

@@ -76,6 +76,7 @@ class MerchantRefundQueryOpenApiRuntimeTest {
         JsonNode operation = document.at(pointer);
         assertEquals(operationId, operation.path("operationId").asString());
         assertTrue(operation.path("security").get(0).has("BearerAuth"));
+        assertTrue(operation.path("responses").has("200"));
         assertTrue(operation.path("responses").has("503"));
         assertEquals(hasNotFound, operation.path("responses").has("404"));
     }
