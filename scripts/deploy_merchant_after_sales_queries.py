@@ -365,7 +365,7 @@ def verify(ssh, release):
                 cursor.executemany("INSERT INTO user_voucher(id,user_id,order_id,sequence_no,product_id,shop_id,voucher_code,voucher_code_hmac,voucher_code_last4,customer_paid_amount,status,expire_time) VALUES(%s,%s,%s,%s,%s,%s,%s,%s,RIGHT(%s,4),%s,%s,DATE_ADD(NOW(),INTERVAL 1 DAY))",
                                    [(a,b,c,d,e,f,g,h,g,j,i) for a,b,c,d,e,f,g,h,i,j in voucher_rows])
             with finance.cursor() as cursor:
-                cursor.execute("INSERT INTO payment_transaction(id,order_id,user_id,idempotency_key,provider,status,amount,created_time) VALUES(%s,%s,7,%s,'ALIPAY','SUCCEEDED',101,'2026-11-05 09:00:00'),(%s,%s,7,%s,'WECHAT','SUCCEEDED',101,'2026-11-05 10:00:00')",
+                cursor.execute("INSERT INTO payment_transaction(id,order_id,user_id,idempotency_key,provider,status,amount,created_time) VALUES(%s,%s,7,%s,'ALIPAY','SUCCEEDED',101,'2026-11-05 09:00:00'),(%s,%s,7,%s,'WECHAT','FAILED',101,'2026-11-05 10:00:00')",
                                (ids['payments'][1], ids['orders'][0], 'old-' + suffix,
                                 ids['payments'][0], ids['orders'][0], 'new-' + suffix))
                 statuses = ('REQUESTED', 'FAILED', 'REJECTED', 'SUCCEEDED', 'PROCESSING')
