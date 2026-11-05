@@ -323,7 +323,7 @@ def verify(ssh, release, credentials):
             auto = create('auto', description='说' * 100, selected=list(reversed(vouchers['auto'])))['data']
             if auto['amount'] != 1001 or auto['voucherId'] != str(vouchers['auto'][1]) \
                     or auto['decisionStatus'] != 'AUTO_APPROVED' or sum(item['refundableAmount'] for item in auto['items']) != 1200 \
-                    or auto['productTitle'] != '退款当前标题' or auto['paymentProvider'] != 'MOCK':
+                    or auto['productTitle'] != '退款当前标题' or auto['paymentChannel'] != 'MOCK':
                 raise AssertionError('Merchant auto-refund snapshots, order allocation or current display differs')
             replay = create('auto', description='说' * 100)['data']
             if replay['id'] != auto['id']:

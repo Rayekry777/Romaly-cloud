@@ -1,0 +1,59 @@
+{
+  "gitSha": "702e03e148e746f676bd495cbf7ee713922cb352",
+  "attempt": 1,
+  "verifiedAt": "2026-11-05T08:47:40.866546+00:00",
+  "allPassed": false,
+  "firstError": {
+    "type": "KeyError",
+    "field": "paymentProvider",
+    "canonicalPublicField": "paymentChannel",
+    "cause": "verification harness used storage field name rather than public VoucherRefundVO field"
+  },
+  "passedBeyondPriorFailure": true,
+  "xidIsolationRuntimeVerified": true,
+  "observedAutoRefund": {
+    "source": "MERCHANT",
+    "decisionStatus": "AUTO_APPROVED",
+    "status": "SUCCEEDED",
+    "amount": 1001,
+    "itemRefundableTotal": 1200,
+    "inputPrimaryVoucherVerified": true,
+    "currentProductTitleVerified": true
+  },
+  "previousImagesRestored": true,
+  "previousServices": {
+    "trade": {
+      "imageId": "sha256:bb54c7fbdbb0d441fbea5252a4fb35470f0a9f2d7d021cbf821968e419b1363b",
+      "running": true,
+      "health": "healthy"
+    },
+    "finance": {
+      "imageId": "sha256:67e88524e26fee7da9ab4b9137194361ff46879a95269ff5f58df74d3194ece9",
+      "running": true,
+      "health": "healthy"
+    }
+  },
+  "fixturesRemaining": {
+    "identity.admin_user": 0,
+    "identity.user": 0,
+    "merchant.merchant_account": 0,
+    "merchant.shop": 0,
+    "product.voucher_product": 0,
+    "trade.voucher_order": 0,
+    "trade.user_voucher": 0,
+    "finance.voucher_refund": 0,
+    "finance.payment_transaction": 0
+  },
+  "publishedPorts": [
+    18080
+  ],
+  "credentialsExposed": false,
+  "notVerified": [
+    "remaining full writes behavior",
+    "same-order concurrent refunds",
+    "new internal GET gates",
+    "dependency failure/recovery",
+    "MQ/worker recovery",
+    "full stage21 parity"
+  ]
+}
