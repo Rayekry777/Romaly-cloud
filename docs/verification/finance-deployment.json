@@ -1,8 +1,8 @@
 {
-  "gitSha": "3ee2e15975ee5b987e12a18d65f86723da070a32",
-  "imageId": "sha256:5963c2a4cd18e4223c68861664070c0b38681618c8803d8831c4abdf9107697e",
-  "release": "/home/ub001/roamly-cloud/releases/3ee2e15975ee5b987e12a18d65f86723da070a32/redemption-financial-context",
-  "verifiedAt": "2026-11-04T07:00:06.819955+00:00",
+  "gitSha": "0841f65224a7a2f6ea32519bcffdd69dc82f613b",
+  "imageId": "sha256:0539347e2f49e912c568f862f7394d96b382d0866620d6b3fa0cbbcfed2e1ee4",
+  "release": "/home/ub001/roamly-cloud/releases/0841f65224a7a2f6ea32519bcffdd69dc82f613b/finance-execution-lease-clock",
+  "verifiedAt": "2026-11-05T11:04:43.986377+00:00",
   "checks": [
     "authentication and per-resource administrator permission",
     "six exact routes return valid XLSX with authoritative rows and aliases",
@@ -16,7 +16,7 @@
     "read-only roots, bounded logs and only Gateway port published"
   ],
   "allPassed": true,
-  "databaseMigration": "V8",
+  "databaseMigration": "V9",
   "flywayVersions": [
     "1",
     "2",
@@ -25,7 +25,8 @@
     "5",
     "6",
     "7",
-    "8"
+    "8",
+    "9"
   ],
   "businessRowCounts": {
     "voucher_refund_attempt": 0,
@@ -41,7 +42,6 @@
   "deployedOpenApiVerified": true,
   "nacosRegistrationVerified": true,
   "databaseBoundaryVerified": true,
-  "rollbackVerified": true,
   "readOnlyRootFilesystem": true,
   "publishedPorts": [
     18080
@@ -57,7 +57,7 @@
     "power failure",
     "TLS"
   ],
-  "latestVerificationEvidence": "docs/verification/redemption-financial-context.json",
+  "latestVerificationEvidence": "docs/verification/finance-execution-lease-clock.json",
   "latestChecks": [
     "latest refund by ID, any historical success, all five active states and legacy success aliases remain distinct",
     "settlement-item existence ignores batch status; no item remains unsettled; repeated voucher and compatibility-column isolation",
@@ -131,5 +131,11 @@
   "latestSupportEvidence": "docs/verification/support-merchant-commands.json",
   "merchantSupportContextAuthorityImplemented": true,
   "merchantSupportContextAuthorityVerified": true,
-  "redemptionFinancialContextVerified": true
+  "redemptionFinancialContextVerified": true,
+  "merchantAfterSalesQueriesImplemented": true,
+  "merchantAfterSalesQueriesVerified": true,
+  "managedRefundWritesVerified": true,
+  "executionLeaseDatabaseClockVerified": true,
+  "quiescedCompatibilityCheck": true,
+  "workerRollbackVerified": false
 }

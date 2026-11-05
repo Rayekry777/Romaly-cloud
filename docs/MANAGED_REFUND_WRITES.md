@@ -1,6 +1,6 @@
 # 商户、管理端退款写接口
 
-日期：2026-11-05。状态：已实现（三项公开写接口及本批锁序修复）；`eb2c66e`已通过10组真实VM门禁。阶段17/18整体仍因资金绝对时间租约P1及真实渠道/运行韧性验证未完成而保持开发中；本专题不将阶段21全量对齐标记为完成。
+日期：2026-11-05。状态：已实现（三项公开写接口及本批锁序修复）；`eb2c66e`已通过10组真实VM门禁。绝对租约已由`0841f65`完成V9专项VM验收；阶段17/18整体仍因真实渠道、强杀、多实例及其他运行验收未完成而保持开发中；本专题不将阶段21全量对齐标记为完成。
 
 ## 公开契约
 
@@ -47,7 +47,7 @@ FAILED人工重试复用原attempt的ID和首次渠道幂等键，不按新HTTP�
 - 最后针对重放先序、当前读防旧快照及Mock场景刷新复跑：`mvn -pl roamly-finance -am '-Dtest=AdminRefundDecisionTransactionTest,ManagedRefundTransactionTest' '-Dsurefire.failIfNoSpecifiedTests=false' test`，13项通过，和上述41项属于重叠验证，不累加为独立测试数。单体20项亦在Mock场景刷新后复跑通过。
 - 锁序与安全重放修复后执行`mvn -q -pl roamly-trade,roamly-finance -am test '-Dstyle.color=never'`：infrastructure 35项（7项环境跳过）、clients 59项、trade 272项、finance 166项，共532项，0失败/错误；新增内部客户端请求约束、过滤器scope、只读解析404、单券错误顺序、公开幂等指纹、全局提交证据门禁和finance守卫先于trade命令的顺序断言。
 - XID隔离执行`mvn -pl roamly-trade,roamly-clients -am '-Dtest=AdminOrderSummaryGatewayTest,TradeManagedRefundReservationServiceTest,ProductTradeClientRuntimeTest' '-Dsurefire.failIfNoSpecifiedTests=false' test`：clients 1项、trade 13项，0失败/错误；覆盖只读调用成功/异常恢复原XID、真实Feign读请求不含XID和写库存命令继续传播XID。
-- 本次guard→任何去重写入修复执行`mvn -pl roamly-finance -am '-Dtest=FinanceRefundTransactionTest,ManagedRefundTransactionTest,AdminRefundDecisionTransactionTest,FinanceRefundServiceTest,FinanceRuntimeContractTest' '-Dsurefire.failIfNoSpecifiedTests=false' test`：40项通过、0失败/错误/跳过；随后`mvn -pl roamly-finance -am compile`通过。负order经原命令门禁等待、完成直返及指纹冲突优先均有定向断言，随后`eb2c66e`真实MySQL同订单并发双成功、死锁1→1已验收，见下方VM证据；资金绝对时间租约P1另行保持开发中。
+- 本次guard→任何去重写入修复执行`mvn -pl roamly-finance -am '-Dtest=FinanceRefundTransactionTest,ManagedRefundTransactionTest,AdminRefundDecisionTransactionTest,FinanceRefundServiceTest,FinanceRuntimeContractTest' '-Dsurefire.failIfNoSpecifiedTests=false' test`：40项通过、0失败/错误/跳过；随后`mvn -pl roamly-finance -am compile`通过。负order经原命令门禁等待、完成直返及指纹冲突优先均有定向断言，随后`eb2c66e`真实MySQL同订单并发双成功、死锁1→1已验收，见下方VM证据；绝对租约随后已由`0841f65`完成V9专项验收，完整运行韧性仍开发中。
 - 两仓任务文件`git diff --check`通过；既有文件换行规范提示不影响结果。说明收紧和重试修复未生成DDL变化。
 
 最终VM验收：运行`.venv/Scripts/python.exe scripts/deploy_managed_refund_writes.py`，以`eb2c66e`定向构建和更新trade/finance，10组门禁全部通过。证据见[`managed-refund-writes.json`](verification/managed-refund-writes.json)：
@@ -59,6 +59,6 @@ FAILED人工重试复用原attempt的ID和首次渠道幂等键，不按新HTTP�
 - 独立scope、签名nonce重放/别名、网关internal404与新只读GET的匿名/错误scope/Bearer/XID/幂等键/query/body拒绝；双向跨库读取1142。
 - trade/finance运行OpenAPI各37项（含内部能力）、实际`/doc.html`、非目标UI拒绝及不变Flyway；旧镜像合同回滚后当前恢复，23组件健康、应用只读根、无关容器ID保持，唯一Gateway18080，夹具及限定nonce剩余0。
 
-同SHA第1轮因SQL生成租约夹具与应用业务时钟解释不同失败，第2轮因日志正则误把JVM的`ExitOnOutOfMemoryError`选项当异常失败；两轮均保留首错、清零夹具并恢复旧镜像，见[`attempt-1`](verification/managed-refund-writes-attempt-eb2c66e-1.json)、[`attempt-2`](verification/managed-refund-writes-attempt-eb2c66e-2.json)。脚本改为以标准库固定上海UTC+08生成naive绑定时间，valid为当前加10分钟、expired减2分钟，并读回SQL文本验证未来/过去；OOM检测加词边界，仍拒绝真实`java.lang.OutOfMemoryError`。没有改变Java、服务器全局或会话时区、业务规则、依赖或Flyway。
+同SHA第1轮因SQL生成租约夹具与应用业务时钟解释不同失败，第2轮因日志正则误把JVM的`ExitOnOutOfMemoryError`选项当异常失败；两轮均保留首错、清零夹具并恢复旧镜像，见[`attempt-1`](verification/managed-refund-writes-attempt-eb2c66e-1.json)、[`attempt-2`](verification/managed-refund-writes-attempt-eb2c66e-2.json)。该V8历史批次当时使用固定上海naive时间夹具，并将OOM检测改为词边界匹配，仍拒绝真实`java.lang.OutOfMemoryError`。在finance V9改用数据库绝对租约后，当前脚本已删除上海业务时间夹具：valid直接使用`TIMESTAMPADD(SECOND,600,CURRENT_TIMESTAMP(6))`，expired为数据库当前时间减120秒，校验使用`TIMESTAMPDIFF`相对数据库当前时间的正负；过期更新和读回在一个本地事务内完成，避免Worker先重领造成误报。5项离线正反测试、py_compile和diff通过，未重跑完整managed VM，原`eb2c66e`历史JSON不改写。
 
-资金绝对时间租约P1继续开发中：`lease_until`为TIMESTAMP，MySQL实际会话SYSTEM/UTC、finance业务Clock与JDBC声明Asia/Shanghai，既有`getTimestamp().toLocalDateTime()`读取与业务时间的8小时差已由只读JDBC探针确认。本次夹具仅复现既有应用参数语义，不证明退款/结算租约真实持续时间、绝对时刻及跨时区恢复正确。阶段17/18整体因此继续开发中；真实支付/退款渠道、外部调用中强杀、断电、多实例竞争、TLS和阶段21全量对齐未验证。不得把Mock成功、租约token场景通过或本批213/214接口计数写成上述能力完成。本批无结构变化，不执行Flyway repair或修改历史迁移。
+资金绝对时间租约专项已实现并通过V9运行验证：`0841f65`8组VM门禁完成真实V8→V9、空库1..9（15表）、12行owned迁移夹具、SQL未来/过期、两会话时区及双JDBC竞争；退款/结算配置30秒，SQL实测剩余29秒，旧/过期owner结果拒绝。证据见[`finance-execution-lease-clock.json`](verification/finance-execution-lease-clock.json)。新镜像恢复原任务/消费，37项OpenAPI不变，23组件健康，夹具/临时库/临时账号清零。旧制品仅离线network-none且从未启动，不支持旧Worker回滚。阶段17/18整体仍因真实渠道、强杀、断电、多实例、其他业务时间字段（包括next_retry_at）、TLS及阶段21全量对齐未验证而开发中；213/214接口计数不等于上述能力完成。本批脚本适配不新增结构或迁移，不执行Flyway repair或改写历史迁移。

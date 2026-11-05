@@ -1,6 +1,6 @@
 # Finance 对齐记录
 
-## 2026-11-05 退款与结算租约数据库时钟收口（本地已实现，运行验收开发中）
+## 2026-11-05 退款与结算租约数据库时钟收口（已实现并通过VM）
 
 退款和结算Worker仍使用配置的30秒默认租约，构造器继续把配置限制在5至300秒。区别是`lease_until`现在由领取SQL使用`TIMESTAMPADD(SECOND, ?, CURRENT_TIMESTAMP(6))`原子生成；可运行扫描、条件领取、管理员FAILED重试和结果回写都以同一数据库时钟判断。锁定attempt读取同时投影`lease_active`，应用业务Clock只继续生成审核、结果、账本和重试业务时间，不再解释租约绝对时刻。
 
@@ -8,9 +8,13 @@ FAILED人工重试在退款和attempt行锁内分类全部历史执行尝试。`
 
 finance V9只用于单实例安全过渡。300秒阈值直接来自退款和结算Worker不可突破的硬上限：`PROCESSING`且超过数据库当前时间300秒的租约属于旧墙上时钟偏移，迁移将其设为当前数据库时间以允许新Worker条件重领；`WAITING/RETRY_WAITING`本不应持有租约，迁移只清空残留owner/lease。迁移不改变业务状态、尝试次数、`next_retry_at`、金额、幂等键、渠道结果或表结构，也不修改MySQL全局/session、JDBC或JVM时区。
 
-V9上线前必须进入维护窗口：停止finance调度任务和退款RocketMQ唤醒/消费，分别统计退款、结算`PROCESSING`且`lease_until > CURRENT_TIMESTAMP(6) + INTERVAL 300 SECOND`的旧偏移行，以及`WAITING/RETRY_WAITING`仍携带owner/lease的异常行；确认没有有效`PROCESSING`租约、在途渠道调用或结算出款后才允许执行迁移。V9后旧finance镜像与数据库时钟租约语义不兼容，回滚旧镜像时Worker、MQ消费和调度必须继续关闭，旧镜像只允许健康与静态契约核对；恢复当前数据库时钟镜像并复核状态后，才允许重新启用任务。
+V9上线必须进入维护窗口，本轮已暂停原三项XXL任务并停止旧finance，确认退款消费离线、Nacos实例0/Gateway资金路由503，以及两表PROCESSING、Seata全局/分支/锁、undo和UNKNOWN Outbox均0后再迁移。新维护镜像任务、退款消费、资金生产、Nacos与Seata同时关闭，实际Spring条件、线程与Broker消费在线状态均核对。旧finance应用不能在V9后作为主服务、Worker或可被Gateway调用的实例启动；本次只在network-none且从未启动的容器中提取旧制品做静态合同检查，`workerRollbackVerified=false`。失败仅允许当前新静默镜像或停finance，路由/停机不确定时保留恢复事实；清理和当前版本复核完成后才恢复原任务与消费。
 
-本地37项聚焦测试覆盖退款/结算claim SQL、数据库布尔门禁、等值过期边界、历史多attempt分类、原渠道键复用、管理员有效租约拒绝、结果成功/失败分支及V9非破坏性约束；五模块274项聚合通过，其中finance 180项、clients 59项、infrastructure 35项含7项环境跳过，聚合compile成功。`next_retry_at`仍按既有Asia/Shanghai应用时间写入并作为参数比较，其跨session时区语义不在本切片内。真实MySQL V8→V9、两连接竞争、旧偏移数据、旧镜像合同回滚与当前恢复尚未执行，不能据此宣称VM或阶段17/18已完成。
+本地37项聚焦测试覆盖退款/结算claim SQL、数据库布尔门禁、等值过期边界、历史多attempt分类、原渠道键复用、管理员有效租约拒绝、结果成功/失败分支及V9非破坏性约束；五模块274项聚合通过，其中finance 180项、clients 59项、infrastructure 35项含7项环境跳过，聚合compile成功。`next_retry_at`仍按既有Asia/Shanghai应用时间写入并作为参数比较，其跨session时区语义不在本切片内。`0841f65`已通过8组VM门禁（见下），绝对租约子项标已实现；阶段17/18整体仍因真实渠道、强杀、断电、多实例、其他业务时间字段、TLS及阶段21全量验收未完成而开发中。
+
+运行证据见[`finance-execution-lease-clock.json`](verification/finance-execution-lease-clock.json)：空库真实Flyway1..9（15表）先于正式V8→V9执行；迁移前真实命中均0，12行owned夹具验证2条超远未来到期、4条等待残留清理且业务字段不变。退款/结算均在MySQL UTC会话下保护SQL未来租约、领取SQL过期租约，配置30秒实测剩余29秒；+08会话结果一致，两条实际JDBC事务在barrier后争抢各单赢家。结果验证只调用真实结果类的旧/过期owner负向门禁，未模拟真实渠道或宣称新的Seata成功结果链路。跨库1142、37项实际OpenAPI/Knife4j、23组件健康/只读根、唯一Gateway18080、无关容器ID保持及原三任务/消费恢复均通过；夹具、临时库、临时账号剩余0。
+
+部署脚本及13项离线安全测试分别为`scripts/deploy_finance_execution_lease_clock.py`和`scripts/test_deploy_finance_execution_lease_clock.py`。既有managed验收脚本现已适配V9：有效租约使用数据库当前时间+600秒，过期租约-120秒，以`TIMESTAMPDIFF`相对数据库当前时间验证正负，并在过期写入/读回的同一本地事务内阻止Worker抢先重领。5项定向离线测试、Python语法与diff检查通过；本次未重跑完整managed VM，`eb2c66e`历史证据仍保留当时V8事实。
 
 ## 2026-11-04 核销资金权威批查（已实现）
 

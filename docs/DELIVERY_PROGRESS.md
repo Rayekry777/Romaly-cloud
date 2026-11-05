@@ -1,10 +1,10 @@
 # 实施进度与Git提交总结
 
-2026-11-05资金租约数据库时钟收口已完成本地实现，未部署、未提交：finance退款和结算的claim、过期扫描、重领、管理员FAILED重试及结果回写不再用应用`LocalDateTime`裁决`TIMESTAMP lease_until`，而由MySQL `CURRENT_TIMESTAMP(6)`统一生成和判断；锁定attempt返回数据库计算的`leaseActive`。FAILED人工重试现分类全部历史attempt：`SUCCESS/WAITING/RETRY_WAITING`、有效`PROCESSING`、未知状态及任何含`PROCESSING`的多attempt历史均409；全为`MANUAL_REQUIRED/FAILED`时复用按`created_time,id`最早attempt及原渠道键；仅单个数据库已过期`PROCESSING`可复用，重置SQL使用相同数据库门禁。新增V9按5至300秒配置硬上限中的最大300秒修正旧偏移租约，只处理异常lease元数据，不改变业务状态、金额、幂等、尝试次数或`next_retry_at`。37项聚焦测试、五模块274项聚合（finance 180、clients 59、infrastructure 35且7项环境跳过）及聚合compile通过；真实MySQL/Flyway、跨时区、双Worker、回滚恢复和VM未验证，当前运行finance仍为V8，阶段17/18保持开发中。用户已有两份脏部署脚本均未修改。
+2026-11-05资金租约数据库时钟收口已实现并通过VM：finance退款和结算的claim、过期扫描、重领、管理员FAILED重试及结果回写不再用应用`LocalDateTime`裁决`TIMESTAMP lease_until`，而由MySQL `CURRENT_TIMESTAMP(6)`统一生成和判断；锁定attempt返回数据库计算的`leaseActive`。FAILED人工重试现分类全部历史attempt：`SUCCESS/WAITING/RETRY_WAITING`、有效`PROCESSING`、未知状态及任何含`PROCESSING`的多attempt历史均409；全为`MANUAL_REQUIRED/FAILED`时复用按`created_time,id`最早attempt及原渠道键；仅单个数据库已过期`PROCESSING`可复用，重置SQL使用相同数据库门禁。新增V9按5至300秒配置硬上限中的最大300秒修正旧偏移租约，只处理异常lease元数据，不改变业务状态、金额、幂等、尝试次数或`next_retry_at`。37项聚焦测试、五模块274项聚合（finance 180、clients 59、infrastructure 35且7项环境跳过）及聚合compile通过；`0841f65`已仅定向部署finance并通过8组VM门禁：空库1..9/15表与正式V8→V9、12行owned迁移夹具、退款/结算配置30秒而SQL实测29秒、UTC/+08会话一致、未来/过期门禁、旧/过期owner结果拒绝、两真实JDBC事务barrier后单赢家、跨库1142、37项实际OpenAPI、23组件健康、唯一18080及原三任务/消费恢复。夹具、临时库和临时账号均0；证据见`verification/finance-execution-lease-clock.json`，首轮维护前权限假设失败单独留证且没有VM变更。13项部署离线测试及5项managed V9夹具测试通过；未重跑完整managed VM。阶段17/18因真实渠道、强杀、断电、多实例、其他业务时间字段、TLS及阶段21未完成而保持开发中；用户两份脏脚本未修改，本次未提交。
 
-V9上线/回滚必须进入维护窗口：先停止finance调度及退款MQ唤醒/消费，统计退款与结算超出数据库当前时间300秒的`PROCESSING`租约及等待态残留owner/lease命中数，确认无有效执行租约、渠道调用和结算出款后再迁移。V9后旧finance镜像与新数据库时钟租约语义不兼容，只允许在Worker关闭时做健康与静态契约核对；回滚检查期间不得启用任务。恢复当前数据库时钟镜像、复核状态后才可重新启用MQ和调度。本轮未执行该流程，不能记录为VM验收或可运行回滚完成。
+V9维护流程已完成：暂停原三任务并停止旧finance，确认消费离线、Nacos实例0/Gateway503及Seata/undo/UNKNOWN无在途事实；新维护镜像五项外部参与能力关闭，迁移/探针/清理后才恢复当前正常镜像。旧制品仅在network-none且从未启动的容器中提取静态合同，`workerRollbackVerified=false`，不得写成旧Worker或业务回滚成功。若失败只允许当前新静默镜像或保持finance停止；当前37项运行OpenAPI及真实XXL/消费在线已复核。
 
-2026-11-05商户与管理端退款三写已实现：`POST /v1/admin/refunds`、`POST /v1/admin/refunds/{id}/retry`和`POST /v1/merchant/after-sales`以`eb2c66e`定向部署trade/finance，通过10组真实Gateway/MySQL/Seata/RocketMQ门禁。同订单消费者/管理员不同券并发双成功、40秒内结束，MySQL `lock_deadlocks`为1→1；覆盖待审不唤醒、管理员即时批准、双金额快照、幂等重放/冲突、四依赖503后同键恢复、trade停机已完成消费者请求重放、末端失败双库回滚、Broker中断恢复、FAILED复用原attempt/渠道键、唯一lease token与重复MQ去重。运行OpenAPI trade/finance各37项，跨库1142、旧镜像合同回滚和当前恢复、23组件健康/只读根、唯一Gateway 18080、夹具/限定nonce 0均通过。证据为`verification/managed-refund-writes.json`；同SHA前两轮因夹具时间及JVM选项日志误报安全回滚，保留attempt-1/2。公开接口由210推进为213/214已实现，仅`GET /v1/shops/discovery`仍开发中。该运行批次未修复绝对时间租约；当前源码/V9已收口但仍待VM验收，阶段17/18整体保持开发中。真实渠道、强杀、断电、多实例、TLS及阶段21全量parity未完成。本次未执行Git提交。
+2026-11-05商户与管理端退款三写已实现：`POST /v1/admin/refunds`、`POST /v1/admin/refunds/{id}/retry`和`POST /v1/merchant/after-sales`以`eb2c66e`定向部署trade/finance，通过10组真实Gateway/MySQL/Seata/RocketMQ门禁。同订单消费者/管理员不同券并发双成功、40秒内结束，MySQL `lock_deadlocks`为1→1；覆盖待审不唤醒、管理员即时批准、双金额快照、幂等重放/冲突、四依赖503后同键恢复、trade停机已完成消费者请求重放、末端失败双库回滚、Broker中断恢复、FAILED复用原attempt/渠道键、唯一lease token与重复MQ去重。运行OpenAPI trade/finance各37项，跨库1142、旧镜像合同回滚和当前恢复、23组件健康/只读根、唯一Gateway 18080、夹具/限定nonce 0均通过。证据为`verification/managed-refund-writes.json`；同SHA前两轮因夹具时间及JVM选项日志误报安全回滚，保留attempt-1/2。公开接口由210推进为213/214已实现，仅`GET /v1/shops/discovery`仍开发中。该`eb2c66e`历史批次未修复绝对时间租约；现由`0841f65`完成V9专项运行验收，原历史证据保留。阶段17/18整体仍保持开发中。真实渠道、强杀、断电、多实例、TLS及阶段21全量parity未完成。本次未执行Git提交。
 
 2026-11-05本批开发历史（退款最终验收见上）：finance三项写入口本地源码已完成；部署前审计发现消费者与管理来源跨库锁序相反的P1后暂停VM，现已新增trade只读券归属订单解析，并把消费者与管理来源统一为finance订单守卫先于trade订单/券锁。单券数量、消费者认证、404和公开幂等指纹顺序保持，内部GET仅允许`trade.refund.read`且拒绝Bearer/XID/幂等键/正文；已完成同指纹命令只有在Outbox具备相同XID/退款聚合的全局提交证据时才只读重放，trade停机仍可返回原结果，未知状态不会误判成功。五模块聚合532项通过、0失败/错误（infrastructure 35项含7项环境跳过、clients 59、trade 272、finance 166）。`3f193be`首次VM尝试在业务阶段失败关闭：Seata Feign向product只读展示GET自动透传XID，product按既有安全契约拒绝后trade返回503；旧finance/trade镜像已恢复、九类夹具清零且仅Gateway 18080公开，证据见`docs/verification/managed-refund-writes-attempt-3f193be.json`。源码已改为只在product只读调用期间挂起/finally恢复XID，库存写命令继续传播，clients 1项+trade 13项通过；`702e03e`已真实跨过该故障并完成首笔SUCCEEDED，后因验收脚本误用存储字段名安全回滚，见`managed-refund-writes-attempt-702e03e-1.json`；三写完整门禁现已由`eb2c66e`通过。discovery V4可恢复历史bootstrap和商品实时增量源码已完成：product完整快照Outbox、Seata XID提交确认/UNKNOWN有限恢复、公平发布，discovery专属ACL消费、Inbox同事务去重和版本/时间栅栏均默认关闭；五模块529项通过、0失败/错误、8项条件跳过。门店增量、真实Broker/ACL/MySQL、死信重放、全量bootstrap和VM仍未完成。本段开发时公开清单为210/214；最终为213/214已实现、1项开发中，阶段21仍未完成。
 
@@ -51,7 +51,7 @@ V9上线/回滚必须进入维护窗口：先停止finance调度及退款MQ唤�
 | 运维 | SSH公钥、SHA标签和内容镜像ID、非root、仅18080、容器健康、真实回滚再恢复且账号保留 | 全组件部署、备份恢复、观测告警与阶段22交付 |
 | 观测 | 五个运行服务的Micrometer与应用Trace、Prometheus 3.14.0、Grafana 13.2.2、Alertmanager 0.34.1、Loki 3.7.8、Tempo 3.1.0/Alloy 1.20.1；HTTP、OpenFeign、identity与merchant RocketMQ、五个XXL-JOB任务Trace均已通过VM验收 | 其他业务消息生产与外部告警通知 |
 
-阶段1、5、9、11、12、14至16、19已实现；2、3、4、6、7、8、10、13、17、18、20、22继续开发中；21未实现。阶段17/18虽已完成退款、Mock资金结算与各服务归属导出的分项VM门禁，整体仍因资金绝对时间租约P1、真实渠道、强杀/多实例与全量验收未完成而保持开发中。阶段19的support 35项客服HTTP操作、消费者/商户/管理端主链路、公开附件、最小交易上下文、platform客服私有对象、审计恢复、SLA刷新与空闲关闭均已完成VM分项验收。基础数据迁移和共用技术子项提前实现不表示全项目已经完成阶段21零差异验收。
+阶段1、5、9、11、12、14至16、19已实现；2、3、4、6、7、8、10、13、17、18、20、22继续开发中；21未实现。阶段17/18虽已完成退款、Mock资金结算与各服务归属导出的分项VM门禁，V9绝对租约专项现已验收，但整体仍因真实渠道、强杀/多实例、其他业务时间字段及全量验收未完成而保持开发中。阶段19的support 35项客服HTTP操作、消费者/商户/管理端主链路、公开附件、最小交易上下文、platform客服私有对象、审计恢复、SLA刷新与空闲关闭均已完成VM分项验收。基础数据迁移和共用技术子项提前实现不表示全项目已经完成阶段21零差异验收。
 
 2026-10-29阶段20继续统一无人值守任务：support审计Outbox的`supportAuditDelivery`已完成本地190项回归和VM 10组门禁，启用执行器时关闭原进程内轮询，并通过platform中断、同eventId恢复、旧镜像失败和当前恢复复验。本子项已实现；阶段20整体状态仍为“开发中”。
 
@@ -1028,7 +1028,7 @@ VM门禁以精确夹具验证四种渠道结果、租约过期、Seata末端回�
 
 第二次启动发现finance旧的包级MyBatis扫描把`FinanceRefundGateway`端口误注册为假Mapper，与真实Mock实现冲突；旧镜像再次自动恢复。finance没有Mapper接口，已移除无效扫描并补运行契约，等待复跑。
 
-执行器注册环境变量、退款主表重试计数和RocketMQ订阅组三处运行偏差依次被门禁发现并分别修复，所有失败运行均清理夹具并自动恢复上一健康版本。最终提交`31a3d8c`通过11组VM检查：四种渠道结果、过期租约、Seata回滚及原键恢复、Broker中断保留与恢复、重复eventId单Inbox/单结果/三账本、platform实时Inbox、专用ACL、实际OpenAPI、内部路径拒绝、只读根、唯一18080端口及双服务旧版回滚/当前恢复。trade与finance镜像分别为`sha256:a67c4d4af01e684871bce901552489a2c221f3c637712ade06b93d62ef0dfb63`和`sha256:6766179cbbfd3f67955e7120609fd77c81f60e54f7566e8719c1d23d22c1f79b`，证据见`docs/verification/finance-refund-execution.json`。本子项标记“已实现”；阶段17整体在2026-11-05确认绝对时间租约P1后调整为“开发中”。
+执行器注册环境变量、退款主表重试计数和RocketMQ订阅组三处运行偏差依次被门禁发现并分别修复，所有失败运行均清理夹具并自动恢复上一健康版本。最终提交`31a3d8c`通过11组VM检查：四种渠道结果、过期租约、Seata回滚及原键恢复、Broker中断保留与恢复、重复eventId单Inbox/单结果/三账本、platform实时Inbox、专用ACL、实际OpenAPI、内部路径拒绝、只读根、唯一18080端口及双服务旧版回滚/当前恢复。trade与finance镜像分别为`sha256:a67c4d4af01e684871bce901552489a2c221f3c637712ade06b93d62ef0dfb63`和`sha256:6766179cbbfd3f67955e7120609fd77c81f60e54f7566e8719c1d23d22c1f79b`，证据见`docs/verification/finance-refund-execution.json`。本子项标记“已实现”；绝对租约P1已由V9专项验收，阶段17整体仍因真实渠道、强杀/多实例和全量验收而保持“开发中”。
 
 ### 阶段18管理端服务费与账本查询（已实现子项）
 
@@ -1082,7 +1082,7 @@ VM门禁以精确夹具验证四种渠道结果、租约过期、Seata末端回�
 
 已实现`orders`与`redemptions`两类同步XLSX导出。Gateway以两条字面精确路由将请求归trade，未知资源继续由platform通配兜底；trade在读数据前使用独立管理员服务身份向identity实时校验`TRADE_READ`，只读自有`voucher_order`与`voucher_redemption`并以10001行探测10000行上限。列集、字符串ID、文件名、错误语义及公式注入防护与单体一致。定向测试为Gateway 5项、trade 9项；完整回归为infrastructure 33项（7项环境跳过）、clients 41项、Gateway 5项和trade 114项，零失败。无新增依赖或DDL，trade结构保持V5。
 
-首轮VM门禁因核销公式防护断言选择了未导出的商品标题而自动回退旧版并清理夹具；修正为实际导出的`reversalReason`后，提交`962b128`完成10组检查：认证和`TRADE_READ`、两类权威XLSX、platform通配兜底、identity故障恢复、10001行真实拒绝、实际OpenAPI/Knife4j、V5与跨库拒绝、夹具清零、三服务旧版回退与当前恢复、只读根和唯一Gateway端口。证据见`docs/verification/trade-export.json`。本子项标记“已实现”；阶段18整体在2026-11-05确认资金绝对时间租约P1后调整为“开发中”，真实渠道、强杀、断电、多实例、TLS和阶段21未完成。
+首轮VM门禁因核销公式防护断言选择了未导出的商品标题而自动回退旧版并清理夹具；修正为实际导出的`reversalReason`后，提交`962b128`完成10组检查：认证和`TRADE_READ`、两类权威XLSX、platform通配兜底、identity故障恢复、10001行真实拒绝、实际OpenAPI/Knife4j、V5与跨库拒绝、夹具清零、三服务旧版回退与当前恢复、只读根和唯一Gateway端口。证据见`docs/verification/trade-export.json`。本子项标记“已实现”；V9绝对租约专项已通过，阶段18整体仍保持“开发中”，真实渠道、强杀、断电、多实例、TLS和阶段21未完成。
 
 ### 数据库边界门禁维护（已实现）
 

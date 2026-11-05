@@ -4,7 +4,7 @@ Import/py_compile is offline. Secrets are immutable additions, fixtures are owne
 by a random suffix, and primary errors survive bounded cleanup/rollback failures.
 """
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 import base64
 import copy
 import hashlib
@@ -46,7 +46,6 @@ INTERNAL = '/internal/v1/refunds/managed-reservations'
 PUBLIC = ('/v1/merchant/after-sales', '/v1/admin/refunds', '/v1/admin/refunds/{id}/retry')
 OPERATIONS = ('createMerchantAfterSale', 'createAdminRefund', 'retryAdminRefund')
 TRACE = '00-12345678901234567890123456789012-1234567890123456-01'
-BUSINESS_TIMEZONE = timezone(timedelta(hours=8), 'Asia/Shanghai')
 SOURCE_PATHS = ('roamly-api', 'roamly-clients', 'roamly-infrastructure',
                 'roamly-trade', 'roamly-finance', 'pom.xml', 'deploy/Dockerfile.runtime',
                 'deploy/Healthcheck.java')
@@ -93,29 +92,31 @@ def eventually(label, read, accept, timeout=120):
     raise AssertionError(label + ' did not reach the required state')
 
 
-def business_now():
-    """Match the application's current Shanghai LocalDateTime parameter semantics."""
-    return datetime.now(BUSINESS_TIMEZONE).replace(tzinfo=None, microsecond=0)
-
-
 def verify_fixture_lease(database, attempt_id, future):
-    """Read SQL text like the current JDBC wall time, rather than assuming SQL NOW()."""
+    """Check the owned V9 lease relative to the same authoritative database clock."""
     value = query_one(database,
-        'SELECT CAST(lease_until AS CHAR) FROM voucher_refund_attempt WHERE id=%s',
+        'SELECT TIMESTAMPDIFF(SECOND,CURRENT_TIMESTAMP(6),lease_until) FROM voucher_refund_attempt WHERE id=%s',
         (attempt_id,))
-    until = datetime.fromisoformat(value[0]) if value and value[0] else None
-    now = business_now()
-    if until is None or future and until <= now + timedelta(seconds=30) \
-            or not future and until >= now:
-        raise AssertionError('Owned refund lease fixture does not match application business time')
+    remaining = value[0] if value else None
+    if remaining is None or future and remaining <= 30 or not future and remaining >= 0:
+        raise AssertionError('Owned refund lease fixture does not match database lease time')
 
 
 def expire_fixture_lease(database, attempt_id):
-    """Expire only the owned attempt using the same bound business time as production."""
-    with database.cursor() as cursor:
-        cursor.execute('UPDATE voucher_refund_attempt SET lease_until=%s WHERE id=%s',
-                       (business_now() - timedelta(minutes=2), attempt_id))
-    verify_fixture_lease(database, attempt_id, False)
+    """Read back the owned expired lease while holding its row lock, before Worker reclaim."""
+    database.begin()
+    try:
+        with database.cursor() as cursor:
+            cursor.execute('UPDATE voucher_refund_attempt SET lease_until=TIMESTAMPADD(SECOND,-120,CURRENT_TIMESTAMP(6)) WHERE id=%s',
+                           (attempt_id,))
+        verify_fixture_lease(database, attempt_id, False)
+        database.commit()
+    except BaseException as primary:
+        try:
+            database.rollback()
+        except Exception as secondary:
+            attach_note(primary, 'Lease fixture rollback failed: ' + type(secondary).__name__)
+        raise
 
 
 def ensure_identity(ssh):
@@ -476,7 +477,7 @@ def verify(ssh, release, credentials):
                 cursor.execute("INSERT INTO voucher_refund(id,voucher_id,order_id,user_id,shop_id,source,applicant_id,amount,status,reason,description,decision_status,execution_status,retry_count,approved_amount,payment_provider,version,idempotency_key,requested_time,approved_time) VALUES(%s,%s,%s,7,%s,'MERCHANT',%s,700,'FAILED','OTHER','人工重试','MANUAL_APPROVED','MANUAL_REQUIRED',3,700,'MOCK',4,%s,NOW(),NOW())",
                                (retry_id, vouchers['retry'][0], orders['retry'], shop_ids[0], account_ids[0], prefix + 'retry-application'))
                 cursor.execute("INSERT INTO voucher_refund_item(id,refund_id,voucher_id,customer_paid_amount,refundable_amount,status) VALUES(%s,%s,%s,700,700,'FAILED')", (base + 402, retry_id, vouchers['retry'][0]))
-                cursor.execute("INSERT INTO voucher_refund_attempt(id,refund_id,idempotency_key,status,mock_scenario,request_amount,retry_count,lease_owner,lease_until) VALUES(%s,%s,%s,'MANUAL_REQUIRED','ALWAYS_FAIL',700,3,'old-worker',%s)", (attempt_id, retry_id, channel_key, business_now() + timedelta(minutes=10)))
+                cursor.execute("INSERT INTO voucher_refund_attempt(id,refund_id,idempotency_key,status,mock_scenario,request_amount,retry_count,lease_owner,lease_until) VALUES(%s,%s,%s,'MANUAL_REQUIRED','ALWAYS_FAIL',700,3,'old-worker',TIMESTAMPADD(SECOND,600,CURRENT_TIMESTAMP(6)))", (attempt_id, retry_id, channel_key))
             verify_fixture_lease(finance, attempt_id, True)
             retry_path = f'/v1/admin/refunds/{retry_id}/retry'
             request('POST', retry_path, token=at, key=prefix + 'valid-lease', expected=409, code='REFUND_EXECUTION_STATE_CONFLICT')
@@ -831,11 +832,12 @@ def main():
                     'independentKeyId': KEY_ID, 'scope': SCOPE, 'credentialPath': paths['credentials'],
                     'publishedPorts': [18080], 'fixturesRemaining': 0, 'scopedProbeNoncesRemaining': 0,
                     'databaseMigrationsChanged': False, 'flywayHistory': result['flywayHistory'],
-                    'leaseFixtureTimeZone': 'current Asia/Shanghai fixed UTC+08:00',
-                    'leaseFixtureBinding': 'application LocalDateTime parameters with future/past SQL text readback',
+                    'leaseFixtureClock': 'MySQL CURRENT_TIMESTAMP(6), financeV9 absolute lease semantics',
+                    'leaseFixtureValidation': 'SQL TIMESTAMPDIFF sign readback, valid+600seconds and expired-120seconds',
+                    'absoluteLeaseClockEvidence': 'docs/verification/finance-execution-lease-clock.json',
                     'notVerified': ['real payment/refund channel', 'process kill during external call',
                                     'power failure', 'multi-instance contention', 'full stage21 parity', 'TLS',
-                                    'broader application JDBC/session timezone design; fixtures mirror existing LocalDateTime binding only']}
+                                    'next_retry_at and other non-lease business timestamp timezone semantics']}
         with ssh.open_sftp() as sftp:
             for name in SERVICES:
                 current = {**evidence[name], 'gitSha': sha, 'imageId': images[name], 'release': release,
