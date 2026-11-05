@@ -36,6 +36,10 @@ merchant/product/trade发布的增量事件必须携带足以覆盖投影的已�
 4. 本地验证空库与升级迁移、重复/乱序/死信重放、0/1/2/多券、上下架/库存/时间窗、关键词、定位覆盖、四排序和大页码。
 5. VM验证真实事件、投影重建、实际OpenAPI/Knife4j、依赖中断时只读已提交投影、跨库1142、旧镜像回退和当前恢复。展示投影P95目标小于3秒。
 
-本地实现进度（2026-11-05）：独立Boot读取应用、V3三张投影/检查点表、匿名公开Controller、自有投影SQL、merchant城市/分类/定位最小引用、独立`merchant.discovery.reference-read`签名范围、Knife4j/OpenAPI已落地。V4进一步加入可恢复历史bootstrap：merchant/product以独立签名身份按ID游标返回最小权威快照，每页投影和checkpoint在同一本地事务提交，聚合版本拒绝旧快照覆盖，CAS游标拒绝并发旧执行者；失败续跑，完整轮次完成后才删除源端已不存在且在本轮开始前的投影。XXL handler为`discoveryProjectionBootstrap`且默认关闭。discovery全量20项中19通过、真实MySQL条件测试1项因本机无专用实例跳过。
+本地实现进度（2026-11-05）：独立Boot读取应用、V3三张投影/检查点表、匿名公开Controller、自有投影SQL、merchant城市/分类/定位最小引用、独立`merchant.discovery.reference-read`签名范围、Knife4j/OpenAPI已落地。V4进一步加入可恢复历史bootstrap：merchant/product以独立签名身份按ID游标返回最小权威快照，每页投影和checkpoint在同一本地事务提交，聚合版本拒绝旧快照覆盖，CAS游标拒绝并发旧执行者；失败续跑，完整轮次完成后才删除源端已不存在且在本轮开始前的投影。XXL handler为`discoveryProjectionBootstrap`且默认关闭。
 
-当前未验证：V3/V4真实MySQL执行、完整领域事件、Broker消费、Inbox去重、trade销量增量、真实全量bootstrap、VM密钥与XXL注册、跨版本回滚和阶段21全量单体对比。历史校准链路已有源码，但实时增量缺失且尚无真实投影数据，本接口继续保持“开发中”。
+商品实时增量链路已加入源码但默认关闭：product在原商品写事务中将完整`ProductDiscoveryChanged`快照与审计事件一并写入自身Outbox，库存预占、返还和销量确认也通过原命令幂等事务追加快照；交易分支事件保存Seata XID并保持`UNKNOWN`，trade全局事务切面成功返回后通过独立签名命令提供明确提交证据，命令明确拒绝继续携带`TX_XID`。回调失败时product有限扫描UNKNOWN并只接受TC明确`Committed/rollbacked/TimeoutRollbacked`终态，`Finished`及查询失败仍不猜测。既有Outbox发布器复用product专属ACL账号向`roamly-domain-event`投递，并在审计与发现事件都积压时公平交替领取，任一队列为空时服务另一队列。discovery使用独立消费组和ACL凭据，只订阅该事件；启用时nameserver、ACL凭据、消费组和物理Topic必须先通过非空及格式校验，否则消费者失败关闭。消息校验生产服务、聚合类型、ID、版本与必要快照字段后，通过本库`event_consumption`和投影更新同事务提交。重复`eventId`直接确认，乱序事件由`aggregateVersion`及同版本`occurredAt`栅栏阻止覆盖，投影始终不参与交易判断。草稿删除事件保留不可售快照，后续完整bootstrap会清理源端已删除行，不会使已删除草稿进入公开候选。
+
+本地验证：P1/P2聚焦43项通过；包含XID保持、成功回调、回调不加入原全局事务、UNKNOWN有限恢复、审计/发现公平交替、提交命令签名及拒绝`TX_XID`、消费者配置失败关闭、Inbox重放去重和版本栅栏。`mvn -q -pl roamly-product,roamly-trade,roamly-discovery -am test`通过，五个参与模块合计529项、0失败、0错误、8项条件跳过；RocketMQ client/ACL均解析为5.3.1。
+
+当前未验证：V3/V4真实MySQL执行、merchant门店完整实时事件、真实Broker消费与ACL、定制死信Topic及人工重放、真实全量bootstrap、VM密钥与XXL注册、跨版本回滚和阶段21全量单体对比。商品增量开关尚未在VM启用，门店增量缺失且尚无真实投影数据，本接口继续保持“开发中”。

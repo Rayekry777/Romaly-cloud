@@ -1,5 +1,6 @@
 package com.roamly.product;
 
+import com.roamly.api.product.ProductGlobalOutcomeCommand;
 import com.roamly.api.product.ProductPurchaseSnapshot;
 import com.roamly.api.product.ProductRedemptionSnapshot;
 import com.roamly.api.product.ProductQuantityCommand;
@@ -47,9 +48,12 @@ public class InternalProductTradeController {
     }
 
     private final ProductTradeAuthorityService service;
+    private final ProductAuditEventStore events;
 
-    public InternalProductTradeController(ProductTradeAuthorityService service) {
+    public InternalProductTradeController(ProductTradeAuthorityService service,
+            ProductAuditEventStore events) {
         this.service = service;
+        this.events = events;
     }
 
     @GetMapping("/{productId}/purchase-snapshot")
@@ -99,5 +103,15 @@ public class InternalProductTradeController {
             @PathVariable @Positive Long productId,
             @Valid @RequestBody ProductQuantityCommand command) {
         return service.confirmSold(caller, key, productId, command);
+    }
+
+    /** 仅在发起方全局事务切面成功返回后开放同XID的product Outbox。 */
+    @PostMapping("/outbox/global-commits")
+    @Operation(operationId = "confirmProductGlobalCommit", summary = "确认商品分支全局事务已提交")
+    public void confirmGlobalCommit(
+            @RequestAttribute("roamly.service.caller") String caller,
+            @RequestHeader("Idempotency-Key") String key,
+            @Valid @RequestBody ProductGlobalOutcomeCommand command) {
+        events.markGlobalCommitted(command.xid());
     }
 }

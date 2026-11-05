@@ -20,6 +20,12 @@
 
 Seata结果查询协调器已完成实现、单元测试、VM真实状态查询和真实MySQL Outbox联调；证据拆分为`seata-transactions.json`与`event-storage.json`，避免探针重跑覆盖独立数据库联调。trade正式下单的`OrderCreated`与`OrderCloseScheduled`随订单写入并以同一XID保持`UNKNOWN`，全局切面明确成功后才一起解析为`COMMITTED`；两类事件的真实提交与回滚均已验收，周期UNKNOWN恢复任务仍未完成。过期扫描与延迟消费者都追加受XID约束的`OrderClosed`聚合版本1事实；两条链路均已在VM验证只有trade关单和product返库全局提交后才解析为`COMMITTED`。死信人工重放已覆盖identity管理员审计这一种事件；其他事件的重放、各业务投影版本条件和完整链路追踪仍未实现。`RocketMqEventTransport`（5.3.1）与`OutboxDispatcher`已由identity管理员审计、merchant审核/治理实时事件和trade延迟关单实际使用，platform审计Inbox和实时刷新Inbox均已真实运行。
 
+### 2026-11-05 product → discovery 商品投影事件（开发中）
+
+`ProductDiscoveryChanged`保存完整商品展示快照。普通商品写与product Outbox在同一本地事务提交；库存预占、返还和销量确认属于Seata分支，事件携带XID并保持`UNKNOWN`。trade全局切面成功返回后使用签名、幂等且拒绝继续携带XID的内部命令确认product同XID事件；回调丢失时product有限查询TC，只接受明确`Committed/Rollbacked/TimeoutRollbacked`，`Finished`、未知和查询失败均继续保持，不能猜测提交。审计与发现事件公平交替领取，避免任一队列持续积压导致另一类饥饿。
+
+discovery专属消费者默认关闭，启用时必须提供有效NameServer、ACL凭据、消费组和物理Topic。消费者只接受product的`VoucherProduct/ProductDiscoveryChanged`，在本库事务内先写`event_consumption`再按`aggregateVersion + occurredAt`更新V3商品投影；相同eventId直接确认，旧版本不能覆盖新状态。五模块529项回归零失败、8项条件跳过。真实Broker/ACL/MySQL、V3/V4迁移、回调失败长期UNKNOWN告警/人工确认、定制死信重放、全量bootstrap及VM回滚仍未验收，因此本链路和discovery接口继续标记“开发中”。
+
 ### 2026-10-23 trade订单延迟事件（已实现）
 
 `OrderCloseScheduled`复用trade既有`event_outbox`，逻辑Topic固定为`roamly.order-delay`、物理Topic固定为`roamly-order-delay`。发布器只领取producer=`roamly-trade`且eventType匹配的已提交行，并以载荷中的绝对截止时间调用RocketMQ延迟发送；Broker确认前不把Outbox标为`CONFIRMED`。消费者使用固定名称写既有`event_consumption`，去重插入、订单状态推进、product返库和`OrderClosed`处在同一业务调用中，回滚时不得留下成功Inbox。没有新增表、列或Flyway。

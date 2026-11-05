@@ -5,6 +5,8 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.doThrow;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.roamly.api.event.DomainEvent;
 import com.roamly.infrastructure.event.JdbcOutbox;
@@ -91,14 +93,32 @@ class TradeOrderEventStoreTest {
     @Test
     void resolvesOnlyExplicitNonblankGlobalTransaction() {
         JdbcOutbox outbox = mock(JdbcOutbox.class);
+        ProductGlobalOutcomeGateway productOutcomes = mock(ProductGlobalOutcomeGateway.class);
         TradeOrderEventStore store = new TradeOrderEventStore(
-                outbox, JsonMapper.builder().build(), CLOCK);
+                outbox, JsonMapper.builder().build(), CLOCK, productOutcomes);
 
         store.markGlobalCommitted(null);
         store.markGlobalCommitted("seata-xid-9001");
 
         verify(outbox).resolveGlobalOutcome("seata-xid-9001", JdbcOutbox.GlobalOutcome.COMMITTED,
                 "seata-global-transaction-returned-success");
+        verify(productOutcomes).markCommitted("seata-xid-9001");
+    }
+
+    @Test
+    void stillConfirmsProductWhenLocalOutboxResolutionNeedsRecovery() {
+        JdbcOutbox outbox = mock(JdbcOutbox.class);
+        ProductGlobalOutcomeGateway productOutcomes = mock(ProductGlobalOutcomeGateway.class);
+        TradeOrderEventStore store = new TradeOrderEventStore(
+                outbox, JsonMapper.builder().build(), CLOCK, productOutcomes);
+        doThrow(new IllegalStateException("trade database unavailable")).when(outbox)
+                .resolveGlobalOutcome("seata-xid-9002", JdbcOutbox.GlobalOutcome.COMMITTED,
+                        "seata-global-transaction-returned-success");
+
+        assertThrows(IllegalStateException.class,
+                () -> store.markGlobalCommitted("seata-xid-9002"));
+
+        verify(productOutcomes).markCommitted("seata-xid-9002");
     }
 
     private VoucherOrderSnapshot order() {

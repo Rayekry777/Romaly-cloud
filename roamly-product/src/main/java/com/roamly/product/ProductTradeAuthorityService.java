@@ -14,6 +14,7 @@ import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.apache.seata.core.context.RootContext;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import tools.jackson.databind.json.JsonMapper;
@@ -54,18 +55,20 @@ public class ProductTradeAuthorityService {
     private final VoucherProductMapper products;
     private final JdbcCommandDeduplication commands;
     private final JsonMapper json;
+    private final ProductAuditEventStore events;
 
     @Autowired
     public ProductTradeAuthorityService(VoucherProductMapper products, JdbcTemplate jdbc,
-            PlatformTransactionManager transactions, JsonMapper json) {
-        this(products, new JdbcCommandDeduplication(jdbc, transactions), json);
+            PlatformTransactionManager transactions, JsonMapper json, ProductAuditEventStore events) {
+        this(products, new JdbcCommandDeduplication(jdbc, transactions), json, events);
     }
 
     ProductTradeAuthorityService(VoucherProductMapper products,
-            JdbcCommandDeduplication commands, JsonMapper json) {
+            JdbcCommandDeduplication commands, JsonMapper json, ProductAuditEventStore events) {
         this.products = products;
         this.commands = commands;
         this.json = json;
+        this.events = events;
     }
 
     public ProductPurchaseSnapshot snapshot(Long productId) {
@@ -113,7 +116,7 @@ public class ProductTradeAuthorityService {
                 }
                 throw new BusinessException(409, "VOUCHER_OUT_OF_STOCK", "商品库存不足或当前不可购买");
             }
-            return receipt(productId, command.quantity());
+            return receiptAndPublish(productId, command.quantity());
         });
     }
 
@@ -123,7 +126,7 @@ public class ProductTradeAuthorityService {
             if (products.restoreStock(productId, command.quantity()) != 1) {
                 throw BusinessException.notFound("VOUCHER_PRODUCT_NOT_FOUND", "团购商品不存在");
             }
-            return receipt(productId, command.quantity());
+            return receiptAndPublish(productId, command.quantity());
         });
     }
 
@@ -133,7 +136,7 @@ public class ProductTradeAuthorityService {
             if (products.confirmSold(productId, command.quantity()) != 1) {
                 throw BusinessException.notFound("VOUCHER_PRODUCT_NOT_FOUND", "团购商品不存在");
             }
-            return receipt(productId, command.quantity());
+            return receiptAndPublish(productId, command.quantity());
         });
     }
 
@@ -151,8 +154,9 @@ public class ProductTradeAuthorityService {
         }
     }
 
-    private ProductQuantityReceipt receipt(Long productId, Integer quantity) {
+    private ProductQuantityReceipt receiptAndPublish(Long productId, Integer quantity) {
         VoucherProduct product = require(productId);
+        events.appendDiscoveryChanged(product, null, RootContext.getXID());
         return new ProductQuantityReceipt(productId.toString(), quantity, product.getAvailableStock(),
                 product.getSoldCount(), product.getSaleStatus(), product.getVersion());
     }

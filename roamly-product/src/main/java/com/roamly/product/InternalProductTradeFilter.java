@@ -45,6 +45,8 @@ public class InternalProductTradeFilter extends OncePerRequestFilter {
             "/internal/v1/products/[1-9][0-9]*/stock-restorations");
     private static final Pattern SOLD = Pattern.compile(
             "/internal/v1/products/[1-9][0-9]*/sales-confirmations");
+    private static final Pattern GLOBAL_COMMIT = Pattern.compile(
+            "/internal/v1/products/outbox/global-commits");
     private record Trust(String caller, PublicKey key, Set<String> scopes) {}
 
     private final Map<String, Trust> keys;
@@ -76,13 +78,15 @@ public class InternalProductTradeFilter extends OncePerRequestFilter {
     @Override protected boolean shouldNotFilter(HttpServletRequest request) {
         String path = request.getRequestURI();
         return !SNAPSHOT.matcher(path).matches() && !RESERVE.matcher(path).matches()
-                && !RESTORE.matcher(path).matches() && !SOLD.matcher(path).matches();
+                && !RESTORE.matcher(path).matches() && !SOLD.matcher(path).matches()
+                && !GLOBAL_COMMIT.matcher(path).matches();
     }
 
     @Override protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
             FilterChain chain) throws ServletException, IOException {
         String path = request.getRequestURI();
         boolean read = SNAPSHOT.matcher(path).matches();
+        boolean globalCommit = GLOBAL_COMMIT.matcher(path).matches();
         boolean command = !read;
         for (String name : List.of(ServiceRequestProof.TOKEN, ServiceRequestProof.CALLER,
                 ServiceRequestProof.REQUEST_ID, "traceparent")) {
@@ -97,6 +101,7 @@ public class InternalProductTradeFilter extends OncePerRequestFilter {
         String xid = request.getHeader("TX_XID");
         if (!(read ? "GET" : "POST").equals(request.getMethod()) || request.getQueryString() != null
                 || request.getHeader("Authorization") != null || read && xid != null
+                || globalCommit && xid != null
                 || xid != null && !xid.matches("[A-Za-z0-9:._-]{1,128}")) {
             reject(response, 403, "SERVICE_SCOPE_DENIED"); return;
         }

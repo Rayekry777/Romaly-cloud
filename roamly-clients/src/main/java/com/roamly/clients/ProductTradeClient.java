@@ -1,5 +1,6 @@
 package com.roamly.clients;
 
+import com.roamly.api.product.ProductGlobalOutcomeCommand;
 import com.roamly.api.product.ProductPurchaseSnapshot;
 import com.roamly.api.product.ProductRedemptionSnapshot;
 import com.roamly.api.product.ProductQuantityCommand;
@@ -61,4 +62,12 @@ public interface ProductTradeClient {
             @RequestHeader("X-Roamly-Request-Id") String requestId,
             @RequestHeader("traceparent") String traceparent,
             @RequestBody ProductQuantityCommand command);
+
+    /** 全局事务切面成功返回后，幂等开放同XID的product Outbox。 */
+    @PostMapping("/internal/v1/products/outbox/global-commits")
+    void confirmGlobalCommit(
+            @RequestHeader("Idempotency-Key") String idempotencyKey,
+            @RequestHeader("X-Roamly-Request-Id") String requestId,
+            @RequestHeader("traceparent") String traceparent,
+            @RequestBody ProductGlobalOutcomeCommand command);
 }

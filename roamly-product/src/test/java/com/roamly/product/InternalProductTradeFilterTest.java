@@ -52,6 +52,12 @@ class InternalProductTradeFilterTest {
         var writeChain = new MockFilterChain();
         filter.doFilter(write, new MockHttpServletResponse(), writeChain);
         assertNotNull(writeChain.getRequest());
+
+        var globalCommit = request("POST", "/internal/v1/products/outbox/global-commits",
+                "product-global-commit-31", "{\"xid\":\"192.168.0.10:8091:987654321\"}");
+        var globalCommitChain = new MockFilterChain();
+        filter.doFilter(globalCommit, new MockHttpServletResponse(), globalCommitChain);
+        assertNotNull(globalCommitChain.getRequest());
     }
 
     @Test
@@ -72,6 +78,13 @@ class InternalProductTradeFilterTest {
         var readResponse = new MockHttpServletResponse();
         filter.doFilter(read, readResponse, new MockFilterChain());
         assertEquals(403, readResponse.getStatus());
+
+        var commit = request("POST", "/internal/v1/products/outbox/global-commits",
+                "product-global-commit-31", "{\"xid\":\"192.168.0.10:8091:987654321\"}",
+                "192.168.0.10:8091:987654321");
+        var commitResponse = new MockHttpServletResponse();
+        filter.doFilter(commit, commitResponse, new MockFilterChain());
+        assertEquals(403, commitResponse.getStatus());
     }
 
     @Test

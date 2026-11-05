@@ -23,12 +23,13 @@ import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 
 class InternalProductTradeControllerTest {
     private final ProductTradeAuthorityService service = mock(ProductTradeAuthorityService.class);
+    private final ProductAuditEventStore events = mock(ProductAuditEventStore.class);
     private final MockMvc mvc = mvc();
 
     private MockMvc mvc() {
         var validator = new LocalValidatorFactoryBean();
         validator.afterPropertiesSet();
-        return MockMvcBuilders.standaloneSetup(new InternalProductTradeController(service))
+        return MockMvcBuilders.standaloneSetup(new InternalProductTradeController(service, events))
                 .setValidator(validator).setControllerAdvice(new GlobalExceptionHandler()).build();
     }
 
@@ -53,6 +54,14 @@ class InternalProductTradeControllerTest {
                         .contentType(MediaType.APPLICATION_JSON).content("{\"quantity\":2}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.availableStock").value(6));
         verify(service).reserve("roamly-trade", "reserve-order-31", 31L, new ProductQuantityCommand(2));
+
+        mvc.perform(post("/internal/v1/products/outbox/global-commits")
+                        .requestAttr("roamly.service.caller", "roamly-trade")
+                        .header("Idempotency-Key", "product-global-commit-31")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"xid\":\"seata-xid-31\"}"))
+                .andExpect(status().isOk());
+        verify(events).markGlobalCommitted("seata-xid-31");
     }
 
     @Test

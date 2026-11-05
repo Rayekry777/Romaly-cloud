@@ -3,6 +3,7 @@ package com.roamly.product;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 import com.ray.entity.VoucherProduct;
@@ -21,19 +22,21 @@ class ProductAuditEventStoreTest {
         ProductAuditEventStore store = new ProductAuditEventStore(outbox);
         var authority = new MerchantAuthority("7", "TENANT", "ACTIVE", "10",
                 List.of("merchant:voucher:manage"));
-        var product = new VoucherProduct().setId(41L).setShopId(10L).setProductType("CASH").setVersion(0);
+        var product = product(0);
 
         store.appendDraftCreated(authority, product, "request-product-create");
 
         ArgumentCaptor<DomainEvent> event = ArgumentCaptor.forClass(DomainEvent.class);
-        verify(outbox).append(event.capture(), eq("roamly.domain-event"), eq(null));
-        assertEquals("OperationAuditRecorded", event.getValue().eventType());
-        assertEquals("roamly-product", event.getValue().producerService());
-        assertEquals("MERCHANT", event.getValue().payload().path("actorType").asString());
-        assertEquals("7", event.getValue().payload().path("actorId").asString());
+        verify(outbox, times(2)).append(event.capture(), eq("roamly.domain-event"), eq(null));
+        assertEquals("OperationAuditRecorded", audit(event).eventType());
+        assertEquals("roamly-product", audit(event).producerService());
+        assertEquals("MERCHANT", audit(event).payload().path("actorType").asString());
+        assertEquals("7", audit(event).payload().path("actorId").asString());
         assertEquals("MERCHANT_VOUCHER_DRAFT_CREATED",
-                event.getValue().payload().path("action").asString());
-        assertEquals("41", event.getValue().payload().path("objectId").asString());
+                audit(event).payload().path("action").asString());
+        assertEquals("41", audit(event).payload().path("objectId").asString());
+        assertEquals("ProductDiscoveryChanged", discovery(event).eventType());
+        assertEquals("41", discovery(event).payload().path("productId").asString());
     }
 
     @Test
@@ -42,15 +45,15 @@ class ProductAuditEventStoreTest {
         ProductAuditEventStore store = new ProductAuditEventStore(outbox);
         var authority = new MerchantAuthority("7", "TENANT", "ACTIVE", "10",
                 List.of("merchant:voucher:manage"));
-        var product = new VoucherProduct().setId(41L).setShopId(10L).setProductType("CASH").setVersion(3);
+        var product = product(3);
 
         store.appendSubmitted(authority, product, "request-product-submit");
 
         ArgumentCaptor<DomainEvent> event = ArgumentCaptor.forClass(DomainEvent.class);
-        verify(outbox).append(event.capture(), eq("roamly.domain-event"), eq(null));
-        assertEquals(3, event.getValue().aggregateVersion());
+        verify(outbox, times(2)).append(event.capture(), eq("roamly.domain-event"), eq(null));
+        assertEquals(3, audit(event).aggregateVersion());
         assertEquals("MERCHANT_VOUCHER_SUBMITTED",
-                event.getValue().payload().path("action").asString());
+                audit(event).payload().path("action").asString());
     }
 
     @Test
@@ -59,17 +62,17 @@ class ProductAuditEventStoreTest {
         ProductAuditEventStore store = new ProductAuditEventStore(outbox);
         var authority = new MerchantAuthority("7", "MANAGER", "ACTIVE", "10",
                 List.of("merchant:voucher:manage"));
-        var product = new VoucherProduct().setId(41L).setShopId(10L).setVersion(4);
+        var product = product(4);
 
         store.appendOffSale(authority, product, "request-product-off-sale", "暂停销售");
 
         ArgumentCaptor<DomainEvent> event = ArgumentCaptor.forClass(DomainEvent.class);
-        verify(outbox).append(event.capture(), eq("roamly.domain-event"), eq(null));
-        assertEquals("MERCHANT", event.getValue().payload().path("actorType").asString());
+        verify(outbox, times(2)).append(event.capture(), eq("roamly.domain-event"), eq(null));
+        assertEquals("MERCHANT", audit(event).payload().path("actorType").asString());
         assertEquals("MERCHANT_VOUCHER_OFF_SALE",
-                event.getValue().payload().path("action").asString());
-        assertEquals("暂停销售", event.getValue().payload().path("reason").asString());
-        assertEquals(4, event.getValue().aggregateVersion());
+                audit(event).payload().path("action").asString());
+        assertEquals("暂停销售", audit(event).payload().path("reason").asString());
+        assertEquals(4, audit(event).aggregateVersion());
     }
 
     @Test
@@ -77,19 +80,19 @@ class ProductAuditEventStoreTest {
         JdbcOutbox outbox = mock(JdbcOutbox.class);
         ProductAuditEventStore store = new ProductAuditEventStore(outbox);
         var authority = new AdminAuthority("9", "PLATFORM_ADMIN", List.of("VOUCHER_REVIEW"));
-        var product = new VoucherProduct().setId(41L).setVersion(4);
+        var product = product(4);
 
         store.appendPlatformSubsidyUpdated(authority, product, "request-subsidy", 500, 800);
 
         ArgumentCaptor<DomainEvent> event = ArgumentCaptor.forClass(DomainEvent.class);
-        verify(outbox).append(event.capture(), eq("roamly.domain-event"), eq(null));
-        assertEquals("ADMIN", event.getValue().payload().path("actorType").asString());
-        assertEquals("9", event.getValue().payload().path("actorId").asString());
+        verify(outbox, times(2)).append(event.capture(), eq("roamly.domain-event"), eq(null));
+        assertEquals("ADMIN", audit(event).payload().path("actorType").asString());
+        assertEquals("9", audit(event).payload().path("actorId").asString());
         assertEquals("VOUCHER_PLATFORM_SUBSIDY_UPDATED",
-                event.getValue().payload().path("action").asString());
+                audit(event).payload().path("action").asString());
         assertEquals("每份平台补贴(分): 500 -> 800",
-                event.getValue().payload().path("reason").asString());
-        assertEquals(4, event.getValue().aggregateVersion());
+                audit(event).payload().path("reason").asString());
+        assertEquals(4, audit(event).aggregateVersion());
     }
 
     @Test
@@ -97,15 +100,45 @@ class ProductAuditEventStoreTest {
         JdbcOutbox outbox = mock(JdbcOutbox.class);
         ProductAuditEventStore store = new ProductAuditEventStore(outbox);
         var authority = new AdminAuthority("9", "PLATFORM_ADMIN", List.of("VOUCHER_REVIEW"));
-        var product = new VoucherProduct().setId(41L).setReviewStatus("REJECTED").setVersion(5);
+        var product = product(5).setReviewStatus("REJECTED");
 
         store.appendReviewDecided(authority, product, "request-review", "资料不完整");
 
         ArgumentCaptor<DomainEvent> event = ArgumentCaptor.forClass(DomainEvent.class);
-        verify(outbox).append(event.capture(), eq("roamly.domain-event"), eq(null));
-        assertEquals("ADMIN", event.getValue().payload().path("actorType").asString());
-        assertEquals("VOUCHER_REJECTED", event.getValue().payload().path("action").asString());
-        assertEquals("资料不完整", event.getValue().payload().path("reason").asString());
-        assertEquals(5, event.getValue().aggregateVersion());
+        verify(outbox, times(2)).append(event.capture(), eq("roamly.domain-event"), eq(null));
+        assertEquals("ADMIN", audit(event).payload().path("actorType").asString());
+        assertEquals("VOUCHER_REJECTED", audit(event).payload().path("action").asString());
+        assertEquals("资料不完整", audit(event).payload().path("reason").asString());
+        assertEquals(5, audit(event).aggregateVersion());
+    }
+
+    @Test
+    void holdsTradeSnapshotUntilExplicitGlobalCommit() {
+        JdbcOutbox outbox = mock(JdbcOutbox.class);
+        ProductAuditEventStore store = new ProductAuditEventStore(outbox);
+
+        store.appendDiscoveryChanged(product(6), "trade-stock", "seata-xid-41");
+        store.markGlobalCommitted("seata-xid-41");
+
+        ArgumentCaptor<DomainEvent> event = ArgumentCaptor.forClass(DomainEvent.class);
+        verify(outbox).append(event.capture(), eq("roamly.domain-event"), eq("seata-xid-41"));
+        assertEquals("ProductDiscoveryChanged", event.getValue().eventType());
+        verify(outbox).resolveGlobalOutcome("seata-xid-41",
+                JdbcOutbox.GlobalOutcome.COMMITTED,
+                "seata-global-transaction-returned-success");
+    }
+
+    private DomainEvent audit(ArgumentCaptor<DomainEvent> events) {
+        return events.getAllValues().getFirst();
+    }
+
+    private DomainEvent discovery(ArgumentCaptor<DomainEvent> events) {
+        return events.getAllValues().get(1);
+    }
+
+    private VoucherProduct product(int version) {
+        return new VoucherProduct().setId(41L).setShopId(10L).setProductType("CASH")
+                .setTitle("代金券").setTotalUseCount(1).setAvailableStock(8).setSoldCount(2)
+                .setReviewStatus("DRAFT").setVersion(version);
     }
 }

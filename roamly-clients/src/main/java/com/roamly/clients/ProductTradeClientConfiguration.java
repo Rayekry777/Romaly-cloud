@@ -19,7 +19,8 @@ public class ProductTradeClientConfiguration {
             "/internal/v1/products/(?:[1-9][0-9]*/(?:(?:purchase|redemption)-snapshot|order-summary)"
                     + "|order-presentations/[1-9][0-9]*(?:-[1-9][0-9]*){0,99})");
     private static final Pattern COMMAND = Pattern.compile(
-            "/internal/v1/products/[1-9][0-9]*/(stock-reservations|stock-restorations|sales-confirmations)");
+            "/internal/v1/products/(?:[1-9][0-9]*/(?:stock-reservations|stock-restorations|sales-confirmations)"
+                    + "|outbox/global-commits)");
 
     @Bean Retryer productTradeRetryer() { return Retryer.NEVER_RETRY; }
     @Bean Logger.Level productTradeLoggerLevel() { return Logger.Level.NONE; }

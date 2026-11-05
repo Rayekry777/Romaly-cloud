@@ -18,6 +18,7 @@ import java.util.function.Supplier;
 import java.util.Arrays;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.apache.seata.core.context.RootContext;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -38,9 +39,10 @@ class ProductTradeAuthorityServiceTest {
     }
     private final VoucherProductMapper products = mock(VoucherProductMapper.class);
     private final JdbcCommandDeduplication commands = mock(JdbcCommandDeduplication.class);
+    private final ProductAuditEventStore events = mock(ProductAuditEventStore.class);
     private final JsonMapper json = JsonMapper.builder().build();
     private final ProductTradeAuthorityService service =
-            new ProductTradeAuthorityService(products, commands, json);
+            new ProductTradeAuthorityService(products, commands, json, events);
 
     @BeforeEach
     @SuppressWarnings("unchecked")
@@ -111,9 +113,14 @@ class ProductTradeAuthorityServiceTest {
         when(products.findTradeSnapshot(31L)).thenReturn(product());
         var command = new ProductQuantityCommand(2);
 
-        assertEquals("31", service.reserve("roamly-trade", "reserve-order-1", 31L, command).productId());
-        service.restore("roamly-trade", "restore-order-1", 31L, command);
-        service.confirmSold("roamly-trade", "sold-order-1", 31L, command);
+        RootContext.bind("seata-xid-product-41");
+        try {
+            assertEquals("31", service.reserve("roamly-trade", "reserve-order-1", 31L, command).productId());
+            service.restore("roamly-trade", "restore-order-1", 31L, command);
+            service.confirmSold("roamly-trade", "sold-order-1", 31L, command);
+        } finally {
+            RootContext.unbind();
+        }
 
         verify(commands).execute(org.mockito.ArgumentMatchers.eq("roamly-trade"),
                 org.mockito.ArgumentMatchers.eq("PRODUCT_STOCK_RESERVE"),
@@ -124,6 +131,9 @@ class ProductTradeAuthorityServiceTest {
         verify(commands).execute(org.mockito.ArgumentMatchers.eq("roamly-trade"),
                 org.mockito.ArgumentMatchers.eq("PRODUCT_SOLD_CONFIRM"),
                 org.mockito.ArgumentMatchers.eq("sold-order-1"), anyString(), any());
+        verify(events, org.mockito.Mockito.times(3)).appendDiscoveryChanged(any(),
+                org.mockito.ArgumentMatchers.isNull(),
+                org.mockito.ArgumentMatchers.eq("seata-xid-product-41"));
     }
 
     @Test

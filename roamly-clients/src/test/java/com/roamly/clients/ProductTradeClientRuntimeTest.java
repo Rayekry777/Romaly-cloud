@@ -2,6 +2,7 @@ package com.roamly.clients;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import com.roamly.api.product.ProductGlobalOutcomeCommand;
 import com.roamly.api.product.ProductQuantityCommand;
 import com.roamly.infrastructure.security.ServiceRequestProof;
 import com.sun.net.httpserver.HttpServer;
@@ -64,7 +65,8 @@ class ProductTradeClientRuntimeTest {
                                 || path.equals("/internal/v1/products/order-presentations/31-32"))
                             && body.length == 0 && key == null;
                     boolean command = "POST".equals(exchange.getRequestMethod())
-                            && path.matches("/internal/v1/products/31/(stock-reservations|stock-restorations|sales-confirmations)")
+                            && (path.matches("/internal/v1/products/31/(stock-reservations|stock-restorations|sales-confirmations)")
+                                || path.equals("/internal/v1/products/outbox/global-commits"))
                             && body.length > 0 && key != null;
                     boolean valid = (read || command) && headers.getFirst("Authorization") == null
                             && (read ? xid == null : xid == null || xid.equals("10.0.0.1:8091:12345"))
@@ -119,6 +121,8 @@ class ProductTradeClientRuntimeTest {
         client.confirmSold("31", "confirm-order-31", null, "request-confirm-31", TRACE, command);
         assertEquals("31", client.orderSummary("31", "request-order-31", TRACE).id());
         assertEquals("31", client.orderPresentations("31-32", "request-order-batch", TRACE).getFirst().productId());
-        assertEquals(before + 7, CALLS.get());
+        client.confirmGlobalCommit("product-global-commit-31", "request-global-commit-31", TRACE,
+                new ProductGlobalOutcomeCommand("10.0.0.1:8091:12345"));
+        assertEquals(before + 8, CALLS.get());
     }
 }

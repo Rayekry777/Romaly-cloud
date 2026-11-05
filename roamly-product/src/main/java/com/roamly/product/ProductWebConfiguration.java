@@ -17,6 +17,7 @@ import com.ray.vo.MerchantVoucherPackageItemVO;
 import com.ray.vo.BusinessMediaVO;
 import com.ray.vo.AdminVoucherReviewDetailVO;
 import com.ray.vo.AdminVoucherReviewListItemVO;
+import com.roamly.api.product.ProductGlobalOutcomeCommand;
 import com.roamly.api.product.ProductPurchaseSnapshot;
 import com.roamly.api.product.ProductQuantityCommand;
 import com.roamly.api.product.ProductQuantityReceipt;
@@ -101,6 +102,7 @@ public class ProductWebConfiguration implements WebMvcConfigurer {
                     PlatformSubsidyUpdateDTO.class, AdminVoucherReviewListItemVO.class,
                     AdminVoucherReviewDetailVO.class, ProductPurchaseSnapshot.class,
                     ProductQuantityCommand.class, ProductQuantityReceipt.class,
+                    ProductGlobalOutcomeCommand.class,
                     com.roamly.api.product.ProductShopApplicability.class)) {
                 ModelConverters.getInstance().resolveAsResolvedSchema(new AnnotatedType(schema))
                         .referencedSchemas.forEach(api.getComponents()::addSchemas);

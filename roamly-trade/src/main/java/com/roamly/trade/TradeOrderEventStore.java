@@ -27,17 +27,24 @@ public class TradeOrderEventStore {
     private final JdbcOutbox outbox;
     private final JsonMapper json;
     private final Clock clock;
+    private final ProductGlobalOutcomeGateway productOutcomes;
 
     @Autowired
     public TradeOrderEventStore(JdbcTemplate jdbc, PlatformTransactionManager transactions,
-            JsonMapper json, Clock clock) {
-        this(new JdbcOutbox(jdbc, transactions), json, clock);
+            JsonMapper json, Clock clock, ProductGlobalOutcomeGateway productOutcomes) {
+        this(new JdbcOutbox(jdbc, transactions), json, clock, productOutcomes);
     }
 
     TradeOrderEventStore(JdbcOutbox outbox, JsonMapper json, Clock clock) {
+        this(outbox, json, clock, null);
+    }
+
+    TradeOrderEventStore(JdbcOutbox outbox, JsonMapper json, Clock clock,
+            ProductGlobalOutcomeGateway productOutcomes) {
         this.outbox = outbox;
         this.json = json;
         this.clock = clock;
+        this.productOutcomes = productOutcomes;
     }
 
     public void appendCreated(VoucherOrderSnapshot order, String traceId, String xid) {
@@ -120,7 +127,19 @@ public class TradeOrderEventStore {
     /** 全局事务切面正常返回是本次请求可用的明确提交证据。 */
     public void markGlobalCommitted(String xid) {
         if (xid == null || xid.isBlank()) return;
-        outbox.resolveGlobalOutcome(xid, JdbcOutbox.GlobalOutcome.COMMITTED,
-                "seata-global-transaction-returned-success");
+        RuntimeException failure = null;
+        try {
+            outbox.resolveGlobalOutcome(xid, JdbcOutbox.GlobalOutcome.COMMITTED,
+                    "seata-global-transaction-returned-success");
+        } catch (RuntimeException exception) {
+            failure = exception;
+        }
+        try {
+            if (productOutcomes != null) productOutcomes.markCommitted(xid);
+        } catch (RuntimeException exception) {
+            if (failure == null) failure = exception;
+            else failure.addSuppressed(exception);
+        }
+        if (failure != null) throw failure;
     }
 }

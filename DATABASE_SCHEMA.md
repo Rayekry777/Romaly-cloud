@@ -5,7 +5,7 @@
 updatedAt: 2026-11-05
 baselineBusinessTables: 51
 
-2026-11-05剩余接口开发开始：discovery V3源码新增`shop_discovery_projection`、`product_discovery_projection`和`discovery_projection_checkpoint`；V4为两张投影增加`bootstrap_run_id`和清理索引，为检查点增加`run_id/cursor_id/run_state/started_at/completed_at`，支持分页提交、失败续跑、CAS栅栏及完整轮次后安全删除源端已不存在数据。结构/服务测试通过，真实MySQL集成测试已编写但因本机无专用实例按条件跳过；VM仍只验证到discovery V2，不得把源码V3/V4误记为已部署结构。三项退款写入口复用finance V8与trade V5既有表，本批没有资金DDL；消费者单券在事务外只读解析不可变order_id，写事务统一先锁finance既有`refund_order_decision_guard`再锁trade订单/券，不新增表、列、索引、跨库SQL或跨库权限。真实锁序并发、Seata回滚和跨库1142仍待VM验收。
+2026-11-05剩余接口开发开始：discovery V3源码新增`shop_discovery_projection`、`product_discovery_projection`和`discovery_projection_checkpoint`；V4为两张投影增加`bootstrap_run_id`和清理索引，为检查点增加`run_id/cursor_id/run_state/started_at/completed_at`，支持分页提交、失败续跑、CAS栅栏及完整轮次后安全删除源端已不存在数据。商品增量链路不再新增DDL：product和discovery分别复用V2 `event_outbox/event_consumption`，商品投影写入V3表；库存、返还和销量分支事件保存Seata XID，只有trade明确成功回调或TC明确终态才解析，模糊状态保持UNKNOWN。结构/服务测试通过，真实MySQL集成测试已编写但本机无专用实例时按条件跳过；VM仍只验证到discovery V2，不得把源码V3/V4或增量消费误记为已部署结构。三项退款写入口复用finance V8与trade V5既有表，本批没有资金DDL；消费者单券在事务外只读解析不可变order_id，写事务统一先锁finance既有`refund_order_decision_guard`再锁trade订单/券，不新增表、列、索引、跨库SQL或跨库权限。真实锁序并发、Seata回滚和跨库1142仍待VM验收。
 
 2026-11-05售后查询与头像批次已实现：商户售后四个GET只读finance的voucher_refund、voucher_refund_item、voucher_refund_attempt，并通过最小内部HTTP读取merchant、trade、product权威事实；VM确认finance V8、merchant V4、trade V5、product V2历史不变，四账号跨库读取均为1142，查询前后事实不变且夹具清零。头像迁移identity V3 `user_avatar_change`保存操作意图、阶段、lease token/到期栅栏及单用户唯一活动操作；platform V7 `media_user_avatar_binding`保存操作历史、原过期时间、单用户唯一PREPARED及取消墓碑。VM已完成现有库V2→V3与V6→V7前向迁移、阶段CHECK/生成列唯一约束/恢复索引、两个账号双向跨库1142、两连接租约单赢家、旧镜像在新结构上健康回退和当前恢复；两表均为本服务技术状态，不建立跨库外键，夹具清零后仅保留有效Flyway历史和正式XXL任务。
 
