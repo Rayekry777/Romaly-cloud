@@ -1,19 +1,21 @@
 # Roamly Cloud 数据库结构与服务归属
 
-结构基线为单体 ray-server/src/main/resources/schema-init.sql。本工程使用各服务独立 Flyway 迁移；9 个服务库已在隔离虚拟机验证当前历史：identity V2、merchant V4、platform V6、content V3、product V2、trade V5、finance V8、support V2、discovery V2。
+结构基线为单体 ray-server/src/main/resources/schema-init.sql。本工程使用各服务独立 Flyway 迁移；9 个服务库已在隔离虚拟机验证当前历史：identity V3、merchant V4、platform V7、content V3、product V2、trade V5、finance V8、support V2、discovery V2。
 
 updatedAt: 2026-11-05
 baselineBusinessTables: 51
 
-2026-11-05退款写锁序修复（开发中，无结构变化）：finance继续复用V5 `refund_order_decision_guard`及V2 `command_deduplication`，保持V8迁移历史。真实VM已发现去重PRIMARY gap锁与订单守卫PRIMARY记录锁的反向等待，错误1213/40001、死锁指标0→1；本次仅将有效订单协调行加锁前移至消费者/管理来源任何命令去重写入之前，管理员审核维持既有顺序。非法管理订单仍通过原命令去重等待/重放，但不插入或锁定负order守卫。无表、列、索引、账号、权限、跨库SQL或Flyway变化；本地40项finance聚焦测试与聚合compile通过；mock顺序测试不能替代MySQL gap锁验证，修复后的真实并发仍待复验。
+2026-11-05三项退款写入口及锁序修复已实现（无结构变化）：finance复用V5 `refund_order_decision_guard`、V2 `command_deduplication/event_outbox/event_consumption`及V1退款/逐券/执行尝试；trade复用V5既有订单、券与退款规则快照。有效订单先锁finance守卫，再进入任何命令去重写入及trade订单/券锁，管理员审核同序；非法order仍经过原去重等待/重放，不插入负order守卫。`eb2c66e`10组VM门禁确认同订单消费者/管理员退款双成功、死锁指标1→1、Seata末端回滚/同键恢复、四依赖与MQ恢复、原attempt/渠道键及唯一租约、双向跨库1142、旧镜像合同回滚和当前恢复，全部夹具及限定nonce归零。trade/finance实际OpenAPI各37项，23组件健康且唯一Gateway 18080；finance仍V8、trade仍V5，无表/列/索引/账号/授权/Flyway变更。证据见`docs/verification/managed-refund-writes.json`。
 
-2026-11-05剩余接口开发开始：discovery V3源码新增`shop_discovery_projection`、`product_discovery_projection`和`discovery_projection_checkpoint`；V4为两张投影增加`bootstrap_run_id`和清理索引，为检查点增加`run_id/cursor_id/run_state/started_at/completed_at`，支持分页提交、失败续跑、CAS栅栏及完整轮次后安全删除源端已不存在数据。商品增量链路不再新增DDL：product和discovery分别复用V2 `event_outbox/event_consumption`，商品投影写入V3表；库存、返还和销量分支事件保存Seata XID，只有trade明确成功回调或TC明确终态才解析，模糊状态保持UNKNOWN。结构/服务测试通过，真实MySQL集成测试已编写但本机无专用实例时按条件跳过；VM仍只验证到discovery V2，不得把源码V3/V4或增量消费误记为已部署结构。三项退款写入口复用finance V8与trade V5既有表，本批没有资金DDL；消费者单券在事务外只读解析不可变order_id，写事务统一先锁finance既有`refund_order_decision_guard`再锁trade订单/券，不新增表、列、索引、跨库SQL或跨库权限。真实锁序并发、Seata回滚和跨库1142仍待VM验收。
+2026-11-05资金绝对时间租约P1（开发中）：`voucher_refund_attempt.lease_until`与`settlement_attempt.lease_until`的结构真源均为MySQL `TIMESTAMP`。本次只读探针确认MySQL会话为SYSTEM/UTC，而finance业务Clock与JDBC声明为Asia/Shanghai；验收夹具改用固定上海UTC+08的LocalDateTime参数并读回验证未来/过去，只复现应用既有参数语义，没有修复或证明租约绝对时刻、真实持续时间及跨时区恢复正确。阶段17/18整体继续开发中，需单独修复并运行验证；不得为完成本批修改已执行Flyway或宣称真实渠道、强杀、多实例、TLS、阶段21已完成。
+
+2026-11-05剩余接口开发开始：discovery V3源码新增`shop_discovery_projection`、`product_discovery_projection`和`discovery_projection_checkpoint`；V4为两张投影增加`bootstrap_run_id`和清理索引，为检查点增加`run_id/cursor_id/run_state/started_at/completed_at`，支持分页提交、失败续跑、CAS栅栏及完整轮次后安全删除源端已不存在数据。商品增量链路不再新增DDL：product和discovery分别复用V2 `event_outbox/event_consumption`，商品投影写入V3表；库存、返还和销量分支事件保存Seata XID，只有trade明确成功回调或TC明确终态才解析，模糊状态保持UNKNOWN。结构/服务测试通过，真实MySQL集成测试已编写但本机无专用实例时按条件跳过；VM仍只验证到discovery V2，不得把源码V3/V4或增量消费误记为已部署结构。三项退款写入口复用finance V8与trade V5既有表，本批没有资金DDL；消费者单券在事务外只读解析不可变order_id，写事务统一先锁finance既有`refund_order_decision_guard`再锁trade订单/券，不新增表、列、索引、跨库SQL或跨库权限。三项写入口已由`eb2c66e`完成真实锁序并发、Seata回滚和跨库1142验收；资金绝对时间租约P1及完整运行韧性验证继续开发中。
 
 2026-11-05售后查询与头像批次已实现：商户售后四个GET只读finance的voucher_refund、voucher_refund_item、voucher_refund_attempt，并通过最小内部HTTP读取merchant、trade、product权威事实；VM确认finance V8、merchant V4、trade V5、product V2历史不变，四账号跨库读取均为1142，查询前后事实不变且夹具清零。头像迁移identity V3 `user_avatar_change`保存操作意图、阶段、lease token/到期栅栏及单用户唯一活动操作；platform V7 `media_user_avatar_binding`保存操作历史、原过期时间、单用户唯一PREPARED及取消墓碑。VM已完成现有库V2→V3与V6→V7前向迁移、阶段CHECK/生成列唯一约束/恢复索引、两个账号双向跨库1142、两连接租约单赢家、旧镜像在新结构上健康回退和当前恢复；两表均为本服务技术状态，不建立跨库外键，夹具清零后仅保留有效Flyway历史和正式XXL任务。
 
 2026-11-05五接口并行批次已实现且无结构变化：trade仅窄更新自有voucher_redemption.merchant_note并在同一本地事务追加event_outbox；identity仅更新已有user_profile.current_city_code，merchant权威读取city活动状态；content只读follow/post统计；公开门店由merchant读取shop/city/district并按shop.type_id筛选，product只返回商品适用门店ID。VM确认identity V2、content V3、merchant V4、product V2、trade V5、platform V6历史均未变化，相关服务账号跨库读取仍返回1142；三个验收脚本均完成自身业务夹具与会话清理，资料链路限定nonce剩余0。未新增Flyway、表、列、索引、账号授权、跨库Join或共享Mapper，运行证据见`docs/verification/redemption-note.json`、`public-shops.json`和`identity-profile-city.json`。
 
-后续售后写命令仍仅设计：现有identity V2、platform V6、merchant V4、content V3、trade V5、finance V8基线不变。退款人工重试的稳定渠道键与历史金额口径先核对再决定是否需新迁移，不改写已执行Flyway，见`docs/NEXT_IDENTITY_ALIGNMENT.md`及`docs/NEXT_REFUND_ALIGNMENT.md`。
+此前设计的三项售后写命令现已实现并通过VM，复用finance V8/trade V5，不新增迁移；稳定渠道键、历史双金额口径及原attempt复用已验证。最新运行结构为identity V3/platform V7，设计来源保留`docs/NEXT_IDENTITY_ALIGNMENT.md`与`docs/NEXT_REFUND_ALIGNMENT.md`，实现与限制以`docs/MANAGED_REFUND_WRITES.md`及本次证据为准。
 
 2026-11-04核销查询四GET已实现：trade只读自有voucher_redemption、user_voucher、voucher_order；finance退款/结算通过独立内部HTTP批查，不跨库Join。历史use_count与金额快照不重算，列表筛选先于COUNT/分页，每批100条按redeemed_time/id双键游标及既有NOT NULL约束推进，不为HTTP持有长事务或锁。VM已验证123候选跨批筛选/计数/分页、逐请求事实只读、不触发券到期/二维码/Outbox、夹具清零、V5/V8及双向跨库1142拒绝；旧版回退与当前恢复完整复验通过。无DDL、表、列、索引、账号或跨库授权变化，安全nonce保持原生命周期，证据见`docs/verification/redemption-queries.json`。
 

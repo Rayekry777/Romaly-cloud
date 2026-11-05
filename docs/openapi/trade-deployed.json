@@ -1682,6 +1682,113 @@
         ]
       }
     },
+    "/internal/v1/refunds/managed-reservations": {
+      "post": {
+        "tags": [
+          "内部管理退款交易命令"
+        ],
+        "summary": "预占管理来源退款券",
+        "operationId": "reserveManagedRefundVouchers",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "[A-Za-z0-9._:-]{8,128}"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManagedRefundReservationCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "预占成功或幂等重放",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefundReservationReceipt"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ID、来源、范围或幂等键无效",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TradeErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "服务身份无效或请求重放",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TradeErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "调用方、范围或事务上下文不允许",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TradeErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "商户订单不属于当前门店",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TradeErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "订单、券、规则或幂等状态冲突",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TradeErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "服务身份或商品权威服务不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TradeErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ServiceIdentity": []
+          }
+        ]
+      }
+    },
     "/internal/v1/refunds/decisions": {
       "post": {
         "tags": [
@@ -3089,6 +3196,52 @@
         ]
       }
     },
+    "/internal/v1/refund-read/consumers/{userId}/vouchers/{voucherId}/order": {
+      "get": {
+        "tags": [
+          "内部退款交易查询"
+        ],
+        "summary": "解析消费者退款券所属订单",
+        "operationId": "resolveConsumerRefundOrder",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "[1-9]\\d{0,18}"
+            }
+          },
+          {
+            "name": "voucherId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "[1-9]\\d{0,18}"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsumerRefundOrderResolution"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ServiceIdentity": []
+          }
+        ]
+      }
+    },
     "/internal/v1/products/{productId}/order-existence": {
       "get": {
         "tags": [
@@ -4267,6 +4420,66 @@
           }
         }
       },
+      "ManagedRefundReservationCommand": {
+        "description": "管理来源退款券预占命令",
+        "properties": {
+          "refundId": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "[1-9]\\d{0,18}"
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "MERCHANT|ADMIN"
+          },
+          "applicantId": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "[1-9]\\d{0,18}"
+          },
+          "orderId": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "[1-9]\\d{0,18}"
+          },
+          "shopId": {
+            "type": "string",
+            "pattern": "[1-9]\\d{0,18}"
+          },
+          "voucherIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 1
+          },
+          "activeVoucherIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "[1-9]\\d{0,18}"
+            },
+            "maxItems": 50,
+            "minItems": 0
+          },
+          "requestedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "activeVoucherIds",
+          "applicantId",
+          "orderId",
+          "refundId",
+          "requestedAt",
+          "source",
+          "voucherIds"
+        ]
+      },
       "RefundDecisionCommand": {
         "description": "退款审核后的交易状态命令",
         "properties": {
@@ -5064,6 +5277,20 @@
             "type": "boolean"
           }
         }
+      },
+      "ConsumerRefundOrderResolution": {
+        "type": "object",
+        "description": "消费者退款券所属订单解析结果",
+        "properties": {
+          "orderId": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "[1-9]\\d{0,18}"
+          }
+        },
+        "required": [
+          "orderId"
+        ]
       },
       "ProductOrderExistence": {
         "type": "object",

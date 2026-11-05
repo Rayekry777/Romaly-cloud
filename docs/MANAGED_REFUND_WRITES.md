@@ -1,14 +1,14 @@
 # 商户、管理端退款写接口
 
-日期：2026-11-05。状态：开发中；源码与本地聚焦验证已完成，真实MySQL/Seata、Gateway与虚拟机验收由主线继续执行。本专题不将阶段21全量对齐标记为完成。
+日期：2026-11-05。状态：已实现（三项公开写接口及本批锁序修复）；`eb2c66e`已通过10组真实VM门禁。阶段17/18整体仍因资金绝对时间租约P1及真实渠道/运行韧性验证未完成而保持开发中；本专题不将阶段21全量对齐标记为完成。
 
 ## 公开契约
 
-| 方法与路径 | operationId | 授权 |
-|---|---|---|
-| `POST /v1/merchant/after-sales` | `createMerchantAfterSale` | 当前经营账号、活动门店、AFTER_SALES_CREATE |
-| `POST /v1/admin/refunds` | `createAdminRefund` | 当前管理员、完成强制改密、REFUND_MANAGE |
-| `POST /v1/admin/refunds/{id}/retry` | `retryAdminRefund` | 同上 |
+| 方法与路径 | operationId | 授权 | 状态 |
+|---|---|---|---|
+| `POST /v1/merchant/after-sales` | `createMerchantAfterSale` | 当前经营账号、活动门店、AFTER_SALES_CREATE | 已实现 |
+| `POST /v1/admin/refunds` | `createAdminRefund` | 当前管理员、完成强制改密、REFUND_MANAGE | 已实现 |
+| `POST /v1/admin/refunds/{id}/retry` | `retryAdminRefund` | 同上 | 已实现 |
 
 请求头继续使用8至128字符的`Idempotency-Key`。商户订单和券ID保持字符串，管理员保持原Long DTO；管理员券集合不新增元素正数或非空Bean校验。会话和经营门禁先于MVC绑定，具体权限在绑定完成后再次检查。原声明允许说明500字，但两仓数据库列均为`varchar(100)`；已将单体与微服务AdminRefundDTO、MerchantRefundDTO同时收紧到100，避免101至500字输入在落库时截断。未扩大到消费者退款说明等其他契约。
 
@@ -20,7 +20,7 @@ finance在同一个短Seata事务内取得订单协调锁，并以两次单表`F
 
 消费者单券退款也必须遵循相同跨库锁序。finance在写事务外通过`trade.refund.read`精确GET，以`userId + voucherId`无锁读取发券后不可变的`orderId`；该接口只返回字符串订单ID，不返回券、订单或用户Entity，也不接受Bearer、XID、业务幂等键或正文。进入Seata后先锁`refund_order_decision_guard`，再创建/重放finance命令，随后调用trade预占并取得订单/券锁，最后写finance退款事实。订单内多券请求直接使用公开请求中的orderId但采用相同写事务锁序。消费者、管理来源及人工审核的有效订单统一为finance守卫先于任何命令去重写入，并先于trade锁；单券公开幂等指纹仍保留空orderId语义，不因内部预解析改变既有重放结果。为保持既有重放可用性，finance可在解析trade前无锁读取已完成命令，但只有Outbox同时存在相同XID、`VoucherRefund`聚合及`global_outcome=COMMITTED`时才返回原退款；指纹冲突仍409，命令未完成或全局结果未知仍进入权威解析和事务内二次去重。
 
-锁序修复继续开发中：后续VM真实并发仍发现去重表gap锁与订单守卫互相等待，消费者返回500，MySQL错误1213/SQLSTATE40001，`lock_deadlocks`由0变1；见`docs/verification/managed-refund-writes-attempt-ecb5a30-2.json`。仅把守卫放在trade前仍不足，因为管理端即时批准还会创建审核去重行。本次将消费者与管理来源的有效订单守卫前移到最外层`commands.execute`之前，人工审核原有guard→dedup顺序保持。非法order不能写守卫，但仍进入原`commands.execute`等待同键赢家，再保留完成重放/指纹冲突/原退款核对优先于订单资格错误，避免无锁RR旧快照提前返回错误。单元测试将commands纳入三路径`InOrder`，并模拟负order同键等待；这些测试只证明调用顺序和模拟门禁语义，不能宣称真实MySQL gap锁已消除，必须以新SHA复跑真实并发。
+锁序修复已实现：此前VM真实并发曾发现去重表gap锁与订单守卫互相等待，消费者返回500，MySQL错误1213/SQLSTATE40001，`lock_deadlocks`由0变1；见`verification/managed-refund-writes-attempt-ecb5a30-2.json`。有效订单守卫已前移到消费者/管理来源最外层`commands.execute`之前，管理员审核原有guard→dedup保持；非法order仍经原命令门禁等待同键赢家、完成重放/指纹冲突和原退款核对先于资格错误，不写负order守卫。40项finance聚焦测试通过后，以`eb2c66e`完成真实同订单消费者/管理员不同券并发，双请求在40秒内成功，MySQL死锁指标1→1。本次证据覆盖指定并发场景，不宣称任何负载或多实例下均不会死锁。
 
 管理来源预占在Seata分支内仍需读取product当前退款政策和展示摘要，但该GET不是全局事务分支。首次VM运行发现Seata Feign会在发送阶段自动附加`TX_XID`，与product只读接口“拒绝XID”的安全契约冲突。trade现只在`orderPresentations`调用期间从线程上下文摘除XID，并在成功或异常的`finally`原样恢复；product客户端和服务端拒绝规则不放宽，库存预占/返还/销量确认等写命令仍显式传播XID。
 
@@ -47,7 +47,18 @@ FAILED人工重试复用原attempt的ID和首次渠道幂等键，不按新HTTP�
 - 最后针对重放先序、当前读防旧快照及Mock场景刷新复跑：`mvn -pl roamly-finance -am '-Dtest=AdminRefundDecisionTransactionTest,ManagedRefundTransactionTest' '-Dsurefire.failIfNoSpecifiedTests=false' test`，13项通过，和上述41项属于重叠验证，不累加为独立测试数。单体20项亦在Mock场景刷新后复跑通过。
 - 锁序与安全重放修复后执行`mvn -q -pl roamly-trade,roamly-finance -am test '-Dstyle.color=never'`：infrastructure 35项（7项环境跳过）、clients 59项、trade 272项、finance 166项，共532项，0失败/错误；新增内部客户端请求约束、过滤器scope、只读解析404、单券错误顺序、公开幂等指纹、全局提交证据门禁和finance守卫先于trade命令的顺序断言。
 - XID隔离执行`mvn -pl roamly-trade,roamly-clients -am '-Dtest=AdminOrderSummaryGatewayTest,TradeManagedRefundReservationServiceTest,ProductTradeClientRuntimeTest' '-Dsurefire.failIfNoSpecifiedTests=false' test`：clients 1项、trade 13项，0失败/错误；覆盖只读调用成功/异常恢复原XID、真实Feign读请求不含XID和写库存命令继续传播XID。
-- 本次guard→任何去重写入修复执行`mvn -pl roamly-finance -am '-Dtest=FinanceRefundTransactionTest,ManagedRefundTransactionTest,AdminRefundDecisionTransactionTest,FinanceRefundServiceTest,FinanceRuntimeContractTest' '-Dsurefire.failIfNoSpecifiedTests=false' test`：40项通过、0失败/错误/跳过；随后`mvn -pl roamly-finance -am compile`通过。负order经原命令门禁等待、完成直返及指纹冲突优先均有定向断言，真实MySQL同订单并发尚未复验，仍标开发中。
+- 本次guard→任何去重写入修复执行`mvn -pl roamly-finance -am '-Dtest=FinanceRefundTransactionTest,ManagedRefundTransactionTest,AdminRefundDecisionTransactionTest,FinanceRefundServiceTest,FinanceRuntimeContractTest' '-Dsurefire.failIfNoSpecifiedTests=false' test`：40项通过、0失败/错误/跳过；随后`mvn -pl roamly-finance -am compile`通过。负order经原命令门禁等待、完成直返及指纹冲突优先均有定向断言，随后`eb2c66e`真实MySQL同订单并发双成功、死锁1→1已验收，见下方VM证据；资金绝对时间租约P1另行保持开发中。
 - 两仓任务文件`git diff --check`通过；既有文件换行规范提示不影响结果。说明收紧和重试修复未生成DDL变化。
 
-首次VM尝试已完成新旧镜像健康回滚并安全清零夹具，但在业务用例初段发现并修复上述XID透传缺陷；该失败证据不能作为接口实现完成证据。尚需以新SHA完成真实库同订单消费者/管理来源并发、跨服务成功/回滚、MQ唤醒与扫描恢复、数据库账号跨库1142、独立scope与签名拒绝、旧镜像回滚和当前恢复。源码或mock通过不代表上述运行验收已完成；本批无Flyway结构变化，不执行repair或修改历史迁移。
+最终VM验收：运行`.venv/Scripts/python.exe scripts/deploy_managed_refund_writes.py`，以`eb2c66e`定向构建和更新trade/finance，10组门禁全部通过。证据见[`managed-refund-writes.json`](verification/managed-refund-writes.json)：
+
+- 商户UNUSED自动、USED待审无attempt/无唤醒，管理员即时人工批准；双金额快照、首券输入顺序、当前展示、说明100/101及权限/错误顺序保持。
+- Seata末端finance插入失败使trade/finance同时回滚，原HTTP键恢复成功；同订单消费者/管理员不同券并发在40秒内双成功，MySQL死锁计数1→1。
+- trade、merchant、identity、product四依赖停机503且事实不变，恢复后同键成功；trade停机时已完成消费者单券同键重放仍返回原结果。
+- Broker中断保留Outbox，恢复后原eventId确认并在finance Inbox去重；FAILED拒绝有效旧租约、复用原attempt及首次渠道键、刷新当前Mock场景，通过不同lease token恢复并只追加一次账本，重复MQ不重复推进。
+- 独立scope、签名nonce重放/别名、网关internal404与新只读GET的匿名/错误scope/Bearer/XID/幂等键/query/body拒绝；双向跨库读取1142。
+- trade/finance运行OpenAPI各37项（含内部能力）、实际`/doc.html`、非目标UI拒绝及不变Flyway；旧镜像合同回滚后当前恢复，23组件健康、应用只读根、无关容器ID保持，唯一Gateway18080，夹具及限定nonce剩余0。
+
+同SHA第1轮因SQL生成租约夹具与应用业务时钟解释不同失败，第2轮因日志正则误把JVM的`ExitOnOutOfMemoryError`选项当异常失败；两轮均保留首错、清零夹具并恢复旧镜像，见[`attempt-1`](verification/managed-refund-writes-attempt-eb2c66e-1.json)、[`attempt-2`](verification/managed-refund-writes-attempt-eb2c66e-2.json)。脚本改为以标准库固定上海UTC+08生成naive绑定时间，valid为当前加10分钟、expired减2分钟，并读回SQL文本验证未来/过去；OOM检测加词边界，仍拒绝真实`java.lang.OutOfMemoryError`。没有改变Java、服务器全局或会话时区、业务规则、依赖或Flyway。
+
+资金绝对时间租约P1继续开发中：`lease_until`为TIMESTAMP，MySQL实际会话SYSTEM/UTC、finance业务Clock与JDBC声明Asia/Shanghai，既有`getTimestamp().toLocalDateTime()`读取与业务时间的8小时差已由只读JDBC探针确认。本次夹具仅复现既有应用参数语义，不证明退款/结算租约真实持续时间、绝对时刻及跨时区恢复正确。阶段17/18整体因此继续开发中；真实支付/退款渠道、外部调用中强杀、断电、多实例竞争、TLS和阶段21全量对齐未验证。不得把Mock成功、租约token场景通过或本批213/214接口计数写成上述能力完成。本批无结构变化，不执行Flyway repair或修改历史迁移。

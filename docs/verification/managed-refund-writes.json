@@ -1,0 +1,209 @@
+{
+  "gitSha": "eb2c66e851e9e8d88a4b6ec0ceeee3d27ef302ae",
+  "verifiedAt": "2026-11-05T10:07:40.019041+00:00",
+  "allPassed": true,
+  "release": "/home/ub001/roamly-cloud/releases/eb2c66e851e9e8d88a4b6ec0ceeee3d27ef302ae/managed-refund-writes",
+  "imageIds": {
+    "trade": "sha256:5fb779633edcb7b522191f6ac1bff5151f7702da5b8fd027a788d3e2cad5f7c2",
+    "finance": "sha256:357a65954f2dd4633e2677456d2fcc9d42b3499c33fc920a68d5891a8862b020"
+  },
+  "previousReleases": {
+    "trade": "/home/ub001/roamly-cloud/releases/ba223b2072a7f6204dfc658993f11413044ea615/merchant-after-sales-queries",
+    "finance": "/home/ub001/roamly-cloud/releases/ba223b2072a7f6204dfc658993f11413044ea615/merchant-after-sales-queries"
+  },
+  "previousImageIds": {
+    "trade": "sha256:bb54c7fbdbb0d441fbea5252a4fb35470f0a9f2d7d021cbf821968e419b1363b",
+    "finance": "sha256:67e88524e26fee7da9ab4b9137194361ff46879a95269ff5f58df74d3194ece9"
+  },
+  "checks": [
+    "session/operating gates precede binding, role permission follows binding, forced password, cross-shop404, description101 and invalid retry ID verified",
+    "merchant auto1001 versus item1200, input first voucher, current display, replay conflict, USED review/no attempt/no wakeup and admin immediate manual approval verified",
+    "late finance insertion failure rolls back trade reservation and same HTTP key recovers",
+    "same-order consumer single-voucher versus admin different-voucher commands completed within40s with no new MySQL deadlock, distinct refunds, correct source/item/amount and legal states",
+    "trade, merchant, identity and product outages fail503 with zero changed trade/finance facts and same key succeeds after recovery; completed consumer single-key replay succeeds during trade outage",
+    "real RocketMQ outage retained Outbox and restored Broker delivered to deduplicated finance consumer",
+    "FAILED retry rejects valid old lease, reuses original attempt/key, refreshes MockSUCCESS, recovers through distinct real lease tokens and commits one ledger; duplicate MQ event deduplicated",
+    "independent managed scope, anonymous identity rejection, wrong-scope denial, signed nonce replay, alias denial and Gateway internal404 verified; new consumer order GET rejects anonymous/wrong-scope/Bearer/XID/idempotency/query/body",
+    "old immutable image contracts restored and current images reverified",
+    "23 running components, unchanged unrelated container IDs, healthy read-only applications and only Gateway18080"
+  ],
+  "rollbackVerified": true,
+  "deployedOpenApiVerified": true,
+  "credentialsExposed": false,
+  "independentKeyId": "finance-managed-refund-v1",
+  "scope": "trade.refund.managed.write",
+  "credentialPath": "/home/ub001/roamly-cloud/managed-refund-writes/credentials-v1.json",
+  "publishedPorts": [
+    18080
+  ],
+  "fixturesRemaining": 0,
+  "scopedProbeNoncesRemaining": 0,
+  "databaseMigrationsChanged": false,
+  "flywayHistory": {
+    "identity": [
+      [
+        "1",
+        1
+      ],
+      [
+        "2",
+        1
+      ],
+      [
+        "3",
+        1
+      ]
+    ],
+    "merchant": [
+      [
+        "1",
+        1
+      ],
+      [
+        "2",
+        1
+      ],
+      [
+        "3",
+        1
+      ],
+      [
+        "4",
+        1
+      ]
+    ],
+    "product": [
+      [
+        "1",
+        1
+      ],
+      [
+        "2",
+        1
+      ]
+    ],
+    "trade": [
+      [
+        "1",
+        1
+      ],
+      [
+        "2",
+        1
+      ],
+      [
+        "3",
+        1
+      ],
+      [
+        "4",
+        1
+      ],
+      [
+        "5",
+        1
+      ]
+    ],
+    "finance": [
+      [
+        "1",
+        1
+      ],
+      [
+        "2",
+        1
+      ],
+      [
+        "3",
+        1
+      ],
+      [
+        "4",
+        1
+      ],
+      [
+        "5",
+        1
+      ],
+      [
+        "6",
+        1
+      ],
+      [
+        "7",
+        1
+      ],
+      [
+        "8",
+        1
+      ]
+    ],
+    "platform": [
+      [
+        "1",
+        1
+      ],
+      [
+        "2",
+        1
+      ],
+      [
+        "3",
+        1
+      ],
+      [
+        "4",
+        1
+      ],
+      [
+        "5",
+        1
+      ],
+      [
+        "6",
+        1
+      ],
+      [
+        "7",
+        1
+      ]
+    ]
+  },
+  "leaseFixtureTimeZone": "current Asia/Shanghai fixed UTC+08:00",
+  "leaseFixtureBinding": "application LocalDateTime parameters with future/past SQL text readback",
+  "notVerified": [
+    "real payment/refund channel",
+    "process kill during external call",
+    "power failure",
+    "multi-instance contention",
+    "full stage21 parity",
+    "TLS",
+    "broader application JDBC/session timezone design; fixtures mirror existing LocalDateTime binding only"
+  ],
+  "deadlockCounter": {
+    "source": "information_schema.INNODB_METRICS.lock_deadlocks",
+    "before": 1,
+    "after": 1,
+    "status": "enabled"
+  },
+  "precedingAttemptEvidence": [
+    "docs/verification/managed-refund-writes-attempt-eb2c66e-1.json",
+    "docs/verification/managed-refund-writes-attempt-eb2c66e-2.json"
+  ],
+  "postVerificationSnapshot": {
+    "verifiedAt": "2026-11-05T10:09:01.960893+00:00",
+    "runningComponents": 23,
+    "allHealthy": true,
+    "brokerHealthy": true,
+    "authoritativeManifestsMatchRunningImages": true,
+    "applicationRootsReadOnly": true,
+    "ownedFinanceCommandRowsRemaining": 0,
+    "disk": {
+      "filesystem": "/dev/sda2",
+      "size": "197G",
+      "used": "169G",
+      "available": "21G",
+      "usePercent": 90
+    }
+  }
+}

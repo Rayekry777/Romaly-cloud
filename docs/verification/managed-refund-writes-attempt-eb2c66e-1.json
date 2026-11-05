@@ -1,0 +1,120 @@
+{
+  "gitSha": "eb2c66e851e9e8d88a4b6ec0ceeee3d27ef302ae",
+  "attempt": 1,
+  "verifiedAt": "2026-11-05T09:47:28.664350+00:00",
+  "allPassed": false,
+  "firstError": {
+    "case": "FAILED manual retry rejects valid old lease",
+    "expectedHttpStatus": 409,
+    "expectedCode": "REFUND_EXECUTION_STATE_CONFLICT",
+    "actualHttpStatus": 200,
+    "actualCode": "OK",
+    "location": "deploy_managed_refund_writes.py:455"
+  },
+  "diagnosis": {
+    "type": "fixture-SQL-clock-versus-application-JDBC-wall-time-mismatch",
+    "mysqlClock": [
+      "2026-11-05 09:47:29",
+      "2026-11-05 09:47:29",
+      "SYSTEM",
+      "UTC"
+    ],
+    "applicationClock": "Clock.system(ZoneId.of(Asia/Shanghai))",
+    "jdbcServerTimezone": "Asia/Shanghai",
+    "financeContainerClock": "2026-11-05T17:47:30+08:00",
+    "leaseColumn": [
+      "timestamp",
+      "timestamp"
+    ],
+    "inference": "PyMySQL fixture uses SQL NOW()+60s on a UTC MySQL session. lease_until is TIMESTAMP. Application declares serverTimezone=Asia/Shanghai but its actual server session remains SYSTEM/UTC, and ResultSet.getTimestamp(...).toLocalDateTime exposes the SQL UTC wall time while business Clock is Asia/Shanghai. The seeded lease is therefore read as already expired by the application; changing fixture session alone is insufficient for cross-session TIMESTAMP semantics. No Java or global timezone change performed.",
+    "readOnlyJdbcProbe": {
+      "connector": "9.7.0",
+      "javaSystemZone": "Asia/Shanghai",
+      "businessClock": "2026-11-05T17:48:37.205061500",
+      "sqlNow": "2026-11-05 09:48:38",
+      "jdbcLocalDateTime": "2026-11-05T09:48:38",
+      "jdbcNowPlus60Seconds": "2026-11-05T09:49:38",
+      "actualSessionTimeZone": "SYSTEM"
+    }
+  },
+  "deadlockCounter": {
+    "source": "information_schema.INNODB_METRICS.lock_deadlocks",
+    "before": 1,
+    "after": 1,
+    "status": "enabled"
+  },
+  "passedBeforeFailure": [
+    "three public writes and new internal GET actual OpenAPI/Knife4j",
+    "old immutable image contracts restored and current images recovered",
+    "permission/validation/order gates and description100/101",
+    "merchant UNUSED auto, dual amounts, input order and current display",
+    "merchant USED pending review/no attempt/no wakeup",
+    "admin immediate manual approval",
+    "late finance insertion failure Seata rollback then same-key recovery",
+    "same-order consumer/admin different-voucher concurrency both succeeded within40s; deadlocks1->1",
+    "trade/merchant/identity/product outages503 zero changed facts then same-key success",
+    "completed consumer same-key replay while trade unavailable",
+    "Broker outage retained Outbox and restored Broker delivered to deduplicated finance consumer",
+    "finance and trade cross-database reads rejected1142"
+  ],
+  "previousImagesRestored": true,
+  "previousServices": {
+    "trade": {
+      "imageId": "sha256:bb54c7fbdbb0d441fbea5252a4fb35470f0a9f2d7d021cbf821968e419b1363b",
+      "running": true,
+      "health": "healthy",
+      "readOnlyRoot": true
+    },
+    "finance": {
+      "imageId": "sha256:67e88524e26fee7da9ab4b9137194361ff46879a95269ff5f58df74d3194ece9",
+      "running": true,
+      "health": "healthy",
+      "readOnlyRoot": true
+    }
+  },
+  "cleanupComplete": true,
+  "fixturesRemaining": {
+    "finance.fund_ledger_entry": 0,
+    "finance.voucher_refund": 0,
+    "finance.payment_transaction": 0,
+    "finance.refund_order_decision_guard": 0,
+    "trade.voucher_order": 0,
+    "trade.user_voucher": 0,
+    "trade.voucher_redemption": 0,
+    "product.voucher_product": 0,
+    "merchant.merchant_account": 0,
+    "merchant.shop": 0,
+    "finance.command_deduplication": 0,
+    "trade.command_deduplication": 0,
+    "identity.admin_user": 0,
+    "identity.user_named_fixture": 0,
+    "finance.owned_triggers": 0
+  },
+  "runningCloudComponents": 23,
+  "allComponentsHealthy": true,
+  "brokerHealthy": true,
+  "publishedPorts": [
+    18080
+  ],
+  "credentialsExposed": false,
+  "notVerified": [
+    "valid old lease rejection under correct fixture business time",
+    "manual FAILED retry/original attempt and stable channel key/unique lease recovery",
+    "duplicate MQ retry event idempotence",
+    "new internal GET security probes",
+    "final unrelated-container-ID isolation check",
+    "full stage21 parity",
+    "real external channel/process kill/power failure/multi-instance/TLS",
+    "broader application JDBC/session timezone design remains unchanged and is not resolved by fixture correction"
+  ],
+  "fixtureCorrection": {
+    "scope": "deployment verifier only",
+    "businessTime": "current Asia/Shanghai fixed UTC+08:00 using standard library",
+    "binding": "naive business LocalDateTime parameter, matching existing application write semantics",
+    "validLease": "business now plus 10 minutes, SQL text readback > business now plus 30 seconds",
+    "expiredLease": "business now minus 2 minutes, SQL text readback < business now",
+    "globalOrSessionTimeZoneChanged": false,
+    "javaChanged": false,
+    "newDependencies": false
+  }
+}
