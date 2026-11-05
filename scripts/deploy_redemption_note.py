@@ -150,7 +150,7 @@ def _wait_job_log(database, job_id, after, success, timeout=150):
     while time.monotonic() < deadline:
         with database.cursor() as cursor:
             cursor.execute("""SELECT id,trigger_code,handle_code,executor_address
-                FROM xxl_job_log WHERE job_id=%s AND id>%s ORDER BY id LIMIT 1""",
+                FROM xxl_job_log WHERE job_id=%s AND id>%s ORDER BY id DESC LIMIT 1""",
                 (job_id, after))
             row = cursor.fetchone()
         if row:
