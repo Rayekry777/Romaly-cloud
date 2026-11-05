@@ -72,6 +72,17 @@ public class FinanceRefundRepository {
         return rows.isEmpty() ? null : rows.getFirst();
     }
 
+    /** 只有可靠Outbox已记录全局提交证据时，本地命令响应才可绕过权威服务重放。 */
+    public boolean hasCommittedGlobalOutcome(long refundId, String xid) {
+        if (xid == null || xid.isBlank()) return false;
+        Long count = jdbc.queryForObject("""
+                SELECT COUNT(*) FROM event_outbox
+                 WHERE global_xid=? AND global_outcome='COMMITTED'
+                   AND aggregate_type='VoucherRefund' AND aggregate_id=?
+                """, Long.class, xid, Long.toString(refundId));
+        return count != null && count > 0;
+    }
+
     /** 订单协调锁内使用当前读获取活动退款券，避免可重复读使用等待锁前的旧快照。 */
     public List<Long> lockActiveVoucherIds(long orderId) {
         // Seata AT仅锁单表，分两次当前读，避免JOIN FOR UPDATE的锁解析限制。

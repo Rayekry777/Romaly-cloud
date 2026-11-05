@@ -7,6 +7,7 @@ import com.roamly.api.trade.RefundDecisionCommand;
 import com.roamly.api.trade.RefundDecisionReceipt;
 import com.roamly.clients.ConsumerIdentityClient;
 import com.roamly.clients.TradeRefundClient;
+import com.roamly.clients.TradeRefundReadClient;
 import feign.FeignException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.Collections;
@@ -25,12 +26,37 @@ public class FinanceAuthorityGateway {
     private static final Logger log = LoggerFactory.getLogger(FinanceAuthorityGateway.class);
     private final ConsumerIdentityClient identity;
     private final TradeRefundClient trade;
+    private final TradeRefundReadClient reads;
     private final HttpServletRequest request;
     private final JsonMapper json = JsonMapper.builder().build();
 
     public FinanceAuthorityGateway(ConsumerIdentityClient identity, TradeRefundClient trade,
-            HttpServletRequest request) {
-        this.identity = identity; this.trade = trade; this.request = request;
+            TradeRefundReadClient reads, HttpServletRequest request) {
+        this.identity = identity; this.trade = trade; this.reads = reads; this.request = request;
+    }
+
+    /** 在写事务外以只读服务身份解析消费者自有券所属订单。 */
+    public long resolveConsumerOrder(long userId, long voucherId) {
+        Context context = context();
+        try {
+            var response = reads.resolveConsumerOrder(Long.toString(userId), Long.toString(voucherId),
+                    context.requestId(), context.traceparent());
+            if (response == null) throw new IllegalArgumentException();
+            long orderId = Long.parseLong(response.orderId());
+            if (orderId < 1) throw new IllegalArgumentException();
+            return orderId;
+        } catch (FeignException exception) {
+            if (exception.status() == 404 && "USER_VOUCHER_NOT_FOUND".equals(reviewedCode(exception))) {
+                throw FinanceBusinessException.notFound("USER_VOUCHER_NOT_FOUND", "用户券不存在");
+            }
+            log.warn("[退款申请] trade券所属订单解析失败，status={}", exception.status());
+            throw new FinanceBusinessException(503, "TRADE_AUTHORITY_UNAVAILABLE", "交易服务暂不可用");
+        } catch (FinanceBusinessException exception) {
+            throw exception;
+        } catch (RuntimeException exception) {
+            log.warn("[退款申请] trade券所属订单回执无效");
+            throw new FinanceBusinessException(503, "TRADE_AUTHORITY_UNAVAILABLE", "交易服务暂不可用");
+        }
     }
 
     /** 校验消费者会话；账号或权威依赖不可用时不退化为本地身份判断。 */

@@ -48,14 +48,21 @@ public class FinanceRefundService {
             throw FinanceBusinessException.badRequest("REFUND_QUANTITY_INVALID",
                     "单券退款数量只能为 1");
         }
-        return create(null, List.of(voucherId), request.reasonCode(), request.description(),
-                idempotencyKey, "SINGLE");
+        long userId = positive(authorities.requireConsumer().id());
+        String fingerprint = fingerprint("SINGLE", userId, null, List.of(voucherId),
+                request.reasonCode(), request.description());
+        var replay = transaction.completedReplay(idempotencyKey, fingerprint);
+        if (replay.isPresent()) return result(userId, replay.get(), false);
+        long orderId = authorities.resolveConsumerOrder(userId, voucherId);
+        return create(userId, orderId, null, List.of(voucherId), request.reasonCode(),
+                request.description(), idempotencyKey, "SINGLE", fingerprint);
     }
 
     /** 按订单内指定券集合申请消费者退款。 */
     public VoucherRefundVO requestOrder(ConsumerRefundDTO request, String idempotencyKey) {
-        return create(request.orderId(), request.voucherIds(), request.reasonCode(),
-                request.description(), idempotencyKey, "ORDER");
+        long userId = positive(authorities.requireConsumer().id());
+        return create(userId, request.orderId(), request.orderId(), request.voucherIds(),
+                request.reasonCode(), request.description(), idempotencyKey, "ORDER", null);
     }
 
     /** 按创建时间倒序分页查询当前消费者的退款。 */
@@ -164,23 +171,35 @@ public class FinanceRefundService {
         return List.copyOf(timeline);
     }
 
-    private VoucherRefundVO create(Long orderId, List<Long> voucherIds, String reason,
-            String description, String idempotencyKey, String mode) {
-        long userId = positive(authorities.requireConsumer().id());
+    private VoucherRefundVO create(long userId, long orderId, Long fingerprintOrderId,
+            List<Long> voucherIds, String reason, String description,
+            String idempotencyKey, String mode, String knownFingerprint) {
         List<Long> normalized = voucherIds.stream().distinct().sorted().toList();
-        String fingerprint = sha256(mode + "|" + userId + "|"
-                + (orderId == null ? "" : orderId) + "|"
-                + normalized.stream().map(String::valueOf)
-                        .reduce((a, b) -> a + "," + b).orElse("")
-                + "|" + reason + "|" + (description == null ? "" : description));
+        String fingerprint = knownFingerprint == null
+                ? fingerprint(mode, userId, fingerprintOrderId, normalized, reason, description)
+                : knownFingerprint;
         var outcome = transaction.create(userId, orderId, normalized, reason, description,
                 idempotencyKey, fingerprint, authorities.requestId());
-        events.markGlobalCommitted(outcome.xid());
+        return result(userId, outcome, true);
+    }
+
+    private VoucherRefundVO result(long userId, FinanceRefundTransaction.Outcome outcome,
+            boolean markCommitted) {
+        if (markCommitted) events.markGlobalCommitted(outcome.xid());
         FinanceRefundRepository.Refund refund = refunds.findRefund(outcome.refundId());
         if (refund == null || refund.userId() != userId) {
             throw new FinanceBusinessException(500, "REFUND_FACT_MISSING", "退款记录不存在");
         }
         return toView(refund);
+    }
+
+    private String fingerprint(String mode, long userId, Long orderId, List<Long> voucherIds,
+            String reason, String description) {
+        List<Long> normalized = voucherIds.stream().distinct().sorted().toList();
+        return sha256(mode + "|" + userId + "|" + (orderId == null ? "" : orderId) + "|"
+                + normalized.stream().map(String::valueOf)
+                        .reduce((a, b) -> a + "," + b).orElse("")
+                + "|" + reason + "|" + (description == null ? "" : description));
     }
 
     private VoucherRefundVO toView(FinanceRefundRepository.Refund refund) {

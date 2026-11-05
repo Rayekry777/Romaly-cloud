@@ -1,5 +1,6 @@
 package com.roamly.clients;
 
+import com.roamly.api.trade.ConsumerRefundOrderResolution;
 import com.roamly.api.trade.MerchantRefundCandidateSnapshot;
 import com.roamly.api.trade.RefundOrderReference;
 import com.roamly.api.trade.RefundVoucherCodeResolution;
@@ -13,6 +14,13 @@ import org.springframework.web.bind.annotation.RequestHeader;
 @FeignClient(name = "roamly-trade", contextId = "tradeRefundReadClient",
         url = "${ray.trade.refund-read-url:}", configuration = TradeRefundReadClientConfiguration.class)
 public interface TradeRefundReadClient {
+    /** 不加业务锁地解析消费者自有券所属订单，供finance先取得订单协调锁。 */
+    @GetMapping("/internal/v1/refund-read/consumers/{userId}/vouchers/{voucherId}/order")
+    ConsumerRefundOrderResolution resolveConsumerOrder(@PathVariable("userId") String userId,
+            @PathVariable("voucherId") String voucherId,
+            @RequestHeader("X-Roamly-Request-Id") String requestId,
+            @RequestHeader("traceparent") String traceparent);
+
     /** 按订单ID优先、完整券码HMAC其次定位本店候选订单。 */
     @GetMapping("/internal/v1/refunds/merchant-candidates/shops/{shopId}/keys/{orderId}/{codeHash}")
     MerchantRefundCandidateSnapshot candidate(@PathVariable("shopId") String shopId,

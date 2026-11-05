@@ -15,6 +15,13 @@ public class TradeRefundReadRepository {
 
     public TradeRefundReadRepository(JdbcTemplate jdbc) { this.jdbc = jdbc; }
 
+    /** 无锁读取消费者自有券所属订单；订单归属字段在发券后不可变。 */
+    public Long findConsumerVoucherOrder(long userId, long voucherId) {
+        List<Long> rows = jdbc.query("SELECT order_id FROM user_voucher WHERE id=? AND user_id=?",
+                (rs, row) -> rs.getLong("order_id"), voucherId, userId);
+        return rows.isEmpty() ? null : rows.getFirst();
+    }
+
     /** 按本店和订单ID查询候选订单，不返回用户资料。 */
     public Order findOrder(long shopId, long orderId) {
         List<Order> rows = jdbc.query("""

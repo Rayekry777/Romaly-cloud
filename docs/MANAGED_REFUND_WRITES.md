@@ -18,6 +18,8 @@ finance只写自身退款主表、逐券快照、原执行尝试、命令去重�
 
 finance在同一个短Seata事务内取得订单协调锁，并以两次单表`FOR UPDATE`当前读读取REQUESTED、PROCESSING、SUCCEEDED退款及其逐券集合；不使用跨库SQL或Seata不支持的JOIN锁。只向trade传递本次选择券交集、排序后的activeVoucherIds。trade锁订单和券后按原顺序判断订单PAID、券归属与状态、活动退款、当前商品存在和当前退款政策。非法管理员券ID在订单PAID判断后统一为409，不能被内部参数绑定提前改为400。
 
+消费者单券退款也必须遵循相同跨库锁序。finance在写事务外通过`trade.refund.read`精确GET，以`userId + voucherId`无锁读取发券后不可变的`orderId`；该接口只返回字符串订单ID，不返回券、订单或用户Entity，也不接受Bearer、XID、业务幂等键或正文。进入Seata后先创建/重放finance命令、锁`refund_order_decision_guard`，再调用trade预占并取得订单/券锁，最后写finance退款事实。订单内多券请求直接使用公开请求中的orderId但采用相同写事务锁序。这样消费者与管理来源均固定为finance守卫先于trade锁，避免同一订单跨来源并发产生锁反转；单券公开幂等指纹仍保留空orderId语义，不因内部预解析改变既有重放结果。为保持既有重放可用性，finance可在解析trade前无锁读取已完成命令，但只有Outbox同时存在相同XID、`VoucherRefund`聚合及`global_outcome=COMMITTED`时才返回原退款；指纹冲突仍409，命令未完成或全局结果未知仍进入权威解析和事务内二次去重。
+
 去重指纹包含source、申请人、订单、排序去重券集合、原因及说明；null说明与空字符串保持不同。实际首券及逐券返回保持第一次输入的distinct次序。主退款金额按订单payAmount、quantity和sequenceNo分摊；逐券refundableAmount优先券customerPaidAmount，两者允许不同，不套用消费者路径的合计相等约束。redeemed、收入与手续费来自最新成功核销，USED与存在核销历史相互独立。
 
 MERCHANT选择任何USED券即PENDING_REVIEW，不创建渠道尝试、不发布执行唤醒；全UNUSED为AUTO_APPROVED并创建一次执行任务。ADMIN无论初始判断如何，均在同一个全局事务中同步调用人工批准状态机，最终MANUAL_APPROVED，避免重复排队。公开返回使用当前订单商品标题及finance最近支付渠道；缺失关联保持null，依赖异常返回明确503。
@@ -39,6 +41,7 @@ FAILED人工重试复用原attempt的ID和首次渠道幂等键，不按新HTTP�
 - 微服务：`mvn -pl roamly-finance -am '-Dtest=ManagedRefund*,AdminRefundDecisionTransactionTest,FinanceRefundExecutionWorkerTest,FinanceRefundExecutionResultTransactionTest,FinanceRuntimeContractTest,FinanceAdminAuthorityServiceTest,MerchantAfterSalesBusinessFilter*' '-Dsurefire.failIfNoSpecifiedTests=false' test`，41项通过，包含随机端口OpenAPI及页面。
 - 单体：`mvn -pl ray-server -am '-Dtest=ManagedRefundDescriptionValidationTest,VoucherRefundServiceImplTest,RefundExecutionWorkerTest,RefundExecutionResultServiceTest' '-Dsurefire.failIfNoSpecifiedTests=false' test`，20项通过，相关模块完成编译。
 - 最后针对重放先序、当前读防旧快照及Mock场景刷新复跑：`mvn -pl roamly-finance -am '-Dtest=AdminRefundDecisionTransactionTest,ManagedRefundTransactionTest' '-Dsurefire.failIfNoSpecifiedTests=false' test`，13项通过，和上述41项属于重叠验证，不累加为独立测试数。单体20项亦在Mock场景刷新后复跑通过。
+- 锁序与安全重放修复后执行`mvn -q -pl roamly-trade,roamly-finance -am test '-Dstyle.color=never'`：infrastructure 35项（7项环境跳过）、clients 59项、trade 272项、finance 166项，共532项，0失败/错误；新增内部客户端请求约束、过滤器scope、只读解析404、单券错误顺序、公开幂等指纹、全局提交证据门禁和finance守卫先于trade命令的顺序断言。
 - 两仓任务文件`git diff --check`通过；既有文件换行规范提示不影响结果。说明收紧和重试修复未生成DDL变化。
 
-尚需主线完成真实库事务和并发验证、跨服务成功/回滚、MQ唤醒与扫描恢复、数据库账号跨库1142、独立scope与签名拒绝、旧镜像回滚和当前恢复。源码或mock通过不代表上述运行验收已完成；本批无Flyway结构变化，不执行repair或修改历史迁移。
+尚需主线完成真实库同订单消费者/管理来源并发、跨服务成功/回滚、MQ唤醒与扫描恢复、数据库账号跨库1142、独立scope与签名拒绝、旧镜像回滚和当前恢复。源码或mock通过不代表上述运行验收已完成；本批无Flyway结构变化，不执行repair或修改历史迁移。

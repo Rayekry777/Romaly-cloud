@@ -10,15 +10,74 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.ray.dto.ConsumerRefundDTO;
+import com.ray.dto.VoucherRefundDTO;
 import com.roamly.api.identity.AdminAuthority;
 import com.roamly.api.identity.ConsumerSummary;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 /** 固定公开请求的身份校验时机、字符串ID和单体退款响应字段。 */
 class FinanceRefundServiceTest {
+    @Test
+    void completedSingleReplayDoesNotDependOnTradeReadAvailability() {
+        var authorities = mock(FinanceAuthorityGateway.class);
+        var transaction = mock(FinanceRefundTransaction.class);
+        var repository = mock(FinanceRefundRepository.class);
+        when(authorities.requireConsumer()).thenReturn(new ConsumerSummary("7", "用户", null));
+        when(transaction.completedReplay(eq("refund-key-001"), anyString())).thenReturn(
+                Optional.of(new FinanceRefundTransaction.Outcome(91L, "xid-601")));
+        when(repository.findRefund(91L)).thenReturn(refund(7L,
+                LocalDateTime.of(2026, 10, 25, 12, 0)));
+        when(repository.findItems(91L)).thenReturn(List.of(item()));
+        var service = new FinanceRefundService(authorities,
+                mock(FinanceAdminAuthorityService.class), transaction,
+                mock(AdminRefundDecisionTransaction.class), repository,
+                mock(FinanceRefundEventStore.class));
+
+        var result = service.requestSingle(81L,
+                new VoucherRefundDTO("PLAN_CHANGED", "行程变化", 1), "refund-key-001");
+
+        assertEquals("91", result.id());
+        verify(authorities, never()).resolveConsumerOrder(7L, 81L);
+        verify(transaction, never()).create(eq(7L), eq(71L), eq(List.of(81L)),
+                eq("PLAN_CHANGED"), eq("行程变化"), eq("refund-key-001"),
+                anyString(), anyString());
+    }
+
+    @Test
+    void resolvesSingleVoucherOrderBeforeStartingWriteTransaction() {
+        var authorities = mock(FinanceAuthorityGateway.class);
+        var transaction = mock(FinanceRefundTransaction.class);
+        var repository = mock(FinanceRefundRepository.class);
+        var events = mock(FinanceRefundEventStore.class);
+        when(authorities.requireConsumer()).thenReturn(new ConsumerSummary("7", "用户", null));
+        when(authorities.resolveConsumerOrder(7L, 81L)).thenReturn(71L);
+        when(authorities.requestId()).thenReturn("request-91");
+        when(transaction.create(eq(7L), eq(71L), eq(List.of(81L)),
+                eq("PLAN_CHANGED"), eq("行程变化"), eq("refund-key-001"),
+                anyString(), eq("request-91"))).thenReturn(
+                        new FinanceRefundTransaction.Outcome(91L, "xid-601"));
+        when(repository.findRefund(91L)).thenReturn(refund(7L,
+                LocalDateTime.of(2026, 10, 25, 12, 0)));
+        when(repository.findItems(91L)).thenReturn(List.of(item()));
+        var service = new FinanceRefundService(authorities,
+                mock(FinanceAdminAuthorityService.class), transaction,
+                mock(AdminRefundDecisionTransaction.class), repository, events);
+
+        service.requestSingle(81L, new VoucherRefundDTO(
+                "PLAN_CHANGED", "行程变化", 1), "refund-key-001");
+
+        var order = org.mockito.Mockito.inOrder(authorities, transaction);
+        order.verify(authorities).requireConsumer();
+        order.verify(authorities).resolveConsumerOrder(7L, 81L);
+        order.verify(transaction).create(eq(7L), eq(71L), eq(List.of(81L)),
+                eq("PLAN_CHANGED"), eq("行程变化"), eq("refund-key-001"),
+                anyString(), eq("request-91"));
+    }
+
     @Test
     void createsOrderRefundAndReturnsCurrentFinanceFact() {
         var authorities = mock(FinanceAuthorityGateway.class);

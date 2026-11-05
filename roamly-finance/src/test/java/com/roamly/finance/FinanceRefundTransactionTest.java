@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -18,6 +19,13 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Optional;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Supplier;
 import org.apache.seata.core.context.RootContext;
 import org.junit.jupiter.api.AfterEach;
@@ -67,6 +75,41 @@ class FinanceRefundTransactionTest {
     }
 
     @Test
+    void replaysOnlyCompletedCommandWithCommittedGlobalEvidence() {
+        var response = json.createObjectNode().put("refundId", "91").put("xid", "xid-601");
+        when(commands.findCompleted("consumer", "CONSUMER_REFUND_REQUEST",
+                "refund-key-001", "a".repeat(64))).thenReturn(Optional.of(response));
+        when(repository.hasCommittedGlobalOutcome(91L, "xid-601")).thenReturn(true);
+
+        var replay = transaction.completedReplay("refund-key-001", "a".repeat(64));
+
+        assertEquals(91L, replay.orElseThrow().refundId());
+        verify(authorities, never()).reserveRefund(anyString(), any());
+    }
+
+    @Test
+    void doesNotReplayLocalCompletionWithoutGlobalCommitEvidence() {
+        var response = json.createObjectNode().put("refundId", "91").put("xid", "xid-601");
+        when(commands.findCompleted("consumer", "CONSUMER_REFUND_REQUEST",
+                "refund-key-001", "a".repeat(64))).thenReturn(Optional.of(response));
+
+        assertEquals(Optional.empty(),
+                transaction.completedReplay("refund-key-001", "a".repeat(64)));
+    }
+
+    @Test
+    void preservesFingerprintConflictOnReadReplay() {
+        when(commands.findCompleted("consumer", "CONSUMER_REFUND_REQUEST",
+                "refund-key-001", "b".repeat(64)))
+                .thenThrow(new JdbcCommandDeduplication.FingerprintConflict());
+
+        var error = assertThrows(FinanceBusinessException.class,
+                () -> transaction.completedReplay("refund-key-001", "b".repeat(64)));
+
+        assertEquals("REFUND_IDEMPOTENCY_CONFLICT", error.code());
+    }
+
+    @Test
     void persistsReservationItemsAttemptAndEventsInOneBranch() {
         RootContext.bind("192.168.126.129:8091:601");
         RefundVoucherSnapshot item = new RefundVoucherSnapshot("81", 1, false,
@@ -92,6 +135,11 @@ class FinanceRefundTransactionTest {
         verify(repository).insertAttempt(93L, 91L, "refund-exec:91", 300L, "SUCCESS");
         verify(events).appendRequested(91L, receipt, "request-91",
                 "192.168.126.129:8091:601");
+        var writeOrder = inOrder(repository, authorities);
+        writeOrder.verify(repository).lockRefundOrder(71L);
+        writeOrder.verify(authorities).reserveRefund(anyString(), any());
+        writeOrder.verify(repository).insertRefund(91L, receipt, "PLAN_CHANGED", null,
+                "MOCK", "refund-key-001", LocalDateTime.of(2026, 10, 25, 12, 0));
     }
 
     @Test
@@ -110,5 +158,70 @@ class FinanceRefundTransactionTest {
         assertEquals("TRADE_AUTHORITY_INVALID_RESPONSE", error.code());
         verify(repository, never()).insertRefund(any(Long.class), any(), anyString(),
                 any(), any(), anyString(), any());
+    }
+
+    @Test
+    void serializesSameOrderBeforeEitherTradeReservation() throws Exception {
+        ReentrantLock orderGuard = new ReentrantLock();
+        CountDownLatch firstInsideTrade = new CountDownLatch(1);
+        CountDownLatch allowFirstToReturn = new CountDownLatch(1);
+        AtomicInteger tradeCalls = new AtomicInteger();
+        AtomicInteger concurrentTradeCalls = new AtomicInteger();
+        AtomicInteger maximumConcurrentTradeCalls = new AtomicInteger();
+        AtomicLong ids = new AtomicLong(100L);
+        when(identifiers.nextId(any())).thenAnswer(ignored -> ids.incrementAndGet());
+        org.mockito.Mockito.doAnswer(ignored -> {
+            orderGuard.lock();
+            return null;
+        }).when(repository).lockRefundOrder(71L);
+        when(authorities.reserveRefund(anyString(), any())).thenAnswer(invocation -> {
+            int call = tradeCalls.incrementAndGet();
+            int concurrent = concurrentTradeCalls.incrementAndGet();
+            maximumConcurrentTradeCalls.accumulateAndGet(concurrent, Math::max);
+            try {
+                if (call == 1) {
+                    firstInsideTrade.countDown();
+                    if (!allowFirstToReturn.await(2, TimeUnit.SECONDS)) {
+                        throw new AssertionError("first reservation was not released");
+                    }
+                }
+                com.roamly.api.trade.RefundReservationCommand command = invocation.getArgument(1);
+                var item = new RefundVoucherSnapshot("81", 1, false,
+                        500L, 300L, 30L, 20L, 0L, 300L, 0L, 0L);
+                return new RefundReservationReceipt(command.refundId(), "71", "7", "10",
+                        "双人餐", 300L, "AUTO_APPROVED", List.of(item));
+            } finally {
+                concurrentTradeCalls.decrementAndGet();
+                orderGuard.unlock();
+            }
+        });
+        when(repository.findPaymentProvider(71L)).thenReturn("MOCK");
+        when(repository.insertRefund(any(Long.class), any(), anyString(), any(), any(),
+                anyString(), any())).thenReturn(1);
+        when(repository.insertItem(any(Long.class), any(Long.class), any())).thenReturn(1);
+        when(repository.insertAttempt(any(Long.class), any(Long.class), anyString(),
+                any(Long.class), anyString())).thenReturn(1);
+
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            var first = executor.submit(() -> createWithXid("xid-first", "refund-key-first"));
+            org.junit.jupiter.api.Assertions.assertTrue(firstInsideTrade.await(2, TimeUnit.SECONDS));
+            var second = executor.submit(() -> createWithXid("xid-second", "refund-key-second"));
+            org.junit.jupiter.api.Assertions.assertFalse(second.isDone());
+            assertEquals(1, tradeCalls.get());
+            allowFirstToReturn.countDown();
+            first.get(2, TimeUnit.SECONDS);
+            second.get(2, TimeUnit.SECONDS);
+        }
+        assertEquals(1, maximumConcurrentTradeCalls.get());
+    }
+
+    private FinanceRefundTransaction.Outcome createWithXid(String xid, String key) {
+        RootContext.bind(xid);
+        try {
+            return transaction.create(7L, 71L, List.of(81L), "PLAN_CHANGED", null,
+                    key, key.repeat(4).substring(0, 64), "request-91");
+        } finally {
+            RootContext.unbind();
+        }
     }
 }

@@ -57,6 +57,8 @@ public class InternalServiceFilter extends OncePerRequestFilter {
             "/internal/v1/refunds/order-references/[1-9][0-9]*(?:-[1-9][0-9]*){0,99}");
     private static final Pattern REFUND_CODE_PATH = Pattern.compile(
             "/internal/v1/refunds/voucher-code-resolutions/shops/[1-9][0-9]*/hashes/[a-f0-9]{64}");
+    private static final Pattern CONSUMER_REFUND_ORDER_PATH = Pattern.compile(
+            "/internal/v1/refund-read/consumers/[1-9][0-9]*/vouchers/[1-9][0-9]*/order");
     private static final int MAX_REFUND_BODY = 8192;
 
     private record Trust(String caller, PublicKey key, Set<String> scopes) {}
@@ -110,7 +112,8 @@ public class InternalServiceFilter extends OncePerRequestFilter {
         boolean refundCommand = refund || managedRefund;
         boolean refundRead = REFUND_CANDIDATE_PATH.matcher(path).matches()
                 || REFUND_REFERENCE_PATH.matcher(path).matches()
-                || REFUND_CODE_PATH.matcher(path).matches();
+                || REFUND_CODE_PATH.matcher(path).matches()
+                || CONSUMER_REFUND_ORDER_PATH.matcher(path).matches();
         boolean supportContext = SUPPORT_CONTEXT_PATHS.contains(path);
         for (String name : List.of(ServiceRequestProof.TOKEN, ServiceRequestProof.CALLER,
                 ServiceRequestProof.REQUEST_ID, "traceparent")) {

@@ -21,6 +21,8 @@ public class TradeRefundReadClientConfiguration {
             "/internal/v1/refunds/order-references/[1-9][0-9]*(?:-[1-9][0-9]*){0,99}");
     private static final Pattern CODE = Pattern.compile(
             "/internal/v1/refunds/voucher-code-resolutions/shops/[1-9][0-9]*/hashes/[a-f0-9]{64}");
+    private static final Pattern CONSUMER_ORDER = Pattern.compile(
+            "/internal/v1/refund-read/consumers/[1-9][0-9]*/vouchers/[1-9][0-9]*/order");
 
     @Bean Retryer tradeRefundReadRetryer() { return Retryer.NEVER_RETRY; }
     @Bean Logger.Level tradeRefundReadLoggerLevel() { return Logger.Level.NONE; }
@@ -37,7 +39,7 @@ public class TradeRefundReadClientConfiguration {
         String path = uri.getRawPath();
         if (!"GET".equals(template.method())
                 || !CANDIDATE.matcher(path).matches() && !REFERENCES.matcher(path).matches()
-                    && !CODE.matcher(path).matches()
+                    && !CODE.matcher(path).matches() && !CONSUMER_ORDER.matcher(path).matches()
                 || uri.getRawQuery() != null || template.body() != null
                 || header(template, "Authorization") != null
                 || header(template, "TX_XID") != null

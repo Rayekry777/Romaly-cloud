@@ -25,6 +25,24 @@ class TradeRefundReadServiceTest {
     private final TradeRefundReadService service = new TradeRefundReadService(repository, authorities);
 
     @Test
+    void resolvesOnlyConsumerOwnedVoucherWithoutTakingWriteLock() {
+        when(repository.findConsumerVoucherOrder(7L, 81L)).thenReturn(71L);
+
+        var result = service.resolveConsumerOrder(7L, 81L);
+
+        assertEquals("71", result.orderId());
+    }
+
+    @Test
+    void hidesMissingOrForeignConsumerVoucherAsNotFound() {
+        when(repository.findConsumerVoucherOrder(7L, 81L)).thenReturn(null);
+        BusinessException error = assertThrows(BusinessException.class,
+                () -> service.resolveConsumerOrder(7L, 81L));
+
+        assertEquals("USER_VOUCHER_NOT_FOUND", error.code());
+    }
+
+    @Test
     void numericOrderWinsBeforeVoucherCodeAndReturnsOrderedVoucherRules() {
         when(repository.findOrder(10L, 71L)).thenReturn(order(71L));
         when(repository.findVouchers(10L, 71L)).thenReturn(List.of(

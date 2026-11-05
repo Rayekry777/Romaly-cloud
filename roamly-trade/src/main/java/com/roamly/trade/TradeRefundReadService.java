@@ -3,6 +3,7 @@ package com.roamly.trade;
 import com.ray.exception.BusinessException;
 import com.roamly.api.product.ProductOrderPresentation;
 import com.roamly.api.trade.MerchantRefundCandidateSnapshot;
+import com.roamly.api.trade.ConsumerRefundOrderResolution;
 import com.roamly.api.trade.RefundOrderReference;
 import com.roamly.api.trade.RefundVoucherCodeResolution;
 import java.util.LinkedHashSet;
@@ -21,6 +22,15 @@ public class TradeRefundReadService {
             TradeAuthorityGateway authorities) {
         this.repository = repository;
         this.authorities = authorities;
+    }
+
+    /** 解析消费者自有券所属订单，不获取订单或券写锁。 */
+    public ConsumerRefundOrderResolution resolveConsumerOrder(long userId, long voucherId) {
+        Long orderId = repository.findConsumerVoucherOrder(userId, voucherId);
+        if (orderId == null) {
+            throw BusinessException.notFound("USER_VOUCHER_NOT_FOUND", "用户券不存在");
+        }
+        return new ConsumerRefundOrderResolution(Long.toString(orderId));
     }
 
     /** 订单ID优先，未命中时再以本店完整券码HMAC定位。 */

@@ -7,6 +7,7 @@ import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Optional;
 import org.apache.seata.core.context.RootContext;
 import org.apache.seata.spring.annotation.GlobalTransactional;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -50,10 +51,35 @@ public class FinanceRefundTransaction {
                 ? "SUCCESS" : mockScenario.trim().toUpperCase(java.util.Locale.ROOT);
     }
 
+    /**
+     * 返回指纹一致且已有全局提交证据的命令结果；未完成命令继续走正常权威路径。
+     */
+    public Optional<Outcome> completedReplay(String idempotencyKey, String fingerprint) {
+        try {
+            Optional<tools.jackson.databind.JsonNode> completed = commands.findCompleted(
+                    "consumer", COMMAND, idempotencyKey, fingerprint);
+            if (completed.isEmpty()) return Optional.empty();
+            var result = completed.get();
+            long refundId = Long.parseLong(result.path("refundId").asString());
+            String xid = result.path("xid").asString();
+            if (refundId < 1 || xid.isBlank()) throw new IllegalArgumentException();
+            return refunds.hasCommittedGlobalOutcome(refundId, xid)
+                    ? Optional.of(new Outcome(refundId, xid)) : Optional.empty();
+        } catch (JdbcCommandDeduplication.FingerprintConflict exception) {
+            throw FinanceBusinessException.conflict("REFUND_IDEMPOTENCY_CONFLICT",
+                    "幂等键已用于不同退款请求");
+        } catch (FinanceBusinessException exception) {
+            throw exception;
+        } catch (RuntimeException exception) {
+            throw new FinanceBusinessException(500, "REFUND_COMMAND_RESULT_INVALID",
+                    "退款幂等结果无效");
+        }
+    }
+
     @Transactional
     @GlobalTransactional(name = "roamly-request-consumer-refund", timeoutMills = 10_000,
             rollbackFor = Exception.class)
-    public Outcome create(long userId, Long orderId, List<Long> voucherIds,
+    public Outcome create(long userId, long orderId, List<Long> voucherIds,
             String reason, String description, String idempotencyKey,
             String fingerprint, String traceId) {
         if (RootContext.getXID() == null) {
@@ -62,10 +88,11 @@ public class FinanceRefundTransaction {
         }
         try {
             var result = commands.execute("consumer", COMMAND, idempotencyKey, fingerprint, () -> {
+                refunds.lockRefundOrder(orderId);
                 long refundId = identifiers.nextId(this).longValue();
                 LocalDateTime now = LocalDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS);
                 var command = new RefundReservationCommand(Long.toString(refundId),
-                        Long.toString(userId), orderId == null ? null : Long.toString(orderId),
+                        Long.toString(userId), Long.toString(orderId),
                         voucherIds.stream().map(String::valueOf).toList(), now);
                 var receipt = authorities.reserveRefund(idempotencyKey, command);
                 validateReceipt(refundId, userId, orderId, voucherIds, receipt);
@@ -97,7 +124,7 @@ public class FinanceRefundTransaction {
         }
     }
 
-    private void validateReceipt(long refundId, long userId, Long requestedOrderId,
+    private void validateReceipt(long refundId, long userId, long requestedOrderId,
             List<Long> voucherIds, com.roamly.api.trade.RefundReservationReceipt receipt) {
         try {
             List<Long> returned = receipt.items().stream()
@@ -108,8 +135,7 @@ public class FinanceRefundTransaction {
                     && Long.parseLong(receipt.userId()) == userId
                     && Long.parseLong(receipt.orderId()) > 0
                     && Long.parseLong(receipt.shopId()) > 0
-                    && (requestedOrderId == null
-                        || Long.parseLong(receipt.orderId()) == requestedOrderId)
+                    && Long.parseLong(receipt.orderId()) == requestedOrderId
                     && returned.equals(voucherIds.stream().sorted().toList())
                     && receipt.amount() >= 0 && receipt.amount() == itemAmount
                     && "AUTO_APPROVED".equals(receipt.decisionStatus());
