@@ -161,14 +161,15 @@ unit = total / quantity
 
 ### 5.3 finance→trade管理来源预占
 
-建议新精确POST `/internal/v1/refunds/managed-reservations`，独立`trade.refund.managed.write`，不放宽消费者旧路径。命令至少包含：
+固定新精确POST `/internal/v1/refunds/managed-reservations`，独立`trade.refund.managed.write`，不放宽消费者旧路径。命令包含：
 
 ```text
 refundId, source(MERCHANT|ADMIN), applicantId,
-orderId, shopId(商户必填，管理员为空), voucherIds(1..50), requestedAt
+orderId, shopId(商户必填，管理员为空), voucherIds(1..50),
+activeVoucherIds(仅本次券交集), requestedAt
 ```
 
-来源和applicantId由finance实时权威身份生成，不能直接信任公开DTO。trade验证来源、订单归属/状态及券归属，在订单后按ID升序锁券；允许UNUSED或USED，形成当前核销金额历史；回执可复用`RefundReservationReceipt`和`RefundVoucherSnapshot`的字段结构，但不能沿用“必为AUTO_APPROVED/总额必等逐券可退额”的消费者专用校验。
+来源和applicantId由finance实时权威身份生成，不能直接信任公开DTO。finance在订单协调锁和同一全局事务内读取自身`REQUESTED/PROCESSING/SUCCEEDED`活动退款，`activeVoucherIds`只允许是本次去重券集合的正Long无重复子集；它是finance权威事实快照，不持久化为trade事实。trade验证来源、订单归属/状态及券归属，在订单后按ID升序锁券；严格按单体顺序先判断券状态，再判断活动退款集合，最后读取当前商品规则，避免finance提前拒绝覆盖原错误。允许UNUSED或USED，形成当前核销金额历史；回执可复用`RefundReservationReceipt`和`RefundVoucherSnapshot`的字段结构，但不能沿用“必为AUTO_APPROVED/总额必等逐券可退额”的消费者专用校验。
 
 active退款为finance事实，finance必须在受协调锁保护的当前读中校验，不能仅信任候选结果。原`findActiveVoucherIds`状态含SUCCEEDED；不能把FAILED一并当永久活动。
 
@@ -189,6 +190,8 @@ active退款为finance事实，finance必须在受协调锁保护的当前读中
 领取和回写都需要防止同退款两个有效attempt同时执行；新人工命令不能绕过还有效的旧租约。过期旧Worker不得在新阶段提交结果。重新入队不能重建支付或覆盖既有账本，成功账本只追加且唯一约束仲裁，原已成功退款不得再次出款。
 
 原128字符公开幂等键追加`:approve`、`:execute`、`:trade`等后缀可能超过列长。复用现有有界SHA256派生规则，不截断导致碰撞。
+
+公开`AdminRefundDTO`和`MerchantRefundDTO.description`原注解允许500字符，但单体与finance实际列`voucher_refund.description`均为`varchar(100)`。本批按存储真源将两端DTO统一收紧到100并固化100/101边界，避免101至500字符落到数据库截断或不稳定异常；不扩列、不改变已存数据。
 
 ## 7. 已发现的既有展示差异与实施前决策
 
