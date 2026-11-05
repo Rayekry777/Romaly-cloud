@@ -1,0 +1,25 @@
+{
+  "gitSha": "88d0a35bb3956143538f957655fc6c4323c85a5b",
+  "verifiedAt": "2026-11-05T11:19:37.933408+00:00",
+  "allPassed": false,
+  "failureStage": "LOCAL_ARTIFACT_INTEGRITY",
+  "failureType": "SystemExit",
+  "firstError": "roamly-discovery-1.0.0-SNAPSHOT.jar does not embed required dependency roamly-clients-1.0.0-SNAPSHOT.jar",
+  "diagnosis": "Verifier required all three shared libraries for both services; Discovery declares only API and infrastructure. Use per-service declared dependencies, preserving every embedded content digest check. No Java/POM change.",
+  "vmMutationStarted": false,
+  "vmConnectionStarted": false,
+  "applicationUpdateStarted": false,
+  "previousReleasesRestored": true,
+  "restoreMode": "not required; main exited before opening VM connection",
+  "cleanup": {
+    "fixturesCreated": 0,
+    "ownedRowsRemaining": 0,
+    "cleanupComplete": true
+  },
+  "cacheImagesOrVolumesRemoved": false,
+  "credentialsExposed": false,
+  "notVerified": [
+    "all VM business gates",
+    "Seata XID branch"
+  ]
+}

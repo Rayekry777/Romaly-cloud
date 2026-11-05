@@ -11,6 +11,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 import json
+import xml.etree.ElementTree as ET
 
 
 PATH = Path(__file__).with_name("deploy_discovery_product_events.py")
@@ -21,6 +22,26 @@ SPEC.loader.exec_module(MODULE)
 
 
 class DiscoveryProductDeploymentContractTest(unittest.TestCase):
+    def test_artifact_dependencies_match_each_services_declared_reactor_libraries(self):
+        namespace = {"m": "http://maven.apache.org/POM/4.0.0"}
+        for name, expected in MODULE.EMBEDDED_MODULES.items():
+            pom = ET.parse(MODULE.ROOT / f"roamly-{name}/pom.xml").getroot()
+            declared = {item.findtext("m:artifactId", namespaces=namespace)
+                        for item in pom.findall("m:dependencies/m:dependency", namespace)
+                        if item.findtext("m:groupId", namespaces=namespace) == "com.roamly"}
+            with self.subTest(service=name):
+                self.assertEqual(set(expected), declared)
+        self.assertNotIn("roamly-clients", MODULE.EMBEDDED_MODULES["discovery"])
+
+    def test_artifact_integrity_still_checks_every_declared_shared_jar(self):
+        with patch.object(MODULE, "require_embedded_dependencies") as verify:
+            MODULE.verify_application_artifacts()
+        self.assertEqual(len(MODULE.SERVICES), verify.call_count)
+        for call, name in zip(verify.call_args_list, MODULE.SERVICES):
+            self.assertEqual(MODULE.JARS[name], call.args[0])
+            self.assertEqual([MODULE.ROOT / f"{module}/target/{module}-1.0.0-SNAPSHOT.jar"
+                              for module in MODULE.EMBEDDED_MODULES[name]], call.args[1])
+
     def test_rejects_wrong_target(self):
         with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
             MODULE.parse_args(["--confirm-target", "192.168.126.200"])

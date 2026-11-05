@@ -49,6 +49,10 @@ SERVICES = ("product", "discovery")
 CONTAINERS = {name: f"roamly-cloud-{name}-1" for name in SERVICES}
 JARS = {name: ROOT / f"roamly-{name}/target/roamly-{name}-1.0.0-SNAPSHOT.jar"
         for name in SERVICES}
+EMBEDDED_MODULES = {
+    "product": ("roamly-api", "roamly-infrastructure", "roamly-clients"),
+    "discovery": ("roamly-api", "roamly-infrastructure"),
+}
 TOPIC = "roamly-domain-event"
 LOGICAL_TOPIC = "roamly.domain-event"
 CONSUMER = "roamly-discovery-product"
@@ -82,6 +86,14 @@ def guard_remote_command(command: str) -> str:
     if not command or any(pattern.search(command) for pattern in FORBIDDEN_REMOTE):
         raise ValueError("Unsafe remote command rejected")
     return command
+
+
+def verify_application_artifacts():
+    """Check actual service reactor dependencies without requiring undeclared libraries."""
+    for name, jar in JARS.items():
+        dependencies = [ROOT / f"{module}/target/{module}-1.0.0-SNAPSHOT.jar"
+                        for module in EMBEDDED_MODULES[name]]
+        require_embedded_dependencies(jar, dependencies)
 
 
 def quiet(ssh, command: str, timeout: int = 300) -> str:
@@ -959,10 +971,7 @@ def main(argv=None):
         raise SystemExit("Maven executable not found")
     subprocess.run([maven, "--no-transfer-progress", "-pl", "roamly-product,roamly-discovery",
                     "-am", "clean", "package", "-DskipTests"], cwd=ROOT, check=True)
-    shared = [ROOT / f"{module}/target/{module}-1.0.0-SNAPSHOT.jar"
-              for module in ("roamly-api", "roamly-infrastructure", "roamly-clients")]
-    for jar in JARS.values():
-        require_embedded_dependencies(jar, shared)
+    verify_application_artifacts()
     subprocess.run(["javac", "--release", "21", "-d", str(ROOT / ".runtime"),
                     str(ROOT / "deploy/Healthcheck.java")], check=True)
 
