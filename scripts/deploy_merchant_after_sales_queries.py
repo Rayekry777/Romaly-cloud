@@ -268,7 +268,11 @@ def verify_openapi(ssh):
             continue
         for path in paths:
             operation = documents[owner]['paths'][path]['get']
-            if operation.get('security') != [{'ServiceIdentity': []}]:
+            expected_security = ({'ServiceIdentity', 'BearerAuth'}
+                                 if owner == 'merchant' else {'ServiceIdentity'})
+            actual_security = {name for requirement in operation.get('security', [])
+                               for name, scopes in requirement.items() if scopes == []}
+            if actual_security != expected_security:
                 raise AssertionError(owner + ' internal OpenAPI service identity differs')
             request('GET', path.replace('{shopId}', '1').replace('{possibleOrderId}', '1')
                     .replace('{orderId}', '1').replace('{codeHash}', '0' * 64).replace('{orderIds}', '1')
