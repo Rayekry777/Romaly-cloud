@@ -126,7 +126,7 @@
 | POST | `/v1/merchant/redemptions/previews/by-qr-token` | trade | `MerchantRedemptionController_previewQr` | 已实现（VM签名/到期/绑定/跨店、只读性、故障及回滚通过） |
 | GET | `/v1/merchant/redemptions/{id}` | trade | `MerchantRedemptionController_get` | 已实现 |
 | GET | `/v1/merchant/redemptions/{id}/income-breakdown` | trade | `MerchantRedemptionController_income` | 已实现（原八项快照、核销员读取/订单权限隔离、经营门禁/注销、故障及回退VM验收通过） |
-| PUT | `/v1/merchant/redemptions/{id}/note` | trade | `MerchantRedemptionController_updateNote` | 未实现 |
+| PUT | `/v1/merchant/redemptions/{id}/note` | trade | `MerchantRedemptionController_updateNote` | 已实现（VM窄更新、失败零写入、脱敏审计、Broker/platform恢复、重复eventId去重及回滚恢复通过） |
 | POST | `/v1/merchant/redemptions/{id}/reversal` | trade | `MerchantRedemptionController_reverse` | 已实现（VM权限、单次/次卡恢复、退款/结算门禁、反向账本、Seata回滚、依赖故障及跨版本恢复通过） |
 | GET | `/v1/merchant/reference/cities` | merchant | `MerchantReferenceController_cities` | 已实现 |
 | GET | `/v1/merchant/reference/shop-types` | merchant | `MerchantReferenceController_shopTypes` | 已实现 |
@@ -160,9 +160,9 @@
 | GET | `/v1/sections/{sectionId}/posts` | content | `listSectionPosts` | 已实现（VM四库、游标、故障关闭及content/merchant跨版本回滚通过） |
 | GET | `/v1/shop-types` | merchant | `ShopTypeController_list` | 已实现 |
 | GET | `/v1/shop-types/tree` | merchant | `ShopTypeController_tree` | 已实现 |
-| GET | `/v1/shops` | merchant | `ShopController_list` | 未实现 |
+| GET | `/v1/shops` | merchant | `ShopController_list` | 已实现（VM筛选、距离、排序、稳定分页、商品适用关系、依赖故障与回滚恢复通过） |
 | GET | `/v1/shops/discovery` | discovery | `ShopDiscoveryController_discover` | 未实现 |
-| GET | `/v1/shops/{shopId}` | merchant | `ShopController_get` | 未实现 |
+| GET | `/v1/shops/{shopId}` | merchant | `ShopController_get` | 已实现（VM门店详情、距离口径、商品适用关系、实际OpenAPI及回滚恢复通过） |
 | GET | `/v1/shops/{shopId}/posts` | content | `listShopPosts` | 已实现（VM活动状态、探店过滤、游标、故障与回滚通过） |
 | GET | `/v1/shops/{shopId}/reviews` | merchant | `ShopReviewController_list` | 已实现 |
 | POST | `/v1/shops/{shopId}/reviews` | merchant | `ShopReviewController_create` | 已实现 |
@@ -173,7 +173,7 @@
 | PUT | `/v1/users/me/avatar` | identity | `UserController_updateAvatar` | 未实现 |
 | GET | `/v1/users/me/check-ins/streak` | identity | `UserController_streak` | 已实现 |
 | PUT | `/v1/users/me/check-ins/today` | identity | `UserController_checkIn` | 已实现 |
-| PUT | `/v1/users/me/city-preference` | identity | `UserController_updateCityPreference` | 未实现 |
+| PUT | `/v1/users/me/city-preference` | identity | `UserController_updateCityPreference` | 已实现（VM城市权威校验、单列更新、错误顺序、依赖故障零写入及恢复通过） |
 | GET | `/v1/users/me/customer-service/tickets` | support | `CustomerServiceController_list` | 已实现（消费者本人只读列表，VM已验收） |
 | POST | `/v1/users/me/customer-service/tickets` | support | `CustomerServiceController_create` | 已实现（trade/finance最小权威关联、同链路与本地事务VM已验收） |
 | GET | `/v1/users/me/customer-service/tickets/{id}` | support | `CustomerServiceController_get` | 已实现（消费者本人只读详情，VM已验收） |
@@ -213,7 +213,7 @@
 | GET | `/v1/users/{userId}` | identity | `UserController_user` | 已实现 |
 | GET | `/v1/users/{userId}/common-following` | content | `FollowController_common` | 已实现 |
 | GET | `/v1/users/{userId}/posts` | content | `listUserPosts` | 已实现（VM公开/登录视角、三库卡片、故障关闭及回滚通过） |
-| GET | `/v1/users/{userId}/profile` | identity | `UserController_profile` | 未实现 |
+| GET | `/v1/users/{userId}/profile` | identity | `UserController_profile` | 已实现（VM匿名七字段、原始互动统计、用户404先行、依赖故障及三服务回滚恢复通过） |
 | GET | `/v1/voucher-products/{productId}` | product | `VoucherProductController_get` | 已实现（VM四类券型、资格过滤、依赖故障及回滚通过） |
 | GET | `/v1/voucher-products/{productId}/media/{mediaId}/content` | product | `getVoucherProductMediaContent` | 已实现（VM真实对象字节、最小权限、故障恢复及回滚通过） |
 | POST | `/v1/voucher-products/{productId}/order-confirmations` | trade | `confirmVoucherProductOrder` | 已实现（VM真实金额、历史限购、零写入、三依赖故障及回滚恢复通过） |

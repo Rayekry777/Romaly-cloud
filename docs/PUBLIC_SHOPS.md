@@ -1,6 +1,6 @@
 # 公开门店查询对齐
 
-状态：开发中。2026-11-05已新增公开入口、最小内部契约与本地测试；本地六模块聚合编译及26项专项全部通过，待VM验收，不据此宣称discovery投影或阶段21完成。
+状态：已实现。2026-11-05已完成两个公开门店入口、product最小权威查询、本地六模块聚合编译及26项专项测试，并在VM完成真实Gateway、MySQL、依赖故障恢复和旧镜像回滚验收。实际证据见[public-shops.json](verification/public-shops.json)，不据此宣称discovery投影或阶段21完成。
 
 ## 接口与数据边界
 
@@ -38,4 +38,14 @@
 
 2026-11-05执行：`mvn -B -pl roamly-merchant,roamly-product -am -Dtest=PublicShop*Test,ShopControllerTest,ProductShopApplicability*Test,InternalProductShopApplicabilityFilterTest -Dsurefire.failIfNoSpecifiedTests=false test`，BUILD SUCCESS；clients 2、merchant 16、product 8项，无失败/错误/跳过。`git diff --check`通过。OpenAPI隔离测试仅关闭其自身Seata自动配置，不连接数据库或真实TC；真实Seata能力不属于此只读批次。
 
-待VM：以真实MySQL验证ST_Distance_Sphere数值、排序/关键词/商品过滤后total分页与城市隔离；Gateway两个精确GET路由、内部路径外部拒绝；真实product不可用503、无商品条件不依赖product；独立scope信任配置、实际OpenAPI导出、已验证SHA部署回滚。未完成VM前保留“开发中”。
+VM验收于2026-11-05 13:17（Asia/Shanghai）完成，部署Git SHA为`45d4d431a898f8069cd9cf92954c5bb381c08be9`，发布目录为`/home/ub001/roamly-cloud/releases/45d4d431a898f8069cd9cf92954c5bb381c08be9/public-shops`。[public-shops.json](verification/public-shops.json)记录`allPassed=true`及10组实际检查，覆盖：
+
+- Gateway真实列表/详情、匿名与无效Bearer、城市隔离、精确分类、LIKE通配、三种稳定排序、商品适用筛选后的total分页和合法大页；完整坐标覆盖传入城市，空白商品与双空坐标沿用原默认行为。
+- 原14字段、字符串ID、图片原串、元金额与两种距离算法；列表距离逐行对照真实MySQL `ST_Distance_Sphere`，详情对照原Haversine半径。
+- 停用/缺失门店、停用/缺失城市，以及ID、坐标、排序、page/size的实际错误码；merchant/product实际OpenAPI及引用完整性、Knife4j、公开和内部安全声明、外部访问内部路径404及内部匿名请求401。
+- product真实停机时，有本域候选的商品筛选返回503；无商品筛选、门店详情和空候选继续可读；恢复并确认服务发现后，商品筛选恢复成功。
+- 两服务数据库账号跨库SELECT均被MySQL 1142拒绝；Flyway历史保持merchant V1至V4、product V1至V2，无迁移变化。
+- 旧merchant/product镜像中新增端点缺失，回滚后Gateway返回404；恢复当前镜像后端点与参数错误行为恢复。两服务健康、根文件系统只读，仅Gateway发布18080，其他21个应用和中间件容器ID未变，受限日志未发现凭据泄露。
+- 本次6个门店、3个商品、2个分类、1个区县和3个城市共15条业务夹具已清理，`fixturesRemaining=0`。
+
+本批仍未验证discovery投影、阶段21全量业务对齐、进程强杀、断电和TLS；这些范围不包含在上述“已实现”的公开门店查询结论中。

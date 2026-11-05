@@ -3,10 +3,12 @@
 本文档约束 Roamly-cloud 的架构、接口状态、数据演进和阶段验收。运行时 OpenAPI 是 HTTP 契约真源；各服务 Flyway 历史是数据库结构真源。
 
 version: 1
-updatedAt: 2026-11-04
+updatedAt: 2026-11-05
 scope: Roamly 单体到独立微服务的等价迁移
 reviewStatus: confirmed
 implementationStatus: 开发中
+
+2026-11-05五接口并行批次已实现：核销备注由trade窄更新自有事实并以本地Outbox、RocketMQ和platform Inbox投递脱敏审计；消费者公开资料由identity编排content原始互动统计，城市偏好先经merchant权威校验再短事务更新已有资料；公开门店由merchant完成筛选、距离、排序和分页，product只提供商品适用关系。公开路径、DTO、权限、错误顺序、历史快照和业务口径保持单体一致，不跨库Join、不共享Entity。trade/platform 66项聚焦测试、门店26项、资料相关聚合444项（30项既有环境测试跳过）零失败；提交`2256b1f`、`45d4d43`、`5c56eb2`分别完成14、10、9组VM检查，覆盖实际OpenAPI、权限、依赖/Broker/platform故障恢复、消息去重、旧镜像基线回滚、跨库1142、夹具清理、23组件隔离及唯一Gateway 18080。单体同时以`6bbfea1`修复备注旧快照覆盖并发状态、以`89f31c6`修复门店大页码偏移溢出。本批无DDL或依赖升级，证据见三个专题文档与`docs/verification/redemption-note.json`、`public-shops.json`、`identity-profile-city.json`；214项公开接口现为205项已实现、9项未实现，阶段21全量行为对比仍未完成。
 
 2026-11-04核销查询四GET已实现：商户/管理端列表与详情共用31字段，finance独立只读批查保留最新退款展示与任意历史成功筛选的区别。候选每100条按时间/ID游标扫描后计数分页，避免批间置顶插入重复；管理前置门禁保持会话/改密、参数、角色权限顺序。302项聚合（7项环境跳过）及修正后19项专项零失败；`4de7da1`仅trade镜像通过14组VM门禁及旧版四接口缺失、当前恢复后完整复验，涵盖123候选、31字段/快照、权限、三依赖故障、实际OpenAPI/UI、V5/V8、跨库1142、夹具清零及23组件/其余八应用保持。原27项操作和Schema不变，当前31项唯一操作。无DDL、新依赖或资金写权限变化，见`docs/REDEMPTION_QUERIES.md`及`docs/verification/redemption-queries.json`。214项公开接口清单现为200已实现/14未实现，证据核查见`docs/MIGRATION_GAP_AUDIT.md`，不等于阶段21全量行为验收完成。
 

@@ -2656,6 +2656,94 @@
         ]
       }
     },
+    "/internal/v1/users/{userId}/profile-counts": {
+      "get": {
+        "tags": [
+          "内部公开资料统计"
+        ],
+        "summary": "读取公开主页统计",
+        "operationId": "getUserProfileCounts",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "description": "正Long字符串",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "[1-9][0-9]*"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "最小权威计数",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserProfileCounts"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "用户ID无效",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "服务身份无效或重放",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "服务范围不允许",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "查询或身份存储不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "请求参数或服务错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ServiceIdentity": []
+          }
+        ]
+      }
+    },
     "/v1/comments/{commentId}": {
       "delete": {
         "tags": [
@@ -2939,6 +3027,36 @@
             "type": "string"
           }
         }
+      },
+      "UserProfileCounts": {
+        "type": "object",
+        "description": "公开用户主页统计",
+        "properties": {
+          "userId": {
+            "type": "string"
+          },
+          "followee": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "fans": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "postCount": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "fans",
+          "followee",
+          "postCount",
+          "userId"
+        ]
       },
       "SectionVO": {
         "description": "官方内容分区摘要",
@@ -3442,6 +3560,11 @@
         "type": "http",
         "scheme": "bearer",
         "bearerFormat": "opaque"
+      },
+      "ServiceIdentity": {
+        "type": "apiKey",
+        "name": "X-Roamly-Service-Token",
+        "in": "header"
       }
     }
   }

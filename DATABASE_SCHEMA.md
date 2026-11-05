@@ -2,8 +2,10 @@
 
 结构基线为单体 ray-server/src/main/resources/schema-init.sql。本工程使用各服务独立 Flyway 迁移；9 个服务库已在隔离虚拟机验证当前历史：identity V2、merchant V4、platform V6、content V3、product V2、trade V5、finance V8、support V2、discovery V2。
 
-updatedAt: 2026-11-04
+updatedAt: 2026-11-05
 baselineBusinessTables: 51
+
+2026-11-05五接口并行批次已实现且无结构变化：trade仅窄更新自有voucher_redemption.merchant_note并在同一本地事务追加event_outbox；identity仅更新已有user_profile.current_city_code，merchant权威读取city活动状态；content只读follow/post统计；公开门店由merchant读取shop/city/district并按shop.type_id筛选，product只返回商品适用门店ID。VM确认identity V2、content V3、merchant V4、product V2、trade V5、platform V6历史均未变化，相关服务账号跨库读取仍返回1142；三个验收脚本均完成自身业务夹具与会话清理，资料链路限定nonce剩余0。未新增Flyway、表、列、索引、账号授权、跨库Join或共享Mapper，运行证据见`docs/verification/redemption-note.json`、`public-shops.json`和`identity-profile-city.json`。
 
 下一批资料/售后仅设计：现有identity V2、platform V6、merchant V4、content V3、trade V5、finance V8不变。消费者头像持久意图/绑定恢复可能需要新增技术表，但表名、约束和新迁移尚未确定或执行；不得按已建表统计。退款人工重试的稳定渠道键与历史金额口径先核对再决定是否需新迁移，不改写已执行Flyway，见`docs/NEXT_IDENTITY_ALIGNMENT.md`及`docs/NEXT_REFUND_ALIGNMENT.md`。
 

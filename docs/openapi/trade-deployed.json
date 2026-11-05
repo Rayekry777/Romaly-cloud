@@ -10,6 +10,123 @@
     }
   ],
   "paths": {
+    "/v1/merchant/redemptions/{id}/note": {
+      "put": {
+        "tags": [
+          "商户核销"
+        ],
+        "summary": "更新核销商家备注",
+        "operationId": "updateMerchantRedemptionNote",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "核销ID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RedemptionNoteUpdateDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "核销备注已更新",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoucherRedemptionVO"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ID、JSON或备注长度无效",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "商户会话失效",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "账号或门店经营状态拒绝",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "核销不存在或不属于本店",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "商户绑定门店缺失",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "身份或资金权威服务不可用，备注未更新",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
     "/v1/voucher-products/{productId}/orders": {
       "post": {
         "tags": [
@@ -3091,21 +3208,17 @@
   },
   "components": {
     "schemas": {
-      "VoucherOrderCreateDTO": {
-        "description": "创建团购订单请求",
+      "RedemptionNoteUpdateDTO": {
+        "type": "object",
+        "description": "核销商家备注",
         "properties": {
-          "quantity": {
-            "type": "integer",
-            "format": "int32",
-            "description": "购买数量",
-            "example": 2,
-            "maximum": 99,
-            "minimum": 1
+          "note": {
+            "type": "string",
+            "description": "商家备注，清空时传空字符串",
+            "maxLength": 500,
+            "minLength": 0
           }
-        },
-        "required": [
-          "quantity"
-        ]
+        }
       },
       "ErrorResult": {
         "description": "统一错误响应",
@@ -3133,6 +3246,177 @@
             "type": "string"
           }
         }
+      },
+      "RedemptionIncomeBreakdownVO": {
+        "description": "核销收入明细",
+        "properties": {
+          "saleAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "merchantSubsidyAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "platformDiscountAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "customerPaidAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "serviceFeeBaseAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "serviceFeeRateBps": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "serviceFeeAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "estimatedIncomeAmount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "ResultVoucherRedemptionVO": {
+        "type": "object",
+        "description": "统一成功响应",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/VoucherRedemptionVO"
+          }
+        }
+      },
+      "VoucherRedemptionVO": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "voucherId": {
+            "type": "string"
+          },
+          "orderId": {
+            "type": "string"
+          },
+          "productId": {
+            "type": "string"
+          },
+          "shopId": {
+            "type": "string"
+          },
+          "operatorId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "statusLabel": {
+            "type": "string"
+          },
+          "useCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "remainingUseCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "voucherCode": {
+            "type": "string"
+          },
+          "productTitle": {
+            "type": "string"
+          },
+          "productCover": {
+            "type": "string"
+          },
+          "shopName": {
+            "type": "string"
+          },
+          "operatorName": {
+            "type": "string"
+          },
+          "redemptionMethod": {
+            "type": "string"
+          },
+          "merchantNote": {
+            "type": "string"
+          },
+          "income": {
+            "$ref": "#/components/schemas/RedemptionIncomeBreakdownVO"
+          },
+          "canReverse": {
+            "type": "boolean"
+          },
+          "canAssistRefund": {
+            "type": "boolean"
+          },
+          "refundId": {
+            "type": "string"
+          },
+          "orderSource": {
+            "type": "string"
+          },
+          "dealChannel": {
+            "type": "string"
+          },
+          "promoterRole": {
+            "type": "string"
+          },
+          "promoterName": {
+            "type": "string"
+          },
+          "contentAddress": {
+            "type": "string"
+          },
+          "orderTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "paidTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "redeemedTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reversedTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reversalReason": {
+            "type": "string"
+          }
+        }
+      },
+      "VoucherOrderCreateDTO": {
+        "description": "创建团购订单请求",
+        "properties": {
+          "quantity": {
+            "type": "integer",
+            "format": "int32",
+            "description": "购买数量",
+            "example": 2,
+            "maximum": 99,
+            "minimum": 1
+          }
+        },
+        "required": [
+          "quantity"
+        ]
       },
       "ResultVoucherOrderVO": {
         "type": "object",
@@ -3446,161 +3730,6 @@
         "required": [
           "previewToken"
         ]
-      },
-      "RedemptionIncomeBreakdownVO": {
-        "description": "核销收入明细",
-        "properties": {
-          "saleAmount": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "merchantSubsidyAmount": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "platformDiscountAmount": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "customerPaidAmount": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "serviceFeeBaseAmount": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "serviceFeeRateBps": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "serviceFeeAmount": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "estimatedIncomeAmount": {
-            "type": "integer",
-            "format": "int64"
-          }
-        }
-      },
-      "ResultVoucherRedemptionVO": {
-        "type": "object",
-        "description": "统一成功响应",
-        "properties": {
-          "code": {
-            "type": "string"
-          },
-          "message": {
-            "type": "string"
-          },
-          "data": {
-            "$ref": "#/components/schemas/VoucherRedemptionVO"
-          }
-        }
-      },
-      "VoucherRedemptionVO": {
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "voucherId": {
-            "type": "string"
-          },
-          "orderId": {
-            "type": "string"
-          },
-          "productId": {
-            "type": "string"
-          },
-          "shopId": {
-            "type": "string"
-          },
-          "operatorId": {
-            "type": "string"
-          },
-          "status": {
-            "type": "string"
-          },
-          "statusLabel": {
-            "type": "string"
-          },
-          "useCount": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "remainingUseCount": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "voucherCode": {
-            "type": "string"
-          },
-          "productTitle": {
-            "type": "string"
-          },
-          "productCover": {
-            "type": "string"
-          },
-          "shopName": {
-            "type": "string"
-          },
-          "operatorName": {
-            "type": "string"
-          },
-          "redemptionMethod": {
-            "type": "string"
-          },
-          "merchantNote": {
-            "type": "string"
-          },
-          "income": {
-            "$ref": "#/components/schemas/RedemptionIncomeBreakdownVO"
-          },
-          "canReverse": {
-            "type": "boolean"
-          },
-          "canAssistRefund": {
-            "type": "boolean"
-          },
-          "refundId": {
-            "type": "string"
-          },
-          "orderSource": {
-            "type": "string"
-          },
-          "dealChannel": {
-            "type": "string"
-          },
-          "promoterRole": {
-            "type": "string"
-          },
-          "promoterName": {
-            "type": "string"
-          },
-          "contentAddress": {
-            "type": "string"
-          },
-          "orderTime": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "paidTime": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "redeemedTime": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "reversedTime": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "reversalReason": {
-            "type": "string"
-          }
-        }
       },
       "VoucherRedemptionReversalDTO": {
         "type": "object",

@@ -2559,6 +2559,103 @@
         ]
       }
     },
+    "/internal/v1/products/{productId}/applicable-shops": {
+      "get": {
+        "tags": [
+          "内部商品适用门店"
+        ],
+        "summary": "读取商品真实适用门店",
+        "operationId": "getProductApplicableShops",
+        "parameters": [
+          {
+            "name": "productId",
+            "in": "path",
+            "description": "商品ID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "真实关联或空关联",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductShopApplicability"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "商品ID无效",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "服务签名无效或请求重放",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "服务范围或请求上下文不允许",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "防重放存储不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "门店或商品不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ServiceIdentity": []
+          }
+        ]
+      }
+    },
     "/internal/v1/products/order-presentations/{productIds}": {
       "get": {
         "tags": [
@@ -3859,6 +3956,21 @@
             "type": "string"
           }
         }
+      },
+      "ProductShopApplicability": {
+        "description": "商品真实适用门店",
+        "properties": {
+          "productId": {
+            "type": "string"
+          },
+          "shopId": {
+            "type": "string",
+            "description": "真实关联门店，未关联时为空"
+          }
+        },
+        "required": [
+          "productId"
+        ]
       },
       "ProductOrderPresentation": {
         "type": "object",

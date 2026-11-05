@@ -469,6 +469,105 @@
         ]
       }
     },
+    "/v1/users/me/city-preference": {
+      "put": {
+        "tags": [
+          "用户"
+        ],
+        "summary": "同步内部城市偏好",
+        "operationId": "UserController_updateCityPreference",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CityPreferenceUpdateDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "更新成功"
+          },
+          "503": {
+            "description": "城市服务不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "账号不存在",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求或账号状态错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "请求或账号状态错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "请求或账号状态错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "请求或账号状态错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "登录无效或已过期",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
     "/v1/users/me/check-ins/today": {
       "put": {
         "tags": [
@@ -2160,6 +2259,111 @@
         "security": []
       }
     },
+    "/v1/users/{userId}/profile": {
+      "get": {
+        "tags": [
+          "用户"
+        ],
+        "summary": "查询用户资料",
+        "operationId": "UserController_profile",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "description": "用户ID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "公开资料",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "example": "OK"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PublicUserProfileVO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "用户ID无效",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "公开资料统计服务不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "账号不存在",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "请求或账号状态错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "请求或账号状态错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "请求或账号状态错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
     "/v1/users/me": {
       "get": {
         "tags": [
@@ -3359,6 +3563,20 @@
           "nickName"
         ]
       },
+      "CityPreferenceUpdateDTO": {
+        "description": "内部城市偏好更新请求",
+        "properties": {
+          "cityCode": {
+            "type": "string",
+            "maxLength": 16,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_-]{1,16}$"
+          }
+        },
+        "required": [
+          "cityCode"
+        ]
+      },
       "AdminUserUpdateDTO": {
         "type": "object",
         "description": "编辑管理员账号请求",
@@ -3710,6 +3928,41 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "PublicUserProfileVO": {
+        "description": "公开用户主页",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "nickName": {
+            "type": "string"
+          },
+          "icon": {
+            "type": "string"
+          },
+          "gender": {
+            "type": "string",
+            "description": "性别",
+            "enum": [
+              "UNDISCLOSED",
+              "MALE",
+              "FEMALE"
+            ]
+          },
+          "followee": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "fans": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "postCount": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       }

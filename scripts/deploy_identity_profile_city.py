@@ -681,6 +681,9 @@ def main():
                     stream.write(json.dumps(current, ensure_ascii=False, indent=2))
         (ROOT / 'docs/verification/identity-profile-city.json').write_text(
             json.dumps(delivery, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+        for name, document in result['openApi'].items():
+            (ROOT / f'docs/openapi/{name}-deployed.json').write_text(
+                json.dumps(document, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
         print(json.dumps({'gitSha': sha, 'checks': len(checks), 'imageIds': images,
                           'fixturesRemaining': 0, 'allPassed': True}, indent=2))
 

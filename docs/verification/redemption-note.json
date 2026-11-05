@@ -1,0 +1,56 @@
+{
+  "gitSha": "2256b1f54a200f6bbf09d45593b2a769b1429dae",
+  "images": {
+    "trade": "sha256:b67ea74ddd55723ff77515282ccfc5f78f248175b46a6e5a3d9415950fda11f4",
+    "platform": "sha256:ed27048a0009ec171fd32c19c4e5d9e47b0358ea5d3f0ea2ed046374905f3765"
+  },
+  "release": "/home/ub001/roamly-cloud/releases/2256b1f54a200f6bbf09d45593b2a769b1429dae/redemption-note",
+  "verifiedAt": "2026-11-05T05:30:58.558988+00:00",
+  "allPassed": true,
+  "checks": [
+    "five-second serial trade audit job and executor registration",
+    "authentication, 500-character validation and cross-shop 404 isolation",
+    "finance outage returns 503 with zero row write and one redacted FAILED audit fact",
+    "trimmed note, narrow row update and Outbox to one platform audit fact",
+    "blank note clears value and appends a second redacted audit fact",
+    "same eventId replay remains exactly once in platform",
+    "Broker outage preserves note and original event then recovers exactly once",
+    "platform outage does not roll back note and recovery consumes once",
+    "deployed OpenAPI, Knife4j-only UI and Gateway internal isolation",
+    "trade and platform accounts reject cross-database reads with 1142",
+    "previous trade/platform images restored and note PUT absent",
+    "current trade/platform images restored and note PUT present",
+    "23 components healthy with read-only applications and Gateway-only 18080",
+    "unrelated application containers preserved and bounded logs checked"
+  ],
+  "databaseMigrations": {
+    "trade": "V5",
+    "platform": "V6"
+  },
+  "fixtureRows": 0,
+  "eventCount": 5,
+  "xxlJobGroupId": 6,
+  "xxlJobId": 19,
+  "jobHandler": "tradeAuditDelivery",
+  "schedule": "0/5 * * * * ? *",
+  "successLogId": 102263,
+  "failureLogId": 102309,
+  "recoveryLogId": 102349,
+  "brokerOutageRecoveryVerified": true,
+  "platformOutageRecoveryVerified": true,
+  "financeOutageZeroWriteVerified": true,
+  "failedAuditFactVerified": true,
+  "platformInboxDedupVerified": true,
+  "rollbackVerified": true,
+  "credentialsExposed": false,
+  "publishedPorts": [
+    18080
+  ],
+  "notVerified": [
+    "process kill",
+    "power loss",
+    "multi-instance scheduling contention",
+    "audit Outbox insertion failure",
+    "TLS"
+  ]
+}

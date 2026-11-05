@@ -712,6 +712,7 @@ def main():
             'notVerified': ['process kill', 'power loss',
                             'multi-instance scheduling contention',
                             'audit Outbox insertion failure', 'TLS']}
+        restored_openapi = {name: actual_openapi(ssh, name) for name in SERVICES}
         with ssh.open_sftp() as sftp:
             for name in SERVICES:
                 current = dict(previous[name])
@@ -727,6 +728,9 @@ def main():
                     stream.write(json.dumps(current, ensure_ascii=False, indent=2))
         (ROOT / 'docs/verification/redemption-note.json').write_text(
             json.dumps(delivery, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+        for name, document in restored_openapi.items():
+            (ROOT / f'docs/openapi/{name}-deployed.json').write_text(
+                json.dumps(document, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
         execute(ssh, 'docker image prune -f >/dev/null && '
                      'docker builder prune -f --filter until=24h >/dev/null')
         print(json.dumps({'gitSha': sha, 'checks': len(checks),
