@@ -59,6 +59,28 @@ class DiscoveryShopDeploymentContractTest(unittest.TestCase):
         self.assertEqual("true", value["services"]["merchant"]["environment"]
                          ["RAY_MERCHANT_DISCOVERY_EVENTS_ENABLED"])
 
+    def test_verified_release_merge_uses_each_service_own_manifest(self):
+        merchant = {"name": "roamly-cloud", "networks": {"default": {}}, "services": {
+            "merchant": {"image": "verified-merchant", "env_file": ["merchant.env"]},
+            "gateway": {"image": "gateway"},
+        }}
+        discovery = {"name": "roamly-cloud", "networks": {"default": {}}, "services": {
+            "discovery": {"image": "verified-discovery", "env_file": ["discovery.env"]},
+            "gateway": {"image": "older-gateway"},
+        }}
+        value = MODULE.merge_verified_compose(copy.deepcopy(merchant), discovery)
+        self.assertEqual("verified-merchant", value["services"]["merchant"]["image"])
+        self.assertEqual("verified-discovery", value["services"]["discovery"]["image"])
+        self.assertEqual("gateway", value["services"]["gateway"]["image"])
+
+    def test_verified_release_merge_rejects_network_mismatch(self):
+        merchant = {"name": "roamly-cloud", "networks": {"default": {}},
+                    "services": {"merchant": {}}}
+        discovery = {"name": "roamly-cloud", "networks": {"other": {}},
+                     "services": {"discovery": {}}}
+        with self.assertRaises(RuntimeError):
+            MODULE.merge_verified_compose(merchant, discovery)
+
     def test_compose_rejects_host_ports_and_writable_roots(self):
         base = {"name": "roamly-cloud", "services": {
             "merchant": {"read_only": True, "env_file": []},

@@ -171,6 +171,24 @@ def append_env_once(service: dict, path: str) -> None:
         raise RuntimeError("Compose env_file merge removed or duplicated an existing capability")
 
 
+def merge_verified_compose(merchant_compose: dict, discovery_compose: dict) -> dict:
+    """Join the two independently verified release manifests without losing either service."""
+    for compose in (merchant_compose, discovery_compose):
+        if compose.get("name") != "roamly-cloud":
+            raise RuntimeError("Expected the existing roamly-cloud Compose project")
+    if merchant_compose.get("networks") != discovery_compose.get("networks"):
+        raise RuntimeError("Verified releases use different Compose networks")
+    merchant_services = merchant_compose.get("services") or {}
+    discovery_services = discovery_compose.get("services") or {}
+    if "merchant" not in merchant_services or "discovery" not in discovery_services:
+        raise RuntimeError("Merchant and Discovery must already have verified services")
+    # Merchant and Discovery can have different verified release roots.  Always take
+    # the complete service entry from its own pointer instead of assuming that the
+    # newest Merchant manifest already contains Discovery.
+    merchant_services["discovery"] = discovery_services["discovery"]
+    return merchant_compose
+
+
 def configure_compose(compose: dict, images: dict[str, str], producer_env: str,
                       consumer_env: str, executor_env: str | None = None) -> dict:
     if compose.get("name") != "roamly-cloud":
@@ -836,7 +854,11 @@ def main(argv=None):
             broker_pointer = json.loads(sftp.open(f"{REMOTE_ROOT}/rocketmq-verified.json").read())
             gateway_pointer = json.loads(sftp.open(f"{REMOTE_ROOT}/gateway-verified.json").read())
             previous = {name: pointers[name]["release"] for name in SERVICES}
-            compose = yaml.safe_load(sftp.open(previous["merchant"] + "/compose.yaml").read())
+            merchant_compose = yaml.safe_load(
+                sftp.open(previous["merchant"] + "/compose.yaml").read())
+            discovery_compose = yaml.safe_load(
+                sftp.open(previous["discovery"] + "/compose.yaml").read())
+            compose = merge_verified_compose(merchant_compose, discovery_compose)
         for path in previous.values():
             if not re.fullmatch(re.escape(REMOTE_ROOT) + r"/releases/[a-f0-9]{40}/[^\s]+", path):
                 raise RuntimeError("Previous release path is unsafe")
