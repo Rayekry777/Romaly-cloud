@@ -532,7 +532,9 @@ def latest_outbox(databases, shop_id: int):
     with databases["merchant"].cursor() as cursor:
         cursor.execute("""SELECT event_id,aggregate_version,delivery_state,attempts,lease_token,lease_until,payload
           FROM event_outbox WHERE producer_service='roamly-merchant' AND event_type=%s
-          AND aggregate_id=%s ORDER BY id DESC LIMIT 1""", (EVENT_TYPE, str(shop_id)))
+          AND aggregate_id=%s
+          ORDER BY aggregate_version DESC,created_at DESC,event_id DESC LIMIT 1""",
+          (EVENT_TYPE, str(shop_id)))
         return cursor.fetchone()
 
 

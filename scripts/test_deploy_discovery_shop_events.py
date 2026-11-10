@@ -160,6 +160,8 @@ class DiscoveryShopDeploymentContractTest(unittest.TestCase):
             self.assertIn(text, source)
         self.assertIn('username = "disc-review-" + nonce', source)
         self.assertLessEqual(len("disc-review-" + "f" * 16), 32)
+        self.assertIn("ORDER BY aggregate_version DESC,created_at DESC,event_id DESC", source)
+        self.assertNotIn("ORDER BY id DESC", source)
 
 
 if __name__ == "__main__":
