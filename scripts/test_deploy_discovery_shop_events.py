@@ -175,6 +175,17 @@ class DiscoveryShopDeploymentContractTest(unittest.TestCase):
         self.assertIn('duplicateEventIdDeduplicated=flow["duplicateEventIdDeduplicated"]', source)
         self.assertIn('evidence["notVerified"].remove(item)', source)
 
+    def test_one_returns_the_complete_row_for_multi_column_assertions(self):
+        database = MagicMock()
+        cursor = database.cursor.return_value.__enter__.return_value
+        cursor.fetchone.return_value = ("门店", 7, "occurred", "projected")
+
+        value = MODULE.one(database, "SELECT * FROM projection WHERE shop_id=%s", (42,))
+
+        self.assertEqual(("门店", 7, "occurred", "projected"), value)
+        cursor.execute.assert_called_once_with(
+            "SELECT * FROM projection WHERE shop_id=%s", (42,))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -520,6 +520,13 @@ def scalar(database, sql: str, args=()):
         return None if row is None else row[0]
 
 
+def one(database, sql: str, args=()):
+    """Return one complete row so multi-column runtime assertions stay exact."""
+    with database.cursor() as cursor:
+        cursor.execute(sql, args)
+        return cursor.fetchone()
+
+
 def wait_projection(databases, shop_id: int, version: int, status: str | None = None):
     def current():
         with databases["discovery"].cursor() as cursor:
