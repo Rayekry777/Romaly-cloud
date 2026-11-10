@@ -6,6 +6,7 @@ import com.roamly.infrastructure.event.JdbcOutbox;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -20,6 +21,7 @@ public class MerchantDiscoveryEventStore {
     private final JdbcOutbox outbox;
     private final JsonMapper json = JsonMapper.builder().build();
 
+    @Autowired
     public MerchantDiscoveryEventStore(JdbcTemplate jdbc, PlatformTransactionManager transactions) {
         this(jdbc, new JdbcOutbox(jdbc, transactions));
     }

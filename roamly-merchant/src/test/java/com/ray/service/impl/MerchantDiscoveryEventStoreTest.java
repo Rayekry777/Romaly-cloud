@@ -1,6 +1,7 @@
 package com.ray.service.impl;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -13,10 +14,25 @@ import java.time.LocalDateTime;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
+import org.springframework.transaction.PlatformTransactionManager;
 
 class MerchantDiscoveryEventStoreTest {
+    @Test
+    void springSelectsExplicitProductionConstructorWhenTestConstructorAlsoExists() {
+        try (var context = new AnnotationConfigApplicationContext()) {
+            context.registerBean(JdbcTemplate.class, () -> mock(JdbcTemplate.class));
+            context.registerBean(PlatformTransactionManager.class,
+                    () -> mock(PlatformTransactionManager.class));
+            context.registerBean(MerchantDiscoveryEventStore.class);
+            context.refresh();
+
+            assertNotNull(context.getBean(MerchantDiscoveryEventStore.class));
+        }
+    }
+
     @Test
     void appendsCompleteShopSnapshotWithIndependentVersion() {
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
