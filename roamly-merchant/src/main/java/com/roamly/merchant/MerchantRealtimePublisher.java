@@ -8,6 +8,7 @@ import java.time.Duration;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.rocketmq.client.producer.DefaultMQProducer;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -23,7 +24,7 @@ public class MerchantRealtimePublisher {
 
     @org.springframework.beans.factory.annotation.Autowired
     public MerchantRealtimePublisher(JdbcTemplate jdbc, PlatformTransactionManager transactions,
-            DefaultMQProducer merchantRealtimeProducer,
+            @Qualifier("merchantRealtimeProducer") DefaultMQProducer merchantRealtimeProducer,
             org.springframework.beans.factory.ObjectProvider<OpenTelemetry> telemetry) {
         this.outbox = new JdbcOutbox(jdbc, transactions);
         this.transport = new RocketMqEventTransport(merchantRealtimeProducer,

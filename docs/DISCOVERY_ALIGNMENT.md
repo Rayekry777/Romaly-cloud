@@ -56,6 +56,8 @@ merchant/product/trade发布的增量事件必须携带足以覆盖投影的已�
 
 门店实时增量链路已完成本地源码但默认关闭：merchant V5为`shop`增加不参与治理乐观锁的`discovery_version`并从原`version`回填；审核建店、门店治理及成功点评创建/更新/删除在原本地事务内递增该版本并写完整`ShopDiscoveryChanged`。既有`ShopReviewChanged`继续只保存点评媒体恢复所需的不完整事实，新发布器以生产服务和eventType精确领取，使用与实时通知分离的ACL生产账号。discovery使用独立`roamly-discovery-shop`消费组和ACL账号，只订阅门店事件；信封与完整载荷校验后，以本地Inbox和门店投影同事务提交。实时投影及bootstrap均使用版本优先、同版本`occurredAt`不倒退的栅栏，避免历史重建覆盖较新实时快照。幂等治理重放和已删除点评的重复删除不追加新事件。
 
+部署前补强：merchant两个RocketMQ Producer均使用显式Qualifier，可与既有实时通知同时启用；门店消费组使用`CONSUME_FROM_FIRST_OFFSET`，避免首次消费者启动晚于生产者时跳过已提交积压。双发布器Spring上下文和积压策略配置测试通过，真实Broker行为仍纳入本次VM验收。
+
 当前已验证：Discovery V3/V4真实MySQL、Product非Seata业务事件、真实Broker消费、Product/Discovery最小ACL、Inbox去重、版本与时间栅栏、效果失败回滚、消费者/Broker恢复、Product应用跨版本回滚和实际OpenAPI。当前未验证：merchant门店完整实时事件、定制死信Topic及人工重放、真实全量bootstrap、XXL任务注册、Seata XID商品分支、断电、多Broker、TLS和阶段21全量单体对比。商品增量开关已在VM启用，门店增量仍缺失，本接口继续保持“开发中”。
 
 本地验证：商品链路原P1/P2聚焦43项及五模块529项保持通过。门店链路新增迁移、完整快照、精确Outbox领取、Broker失败保留、独立Inbox重复去重、非法生产者/版本拒绝、完整投影与版本时间栅栏测试；`mvn -pl roamly-merchant,roamly-discovery -am test`六模块合计330项、0失败、0错误、8项条件跳过，聚合compile通过。RocketMQ client/ACL仍由既有BOM解析为5.3.1。

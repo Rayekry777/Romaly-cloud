@@ -14,10 +14,12 @@ import org.springframework.transaction.PlatformTransactionManager;
 
 class MerchantDiscoveryWiringTest {
     @Test
-    void springSelectsQualifiedDiscoveryProducer() {
+    void springSelectsBothQualifiedProducersWhenRealtimeAndDiscoveryAreEnabled() {
         try (var context = new AnnotationConfigApplicationContext()) {
             context.getEnvironment().getPropertySources().addFirst(
-                    new MapPropertySource("test", Map.of("ray.discovery.events.enabled", "true")));
+                    new MapPropertySource("test", Map.of(
+                            "ray.discovery.events.enabled", "true",
+                            "ray.realtime.transport", "rocketmq")));
             context.registerBean(JdbcTemplate.class, () -> mock(JdbcTemplate.class));
             context.registerBean(PlatformTransactionManager.class, () -> mock(PlatformTransactionManager.class));
             context.registerBean("merchantRealtimeProducer", DefaultMQProducer.class,
@@ -25,10 +27,11 @@ class MerchantDiscoveryWiringTest {
             context.registerBean("merchantDiscoveryProducer", DefaultMQProducer.class,
                     () -> mock(DefaultMQProducer.class));
             context.registerBean(OpenTelemetry.class, OpenTelemetry::noop);
-            context.register(MerchantDiscoveryPublisher.class);
+            context.register(MerchantDiscoveryPublisher.class, MerchantRealtimePublisher.class);
             context.refresh();
 
             assertNotNull(context.getBean(MerchantDiscoveryPublisher.class));
+            assertNotNull(context.getBean(MerchantRealtimePublisher.class));
         }
     }
 }
