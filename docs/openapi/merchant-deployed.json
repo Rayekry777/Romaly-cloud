@@ -4884,6 +4884,363 @@
         ]
       }
     },
+    "/internal/v1/discovery/shop-types": {
+      "get": {
+        "tags": [
+          "内部店铺发现引用"
+        ],
+        "summary": "查询发现业务门店分类树",
+        "operationId": "InternalDiscoveryReferenceController_shopTypes",
+        "responses": {
+          "200": {
+            "description": "查询成功",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DiscoveryShopTypeReference"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "服务身份无效或重放",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DiscoveryShopTypeReference"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "服务范围不允许",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DiscoveryShopTypeReference"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "身份存储或分类查询不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DiscoveryShopTypeReference"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数或服务错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "请求参数或服务错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ServiceIdentity": []
+          }
+        ]
+      }
+    },
+    "/internal/v1/discovery/location-context": {
+      "get": {
+        "tags": [
+          "内部店铺发现引用"
+        ],
+        "summary": "解析发现业务定位上下文",
+        "operationId": "InternalDiscoveryReferenceController_locationContext",
+        "parameters": [
+          {
+            "name": "longitude",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "format": "double",
+              "maximum": 180.0,
+              "minimum": -180.0
+            }
+          },
+          {
+            "name": "latitude",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "format": "double",
+              "maximum": 90.0,
+              "minimum": -90.0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "解析成功",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscoveryLocationReference"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "坐标无效",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscoveryLocationReference"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "服务身份无效或重放",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscoveryLocationReference"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "服务范围不允许",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscoveryLocationReference"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "身份存储或定位查询不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscoveryLocationReference"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "请求参数或服务错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ServiceIdentity": []
+          }
+        ]
+      }
+    },
+    "/internal/v1/discovery/cities": {
+      "get": {
+        "tags": [
+          "内部店铺发现引用"
+        ],
+        "summary": "查询发现业务启用城市",
+        "operationId": "InternalDiscoveryReferenceController_cities",
+        "responses": {
+          "200": {
+            "description": "查询成功",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DiscoveryCityReference"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "服务身份无效或重放",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DiscoveryCityReference"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "服务范围不允许",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DiscoveryCityReference"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "身份存储或城市查询不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DiscoveryCityReference"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数或服务错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "请求参数或服务错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ServiceIdentity": []
+          }
+        ]
+      }
+    },
+    "/internal/v1/discovery/bootstrap/shops": {
+      "get": {
+        "tags": [
+          "internal-discovery-snapshot-controller"
+        ],
+        "summary": "读取店铺发现权威快照",
+        "operationId": "InternalDiscoverySnapshotController_shops",
+        "parameters": [
+          {
+            "name": "afterId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "default": 0,
+              "minimum": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 200,
+              "maximum": 500,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscoverySnapshotPageDiscoveryShopSnapshot"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数或服务错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "请求参数或服务错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "商户登录无效或已过期",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ServiceIdentity": []
+          }
+        ]
+      }
+    },
     "/internal/v1/content/post-placement": {
       "get": {
         "tags": [
@@ -6151,6 +6508,142 @@
           "role",
           "status"
         ]
+      },
+      "DiscoveryShopTypeReference": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "parentId": {
+            "type": "string"
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiscoveryShopTypeReference"
+            }
+          }
+        }
+      },
+      "DiscoveryLocationReference": {
+        "type": "object",
+        "properties": {
+          "cityCode": {
+            "type": "string"
+          },
+          "districtCode": {
+            "type": "string"
+          }
+        }
+      },
+      "DiscoveryCityReference": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          }
+        }
+      },
+      "DiscoveryShopSnapshot": {
+        "type": "object",
+        "properties": {
+          "shopId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "typeId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "categoryId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "categoryName": {
+            "type": "string"
+          },
+          "typeName": {
+            "type": "string"
+          },
+          "cityCode": {
+            "type": "string"
+          },
+          "districtCode": {
+            "type": "string"
+          },
+          "images": {
+            "type": "string"
+          },
+          "area": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "longitude": {
+            "type": "number",
+            "format": "double"
+          },
+          "latitude": {
+            "type": "number",
+            "format": "double"
+          },
+          "avgPrice": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "sold": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "comments": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "score": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "openHours": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "aggregateVersion": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "DiscoverySnapshotPageDiscoveryShopSnapshot": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiscoveryShopSnapshot"
+            }
+          },
+          "nextAfterId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        }
       },
       "PostPlacementSnapshot": {
         "type": "object",

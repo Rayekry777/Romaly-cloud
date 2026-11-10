@@ -1,0 +1,170 @@
+{
+  "schemaVersion": 1,
+  "scope": "MERCHANT_LOCAL_BUSINESS_WRITES_TO_DISCOVERY",
+  "gitSha": "08ba94b67637293498b34bb579d99337bd577ae2",
+  "verifiedAt": "2026-11-10T13:44:42.486602+00:00",
+  "target": {
+    "host": "192.168.126.129",
+    "gatewayPort": 18080,
+    "services": [
+      "merchant",
+      "discovery"
+    ]
+  },
+  "release": "/home/ub001/roamly-cloud/releases/08ba94b67637293498b34bb579d99337bd577ae2/discovery-shop-events",
+  "previousReleases": {
+    "merchant": "/home/ub001/roamly-cloud/releases/ba223b2072a7f6204dfc658993f11413044ea615/merchant-after-sales-queries",
+    "discovery": "/home/ub001/roamly-cloud/releases/c08c4f872b8141f31d1467e8b1bc63b652681f30/discovery-product-events"
+  },
+  "imageIds": {
+    "merchant": "sha256:ace1507138f960c5f4e29417ddd6ad47b58b750d23c2cac6302730b743c14022",
+    "discovery": "sha256:2ec8db09af6e43a63e5f513740f091ee1d3ce63c7fdac442f7eb975b40bfb8cc"
+  },
+  "migrations": {
+    "merchant": "V5",
+    "discovery": "V4",
+    "upgradeBackfill": true,
+    "freshV1ToV5": true,
+    "flywayHistory": {
+      "merchant": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "discovery": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
+    },
+    "existingShopUpdateTimePreserved": true,
+    "emptyMigration": {
+      "versions": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "tables": 14,
+      "disposableDatabaseDropped": true,
+      "disposableAccountDropped": true,
+      "disposableContainerRemoved": true
+    }
+  },
+  "acl": {
+    "producer": "roamly-merchant-discovery",
+    "consumer": "roamly-discovery-shop",
+    "topic": "roamly-domain-event",
+    "producerPublishOnly": true,
+    "consumerGroupSubscribeOnly": true,
+    "crossTopicDenied": true,
+    "crossGroupDenied": true,
+    "administrationDenied": true,
+    "credentialsExposed": false
+  },
+  "transport": {
+    "creation": true,
+    "governance": true,
+    "reviewCreate": true,
+    "reviewUpdate": true,
+    "reviewDelete": true,
+    "fullSnapshot": true,
+    "brokerAccepted": true,
+    "outboxConfirmed": true,
+    "inboxConsumed": true,
+    "projectionApplied": true
+  },
+  "versioning": {
+    "independentVersion": true,
+    "exactIncrement": true,
+    "noOpDoesNotIncrement": true,
+    "duplicateEventIdDeduplicated": false,
+    "staleVersionRejected": false,
+    "sameVersionOlderOccurredAtRejected": false,
+    "sameVersionNewerOccurredAtApplied": false,
+    "inboxEffectFailureRolledBack": false
+  },
+  "bootstrap": {
+    "usesDiscoveryVersion": false,
+    "sameVersionOlderSnapshotRejected": false,
+    "fullRunVerified": false
+  },
+  "recovery": {
+    "discoveryOutageCatchup": true,
+    "brokerOutageOutboxRetention": true,
+    "brokerRecovery": true
+  },
+  "scheduling": {
+    "handler": "merchantDiscoveryDelivery",
+    "registered": true,
+    "schedule": "0/5 * * * * ? *",
+    "firstNode": true,
+    "serial": true,
+    "timeoutSeconds": 60,
+    "retryCount": 2,
+    "enabledAfterVerification": true
+  },
+  "documentation": {
+    "merchantOpenApi": true,
+    "discoveryOpenApi": true,
+    "merchantKnife4j": true,
+    "discoveryKnife4j": true,
+    "gatewayInternalDenied": true
+  },
+  "isolation": {
+    "productUnchanged": true,
+    "financeV9Unchanged": true,
+    "onlyGatewayPublished": true,
+    "readOnlyRoots": true,
+    "unrelatedContainersUnchanged": true,
+    "diskPreflight": {
+      "rootUsedPercent": 73,
+      "rootAvailableKiB": 54477904,
+      "brokerHealthy": true
+    },
+    "diskPostBuild": {
+      "rootUsedPercent": 74,
+      "rootAvailableKiB": 53191784,
+      "brokerHealthy": true
+    }
+  },
+  "rollback": {
+    "merchantOldShaHealthy": true,
+    "discoveryOldShaHealthy": true,
+    "currentShaRestored": true,
+    "databaseDowngraded": false,
+    "volumesRemoved": false
+  },
+  "cleanup": {
+    "exactFixtureIdsOnly": true,
+    "ownedRowsRemaining": 0,
+    "outboxRowsRemaining": 0,
+    "inboxReplayGuardsRetained": true
+  },
+  "checks": [
+    "Merchant V4 to V5 backfill preserved every existing shop update_time",
+    "disposable empty Merchant database migrated V1 through V5 and was removed with its account/container",
+    "dedicated Pub-only producer and Topic+Group Sub-only consumer ACL verified",
+    "Gateway approval, governance and review create/update/delete reached Outbox, Inbox and projection",
+    "governance replay created no additional discovery event",
+    "Discovery outage caught up and Broker outage retained the original eventId",
+    "Merchant and Discovery previous images restored on forward schema, then current images restored",
+    "Product and Finance V9 remained unchanged; only Gateway 18080 is published",
+    "exact owned business/projection/Outbox fixtures cleaned to zero; Inbox replay guards retained"
+  ],
+  "allPassed": true,
+  "notVerified": [
+    "custom dead-letter replay",
+    "power loss",
+    "multi-broker failover",
+    "TLS",
+    "stage 21 full monolith parity",
+    "synthetic duplicate and out-of-order event injection",
+    "Inbox effect-failure rollback injection",
+    "full bootstrap cleanup run"
+  ]
+}

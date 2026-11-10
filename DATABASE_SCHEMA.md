@@ -1,15 +1,15 @@
 # Roamly Cloud 数据库结构与服务归属
 
-结构基线为单体 ray-server/src/main/resources/schema-init.sql。本工程使用各服务独立 Flyway 迁移；9 个服务库已在隔离虚拟机验证当前历史：identity V3、merchant V4、platform V7、content V3、product V2、trade V5、finance V9、support V2、discovery V4。Discovery V4现已由`c08c4f8`作为运行服务完成真实商品增量、Inbox/投影同事务、故障恢复和跨版本应用回滚验收；结构未降级。finance V9已由`0841f65`完成正式V8→V9及独立空库1..9迁移验证，仅归一租约元数据，没有表、列或索引变化。
+结构基线为单体 ray-server/src/main/resources/schema-init.sql。本工程使用各服务独立 Flyway 迁移；9 个服务库已在隔离虚拟机验证当前历史：identity V3、merchant V5、platform V7、content V3、product V2、trade V5、finance V9、support V2、discovery V4。Discovery V4现已分别由`c08c4f8`和`08ba94b`完成商品、门店增量的真实Inbox/投影同事务、故障恢复和跨版本应用回滚验收；结构未降级。finance V9已由`0841f65`完成正式V8→V9及独立空库1..9迁移验证，仅归一租约元数据，没有表、列或索引变化。
 
-2026-11-05 merchant V5门店发现版本已加入源码、尚未部署：`shop.discovery_version BIGINT UNSIGNED NOT NULL DEFAULT 0`通过新增迁移从既有`shop.version`回填，之后只由入驻建店、治理和点评聚合成功事实递增，不参与管理端乐观锁。完整门店快照写入merchant既有`event_outbox`，discovery继续复用V2 `event_consumption`并写V3门店投影，无跨库SQL、共享Entity或新业务表。本地迁移契约、事件/投影及聚合回归通过；真实V4→V5、空库V1→V5、索引/数据回填和旧镜像兼容未验证，VM当前结构仍是merchant V4。
+2026-11-10 Merchant V5门店发现版本已完成运行验收：`shop.discovery_version BIGINT UNSIGNED NOT NULL DEFAULT 0`从既有`shop.version`回填，回填显式保持`update_time`不变；之后只由入驻建店、治理和点评聚合成功事实递增，不参与管理端乐观锁。正式V4→V5和一次性空库V1→V5（14张表）均通过，临时库、账号、容器已删除。完整门店快照写入merchant既有`event_outbox`，discovery复用V2 `event_consumption`并写V3门店投影；本批不新增其他表、索引、跨库SQL、共享Entity或物理外键。旧Merchant在V5上健康回退，随后当前V5恢复；不执行结构降级。证据见`docs/verification/discovery-shop-events.json`。
 
-updatedAt: 2026-11-05
+updatedAt: 2026-11-10
 baselineBusinessTables: 51
 
-2026-11-10 Merchant V5门店发现版本已完成本地迁移契约、真实运行待验收：`shop.discovery_version`独立于治理`version`；回填使用`discovery_version=version, update_time=update_time`，避免`ON UPDATE`误刷新门店业务更新时间及管理端排序。V5尚未在虚拟机执行，正式V4→V5和空库V1..V5、回填前后业务列不变仍纳入运行门禁，阶段13保持开发中。
+2026-11-10 Merchant V5回填门禁已在VM确认：`shop.discovery_version`独立于治理`version`，`discovery_version=version, update_time=update_time`未触发MySQL `ON UPDATE`误刷新；正式库Flyway历史精确为1..5，Discovery保持1..4，业务夹具和Outbox最终为0。阶段13仍因完整bootstrap、人工乱序/重复与效果失败注入、Seata商品分支、DLQ及阶段21未完成而开发中，不把本次子能力验收扩大为全量发现业务完成。
 
-2026-11-05 Discovery V4商品增量运行验收已实现（无新增DDL）：product继续复用V2 `event_outbox`，discovery复用V2 `event_consumption`并写V3 `product_discovery_projection`，V4 `bootstrap_run_id`在实时事件写入时保持NULL。真实Product V1/V2和Discovery V1至V4历史全部成功，双账号跨库读取返回1142；重复eventId、版本/发生时间栅栏和投影效果失败与Inbox同事务回滚通过。业务、投影和Outbox夹具均清零，仅保留9条Discovery及5条platform审计Inbox防重事实，数据库未清理、降级或删除卷。Merchant V5门店发现版本和门店事件尚未完成运行验收，阶段13整体仍开发中。
+2026-11-05 Discovery V4商品增量运行验收已实现（无新增DDL）：product继续复用V2 `event_outbox`，discovery复用V2 `event_consumption`并写V3 `product_discovery_projection`，V4 `bootstrap_run_id`在实时事件写入时保持NULL。真实Product V1/V2和Discovery V1至V4历史全部成功，双账号跨库读取返回1142；重复eventId、版本/发生时间栅栏和投影效果失败与Inbox同事务回滚通过。业务、投影和Outbox夹具均清零，仅保留9条Discovery及5条platform审计Inbox防重事实，数据库未清理、降级或删除卷。该段为商品子能力当日记录；Merchant V5与门店事件已由后续`08ba94b`完成运行验收，阶段13仍因完整bootstrap及全量对齐范围未完成而开发中。
 
 2026-11-05 Discovery首次部署结构前进至V4、业务验收仍开发中：V3创建门店/商品投影与检查点，V4增加bootstrap轮次、游标、状态和清理索引；当前六张discovery事实/投影表均为0行。应用启动在业务夹具前因`ShopDiscoveryService`构造器选择失败，故没有发布指针或运行容器；源码已显式标注生产注入构造器并通过本地Spring上下文测试，尚待重新部署。没有修改已执行迁移、repair、清库或删除卷。
 

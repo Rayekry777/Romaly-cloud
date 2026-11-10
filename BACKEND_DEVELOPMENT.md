@@ -3,14 +3,14 @@
 本文档约束 Roamly-cloud 的架构、接口状态、数据演进和阶段验收。运行时 OpenAPI 是 HTTP 契约真源；各服务 Flyway 历史是数据库结构真源。
 
 version: 1
-updatedAt: 2026-11-05
+updatedAt: 2026-11-10
 scope: Roamly 单体到独立微服务的等价迁移
 reviewStatus: confirmed
 implementationStatus: 开发中
 
-2026-11-10 门店增量专用VM门禁已实现、真实执行待开始：验收器只定向更新merchant/discovery，保留既有实时通知和商品消费环境，校验独立Pub/Sub ACL、XXL任务、正式V4→V5与一次性空库V1→V5、既有`update_time`不变、真实审核建店/治理/点评增改删、完整事件快照、Discovery/Broker中断恢复、双旧版本回滚、Product/Finance V9隔离及精确夹具清理。失败路径恢复两个旧release且不降级数据库、不删除卷；重复/乱序人工注入、完整bootstrap、DLQ、断电、多Broker、TLS与阶段21仍明确不在本次门禁。Python语法、10项离线安全测试和diff检查通过；运行结果产生前能力仍保持“开发中”。
+2026-11-10 Merchant→Discovery门店增量投影子能力已实现并完成VM验收：`08ba94b`通过9组运行门禁。Merchant正式V4→V5及独立空库V1→V5均成功，既有门店`discovery_version=version`且`update_time`逐行保持；审核建店、治理停用/恢复、点评创建/两次更新/删除依次产生版本1至7的完整`ShopDiscoveryChanged`，Outbox确认、Broker接收、Discovery Inbox单次消费和全字段投影一致。治理同幂等重放不新增事件；Discovery停机后从最早位置追平，Broker停机时本地事实保留为`SENT`、attempts增长且租约释放，恢复沿用原eventId确认。独立Pub-only/Sub-only ACL、跨Topic/跨Group/反向读写/管理拒绝和`merchantDiscoveryDelivery`五秒XXL任务均通过；旧Merchant/Discovery在前向结构上健康回退后当前SHA恢复。Product与Finance V9未变化，24组件健康且只暴露Gateway 18080，业务/投影/Outbox夹具清零并保留Discovery Inbox重放防线。证据见`docs/verification/discovery-shop-events.json`。门店增量子能力标记“已实现”；阶段13和公开发现接口仍因完整bootstrap、人工重复/乱序与Inbox效果失败注入、Seata商品分支、DLQ、断电、多Broker、TLS及阶段21未完成而保持“开发中”。
 
-2026-11-10 门店增量链路部署前并存、积压与迁移门禁已补强：merchant实时通知发布器显式绑定`merchantRealtimeProducer`，避免门店发现Producer启用后依赖参数名回退选择Bean；Spring上下文测试同时启用两种传输并确认两个发布器可创建。Discovery门店新消费组改为从最早可用位置消费，保证消费者首次启动前已经提交到Broker的`ShopDiscoveryChanged`不会被跳过；配置测试固定该策略。V5回填显式保留`shop.update_time`，避免新增技术版本触发MySQL `ON UPDATE`而改变业务排序和事件时间；迁移契约已固定该要求。公开HTTP、事件载荷和业务规则均未变化；VM运行验收仍待执行，状态保持“开发中”。
+2026-11-10 门店增量链路部署前并存、积压与迁移门禁已补强：merchant实时通知发布器显式绑定`merchantRealtimeProducer`，避免门店发现Producer启用后依赖参数名回退选择Bean；Spring上下文测试同时启用两种传输并确认两个发布器可创建。Discovery门店新消费组改为从最早可用位置消费，保证消费者首次启动前已经提交到Broker的`ShopDiscoveryChanged`不会被跳过；配置测试固定该策略。V5回填显式保留`shop.update_time`，避免新增技术版本触发MySQL `ON UPDATE`而改变业务排序和事件时间；迁移契约已固定该要求。公开HTTP、事件载荷和业务规则均未变化；该段为运行前门禁记录，实际VM结果已由上一段`08ba94b`验收覆盖。
 
 2026-11-05 Product→Discovery商品增量投影子能力已实现并完成VM验收：`c08c4f8`在根盘73%预检、74%构建后通过14组门禁。真实公开商品创建/更新在product本地事务写完整`ProductDiscoveryChanged`，Product最小权限账号发送至`roamly-domain-event`，Discovery独立Sub-only账号以Inbox和投影效果同事务消费；重复eventId、旧版本、同版本旧/新时间、121字符毒消息回滚、消费者重启/停机追平、Broker停机时`SENT`保留同eventId及恢复确认均通过。Product旧镜像合同回滚、首次Discovery恢复缺席和当前双服务恢复通过；Product V2、Discovery真实V1至V4、Finance V9保持，实际OpenAPI/Knife4j和外部`/internal/**`拒绝通过，24组件健康且仅Gateway 18080暴露。验收夹具和Outbox均0，按消息保留策略仅留下9条Discovery与5条platform审计Inbox防重事实；未删卷或降级数据库。该子能力标记“已实现”，但阶段13及`GET /v1/shops/discovery`仍因Merchant门店完整事件、真实全量bootstrap、Seata XID分支、定制死信重放、断电/多Broker/TLS和阶段21未完成而保持“开发中”。证据见`docs/verification/discovery-product-events.json`及实际OpenAPI导出。
 
@@ -191,7 +191,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 10 | 媒体、审计与实时连接 | 开发中（既有审计和媒体子项、两类媒体XXL-JOB清理、管理端票据/SSE建连、merchant WebSocket、RocketMQ实时消费、签名Redis跨实例权限投递、merchant审核/治理生产及管理员跨实例连接失效已完成VM验收；其他业务生产与恢复仍未完成） |
 | 11 | 内容与互动 | 已实现（28项实际OpenAPI、八张业务表、跨服务摘要、故障恢复及跨版本回滚通过） |
 | 12 | 商品、审核、库存与销量 | 已实现（公开与商户接口、审核补贴、主动下架、库存销量及交易权威能力均完成VM验收） |
-| 13 | 店铺发现投影 | 开发中（Boot读取应用、V3投影、V4可恢复历史bootstrap/校准、商品及门店完整快照Outbox/Inbox和版本时间栅栏已本地完成；真实MySQL、Broker ACL、故障恢复、全量重建与VM验收未完成） |
+| 13 | 店铺发现投影 | 开发中（Boot读取应用、V3投影、V4可恢复历史bootstrap/校准已实现；商品与门店完整快照Outbox/Broker/Inbox、独立ACL、版本时间栅栏、服务/Broker中断恢复及跨版本回滚已完成VM验收；真实全量bootstrap、人工重复乱序与效果失败注入、Seata商品分支、DLQ及阶段21未完成） |
 | 14 | 下单、库存预占与关单 | 已实现（订单确认、正式下单、版本化库存预占、订单快照、OrderCreated/OrderCloseScheduled Outbox、15分钟RocketMQ延迟关单、30秒过期扫描、Seata原子返库与OrderClosed均完成VM验收） |
 | 15 | 支付、发券与冻结账本 | 已实现（支付准备、finance支付事实、成功支付、冻结账本、trade全局编排、发券、销量、Outbox及支付/延迟关单双向竞态已完成VM验收） |
 | 16 | 核销、次卡与撤销 | 已实现（预览、固定二维码、确认核销、次卡递减、撤销、finance正反向账本、Outbox、双库回滚、依赖故障及跨版本恢复均完成VM验收） |

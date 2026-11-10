@@ -1,6 +1,6 @@
 # 实施进度与Git提交总结
 
-2026-11-10 Discovery门店增量专用验收器已完成离线门禁、VM待执行：仅定向构建和回滚merchant/discovery，保留Merchant实时通知、Discovery商品消费者、Product运行版本与Finance V9；覆盖独立ACL、XXL任务、V4→V5和空库V1→V5、建店/治理/点评、完整快照、两类中断恢复、双旧版本回滚及精确清理。失败不降级数据库、不删除卷或真实环境文件。Python语法、10项安全测试和diff检查通过；真实证据生成前阶段13和公开发现接口继续开发中。
+2026-11-10 Merchant→Discovery门店增量投影已实现并通过VM：`08ba94b`完成9组门禁，覆盖正式V4→V5与空库V1→V5、回填不改`update_time`、独立Pub/Sub ACL、五秒XXL投递、真实审核建店/治理/点评增改删的版本1..7完整快照、Outbox→Broker→Inbox→投影、治理幂等无新事件、Discovery停机追平、Broker停机保留同eventId并恢复。旧Merchant/Discovery健康回退后当前SHA恢复，Product和Finance V9未变化，24组件健康、唯一18080、业务/投影/Outbox夹具0且Inbox防重事实保留。证据为`verification/discovery-shop-events.json`；门店增量子能力标记已实现，完整bootstrap、人工重复/乱序与效果失败注入、Seata商品分支、DLQ、断电、多Broker、TLS和阶段21仍未完成，阶段13及公开发现接口继续开发中。
 
 2026-11-05 Product→Discovery商品增量投影已实现并通过VM：`c08c4f8`完成14组门禁，覆盖真实公开商品创建/更新、完整新快照、Product Pub-only与Discovery Sub-only ACL、Outbox→Broker→Inbox→投影、重复和版本/时间栅栏、毒消息事务回滚、消费者重启/停机、Broker停机保留同eventId及恢复、旧Product合同回滚、首次Discovery缺席回滚与当前恢复。Product V2、Discovery V4、Finance V9不变，实际OpenAPI/Knife4j、跨库1142、24组件、唯一18080和夹具/Outbox清零通过；Inbox防重事实按保留策略保留。商品增量子能力标记已实现，但Merchant门店事件、全量bootstrap、Seata分支、定制死信和阶段21未完成，阶段13及公开发现接口继续开发中。
 
