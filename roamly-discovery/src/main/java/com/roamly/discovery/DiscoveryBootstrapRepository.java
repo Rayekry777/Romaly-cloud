@@ -44,6 +44,7 @@ public class DiscoveryBootstrapRepository {
                 rs.getTimestamp("started_at").toLocalDateTime()), projection, source);
     }
 
+    /** 在一个本地事务内应用门店页并以CAS推进断点。 */
     @Transactional
     public void applyShops(Run run, List<DiscoveryShopSnapshot> snapshots, long nextCursor) {
         for (DiscoveryShopSnapshot value : snapshots) {
@@ -105,6 +106,7 @@ public class DiscoveryBootstrapRepository {
         advance(SHOP_PROJECTION, MERCHANT, run, nextCursor);
     }
 
+    /** 在一个本地事务内应用商品页并以CAS推进断点。 */
     @Transactional
     public void applyProducts(Run run, List<DiscoveryProductSnapshot> snapshots, long nextCursor) {
         for (DiscoveryProductSnapshot value : snapshots) {
@@ -155,6 +157,7 @@ public class DiscoveryBootstrapRepository {
         advance(PRODUCT_PROJECTION, PRODUCT, run, nextCursor);
     }
 
+    /** 完成门店轮次，并仅清理本轮开始前且权威源已不存在的旧投影。 */
     @Transactional
     public int completeShops(Run run) {
         fence(SHOP_PROJECTION, MERCHANT, run);
@@ -166,6 +169,7 @@ public class DiscoveryBootstrapRepository {
         return deleted;
     }
 
+    /** 完成商品轮次，并仅清理本轮开始前且权威源已不存在的旧投影。 */
     @Transactional
     public int completeProducts(Run run) {
         fence(PRODUCT_PROJECTION, PRODUCT, run);

@@ -28,12 +28,14 @@ public class DiscoveryBootstrapService {
         this.pageSize = pageSize;
     }
 
+    /** 完成门店与商品两个权威源的全量校准；任一来源失败时保留其断点供下次续跑。 */
     public Summary calibrate() {
         SourceResult shops = shops();
         SourceResult products = products();
         return new Summary(shops, products);
     }
 
+    /** 从merchant权威游标继续校准门店投影。 */
     SourceResult shops() {
         DiscoveryBootstrapRepository.Run run = repository.open(
                 DiscoveryBootstrapRepository.SHOP_PROJECTION, DiscoveryBootstrapRepository.MERCHANT);
@@ -53,6 +55,7 @@ public class DiscoveryBootstrapService {
         }
     }
 
+    /** 从product权威游标继续校准商品投影。 */
     SourceResult products() {
         DiscoveryBootstrapRepository.Run run = repository.open(
                 DiscoveryBootstrapRepository.PRODUCT_PROJECTION, DiscoveryBootstrapRepository.PRODUCT);
@@ -79,10 +82,15 @@ public class DiscoveryBootstrapService {
         for (DiscoveryShopSnapshot value : page.items()) {
             if (value == null || value.shopId() <= previous || !ids.add(value.shopId())
                     || value.aggregateVersion() < 0 || value.occurredAt() == null
-                    || value.name() == null || value.typeId() <= 0
+                    || value.name() == null || value.name().isBlank() || value.typeId() <= 0
                     || value.categoryId() < 1 || value.categoryId() > 2
-                    || value.categoryName() == null || value.typeName() == null || value.cityCode() == null
-                    || value.images() == null || value.address() == null || value.status() == null) {
+                    || value.categoryName() == null || value.categoryName().isBlank()
+                    || value.typeName() == null || value.typeName().isBlank()
+                    || value.cityCode() == null || value.cityCode().isBlank()
+                    || value.images() == null || value.address() == null || value.address().isBlank()
+                    || value.status() == null || value.status().isBlank()
+                    || value.sold() < 0 || value.comments() < 0
+                    || value.score() < 0 || value.score() > 50) {
                 throw new IllegalStateException("invalid merchant discovery snapshot");
             }
             previous = value.shopId();
@@ -97,8 +105,9 @@ public class DiscoveryBootstrapService {
         for (DiscoveryProductSnapshot value : page.items()) {
             if (value == null || value.productId() <= previous || !ids.add(value.productId())
                     || value.shopId() <= 0 || value.aggregateVersion() < 0 || value.occurredAt() == null
-                    || value.productType() == null || value.soldCount() < 0 || value.availableStock() < 0
-                    || value.reviewStatus() == null) {
+                    || value.productType() == null || value.productType().isBlank()
+                    || value.soldCount() < 0 || value.availableStock() < 0
+                    || value.reviewStatus() == null || value.reviewStatus().isBlank()) {
                 throw new IllegalStateException("invalid product discovery snapshot");
             }
             previous = value.productId();

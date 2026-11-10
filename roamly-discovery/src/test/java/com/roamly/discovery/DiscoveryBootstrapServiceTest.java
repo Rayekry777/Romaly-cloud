@@ -82,6 +82,37 @@ class DiscoveryBootstrapServiceTest {
         verify(repository, never()).completeShops(run);
     }
 
+    @Test
+    void invalidShopBusinessFactsNeverMutateProjection() {
+        var run = new DiscoveryBootstrapRepository.Run("shop-run", 0, START);
+        var invalid = new DiscoveryShopSnapshot(1, " ", 11, 1, "美食", "咖啡", "330100",
+                "330106", "", null, "地址", 120, 30, 50L, -1, 2, 51,
+                "09:00-21:00", "ACTIVE", 1, START);
+        when(repository.open(DiscoveryBootstrapRepository.SHOP_PROJECTION,
+                DiscoveryBootstrapRepository.MERCHANT)).thenReturn(run);
+        when(merchant.shops(eq(0L), eq(2), anyString(), anyString())).thenReturn(
+                new DiscoverySnapshotPage<>(List.of(invalid), 1, false));
+
+        assertThrows(IllegalStateException.class, service::shops);
+        verify(repository, never()).applyShops(eq(run), org.mockito.ArgumentMatchers.anyList(),
+                org.mockito.ArgumentMatchers.anyLong());
+    }
+
+    @Test
+    void invalidProductStatusNeverMutatesProjection() {
+        var run = new DiscoveryBootstrapRepository.Run("product-run", 0, START);
+        var invalid = new DiscoveryProductSnapshot(1, 1, "券", null, "CASH", 1000L, 1200L,
+                null, 3, 5, " ", null, null, null, 1, START);
+        when(repository.open(DiscoveryBootstrapRepository.PRODUCT_PROJECTION,
+                DiscoveryBootstrapRepository.PRODUCT)).thenReturn(run);
+        when(product.products(eq(0L), eq(2), anyString(), anyString())).thenReturn(
+                new DiscoverySnapshotPage<>(List.of(invalid), 1, false));
+
+        assertThrows(IllegalStateException.class, service::products);
+        verify(repository, never()).applyProducts(eq(run), org.mockito.ArgumentMatchers.anyList(),
+                org.mockito.ArgumentMatchers.anyLong());
+    }
+
     private static DiscoveryShopSnapshot shop(long id, long version) {
         return new DiscoveryShopSnapshot(id, "门店" + id, 11, 1, "美食", "咖啡", "330100",
                 "330106", "", null, "地址", 120, 30, 50L, 1, 2, 48, "09:00-21:00",

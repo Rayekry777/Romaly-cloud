@@ -2,6 +2,8 @@
 
 2026-11-10状态：开发中。目标公开接口为`GET /v1/shops/discovery`，保持单体`discoverShops`的参数、错误码、响应结构、筛选、计分、排序与分页业务结果；处理方式改为discovery自有已提交投影，严禁运行时跨库Join、共享Entity或以同步读取外域数据库代替投影。
 
+全量Bootstrap收口正在实施：保留V4既有断点续跑、每页投影与checkpoint同事务、CAS游标和轮次清理规则，新增独立Discovery XXL执行器及真实多页、来源中断恢复、并发新投影保护、源删除清理和跨版本回滚门禁。权威快照输入校验同步收紧到实时事件口径，非法空白状态、负统计和越界评分不会写入投影；该项尚未完成VM验收，因此不提前改变阶段13与公开接口状态。
+
 商品增量投影子能力已实现并完成VM：`c08c4f8`通过14组真实门禁，Product公开创建/更新产生完整新快照，Pub-only账号经Broker投递，Discovery Sub-only账号以Inbox与投影效果同事务落库。重复eventId、旧版本、同版本旧/新发生时间、毒消息回滚、消费者重启/停机、Broker停机同eventId重试与恢复均通过；旧Product合同回滚、首次Discovery恢复缺席及当前恢复完成。Discovery V4现在运行，Product/Discovery实际OpenAPI和Knife4j已导出，24组件健康且仅Gateway暴露18080。该子能力标记“已实现”；完整bootstrap、Seata商品分支、定制死信和阶段21尚未完成，因此公开接口与阶段13仍为“开发中”。
 
 修复后的完整商品快照已在VM通过投影写入、重复/乱序/同版本时间栅栏、毒消息Inbox/效果同事务回滚、Discovery重启和消费者停机恢复。Broker停机故障注入时商品v4事实正常提交，Outbox保持同eventId并重试9次；既有存储语义是领取后为`SENT`，失败释放租约并延后可用时间，不会回退到`PENDING`。验收门禁已改为核对`SENT`、attempts、空租约和`available_at`，恢复后再要求同eventId确认和投影追平。第二次失败仅来自旧断言，运行环境已安全恢复；后续完整复验已由`c08c4f8`通过并标记商品增量子能力“已实现”。
