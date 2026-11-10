@@ -9,7 +9,7 @@
 updatedAt: 2026-11-10
 baselineBusinessTables: 51
 
-2026-11-10 Merchant V5回填门禁已在VM确认：`shop.discovery_version`独立于治理`version`，`discovery_version=version, update_time=update_time`未触发MySQL `ON UPDATE`误刷新；正式库Flyway历史精确为1..5，Discovery保持1..4，业务夹具和Outbox最终为0。完整bootstrap已由后续`ee8ceee`完成；阶段13仍因人工乱序/重复与效果失败注入、Seata商品分支、DLQ及阶段21未完成而开发中，不把本次子能力验收扩大为全量发现业务完成。
+2026-11-10 Merchant V5回填门禁已在VM确认：`shop.discovery_version`独立于治理`version`，`discovery_version=version, update_time=update_time`未触发MySQL `ON UPDATE`误刷新；正式库Flyway历史精确为1..5，Discovery保持1..4，业务夹具和Outbox最终为0。完整bootstrap已由`ee8ceee`完成，人工乱序/重复与效果失败注入已由`af55ce9`完成；阶段13仍因Seata商品分支、定制DLQ/重放、断电、多执行器、多Broker、TLS及阶段21未完成而开发中，不把子能力验收扩大为全量发现业务完成。
 
 2026-11-05 Discovery V4商品增量运行验收已实现（无新增DDL）：product继续复用V2 `event_outbox`，discovery复用V2 `event_consumption`并写V3 `product_discovery_projection`，V4 `bootstrap_run_id`在实时事件写入时保持NULL。真实Product V1/V2和Discovery V1至V4历史全部成功，双账号跨库读取返回1142；重复eventId、版本/发生时间栅栏和投影效果失败与Inbox同事务回滚通过。业务、投影和Outbox夹具均清零，仅保留9条Discovery及5条platform审计Inbox防重事实，数据库未清理、降级或删除卷。该段为商品子能力当日记录；Merchant V5与门店事件已由后续`08ba94b`完成运行验收，阶段13仍因完整bootstrap及全量对齐范围未完成而开发中。
 
@@ -351,7 +351,7 @@ merchant点评专用OpenFeign边界不改变数据库归属。消费者会话与
 
 merchant V4只把`shop_review.content`从`NOT NULL`调整为可空，以支持逻辑删除后显式清除正文。迁移不新增表、索引、外键或数据库账号，不修改`uk_review_shop_user`、状态码和历史核销券字段，也不允许删除后重新点评。点评事实、媒体ID关系、门店点评数与十分制评分、`ShopReviewChanged` Outbox在同一个merchant本地事务提交；identity、trade和platform仍只通过最小内部接口参与。V1到V4已由修复镜像`c93e98a`在VM完整启动，列可空性为`YES`；24项业务场景及非空媒体创建、更新、恢复和删除均写入真实独立库并通过。首次缺少ID生成器Bean的镜像已自动回退，旧镜像在V4结构上保持健康，未执行数据库降级或卷删除。
 
-merchant V5在`shop`增加独立`discovery_version`并从治理`version`回填。点评聚合SQL同时重算`comments/score`并递增该版本；治理SQL同时递增治理`version`与发现版本；新建门店从发现版本1开始。完整`ShopDiscoveryChanged`与上述事实同一事务写入既有Outbox，幂等治理重放和已删除点评的幂等删除不会再次递增或追加事件。该结构仅完成本地迁移契约与代码测试，尚未在VM执行。
+merchant V5在`shop`增加独立`discovery_version`并从治理`version`回填。点评聚合SQL同时重算`comments/score`并递增该版本；治理SQL同时递增治理`version`与发现版本；新建门店从发现版本1开始。完整`ShopDiscoveryChanged`与上述事实同一事务写入既有Outbox，幂等治理重放和已删除点评的幂等删除不会再次递增或追加事件。正式V4→V5、空库V1→V5、版本1..7业务写入、重复/乱序/同版本时间栅栏及Inbox效果回滚均已在VM执行并通过。
 
 ### merchant员工域基线（无结构变化）
 

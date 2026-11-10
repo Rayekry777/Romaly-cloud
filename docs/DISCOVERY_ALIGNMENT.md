@@ -1,6 +1,6 @@
 # 店铺发现投影与公开查询对齐
 
-门店事件人工重复/乱序与效果失败门禁正在实施：真实业务版本1..7完成后，重投原eventId并要求Inbox仍为单行且投影时间不变；独立eventId的旧版本、同版本旧时间只能消费不能覆盖，同版本新时间必须覆盖；超过投影列长度但通过信封校验的效果失败必须同时回滚Inbox与投影，随后以原eventId防重墓碑停止重试。全部注入仍走Merchant Outbox、XXL、Broker和Discovery真实消费组，VM通过前保持“开发中”。
+门店事件人工重复/乱序与效果失败门禁已实现并完成VM验收：`af55ce9`在真实业务版本1..7后重投原eventId，Inbox保持单行且投影四元组不变；独立eventId的旧版本、同版本旧时间只消费不覆盖，同版本新时间正常覆盖。超过投影列长度但通过信封校验的版本8在数据库效果阶段失败，Inbox与投影同事务回滚；观察失败日志后只写原eventId防重墓碑停止毒消息重试。全部注入均走Merchant Outbox、XXL、Broker和Discovery真实消费组，10组门禁通过且夹具归零。
 
 2026-11-10状态：开发中。目标公开接口为`GET /v1/shops/discovery`，保持单体`discoverShops`的参数、错误码、响应结构、筛选、计分、排序与分页业务结果；处理方式改为discovery自有已提交投影，严禁运行时跨库Join、共享Entity或以同步读取外域数据库代替投影。
 
@@ -62,8 +62,8 @@ merchant/product/trade发布的增量事件必须携带足以覆盖投影的已�
 
 运行验收确认：merchant两个RocketMQ Producer均使用显式Qualifier并与既有实时通知同时启用；门店消费组使用`CONSUME_FROM_FIRST_OFFSET`，Discovery停机期间的已提交积压在恢复后追平。`merchantDiscoveryDelivery`已注册为五秒CRON、首节点、串行、60秒超时和两次重试并保持启用。
 
-当前已验证：Discovery V3/V4与Merchant V5真实MySQL、商品与门店非Seata业务事件、独立最小ACL、Outbox/Broker/Inbox/投影、治理幂等、Discovery与Broker中断恢复、商品与门店应用跨版本回滚、实际OpenAPI/Knife4j、门店投递任务，以及独立执行器驱动的真实多页全量bootstrap和来源中断续跑。当前未验证：定制死信Topic及人工重放、门店事件人工重复/乱序/同版本时间与Inbox效果失败注入、Seata XID商品分支、断电、多执行器、多Broker、TLS和阶段21全量单体对比。商品和门店增量开关均已在VM启用，本接口仍因剩余范围保持“开发中”。
+当前已验证：Discovery V3/V4与Merchant V5真实MySQL、商品与门店非Seata业务事件、独立最小ACL、Outbox/Broker/Inbox/投影、治理幂等、重复eventId、旧版本、同版本时间栅栏、Inbox效果事务回滚、Discovery与Broker中断恢复、商品与门店应用跨版本回滚、实际OpenAPI/Knife4j、门店投递任务，以及独立执行器驱动的真实多页全量bootstrap和来源中断续跑。当前未验证：定制死信Topic及人工重放、Seata XID商品分支、断电、多执行器、多Broker、TLS和阶段21全量单体对比。商品和门店增量开关均已在VM启用，本接口仍因剩余范围保持“开发中”。
 
 本地验证：商品链路原P1/P2聚焦43项及五模块529项保持通过。门店链路新增迁移、完整快照、精确Outbox领取、Broker失败保留、独立Inbox重复去重、非法生产者/版本拒绝、完整投影与版本时间栅栏测试；最终`mvn -pl roamly-merchant,roamly-discovery -am test`六模块合计332项、0失败、0错误、8项条件跳过。RocketMQ client/ACL仍由既有BOM解析为5.3.1。
 
-门店运行证据：`08ba94b`完成正式V4→V5和空库V1→V5、既有`update_time`保留、版本1..7的建店/治理/点评完整快照、Pub-only/Sub-only ACL、Outbox确认、Inbox单次消费、全字段投影、无副作用重放、两类中断恢复、旧版本回退与当前恢复。业务/投影/Outbox夹具清零，Discovery Inbox防重事实按策略保留；Product与Finance V9不变，24组件健康且仅Gateway 18080公开。详见`docs/verification/discovery-shop-events.json`。
+门店运行证据：`08ba94b`完成正式V4→V5和空库V1→V5、既有`update_time`保留、版本1..7的建店/治理/点评完整快照、Pub-only/Sub-only ACL、两类中断恢复；`af55ce9`补齐原eventId重复、旧版本、同版本旧/新时间、合法信封效果失败及Inbox/投影同事务回滚。旧版本回退与当前恢复通过，业务/投影/Outbox夹具清零，Discovery Inbox防重事实按策略保留；Product与Finance V9不变，仅Gateway 18080公开。详见`docs/verification/discovery-shop-events.json`。

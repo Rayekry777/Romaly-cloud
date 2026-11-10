@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "scope": "MERCHANT_LOCAL_BUSINESS_WRITES_TO_DISCOVERY",
-  "gitSha": "08ba94b67637293498b34bb579d99337bd577ae2",
-  "verifiedAt": "2026-11-10T13:44:42.486602+00:00",
+  "gitSha": "af55ce9f33fa86cf47bd65232a46cf80f0d28ff8",
+  "verifiedAt": "2026-11-10T14:45:06.072187+00:00",
   "target": {
     "host": "192.168.126.129",
     "gatewayPort": 18080,
@@ -11,14 +11,14 @@
       "discovery"
     ]
   },
-  "release": "/home/ub001/roamly-cloud/releases/08ba94b67637293498b34bb579d99337bd577ae2/discovery-shop-events",
+  "release": "/home/ub001/roamly-cloud/releases/af55ce9f33fa86cf47bd65232a46cf80f0d28ff8/discovery-shop-events",
   "previousReleases": {
-    "merchant": "/home/ub001/roamly-cloud/releases/ba223b2072a7f6204dfc658993f11413044ea615/merchant-after-sales-queries",
-    "discovery": "/home/ub001/roamly-cloud/releases/c08c4f872b8141f31d1467e8b1bc63b652681f30/discovery-product-events"
+    "merchant": "/home/ub001/roamly-cloud/releases/ee8ceee1e57a83380e44ce6dc9f374e1d6276ca9/discovery-bootstrap",
+    "discovery": "/home/ub001/roamly-cloud/releases/ee8ceee1e57a83380e44ce6dc9f374e1d6276ca9/discovery-bootstrap"
   },
   "imageIds": {
-    "merchant": "sha256:ace1507138f960c5f4e29417ddd6ad47b58b750d23c2cac6302730b743c14022",
-    "discovery": "sha256:2ec8db09af6e43a63e5f513740f091ee1d3ce63c7fdac442f7eb975b40bfb8cc"
+    "merchant": "sha256:22e6aa316b01e5f1b5f27390e921a9d95c95c9e93175784e1958339c21884d38",
+    "discovery": "sha256:8a84ecc966135be3f301fd26ed6cf3abe760f135649497f47cf2ffc87100580c"
   },
   "migrations": {
     "merchant": "V5",
@@ -82,11 +82,11 @@
     "independentVersion": true,
     "exactIncrement": true,
     "noOpDoesNotIncrement": true,
-    "duplicateEventIdDeduplicated": false,
-    "staleVersionRejected": false,
-    "sameVersionOlderOccurredAtRejected": false,
-    "sameVersionNewerOccurredAtApplied": false,
-    "inboxEffectFailureRolledBack": false
+    "duplicateEventIdDeduplicated": true,
+    "staleVersionRejected": true,
+    "sameVersionOlderOccurredAtRejected": true,
+    "sameVersionNewerOccurredAtApplied": true,
+    "inboxEffectFailureRolledBack": true
   },
   "bootstrap": {
     "usesDiscoveryVersion": false,
@@ -122,13 +122,13 @@
     "readOnlyRoots": true,
     "unrelatedContainersUnchanged": true,
     "diskPreflight": {
-      "rootUsedPercent": 73,
-      "rootAvailableKiB": 54477904,
+      "rootUsedPercent": 74,
+      "rootAvailableKiB": 52972676,
       "brokerHealthy": true
     },
     "diskPostBuild": {
       "rootUsedPercent": 74,
-      "rootAvailableKiB": 53191784,
+      "rootAvailableKiB": 51686664,
       "brokerHealthy": true
     }
   },
@@ -151,6 +151,7 @@
     "dedicated Pub-only producer and Topic+Group Sub-only consumer ACL verified",
     "Gateway approval, governance and review create/update/delete reached Outbox, Inbox and projection",
     "governance replay created no additional discovery event",
+    "exact duplicate, stale version, same-version time fence and Inbox/effect rollback verified",
     "Discovery outage caught up and Broker outage retained the original eventId",
     "Merchant and Discovery previous images restored on forward schema, then current images restored",
     "Product and Finance V9 remained unchanged; only Gateway 18080 is published",
@@ -163,8 +164,6 @@
     "multi-broker failover",
     "TLS",
     "stage 21 full monolith parity",
-    "synthetic duplicate and out-of-order event injection",
-    "Inbox effect-failure rollback injection",
     "full bootstrap cleanup run"
   ]
 }

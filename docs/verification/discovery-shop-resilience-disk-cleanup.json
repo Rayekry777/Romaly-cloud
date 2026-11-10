@@ -1,0 +1,144 @@
+{
+  "verifiedAt": "2026-11-10T14:45:06.072187+00:00",
+  "target": "192.168.126.129",
+  "reason": "为门店消息韧性不可变镜像发布恢复安全磁盘余量",
+  "deletions": [
+    {
+      "path": "/home/ub001/roamly-cloud/releases/a0eaa22aa35834c0618abd4aca1bec26b1c31f59/discovery-bootstrap",
+      "kind": "FAILED_RELEASE_DIRECTORY",
+      "allocatedBytes": 160865226,
+      "gitSha": "a0eaa22aa35834c0618abd4aca1bec26b1c31f59",
+      "gitRebuildable": true,
+      "verifiedReferences": 0,
+      "containerMountReferences": 0,
+      "hardLinkedFiles": 0
+    },
+    {
+      "reference": "sha256:2a382fc3e04f008dea05b388d4594170ff696903a47150e3940cc6798748c434",
+      "kind": "FAILED_RELEASE_IMAGE",
+      "gitSha": "a0eaa22aa35834c0618abd4aca1bec26b1c31f59",
+      "gitRebuildable": true,
+      "verifiedReferences": 0,
+      "containerReferences": 0
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/ba223b2072a7f6204dfc658993f11413044ea615/merchant-after-sales-queries",
+      "kind": "UNREFERENCED_HISTORICAL_RELEASE_DIRECTORY",
+      "allocatedBytes": 797528064,
+      "gitSha": "ba223b2072a7f6204dfc658993f11413044ea615",
+      "gitRebuildable": true,
+      "verifiedReferences": 0,
+      "containerMountReferences": 0,
+      "hardLinkedFiles": 0
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/ba31e92a5c260741e20301a8b5aeab222cb57e66/discovery-product-events",
+      "kind": "UNREFERENCED_HISTORICAL_RELEASE_DIRECTORY",
+      "allocatedBytes": 365191168,
+      "gitSha": "ba31e92a5c260741e20301a8b5aeab222cb57e66",
+      "gitRebuildable": true,
+      "verifiedReferences": 0,
+      "containerMountReferences": 0,
+      "hardLinkedFiles": 0
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/d0e7505afea399f1c89904aaca95e189dfe364e1/discovery-product-events",
+      "kind": "UNREFERENCED_HISTORICAL_RELEASE_DIRECTORY",
+      "allocatedBytes": 365191168,
+      "gitSha": "d0e7505afea399f1c89904aaca95e189dfe364e1",
+      "gitRebuildable": true,
+      "verifiedReferences": 0,
+      "containerMountReferences": 0,
+      "hardLinkedFiles": 0
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/c08c4f872b8141f31d1467e8b1bc63b652681f30/discovery-product-events",
+      "kind": "UNREFERENCED_HISTORICAL_RELEASE_DIRECTORY",
+      "allocatedBytes": 365187072,
+      "gitSha": "c08c4f872b8141f31d1467e8b1bc63b652681f30",
+      "gitRebuildable": true,
+      "verifiedReferences": 0,
+      "containerMountReferences": 0,
+      "hardLinkedFiles": 0
+    }
+  ],
+  "diskBeforeFinalDeletion": {
+    "sizeBytes": 211180318720,
+    "usedBytes": 150209843200,
+    "availableBytes": 52149538816,
+    "usedPercent": "75%"
+  },
+  "diskAfterVerification": {
+    "sizeBytes": 211180318720,
+    "usedBytes": 149439664128,
+    "availableBytes": 52919717888,
+    "usedPercent": "74%"
+  },
+  "additionalDeletions": [
+    {
+      "path": "/home/ub001/roamly-cloud/releases/08ba94b67637293498b34bb579d99337bd577ae2/discovery-shop-events",
+      "allocatedBytes": 335085568,
+      "gitSha": "08ba94b67637293498b34bb579d99337bd577ae2"
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/2ea6967faae6e85e1ffb218ca1beaa11b6ae101f/finance-settlement-retry",
+      "allocatedBytes": 202862592,
+      "gitSha": "2ea6967faae6e85e1ffb218ca1beaa11b6ae101f"
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/73eea701da1c9e621a5169bb97b3465938c520cc/finance-settlement-retry",
+      "allocatedBytes": 202862592,
+      "gitSha": "73eea701da1c9e621a5169bb97b3465938c520cc"
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/daca09918dfcd5de1aa09fd7ff7bb223d065d91a/finance-settlement-generation",
+      "allocatedBytes": 202858496,
+      "gitSha": "daca09918dfcd5de1aa09fd7ff7bb223d065d91a"
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/0954537a01f48752c30444bc95b6508a255b4134/finance-settlement-generation",
+      "allocatedBytes": 202854400,
+      "gitSha": "0954537a01f48752c30444bc95b6508a255b4134"
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/ac24320c3834d4a197d91bd51e744652029fd74b/finance-settlement-query",
+      "allocatedBytes": 202825728,
+      "gitSha": "ac24320c3834d4a197d91bd51e744652029fd74b"
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/757a6bc7db81315ae3adc85e1353bae9b97a2cf3/finance-settlement-query",
+      "allocatedBytes": 202825728,
+      "gitSha": "757a6bc7db81315ae3adc85e1353bae9b97a2cf3"
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/424673ecfec3db592b66611b46aa1132404de843/finance-settlement-query",
+      "allocatedBytes": 202825728,
+      "gitSha": "424673ecfec3db592b66611b46aa1132404de843"
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/950e4fbb5458ef4356630f93227721d2c62cb79c/finance-settlement-query",
+      "allocatedBytes": 202825728,
+      "gitSha": "950e4fbb5458ef4356630f93227721d2c62cb79c"
+    },
+    {
+      "path": "/home/ub001/roamly-cloud/releases/f944476b5fd5652a1b03b92cc6c435d70fc17ea8/finance-merchant-summary",
+      "allocatedBytes": 202801152,
+      "gitSha": "f944476b5fd5652a1b03b92cc6c435d70fc17ea8"
+    }
+  ],
+  "additionalDeletionSafety": {
+    "gitRebuildable": true,
+    "verifiedReferences": 0,
+    "containerMountReferences": 0,
+    "hardLinkedFiles": 0,
+    "totalAllocatedBytes": 2160627712
+  },
+  "containersUnchanged": true,
+  "volumesUnchanged": true,
+  "pruneExecuted": false,
+  "volumeDeletionExecuted": false,
+  "currentA40ImagesRetained": true,
+  "currentA40ReleaseRetained": true,
+  "activeAf55ReleaseRetained": true,
+  "activeAf55ImagesRetained": true
+}
