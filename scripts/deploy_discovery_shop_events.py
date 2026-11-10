@@ -331,6 +331,20 @@ def verify_migrations(merchant, discovery, before: list[tuple[int, int, object]]
             "discovery": ["1", "2", "3", "4"]}
 
 
+def disposable_flyway_history(root, database_name: str) -> tuple[tuple[str, int], ...]:
+    """Treat a not-yet-created history table as an empty startup state."""
+    try:
+        with root.cursor() as cursor:
+            cursor.execute(
+                f"SELECT version,success FROM `{database_name}`.flyway_schema_history "
+                "ORDER BY installed_rank")
+            return tuple((str(version), int(success)) for version, success in cursor.fetchall())
+    except pymysql.err.ProgrammingError as error:
+        if error.args and error.args[0] == 1146:
+            return ()
+        raise
+
+
 def verify_empty_merchant_migration(ssh, image: str, release: str, suffix: str) -> dict:
     """Run the packaged Merchant image against one exact disposable schema."""
     if not re.fullmatch(r"[a-f0-9]{12}", suffix):
@@ -380,9 +394,7 @@ def verify_empty_merchant_migration(ssh, image: str, release: str, suffix: str) 
               f"--tmpfs /tmp:rw,noexec,nosuid,size=128m --env-file {env_path} {image}")
 
         def history():
-            with root.cursor() as cursor:
-                cursor.execute(f"SELECT version,success FROM `{database_name}`.flyway_schema_history ORDER BY installed_rank")
-                return tuple((str(version), int(success)) for version, success in cursor.fetchall())
+            return disposable_flyway_history(root, database_name)
         versions = wait_until("empty Merchant V1 through V5 migration", history,
                               lambda rows: rows == tuple((str(value), 1) for value in range(1, 6)), 150)
         state = quiet(ssh, f"docker inspect {container} --format '{{{{.State.Running}}}}|{{{{.State.ExitCode}}}}'")

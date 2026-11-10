@@ -3,7 +3,7 @@ import importlib.util
 from pathlib import Path
 import sys
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -132,6 +132,22 @@ class DiscoveryShopDeploymentContractTest(unittest.TestCase):
                      'freshV1ToV5=True', "DROP DATABASE", "DROP USER", "docker rm"):
             self.assertIn(text, source)
         self.assertIn('evidence["notVerified"].remove("fresh empty Merchant V1 through V5 migration")', source)
+
+    def test_disposable_history_waits_while_flyway_table_does_not_exist(self):
+        root = MagicMock()
+        cursor = root.cursor.return_value.__enter__.return_value
+        cursor.execute.side_effect = MODULE.pymysql.err.ProgrammingError(
+            1146, "history table does not exist yet")
+
+        self.assertEqual((), MODULE.disposable_flyway_history(root, "safe_database"))
+
+    def test_disposable_history_does_not_hide_other_database_errors(self):
+        root = MagicMock()
+        cursor = root.cursor.return_value.__enter__.return_value
+        cursor.execute.side_effect = MODULE.pymysql.err.ProgrammingError(1044, "denied")
+
+        with self.assertRaises(MODULE.pymysql.err.ProgrammingError):
+            MODULE.disposable_flyway_history(root, "safe_database")
 
     def test_runtime_scenarios_cover_business_outages_and_exact_cleanup(self):
         source = (ROOT / "scripts/deploy_discovery_shop_events.py").read_text(encoding="utf-8")
