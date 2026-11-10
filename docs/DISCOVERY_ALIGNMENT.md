@@ -1,5 +1,7 @@
 # 店铺发现投影与公开查询对齐
 
+门店事件人工重复/乱序与效果失败门禁正在实施：真实业务版本1..7完成后，重投原eventId并要求Inbox仍为单行且投影时间不变；独立eventId的旧版本、同版本旧时间只能消费不能覆盖，同版本新时间必须覆盖；超过投影列长度但通过信封校验的效果失败必须同时回滚Inbox与投影，随后以原eventId防重墓碑停止重试。全部注入仍走Merchant Outbox、XXL、Broker和Discovery真实消费组，VM通过前保持“开发中”。
+
 2026-11-10状态：开发中。目标公开接口为`GET /v1/shops/discovery`，保持单体`discoverShops`的参数、错误码、响应结构、筛选、计分、排序与分页业务结果；处理方式改为discovery自有已提交投影，严禁运行时跨库Join、共享Entity或以同步读取外域数据库代替投影。
 
 全量Bootstrap子能力已实现并完成VM验收：`ee8ceee`启用独立Discovery XXL执行器，真实以页大小2遍历55页门店与2页商品；Product中断后保留RUNNING检查点和原runId，恢复后续跑完成。版本99并发新事实未被旧快照覆盖，运行中新增缺源投影保留，运行前陈旧投影清理，夹具精确清零；最终页大小恢复200。两套独立Ed25519身份只授予Merchant/Product快照读取范围，旧Discovery健康回退后当前OpenAPI逐字节恢复。证据见`verification/discovery-bootstrap.json`。该子能力标记“已实现”，阶段13与公开接口仍因其他剩余门禁保持“开发中”。

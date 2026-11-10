@@ -163,6 +163,18 @@ class DiscoveryShopDeploymentContractTest(unittest.TestCase):
         self.assertIn("ORDER BY aggregate_version DESC,created_at DESC,event_id DESC", source)
         self.assertNotIn("ORDER BY id DESC", source)
 
+    def test_runtime_scenarios_cover_duplicate_ordering_and_effect_rollback(self):
+        source = (ROOT / "scripts/deploy_discovery_shop_events.py").read_text(encoding="utf-8")
+        for text in ("insert_synthetic_shop_event", "duplicate shop event confirmation",
+                     "Old shop version/time event overwrote projection",
+                     "same-version newer shop event",
+                     "Shop Inbox/effect transaction did not roll back together",
+                     "Shop poison replay guard allowed a projection effect"):
+            self.assertIn(text, source)
+        self.assertIn('"失" * 129', source)
+        self.assertIn('duplicateEventIdDeduplicated=flow["duplicateEventIdDeduplicated"]', source)
+        self.assertIn('evidence["notVerified"].remove(item)', source)
+
 
 if __name__ == "__main__":
     unittest.main()

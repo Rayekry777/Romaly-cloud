@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import json
 from pathlib import Path
 import re
@@ -24,6 +24,7 @@ import subprocess
 import time
 import urllib.error
 import urllib.request
+import uuid
 
 import pymysql
 import yaml
@@ -538,6 +539,32 @@ def latest_outbox(databases, shop_id: int):
         return cursor.fetchone()
 
 
+def insert_synthetic_shop_event(database, shop_id: int, event_id: str, version: int,
+                                name: str, occurred_at: datetime, trace_id: str) -> None:
+    """Insert an owned committed envelope through the real Merchant Outbox publisher."""
+    with database.cursor() as cursor:
+        cursor.execute("""SELECT topic,payload FROM event_outbox
+            WHERE producer_service='roamly-merchant' AND event_type=%s AND aggregate_id=%s
+            ORDER BY aggregate_version DESC,created_at DESC,event_id DESC LIMIT 1""",
+            (EVENT_TYPE, str(shop_id)))
+        row = cursor.fetchone()
+        if row is None:
+            raise AssertionError("Synthetic shop event requires an owned authority snapshot")
+        payload = row[1]
+        if isinstance(payload, (bytes, bytearray)):
+            payload = payload.decode()
+        if isinstance(payload, str):
+            payload = json.loads(payload)
+        payload.update(name=name, aggregateVersion=version,
+                       occurredAt=occurred_at.replace(tzinfo=None).isoformat())
+        cursor.execute("""INSERT INTO event_outbox(event_id,event_type,aggregate_type,aggregate_id,
+            aggregate_version,occurred_at,trace_id,producer_service,topic,payload,global_outcome,
+            delivery_state,attempts,available_at) VALUES(%s,%s,'Shop',%s,%s,%s,%s,
+            'roamly-merchant',%s,%s,'COMMITTED','PENDING',0,NOW(6))""",
+            (event_id, EVENT_TYPE, str(shop_id), version, occurred_at.replace(tzinfo=None),
+             trace_id, row[0], json.dumps(payload, ensure_ascii=False, separators=(",", ":"))))
+
+
 def verify_full_snapshot(databases, shop_id: int, outbox) -> None:
     payload = outbox[6]
     if isinstance(payload, (bytes, bytearray)): payload = payload.decode()
@@ -582,7 +609,7 @@ def verify_business_flows(ssh, databases, nonce: str) -> dict:
     user_phone = "138" + str(int(nonce[8:16], 16) % 100_000_000).zfill(8)
     owned = {"admin": None, "adminToken": None, "account": None, "application": None,
              "media": None, "shop": None, "user": None, "userToken": None,
-             "voucher": None, "reviews": [], "events": []}
+             "voucher": None, "reviews": [], "events": [], "syntheticEvents": []}
     hours = json.dumps([{"dayOfWeek": day, "closed": False,
                          "periods": [{"open": "09:00", "close": "21:00"}]}
                         for day in ("MONDAY","TUESDAY","WEDNESDAY","THURSDAY","FRIDAY","SATURDAY","SUNDAY")],
@@ -690,12 +717,94 @@ def verify_business_flows(ssh, databases, nonce: str) -> dict:
         gateway_request("DELETE", f"/v1/shops/{owned['shop']}/reviews/me",
                         token=user_token, expected=204)
         wait_event(databases, owned["shop"], 7); wait_projection(databases, owned["shop"], 7)
+        business = latest_outbox(databases, owned["shop"])
+        before = one(databases["discovery"], """SELECT name,aggregate_version,occurred_at,projected_at
+            FROM shop_discovery_projection WHERE shop_id=%s""", (owned["shop"],))
+
+        # Requeue the exact real eventId; Inbox must acknowledge it without a second effect.
+        with databases["merchant"].cursor() as cursor:
+            cursor.execute("""UPDATE event_outbox SET delivery_state='PENDING',confirmed_at=NULL,
+                lease_token=NULL,lease_until=NULL,available_at=NOW(6) WHERE event_id=%s
+                AND delivery_state='CONFIRMED'""", (business[0],))
+            if cursor.rowcount != 1:
+                raise AssertionError("Exact shop event could not be requeued")
+        wait_until("duplicate shop event confirmation", lambda: one(databases["merchant"],
+            "SELECT delivery_state,attempts FROM event_outbox WHERE event_id=%s", (business[0],)),
+            lambda row: row is not None and row[0] == "CONFIRMED" and row[1] >= 2, 120)
+        if one(databases["discovery"], """SELECT
+            (SELECT COUNT(*) FROM event_consumption WHERE consumer_name=%s AND event_id=%s),
+            (SELECT name FROM shop_discovery_projection WHERE shop_id=%s),
+            (SELECT aggregate_version FROM shop_discovery_projection WHERE shop_id=%s),
+            (SELECT occurred_at FROM shop_discovery_projection WHERE shop_id=%s),
+            (SELECT projected_at FROM shop_discovery_projection WHERE shop_id=%s)""",
+            (CONSUMER, business[0], owned["shop"], owned["shop"], owned["shop"],
+             owned["shop"])) != (1, before[0], before[1], before[2], before[3]):
+            raise AssertionError("Duplicate shop event changed its durable effect")
+
+        projected_at = before[2].replace(tzinfo=timezone.utc)
+        synthetic = []
+        stale = str(uuid.uuid4()); synthetic.append(stale)
+        insert_synthetic_shop_event(databases["merchant"], owned["shop"], stale, 6,
+                                    "旧版本不得覆盖", projected_at + timedelta(minutes=3), nonce)
+        older = str(uuid.uuid4()); synthetic.append(older)
+        insert_synthetic_shop_event(databases["merchant"], owned["shop"], older, 7,
+                                    "同版本旧时间不得覆盖",
+                                    projected_at - timedelta(microseconds=1), nonce)
+        for event_id in (stale, older):
+            wait_until("synthetic shop fence", lambda value=event_id: one(databases["discovery"],
+                "SELECT COUNT(*) FROM event_consumption WHERE consumer_name=%s AND event_id=%s",
+                (CONSUMER, value)), lambda row: row == (1,), 120)
+        if one(databases["discovery"],
+               "SELECT name,aggregate_version FROM shop_discovery_projection WHERE shop_id=%s",
+               (owned["shop"],)) != (before[0], 7):
+            raise AssertionError("Old shop version/time event overwrote projection")
+
+        newer = str(uuid.uuid4()); synthetic.append(newer)
+        newer_name = "同版本新时间-" + nonce
+        insert_synthetic_shop_event(databases["merchant"], owned["shop"], newer, 7,
+                                    newer_name, projected_at + timedelta(microseconds=1), nonce)
+        wait_until("same-version newer shop event", lambda: one(databases["discovery"],
+            "SELECT name,aggregate_version FROM shop_discovery_projection WHERE shop_id=%s",
+            (owned["shop"],)), lambda row: row == (newer_name, 7), 120)
+
+        # A valid envelope with an overlong DB effect must roll back Inbox and projection together.
+        failed = str(uuid.uuid4()); synthetic.append(failed)
+        failure_log_start = datetime.now(timezone.utc).isoformat()
+        insert_synthetic_shop_event(databases["merchant"], owned["shop"], failed, 8,
+                                    "失" * 129, projected_at + timedelta(microseconds=2), nonce)
+        wait_until("shop effect-failure accepted by Broker", lambda: one(databases["merchant"],
+            "SELECT delivery_state FROM event_outbox WHERE event_id=%s", (failed,)),
+            lambda row: row == ("CONFIRMED",), 120)
+        time.sleep(8)
+        if one(databases["discovery"], """SELECT
+            (SELECT COUNT(*) FROM event_consumption WHERE consumer_name=%s AND event_id=%s),
+            (SELECT name FROM shop_discovery_projection WHERE shop_id=%s),
+            (SELECT aggregate_version FROM shop_discovery_projection WHERE shop_id=%s)""",
+            (CONSUMER, failed, owned["shop"], owned["shop"])) != (0, newer_name, 7):
+            raise AssertionError("Shop Inbox/effect transaction did not roll back together")
+        failure_logs = quiet(ssh, "docker logs --since " + shlex.quote(failure_log_start)
+                             + " --tail 300 roamly-cloud-discovery-1 2>&1")
+        if "[发现门店投影]" not in failure_logs or "消息处理失败" not in failure_logs:
+            raise AssertionError("Shop effect failure was not observed by the consumer")
+        with databases["discovery"].cursor() as cursor:
+            cursor.execute("""INSERT INTO event_consumption
+                (consumer_name,event_id,aggregate_type,aggregate_id,aggregate_version)
+                VALUES(%s,%s,'Shop',%s,8)""", (CONSUMER, failed, str(owned["shop"])))
+        time.sleep(8)
+        if one(databases["discovery"],
+               "SELECT name,aggregate_version FROM shop_discovery_projection WHERE shop_id=%s",
+               (owned["shop"],)) != (newer_name, 7):
+            raise AssertionError("Shop poison replay guard allowed a projection effect")
+        owned["syntheticEvents"].extend(synthetic)
         return {"shopId": owned["shop"], "finalVersion": 7,
                 "creation": True, "governance": True, "reviewCreate": True,
                 "reviewUpdate": True, "reviewDelete": True,
                 "discoveryOutageCatchup": True, "brokerOutageRetention": True,
                 "brokerRecovery": True, "sameEventIdAfterRecovery": True,
-                "noOpDoesNotIncrement": True, "owned": owned}
+                "noOpDoesNotIncrement": True, "duplicateEventIdDeduplicated": True,
+                "staleVersionRejected": True, "sameVersionOlderOccurredAtRejected": True,
+                "sameVersionNewerOccurredAtApplied": True,
+                "inboxEffectFailureRolledBack": True, "owned": owned}
     except BaseException as failure:
         failure.ownedFixtures = owned
         raise
@@ -988,7 +1097,15 @@ def main(argv=None):
             reviewDelete=flow["reviewDelete"], fullSnapshot=True, brokerAccepted=True,
             outboxConfirmed=True, inboxConsumed=True, projectionApplied=True)
         evidence["versioning"].update(independentVersion=True, exactIncrement=True,
-                                      noOpDoesNotIncrement=flow["noOpDoesNotIncrement"])
+            noOpDoesNotIncrement=flow["noOpDoesNotIncrement"],
+            duplicateEventIdDeduplicated=flow["duplicateEventIdDeduplicated"],
+            staleVersionRejected=flow["staleVersionRejected"],
+            sameVersionOlderOccurredAtRejected=flow["sameVersionOlderOccurredAtRejected"],
+            sameVersionNewerOccurredAtApplied=flow["sameVersionNewerOccurredAtApplied"],
+            inboxEffectFailureRolledBack=flow["inboxEffectFailureRolledBack"])
+        for item in ("synthetic duplicate and out-of-order event injection",
+                     "Inbox effect-failure rollback injection"):
+            evidence["notVerified"].remove(item)
         evidence["recovery"].update(discoveryOutageCatchup=flow["discoveryOutageCatchup"],
             brokerOutageOutboxRetention=flow["brokerOutageRetention"],
             brokerRecovery=flow["brokerRecovery"])
@@ -1006,6 +1123,7 @@ def main(argv=None):
             "dedicated Pub-only producer and Topic+Group Sub-only consumer ACL verified",
             "Gateway approval, governance and review create/update/delete reached Outbox, Inbox and projection",
             "governance replay created no additional discovery event",
+            "exact duplicate, stale version, same-version time fence and Inbox/effect rollback verified",
             "Discovery outage caught up and Broker outage retained the original eventId",
             "Merchant and Discovery previous images restored on forward schema, then current images restored",
             "Product and Finance V9 remained unchanged; only Gateway 18080 is published",

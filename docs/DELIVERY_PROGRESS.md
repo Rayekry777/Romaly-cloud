@@ -1,5 +1,7 @@
 # 实施进度与Git提交总结
 
+2026-11-10 Discovery门店事件韧性收口开发中：新增真实Outbox/Broker/Inbox链路上的原eventId重投、旧版本、同版本旧/新时间和效果失败注入；重复不得二次修改投影，乱序必须被版本时间栅栏阻止，超过数据库列长度的合法信封必须同时回滚Inbox与投影并以原eventId防重墓碑停止重试。部署脚本15项和Python语法通过；VM证据产生前不改变阶段13与公开接口状态。
+
 2026-11-10 Discovery全量Bootstrap子能力已实现并通过VM：`ee8ceee`完成独立执行器和每日03:30串行任务、两套最小权限Ed25519身份、真实55页门店/2页商品遍历、Product中断失败关闭及原runId续跑。版本99并发新事实保留，运行中新增缺源投影保留，运行前陈旧投影清理，最终页大小200；源非法行0、夹具0。旧Discovery在V4健康回退后当前OpenAPI逐字节恢复，Merchant/Product镜像、Finance V9、无主机端口和只读根约束不变。首次缺身份失败`a0eaa22`已安全恢复并保留诊断证据。Discovery与infrastructure共69项通过（8项条件跳过），部署脚本20项和Python语法通过。证据为`verification/discovery-bootstrap.json`；本子能力标记已实现，但阶段13与公开接口仍因人工消息故障注入、Seata商品分支、DLQ、断电、多执行器、多Broker、TLS和阶段21保持开发中。
 
 2026-11-10 Merchant→Discovery门店增量投影已实现并通过VM：`08ba94b`完成9组门禁，覆盖正式V4→V5与空库V1→V5、回填不改`update_time`、独立Pub/Sub ACL、五秒XXL投递、真实审核建店/治理/点评增改删的版本1..7完整快照、Outbox→Broker→Inbox→投影、治理幂等无新事件、Discovery停机追平、Broker停机保留同eventId并恢复。旧Merchant/Discovery健康回退后当前SHA恢复，Product和Finance V9未变化，24组件健康、唯一18080、业务/投影/Outbox夹具0且Inbox防重事实保留。证据为`verification/discovery-shop-events.json`；门店增量子能力标记已实现，全量bootstrap已由后续`ee8ceee`完成；人工重复/乱序与效果失败注入、Seata商品分支、DLQ、断电、多执行器、多Broker、TLS和阶段21仍未完成，阶段13及公开发现接口继续开发中。

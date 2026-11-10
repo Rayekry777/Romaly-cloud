@@ -8,6 +8,8 @@ scope: Roamly 单体到独立微服务的等价迁移
 reviewStatus: confirmed
 implementationStatus: 开发中
 
+2026-11-10 Discovery门店事件韧性收口开发中：在既有真实业务版本1..7与中断恢复门禁上增加原eventId精确重投、旧版本、同版本旧/新发生时间和合法信封/非法数据库效果注入。所有合成事实仍经Merchant既有Outbox、五秒XXL发布器、真实Broker和Discovery消费组处理；效果失败必须同时回滚Inbox与投影，观察后只写原eventId防重墓碑停止毒消息，不生成新业务事件。离线部署门禁15项及Python语法通过；VM证据产生前该子能力仍为“开发中”。
+
 2026-11-10 Discovery全量Bootstrap子能力已实现并完成VM验收：`ee8ceee`启用独立`roamly-discovery`执行器和每日03:30串行任务，使用两套Ed25519身份分别限制为`merchant.discovery.reference-read`和`product.discovery.snapshot-read`。真实权威数据以页大小2完成55页门店与2页商品遍历；Product停机时Shop轮次完整提交、Product检查点保持RUNNING，恢复后复用原runId完成。版本99并发投影未被旧快照覆盖，运行中新增缺源投影保留，运行前陈旧投影清理；最终页大小恢复200。源数据非法行0、夹具0、旧Discovery在V4上健康回退后当前镜像逐字节OpenAPI恢复，Merchant/Product镜像与Finance V9不变，唯一公开端口18080。首次缺身份失败`a0eaa22`也已记录且安全恢复。证据见`docs/verification/discovery-bootstrap.json`。本子能力标记“已实现”；阶段13和`GET /v1/shops/discovery`仍因人工重复/乱序与Inbox效果失败注入、Seata商品分支、DLQ、断电、多执行器、多Broker、TLS及阶段21未完成而保持“开发中”。
 
 2026-11-10 Merchant→Discovery门店增量投影子能力已实现并完成VM验收：`08ba94b`通过9组运行门禁。Merchant正式V4→V5及独立空库V1→V5均成功，既有门店`discovery_version=version`且`update_time`逐行保持；审核建店、治理停用/恢复、点评创建/两次更新/删除依次产生版本1至7的完整`ShopDiscoveryChanged`，Outbox确认、Broker接收、Discovery Inbox单次消费和全字段投影一致。治理同幂等重放不新增事件；Discovery停机后从最早位置追平，Broker停机时本地事实保留为`SENT`、attempts增长且租约释放，恢复沿用原eventId确认。独立Pub-only/Sub-only ACL、跨Topic/跨Group/反向读写/管理拒绝和`merchantDiscoveryDelivery`五秒XXL任务均通过；旧Merchant/Discovery在前向结构上健康回退后当前SHA恢复。Product与Finance V9未变化，24组件健康且只暴露Gateway 18080，业务/投影/Outbox夹具清零并保留Discovery Inbox重放防线。证据见`docs/verification/discovery-shop-events.json`。门店增量子能力标记“已实现”，全量bootstrap已由后续`ee8ceee`完成；阶段13和公开发现接口仍因人工重复/乱序与Inbox效果失败注入、Seata商品分支、DLQ、断电、多执行器、多Broker、TLS及阶段21未完成而保持“开发中”。
