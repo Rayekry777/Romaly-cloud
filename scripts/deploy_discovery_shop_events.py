@@ -573,7 +573,9 @@ def wait_event(databases, shop_id: int, version: int):
 def verify_business_flows(ssh, databases, nonce: str) -> dict:
     """Run exact owned Gateway creation, governance and review mutations."""
     password_hash = "$2a$10$G6hLqHvzx2zpA.jIIqth4eDd.A3zafy5cFx8SflOvSl4vRKcaktxO"
-    username = "discovery-reviewer-" + nonce
+    # admin_user.username is varchar(32); retain the full 64-bit nonce while
+    # keeping a readable fixture prefix.
+    username = "disc-review-" + nonce
     merchant_phone = "139" + str(int(nonce[:8], 16) % 100_000_000).zfill(8)
     user_phone = "138" + str(int(nonce[8:16], 16) % 100_000_000).zfill(8)
     owned = {"admin": None, "adminToken": None, "account": None, "application": None,

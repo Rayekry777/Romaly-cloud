@@ -158,6 +158,8 @@ class DiscoveryShopDeploymentContractTest(unittest.TestCase):
                      "delivery_state", "verify_full_snapshot",
                      '"/v1/auth/session"', '"/v1/admin/auth/logout"'):
             self.assertIn(text, source)
+        self.assertIn('username = "disc-review-" + nonce', source)
+        self.assertLessEqual(len("disc-review-" + "f" * 16), 32)
 
 
 if __name__ == "__main__":
