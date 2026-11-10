@@ -14,5 +14,6 @@ class MerchantDiscoveryMigrationContractTest {
                 .replaceAll("\\s+", " ").toLowerCase();
         assertTrue(sql.contains("add column discovery_version bigint unsigned not null default 0"));
         assertTrue(sql.contains("update shop set discovery_version=version"));
+        assertTrue(sql.contains("update_time=update_time"));
     }
 }

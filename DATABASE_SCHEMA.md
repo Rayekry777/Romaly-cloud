@@ -7,7 +7,9 @@
 updatedAt: 2026-11-05
 baselineBusinessTables: 51
 
-2026-11-05 Discovery V4商品增量运行验收已实现（无新增DDL）：product继续复用V2 `event_outbox`，discovery复用V2 `event_consumption`并写V3 `product_discovery_projection`，V4 `bootstrap_run_id`在实时事件写入时保持NULL。真实Product V1/V2和Discovery V1至V4历史全部成功，双账号跨库读取返回1142；重复eventId、版本/发生时间栅栏和投影效果失败与Inbox同事务回滚通过。业务、投影和Outbox夹具均清零，仅保留9条Discovery及5条platform审计Inbox防重事实，数据库未清理、降级或删除卷。Merchant V5门店发现版本和门店事件尚未合入当前分支，阶段13整体仍开发中。
+2026-11-10 Merchant V5门店发现版本已完成本地迁移契约、真实运行待验收：`shop.discovery_version`独立于治理`version`；回填使用`discovery_version=version, update_time=update_time`，避免`ON UPDATE`误刷新门店业务更新时间及管理端排序。V5尚未在虚拟机执行，正式V4→V5和空库V1..V5、回填前后业务列不变仍纳入运行门禁，阶段13保持开发中。
+
+2026-11-05 Discovery V4商品增量运行验收已实现（无新增DDL）：product继续复用V2 `event_outbox`，discovery复用V2 `event_consumption`并写V3 `product_discovery_projection`，V4 `bootstrap_run_id`在实时事件写入时保持NULL。真实Product V1/V2和Discovery V1至V4历史全部成功，双账号跨库读取返回1142；重复eventId、版本/发生时间栅栏和投影效果失败与Inbox同事务回滚通过。业务、投影和Outbox夹具均清零，仅保留9条Discovery及5条platform审计Inbox防重事实，数据库未清理、降级或删除卷。Merchant V5门店发现版本和门店事件尚未完成运行验收，阶段13整体仍开发中。
 
 2026-11-05 Discovery首次部署结构前进至V4、业务验收仍开发中：V3创建门店/商品投影与检查点，V4增加bootstrap轮次、游标、状态和清理索引；当前六张discovery事实/投影表均为0行。应用启动在业务夹具前因`ShopDiscoveryService`构造器选择失败，故没有发布指针或运行容器；源码已显式标注生产注入构造器并通过本地Spring上下文测试，尚待重新部署。没有修改已执行迁移、repair、清库或删除卷。
 

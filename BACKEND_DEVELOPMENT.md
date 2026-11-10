@@ -8,7 +8,7 @@ scope: Roamly 单体到独立微服务的等价迁移
 reviewStatus: confirmed
 implementationStatus: 开发中
 
-2026-11-10 门店增量链路部署前并存与积压门禁已补强：merchant实时通知发布器显式绑定`merchantRealtimeProducer`，避免门店发现Producer启用后依赖参数名回退选择Bean；Spring上下文测试同时启用两种传输并确认两个发布器可创建。Discovery门店新消费组改为从最早可用位置消费，保证消费者首次启动前已经提交到Broker的`ShopDiscoveryChanged`不会被跳过；配置测试固定该策略。2项聚焦测试通过，公开HTTP、DDL、事件载荷和业务规则均未变化；VM运行验收仍待执行，状态保持“开发中”。
+2026-11-10 门店增量链路部署前并存、积压与迁移门禁已补强：merchant实时通知发布器显式绑定`merchantRealtimeProducer`，避免门店发现Producer启用后依赖参数名回退选择Bean；Spring上下文测试同时启用两种传输并确认两个发布器可创建。Discovery门店新消费组改为从最早可用位置消费，保证消费者首次启动前已经提交到Broker的`ShopDiscoveryChanged`不会被跳过；配置测试固定该策略。V5回填显式保留`shop.update_time`，避免新增技术版本触发MySQL `ON UPDATE`而改变业务排序和事件时间；迁移契约已固定该要求。公开HTTP、事件载荷和业务规则均未变化；VM运行验收仍待执行，状态保持“开发中”。
 
 2026-11-05 Product→Discovery商品增量投影子能力已实现并完成VM验收：`c08c4f8`在根盘73%预检、74%构建后通过14组门禁。真实公开商品创建/更新在product本地事务写完整`ProductDiscoveryChanged`，Product最小权限账号发送至`roamly-domain-event`，Discovery独立Sub-only账号以Inbox和投影效果同事务消费；重复eventId、旧版本、同版本旧/新时间、121字符毒消息回滚、消费者重启/停机追平、Broker停机时`SENT`保留同eventId及恢复确认均通过。Product旧镜像合同回滚、首次Discovery恢复缺席和当前双服务恢复通过；Product V2、Discovery真实V1至V4、Finance V9保持，实际OpenAPI/Knife4j和外部`/internal/**`拒绝通过，24组件健康且仅Gateway 18080暴露。验收夹具和Outbox均0，按消息保留策略仅留下9条Discovery与5条platform审计Inbox防重事实；未删卷或降级数据库。该子能力标记“已实现”，但阶段13及`GET /v1/shops/discovery`仍因Merchant门店完整事件、真实全量bootstrap、Seata XID分支、定制死信重放、断电/多Broker/TLS和阶段21未完成而保持“开发中”。证据见`docs/verification/discovery-product-events.json`及实际OpenAPI导出。
 
