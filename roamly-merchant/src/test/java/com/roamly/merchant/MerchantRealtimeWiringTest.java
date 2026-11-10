@@ -20,7 +20,8 @@ class MerchantRealtimeWiringTest {
                 new MapPropertySource("test", Map.of("ray.realtime.transport", "rocketmq")));
             context.registerBean(JdbcTemplate.class, () -> mock(JdbcTemplate.class));
             context.registerBean(PlatformTransactionManager.class, () -> mock(PlatformTransactionManager.class));
-            context.registerBean(DefaultMQProducer.class, () -> mock(DefaultMQProducer.class));
+            context.registerBean("merchantRealtimeProducer", DefaultMQProducer.class,
+                    () -> mock(DefaultMQProducer.class));
             context.registerBean(OpenTelemetry.class, OpenTelemetry::noop);
             context.register(MerchantRealtimeEventStore.class, MerchantRealtimePublisher.class);
             context.refresh();
