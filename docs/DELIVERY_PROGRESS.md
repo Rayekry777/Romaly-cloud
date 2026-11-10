@@ -1,5 +1,7 @@
 # 实施进度与Git提交总结
 
+2026-11-10 Discovery门店增量专用验收器已完成离线门禁、VM待执行：仅定向构建和回滚merchant/discovery，保留Merchant实时通知、Discovery商品消费者、Product运行版本与Finance V9；覆盖独立ACL、XXL任务、V4→V5和空库V1→V5、建店/治理/点评、完整快照、两类中断恢复、双旧版本回滚及精确清理。失败不降级数据库、不删除卷或真实环境文件。Python语法、10项安全测试和diff检查通过；真实证据生成前阶段13和公开发现接口继续开发中。
+
 2026-11-05 Product→Discovery商品增量投影已实现并通过VM：`c08c4f8`完成14组门禁，覆盖真实公开商品创建/更新、完整新快照、Product Pub-only与Discovery Sub-only ACL、Outbox→Broker→Inbox→投影、重复和版本/时间栅栏、毒消息事务回滚、消费者重启/停机、Broker停机保留同eventId及恢复、旧Product合同回滚、首次Discovery缺席回滚与当前恢复。Product V2、Discovery V4、Finance V9不变，实际OpenAPI/Knife4j、跨库1142、24组件、唯一18080和夹具/Outbox清零通过；Inbox防重事实按保留策略保留。商品增量子能力标记已实现，但Merchant门店事件、全量bootstrap、Seata分支、定制死信和阶段21未完成，阶段13及公开发现接口继续开发中。
 
 2026-11-05 Discovery第三次复验前修正Broker故障断言：商品新快照已通过真实投影、重复/乱序/时间栅栏、毒消息回滚、Discovery重启和消费者停机恢复；Broker停机时v4商品事实正常提交，Outbox以同eventId重试9次。脚本原错误等待`PENDING`，现按既有`JdbcOutbox`契约检查`SENT`、attempts增长、租约释放和下一重试时间；Broker确认后才允许`CONFIRMED`。失败流程恢复旧Product、Broker和23组件，Discovery及指针保持缺席、夹具清理完成。此项只修验收门禁并增加离线测试，不改变业务逻辑、DDL或公开契约；完整复验待执行。

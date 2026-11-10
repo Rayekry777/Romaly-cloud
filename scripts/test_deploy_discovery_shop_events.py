@@ -1,0 +1,126 @@
+import copy
+import importlib.util
+from pathlib import Path
+import sys
+import unittest
+from unittest.mock import patch
+
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+SPEC = importlib.util.spec_from_file_location(
+    "deploy_discovery_shop_events", ROOT / "scripts/deploy_discovery_shop_events.py")
+MODULE = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(MODULE)
+
+
+class DiscoveryShopDeploymentContractTest(unittest.TestCase):
+    def test_rejects_destructive_remote_commands(self):
+        for command in ("docker compose down", "docker compose down -v",
+                        "docker volume prune", "docker system prune",
+                        "rm -rf /home/ub001/roamly-cloud", "docker image prune"):
+            with self.subTest(command=command), self.assertRaises(ValueError):
+                MODULE.guard_remote_command(command)
+
+    def test_target_confirmation_is_exact(self):
+        with patch.object(MODULE, "HOST", "192.168.126.129"):
+            self.assertEqual("192.168.126.129",
+                MODULE.parse_args(["--confirm-target", "192.168.126.129"]).confirm_target)
+            with self.assertRaises(SystemExit):
+                MODULE.parse_args(["--confirm-target", "192.168.126.130"])
+
+    def test_evidence_never_starts_as_verified(self):
+        value = MODULE.evidence_skeleton("a" * 40, "/safe/release", {
+            "merchant": "/old/merchant", "discovery": "/old/discovery"})
+        self.assertFalse(value["allPassed"])
+        self.assertFalse(any(value["transport"].values()))
+        self.assertFalse(any(value["versioning"].values()))
+        self.assertFalse(value["rollback"]["volumesRemoved"])
+        self.assertFalse(value["rollback"]["databaseDowngraded"])
+        self.assertIn("custom dead-letter replay", value["notVerified"])
+
+    def test_compose_merge_preserves_existing_message_capabilities(self):
+        compose = {"name": "roamly-cloud", "services": {
+            "merchant": {"image": "old-m", "pull_policy": "never", "read_only": True,
+                         "env_file": ["core.env", "merchant-realtime.env"], "environment": {}},
+            "discovery": {"image": "old-d", "pull_policy": "never", "read_only": True,
+                          "env_file": ["core.env", "product-consumer.env"],
+                          "environment": {"RAY_DISCOVERY_EVENTS_ENABLED": "true"}},
+        }}
+        value = MODULE.configure_compose(copy.deepcopy(compose),
+            {"merchant": "sha256:" + "1" * 64, "discovery": "sha256:" + "2" * 64},
+            "shop-producer.env", "shop-consumer.env")
+        self.assertIn("merchant-realtime.env", value["services"]["merchant"]["env_file"])
+        self.assertIn("product-consumer.env", value["services"]["discovery"]["env_file"])
+        self.assertIn("shop-producer.env", value["services"]["merchant"]["env_file"])
+        self.assertIn("shop-consumer.env", value["services"]["discovery"]["env_file"])
+        self.assertEqual("true", value["services"]["discovery"]["environment"]
+                         ["RAY_DISCOVERY_SHOP_EVENTS_ENABLED"])
+        self.assertEqual("true", value["services"]["merchant"]["environment"]
+                         ["RAY_MERCHANT_DISCOVERY_EVENTS_ENABLED"])
+
+    def test_compose_rejects_host_ports_and_writable_roots(self):
+        base = {"name": "roamly-cloud", "services": {
+            "merchant": {"read_only": True, "env_file": []},
+            "discovery": {"read_only": True, "env_file": []},
+        }}
+        with self.assertRaises(RuntimeError):
+            value = copy.deepcopy(base); value["services"]["merchant"]["ports"] = ["8080:8080"]
+            MODULE.configure_compose(value, {"merchant": "m", "discovery": "d"}, "p", "c")
+        with self.assertRaises(RuntimeError):
+            value = copy.deepcopy(base); value["services"]["discovery"]["read_only"] = False
+            MODULE.configure_compose(value, {"merchant": "m", "discovery": "d"}, "p", "c")
+
+    def test_source_contains_forward_only_and_double_rollback_guards(self):
+        source = (ROOT / "scripts/deploy_discovery_shop_events.py").read_text(encoding="utf-8")
+        self.assertIn('SERVICES = ("merchant", "discovery")', source)
+        self.assertIn('target(ssh, previous[name], name)', source)
+        self.assertIn('"databaseDowngraded": False', source)
+        self.assertIn('"volumesRemoved": False', source)
+        self.assertIn('shared.finance_runtime_guard', source)
+        self.assertIn('product_pointer', source)
+        self.assertNotIn('docker compose down', source)
+        self.assertNotIn('docker volume rm', source)
+
+    def test_runtime_gate_has_reachable_success_only_after_business_cleanup(self):
+        source = (ROOT / "scripts/deploy_discovery_shop_events.py").read_text(encoding="utf-8")
+        self.assertNotIn("Business scenario gate not yet attached to exact cleanup", source)
+        self.assertIn('cleanup != {"ownedRowsRemaining": 0, "outboxRowsRemaining": 0}', source)
+        self.assertIn('evidence["allPassed"] = True', source)
+        self.assertIn("verify_business_flows", source)
+        self.assertIn("restore_previous", source)
+
+    def test_xxl_job_and_runtime_environment_contracts_are_explicit(self):
+        source = (ROOT / "scripts/deploy_discovery_shop_events.py").read_text(encoding="utf-8")
+        self.assertIn('JOB_HANDLER = "merchantDiscoveryDelivery"', source)
+        self.assertIn('JOB_SCHEDULE = "0/5 * * * * ? *"', source)
+        self.assertIn("'FIRST'", source)
+        self.assertIn("'SERIAL_EXECUTION'", source)
+        self.assertIn("executor_timeout", source)
+        self.assertIn("executor_fail_retry_count", source)
+        self.assertIn("RAY_MERCHANT_DISCOVERY_ROCKETMQ_ACCESS_KEY", source)
+        self.assertIn("RAY_DISCOVERY_SHOP_ROCKETMQ_ACCESS_KEY", source)
+        self.assertIn("RAY_MERCHANT_DISCOVERY_EVENTS_ENABLED", source)
+        self.assertIn("RAY_DISCOVERY_SHOP_EVENTS_ENABLED", source)
+
+    def test_disposable_empty_migration_is_exact_and_cleaned(self):
+        source = (ROOT / "scripts/deploy_discovery_shop_events.py").read_text(encoding="utf-8")
+        for text in ("verify_empty_merchant_migration", "roamly_merchant_check_",
+                     "merchant_check_", "range(1, 6)", "disposable_tables != formal_tables",
+                     'freshV1ToV5=True', "DROP DATABASE", "DROP USER", "docker rm"):
+            self.assertIn(text, source)
+        self.assertIn('evidence["notVerified"].remove("fresh empty Merchant V1 through V5 migration")', source)
+
+    def test_runtime_scenarios_cover_business_outages_and_exact_cleanup(self):
+        source = (ROOT / "scripts/deploy_discovery_shop_events.py").read_text(encoding="utf-8")
+        for text in ("/approval", "/suspension", "/activation", "/reviews",
+                     "docker stop roamly-cloud-discovery-1",
+                     "docker stop roamly-cloud-rocketmq-broker-1",
+                     "cleanup_business_flows", "wait_event", "wait_projection",
+                     "delivery_state", "verify_full_snapshot",
+                     '"/v1/auth/session"', '"/v1/admin/auth/logout"'):
+            self.assertIn(text, source)
+
+
+if __name__ == "__main__":
+    unittest.main()
