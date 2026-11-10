@@ -25,6 +25,8 @@ import yaml
 from artifact_integrity import require_embedded_dependencies
 import deploy_discovery_product_events as shared
 from deploy_trade_redemption_confirmation import append_env
+from discovery_snapshot_identity import (ensure_discovery_snapshot_identity,
+                                         verify_discovery_snapshot_identity)
 from discovery_xxl_job import (BOOTSTRAP_HANDLER, BOOTSTRAP_SCHEDULE,
                                EXECUTOR_ADDRESS, ensure_discovery_xxl_job)
 from remote import HOST, REMOTE_ROOT, connect
@@ -37,6 +39,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SERVICE = "discovery"
 CONTAINER = "roamly-cloud-discovery-1"
 PRODUCT_CONTAINER = "roamly-cloud-product-1"
+MERCHANT_CONTAINER = "roamly-cloud-merchant-1"
 JAR = ROOT / "roamly-discovery/target/roamly-discovery-1.0.0-SNAPSHOT.jar"
 EVIDENCE = ROOT / "docs/verification/discovery-bootstrap.json"
 SOURCES = (
@@ -44,6 +47,7 @@ SOURCES = (
     "deploy/Dockerfile.runtime", "deploy/Healthcheck.java",
     "scripts/deploy_discovery_bootstrap.py", "scripts/test_deploy_discovery_bootstrap.py",
     "scripts/discovery_xxl_job.py", "scripts/artifact_integrity.py",
+    "scripts/discovery_snapshot_identity.py", "scripts/service_identity_keys.py",
     "scripts/deploy_discovery_product_events.py", "scripts/remote.py",
     "scripts/vm_tunnel.py", "scripts/xxl_job_env.py", "scripts/verify_finance_refund_query.py",
 )
@@ -83,6 +87,30 @@ def configure_service(compose: dict, image: str, executor_env: str, page_size: i
         raise RuntimeError("Discovery must retain no host port and a read-only root filesystem")
 
 
+def configure_snapshot_identities(compose: dict, paths: dict[str, str]) -> None:
+    """Attach one private caller identity and two public receiver trust maps."""
+    protected = {
+        "merchant": ("INTERNAL_TRUSTED_KEYS_JSON",),
+        "product": ("RAY_INTERNAL_DISCOVERY_TRUSTED_KEYS",),
+        "discovery": ("RAY_DISCOVERY_MERCHANT_KEY_ID",
+                      "RAY_DISCOVERY_MERCHANT_PRIVATE_KEY",
+                      "RAY_DISCOVERY_PRODUCT_KEY_ID",
+                      "RAY_DISCOVERY_PRODUCT_PRIVATE_KEY",
+                      "RAY_MERCHANT_DISCOVERY_REFERENCE_URL",
+                      "RAY_PRODUCT_DISCOVERY_SNAPSHOT_URL"),
+    }
+    for service in ("merchant", "product", "discovery"):
+        if service not in compose.get("services", {}):
+            raise RuntimeError("Snapshot identity service missing from Compose")
+        append_env_once(compose["services"][service], paths[service])
+        value = compose["services"][service]
+        environment = value.get("environment") or {}
+        if not isinstance(environment, dict) or any(key in environment for key in protected[service]):
+            raise RuntimeError(service + " Compose environment overrides snapshot identity")
+        if value.get("ports") or value.get("read_only") is not True:
+            raise RuntimeError(service + " must retain no host port and a read-only root filesystem")
+
+
 def write_compose(ssh, release: str, compose: dict) -> None:
     with ssh.open_sftp() as sftp, sftp.open(release + "/compose.yaml", "w") as stream:
         stream.write(yaml.safe_dump(compose, sort_keys=False))
@@ -97,6 +125,24 @@ def deploy_discovery(ssh, release: str) -> None:
     shared.quiet(ssh, command + " config --quiet")
     shared.quiet(ssh, command + " up -d --no-deps --wait --wait-timeout 240 discovery", 300)
     shared.wait_services(ssh, (SERVICE,))
+
+
+def deploy_snapshot_services(ssh, release: str) -> None:
+    """Recreate only the two unchanged authorities and Discovery with scoped identity files."""
+    command = compose_command(release)
+    shared.quiet(ssh, command + " config --quiet")
+    shared.quiet(ssh, command
+        + " up -d --no-deps --wait --wait-timeout 240 merchant product discovery", 300)
+    shared.wait_services(ssh, ("merchant", "product", SERVICE))
+
+
+def restore_previous_services(ssh, pointers: dict[str, dict]) -> None:
+    """Restore each touched service from its own last verified Compose release."""
+    for service in ("merchant", "product", SERVICE):
+        release = pointers[service]["release"]
+        shared.quiet(ssh, compose_command(release)
+            + f" up -d --no-deps --wait --wait-timeout 240 {service}", 300)
+    shared.wait_services(ssh, ("merchant", "product", SERVICE))
 
 
 def build_image(ssh, sha: str, release: str, base_image: str) -> str:
@@ -409,14 +455,36 @@ def verify_runtime(ssh, image: str, untouched: dict) -> dict:
     return document
 
 
-def publish_pointer(ssh, pointer: dict) -> None:
-    target = REMOTE_ROOT + "/discovery-verified.json"
-    temporary = target + ".tmp-bootstrap-" + secrets.token_hex(6)
+def publish_pointers(ssh, pointers: dict[str, dict]) -> None:
+    """Publish touched verified manifests only after every runtime gate succeeds."""
+    temporary, original, renamed = {}, {}, []
     with ssh.open_sftp() as sftp:
-        with sftp.open(temporary, "w") as stream:
-            stream.write(json.dumps(pointer, ensure_ascii=False, indent=2) + "\n")
-        sftp.chmod(temporary, 0o600)
-        sftp.posix_rename(temporary, target)
+        for service, pointer in pointers.items():
+            target = f"{REMOTE_ROOT}/{service}-verified.json"
+            with sftp.open(target) as stream:
+                original[service] = stream.read().decode()
+            path = target + ".tmp-bootstrap-" + secrets.token_hex(6)
+            with sftp.open(path, "w") as stream:
+                stream.write(json.dumps(pointer, ensure_ascii=False, indent=2) + "\n")
+            sftp.chmod(path, 0o600)
+            temporary[service] = (path, target)
+        try:
+            for service in ("merchant", "product", SERVICE):
+                sftp.posix_rename(*temporary[service])
+                renamed.append(service)
+        except Exception:
+            for service in reversed(renamed):
+                _, target = temporary[service]
+                recovery = target + ".tmp-bootstrap-restore-" + secrets.token_hex(6)
+                with sftp.open(recovery, "w") as stream:
+                    stream.write(original[service])
+                sftp.chmod(recovery, 0o600)
+                sftp.posix_rename(recovery, target)
+            for service, (path, _) in temporary.items():
+                if service not in renamed:
+                    with contextlib.suppress(FileNotFoundError):
+                        sftp.remove(path)
+            raise
 
 
 def main(argv=None):
@@ -436,19 +504,32 @@ def main(argv=None):
                     str(ROOT / "deploy/Healthcheck.java")], check=True)
 
     shared.SERVICES = (SERVICE,)
-    shared.CONTAINERS = {SERVICE: CONTAINER, "product": PRODUCT_CONTAINER}
+    shared.CONTAINERS = {SERVICE: CONTAINER, "product": PRODUCT_CONTAINER,
+                         "merchant": MERCHANT_CONTAINER}
     with connect() as ssh:
         disk_before = shared.preflight_runtime(ssh)
         with ssh.open_sftp() as sftp:
             previous = json.loads(sftp.open(REMOTE_ROOT + "/discovery-verified.json").read())
+            merchant_pointer = json.loads(
+                sftp.open(REMOTE_ROOT + "/merchant-verified.json").read())
             product_pointer = json.loads(sftp.open(REMOTE_ROOT + "/product-verified.json").read())
             finance_pointer = json.loads(sftp.open(REMOTE_ROOT + "/finance-verified.json").read())
             gateway_pointer = json.loads(sftp.open(REMOTE_ROOT + "/gateway-verified.json").read())
             compose = yaml.safe_load(sftp.open(previous["release"] + "/compose.yaml").read())
-        if not re.fullmatch(re.escape(REMOTE_ROOT) + r"/releases/[a-f0-9]{40}/[^\s]+",
-                            previous["release"]):
-            raise RuntimeError("Previous Discovery release path is unsafe")
+            merchant_compose = yaml.safe_load(
+                sftp.open(merchant_pointer["release"] + "/compose.yaml").read())
+            product_compose = yaml.safe_load(
+                sftp.open(product_pointer["release"] + "/compose.yaml").read())
+        compose["services"]["merchant"] = merchant_compose["services"]["merchant"]
+        compose["services"]["product"] = product_compose["services"]["product"]
+        pointers = {SERVICE: previous, "merchant": merchant_pointer,
+                    "product": product_pointer}
+        if any(not re.fullmatch(re.escape(REMOTE_ROOT)
+                   + r"/releases/[a-f0-9]{40}/[^\s]+", value.get("release", ""))
+               for value in pointers.values()):
+            raise RuntimeError("Verified participant release path is unsafe")
         previous_document = shared.actual_service_openapi(ssh, SERVICE)
+        previous_merchant = shared.container_state(ssh, MERCHANT_CONTAINER)
         previous_product = shared.container_state(ssh, PRODUCT_CONTAINER)
         finance_before = shared.finance_runtime_guard(ssh, finance_pointer)
         untouched = shared.application_snapshot(ssh)
@@ -457,6 +538,8 @@ def main(argv=None):
         disk_after = shared.preflight_runtime(ssh)
         executor_env, group_id, job_id, job_was_enabled, job_was_next = \
             ensure_discovery_xxl_job(ssh)
+        identity_paths = ensure_discovery_snapshot_identity(ssh, {
+            "merchant": MERCHANT_CONTAINER, "product": PRODUCT_CONTAINER})
         tunnel, databases = open_databases(ssh)
         try:
             source_validation = validate_authority_sources(databases)
@@ -465,13 +548,18 @@ def main(argv=None):
                 database.close()
             tunnel.__exit__(None, None, None)
         configure_service(compose, image, executor_env, 2)
+        configure_snapshot_identities(compose, identity_paths)
         write_compose(ssh, release, compose)
         owned = None
         cleanup_result = {"sourceRowsRemaining": -1, "projectionRowsRemaining": -1}
         restored = False
         scenario = None
+        identity_verification = None
         try:
-            deploy_discovery(ssh, release)
+            deploy_snapshot_services(ssh, release)
+            identity_verification = verify_discovery_snapshot_identity(ssh, {
+                "merchant": MERCHANT_CONTAINER, "product": PRODUCT_CONTAINER,
+                "discovery": CONTAINER})
             tunnel, databases = open_databases(ssh)
             try:
                 wait_registration(databases["xxl"])
@@ -533,7 +621,9 @@ def main(argv=None):
                 raise AssertionError("Current Discovery OpenAPI did not restore byte-for-byte")
             restored = True
             if shared.container_state(ssh, PRODUCT_CONTAINER) != previous_product:
-                raise AssertionError("Product runtime changed after controlled outage")
+                raise AssertionError("Product image or isolation changed after identity activation")
+            if shared.container_state(ssh, MERCHANT_CONTAINER) != previous_merchant:
+                raise AssertionError("Merchant image or isolation changed after identity activation")
             if shared.finance_runtime_guard(ssh, finance_pointer) != finance_before:
                 raise AssertionError("Finance V9 runtime changed")
         except Exception as original:
@@ -549,8 +639,9 @@ def main(argv=None):
                             database.close()
                         tunnel.__exit__(None, None, None)
             with contextlib.suppress(Exception):
-                shared.quiet(ssh, compose_command(previous["release"])
-                             + " up -d --no-deps --wait --wait-timeout 240 discovery", 300)
+                restore_previous_services(ssh, {
+                    "merchant": merchant_pointer, "product": product_pointer,
+                    SERVICE: previous})
             with contextlib.suppress(Exception):
                 tunnel, databases = open_databases(ssh)
                 try:
@@ -599,9 +690,11 @@ def main(argv=None):
                            "timeoutSeconds": 900, "retries": 1, "enabled": True,
                            "finalLogId": final_log[0]},
             "bootstrap": scenario,
+            "serviceIdentity": identity_verification,
             "sourceValidation": source_validation,
             "cleanup": cleanup_result,
-            "isolation": {"productUnchanged": True, "financeV9Unchanged": True,
+            "isolation": {"productImageUnchanged": True, "merchantImageUnchanged": True,
+                          "financeV9Unchanged": True,
                           "onlyGatewayPublished": True, "readOnlyRoot": True,
                           "unrelatedContainersUnchanged": True,
                           "diskPreflight": disk_before, "diskPostBuild": disk_after},
@@ -618,7 +711,8 @@ def main(argv=None):
                 "concurrent source-missing projection survived while pre-run stale projections were removed",
                 "verification fixtures were removed by exact owned IDs",
                 "previous Discovery image ran on V4 and current image restored without schema downgrade",
-                "Product and Finance V9 remained unchanged; only Gateway 18080 is published",
+                "Merchant/Product images and Finance V9 remained unchanged while scoped identity configuration was activated",
+                "only Gateway 18080 is published",
             ],
             "allPassed": True,
             "notVerified": ["power loss during bootstrap", "multiple Discovery executors",
@@ -632,7 +726,18 @@ def main(argv=None):
                    "bootstrapImplemented": True, "bootstrapVerified": True,
                    "bootstrapJobVerified": True, "deployedOpenApiVerified": True,
                    "rollbackVerified": True}
-        publish_pointer(ssh, pointer)
+        merchant_current = {**merchant_pointer, "release": release, "verifiedAt": now,
+                            "configurationGitSha": sha, "verificationToolGitSha": sha,
+                            "latestVerificationEvidence":
+                                "docs/verification/discovery-bootstrap.json",
+                            "discoverySnapshotTrustVerified": True}
+        product_current = {**product_pointer, "release": release, "verifiedAt": now,
+                           "configurationGitSha": sha, "verificationToolGitSha": sha,
+                           "latestVerificationEvidence":
+                               "docs/verification/discovery-bootstrap.json",
+                           "discoverySnapshotTrustVerified": True}
+        publish_pointers(ssh, {"merchant": merchant_current, "product": product_current,
+                               SERVICE: pointer})
         EVIDENCE.write_text(json.dumps(evidence, ensure_ascii=False, indent=2) + "\n",
                             encoding="utf-8")
         (ROOT / "docs/openapi/discovery-deployed.json").write_text(

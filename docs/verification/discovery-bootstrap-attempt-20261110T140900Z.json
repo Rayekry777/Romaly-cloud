@@ -1,0 +1,27 @@
+{
+  "gitSha": "a0eaa22aa35834c0618abd4aca1bec26b1c31f59",
+  "verifiedAt": "2026-11-10T14:09:00.322688+00:00",
+  "allPassed": false,
+  "failureType": "AssertionError",
+  "failedGate": "DISCOVERY_SNAPSHOT_SERVICE_IDENTITY",
+  "diagnosis": "The existing runtime had no independent Discovery caller key or Merchant/Product receiver trust for bootstrap snapshot reads; the request failed closed before the first authority page.",
+  "remediation": "Provision two independent scoped Ed25519 identities, preserve existing trust maps, and recreate only Merchant, Product, and Discovery with unchanged authority images.",
+  "previousDiscoveryRestored": true,
+  "databaseDowngraded": false,
+  "volumesRemoved": false,
+  "credentialsExposed": false,
+  "cleanup": {
+    "sourceRowsRemaining": 0,
+    "projectionRowsRemaining": 0
+  },
+  "diskPreflight": {
+    "rootUsedPercent": 74,
+    "rootAvailableKiB": 53166660,
+    "brokerHealthy": true
+  },
+  "diskPostBuild": {
+    "rootUsedPercent": 74,
+    "rootAvailableKiB": 52548888,
+    "brokerHealthy": true
+  }
+}

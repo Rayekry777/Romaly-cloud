@@ -1,6 +1,7 @@
 """Offline safety and contract tests for the Discovery bootstrap VM gate."""
 
 from pathlib import Path
+import json
 import sys
 import unittest
 from unittest.mock import patch
@@ -9,12 +10,15 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import deploy_discovery_bootstrap as deploy
+from discovery_snapshot_identity import _validated_credential
 from discovery_xxl_job import (BOOTSTRAP_HANDLER, BOOTSTRAP_SCHEDULE,
                                EXECUTOR_ADDRESS)
+from service_identity_keys import generate
 
 
 SOURCE = (ROOT / "scripts/deploy_discovery_bootstrap.py").read_text(encoding="utf-8")
 JOB_SOURCE = (ROOT / "scripts/discovery_xxl_job.py").read_text(encoding="utf-8")
+IDENTITY_SOURCE = (ROOT / "scripts/discovery_snapshot_identity.py").read_text(encoding="utf-8")
 
 
 class DiscoveryBootstrapDeploymentTest(unittest.TestCase):
@@ -54,6 +58,34 @@ class DiscoveryBootstrapDeploymentTest(unittest.TestCase):
         deploy.configure_service(compose, "new", "executor.env", 200)
         self.assertEqual(["executor.env"], compose["services"]["discovery"]["env_file"])
         self.assertEqual(["9992"], compose["services"]["discovery"]["expose"])
+
+    def test_snapshot_identity_merge_is_additive_for_three_services(self):
+        compose = {"services": {name: {"read_only": True, "env_file": [name + ".env"]}
+                                for name in ("merchant", "product", "discovery")}}
+        deploy.configure_snapshot_identities(compose, {
+            "merchant": "merchant-snapshot.env", "product": "product-snapshot.env",
+            "discovery": "discovery-snapshot.env"})
+        for name in ("merchant", "product", "discovery"):
+            self.assertEqual([name + ".env", name + "-snapshot.env"],
+                             compose["services"][name]["env_file"])
+
+    def test_compose_environment_cannot_override_snapshot_identity(self):
+        compose = {"services": {name: {"read_only": True, "env_file": [], "environment": {}}
+                                for name in ("merchant", "product", "discovery")}}
+        compose["services"]["product"]["environment"] = {
+            "RAY_INTERNAL_DISCOVERY_TRUSTED_KEYS": "{}"}
+        with self.assertRaises(RuntimeError):
+            deploy.configure_snapshot_identities(compose, {
+                "merchant": "m.env", "product": "p.env", "discovery": "d.env"})
+
+    def test_snapshot_credential_scope_and_key_pair_are_validated(self):
+        private, trust = generate("roamly-discovery", "discovery-product-snapshot-v1",
+                                  ["product.discovery.snapshot-read"])
+        credential = {"privateKey": private, "trustedKeys": json.loads(trust)}
+        self.assertIs(credential, _validated_credential(credential, "product"))
+        credential["trustedKeys"]["discovery-product-snapshot-v1"]["scopes"] = ["wrong"]
+        with self.assertRaises(RuntimeError):
+            _validated_credential(credential, "product")
 
     def test_host_ports_and_writable_root_are_rejected(self):
         for extra in ({"ports": ["9992:9992"]}, {"read_only": False}):
@@ -109,16 +141,25 @@ class DiscoveryBootstrapDeploymentTest(unittest.TestCase):
         self.assertNotIn("docker volume", SOURCE.lower())
         self.assertNotIn("docker system prune", SOURCE.lower())
 
-    def test_only_discovery_is_replaced(self):
+    def test_only_snapshot_participants_are_recreated(self):
         self.assertIn('up -d --no-deps --wait --wait-timeout 240 discovery', SOURCE)
-        self.assertNotIn('up -d --no-deps --wait --wait-timeout 240 product', SOURCE)
-        self.assertIn('Product runtime changed after controlled outage', SOURCE)
+        self.assertIn('merchant product discovery', SOURCE)
+        self.assertIn('restore_previous_services', SOURCE)
+        self.assertIn('Product image or isolation changed after identity activation', SOURCE)
+        self.assertIn('Merchant image or isolation changed after identity activation', SOURCE)
         self.assertIn('Finance V9 runtime changed', SOURCE)
+
+    def test_snapshot_identity_is_scoped_and_never_reported(self):
+        self.assertIn('merchant.discovery.reference-read', IDENTITY_SOURCE)
+        self.assertIn('product.discovery.snapshot-read', IDENTITY_SOURCE)
+        self.assertIn('if credentials["merchant"]["privateKey"] ==', IDENTITY_SOURCE)
+        self.assertIn('privateMaterialNotReported', IDENTITY_SOURCE)
+        self.assertNotIn('print(', IDENTITY_SOURCE)
 
     def test_evidence_is_written_only_for_success(self):
         success = SOURCE.index('"scope": "DISCOVERY_RESTARTABLE_FULL_BOOTSTRAP"')
         all_passed = SOURCE.index('"allPassed": True', success)
-        pointer = SOURCE.index('publish_pointer(ssh, pointer)', all_passed)
+        pointer = SOURCE.index('publish_pointers(ssh,', all_passed)
         evidence = SOURCE.index('EVIDENCE.write_text', pointer)
         self.assertLess(success, all_passed)
         self.assertLess(all_passed, pointer)
