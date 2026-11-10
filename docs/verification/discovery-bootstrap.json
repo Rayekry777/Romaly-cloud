@@ -1,0 +1,100 @@
+{
+  "schemaVersion": 1,
+  "scope": "DISCOVERY_RESTARTABLE_FULL_BOOTSTRAP",
+  "gitSha": "ee8ceee1e57a83380e44ce6dc9f374e1d6276ca9",
+  "verifiedAt": "2026-11-10T14:18:48.691878+00:00",
+  "target": {
+    "host": "192.168.126.129",
+    "gatewayPort": 18080,
+    "service": "discovery"
+  },
+  "release": "/home/ub001/roamly-cloud/releases/ee8ceee1e57a83380e44ce6dc9f374e1d6276ca9/discovery-bootstrap",
+  "previousRelease": "/home/ub001/roamly-cloud/releases/08ba94b67637293498b34bb579d99337bd577ae2/discovery-shop-events",
+  "imageId": "sha256:adfc9ac8dc068f6e23c31ba599664b6cd26a7c9577b1ac11deb8caa94d713dcb",
+  "databaseMigration": "V4",
+  "scheduling": {
+    "handler": "discoveryProjectionBootstrap",
+    "schedule": "0 30 3 * * ? *",
+    "address": "http://discovery:9992",
+    "route": "FIRST",
+    "block": "SERIAL_EXECUTION",
+    "timeoutSeconds": 900,
+    "retries": 1,
+    "enabled": true,
+    "finalLogId": 162498
+  },
+  "bootstrap": {
+    "shopPages": 55,
+    "productPages": 2,
+    "productRunIdRetained": true,
+    "newerProjectionRetained": true,
+    "concurrentMissingSourceRetained": true,
+    "staleSourceRowsRemoved": true,
+    "failureLogId": 162346,
+    "successLogId": 162437,
+    "sourceOutageFailedClosed": true
+  },
+  "serviceIdentity": {
+    "independentKeyPairs": true,
+    "merchantScopeExact": true,
+    "productScopeExact": true,
+    "privateMaterialNotReported": true
+  },
+  "sourceValidation": {
+    "merchantInvalidRows": 0,
+    "productInvalidRows": 0
+  },
+  "cleanup": {
+    "sourceRowsRemaining": 0,
+    "projectionRowsRemaining": 0
+  },
+  "isolation": {
+    "productImageUnchanged": true,
+    "merchantImageUnchanged": true,
+    "financeV9Unchanged": true,
+    "onlyGatewayPublished": true,
+    "readOnlyRoot": true,
+    "unrelatedContainersUnchanged": true,
+    "diskPreflight": {
+      "rootUsedPercent": 74,
+      "rootAvailableKiB": 52537864,
+      "brokerHealthy": true
+    },
+    "diskPostBuild": {
+      "rootUsedPercent": 74,
+      "rootAvailableKiB": 51919836,
+      "brokerHealthy": true
+    }
+  },
+  "rollback": {
+    "previousDiscoveryHealthy": true,
+    "currentDiscoveryRestored": true,
+    "databaseDowngraded": false,
+    "volumesRemoved": false
+  },
+  "documentation": {
+    "openApi": true,
+    "knife4j": true,
+    "gatewayInternalDenied": true
+  },
+  "checks": [
+    "dedicated daily Discovery XXL executor registered with serial bounded execution",
+    "real Merchant and Product authority rows rebuilt through multiple keyset pages",
+    "Product outage failed closed after Shop completion and retained a RUNNING checkpoint",
+    "recovery reused the original Product runId and completed the projection",
+    "newer same-source projection was not overwritten by an older authority snapshot",
+    "concurrent source-missing projection survived while pre-run stale projections were removed",
+    "verification fixtures were removed by exact owned IDs",
+    "previous Discovery image ran on V4 and current image restored without schema downgrade",
+    "Merchant/Product images and Finance V9 remained unchanged while scoped identity configuration was activated",
+    "only Gateway 18080 is published"
+  ],
+  "allPassed": true,
+  "notVerified": [
+    "power loss during bootstrap",
+    "multiple Discovery executors",
+    "multi-broker failover",
+    "TLS",
+    "stage 21 full monolith parity"
+  ]
+}

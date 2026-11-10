@@ -1,13 +1,15 @@
 # Roamly Cloud 数据库结构与服务归属
 
-结构基线为单体 ray-server/src/main/resources/schema-init.sql。本工程使用各服务独立 Flyway 迁移；9 个服务库已在隔离虚拟机验证当前历史：identity V3、merchant V5、platform V7、content V3、product V2、trade V5、finance V9、support V2、discovery V4。Discovery V4现已分别由`c08c4f8`和`08ba94b`完成商品、门店增量的真实Inbox/投影同事务、故障恢复和跨版本应用回滚验收；结构未降级。finance V9已由`0841f65`完成正式V8→V9及独立空库1..9迁移验证，仅归一租约元数据，没有表、列或索引变化。
+结构基线为单体 ray-server/src/main/resources/schema-init.sql。本工程使用各服务独立 Flyway 迁移；9 个服务库已在隔离虚拟机验证当前历史：identity V3、merchant V5、platform V7、content V3、product V2、trade V5、finance V9、support V2、discovery V4。Discovery V4现已由`c08c4f8`、`08ba94b`和`ee8ceee`分别完成商品增量、门店增量与全量校准的真实事务、故障恢复和跨版本应用回滚验收；结构未降级。finance V9已由`0841f65`完成正式V8→V9及独立空库1..9迁移验证，仅归一租约元数据，没有表、列或索引变化。
+
+2026-11-10 Discovery V4全量Bootstrap运行验收完成（无新增DDL）：`discovery_projection_checkpoint`真实保留Product中断时的RUNNING游标和原runId并在恢复后完成，`shop_discovery_projection`与`product_discovery_projection`通过`bootstrap_run_id`和`projected_at`边界保护并发新投影、清理轮次前陈旧数据。真实55页门店与2页商品遍历、源非法行0、夹具0、正式Flyway仍为V1至V4；未修改迁移、清库、降级或删除卷。阶段13仍因人工消息故障注入、Seata商品分支、DLQ和阶段21未完成而开发中。
 
 2026-11-10 Merchant V5门店发现版本已完成运行验收：`shop.discovery_version BIGINT UNSIGNED NOT NULL DEFAULT 0`从既有`shop.version`回填，回填显式保持`update_time`不变；之后只由入驻建店、治理和点评聚合成功事实递增，不参与管理端乐观锁。正式V4→V5和一次性空库V1→V5（14张表）均通过，临时库、账号、容器已删除。完整门店快照写入merchant既有`event_outbox`，discovery复用V2 `event_consumption`并写V3门店投影；本批不新增其他表、索引、跨库SQL、共享Entity或物理外键。旧Merchant在V5上健康回退，随后当前V5恢复；不执行结构降级。证据见`docs/verification/discovery-shop-events.json`。
 
 updatedAt: 2026-11-10
 baselineBusinessTables: 51
 
-2026-11-10 Merchant V5回填门禁已在VM确认：`shop.discovery_version`独立于治理`version`，`discovery_version=version, update_time=update_time`未触发MySQL `ON UPDATE`误刷新；正式库Flyway历史精确为1..5，Discovery保持1..4，业务夹具和Outbox最终为0。阶段13仍因完整bootstrap、人工乱序/重复与效果失败注入、Seata商品分支、DLQ及阶段21未完成而开发中，不把本次子能力验收扩大为全量发现业务完成。
+2026-11-10 Merchant V5回填门禁已在VM确认：`shop.discovery_version`独立于治理`version`，`discovery_version=version, update_time=update_time`未触发MySQL `ON UPDATE`误刷新；正式库Flyway历史精确为1..5，Discovery保持1..4，业务夹具和Outbox最终为0。完整bootstrap已由后续`ee8ceee`完成；阶段13仍因人工乱序/重复与效果失败注入、Seata商品分支、DLQ及阶段21未完成而开发中，不把本次子能力验收扩大为全量发现业务完成。
 
 2026-11-05 Discovery V4商品增量运行验收已实现（无新增DDL）：product继续复用V2 `event_outbox`，discovery复用V2 `event_consumption`并写V3 `product_discovery_projection`，V4 `bootstrap_run_id`在实时事件写入时保持NULL。真实Product V1/V2和Discovery V1至V4历史全部成功，双账号跨库读取返回1142；重复eventId、版本/发生时间栅栏和投影效果失败与Inbox同事务回滚通过。业务、投影和Outbox夹具均清零，仅保留9条Discovery及5条platform审计Inbox防重事实，数据库未清理、降级或删除卷。该段为商品子能力当日记录；Merchant V5与门店事件已由后续`08ba94b`完成运行验收，阶段13仍因完整bootstrap及全量对齐范围未完成而开发中。
 
