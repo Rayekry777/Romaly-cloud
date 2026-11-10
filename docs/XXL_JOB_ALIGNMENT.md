@@ -32,6 +32,8 @@ merchant新增`merchantApplicationSubmissionRecovery`，按错开点评任务的
 
 同一merchant执行器新增`merchantDiscoveryDelivery`，CRON固定`0/5 * * * * ? *`，首节点、串行、60秒超时和两次失败重试。任务只领取`producer_service=roamly-merchant`且`event_type=ShopDiscoveryChanged`的专属Outbox，不与实时通知或点评媒体恢复混领；发布账号只允许向`roamly-domain-event`写入。`08ba94b`的VM门禁验证任务注册并保持启用、正常事件确认、Discovery停机积压追平、Broker停机时同eventId保留且attempts增长/租约释放、恢复后确认，以及只读根、唯一Gateway端口和旧版本回退/当前恢复。本任务标记“已实现”，证据见`docs/verification/discovery-shop-events.json`。
 
+Discovery独立执行器与`discoveryProjectionBootstrap`正在实施：目标内网地址`http://discovery:9992`，每日`03:30`运行，首节点、串行、900秒超时和一次失败重试。任务只通过merchant/product最小签名快照读取权威事实，每页投影与checkpoint在Discovery本地事务提交；来源失败保留原runId与游标，完整轮次后才清理本轮开始前且源端已不存在的旧投影。真实注册、多页校准、来源中断续跑、并发投影保护和跨版本恢复完成前保持“开发中”。
+
 ## OpenTelemetry任务Trace（已实现）
 
 identity、platform和merchant的五个现有处理器已统一接入`XxlJobTrace`。每次执行创建独立根Span，名称固定为`execute <handler>`，仅附带调度系统和处理器名两个低基数字段；任务报告保留待重试、媒体删除失败或抛出异常时标记错误。XXL-JOB Admin不传递W3C上下文，因此不把该Span描述为Admin请求的子Span。

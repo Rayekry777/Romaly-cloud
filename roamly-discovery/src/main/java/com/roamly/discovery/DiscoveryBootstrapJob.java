@@ -23,9 +23,11 @@ public class DiscoveryBootstrapJob {
     public void execute() {
         trace.run("discoveryProjectionBootstrap", () -> {
             var result = bootstrap.calibrate();
-            String summary = "shopsApplied=%d,shopsRemoved=%d,productsApplied=%d,productsRemoved=%d"
-                    .formatted(result.shops().applied(), result.shops().removed(),
-                            result.products().applied(), result.products().removed());
+            String summary = ("shopPages=%d,shopsApplied=%d,shopsRemoved=%d," +
+                    "productPages=%d,productsApplied=%d,productsRemoved=%d")
+                    .formatted(result.shops().pages(), result.shops().applied(), result.shops().removed(),
+                            result.products().pages(), result.products().applied(),
+                            result.products().removed());
             XxlJobHelper.log(summary);
             XxlJobHelper.handleSuccess(summary);
             return true;
