@@ -3,7 +3,7 @@ package com.roamly.product;
 import com.roamly.infrastructure.event.SeataOutboxOutcomeRecovery;
 import java.time.Duration;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -12,7 +12,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 @Slf4j
 @Configuration(proxyBeanMethods = false)
 @EnableScheduling
-@ConditionalOnProperty(name = "seata.enabled", havingValue = "true")
+@ConditionalOnExpression("${seata.enabled:false} and !${ray.job.enabled:false}")
 public class ProductOutboxGlobalOutcomeSchedule {
     private final SeataOutboxOutcomeRecovery recovery;
 

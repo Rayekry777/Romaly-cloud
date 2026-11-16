@@ -8,6 +8,8 @@ scope: Roamly 单体到独立微服务的等价迁移
 reviewStatus: confirmed
 implementationStatus: 开发中
 
+2026-11-16 阶段20调度终审发现Product的Seata `UNKNOWN` Outbox终态恢复仍由本地`@Scheduled`执行，开启XXL-JOB后不会停用。现新增`productGlobalOutcomeRecovery`内网处理器，并把本地轮询限定为`seata.enabled=true && ray.job.enabled=false`；XXL处理器只在两项均启用时存在。处理器继续使用同一`SeataOutboxOutcomeRecovery`、1秒最小年龄和20条批量上限，只接受TC明确终态；仍为`HELD`的XID保持原记录并向调度中心报告失败。5项聚焦测试和Product聚合compile通过，公开OpenAPI、业务状态机、金额、权限和数据库结构均未变化；XXL系统库任务注册及VM运行验收尚未完成，因此该子项和阶段20仍为“开发中”。
+
 2026-11-16 Grafana阶段20运行面板已完成VM验收：运行总览由8块扩展为11块，新增Seata事务状态PromQL、消息投递重试/积压日志信号和XXL-JOB任务失败日志信号。部署门禁经Grafana代理真实执行三条新增查询，并验证Prometheus、Loki、Tempo三数据源、10个应用健康数、12个抓取目标、当前无敏感合成Trace、SQLite强制重建持久化、只读根和唯一Gateway 18080。两类Loki面板只统计近5分钟受限失败/恢复信号，明确不是RocketMQ精确队列深度，不参与业务判断。首次部署因历史固定Trace已过查询窗口安全回滚；修正后每轮经Alloy私有OTLP发送当前Trace并按traceId精确查询，最终复验通过，证据只保存traceId SHA-256。证据见`docs/verification/grafana-deployment.json`、`loki-deployment.json`和`tempo-deployment.json`；阶段20仍须完成全部调度互斥、日志脱敏与Trace覆盖审计后才能关闭。
 
 2026-11-16 Seata与十个应用的Prometheus采集已通过VM：2.5.0按官方配置启用compact注册器和私有`9898/metrics`，双资源AT探针真实生成提交、显式回滚和超时回滚后出现`seata_transaction`；Prometheus独立`seata-server`作业绑定当前Seata镜像与探针证据。Gateway及九个业务应用、Seata和Alertmanager共12个目标全部`UP`，十个应用的`jvm_info.application`正确，Seata PromQL返回事务序列；公开Actuator仍为404，仅Gateway 18080公开。证据见`seata-deployment.json`、`seata-transactions.json`和`prometheus-deployment.json`。Prometheus/Seata指标子项已实现，阶段20仍因Grafana任务/消息/事务面板和最终日志告警闭环保持“开发中”。

@@ -14,8 +14,15 @@ class ProductRuntimeContractTest {
                 "src/main/java/com/roamly/product/ProductAuditDeliveryJob.java"));
         String fallback = Files.readString(Path.of(
                 "src/main/java/com/roamly/product/ProductAuditSchedule.java"));
+        String outcomeJob = Files.readString(Path.of(
+                "src/main/java/com/roamly/product/ProductGlobalOutcomeRecoveryJob.java"));
+        String outcomeFallback = Files.readString(Path.of(
+                "src/main/java/com/roamly/product/ProductOutboxGlobalOutcomeSchedule.java"));
         assertTrue(job.contains("@XxlJob(\"productAuditDelivery\")"));
         assertTrue(job.contains("and ${ray.job.enabled:false}"));
         assertTrue(fallback.contains("and !${ray.job.enabled:false}"));
+        assertTrue(outcomeJob.contains("@XxlJob(\"productGlobalOutcomeRecovery\")"));
+        assertTrue(outcomeJob.contains("and ${ray.job.enabled:false}"));
+        assertTrue(outcomeFallback.contains("and !${ray.job.enabled:false}"));
     }
 }

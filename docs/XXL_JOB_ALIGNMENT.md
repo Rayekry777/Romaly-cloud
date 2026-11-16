@@ -3,6 +3,8 @@
 updatedAt: 2026-11-10
 status: Admin、既有业务任务、support审计任务、门店发现投递任务及其OpenTelemetry基础已实现
 
+2026-11-16调度终审新增`productGlobalOutcomeRecovery`处理器并修复本地轮询互斥：开启Seata但未开启XXL-JOB时保留兼容`@Scheduled`，开启XXL-JOB后本地Bean不再创建，改由同一Product执行器唤醒。恢复算法、1秒最小年龄、20条上限和只信任TC明确终态的规则不变；HELD会保留原Outbox并使任务失败。源码与5项聚焦测试已通过，系统库任务注册和VM验收尚未完成，暂标记“开发中”。
+
 ## 版本与运行边界
 
 - 使用XXL-JOB 3.4.2，版本依据为官方GitHub发布记录；仓库固定官方Admin镜像摘要和官方数据库脚本SHA-256。
