@@ -7,6 +7,7 @@ import re
 import secrets
 import shlex
 import subprocess
+import time
 
 import pymysql
 
@@ -186,6 +187,15 @@ def main():
                 raise RuntimeError('Seata must not publish host ports')
             if container['Config']['User'] != '10001:10001' or not container['HostConfig']['ReadonlyRootfs']:
                 raise RuntimeError('Seata runtime hardening mismatch')
+            time.sleep(5)
+            _, metrics_out, metrics_err = ssh.exec_command(
+                'docker exec roamly-cloud-prometheus-1 wget -T 10 -qO- '
+                'http://seata-server:9898/metrics')
+            metrics = metrics_out.read().decode('utf-8', errors='replace')
+            metrics_error = metrics_err.read().decode('utf-8', errors='replace')
+            if metrics_out.channel.recv_exit_status() or metrics_error \
+                    or 'seata_transaction{' not in metrics:
+                raise RuntimeError('Seata Prometheus metrics endpoint is unavailable')
         except Exception:
             if previous:
                 old = previous['release']
@@ -217,13 +227,20 @@ def main():
             'lockKeyCompatibilitySchemaSha256': LOCK_KEY_SQL_SHA256,
             'lockKeyColumns': {'pk': 512, 'rowKey': 1024, 'characterSet': 'ascii'},
             'registry': {'type': 'nacos', 'namespace': 'roamly-dev', 'group': 'SEATA_GROUP'},
+            'metrics': {
+                'enabled': True,
+                'registryType': 'compact',
+                'exporter': 'prometheus',
+                'internalPort': 9898,
+                'transactionMetricVerified': True,
+            },
             'clientTransactionProbeVerified': False,
         }
         with ssh.open_sftp() as sftp, sftp.open(REMOTE_ROOT + '/seata-verified.json', 'w') as stream:
             stream.write(json.dumps(evidence, indent=2) + '\n')
         (ROOT / 'docs/verification/seata-deployment.json').write_text(
             json.dumps(evidence, indent=2) + '\n', encoding='utf-8')
-    print('PASS: Seata 2.5.0 is healthy with isolated DB storage, Nacos registration configuration, and no published ports.')
+    print('PASS: Seata 2.5.0 is healthy with private Prometheus metrics, isolated DB storage, Nacos registration, and no published ports.')
 
 
 if __name__ == '__main__':

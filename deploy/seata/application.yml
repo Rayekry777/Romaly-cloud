@@ -52,7 +52,10 @@ seata:
       query-limit: 1000
       max-wait: 5000
   metrics:
-    enabled: false
+    enabled: true
+    registry-type: compact
+    exporter-list: prometheus
+    exporter-prometheus-port: 9898
   transport:
     thread-factory:
       boss-thread-size: 1
