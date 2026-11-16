@@ -19,4 +19,13 @@ class MockFinanceRefundGatewayTest {
                 new MockFinanceRefundGateway("DELAYED")
                         .refund("refund-91", 300, 1, null).status());
     }
+
+    @Test void slowOnceUsesTheSameProviderKeyOnRecoveryAttempt() {
+        var gateway = new MockFinanceRefundGateway("SUCCESS", 1);
+        var first = gateway.refund("refund-91", 300, 1, "SLOW_ONCE");
+        var recovered = gateway.refund("refund-91", 300, 2, "SLOW_ONCE");
+        assertEquals(FinanceRefundGatewayResult.Status.SUCCESS, first.status());
+        assertEquals(FinanceRefundGatewayResult.Status.SUCCESS, recovered.status());
+        assertEquals(first.providerRefundNo(), recovered.providerRefundNo());
+    }
 }
