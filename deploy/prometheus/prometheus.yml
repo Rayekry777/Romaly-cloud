@@ -35,6 +35,22 @@ scrape_configs:
     metrics_path: /actuator/prometheus
     static_configs:
       - targets: [content:9090]
+  - job_name: roamly-product
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: [product:9090]
+  - job_name: roamly-finance
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: [finance:9090]
+  - job_name: roamly-support
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: [support:9090]
+  - job_name: roamly-discovery
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: [discovery:9090]
   - job_name: alertmanager
     static_configs:
       - targets: [alertmanager:9093]

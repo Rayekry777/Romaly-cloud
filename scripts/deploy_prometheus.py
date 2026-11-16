@@ -17,7 +17,10 @@ from remote import connect, execute, HOST, REMOTE_ROOT
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = '3.14.0'
 IMAGE_TAG = f'prom/prometheus:v{VERSION}'
-SERVICES = ('gateway', 'identity', 'merchant', 'platform', 'trade', 'content')
+SERVICES = (
+    'gateway', 'identity', 'merchant', 'platform', 'content',
+    'product', 'trade', 'finance', 'support', 'discovery',
+)
 INFRASTRUCTURE_JOBS = ('alertmanager',)
 SOURCES = ['deploy/prometheus', 'scripts/deploy_prometheus.py']
 SHARED_SERVICE_SOURCES = ('pom.xml', 'deploy/Healthcheck.java')
@@ -228,4 +231,4 @@ with connect() as ssh:
             stream.write(json.dumps(evidence, indent=2) + '\n')
     (ROOT / 'docs/verification/prometheus-deployment.json').write_text(
         json.dumps(evidence, indent=2) + '\n', encoding='utf-8')
-    print('PASS: Prometheus privately scrapes six healthy services; public Actuator paths stay hidden.')
+    print('PASS: Prometheus privately scrapes ten healthy applications; public Actuator paths stay hidden.')
