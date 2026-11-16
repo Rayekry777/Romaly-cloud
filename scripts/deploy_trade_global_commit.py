@@ -98,6 +98,7 @@ def read_env(sftp, path: str) -> dict[str, str]:
 def mysql_connections(ssh, stack: ExitStack):
     with ssh.open_sftp() as sftp:
         values = read_env(sftp, REMOTE_ROOT + "/core/.env")
+        xxl_values = read_env(sftp, REMOTE_ROOT + "/xxl-job/secrets.env")
     port = stack.enter_context(forward(ssh, container_ip(ssh, "roamly-cloud-mysql-1"), 3306))
     common = {"host": "127.0.0.1", "port": port, "charset": "utf8mb4",
               "autocommit": True}
@@ -105,7 +106,7 @@ def mysql_connections(ssh, stack: ExitStack):
     trade = pymysql.connect(**common, user="roamly_trade",
                             password=values["TRADE_DB_PASSWORD"], database="roamly_trade")
     xxl = pymysql.connect(**common, user="roamly_xxl_job",
-                          password=values["XXL_JOB_DB_PASSWORD"], database="roamly_xxl_job")
+                          password=xxl_values["XXL_JOB_DB_PASSWORD"], database="roamly_xxl_job")
     for connection in (root, trade, xxl):
         stack.callback(connection.close)
     return root, trade, xxl
