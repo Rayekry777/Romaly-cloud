@@ -45,7 +45,7 @@ def main():
                     str(ROOT / 'deploy/Healthcheck.java')], check=True)
 
     with connect() as ssh:
-        executor_env, group_id, job_id = ensure_product_xxl_job(ssh)
+        executor_env, group_id, job_id, outcome_job_id = ensure_product_xxl_job(ssh)
         with ssh.open_sftp() as sftp:
             current = json.loads(sftp.open(REMOTE_ROOT + '/product-verified.json').read())
             platform_current = json.loads(
@@ -141,6 +141,10 @@ def main():
             'databaseMigration': 'V2', 'fixtureRows': restored_result['fixtureRows'],
             'xxlJobGroupId': group_id, 'xxlJobId': job_id,
             'jobHandler': 'productAuditDelivery', 'schedule': result['schedule'],
+            'globalOutcomeXxlJobId': outcome_job_id,
+            'globalOutcomeHandler': 'productGlobalOutcomeRecovery',
+            'globalOutcomeSchedule': result['globalOutcomeSchedule'],
+            'globalOutcomeHeldFailureVerified': True,
             'successLogs': result['successLogs'], 'failureLogs': result['failureLogs'],
             'previousImageFailureLogId': old_failure_log,
             'localSchedulerDisabledVerified': True,
@@ -154,6 +158,9 @@ def main():
             'verifiedAt': verified_at, 'productAuditXxlJobImplemented': True,
             'productAuditXxlJobVerified': True,
             'productAuditLocalFallbackDisabled': True,
+            'productGlobalOutcomeXxlJobImplemented': True,
+            'productGlobalOutcomeXxlJobVerified': True,
+            'productGlobalOutcomeLocalFallbackDisabled': True,
             'xxlJobGroupId': group_id, 'xxlJobId': job_id,
             'latestVerificationEvidence': 'docs/verification/product-audit-job.json',
             'deployedOpenApiVerified': True, 'rollbackVerified': True,
