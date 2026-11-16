@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "gitSha": "94b7117c40840fb7835247a10aef9b189041d603",
+  "verifiedAt": "2026-11-16T14:41:48.472389+00:00",
+  "scope": "SEATA_FAILED_DISCOVERY_FIXTURE_RECOVERY",
+  "statusBefore": "RollbackFailed",
+  "manualCalibrationRequired": true,
+  "businessRowsRemainingBefore": 0,
+  "removed": {
+    "globalRows": 1,
+    "branchRows": 1,
+    "lockRows": 3,
+    "undoRows": 1
+  },
+  "remaining": {
+    "global_table": 0,
+    "branch_table": 0,
+    "lock_table": 0,
+    "undo_log": 0
+  },
+  "xidSha256": "c918784ff63de40fed2891e1a2d25b8b8d31a695fdc25d2d7d89b028c97ae0f2",
+  "undoSha256": "4da122249e3cb15b3d83709ff67e0cec5d6de4e4071a63cd03a6f60258b17114",
+  "atomicDatabaseTransaction": true,
+  "dataVolumesRemoved": false,
+  "credentialsExposed": false
+}

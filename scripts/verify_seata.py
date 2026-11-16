@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 import json
 from pathlib import Path
 import re
+import shlex
 import time
 import urllib.error
 import urllib.parse
@@ -144,6 +145,11 @@ def main():
         except urllib.error.HTTPError as error:
             if error.code != 404:
                 raise
+        _, output, _ = ssh.exec_command("date -u +%Y-%m-%dT%H:%M:%SZ")
+        restart_since = output.read().decode().strip()
+        if output.channel.recv_exit_status() or not re.fullmatch(
+                r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", restart_since):
+            raise RuntimeError('Cannot bind the Seata restart log window')
         _, output, _ = ssh.exec_command(f'docker restart {name}')
         if output.channel.recv_exit_status():
             raise RuntimeError('Seata restart failed')
@@ -153,7 +159,8 @@ def main():
         if before != after:
             raise RuntimeError('Seata system database changed across restart')
         _, output, _ = ssh.exec_command(
-            f"docker logs --tail 200 {name} 2>&1 | grep -E '(^|[[:space:]])(ERROR|Exception)([[:space:]:]|$)' | wc -l")
+            f"docker logs --since {shlex.quote(restart_since)} {name} 2>&1 "
+            "| grep -E '(^|[[:space:]])(ERROR|Exception)([[:space:]:]|$)' | wc -l")
         if int(output.read().decode().strip()) != 0:
             raise RuntimeError('Recent Seata logs contain errors')
         evidence = deployment | {

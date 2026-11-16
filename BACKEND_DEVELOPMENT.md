@@ -8,7 +8,7 @@ scope: Roamly 单体到独立微服务的等价迁移
 reviewStatus: confirmed
 implementationStatus: 开发中
 
-2026-11-16 Seata失败事务受控恢复工具已加入，当前状态“开发中”：Discovery终验的一次历史失败运行发生“全局回滚先完成、Product分支后注册”的竞态，随后旧脚本提前删除自有夹具，TC最终记录为`RollbackFailed`并保留一条Product Undo、一个分支和三把锁。清理逻辑现会先检查`roamly_seata.lock_table`，仍被Seata持有的商品夹具一律保留，不再把可恢复分支变成Dirty Undo。专用工具默认只读，仅当状态、事务名、单一Product AT分支、三张锁表、Undo操作与锁键完全一致，且商品、Outbox、命令回执、订单和投影均为0时，才允许显式确认后原子清理技术记录；实际VM处置与证据尚待执行，不据此提前关闭阶段20。
+2026-11-16 Seata失败验收事务已完成受控恢复：Discovery终验的一次历史失败运行发生“全局回滚先完成、Product分支后注册”的竞态，随后旧脚本提前删除自有夹具，TC最终记录为`RollbackFailed`并保留一条Product Undo、一个分支和三把锁。清理逻辑现会先检查`roamly_seata.lock_table`，仍被Seata持有的商品夹具一律保留。专用工具先以只读模式核对状态、事务名、单一Product AT分支、三张锁表、四项Undo操作与锁键，并确认商品、Outbox、命令回执、订单和投影均为0；显式确认后在同一MySQL事务中精确清理1条Undo、3把锁、1个分支和1个全局记录，未删除业务行。随后Seata重启、Nacos注册、协调库边界、只读根和唯一Gateway端口复验通过；重启日志门禁改为绑定本次UTC窗口，避免历史容器日志污染结论。证据见`docs/verification/seata-failed-transaction-recovery.json`与`seata-runtime.json`；阶段20仍须完成指标、仪表盘与任务全链路后才能关闭。
 
 2026-11-16 阶段17与18在本期Mock渠道测试版范围内已实现。`6f66f40` finance镜像完成两次真实`SIGKILL`：退款与结算Worker均在事务外`SLOW_ONCE`渠道调用期间以137退出，重启后先由MySQL确认30秒租约过期，再由XXL-JOB显式恢复扫描；两条链路都复用原渠道幂等键且仅形成一个渠道结果。退款保持单attempt、调用次数2、三条不可变冲回账本；结算保持单明细、调用次数2、单渠道流水及两个结果Outbox。三项finance任务状态、业务与技术夹具均恢复，上一V9镜像回滚和当前镜像复原、只读根及唯一Gateway 18080通过。本地五模块278项通过（infrastructure 35项含7项环境跳过、clients 59项、finance 184项），24项部署契约及全部Python语法通过。证据见`docs/verification/finance-fault-recovery.json`。此前“强杀未验证”及阶段17/18整体开发中的结论均为历史过程，已被本段取代；真实外部渠道、整机断电、多主机Worker、TLS和阶段21全量零差异仍是后续门禁，不反向降低本期测试版结论。
 
