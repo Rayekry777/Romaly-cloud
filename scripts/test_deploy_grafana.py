@@ -31,6 +31,13 @@ class GrafanaDeploymentContractTest(unittest.TestCase):
         self.assertIn("'messagePanelIsExactQueueDepth': False", SCRIPT)
         self.assertNotIn("down -v", SCRIPT)
 
+    def test_tempo_gate_generates_a_current_private_trace(self):
+        self.assertIn("def post_synthetic_trace", SCRIPT)
+        self.assertIn("roamly-grafana-verification", SCRIPT)
+        self.assertIn("verify-grafana-tempo", SCRIPT)
+        self.assertIn("/api/traces/{trace_id}", SCRIPT)
+        self.assertNotIn("service.name%3Droamly-verification", SCRIPT)
+
 
 if __name__ == "__main__":
     unittest.main()

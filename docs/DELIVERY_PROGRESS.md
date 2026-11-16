@@ -1,5 +1,7 @@
 # 实施进度与Git提交总结
 
+2026-11-16 Grafana首次11面板VM部署已自动回滚上一镜像：新面板、Prometheus与Loki查询未报错，严格门禁仅发现旧固定Tempo合成Trace已不在当前查询窗口。工具现每轮通过Alloy私有OTLP注入当前无敏感Trace，并按traceId经Grafana Tempo代理等待返回，证据只保存SHA-256。3项离线测试和Python语法通过，修正后的定向部署待执行。
+
 2026-11-16 Grafana阶段20面板继续开发：运行总览由8块扩展为11块，新增Seata事务状态PromQL、消息投递重试/积压LogQL信号和XXL-JOB任务失败LogQL信号。消息面板明确不是精确队列深度，避免把日志计数冒充Broker权威状态。部署门禁将真实执行三条查询并复验三数据源、SQLite持久化、只读根与端口隔离；当前JSON、Python语法和2项离线契约通过，VM定向部署待完成。
 
 2026-11-16 Seata exporter及十应用Prometheus采集已完成VM验收：官方Seata 2.5.0 compact exporter在双资源AT探针后产生`seata_transaction`；Gateway、九个业务应用、Seata和Alertmanager共12个目标全部`UP`，十个JVM应用标签和Seata PromQL均通过。Prometheus配置与规则校验、运行镜像绑定、公开Actuator 404、只读根、无额外端口及唯一Gateway 18080通过。证据见`verification/seata-deployment.json`、`seata-transactions.json`和`prometheus-deployment.json`；阶段20仍因Grafana任务/消息/事务面板和最终告警日志闭环保持“开发中”。

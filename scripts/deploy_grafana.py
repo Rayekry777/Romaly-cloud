@@ -1,5 +1,7 @@
 """Deploy private Grafana and verify the provisioned Prometheus runtime dashboard."""
 from datetime import datetime, timezone
+import base64
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -49,6 +51,45 @@ def authenticated_curl(path, method='GET', body=None):
         args += ['--header', "'Content-Type: application/json'", '--data', shlex.quote(body)]
     args.append('"http://$grafana_ip:3000' + path + '"')
     return ' '.join(args)
+
+
+def post_synthetic_trace(ssh, trace_id, span_id):
+    """Send one credential-free trace through the existing private Alloy path."""
+    started = time.time_ns()
+    payload = json.dumps({
+        'resourceSpans': [{
+            'resource': {'attributes': [
+                {'key': 'service.name',
+                 'value': {'stringValue': 'roamly-grafana-verification'}},
+                {'key': 'deployment.environment', 'value': {'stringValue': 'test'}},
+            ]},
+            'scopeSpans': [{
+                'scope': {'name': 'roamly.grafana.verification', 'version': '1'},
+                'spans': [{
+                    'traceId': trace_id, 'spanId': span_id,
+                    'name': 'verify-grafana-tempo', 'kind': 2,
+                    'startTimeUnixNano': str(started),
+                    'endTimeUnixNano': str(started + 5_000_000),
+                    'attributes': [{'key': 'roamly.synthetic',
+                                    'value': {'boolValue': True}}],
+                    'status': {'code': 1},
+                }],
+            }],
+        }],
+    }, separators=(',', ':')).encode()
+    encoded = base64.b64encode(payload).decode()
+    alloy_ip = read_output(
+        ssh, "docker inspect roamly-cloud-alloy-1 --format "
+             "'{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}'")
+    script = (
+        'import base64,urllib.request\n'
+        f'data=base64.b64decode("{encoded}")\n'
+        f'request=urllib.request.Request("http://{alloy_ip}:4318/v1/traces",data=data,'
+        'headers={"Content-Type":"application/json"},method="POST")\n'
+        'print(urllib.request.urlopen(request,timeout=15).status)\n')
+    status = read_output(ssh, "python3 - <<'ROAMLY_PY'\n" + script + 'ROAMLY_PY')
+    if status not in {'200', '202'}:
+        raise RuntimeError('Alloy did not accept the Grafana synthetic trace')
 
 
 sha = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
@@ -327,15 +368,25 @@ with connect() as ssh:
         if log_result.get('status') != 200 or not log_result.get('frames'):
             raise RuntimeError('Grafana Loki datasource query returned no log frames')
 
-        trace_search = json.loads(read_output(
-            ssh, auth_prefix + authenticated_curl(
-                f'/api/datasources/proxy/uid/{TEMPO_DATASOURCE_UID}'
-                '/api/search?tags=service.name%3Droamly-verification&limit=20')))
-        traces = trace_search.get('traces', [])
-        if not any(item.get('rootServiceName') == 'roamly-verification'
-                   and item.get('rootTraceName') == 'verify-tempo-pipeline'
-                   for item in traces):
-            raise RuntimeError('Grafana Tempo datasource proxy returned no synthetic trace')
+        trace_id = secrets.token_hex(16)
+        post_synthetic_trace(ssh, trace_id, secrets.token_hex(8))
+        trace_payload = None
+        deadline = time.monotonic() + 120
+        while time.monotonic() < deadline:
+            try:
+                trace_payload = json.loads(read_output(
+                    ssh, auth_prefix + authenticated_curl(
+                        f'/api/datasources/proxy/uid/{TEMPO_DATASOURCE_UID}'
+                        f'/api/traces/{trace_id}')))
+                serialized_trace = json.dumps(trace_payload, separators=(',', ':'))
+                if ('roamly-grafana-verification' in serialized_trace
+                        and 'verify-grafana-tempo' in serialized_trace):
+                    break
+            except RuntimeError:
+                trace_payload = None
+            time.sleep(3)
+        else:
+            raise RuntimeError('Grafana Tempo datasource proxy returned no current synthetic trace')
 
         marker = f'grafana-volume-{sha}'
         annotation_body = json.dumps({
@@ -405,7 +456,8 @@ with connect() as ssh:
         'tempoDatasource': {
             'uid': TEMPO_DATASOURCE_UID, 'type': tempo_datasource.get('type'),
             'url': tempo_datasource.get('url'), 'default': tempo_datasource.get('isDefault'),
-            'proxySearch': 'SUCCESS'
+            'proxySearch': 'SUCCESS',
+            'currentSyntheticTraceSha256': hashlib.sha256(trace_id.encode()).hexdigest()
         },
         'dashboard': {
             'uid': DASHBOARD_UID, 'title': dashboard.get('title'),
