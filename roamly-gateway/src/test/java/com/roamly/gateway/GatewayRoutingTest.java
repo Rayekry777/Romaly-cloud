@@ -56,6 +56,9 @@ class GatewayRoutingTest {
     }
     @DynamicPropertySource static void properties(DynamicPropertyRegistry registry) {
         registry.add("ray.gateway.forwarding-key",()->KEY);
+        registry.add("ray.gateway.docs.enabled", () -> "true");
+        registry.add("springdoc.api-docs.enabled", () -> "true");
+        registry.add("ray.gateway.cors.allowed-origins", () -> "https://allowed.example");
         for(String owner:Set.of("identity","merchant","platform","content","product","trade","finance","support","discovery"))
             registry.add("ray.gateway.services."+owner,()->"http://127.0.0.1:"+UPSTREAMS.get(owner).getAddress().getPort());
     }
@@ -157,6 +160,45 @@ class GatewayRoutingTest {
         assertFalse(matches(route, "GET", "/v1/merchant/ws/extra", true));
         assertEquals("lb:ws://roamly-platform", ExactRoutes.websocketUri("lb://roamly-platform"));
         assertEquals("wss://platform.example", ExactRoutes.websocketUri("https://platform.example"));
+    }
+
+    @Test void corsUsesOnlyTheConfiguredOriginAllowlist() throws Exception {
+        var allowed = client.send(HttpRequest.newBuilder(
+                        URI.create("http://127.0.0.1:" + port + "/api/v1/cities"))
+                .header("Origin", "https://allowed.example")
+                .header("Access-Control-Request-Method", "GET")
+                .method("OPTIONS", HttpRequest.BodyPublishers.noBody()).build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertEquals(200, allowed.statusCode());
+        assertEquals("https://allowed.example",
+                allowed.headers().firstValue("Access-Control-Allow-Origin").orElseThrow());
+        assertTrue(allowed.headers().firstValue("Access-Control-Allow-Credentials").isPresent());
+
+        var denied = client.send(HttpRequest.newBuilder(
+                        URI.create("http://127.0.0.1:" + port + "/api/v1/cities"))
+                .header("Origin", "https://denied.example")
+                .header("Access-Control-Request-Method", "GET")
+                .method("OPTIONS", HttpRequest.BodyPublishers.noBody()).build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertEquals(403, denied.statusCode());
+        assertTrue(denied.headers().firstValue("Access-Control-Allow-Origin").isEmpty());
+    }
+
+    @Test void developmentDocumentationUsesNineFixedServiceGroups() throws Exception {
+        var config = request("GET", "/v3/api-docs/swagger-config");
+        assertEquals(200, config.statusCode());
+        var urls = JSON.readTree(config.body()).path("urls");
+        assertEquals(9, urls.size());
+        assertTrue(java.util.stream.StreamSupport.stream(urls.spliterator(), false)
+                .anyMatch(item -> item.path("url").asString().equals("/v3/api-docs/discovery")));
+
+        var identity = request("GET", "/v3/api-docs/identity");
+        assertEquals(200, identity.statusCode());
+        assertEquals("identity", JSON.readTree(identity.body()).path("owner").asString());
+        assertEquals("/v3/api-docs", JSON.readTree(identity.body()).path("path").asString());
+        assertEquals(404, request("GET", "/v3/api-docs/unknown").statusCode());
+        assertEquals(200, request("GET", "/v3/api-docs").statusCode());
+        assertEquals(200, request("GET", "/doc.html").statusCode());
     }
 
     boolean matches(org.springframework.cloud.gateway.route.Route route, String method,

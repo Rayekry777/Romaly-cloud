@@ -9,11 +9,17 @@
 - 测试通过真实HTTP逐项检查214操作的目标服务、方法、路径和身份头清理。9个独立测试上游只验证路由，不模拟业务成功。
 - 业务服务未注册时返回503，不提供成功降级。
 
-## 当前限制
+## 当前状态
 
-阶段7仍为开发中。跨域白名单、Redis限流、文档聚合、SSE/WebSocket端到端及其余领域服务待完成；Nacos与identity真实转发已通过。此网关不能代替业务服务执行资源归属与权限检查。
+阶段7仍为开发中。214项单体基线路由及14项已审查导出别名均使用“HTTP方法+精确路径”，外部内部路径隔离、九服务Nacos转发、SSE与WebSocket端到端已有运行证据。当前源码进一步完成显式CORS白名单、Redis DB4按路由限流和测试环境九服务文档目录；本地15项Gateway测试、6项部署契约测试与依赖树通过。新能力尚未以当前SHA部署VM并执行真实Redis `429/503`、九份运行OpenAPI、SSE/WebSocket回归和跨版本回滚，因此不得提前标记“已实现”。此网关不能代替业务服务执行资源归属与权限检查。
 
-虚拟机部署使用 `scripts/deploy_gateway.py`，输入必须是已提交版本及对应JAR；部署前还会比较应用JAR内嵌的`roamly-api`和`roamly-infrastructure`与当前聚合构建产物，旧字节码直接拒绝上传。镜像标记Git SHA后固定本机内容寻址的image ID。Java基础镜像固定拉取后的digest；只有18080对外发布。失败恢复上一次已验证版本；首次部署失败只停止gateway。已完成7cf6a39→f47de0d→7cf6a39应用回滚与恢复，数据保留；详见verification/identity-rollback.json。
+## CORS、限流与文档
+
+- CORS只接受`GATEWAY_CORS_ALLOWED_ORIGINS`中的精确Origin，启动时拒绝`*`；允许凭据时不使用通配来源，只开放业务所需方法和`Authorization`、`Content-Type`、`Idempotency-Key`、请求ID头。
+- Spring Cloud Gateway `RedisRateLimiter`固定使用Redis DB4。键由路由ID与Bearer或TCP地址的SHA-256摘要组成，不把Token原文写入Redis、响应或日志。每个业务操作、导出别名、媒体读取和WebSocket握手独立计数；耗尽返回带请求ID的`429 GATEWAY_RATE_LIMITED`，Redis不可用时失败关闭为`503 GATEWAY_RATE_LIMIT_UNAVAILABLE`。
+- 文档默认关闭；`discovery`测试环境可显式启用。`/v3/api-docs`只描述Gateway索引，`/v3/api-docs/{service}`仅代理固定九服务，`/v3/api-docs/swagger-config`为Knife4j提供固定目录，`/doc.html`为唯一UI。`/swagger-ui.html`和`/swagger-ui/**`在所有环境保持404；`prod`配置显式关闭API文档、Knife4j入口和相关静态资源。
+
+虚拟机部署使用 `scripts/deploy_gateway.py`，输入必须是已提交版本及对应JAR；部署前要求根盘使用率低于75%、可用空间不少于15GiB且既有RocketMQ Broker健康，并比较应用JAR内嵌的`roamly-api`和`roamly-infrastructure`与当前聚合构建产物，旧字节码直接拒绝上传。镜像标记Git SHA后固定本机内容寻址的image ID。Java基础镜像固定拉取后的digest；只有18080对外发布。失败恢复上一次已验证版本；首次部署失败只停止gateway。已完成7cf6a39→f47de0d→7cf6a39应用回滚与恢复，数据保留；详见verification/identity-rollback.json。
 
 本期本地Maven完成编译和打包，VM仅组装非root运行镜像；按用户本地Compose测试要求，不建立未经授权的镜像发布或跨仓CI/CD。
 

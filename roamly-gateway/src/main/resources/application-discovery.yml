@@ -12,3 +12,12 @@ spring:
         username: ${NACOS_USERNAME}
         password: ${NACOS_PASSWORD}
         fail-fast: true
+springdoc:
+  api-docs:
+    enabled: ${GATEWAY_DOCS_ENABLED:true}
+ray:
+  gateway:
+    docs:
+      enabled: ${GATEWAY_DOCS_ENABLED:true}
+    rate-limit:
+      enabled: ${GATEWAY_RATE_LIMIT_ENABLED:true}

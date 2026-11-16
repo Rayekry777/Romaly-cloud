@@ -27,7 +27,8 @@ public class ExactRoutes {
 
     /** Rejects duplicate or wildcard operations at startup; no prefix fallback is installed. */
     @Bean
-    public RouteLocator operationRoutes(RouteLocatorBuilder builder, Environment environment) throws IOException {
+    public RouteLocator operationRoutes(RouteLocatorBuilder builder, Environment environment,
+            GatewayTrafficPolicy trafficPolicy) throws IOException {
         List<Operation> operations;
         try (var stream = new ClassPathResource("routes/operations.json").getInputStream()) {
             operations = JsonMapper.builder().build().readValue(stream, new TypeReference<List<Operation>>() {});
@@ -47,7 +48,8 @@ public class ExactRoutes {
             String uri = environment.getProperty("ray.gateway.services."+operation.owner(), "lb://roamly-"+operation.owner());
             routes.route(operation.operationId(), r -> r.method(HttpMethod.valueOf(operation.method()))
                 .and().path(false, "/api"+operation.path(), operation.path())
-                .filters(f -> f.rewritePath("^/api(?<segment>/.*)", "${segment}"))
+                .filters(f -> f.rewritePath("^/api(?<segment>/.*)", "${segment}")
+                        .filter(trafficPolicy.forRoute(operation.operationId())))
                 .uri(uri));
         }
         String platform = environment.getProperty("ray.gateway.services.platform", "lb://roamly-platform");
@@ -55,11 +57,24 @@ public class ExactRoutes {
         routes.route("merchant-websocket", route -> route.method(HttpMethod.GET)
                 .and().header(HttpHeaders.UPGRADE, "(?i)websocket")
                 .and().path(false, "/api/v1/merchant/ws", "/v1/merchant/ws")
-                .filters(filters -> filters.rewritePath("^/api(?<segment>/.*)", "${segment}"))
+                .filters(filters -> filters.rewritePath("^/api(?<segment>/.*)", "${segment}")
+                        .filter(trafficPolicy.forRoute("merchant-websocket")))
                 .uri(websocketPlatform));
         routes.route("public-consumer-media-content", route -> route.method(HttpMethod.GET)
                 .and().path(false, "/media/user/{purpose}/{ownerUserId}/{year}/{month}/{filename}")
+                .filters(filters -> filters.filter(
+                        trafficPolicy.forRoute("public-consumer-media-content")))
                 .uri(platform));
+        if (environment.getProperty("ray.gateway.docs.enabled", Boolean.class, false)) {
+            for (String owner : OWNERS.stream().sorted().toList()) {
+                String uri = environment.getProperty("ray.gateway.services." + owner,
+                        "lb://roamly-" + owner);
+                routes.route("docs-" + owner, route -> route.method(HttpMethod.GET)
+                        .and().path(false, "/v3/api-docs/" + owner)
+                        .filters(filters -> filters.setPath("/v3/api-docs"))
+                        .uri(uri));
+            }
+        }
         return routes.build();
     }
 
