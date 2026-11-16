@@ -1,5 +1,7 @@
 # Seata 对齐记录
 
+2026-11-16 Prometheus指标子项处于“开发中”：协调器使用官方`seata.metrics`配置启用compact注册器、Prometheus exporter与内部9898端口，不映射宿主机。部署门禁只确认私有端点启动；双资源AT探针完成后必须实际读到`seata_transaction`，并把探针SHA写入部署证据，避免把空进程端点可达误写成事务指标已验证。首次严格门禁失败已自动回退上一镜像，VM最终复验待执行。
+
 ## 固定版本与边界
 
 - Spring Cloud Alibaba `2025.1.0.0` 实际解析 `org.apache.seata:seata-spring-boot-starter:2.5.0`，服务端固定为 Apache Seata `2.5.0`，不单独覆盖客户端版本。

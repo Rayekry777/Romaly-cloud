@@ -194,7 +194,7 @@ def main():
             metrics = metrics_out.read().decode('utf-8', errors='replace')
             metrics_error = metrics_err.read().decode('utf-8', errors='replace')
             if metrics_out.channel.recv_exit_status() or metrics_error \
-                    or 'seata_transaction{' not in metrics:
+                    or len(metrics.encode('utf-8')) > 1024 * 1024:
                 raise RuntimeError('Seata Prometheus metrics endpoint is unavailable')
         except Exception:
             if previous:
@@ -232,7 +232,11 @@ def main():
                 'registryType': 'compact',
                 'exporter': 'prometheus',
                 'internalPort': 9898,
-                'transactionMetricVerified': True,
+                'privateEndpointVerified': True,
+                # The compact registry is in memory and has no transaction
+                # series immediately after a fresh process start.  The finite
+                # AT probe closes this gate after generating real traffic.
+                'transactionMetricVerified': False,
             },
             'clientTransactionProbeVerified': False,
         }

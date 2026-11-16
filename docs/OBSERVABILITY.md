@@ -1,5 +1,7 @@
 # 运行观测对齐
 
+2026-11-16 Seata 2.5.0私有指标接入处于“开发中”：官方compact/Prometheus配置固定内部`9898/metrics`且无主机端口。首次候选健康后因门禁要求空进程立即存在事务序列而安全回滚；现将端点启动与真实事务样本分离，部署先验证私有HTTP端点，有限双资源AT探针随后生成提交、回滚和超时流量并要求`seata_transaction`出现。源码与离线契约已更新，VM复验尚未完成。
+
 阶段20整体开发中；当前六个运行服务的指标采集、Grafana内网仪表盘、Alertmanager内网路由、Loki/Alloy集中日志、Tempo/Alloy OTLP接收基础、现有HTTP/OpenFeign链路、identity审计和merchant实时RocketMQ链路及五个XXL-JOB任务Trace均已实现。尚未迁移服务的链路追踪和对外通知能力尚未完成。
 
 ## 指标边界

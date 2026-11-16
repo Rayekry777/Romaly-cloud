@@ -1,5 +1,7 @@
 # 实施进度与Git提交总结
 
+2026-11-16 Seata私有Prometheus指标接入继续开发：官方2.5.0配置启用compact注册器和内部9898端点。首次候选容器健康，但“新进程必须立即含事务序列”的部署断言失败并自动回滚上一镜像；零流量进程不能代替事务指标验收。门禁现拆为私有端点可达与双资源AT探针后`seata_transaction`实际出现两步，并要求远程/本地证据同步。代码、配置与离线测试已更新，VM重部署和探针复验待完成，阶段20不提前关闭。
+
 2026-11-16 Seata失败验收事务已完成受控恢复。历史Discovery终验失败运行留下单笔`RollbackFailed`、一条Product Undo、一个分支和三把锁，根因是协调器先处理全局回滚、后处理Product分支注册，而旧清理逻辑未等待异步分支恢复。终验脚本现在检测到商品锁即保留夹具；专用工具默认只读，严格匹配状态、分支、三把锁、四项Undo及商品/Outbox/回执/订单/投影空集后，显式原子清理技术记录且未删除业务行。VM重启同时暴露Nacos尚未就绪时Seata曾自动重试，最终服务恢复；运行门禁改为只检查本次UTC重启窗口，随后重启、注册、协调库边界、日志、只读根和唯一18080端口通过。13项离线测试和Python语法通过，证据见`verification/seata-failed-transaction-recovery.json`与`seata-runtime.json`；阶段20仍为“开发中”。
 
 2026-11-16 阶段13与`GET /v1/shops/discovery`最终验收通过，公开接口实施矩阵正式收口为214/214。真实下单验证Product Seata提交事件进入Discovery恰好一次，末端失败使库存和Outbox整体回滚；阻断同步回调后UNKNOWN不接受TC `Finished`，由Trade V6的5秒持久任务按原XID恢复。查询覆盖城市/分类/类型/关键词/定位、四排序、全候选排序后分页、销量与代表券选择、非法参数和Long字符串化；100次Gateway请求P95为78.623ms。自有夹具与触发器清零、Inbox防重事实保留，Product/Trade/Discovery容器ID未变化且仅Gateway 18080公开。证据为`verification/discovery-final.json`；此前“213/214”及“阶段13开发中”均为历史记录，阶段21全量单体对比仍待完成。

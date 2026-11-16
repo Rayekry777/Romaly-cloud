@@ -183,6 +183,14 @@ def main():
         if result['timeoutQueriedStatus'] not in ('TimeoutRollbacked', 'Finished'):
             raise RuntimeError('Unexpected queried timeout outcome')
         resources, coordinator, cleanup_seconds = query_result(ssh, probe_values, result)
+        _, metrics_output, metrics_error = ssh.exec_command(
+            'docker exec roamly-cloud-prometheus-1 wget -T 10 -qO- '
+            'http://seata-server:9898/metrics')
+        metrics = metrics_output.read().decode('utf-8', errors='replace')
+        metrics_stderr = metrics_error.read().decode('utf-8', errors='replace')
+        if metrics_output.channel.recv_exit_status() or metrics_stderr \
+                or 'seata_transaction{' not in metrics:
+            raise RuntimeError('Seata transaction metric was not emitted after the AT probe')
         evidence = {
             'gitSha': sha,
             'verifiedAt': datetime.now(timezone.utc).isoformat(),
@@ -211,9 +219,24 @@ def main():
             'queryFailureHoldsOutboxByUnitTest': True,
             'outboxOutcomeAdapterVerifiedByThisProbe': False,
             'businessOrchestrationVerified': False,
+            'privatePrometheusEndpointVerified': True,
+            'transactionMetricVerified': True,
         }
         (ROOT / 'docs/verification/seata-transactions.json').write_text(
             json.dumps(evidence, indent=2) + '\n', encoding='utf-8')
+        server.setdefault('metrics', {}).update({
+            'privateEndpointVerified': True,
+            'transactionMetricVerified': True,
+            'transactionProbeGitSha': sha,
+        })
+        server_json = json.dumps(server, indent=2) + '\n'
+        with ssh.open_sftp() as sftp:
+            temporary = REMOTE_ROOT + '/seata-verified.json.tmp'
+            with sftp.open(temporary, 'w') as stream:
+                stream.write(server_json)
+            sftp.posix_rename(temporary, REMOTE_ROOT + '/seata-verified.json')
+        (ROOT / 'docs/verification/seata-deployment.json').write_text(
+            server_json, encoding='utf-8')
     print('PASS: two-resource Seata AT commit, explicit rollback, timeout rollback, and cleanup verified.')
 
 
