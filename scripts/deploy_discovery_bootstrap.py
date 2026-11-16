@@ -270,23 +270,47 @@ def wait_registration(database, present=True, timeout=100) -> None:
     raise AssertionError("Discovery executor registration state differs")
 
 
-def trigger(database, job_id: int, expected_code: int, timeout=240):
-    before = scalar(database, "SELECT COALESCE(MAX(id),0) FROM xxl_job_log WHERE job_id=%s",
-                    (job_id,))
-    set_job(database, job_id, True)
-    deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline:
-        with database.cursor() as cursor:
-            cursor.execute("""SELECT id,trigger_code,handle_code,executor_address,handle_msg
-                FROM xxl_job_log WHERE job_id=%s AND id>%s AND handle_code=%s
-                ORDER BY id LIMIT 1""", (job_id, before, expected_code))
-            row = cursor.fetchone()
-        if row:
-            if row[1] != 200 or row[3] != EXECUTOR_ADDRESS:
-                raise AssertionError("Discovery bootstrap ran on an unexpected executor")
+def retryable_source_unavailable(row) -> bool:
+    """Accept only the short network gap caused by the deliberate source restart."""
+    if row is None or row[2] != 500:
+        return False
+    message = str(row[4] or "").lower()
+    return "network is unreachable" in message or "connection refused" in message
+
+
+def trigger(database, job_id: int, expected_code: int, timeout=240,
+            retry_source_unavailable=False, max_attempts=3):
+    """Trigger one XXL execution, with a bounded retry after a deliberate source outage."""
+    attempts = max_attempts if retry_source_unavailable else 1
+    observed = []
+    for attempt in range(attempts):
+        before = scalar(database,
+            "SELECT COALESCE(MAX(id),0) FROM xxl_job_log WHERE job_id=%s", (job_id,))
+        set_job(database, job_id, True)
+        deadline = time.monotonic() + timeout
+        row = None
+        while time.monotonic() < deadline:
+            with database.cursor() as cursor:
+                cursor.execute("""SELECT id,trigger_code,handle_code,executor_address,handle_msg
+                    FROM xxl_job_log WHERE job_id=%s AND id>%s
+                    AND handle_code IN (200,500) ORDER BY id LIMIT 1""", (job_id, before))
+                row = cursor.fetchone()
+            if row:
+                break
+            time.sleep(1)
+        if row is None:
+            raise AssertionError("Discovery bootstrap did not produce a terminal XXL result")
+        if row[1] != 200 or row[3] != EXECUTOR_ADDRESS:
+            raise AssertionError("Discovery bootstrap ran on an unexpected executor")
+        if row[2] == expected_code:
             return row
-        time.sleep(1)
-    raise AssertionError("Discovery bootstrap did not produce the expected XXL result")
+        observed.append((row[0], row[2]))
+        if not retry_source_unavailable or expected_code != 200 \
+                or not retryable_source_unavailable(row) or attempt + 1 >= attempts:
+            raise AssertionError("Discovery bootstrap produced an unexpected XXL result: "
+                                 + repr(observed))
+        time.sleep(5)
+    raise AssertionError("Discovery bootstrap recovery attempts were exhausted")
 
 
 def insert_fixtures(databases, token: str) -> dict:
@@ -580,7 +604,8 @@ def main(argv=None):
                 insert_concurrent_projection(databases, owned)
                 shared.quiet(ssh, "docker start " + PRODUCT_CONTAINER)
                 shared.wait_services(ssh, ("product", SERVICE))
-                success_log = trigger(databases["xxl"], job_id, 200)
+                success_log = trigger(databases["xxl"], job_id, 200,
+                    retry_source_unavailable=True)
                 scenario = verify_success_state(databases, owned, failed, success_log)
                 scenario.update(failureLogId=failed_log[0], successLogId=success_log[0],
                                 sourceOutageFailedClosed=True)

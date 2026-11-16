@@ -1,5 +1,7 @@
 # 实施进度与Git提交总结
 
+2026-11-16 Discovery当前镜像首次发布在Bootstrap来源中断恢复门禁失败并自动回滚：Product恢复健康后的首个调度仍遇到短暂网络不可达，旧工具因只筛选期望200而超时。现改为读取真实终态，只对网络不可达/连接拒绝执行最多3次有界重触发，业务异常不重试；21项离线测试和语法通过。失败证据为`verification/discovery-bootstrap-attempt-20261116T154148Z.json`，夹具、卷、数据库版本和上一运行版本均安全。
+
 2026-11-16阶段20补Trace时发现Discovery合法无关键词查询返回500，根因是微服务窗口排序拼出MySQL 8.4不支持的`ORDER BY 0 DESC`。单体始终使用CASE表达式且运行语义正确，无需同步修改；微服务已改为有/无关键词统一使用同一CASE，保持原代表券排序业务规则。2项SQL契约已添加，模块回归与VM公开接口/P95复验前保持“开发中”。
 
 2026-11-16 Product Seata UNKNOWN Outbox恢复已统一到XXL-JOB并通过VM：`productGlobalOutcomeRecovery`仅在Seata与XXL同时启用时加载，原本地轮询只在Seata启用且XXL关闭时加载。`4a53604`完成19组检查，HELD保持原事件且调度失败可见，审计任务/Broker/Inbox、旧镜像失败、当前恢复、V2、OpenAPI、只读根及唯一Gateway 18080均通过。前两次门禁发现并修正调度在途竞态和审计/发现事件混查，均自动回滚且夹具清零。Java 5项、部署契约4项、Product compile与Python语法通过；本子项“已实现”，阶段20继续进行其余终审。

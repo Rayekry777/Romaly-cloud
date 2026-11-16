@@ -103,8 +103,21 @@ class DiscoveryBootstrapDeploymentTest(unittest.TestCase):
         self.assertIn('docker stop " + PRODUCT_CONTAINER', SOURCE)
         self.assertIn('trigger(databases["xxl"], job_id, 500)', SOURCE)
         self.assertIn('docker start " + PRODUCT_CONTAINER', SOURCE)
-        self.assertIn('trigger(databases["xxl"], job_id, 200)', SOURCE)
+        self.assertIn('retry_source_unavailable=True', SOURCE)
         self.assertIn('checkpoint[1] != failed["productRunId"]', SOURCE)
+
+    def test_only_transport_unavailability_is_retryable_after_source_restart(self):
+        retryable = (1, 200, 500, deploy.EXECUTOR_ADDRESS,
+                     "java.net.SocketException: Network is unreachable")
+        refused = (2, 200, 500, deploy.EXECUTOR_ADDRESS,
+                   "java.net.ConnectException: Connection refused")
+        business_failure = (3, 200, 500, deploy.EXECUTOR_ADDRESS,
+                            "IllegalStateException: invalid projection state")
+        self.assertTrue(deploy.retryable_source_unavailable(retryable))
+        self.assertTrue(deploy.retryable_source_unavailable(refused))
+        self.assertFalse(deploy.retryable_source_unavailable(business_failure))
+        self.assertFalse(deploy.retryable_source_unavailable(
+            (4, 200, 200, deploy.EXECUTOR_ADDRESS, "success")))
 
     def test_scheduler_state_is_not_replaced_with_an_extra_minute_run(self):
         self.assertIn("preserve_scheduler_state", SOURCE)

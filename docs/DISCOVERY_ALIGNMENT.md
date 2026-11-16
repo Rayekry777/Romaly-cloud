@@ -1,5 +1,7 @@
 # 店铺发现投影与公开查询对齐
 
+2026-11-16 无关键词查询修复的首次VM发布已构建并启动当前Discovery，但Bootstrap故障注入在Product重启后捕获到一次短暂`Network is unreachable`。旧门禁只查询期望200，因而忽略已产生的500并等待超时；自动恢复确认夹具为0、上一Discovery已恢复、无数据库降级和卷删除。门禁现先读取任意200/500终态，只对来源重启导致的网络不可达/连接拒绝最多重触发3次，其他500仍立即阻断。该变化不放宽业务结果，仅让故障恢复验收覆盖Docker网络恢复窗口；完整VM复验前不替换既有最终证据。
+
 2026-11-16 历史失败夹具已完成受控恢复：一次终验失败运行在TM回滚与Product分支注册竞态后提前清理夹具，形成单笔`RollbackFailed` Dirty Undo技术残留。终验清理现遇到商品锁即保留全部夹具；专用工具的默认只读校准确认协调器、四项Undo操作、三把锁及五类业务行空集完全吻合后，显式原子清理1条Undo、3把锁、1个分支和1个全局记录，未删除业务行。Seata重启、Nacos注册、协调库边界与日志窗口复验通过。13项离线测试、语法和VM恢复均通过，证据见`verification/seata-failed-transaction-recovery.json`与`seata-runtime.json`；不改变214/214业务接口结论，阶段20仍须完成观测闭环。
 
 2026-11-16 阶段13与`GET /v1/shops/discovery`在本期测试版范围内已实现。最终VM门禁以真实下单验证Product Seata事件只在全局提交后投影，末端失败时库存/Outbox整体回滚；人为阻断同步回调后，Outbox保持UNKNOWN且拒绝把TC `Finished`猜成成功，Trade V6的5秒持久回调任务随后以原XID明确恢复。查询门禁覆盖城市/分类/门店类型/关键词/定位覆盖、四排序、完整候选排序后分页、全部商品销量、0/1/2/3券摘要选择、Long字符串化和`400/404`错误码；100次Gateway请求P95为78.623ms。夹具与临时触发器清零，Inbox防重事实保留，Product/Trade/Discovery容器ID不变且仅Gateway 18080公开。证据见`verification/discovery-final.json`；以下旧“开发中”记录均为历史过程，已被本次验收取代。断电、多Broker/多实例高可用、TLS/mTLS及阶段21全量单体对比不属于本结论。

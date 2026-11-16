@@ -8,6 +8,8 @@ scope: Roamly 单体到独立微服务的等价迁移
 reviewStatus: confirmed
 implementationStatus: 开发中
 
+2026-11-16 Discovery无关键词修复首次VM部署的业务镜像已健康，但全量Bootstrap故障门禁在故意停止并重新启动Product后，首次恢复执行仍收到Docker网络短暂不可达，旧验证器只等待成功状态并在该次500后空等到超时。失败流程已精确清理夹具、恢复上一Discovery，未降级数据库或删除卷。部署门禁现读取每次XXL终态：只对`Network is unreachable`或`Connection refused`这两类来源重启窗口做最多3次、每次5秒的有界重触发；任何投影、SQL、权限或其他业务异常仍立即失败。21项离线测试和Python语法通过，VM完整复验前该修复继续标记“开发中”。
+
 2026-11-16 阶段20 Trace覆盖探针发现Discovery无关键词查询返回500：券摘要窗口排序把“无关键词匹配分”直接拼成`ORDER BY 0 DESC`，MySQL 8.4把整数常量解释为不受支持的旧式列位置。单体SQL始终使用`CASE WHEN keyword IS NOT NULL ... THEN 1 ELSE 0 END`，不存在该缺陷，无需修改单体。微服务现对有/无关键词统一使用与单体等价的CASE表达式，仍保持关键词券优先、热销/低价代表券和全候选排序后分页规则；2项SQL契约测试待与Discovery模块回归、VM公开查询和P95复验一起完成。公开接口、权限、状态码、业务表和Flyway不变，修复在运行验收前标记“开发中”。
 
 2026-11-16 Product Seata `UNKNOWN` Outbox终态恢复调度统一已完成VM验收：新增`productGlobalOutcomeRecovery`内网处理器，本地轮询限定为`seata.enabled=true && ray.job.enabled=false`，XXL处理器只在两项均启用时存在。处理器继续使用同一`SeataOutboxOutcomeRecovery`、1秒最小年龄和20条批量上限，只接受TC明确终态；缺失TC结果保持原事件`UNKNOWN/PENDING/attempts=0`并向调度中心报告失败。`4a53604`镜像完成19组门禁，覆盖两项5秒串行任务、在途排空、审计与发现事件隔离、Broker中断恢复、平台Inbox去重、旧镜像新处理器失败、当前镜像恢复、V2、公开OpenAPI不变、只读根和唯一Gateway 18080。前两次运行分别发现调度在途竞态和旧探针混入发现事件，均自动回滚、夹具清零且未放宽业务断言。5项Java聚焦测试、Product聚合compile、4项部署契约和Python语法通过；证据见`docs/verification/product-audit-job.json`。该子项标记“已实现”，阶段20仍须完成其余调度、日志与Trace覆盖终审。
