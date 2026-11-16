@@ -88,4 +88,65 @@ class IdentityAuditPublisherTest {
         verify(outbox).confirm(d);
         verifyNoInteractions(client);
     }
+
+    @Test void rocketMqModePublishesRegistrationWhenEarlierQueuesAreEmpty() throws Exception {
+        var producer=mock(org.apache.rocketmq.client.producer.DefaultMQProducer.class);
+        var accepted=mock(org.apache.rocketmq.client.producer.SendResult.class);
+        when(accepted.getSendStatus()).thenReturn(org.apache.rocketmq.client.producer.SendStatus.SEND_OK);
+        when(producer.send(any(org.apache.rocketmq.common.message.Message.class))).thenReturn(accepted);
+        String id=UUID.randomUUID().toString();
+        var d=new JdbcOutbox.Delivery(new DomainEvent(id,"UserRegistered","User","7",1,
+            Instant.now(),id,"roamly-identity",JsonMapper.builder().build().valueToTree(
+                java.util.Map.of("userId","7"))),"roamly.domain-event",UUID.randomUUID().toString());
+        when(outbox.claim(any(),eq("roamly-identity"),eq("AdminAuditRecorded"))).thenReturn(null);
+        when(outbox.claim(any(),eq("roamly-identity"),eq("AdminSessionInvalidated"))).thenReturn(null);
+        when(outbox.claim(any(),eq("roamly-identity"),eq("UserRegistered"))).thenReturn(d);
+        when(outbox.confirm(d)).thenReturn(true);
+        var rocketPublisher=new IdentityAuditPublisher(outbox,client,new RocketMqEventTransport(producer));
+
+        assertEquals(IdentityAuditPublisher.PublishResult.CONFIRMED,rocketPublisher.publishNextResult());
+
+        verify(producer).send(any(org.apache.rocketmq.common.message.Message.class));
+        verify(outbox).confirm(d);
+        verifyNoInteractions(client);
+    }
+
+    @Test void httpCompatibilityModeDoesNotClaimRegistrationEvents() {
+        when(outbox.claim(any(),eq("roamly-identity"),eq("AdminAuditRecorded"))).thenReturn(null);
+
+        assertEquals(IdentityAuditPublisher.PublishResult.EMPTY,publisher.publishNextResult());
+
+        verify(outbox,never()).claim(any(),eq("roamly-identity"),eq("UserRegistered"));
+    }
+
+    @Test void rocketMqModeRotatesClaimStartAcrossAllIdentityEventTypes() throws Exception {
+        var producer=mock(org.apache.rocketmq.client.producer.DefaultMQProducer.class);
+        var accepted=mock(org.apache.rocketmq.client.producer.SendResult.class);
+        when(accepted.getSendStatus()).thenReturn(org.apache.rocketmq.client.producer.SendStatus.SEND_OK);
+        when(producer.send(any(org.apache.rocketmq.common.message.Message.class))).thenReturn(accepted);
+        JdbcOutbox.Delivery audit=delivery();
+        String sessionId=UUID.randomUUID().toString();
+        var session=new JdbcOutbox.Delivery(new DomainEvent(sessionId,"AdminSessionInvalidated",
+            "AdminSession","7",1,Instant.now(),sessionId,"roamly-identity",
+            JsonMapper.builder().build().valueToTree(new AdminSessionInvalidatedEvent("7","LOGOUT"))),
+            "roamly.domain-event",UUID.randomUUID().toString());
+        String registrationId=UUID.randomUUID().toString();
+        var registration=new JdbcOutbox.Delivery(new DomainEvent(registrationId,"UserRegistered","User","8",1,
+            Instant.now(),registrationId,"roamly-identity",JsonMapper.builder().build().valueToTree(
+                java.util.Map.of("userId","8"))),"roamly.domain-event",UUID.randomUUID().toString());
+        when(outbox.claim(any(),eq("roamly-identity"),eq("AdminAuditRecorded"))).thenReturn(audit);
+        when(outbox.claim(any(),eq("roamly-identity"),eq("AdminSessionInvalidated"))).thenReturn(session);
+        when(outbox.claim(any(),eq("roamly-identity"),eq("UserRegistered"))).thenReturn(registration);
+        when(outbox.confirm(any())).thenReturn(true);
+        var rocketPublisher=new IdentityAuditPublisher(outbox,client,new RocketMqEventTransport(producer));
+
+        assertEquals(IdentityAuditPublisher.PublishResult.CONFIRMED,rocketPublisher.publishNextResult());
+        assertEquals(IdentityAuditPublisher.PublishResult.CONFIRMED,rocketPublisher.publishNextResult());
+        assertEquals(IdentityAuditPublisher.PublishResult.CONFIRMED,rocketPublisher.publishNextResult());
+
+        verify(outbox).confirm(audit);
+        verify(outbox).confirm(session);
+        verify(outbox).confirm(registration);
+        verify(producer,times(3)).send(any(org.apache.rocketmq.common.message.Message.class));
+    }
 }

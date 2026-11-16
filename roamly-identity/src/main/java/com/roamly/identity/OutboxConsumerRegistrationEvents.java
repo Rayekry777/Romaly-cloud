@@ -15,6 +15,7 @@ import tools.jackson.databind.json.JsonMapper;
 /** Appends registration to identity's own Outbox while the account transaction remains active. */
 @Service
 public class OutboxConsumerRegistrationEvents implements ConsumerRegistrationEvents {
+    public static final String EVENT_TYPE = "UserRegistered";
     private final JdbcOutbox outbox;
     private final JsonMapper json=JsonMapper.builder().build();
     public OutboxConsumerRegistrationEvents(JdbcTemplate jdbc,PlatformTransactionManager manager) {
@@ -26,7 +27,7 @@ public class OutboxConsumerRegistrationEvents implements ConsumerRegistrationEve
         if(RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes request)
             traceId=request.getRequest().getHeader("X-Roamly-Request-Id");
         if(traceId==null || !traceId.matches("[A-Za-z0-9._:-]{1,128}")) traceId=UUID.randomUUID().toString();
-        outbox.append(new DomainEvent(UUID.randomUUID().toString(),"UserRegistered","User",userId.toString(),1,
+        outbox.append(new DomainEvent(UUID.randomUUID().toString(),EVENT_TYPE,"User",userId.toString(),1,
             Instant.now(),traceId,"roamly-identity",json.valueToTree(Map.of("userId",userId.toString()))),
             "roamly.domain-event",null);
     }
