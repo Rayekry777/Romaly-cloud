@@ -1,0 +1,94 @@
+{
+  "schemaVersion": 1,
+  "scope": "DISCOVERY_FIXED_DEAD_LETTER_AND_RESTRICTED_REPLAY",
+  "runtimeGitSha": "5d15bca502481ee63dc03009982deaa3329c17f9",
+  "verificationToolGitSha": "6293b223f548accddd49f28548282d2994760a99",
+  "verifiedAt": "2026-11-16T07:34:40.542466+00:00",
+  "target": {
+    "host": "192.168.126.129",
+    "gatewayPort": 18080
+  },
+  "probeImageId": "sha256:6658ef2017151d23183edabd3e4d1187f1e29a557a2999057f63e4a74887faed",
+  "disk": {
+    "beforeBuild": {
+      "rootUsedPercent": 74,
+      "rootAvailableKiB": 52509636,
+      "brokerHealthy": true
+    },
+    "afterBuild": {
+      "rootUsedPercent": 74,
+      "rootAvailableKiB": 52045424,
+      "brokerHealthy": true
+    },
+    "afterVerification": {
+      "rootUsedPercent": 74,
+      "rootAvailableKiB": 52033648,
+      "brokerHealthy": true
+    }
+  },
+  "poison": {
+    "eventId": "4c911122-4ed5-4513-a133-134a12645f2d",
+    "shopId": "8000000000045895900",
+    "sendChecks": [
+      "valid poison envelope accepted",
+      "original eventId preserved"
+    ],
+    "deadLetterValidationChecks": [
+      "discovery dead-letter found",
+      "routing metadata validated",
+      "event envelope and original eventId validated"
+    ],
+    "domainMessages": 1,
+    "deadLetterMessages": 1,
+    "inboxRows": 0,
+    "projectionRows": 0,
+    "boundedRetryLogVerified": true,
+    "poisonReplayAttempted": false
+  },
+  "validReplay": {
+    "eventId": "b1559e48-c465-43a5-89b0-dbb1d093c092",
+    "shopId": "8000000000145895900",
+    "seedChecks": [
+      "valid discovery dead-letter fixture accepted",
+      "original eventId preserved"
+    ],
+    "deadLetterMessages": 1,
+    "firstReplayChecks": [
+      "discovery dead-letter envelope validated",
+      "original eventId replayed",
+      "broker accepted replay"
+    ],
+    "secondReplayChecks": [
+      "discovery dead-letter envelope validated",
+      "original eventId replayed",
+      "broker accepted replay"
+    ],
+    "domainReplayMessages": 2,
+    "inboxRowsAfterRepeat": 1,
+    "projectionEffectRepeated": false,
+    "originalEventIdPreserved": true
+  },
+  "isolation": {
+    "applicationContainersUnchanged": true,
+    "discoveryImageUnchanged": true,
+    "onlyGatewayPublished": true,
+    "noDatabaseCredentialsInReplayer": true,
+    "temporaryProducerCredentialRemoved": true,
+    "credentialsExposed": false
+  },
+  "cleanup": {
+    "exactProjectionFixturesRemaining": 0,
+    "validInboxReplayGuardRetained": true,
+    "brokerMessagesRetainedByPolicy": true
+  },
+  "notVerified": [
+    "replay approval workflow",
+    "dead-letter retention alerting",
+    "power failure during final retry or replay",
+    "multi-executor concurrency",
+    "multi-broker failover",
+    "TLS",
+    "stage 21 full monolith parity"
+  ],
+  "allPassed": true
+}
