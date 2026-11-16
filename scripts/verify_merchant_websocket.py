@@ -238,8 +238,12 @@ def main():
                     ['git', 'merge-base', '--is-ancestor', revision, verification_sha], cwd=ROOT).returncode:
                 raise RuntimeError(f'{container} revision differs from committed verification ancestry')
         release = platform['release']
-        if not re.fullmatch(REMOTE_ROOT + r'/releases/[a-f0-9]{40}/platform', release):
+        expected_prefix = REMOTE_ROOT + '/releases/' + platform['gitSha'] + '/'
+        if not release.startswith(expected_prefix) or not re.fullmatch(
+                re.escape(expected_prefix) + r'[a-z0-9-]+', release):
             raise RuntimeError('Unexpected platform release path')
+        with ssh.open_sftp() as sftp:
+            sftp.stat(release + '/compose.yaml')
         compose = f'cd {release} && docker compose --env-file {REMOTE_ROOT}/core/.env'
         capture(ssh, f'docker rm -f {REPLICA} >/dev/null 2>&1 || true')
         try:
