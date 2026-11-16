@@ -1162,3 +1162,9 @@ support已从仅含V1/V2迁移的聚合占位模块改为可构建的Boot 4服�
 2026-10-29已完成客服SLA刷新和七天空闲关闭。`supportSlaRefresh`与`supportIdleClose`仅由显式启用的support XXL-JOB执行器注册，不启动本地定时线程；两条任务逐项复用单体状态、时间和版本规则，并各自以一条support本库更新完成。无新增DDL、公开接口、跨库访问、Outbox或分布式事务。`mvn -pl roamly-support -am test`通过187项、零失败（7项环境测试跳过），依赖树确认XXL-JOB 3.4.2。
 
 `8178abb`镜像完成12项最终VM门禁：分钟/小时串行调度、真实状态与时间事实、重复执行、执行器停机失败与恢复补做、V2、跨库拒绝、两任务持续激活、旧版无执行器、当前恢复后复验、夹具清零、只读根和唯一Gateway端口均通过。前三次工具执行分别发现过近触发、验证连接时区和心跳时间断言问题，均自动暂停任务、清理夹具并恢复旧镜像；业务实现未因工具问题调整。运行OpenAPI与单体基线比较得到35项客服操作完全相等。证据见`docs/verification/support-sla.json`；阶段19标记“已实现”，进程强杀、断电、多实例竞争、MySQL故障与TLS留待阶段20/22。
+
+### 阶段8 UserRegistered 可靠发布运行验收（已实现子项）
+
+提交`7d7179b`新增专用、可回滚的identity注册事件验收工具，并以该SHA构建不可变镜像。identity模块全量回归为25份Surefire报告、100项测试、零失败零错误；全量Python脚本语法、3项工具单测和差异检查通过。VM先完成新镜像健康启动、旧`f9cfa09`回退及新镜像恢复，再经Gateway创建两名消费者。
+
+两次注册各自产生一条`COMMITTED/UserRegistered` Outbox，载荷仅有字符串`userId`。首条在Broker接受后确认；第二条在NameServer/Broker停止期间保持未确认且attempts为1，恢复后同一eventId确认且attempts为5，Broker均可按原Key查询。platform共享审计消费组没有为这两条Tag写Inbox或审计事实；用户、资料和identity Outbox夹具均清零。当前identity保持运行`7d7179b`，根文件系统只读，外部仍仅Gateway 18080。证据为`docs/verification/identity-registration-event.json`和更新后的`identity-deployment.json`；未来注册业务消费者、断电、多Broker、TLS及阶段21全量复验仍未覆盖。

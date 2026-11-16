@@ -6,7 +6,7 @@
 
 - 短信场景：仅已注册用户可请求LOGIN，REGISTRATION拒绝已有手机号，60秒发送间隔，验证码2分钟有效且仅可使用一次。
 - 注册在identity本地事务写入user、user_profile及UserRegistered Outbox；载荷只有字符串userId，不含手机号、密码或Token。事件写入失败时账号和资料一并回滚，原验证码可重试。BCrypt成本10，会话保留opaque Bearer。
-- `UserRegistered`现由identity既有RocketMQ发布器精确领取；审计、会话失效和注册三类事件使用线程安全的轮转领取起点，单类内部仍按Outbox创建时间FIFO，持续审计流量不能饿死注册事实。继续使用原eventId、30秒租约、Broker确认后再确认Outbox的语义；HTTP审计兼容模式不领取注册事件，避免把非审计载荷误投platform HTTP接口。平台审计消费组订阅共享Domain Topic但对白名单外Tag执行成功空操作，注册事实保留给后续领域消费者。9项发布器测试已通过；真实注册、Broker中断和恢复后的同eventId确认仍待VM验收，因此本子项保持“开发中”。
+- `UserRegistered`现由identity既有RocketMQ发布器精确领取；审计、会话失效和注册三类事件使用线程安全的轮转领取起点，单类内部仍按Outbox创建时间FIFO，持续审计流量不能饿死注册事实。继续使用原eventId、30秒租约、Broker确认后再确认Outbox的语义；HTTP审计兼容模式不领取注册事件，避免把非审计载荷误投platform HTTP接口。平台审计消费组订阅共享Domain Topic但对白名单外Tag执行成功空操作，注册事实保留给后续领域消费者。9项发布器测试与VM真实注册、Broker中断和恢复后的同eventId确认均已通过；本注册事实投递子项标记“已实现”。
 - 密码登录按手机号与客户端地址累计失败，15分钟内达到5次后锁定；正确密码也不能绕过锁定窗口。
 - 注销仅使当前Token失效；无Token、伪造Token、重复登出返回原401结构。
 - 真实MySQL/Redis与生产配置运行测试4项通过；另移植原ConsumerAuthServiceImplTest，7项业务边界断言通过，共11项。
@@ -120,3 +120,9 @@ b9e0c3c已部署。`verification/identity-admin-security.json`记录21项与隔�
 ## 2026-10-20 content 城市资料前置（已实现）
 
 新增 `GET /internal/v1/consumers/{userId}/content-profile`，仅向 `roamly-content` 返回字符串 `userId` 与 `currentCityCode`，范围固定为 `identity.consumer.content-profile`。接口不暴露手机号、生日、账号安全字段或 Entity；用户不存在保持 `USER_NOT_FOUND`。本地实现与最小 DTO 测试通过，VM已验证独立服务身份、Nacos/Feign、真实消费者城市及动态更新链路；identity既有注册、会话撤销和账号安全回归保持通过，状态为“已实现”。
+
+## 2026-11-16 注册领域事实运行验收（已实现）
+
+提交`7d7179b`按不可变SHA构建并只更新identity。两次真实Gateway注册分别生成且仅生成一条`UserRegistered`；事件为`COMMITTED`，逻辑Topic固定`roamly.domain-event`，载荷严格只有字符串`userId`，不包含手机号、密码、Token或资料字段。首次事件在Broker接受后才由Outbox确认；第二次在NameServer/Broker停止期间保持未确认并记录失败尝试，恢复后以原eventId确认，未生成替代事件。
+
+共享platform审计消费者对`UserRegistered`执行成功空操作，既未写`event_consumption`也未写`operation_audit_log`，避免把领域注册事实误解释为管理员审计。验收同时完成`f9cfa09 -> 7d7179b -> f9cfa09 -> 7d7179b`定向部署/回滚、只读根和唯一Gateway 18080门禁；两个用户、资料和identity Outbox夹具精确清零。证据见`docs/verification/identity-registration-event.json`。未来真正订阅注册事实的业务消费者、断电、多Broker、TLS和阶段21全量对齐不由本子项声明完成。

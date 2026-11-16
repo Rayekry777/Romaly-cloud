@@ -661,3 +661,7 @@ trade导出只读本库V1既有`voucher_order`与`voucher_redemption`，分别�
 ### 阶段20 product审计调度统一（已实现子项，无新增DDL）
 
 `productAuditDelivery`只领取既有`roamly_product.event_outbox`中的已提交商品审计事件，继续通过原租约、attempts和eventId发送RocketMQ；调度定义仅写独立`roamly_xxl_job.xxl_job_info`。不新增或修改Flyway、业务表、技术表、索引、外键、账号和跨库授权，platform Inbox与审计幂等结构也不变。VM已验证product V2、任务停用零领取、Broker中断保留原行、恢复后确认、platform Inbox同eventId单写及三服务夹具清零；证据见`docs/verification/product-audit-job.json`。
+
+### 阶段8消费者注册领域事实（已实现子项，无新增DDL）
+
+消费者注册继续在identity单库事务内写既有`user`、`user_profile`和V2 `event_outbox`，没有新增表、列、索引、账号或Flyway。`UserRegistered`以字符串用户ID作为聚合ID和唯一载荷，复用Outbox主键eventId、投递状态、attempts、租约和确认时间；Broker故障期间只推进既有投递尝试，不修改消费者业务事实。platform共享审计消费组对白名单外Tag不写自身`event_consumption`或`operation_audit_log`。VM已验证Broker中断和恢复、原eventId确认、两条注册事实精确清理、identity/platform数据库边界不变，证据见`docs/verification/identity-registration-event.json`。
