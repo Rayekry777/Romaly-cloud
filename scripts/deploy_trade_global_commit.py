@@ -351,6 +351,43 @@ def verify_competing_workers(ssh, trade, xxl, compose_command: str, access_token
                 "'tradeProductGlobalCommitDelivery'", (old_status[0],))
 
 
+def enable_and_verify_schedule(trade, xxl) -> tuple[dict, tuple]:
+    job = query_one(xxl, "SELECT id,trigger_status,trigger_next_time,trigger_last_time "
+        "FROM xxl_job_info WHERE executor_handler='tradeProductGlobalCommitDelivery'")
+    if job is None:
+        raise RuntimeError("Trade global-commit schedule is missing")
+    previous = (job[1], job[2], job[3])
+    last_log = query_one(xxl, "SELECT COALESCE(MAX(id),0) FROM xxl_job_log WHERE job_id=%s",
+                         (job[0],))[0]
+    with xxl.cursor() as cursor:
+        cursor.execute("UPDATE xxl_job_info SET trigger_status=1,trigger_next_time=%s,update_time=NOW() "
+            "WHERE id=%s AND executor_handler='tradeProductGlobalCommitDelivery'",
+            (int(time.time() * 1000) + 1000, job[0]))
+    try:
+        deadline = time.monotonic() + 45
+        observed = None
+        while time.monotonic() < deadline:
+            observed = query_one(xxl, "SELECT id,trigger_code,handle_code FROM xxl_job_log "
+                "WHERE job_id=%s AND id>%s ORDER BY id DESC LIMIT 1", (job[0], last_log))
+            pending = query_one(trade, "SELECT COUNT(*) FROM product_global_commit_delivery "
+                "WHERE delivery_state<>'CONFIRMED'")[0]
+            if observed is not None and observed[1] == 200 and observed[2] == 200 and pending == 0:
+                return {"enabled": True, "triggerCode": 200, "handleCode": 200,
+                        "pendingCallbacks": 0}, previous
+            time.sleep(1)
+        raise AssertionError("Enabled Product global-commit schedule did not execute successfully")
+    except BaseException:
+        restore_schedule(xxl, previous)
+        raise
+
+
+def restore_schedule(xxl, state: tuple) -> None:
+    with xxl.cursor() as cursor:
+        cursor.execute("UPDATE xxl_job_info SET trigger_status=%s,trigger_next_time=%s,"
+            "trigger_last_time=%s,update_time=NOW() "
+            "WHERE executor_handler='tradeProductGlobalCommitDelivery'", state)
+
+
 def main() -> None:
     sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     if subprocess.check_output(["git", "status", "--porcelain", "--", *SOURCES],
@@ -412,6 +449,7 @@ def main() -> None:
         current = {"gitSha": sha, "imageId": image, "release": release}
         command = f"cd {release} && docker compose --env-file {REMOTE_ROOT}/core/.env"
         evidence = None
+        schedule_restore = None
         try:
             if execute(ssh, command + " config --quiet") or execute(
                     ssh, command + " up -d --no-deps --wait --wait-timeout 240 trade"):
@@ -438,17 +476,28 @@ def main() -> None:
             if len(ports) != 1 or not ports[0].startswith("roamly-cloud-gateway-1|") \
                     or "18080" not in ports[0]:
                 raise AssertionError("Only Gateway 18080 may be published")
+            with ExitStack() as stack:
+                _, final_trade, final_xxl = mysql_connections(ssh, stack)
+                schedule, schedule_restore = enable_and_verify_schedule(final_trade, final_xxl)
             verified_at = datetime.now(timezone.utc).isoformat()
             evidence = {"gitSha": sha, "imageId": image, "release": release,
                 "verifiedAt": verified_at, "allPassed": True, "preflight": preflight,
                 "databaseMigration": "V6", "schema": schema, "emptyMigration": empty,
                 "workerRecovery": workers, "previousGitSha": previous["gitSha"],
+                "scheduledRecovery": schedule,
                 "previousAppOnV6SchemaVerified": True, "currentRestored": True,
                 "readOnlyRootFilesystem": True, "publishedPorts": [18080],
                 "productGlobalCommitDeliveryImplemented": True,
                 "productGlobalCommitDeliveryVerified": True,
                 "notVerified": ["power loss", "multi-host execution", "TLS/mTLS"]}
         except Exception:
+            if schedule_restore is not None:
+                try:
+                    with ExitStack() as stack:
+                        _, _, failed_xxl = mysql_connections(ssh, stack)
+                        restore_schedule(failed_xxl, schedule_restore)
+                except Exception:
+                    pass
             try:
                 target(ssh, previous)
             except Exception:

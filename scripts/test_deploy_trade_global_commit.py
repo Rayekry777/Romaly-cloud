@@ -44,6 +44,10 @@ class TradeGlobalCommitDeploymentContractTest(unittest.TestCase):
         self.assertIn('recovered[1] != 2', source)
         self.assertIn("wait_xxl_ready(primary_port, access_token)", source)
         self.assertIn("wait_xxl_ready(replica_port, access_token)", source)
+        self.assertIn("enable_and_verify_schedule(final_trade, final_xxl)", source)
+        self.assertIn("trigger_status=1,trigger_next_time=%s", source)
+        self.assertIn("observed[2] == 200 and pending == 0", source)
+        self.assertIn("restore_schedule(failed_xxl, schedule_restore)", source)
 
     def test_xxl_error_message_redacts_access_token(self):
         request_bodies = []
