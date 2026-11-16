@@ -1,6 +1,6 @@
 # 店铺发现投影与公开查询对齐
 
-定制死信子能力正在实施：商品与门店消费批次固定为1，达到既有五次重试上限后复制原消息正文和eventId到`roamly-dead-letter`，并记录原Topic/Tag、目标消费组和异常类名；死信未获Broker确认时原消息不得ACK。Discovery使用独立Pub-only身份，不能消费死信、发布业务Topic或执行管理操作。人工重放必须由既有受限replayer验证信封和允许的事件类型后，以原eventId发回原Topic；重复重放仍由Inbox去重。本地聚合回归75项通过（0失败、0错误、8项环境条件跳过），部署契约51项通过；真实ACL、毒消息、原eventId重放和回滚全部通过前保持“开发中”。
+定制死信子能力正在实施：`5d15bca`已将商品与门店的单消息批次、五次重试上限、原body/eventId/路由保留及死信`SEND_OK`后ACK语义部署到VM。`roamly-discovery-dead-letter`的真实ACL只允许写死信Topic，业务Topic写、死信读和管理操作均已证明拒绝；旧Merchant/Discovery回退和当前恢复也已通过。人工重放仍必须由受限replayer验证信封和允许的事件类型，以原eventId发回原Topic，重复重放由Inbox去重。真实毒消息和Discovery类型原eventId重放完成前保持“开发中”。
 
 门店事件人工重复/乱序与效果失败门禁已实现并完成VM验收：`af55ce9`在真实业务版本1..7后重投原eventId，Inbox保持单行且投影四元组不变；独立eventId的旧版本、同版本旧时间只消费不覆盖，同版本新时间正常覆盖。超过投影列长度但通过信封校验的版本8在数据库效果阶段失败，Inbox与投影同事务回滚；观察失败日志后只写原eventId防重墓碑停止毒消息重试。全部注入均走Merchant Outbox、XXL、Broker和Discovery真实消费组，10组门禁通过且夹具归零。
 

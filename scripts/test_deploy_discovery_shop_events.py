@@ -37,6 +37,9 @@ class DiscoveryShopDeploymentContractTest(unittest.TestCase):
         self.assertFalse(any(value["versioning"].values()))
         self.assertFalse(value["rollback"]["volumesRemoved"])
         self.assertFalse(value["rollback"]["databaseDowngraded"])
+        self.assertEqual("roamly-discovery-dead-letter", value["acl"]["deadLetterProducer"])
+        self.assertFalse(value["acl"]["deadLetterPublishOnly"])
+        self.assertFalse(value["acl"]["deadLetterReadDenied"])
         self.assertIn("custom dead-letter replay", value["notVerified"])
 
     def test_compose_merge_preserves_existing_message_capabilities(self):

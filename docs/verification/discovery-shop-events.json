@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "scope": "MERCHANT_LOCAL_BUSINESS_WRITES_TO_DISCOVERY",
-  "gitSha": "af55ce9f33fa86cf47bd65232a46cf80f0d28ff8",
-  "verifiedAt": "2026-11-10T14:45:06.072187+00:00",
+  "gitSha": "5d15bca502481ee63dc03009982deaa3329c17f9",
+  "verifiedAt": "2026-11-16T07:12:22.164936+00:00",
   "target": {
     "host": "192.168.126.129",
     "gatewayPort": 18080,
@@ -11,14 +11,14 @@
       "discovery"
     ]
   },
-  "release": "/home/ub001/roamly-cloud/releases/af55ce9f33fa86cf47bd65232a46cf80f0d28ff8/discovery-shop-events",
+  "release": "/home/ub001/roamly-cloud/releases/5d15bca502481ee63dc03009982deaa3329c17f9/discovery-shop-events",
   "previousReleases": {
-    "merchant": "/home/ub001/roamly-cloud/releases/ee8ceee1e57a83380e44ce6dc9f374e1d6276ca9/discovery-bootstrap",
-    "discovery": "/home/ub001/roamly-cloud/releases/ee8ceee1e57a83380e44ce6dc9f374e1d6276ca9/discovery-bootstrap"
+    "merchant": "/home/ub001/roamly-cloud/releases/af55ce9f33fa86cf47bd65232a46cf80f0d28ff8/discovery-shop-events",
+    "discovery": "/home/ub001/roamly-cloud/releases/af55ce9f33fa86cf47bd65232a46cf80f0d28ff8/discovery-shop-events"
   },
   "imageIds": {
-    "merchant": "sha256:22e6aa316b01e5f1b5f27390e921a9d95c95c9e93175784e1958339c21884d38",
-    "discovery": "sha256:8a84ecc966135be3f301fd26ed6cf3abe760f135649497f47cf2ffc87100580c"
+    "merchant": "sha256:096aad75d6b574b8a3ab0ef9c06662524641caa80e93ec97ccceded433a6385f",
+    "discovery": "sha256:4d31e351490895c613ed1a1259cb73c78f1ff42b625ef00bfbbd61c4ca9d659e"
   },
   "migrations": {
     "merchant": "V5",
@@ -59,11 +59,17 @@
     "producer": "roamly-merchant-discovery",
     "consumer": "roamly-discovery-shop",
     "topic": "roamly-domain-event",
+    "deadLetterProducer": "roamly-discovery-dead-letter",
+    "deadLetterTopic": "roamly-dead-letter",
     "producerPublishOnly": true,
     "consumerGroupSubscribeOnly": true,
     "crossTopicDenied": true,
     "crossGroupDenied": true,
     "administrationDenied": true,
+    "deadLetterPublishOnly": true,
+    "deadLetterBusinessTopicDenied": true,
+    "deadLetterReadDenied": true,
+    "deadLetterAdministrationDenied": true,
     "credentialsExposed": false
   },
   "transport": {
@@ -123,12 +129,12 @@
     "unrelatedContainersUnchanged": true,
     "diskPreflight": {
       "rootUsedPercent": 74,
-      "rootAvailableKiB": 52972676,
+      "rootAvailableKiB": 53175904,
       "brokerHealthy": true
     },
     "diskPostBuild": {
       "rootUsedPercent": 74,
-      "rootAvailableKiB": 51686664,
+      "rootAvailableKiB": 52216636,
       "brokerHealthy": true
     }
   },

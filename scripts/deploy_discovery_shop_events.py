@@ -113,9 +113,14 @@ def evidence_skeleton(sha: str, release: str, previous: dict[str, str]) -> dict:
         "migrations": {"merchant": "V5", "discovery": "V4", "upgradeBackfill": False,
                        "freshV1ToV5": False, "flywayHistory": {}},
         "acl": {"producer": PRODUCER, "consumer": CONSUMER, "topic": TOPIC,
+                "deadLetterProducer": DEAD_LETTER_PRODUCER,
+                "deadLetterTopic": "roamly-dead-letter",
                 "producerPublishOnly": False, "consumerGroupSubscribeOnly": False,
                 "crossTopicDenied": False, "crossGroupDenied": False,
-                "administrationDenied": False, "credentialsExposed": False},
+                "administrationDenied": False, "deadLetterPublishOnly": False,
+                "deadLetterBusinessTopicDenied": False,
+                "deadLetterReadDenied": False, "deadLetterAdministrationDenied": False,
+                "credentialsExposed": False},
         "transport": {"creation": False, "governance": False, "reviewCreate": False,
                       "reviewUpdate": False, "reviewDelete": False,
                       "fullSnapshot": False, "brokerAccepted": False,
@@ -1109,7 +1114,10 @@ def main(argv=None):
         evidence["notVerified"].remove("fresh empty Merchant V1 through V5 migration")
         evidence["acl"].update(producerPublishOnly=True, consumerGroupSubscribeOnly=True,
                                crossTopicDenied=True, crossGroupDenied=True,
-                               administrationDenied=True)
+                               administrationDenied=True, deadLetterPublishOnly=True,
+                               deadLetterBusinessTopicDenied=True,
+                               deadLetterReadDenied=True,
+                               deadLetterAdministrationDenied=True)
         evidence["transport"].update(creation=flow["creation"], governance=flow["governance"],
             reviewCreate=flow["reviewCreate"], reviewUpdate=flow["reviewUpdate"],
             reviewDelete=flow["reviewDelete"], fullSnapshot=True, brokerAccepted=True,
