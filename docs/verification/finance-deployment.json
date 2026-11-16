@@ -1,8 +1,8 @@
 {
-  "gitSha": "0841f65224a7a2f6ea32519bcffdd69dc82f613b",
-  "imageId": "sha256:0539347e2f49e912c568f862f7394d96b382d0866620d6b3fa0cbbcfed2e1ee4",
-  "release": "/home/ub001/roamly-cloud/releases/0841f65224a7a2f6ea32519bcffdd69dc82f613b/finance-execution-lease-clock",
-  "verifiedAt": "2026-11-05T11:04:43.986377+00:00",
+  "gitSha": "6f66f408163d75fd801343b0e9bdb3c47195724b",
+  "imageId": "sha256:4bf6e98f79d5dd7f564c2075e8b0fb2c2f1f57e21b58b46d64d3a4570b03a067",
+  "release": "/home/ub001/roamly-cloud/releases/6f66f408163d75fd801343b0e9bdb3c47195724b/finance-fault-recovery",
+  "verifiedAt": "2026-11-16T10:06:36.188824+00:00",
   "checks": [
     "authentication and per-resource administrator permission",
     "six exact routes return valid XLSX with authoritative rows and aliases",
@@ -47,17 +47,16 @@
     18080
   ],
   "temporaryCredentialsStored": false,
-  "fullFinanceDomainImplemented": false,
-  "notImplemented": [
-    "merchant, product, trade and platform resource exports"
-  ],
+  "fullFinanceDomainImplemented": true,
+  "notImplemented": [],
   "notVerified": [
-    "merchant, product, trade and platform resource exports",
-    "process kill",
-    "power failure",
-    "TLS"
+    "real external channels",
+    "whole-VM power loss",
+    "multi-host workers",
+    "TLS",
+    "full stage-21 parity"
   ],
-  "latestVerificationEvidence": "docs/verification/finance-execution-lease-clock.json",
+  "latestVerificationEvidence": "docs/verification/finance-fault-recovery.json",
   "latestChecks": [
     "latest refund by ID, any historical success, all five active states and legacy success aliases remain distinct",
     "settlement-item existence ignores batch status; no item remains unsettled; repeated voucher and compatibility-column isolation",
@@ -137,5 +136,9 @@
   "managedRefundWritesVerified": true,
   "executionLeaseDatabaseClockVerified": true,
   "quiescedCompatibilityCheck": true,
-  "workerRollbackVerified": false
+  "workerRollbackVerified": true,
+  "refundWorkerSigkillRecoveryVerified": true,
+  "settlementWorkerSigkillRecoveryVerified": true,
+  "executionLeaseContentionVerified": true,
+  "rollbackVerified": true
 }

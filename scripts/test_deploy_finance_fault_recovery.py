@@ -19,6 +19,10 @@ class FinanceFaultRecoveryDeploymentTest(unittest.TestCase):
         self.assertTrue(merged["refundExecutionWorkerVerified"])
         self.assertTrue(merged["refundWorkerSigkillRecoveryVerified"])
         self.assertTrue(merged["settlementWorkerSigkillRecoveryVerified"])
+        self.assertTrue(merged["workerRollbackVerified"])
+        self.assertTrue(merged["fullFinanceDomainImplemented"])
+        self.assertEqual([], merged["notImplemented"])
+        self.assertNotIn("process kill", merged["notVerified"])
 
     def test_sources_exclude_unreviewed_user_scripts(self):
         self.assertNotIn("scripts/deploy_product_delete.py", subject.SOURCES)

@@ -8,6 +8,8 @@ scope: Roamly 单体到独立微服务的等价迁移
 reviewStatus: confirmed
 implementationStatus: 开发中
 
+2026-11-16 阶段17与18在本期Mock渠道测试版范围内已实现。`6f66f40` finance镜像完成两次真实`SIGKILL`：退款与结算Worker均在事务外`SLOW_ONCE`渠道调用期间以137退出，重启后先由MySQL确认30秒租约过期，再由XXL-JOB显式恢复扫描；两条链路都复用原渠道幂等键且仅形成一个渠道结果。退款保持单attempt、调用次数2、三条不可变冲回账本；结算保持单明细、调用次数2、单渠道流水及两个结果Outbox。三项finance任务状态、业务与技术夹具均恢复，上一V9镜像回滚和当前镜像复原、只读根及唯一Gateway 18080通过。本地五模块278项通过（infrastructure 35项含7项环境跳过、clients 59项、finance 184项），24项部署契约及全部Python语法通过。证据见`docs/verification/finance-fault-recovery.json`。此前“强杀未验证”及阶段17/18整体开发中的结论均为历史过程，已被本段取代；真实外部渠道、整机断电、多主机Worker、TLS和阶段21全量零差异仍是后续门禁，不反向降低本期测试版结论。
+
 2026-11-16 Gateway阶段在本期测试版范围内已实现：214项基线路由、14项精确导出别名、内部路径拒绝、九服务Nacos、精确CORS白名单、Redis DB4逐路由令牌桶、Bearer/地址SHA-256键、统一429及Redis故障503均完成。测试环境提供九服务OpenAPI目录与唯一Knife4j入口；默认和prod关闭文档且所有环境拒绝Swagger UI。首次`ce289b7`发现并安全回滚Cloud Gateway限流存储故障放行哨兵；`784fd92`修复为稳定503，`dcf92a1`以业务20/40容量通过真实429、Redis停机/恢复、九份文档和端口隔离。当前版本进一步完成管理SSE 10项、商户WebSocket双Platform实例17项，以及上一不可变镜像`784fd92`回滚和当前`dcf92a1`恢复复验。Gateway 16项、部署/回滚/实时脚本契约与Infrastructure 35项（7项环境跳过）通过；根盘与Broker预检生效，仅Gateway 18080公开。证据见Gateway、SSE、WebSocket及回滚四份verification文件；TLS、多Gateway副本和跨主机高可用不在本期范围。
 
 2026-11-16 阶段13与最后一项公开接口`GET /v1/shops/discovery`在本期测试版范围内已实现，当前实施矩阵为214/214。最终VM门禁覆盖真实Seata提交、末端失败全局回滚、同步回调失败后UNKNOWN保持及Trade V6原XID定时恢复；查询覆盖城市/分类/类型/关键词/定位、四排序、全候选排序后分页、销量与0至3券摘要选择、Long字符串化和错误码。100次Gateway采样P95为78.623ms，夹具与临时触发器清零、Inbox防重事实保留，运行容器不变且仅Gateway 18080公开。证据见`docs/verification/discovery-final.json`；此前所有“213/214”或“阶段13开发中”结论均为历史过程，已被本段取代。阶段21全量单体行为零差异验收仍未完成。
@@ -209,8 +211,8 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 14 | 下单、库存预占与关单 | 已实现（订单确认、正式下单、版本化库存预占、订单快照、OrderCreated/OrderCloseScheduled Outbox、15分钟RocketMQ延迟关单、30秒过期扫描、Seata原子返库与OrderClosed均完成VM验收） |
 | 15 | 支付、发券与冻结账本 | 已实现（支付准备、finance支付事实、成功支付、冻结账本、trade全局编排、发券、销量、Outbox及支付/延迟关单双向竞态已完成VM验收） |
 | 16 | 核销、次卡与撤销 | 已实现（预览、固定二维码、确认核销、次卡递减、撤销、finance正反向账本、Outbox、双库回滚、依赖故障及跨版本恢复均完成VM验收） |
-| 17 | 退款、租约与恢复 | 开发中（申请/查询/审核、三项管理来源写入口及Mock执行等子项已完成VM；V9绝对租约专项已完成VM，真实渠道、强杀/多实例及其他业务时间字段与阶段21仍未完成） |
-| 18 | 账本、结算与导出 | 开发中（服务费、账本、商户资金、T+1/Mock、重试与各域导出子项已完成VM；V9绝对租约专项已完成VM，真实渠道、强杀/多实例及其他业务时间字段、阶段21仍未完成） |
+| 17 | 退款、租约与恢复 | 已实现（本期Mock渠道测试版：申请/查询/审核、三项管理来源写入口、数据库绝对租约、事务外执行、重试/人工态、强杀恢复、资金冲回及幂等均完成VM） |
+| 18 | 账本、结算与导出 | 已实现（本期Mock渠道测试版：服务费、账本、商户资金、T+1结算、失败重试、强杀恢复与各域导出均完成VM） |
 | 19 | 客服与服务等级 | 已实现（单体35项客服HTTP操作集合、八表数据边界、审计恢复、SLA刷新与空闲关闭均已完成VM验收） |
 | 20 | 任务与观测 | 开发中（XXL-JOB Admin、当前五个任务及其独立根Trace、六个运行服务指标、Prometheus、Grafana、Alertmanager内网路由、Loki/Alloy集中日志、Tempo/Alloy OTLP接收基础、Gateway→merchant、Gateway→content→identity、Gateway→platform→identity、merchant→trade链路及两条RocketMQ传播已实现；其他业务消息、尚未迁移服务追踪与外部告警通知未实现） |
 | 21 | 单体与微服务全量对齐验收 | 未实现 |

@@ -1,5 +1,7 @@
 # Roamly Cloud 数据库结构与服务归属
 
+2026-11-16 阶段17/18强杀恢复验收不新增或修改任何表、列、索引、约束、账号或Flyway。finance继续保持V9，退款与结算复用既有attempt租约、`retry_count`和渠道幂等键；进程在事务外Mock调用期间被`SIGKILL`后，数据库租约到期才允许新Worker领取，结果仍由既有lease token围栏和唯一约束防重。真实VM两类场景均为一次attempt、两次调用、单渠道结果；退款只追加既有三类冲回账本，结算只保留一个明细并追加两个结果Outbox，夹具清零。证据见`docs/verification/finance-fault-recovery.json`。此前文档中“强杀未验证”的阶段17/18结论已被本记录取代；真实渠道、整机断电、多主机和TLS不属于本期DDL或测试版验收范围。
+
 结构基线为单体 ray-server/src/main/resources/schema-init.sql。本工程使用各服务独立 Flyway 迁移；9 个服务库已在隔离虚拟机验证当前历史：identity V3、merchant V5、platform V7、content V3、product V2、trade V6、finance V9、support V2、discovery V4。trade V6新增本服务独占的`product_global_commit_delivery`技术表，用于可靠重试全局事务成功后向product发送的明确提交证据；`cc19926`已完成正式V5→V6、独立空库V1→V6、旧应用前向兼容和5秒调度恢复验收。Discovery V4现已由`c08c4f8`、`08ba94b`和`ee8ceee`分别完成商品增量、门店增量与全量校准的真实事务、故障恢复和跨版本应用回滚验收；结构未降级。finance V9已由`0841f65`完成正式V8→V9及独立空库1..9迁移验证，仅归一租约元数据，没有表、列或索引变化。
 
 2026-11-16 Discovery最终验收不新增DDL：继续使用V3的门店/商品投影与V4检查点结构。真实下单的Product Seata事件完成提交、回滚和UNKNOWN持久恢复，投影/Inbox事务边界及查询全量排序后分页通过；所有自有业务与投影夹具、临时触发器均清零，仅按策略保留Inbox防重事实。阶段13本期标记“已实现”；下方早期“开发中”段落保留为历史迁移记录，已由本段与`docs/verification/discovery-final.json`取代。

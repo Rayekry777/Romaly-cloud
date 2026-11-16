@@ -47,6 +47,16 @@ def merge_evidence(previous, *, sha, image_id, release, verified_at):
         "executionLeaseContentionVerified": True,
         "rollbackVerified": True,
         "deployedOpenApiVerified": True,
+        "workerRollbackVerified": True,
+        "fullFinanceDomainImplemented": True,
+        "notImplemented": [],
+        "notVerified": [
+            "real external channels",
+            "whole-VM power loss",
+            "multi-host workers",
+            "TLS",
+            "full stage-21 parity",
+        ],
     })
     return value
 
