@@ -162,7 +162,8 @@ def verify(ssh, service_release, broker_release):
                         raise AssertionError('Persisted empty draft defaults differ')
                 cursor.execute('''SELECT event_id,aggregate_id,aggregate_version,producer_service,topic,
                     event_type,delivery_state,attempts,payload FROM event_outbox
-                    WHERE aggregate_type='VoucherProduct' AND aggregate_id IN %s ORDER BY aggregate_id''',
+                    WHERE aggregate_type='VoucherProduct' AND aggregate_id IN %s
+                      AND event_type='OperationAuditRecorded' ORDER BY aggregate_id''',
                     (tuple(str(value) for value in product_ids),))
                 events = cursor.fetchall()
             if len(events) != len(product_ids):
@@ -216,7 +217,9 @@ def verify(ssh, service_release, broker_release):
             outage = create('DISCOUNT')
             outage_id = int(outage['id'])
             with product_db.cursor() as cursor:
-                cursor.execute("SELECT event_id FROM event_outbox WHERE aggregate_type='VoucherProduct' AND aggregate_id=%s",
+                cursor.execute("""SELECT event_id FROM event_outbox
+                    WHERE aggregate_type='VoucherProduct' AND aggregate_id=%s
+                      AND event_type='OperationAuditRecorded'""",
                                (str(outage_id),))
                 outage_event = cursor.fetchone()[0]
             event_ids.append(outage_event)

@@ -28,6 +28,10 @@ class ProductGlobalOutcomeJobContractTest(unittest.TestCase):
         self.assertNotIn('docker image prune', source)
         self.assertNotIn('docker builder prune', source)
 
+    def test_reused_audit_probe_ignores_discovery_outbox_events(self):
+        source = (ROOT / 'scripts/verify_product_draft_create.py').read_text(encoding='utf-8')
+        self.assertGreaterEqual(source.count("event_type='OperationAuditRecorded'"), 2)
+
 
 if __name__ == '__main__':
     unittest.main()
