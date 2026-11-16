@@ -37,6 +37,7 @@ class TradeGlobalCommitDeploymentContractTest(unittest.TestCase):
     def test_v6_and_two_worker_gates_are_explicit(self):
         source = inspect.getsource(deploy)
         self.assertIn('versions != "1,2,3,4,5,6"', source)
+        self.assertIn("error.args[0] != 1146", source)
         self.assertIn("ThreadPoolExecutor(max_workers=2)", source)
         self.assertIn('state[1] != 1', source)
         self.assertIn('recovered[1] != 2', source)

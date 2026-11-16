@@ -170,9 +170,13 @@ def empty_migration(ssh, root, image: str, release: str, suffix: str) -> dict:
         deadline = time.monotonic() + 150
         versions = None
         while time.monotonic() < deadline:
-            with root.cursor() as cursor:
-                cursor.execute(f"SELECT GROUP_CONCAT(version ORDER BY installed_rank) FROM `{database}`.flyway_schema_history WHERE success=1")
-                versions = cursor.fetchone()[0]
+            try:
+                with root.cursor() as cursor:
+                    cursor.execute(f"SELECT GROUP_CONCAT(version ORDER BY installed_rank) FROM `{database}`.flyway_schema_history WHERE success=1")
+                    versions = cursor.fetchone()[0]
+            except pymysql.err.ProgrammingError as error:
+                if not error.args or error.args[0] != 1146:
+                    raise
             if versions == "1,2,3,4,5,6":
                 break
             time.sleep(2)
