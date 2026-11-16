@@ -11,7 +11,7 @@
 
 ## 当前状态
 
-阶段7仍为开发中。214项单体基线路由及14项已审查导出别名均使用“HTTP方法+精确路径”，外部内部路径隔离、九服务Nacos转发、SSE与WebSocket端到端已有运行证据。当前源码进一步完成显式CORS白名单、Redis DB4按路由限流和测试环境九服务文档目录；本地16项Gateway测试、6项部署契约测试与依赖树通过。首次`ce289b7`运行门禁确认新镜像健康、CORS与429后，识别出Cloud Gateway将Redis连接错误转换成`allowed=true + remaining=-1`的失败哨兵；部署已自动回滚并恢复Redis，修复现将该哨兵稳定转换为503。修复后的真实Redis `429/503`、九份运行OpenAPI、SSE/WebSocket回归和跨版本回滚尚待复验，因此不得提前标记“已实现”。此网关不能代替业务服务执行资源归属与权限检查。
+阶段7在本期测试版范围内已实现。214项单体基线路由及14项已审查导出别名均使用“HTTP方法+精确路径”；外部内部路径隔离、九服务Nacos转发、显式CORS白名单、Redis DB4逐路由限流、九服务文档目录、SSE和WebSocket均有当前运行证据。首次`ce289b7`运行门禁识别出Cloud Gateway将Redis连接错误转换成`allowed=true + remaining=-1`的失败哨兵并自动回滚；`784fd92`修复后将该哨兵稳定转换为503，`dcf92a1`恢复业务容量20/40并完成真实429、Redis停机503及恢复、九份OpenAPI和唯一18080端口验证。当前版本又完成管理SSE 10项、商户WebSocket双Platform实例17项及`784fd92 → dcf92a1`不可变镜像回滚恢复演练。此网关不能代替业务服务执行资源归属与权限检查。
 
 ## CORS、限流与文档
 
@@ -21,7 +21,7 @@
 
 虚拟机部署使用 `scripts/deploy_gateway.py`，输入必须是已提交版本及对应JAR；部署前要求根盘使用率低于75%、可用空间不少于15GiB且既有RocketMQ Broker健康，并比较应用JAR内嵌的`roamly-api`和`roamly-infrastructure`与当前聚合构建产物，旧字节码直接拒绝上传。镜像标记Git SHA后固定本机内容寻址的image ID。Java基础镜像固定拉取后的digest；只有18080对外发布。失败恢复上一次已验证版本；首次部署失败只停止gateway。已完成7cf6a39→f47de0d→7cf6a39应用回滚与恢复，数据保留；详见verification/identity-rollback.json。
 
-每次新SHA的部署证据都重新把实时连接和回滚演练标记为未验证，只保留上一已验证版本的`gitSha/imageId/release`作为精确回滚目标；禁止继承旧版本的`verifiedAt`或完成标记。`784fd92`已通过CORS、429、Redis停机503与恢复、九服务文档及端口隔离，当前仍需在该SHA上重新完成SSE/WebSocket和定向回滚后才能关闭阶段7。
+每次新SHA的部署证据都重新把实时连接和回滚演练标记为未验证，只保留上一已验证版本的`gitSha/imageId/release`作为精确回滚目标；禁止继承旧版本的`verifiedAt`或完成标记。当前`dcf92a1`证据已绑定运行image ID和release，上一版本`784fd92`同样三重绑定。演练先定向切换上一镜像并验证城市接口、文档、内部路径拒绝与唯一18080端口，再在`finally`恢复当前镜像并复验相同公共面；未删除镜像、容器、网络、数据卷或业务数据。证据见`verification/gateway-deployment.json`、`gateway-rollback.json`、`platform-realtime.json`和`merchant-websocket.json`。
 
 镜像构建成功并取得内容寻址image ID后，远程release只保留Compose、Dockerfile与健康检查类，删除可由本地聚合构建重建且不参与运行/回滚的上传JAR；当前和上一已验证镜像本身必须保留。该规则用于避免每个Gateway SHA额外常驻约151MB重复制品，不涉及容器、镜像、卷、配置或业务数据。
 

@@ -6,8 +6,10 @@
 
 2026-11-10 Merchant V5门店发现版本已完成运行验收：`shop.discovery_version BIGINT UNSIGNED NOT NULL DEFAULT 0`从既有`shop.version`回填，回填显式保持`update_time`不变；之后只由入驻建店、治理和点评聚合成功事实递增，不参与管理端乐观锁。正式V4→V5和一次性空库V1→V5（14张表）均通过，临时库、账号、容器已删除。完整门店快照写入merchant既有`event_outbox`，discovery复用V2 `event_consumption`并写V3门店投影；本批不新增其他表、索引、跨库SQL、共享Entity或物理外键。旧Merchant在V5上健康回退，随后当前V5恢复；不执行结构降级。证据见`docs/verification/discovery-shop-events.json`。
 
-updatedAt: 2026-11-10
+updatedAt: 2026-11-16
 baselineBusinessTables: 51
+
+2026-11-16 Gateway与实时链路最终验收无数据库结构变化：限流只使用独立Redis DB4中的不透明摘要令牌桶；Gateway不持有任何业务库账号。管理SSE和商户WebSocket复用platform既有`event_consumption`去重事实，不新增或修改业务表、技术表、Flyway、索引、外键或跨库权限；验收身份与门店夹具按本轮精确ID清理，保留的Inbox行仅作为原eventId防重证据。
 
 2026-11-10 Merchant V5回填门禁已在VM确认：`shop.discovery_version`独立于治理`version`，`discovery_version=version, update_time=update_time`未触发MySQL `ON UPDATE`误刷新；正式库Flyway历史精确为1..5，Discovery保持1..4，业务夹具和Outbox最终为0。完整bootstrap已由`ee8ceee`完成，人工乱序/重复与效果失败注入已由`af55ce9`完成；阶段13仍因Seata商品分支、定制DLQ/重放、断电、多执行器、多Broker、TLS及阶段21未完成而开发中，不把子能力验收扩大为全量发现业务完成。
 

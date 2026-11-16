@@ -1,5 +1,7 @@
 # 实施进度与Git提交总结
 
+2026-11-16 Gateway阶段在本期测试版范围内已实现：当前`dcf92a1`镜像完成214项精确路由基础上的CORS白名单、Redis DB4按路由20/40令牌桶、真实429、Redis停机稳定503及恢复、九服务OpenAPI/Knife4j、内部/Actuator/Swagger拒绝和唯一18080端口。当前Gateway又完成管理SSE 10项与商户WebSocket双Platform实例17项，覆盖权威会话、同店跨实例广播、异店隔离、Inbox单行和重复eventId抑制；测试夹具与临时副本均已清理。不可变上一镜像`784fd92`经SHA/image ID/release三重绑定完成定向回滚，公共面通过后在`finally`恢复`dcf92a1`并复验。离线脚本契约12项通过；无DDL、跨库权限、业务接口或状态机变化。证据为`verification/gateway-deployment.json`、`gateway-rollback.json`、`platform-realtime.json`和`merchant-websocket.json`；TLS、多副本及跨主机高可用列入后续。
+
 2026-11-16 Discovery定制死信与受限重放子能力已实现并通过VM：`5d15bca`运行版本用129字符门店名的合法信封真实经历五次重试，业务Topic和固定死信各一条，Inbox/投影为0且最终死信日志成立；非法毒消息没有被重放。另一个合法死信夹具经严格白名单校验后按原body/eventId重放两次，Broker消息2条、Inbox仍1条且投影时间未变化。探针动态读取实际队列且无数据库凭据；应用容器、Discovery镜像、唯一Gateway 18080不变，临时凭据删除、投影夹具清零、Inbox防重事实和Broker消息保留，根盘74%。基础设施35项（7跳过）、探针5项、工具6项和VM闭环通过，证据为`verification/discovery-dead-letter.json`。阶段13仍因Seata商品分支、断电、多执行器、多Broker、TLS及阶段21保持开发中；既有磁盘清理仍仅涉及15个零引用、Git可重建历史发布目录，未删镜像、容器或卷。
 
 2026-11-10 Discovery门店事件韧性子能力已实现并通过VM：`af55ce9`在真实Outbox/Broker/Inbox链路完成原eventId重投、旧版本、同版本旧/新时间和效果失败注入；重复未二次修改投影，乱序被版本时间栅栏阻止，超过数据库列长度的合法信封使Inbox与投影同时回滚，并以原eventId防重墓碑停止重试。16项脚本测试、Python语法、Maven聚合打包和10组VM门禁通过；旧Merchant/Discovery回退及当前恢复、夹具归零、只读根和唯一18080均通过。证据为`verification/discovery-shop-events.json`。本子能力标记已实现；阶段13与公开接口仍因Seata商品分支、定制DLQ/重放、断电、多执行器、多Broker、TLS和阶段21保持开发中。

@@ -8,7 +8,7 @@ scope: Roamly 单体到独立微服务的等价迁移
 reviewStatus: confirmed
 implementationStatus: 开发中
 
-2026-11-16 Gateway收尾源码进入“开发中”：在既有214项基线路由、14项精确导出别名、内部路径拒绝、Nacos、SSE和WebSocket证据上，新增精确CORS白名单、Redis DB4逐路由令牌桶、Bearer/地址SHA-256键、统一429及Redis故障503，并提供测试环境九服务OpenAPI目录与唯一Knife4j入口；默认和prod均关闭文档，且所有环境拒绝Swagger UI。首次`ce289b7`部署在新镜像健康、CORS和429通过后发现Cloud Gateway `RedisRateLimiter`会把连接异常转换成`allowed=true + remaining=-1`的内部失败哨兵；门禁按预期回滚旧Gateway并恢复Redis。源码现显式把该哨兵转换为`503 GATEWAY_RATE_LIMIT_UNAVAILABLE`，不允许限流存储故障时放行。Gateway 16项、部署契约6项与Infrastructure 35项（7项环境跳过）通过，依赖树确认WebFlux Springdoc 3.0.3与Boot4/Cloud5组合；部署前门禁要求根盘使用率低于75%、可用空间不少于15GiB且Broker健康。修复后的真实VM Redis故障、文档、实时连接和回滚尚待复验，阶段7保持“开发中”。
+2026-11-16 Gateway阶段在本期测试版范围内已实现：214项基线路由、14项精确导出别名、内部路径拒绝、九服务Nacos、精确CORS白名单、Redis DB4逐路由令牌桶、Bearer/地址SHA-256键、统一429及Redis故障503均完成。测试环境提供九服务OpenAPI目录与唯一Knife4j入口；默认和prod关闭文档且所有环境拒绝Swagger UI。首次`ce289b7`发现并安全回滚Cloud Gateway限流存储故障放行哨兵；`784fd92`修复为稳定503，`dcf92a1`以业务20/40容量通过真实429、Redis停机/恢复、九份文档和端口隔离。当前版本进一步完成管理SSE 10项、商户WebSocket双Platform实例17项，以及上一不可变镜像`784fd92`回滚和当前`dcf92a1`恢复复验。Gateway 16项、部署/回滚/实时脚本契约与Infrastructure 35项（7项环境跳过）通过；根盘与Broker预检生效，仅Gateway 18080公开。证据见Gateway、SSE、WebSocket及回滚四份verification文件；TLS、多Gateway副本和跨主机高可用不在本期范围。
 
 2026-11-16 Trade→Product全局提交回调可靠投递进入“开发中”：真实Discovery故障注入证明Seata全局事务成功返回后，同步Product提交回调仍可能因网络失败丢失，而TC清理后的`Finished`不能作为提交证据。源码新增trade V6技术表`product_global_commit_delivery`；下单、关单和支付分支在与对应Trade Outbox相同的Seata分支事务内登记PENDING投递，回滚时随分支删除、提交后才对Worker可见，因此进程在全局提交返回后立刻中断也不会丢失。低延迟路径仍解析原Outbox为`COMMITTED`并执行签名幂等回调；失败保留同一XID，由`tradeProductGlobalCommitDelivery`按数据库时间领取30秒租约并以lease token围栏重试。补扫只接受trade自身`OrderCreated/OrderClosed/PaymentSucceeded`且`global_outcome=COMMITTED`的历史事件，不查询Seata系统库、不把`Finished`猜成成功，也不改变公开API、订单状态机、库存、销量、金额或Product eventId。Trade聚合测试、聚焦回调测试和XXL离线契约已通过；V6空库/升级迁移、双Worker竞争、真实回调中断恢复和回滚仍待VM验收，因此阶段6与阶段13继续“开发中”。
 
@@ -197,7 +197,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 4 | 中间件 Compose、数据库与账号 | 开发中（MySQL、Redis、Nacos、RocketMQ、Seata、SeaweedFS S3、XXL-JOB Admin、Prometheus、Grafana、Alertmanager、Loki/Alloy及Tempo/OTLP基础运行已实现） |
 | 5 | 虚拟机预检、公钥与部署基线 | 已实现 |
 | 6 | 事务、身份、事件与去重组件 | 开发中（本地Outbox、RocketMQ传输、identity审计发布/platform Inbox去重、固定死信及受限重放、Seata 2.5.0协调器、双资源AT探针和trade/product真实下单提交、回滚与结果协调已实现；进程强杀恢复和完整调度接入未实现） |
-| 7 | 精确路由网关与安全过滤 | 开发中 |
+| 7 | 精确路由网关与安全过滤 | 已实现（本期测试版；TLS、多副本与跨主机高可用后续） |
 | 8 | 消费者与管理员身份域 | 开发中（消费者、管理员认证/治理及identity审计生产子项已实现；完整资料与实时联动未实现） |
 | 9 | 商户、门店、地域与点评 | 已实现（公开字典、真实定位、认证、账号安全、内部权威会话、公开入驻、批准/驳回、头像公开编排、员工域、门店治理及消费认证点评均已完成VM验收） |
 | 10 | 媒体、审计与实时连接 | 开发中（既有审计和媒体子项、两类媒体XXL-JOB清理、管理端票据/SSE建连、merchant WebSocket、RocketMQ实时消费、签名Redis跨实例权限投递、merchant审核/治理生产及管理员跨实例连接失效已完成VM验收；其他业务生产与恢复仍未完成） |

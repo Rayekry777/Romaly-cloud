@@ -1,44 +1,78 @@
 {
-  "gitSha": "962b128704161b2eb38fbedffb40abc508a9ecb1",
-  "imageId": "sha256:51ceda52b679f73faed191fd447cf738db9d95b0d6c41fd76d054d89e988a289",
+  "gitSha": "dcf92a148331095f192059763dbf2268f4280ac4",
+  "imageId": "sha256:7dde99f5c0db1892a7adb92b5feefb92158657b1bc15d1479676c1a8e81aeae5",
   "baseImage": "mcr.microsoft.com/openjdk/jdk@sha256:803c332e11faff2e697b5edd901488628c8ee6347f737d956ddfa1f7e17e7157",
-  "release": "/home/ub001/roamly-cloud/releases/962b128704161b2eb38fbedffb40abc508a9ecb1/trade-export",
+  "release": "/home/ub001/roamly-cloud/releases/dcf92a148331095f192059763dbf2268f4280ac4/gateway",
   "gatewayPort": 18080,
   "checks": {
     "publicActuator": 404,
     "publicPrometheus": 404,
     "internalPath": 404,
-    "migratedMerchantRoute": 200,
-    "missingProductUpstream": 503,
-    "unknownRoute": 404
+    "swaggerUi": 404,
+    "unknownRoute": 404,
+    "publicRoute": 200,
+    "cors": {
+      "allowed": 200,
+      "denied": 403,
+      "wildcard": false
+    },
+    "redisRateLimit": {
+      "database": 4,
+      "status": 429,
+      "rawTokenStored": false
+    },
+    "redisOutage": {
+      "status": 503,
+      "redisRestored": true
+    },
+    "documentation": {
+      "groups": 9,
+      "gatewayIndex": 200,
+      "knife4j": 200,
+      "productionDefaultClosed": true
+    },
+    "publishedPorts": [
+      18080
+    ]
   },
-  "businessServicesMigrated": false,
-  "rollbackDrillCompleted": true,
-  "publicConsumerMediaRouteVerified": true,
-  "publicConsumerMediaRouteVerifiedAt": "2026-10-15T12:13:02.528802+00:00",
+  "businessServicesMigrated": true,
+  "exactPublicRoutes": 214,
+  "reviewedExportAliases": 14,
+  "corsAllowlistVerified": true,
+  "redisRateLimitDatabase": 4,
+  "redisPasswordRecorded": false,
+  "documentationGroups": [
+    "identity",
+    "merchant",
+    "platform",
+    "content",
+    "product",
+    "trade",
+    "finance",
+    "support",
+    "discovery"
+  ],
+  "deployedOpenApiVerified": true,
   "merchantWebSocketRouteImplemented": true,
   "merchantWebSocketRouteVerified": true,
-  "merchantWebSocketRouteVerifiedAt": "2026-10-15T14:23:06.320658+00:00",
-  "verifiedAt": "2026-10-27T09:14:43.415820+00:00",
-  "financeExportExactRoutesVerified": true,
-  "rollbackVerified": true,
-  "readOnlyRootFilesystem": true,
-  "publishedPorts": [
-    18080
-  ],
-  "latestChecks": [
-    "authentication and TRADE_READ permission",
-    "two exact routes return valid XLSX with authoritative trade facts",
-    "unknown export resource remains on platform generic route",
-    "identity outage fails closed and trade export recovers",
-    "real MySQL 10001-row dataset is rejected without partial XLSX",
-    "actual OpenAPI, Knife4j, security, errors and internal isolation",
-    "trade remains V5 and cross-database reads are denied",
-    "administrator, nonce, order and redemption fixtures cleaned",
-    "previous identity/trade/gateway rollback and current release restore",
-    "read-only roots, bounded logs and only Gateway port published"
-  ],
-  "merchantApplicationExportExactRoutesVerified": true,
-  "productExportExactRoutesVerified": true,
-  "tradeExportExactRoutesVerified": true
+  "platformRealtimeVerified": true,
+  "rollbackDrillCompleted": true,
+  "previousVerified": {
+    "gitSha": "784fd929785b5f0d3c12da13d5b59b86fe0d3eb8",
+    "imageId": "sha256:9b5ee6509302f888038c2e19b78f05112a46eb26fb5ab22c949bd1b27882422d",
+    "release": "/home/ub001/roamly-cloud/releases/784fd929785b5f0d3c12da13d5b59b86fe0d3eb8/gateway"
+  },
+  "preflight": {
+    "rootUsedPercent": 74,
+    "rootFreeKiB": 51448488,
+    "brokerHealthy": true
+  },
+  "deployedAt": "2026-11-16T08:31:35.863640+00:00",
+  "merchantWebSocketRouteVerifiedAt": "2026-11-16T08:44:10.113904+00:00",
+  "rollbackVerifiedAt": "2026-11-16T08:41:52.994720+00:00",
+  "rollbackPreviousGitSha": "784fd929785b5f0d3c12da13d5b59b86fe0d3eb8",
+  "restoredGitSha": "dcf92a148331095f192059763dbf2268f4280ac4",
+  "publicSurfaceReverifiedAfterRollback": true,
+  "onlyGatewayPortPublished": true,
+  "platformRealtimeVerifiedAt": "2026-11-16T08:43:27.686997+00:00"
 }

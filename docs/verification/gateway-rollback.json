@@ -1,0 +1,17 @@
+{
+  "verificationGitSha": "03fbde4b2cf742d6858d042752e9b7de2376d742",
+  "currentGitSha": "dcf92a148331095f192059763dbf2268f4280ac4",
+  "currentImageId": "sha256:7dde99f5c0db1892a7adb92b5feefb92158657b1bc15d1479676c1a8e81aeae5",
+  "previousGitSha": "784fd929785b5f0d3c12da13d5b59b86fe0d3eb8",
+  "previousImageId": "sha256:9b5ee6509302f888038c2e19b78f05112a46eb26fb5ab22c949bd1b27882422d",
+  "verifiedAt": "2026-11-16T08:41:52.994720+00:00",
+  "checks": [
+    "previous immutable image selected",
+    "previous public route healthy",
+    "previous internal route rejected",
+    "current immutable image restored",
+    "current public route and docs reverified",
+    "only Gateway 18080 published"
+  ],
+  "allPassed": true
+}

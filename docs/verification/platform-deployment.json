@@ -1,9 +1,9 @@
 {
-  "gitSha": "5df34e21c95bc476601059f384c7a77c142d2540",
-  "imageId": "sha256:8741ddf1f62d83d47ba964a348eb05b01bcdf783e01f579e9f64e4c8fc86a7f0",
-  "release": "/home/ub001/roamly-cloud/releases/5df34e21c95bc476601059f384c7a77c142d2540/support-admin-commands",
+  "gitSha": "f9cfa09cd046bc2f91a712ee0f5574e54577b164",
+  "imageId": "sha256:f6cb26852431d86f420ee909c367fe491bd9912eb2f8f44533536aae565629ab",
+  "release": "/home/ub001/roamly-cloud/releases/f9cfa09cd046bc2f91a712ee0f5574e54577b164/identity-avatar",
   "identityGitSha": "7f31ffeaabf336b74ba9b9bc3754fa9878fdb405",
-  "gatewayGitSha": "962b128704161b2eb38fbedffb40abc508a9ecb1",
+  "gatewayGitSha": "dcf92a148331095f192059763dbf2268f4280ac4",
   "publishedPorts": [
     18080
   ],
@@ -23,7 +23,7 @@
   "manualDeadLetterReplayImplemented": true,
   "manualDeadLetterReplayPreservesEventId": true,
   "manualDeadLetterReplayDedupVerified": true,
-  "verifiedAt": "2026-10-29T13:14:18.981038+00:00",
+  "verifiedAt": "2026-11-05T07:40:23.996023+00:00",
   "rocketmqAuditConsumerConfigured": true,
   "businessMediaTemporaryImplemented": true,
   "businessMediaParityCases": 25,
@@ -83,8 +83,8 @@
   "rocketmqRealtimeConsumerImplemented": true,
   "localAdminSseBroadcastImplemented": true,
   "businessRealtimeProducersImplemented": false,
-  "crossInstanceRealtimeDeliveryImplemented": true,
-  "realtimeVerifiedAt": "2026-10-15T12:59:30.234967+00:00",
+  "crossInstanceRealtimeDeliveryImplemented": false,
+  "realtimeVerifiedAt": "2026-11-16T08:43:27.686997+00:00",
   "merchantRealtimeProducerImplemented": true,
   "merchantRealtimeProducerVerifiedAt": "2026-10-15T13:26:38.342365+00:00",
   "adminSessionInvalidationConsumerConfigured": true,
@@ -98,7 +98,7 @@
   "crossInstanceRealtimeDeliveryVerifiedAt": "2026-10-15T14:08:40.340295+00:00",
   "realtimeFanoutTransport": "SIGNED_REDIS_PUBSUB",
   "merchantWebSocketVerified": true,
-  "merchantWebSocketVerifiedAt": "2026-10-15T14:23:06.320658+00:00",
+  "merchantWebSocketVerifiedAt": "2026-11-16T08:44:10.113904+00:00",
   "merchantWebSocketTransport": "SIGNED_FEIGN_SIGNED_REDIS_PUBSUB",
   "xxlJobExecutorConfigured": true,
   "xxlJobExecutorRegistered": false,
@@ -152,7 +152,7 @@
   "recoveryReason": "docker writable layers lost after VM restart; rebuilt from verified application artifact",
   "auditExportImplemented": true,
   "auditExportVerified": true,
-  "latestVerificationEvidence": "docs/verification/support-admin-commands.json",
+  "latestVerificationEvidence": "docs/verification/identity-avatar.json",
   "rollbackVerified": true,
   "readOnlyRootFilesystem": true,
   "checks": [
@@ -167,15 +167,20 @@
     "read-only root, bounded logs and only Gateway port published"
   ],
   "latestChecks": [
-    "authentication, AUDIT_READ and pre-auth resource validation",
-    "three aliases return valid XLSX with authoritative audit fact",
-    "identity outage fails closed and audit export recovers",
-    "real MySQL 10001-row dataset is rejected without partial XLSX",
-    "actual OpenAPI binary response, security, errors and internal isolation",
-    "platform remains V6 and cross-database reads are denied",
-    "administrator, nonce and audit export fixtures cleaned",
-    "previous platform lacks audit export and current release restored",
-    "read-only root, bounded logs and only Gateway port published"
+    "five-second serial trade audit job and executor registration",
+    "authentication, 500-character validation and cross-shop 404 isolation",
+    "finance outage returns 503 with zero row write and one redacted FAILED audit fact",
+    "trimmed note, narrow row update and Outbox to one platform audit fact",
+    "blank note clears value and appends a second redacted audit fact",
+    "same eventId replay remains exactly once in platform",
+    "Broker outage preserves note and original event then recovers exactly once",
+    "platform outage does not roll back note and recovery consumes once",
+    "deployed OpenAPI, Knife4j-only UI and Gateway internal isolation",
+    "trade and platform accounts reject cross-database reads with 1142",
+    "previous trade/platform images restored and note PUT absent",
+    "current trade/platform images restored and note PUT present",
+    "23 components healthy with read-only applications and Gateway-only 18080",
+    "unrelated application containers preserved and bounded logs checked"
   ],
   "notVerified": [
     "merchant, product and trade resource exports",
@@ -201,5 +206,9 @@
     "CUSTOMER_SERVICE_TAGS_REPLACED",
     "CUSTOMER_SERVICE_QUICK_REPLY_CREATED",
     "CUSTOMER_SERVICE_QUICK_REPLY_DELETED"
-  ]
+  ],
+  "redemptionNoteVerified": true,
+  "tradeAuditDeliveryVerified": true,
+  "avatarImplemented": true,
+  "avatarVerified": true
 }
