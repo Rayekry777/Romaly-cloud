@@ -66,6 +66,27 @@ class GatewayDeploymentContractTest(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 deploy.validate_remote_preflight(disk, health)
 
+    def test_new_sha_does_not_inherit_stale_runtime_verification(self):
+        previous = {
+            "gitSha": "a" * 40,
+            "imageId": "sha256:" + "b" * 64,
+            "release": deploy.REMOTE_ROOT + "/releases/" + "a" * 40 + "/gateway",
+            "rollbackDrillCompleted": True,
+            "merchantWebSocketRouteVerified": True,
+            "verifiedAt": "stale",
+        }
+        evidence = deploy.build_deployment_evidence(
+            previous, "c" * 40, "sha256:" + "d" * 64,
+            "runtime@sha256:" + "e" * 64,
+            deploy.REMOTE_ROOT + "/releases/" + "c" * 40 + "/gateway",
+            {"publicRoute": 200}, {"rootUsedPercent": 74})
+
+        self.assertFalse(evidence["rollbackDrillCompleted"])
+        self.assertFalse(evidence["merchantWebSocketRouteVerified"])
+        self.assertFalse(evidence["platformRealtimeVerified"])
+        self.assertNotIn("verifiedAt", evidence)
+        self.assertEqual(previous["gitSha"], evidence["previousVerified"]["gitSha"])
+
     def test_production_docs_are_closed_and_redis_database_is_fixed(self):
         common = yaml.safe_load((ROOT / "roamly-gateway/src/main/resources/application.yml")
                                 .read_text(encoding="utf-8"))

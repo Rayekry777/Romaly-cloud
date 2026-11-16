@@ -21,6 +21,8 @@
 
 虚拟机部署使用 `scripts/deploy_gateway.py`，输入必须是已提交版本及对应JAR；部署前要求根盘使用率低于75%、可用空间不少于15GiB且既有RocketMQ Broker健康，并比较应用JAR内嵌的`roamly-api`和`roamly-infrastructure`与当前聚合构建产物，旧字节码直接拒绝上传。镜像标记Git SHA后固定本机内容寻址的image ID。Java基础镜像固定拉取后的digest；只有18080对外发布。失败恢复上一次已验证版本；首次部署失败只停止gateway。已完成7cf6a39→f47de0d→7cf6a39应用回滚与恢复，数据保留；详见verification/identity-rollback.json。
 
+每次新SHA的部署证据都重新把实时连接和回滚演练标记为未验证，只保留上一已验证版本的`gitSha/imageId/release`作为精确回滚目标；禁止继承旧版本的`verifiedAt`或完成标记。`784fd92`已通过CORS、429、Redis停机503与恢复、九服务文档及端口隔离，当前仍需在该SHA上重新完成SSE/WebSocket和定向回滚后才能关闭阶段7。
+
 本期本地Maven完成编译和打包，VM仅组装非root运行镜像；按用户本地Compose测试要求，不建立未经授权的镜像发布或跨仓CI/CD。
 
 Java运行镜像使用Microsoft官方OpenJDK21 Ubuntu发行版，拉取后固定digest。原Docker Hub Java镜像拉取超时，未改机器已有镜像代理；JDK版本保持21。健康检查使用编译后的Java探针，不依赖基础镜像是否预装curl或wget。

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+from datetime import datetime, timezone
 from pathlib import Path
 import re
 import subprocess
@@ -157,6 +158,40 @@ def remote_preflight(client) -> dict[str, object]:
     if broker_out.channel.recv_exit_status() or broker_error:
         raise RuntimeError("Could not inspect the RocketMQ Broker")
     return validate_remote_preflight(disk_raw, broker_health)
+
+
+def build_deployment_evidence(previous: dict | None, sha: str, image_id: str,
+                              base: str, release: str, checks: dict,
+                              preflight: dict) -> dict:
+    """Build current-SHA evidence without inheriting stale verification flags."""
+    rollback = None
+    if previous:
+        rollback = {key: previous.get(key) for key in ("gitSha", "imageId", "release")}
+        if not all(rollback.values()):
+            raise RuntimeError("Previous Gateway evidence lacks an exact rollback target")
+    return {
+        "gitSha": sha,
+        "imageId": image_id,
+        "baseImage": base,
+        "release": release,
+        "gatewayPort": 18080,
+        "checks": checks,
+        "businessServicesMigrated": True,
+        "exactPublicRoutes": 214,
+        "reviewedExportAliases": 14,
+        "corsAllowlistVerified": True,
+        "redisRateLimitDatabase": 4,
+        "redisPasswordRecorded": False,
+        "documentationGroups": list(SERVICES),
+        "deployedOpenApiVerified": True,
+        "merchantWebSocketRouteImplemented": True,
+        "merchantWebSocketRouteVerified": False,
+        "platformRealtimeVerified": False,
+        "rollbackDrillCompleted": False,
+        "previousVerified": rollback,
+        "preflight": preflight,
+        "deployedAt": datetime.now(timezone.utc).isoformat(),
+    }
 
 
 def wait_for_gateway_after_redis_restore() -> None:
@@ -360,17 +395,8 @@ def main() -> None:
                 execute(client, compose_command(release, "stop gateway"))
             raise
 
-        evidence = dict(previous or {})
-        evidence.update(
-            gitSha=sha, imageId=image_id, baseImage=base, release=release,
-            gatewayPort=18080, checks=checks, businessServicesMigrated=True,
-            exactPublicRoutes=214, reviewedExportAliases=14,
-            corsAllowlistVerified=True, redisRateLimitDatabase=4,
-            redisPasswordRecorded=False, documentationGroups=list(SERVICES),
-            deployedOpenApiVerified=True, merchantWebSocketRouteImplemented=True,
-            preflight=preflight)
-        evidence.setdefault("rollbackDrillCompleted", False)
-        evidence.setdefault("merchantWebSocketRouteVerified", False)
+        evidence = build_deployment_evidence(previous, sha, image_id, base, release,
+                                               checks, preflight)
         with client.open_sftp() as sftp, sftp.open(
                 REMOTE_ROOT + "/gateway-verified.json", "w") as stream:
             stream.write(json.dumps(evidence, ensure_ascii=False, indent=2))
