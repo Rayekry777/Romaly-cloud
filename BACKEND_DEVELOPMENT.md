@@ -8,7 +8,7 @@ scope: Roamly 单体到独立微服务的等价迁移
 reviewStatus: confirmed
 implementationStatus: 开发中
 
-2026-11-16 Gateway收尾源码进入“开发中”：在既有214项基线路由、14项精确导出别名、内部路径拒绝、Nacos、SSE和WebSocket证据上，新增精确CORS白名单、Spring Cloud Gateway Redis DB4逐路由令牌桶、Bearer/地址SHA-256键、统一429及Redis故障503，并提供测试环境九服务OpenAPI目录与唯一Knife4j入口；默认和prod均关闭文档，且所有环境拒绝Swagger UI。Gateway 15项、部署契约6项与Infrastructure 35项（7项环境跳过）通过，依赖树确认WebFlux Springdoc 3.0.3与Boot4/Cloud5组合；部署前门禁要求根盘使用率低于75%、可用空间不少于15GiB且Broker健康。真实VM Redis、文档、实时连接和回滚尚未验收，阶段7保持“开发中”。
+2026-11-16 Gateway收尾源码进入“开发中”：在既有214项基线路由、14项精确导出别名、内部路径拒绝、Nacos、SSE和WebSocket证据上，新增精确CORS白名单、Redis DB4逐路由令牌桶、Bearer/地址SHA-256键、统一429及Redis故障503，并提供测试环境九服务OpenAPI目录与唯一Knife4j入口；默认和prod均关闭文档，且所有环境拒绝Swagger UI。首次`ce289b7`部署在新镜像健康、CORS和429通过后发现Cloud Gateway `RedisRateLimiter`会把连接异常转换成`allowed=true + remaining=-1`的内部失败哨兵；门禁按预期回滚旧Gateway并恢复Redis。源码现显式把该哨兵转换为`503 GATEWAY_RATE_LIMIT_UNAVAILABLE`，不允许限流存储故障时放行。Gateway 16项、部署契约6项与Infrastructure 35项（7项环境跳过）通过，依赖树确认WebFlux Springdoc 3.0.3与Boot4/Cloud5组合；部署前门禁要求根盘使用率低于75%、可用空间不少于15GiB且Broker健康。修复后的真实VM Redis故障、文档、实时连接和回滚尚待复验，阶段7保持“开发中”。
 
 2026-11-16 Trade→Product全局提交回调可靠投递进入“开发中”：真实Discovery故障注入证明Seata全局事务成功返回后，同步Product提交回调仍可能因网络失败丢失，而TC清理后的`Finished`不能作为提交证据。源码新增trade V6技术表`product_global_commit_delivery`；下单、关单和支付分支在与对应Trade Outbox相同的Seata分支事务内登记PENDING投递，回滚时随分支删除、提交后才对Worker可见，因此进程在全局提交返回后立刻中断也不会丢失。低延迟路径仍解析原Outbox为`COMMITTED`并执行签名幂等回调；失败保留同一XID，由`tradeProductGlobalCommitDelivery`按数据库时间领取30秒租约并以lease token围栏重试。补扫只接受trade自身`OrderCreated/OrderClosed/PaymentSucceeded`且`global_outcome=COMMITTED`的历史事件，不查询Seata系统库、不把`Finished`猜成成功，也不改变公开API、订单状态机、库存、销量、金额或Product eventId。Trade聚合测试、聚焦回调测试和XXL离线契约已通过；V6空库/升级迁移、双Worker竞争、真实回调中断恢复和回滚仍待VM验收，因此阶段6与阶段13继续“开发中”。
 

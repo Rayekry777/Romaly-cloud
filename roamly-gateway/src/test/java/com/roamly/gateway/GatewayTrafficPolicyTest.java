@@ -85,6 +85,27 @@ class GatewayTrafficPolicyTest {
     }
 
     @Test
+    void redisRateLimiterFailOpenSentinelIsConvertedTo503() {
+        var limiter = mock(RedisRateLimiter.class);
+        when(limiter.isAllowed(eq("route-sentinel"), org.mockito.ArgumentMatchers.anyString()))
+                .thenReturn(Mono.just(new RateLimiter.Response(true,
+                        Map.of(RedisRateLimiter.REMAINING_HEADER, "-1"))));
+        var policy = new GatewayTrafficPolicy(limiter, true);
+        var exchange = exchange(null);
+        var continued = new AtomicBoolean();
+
+        policy.forRoute("route-sentinel").filter(exchange, ignored -> {
+            continued.set(true);
+            return Mono.empty();
+        }).block();
+
+        assertFalse(continued.get());
+        assertEquals(HttpStatus.SERVICE_UNAVAILABLE, exchange.getResponse().getStatusCode());
+        assertTrue(exchange.getResponse().getBodyAsString().block()
+                .contains("GATEWAY_RATE_LIMIT_UNAVAILABLE"));
+    }
+
+    @Test
     void downstreamFailureIsNotRewrittenAsARedisFailure() {
         var limiter = mock(RedisRateLimiter.class);
         when(limiter.isAllowed(eq("route-d"), org.mockito.ArgumentMatchers.anyString()))

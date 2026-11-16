@@ -45,6 +45,11 @@ public class GatewayTrafficPolicy {
                                     "GATEWAY_RATE_LIMIT_UNAVAILABLE", "限流服务暂不可用");
                         }
                         var result = signal.get();
+                        if ("-1".equals(result.getHeaders().get(
+                                RedisRateLimiter.REMAINING_HEADER))) {
+                            return reject(exchange, HttpStatus.SERVICE_UNAVAILABLE,
+                                    "GATEWAY_RATE_LIMIT_UNAVAILABLE", "限流服务暂不可用");
+                        }
                         result.getHeaders().forEach(exchange.getResponse().getHeaders()::set);
                         if (result.isAllowed()) {
                             return chain.filter(exchange);
