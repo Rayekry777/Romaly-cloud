@@ -94,6 +94,8 @@ class DiscoveryFinalVerifierTest(unittest.TestCase):
         self.assertIn('metrics["p95Ms"] >= 3000', SOURCE)
 
     def test_cleanup_is_exact_and_inbox_is_retained(self):
+        self.assertIn("Seata still owns the Discovery fixture", SOURCE)
+        self.assertIn("FROM roamly_seata.lock_table", SOURCE)
         self.assertIn("DELETE FROM product_discovery_projection WHERE product_id IN", SOURCE)
         self.assertIn("DELETE FROM shop_discovery_projection WHERE shop_id IN", SOURCE)
         self.assertNotIn("DELETE FROM event_consumption", SOURCE)

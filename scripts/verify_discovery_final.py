@@ -510,6 +510,20 @@ def cleanup(databases, owned):
                 cursor.execute(f"DROP TRIGGER IF EXISTS `{trigger}`")
         except Exception:
             errors.append("trigger:" + trigger)
+    # A failed AT branch can be registered after the TM has already received a
+    # rollback result.  Seata then recovers that branch asynchronously.  Never
+    # remove its fixture rows first: doing so turns a recoverable rollback into
+    # a dirty undo log that requires manual calibration.
+    product_id = owned.get("productId")
+    if product_id is not None:
+        with root.cursor() as cursor:
+            cursor.execute("""SELECT COUNT(*)
+                FROM roamly_seata.lock_table
+                WHERE table_name='voucher_product' AND pk=%s""",
+                (str(product_id),))
+            if cursor.fetchone()[0]:
+                raise RuntimeError(
+                    "Seata still owns the Discovery fixture; preserving rows for recovery")
     try:
         request_json("DELETE", "/v1/auth/session", expected=204, token=owned.get("token"))
     except Exception:

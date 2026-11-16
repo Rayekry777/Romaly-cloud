@@ -1,5 +1,7 @@
 # 实施进度与Git提交总结
 
+2026-11-16 Seata失败事务受控恢复防护已进入开发：历史Discovery终验失败运行留下单笔`RollbackFailed`、一条Product Undo、一个分支和三把锁，业务夹具已不存在。根因是协调器先处理全局回滚、后处理Product分支注册，而旧清理逻辑未等待异步分支恢复。终验脚本现在检测到商品锁即保留夹具；专用恢复工具默认只读，仅在状态、分支、锁、Undo和业务空集全部匹配时接受显式修复确认。Python语法和12项离线测试通过；VM实际处置与证据待完成，阶段20仍为“开发中”。
+
 2026-11-16 阶段13与`GET /v1/shops/discovery`最终验收通过，公开接口实施矩阵正式收口为214/214。真实下单验证Product Seata提交事件进入Discovery恰好一次，末端失败使库存和Outbox整体回滚；阻断同步回调后UNKNOWN不接受TC `Finished`，由Trade V6的5秒持久任务按原XID恢复。查询覆盖城市/分类/类型/关键词/定位、四排序、全候选排序后分页、销量与代表券选择、非法参数和Long字符串化；100次Gateway请求P95为78.623ms。自有夹具与触发器清零、Inbox防重事实保留，Product/Trade/Discovery容器ID未变化且仅Gateway 18080公开。证据为`verification/discovery-final.json`；此前“213/214”及“阶段13开发中”均为历史记录，阶段21全量单体对比仍待完成。
 
 2026-11-16 Trade→Product全局提交回调可靠投递已实现并通过VM：`cc19926`完成trade正式V5→V6、独立空库V1→V6、10张表一致、两个执行器竞争、Product停机时恰好一次失败、恢复后同XID第二次确认、历史积压收敛、旧`21e8c21`应用在V6结构上健康运行及当前镜像恢复。5秒XXL任务最终启用，真实调度trigger/handle均为200并把待投递数清零；临时数据库、账号和容器均删除，应用保持只读根且仅Gateway 18080公开。此前门禁依次暴露空库等待、XXL JSON二次序列化、TriggerParam缺字段、任务未启用及异步读取竞态，均在自动回滚后修复并以离线契约固定。证据见`verification/trade-global-commit.json`；Discovery最终门禁已由上方后续记录完成。

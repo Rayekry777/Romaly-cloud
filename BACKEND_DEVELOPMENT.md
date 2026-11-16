@@ -8,6 +8,8 @@ scope: Roamly 单体到独立微服务的等价迁移
 reviewStatus: confirmed
 implementationStatus: 开发中
 
+2026-11-16 Seata失败事务受控恢复工具已加入，当前状态“开发中”：Discovery终验的一次历史失败运行发生“全局回滚先完成、Product分支后注册”的竞态，随后旧脚本提前删除自有夹具，TC最终记录为`RollbackFailed`并保留一条Product Undo、一个分支和三把锁。清理逻辑现会先检查`roamly_seata.lock_table`，仍被Seata持有的商品夹具一律保留，不再把可恢复分支变成Dirty Undo。专用工具默认只读，仅当状态、事务名、单一Product AT分支、三张锁表、Undo操作与锁键完全一致，且商品、Outbox、命令回执、订单和投影均为0时，才允许显式确认后原子清理技术记录；实际VM处置与证据尚待执行，不据此提前关闭阶段20。
+
 2026-11-16 阶段17与18在本期Mock渠道测试版范围内已实现。`6f66f40` finance镜像完成两次真实`SIGKILL`：退款与结算Worker均在事务外`SLOW_ONCE`渠道调用期间以137退出，重启后先由MySQL确认30秒租约过期，再由XXL-JOB显式恢复扫描；两条链路都复用原渠道幂等键且仅形成一个渠道结果。退款保持单attempt、调用次数2、三条不可变冲回账本；结算保持单明细、调用次数2、单渠道流水及两个结果Outbox。三项finance任务状态、业务与技术夹具均恢复，上一V9镜像回滚和当前镜像复原、只读根及唯一Gateway 18080通过。本地五模块278项通过（infrastructure 35项含7项环境跳过、clients 59项、finance 184项），24项部署契约及全部Python语法通过。证据见`docs/verification/finance-fault-recovery.json`。此前“强杀未验证”及阶段17/18整体开发中的结论均为历史过程，已被本段取代；真实外部渠道、整机断电、多主机Worker、TLS和阶段21全量零差异仍是后续门禁，不反向降低本期测试版结论。
 
 2026-11-16 Gateway阶段在本期测试版范围内已实现：214项基线路由、14项精确导出别名、内部路径拒绝、九服务Nacos、精确CORS白名单、Redis DB4逐路由令牌桶、Bearer/地址SHA-256键、统一429及Redis故障503均完成。测试环境提供九服务OpenAPI目录与唯一Knife4j入口；默认和prod关闭文档且所有环境拒绝Swagger UI。首次`ce289b7`发现并安全回滚Cloud Gateway限流存储故障放行哨兵；`784fd92`修复为稳定503，`dcf92a1`以业务20/40容量通过真实429、Redis停机/恢复、九份文档和端口隔离。当前版本进一步完成管理SSE 10项、商户WebSocket双Platform实例17项，以及上一不可变镜像`784fd92`回滚和当前`dcf92a1`恢复复验。Gateway 16项、部署/回滚/实时脚本契约与Infrastructure 35项（7项环境跳过）通过；根盘与Broker预检生效，仅Gateway 18080公开。证据见Gateway、SSE、WebSocket及回滚四份verification文件；TLS、多Gateway副本和跨主机高可用不在本期范围。
