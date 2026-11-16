@@ -27,6 +27,8 @@ class FinanceFaultRecoveryDeploymentTest(unittest.TestCase):
     def test_real_kill_contract_requires_durable_lease_and_exit_137(self):
         source = inspect.getsource(subject.hard_kill_and_restore)
         self.assertIn("processing_attempt", source)
+        self.assertIn("activate(job_database", source)
+        self.assertIn("processing_attempt(lease_database", source)
         self.assertIn("docker kill --signal=KILL", source)
         self.assertIn('ExitCode"] != 137', source)
         self.assertIn("docker update --restart=unless-stopped", source)

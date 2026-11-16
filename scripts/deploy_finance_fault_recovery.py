@@ -102,18 +102,19 @@ def processing_attempt(database, table, identifier):
         return cursor.fetchone()
 
 
-def hard_kill_and_restore(ssh, release, database, table, attempt_id, job_id, parameter=""):
+def hard_kill_and_restore(ssh, release, lease_database, job_database,
+        table, attempt_id, job_id, parameter=""):
     """Kill only after the durable lease proves that the external call has started."""
     capture(ssh, "docker update --restart=no " + CONTAINER)
     before = json.loads(capture(ssh, "docker inspect " + CONTAINER))[0]
     try:
-        activate(database, job_id, parameter)
+        activate(job_database, job_id, parameter)
         claimed = wait_for("durable lease before SIGKILL",
-            lambda: processing_attempt(database, table, attempt_id),
+            lambda: processing_attempt(lease_database, table, attempt_id),
             lambda row: row is not None and row[0] == "PROCESSING" and row[1] == 1
                 and row[2] is not None and row[3] is not None and row[3] > 10, 90)
         time.sleep(2)
-        if processing_attempt(database, table, attempt_id)[:3] != claimed[:3]:
+        if processing_attempt(lease_database, table, attempt_id)[:3] != claimed[:3]:
             raise AssertionError("Worker left the deterministic slow call before SIGKILL")
         capture(ssh, "docker kill --signal=KILL " + CONTAINER)
         killed = json.loads(capture(ssh, "docker inspect " + CONTAINER))[0]
@@ -212,7 +213,7 @@ def verify(ssh, release):
             refund = insert_fixture(trade, finance, base, "SLOW_ONCE")
             refund_fixtures.append(refund)
             result["refundProcess"] = hard_kill_and_restore(
-                ssh, release, finance, "voucher_refund_attempt", refund["attempt"],
+                ssh, release, finance, xxl, "voucher_refund_attempt", refund["attempt"],
                 jobs["financeRefundExecution"][0])
             recovered = wait_for("refund SIGKILL lease recovery", lambda: state(finance, trade, refund),
                 lambda row: row[1] == "SUCCESS", 180)
@@ -229,7 +230,7 @@ def verify(ssh, release):
 
             settlement = insert_settlement(finance, base + 50)
             result["settlementProcess"] = hard_kill_and_restore(
-                ssh, release, finance, "settlement_attempt", settlement["attempt"],
+                ssh, release, finance, xxl, "settlement_attempt", settlement["attempt"],
                 jobs["financeSettlementGeneration"][0], "2037-11-16")
             final = wait_for("settlement SIGKILL lease recovery",
                 lambda: settlement_state(finance, settlement),
