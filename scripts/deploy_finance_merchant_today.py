@@ -38,6 +38,27 @@ def env_files(service):
     return [values] if isinstance(values, str) else list(values)
 
 
+def merge_deployment_evidence(current, *, name, sha, image_id, release,
+                              verified_at, checks):
+    """Merge this capability proof without regressing later aggregate metadata."""
+    merged = {**current}
+    merged.update({'gitSha': sha, 'imageId': image_id, 'release': release,
+                   'verifiedAt': verified_at, 'checks': checks,
+                   'latestVerificationEvidence':
+                       'docs/verification/finance-merchant-today.json',
+                   'deployedOpenApiVerified': True,
+                   'rollbackVerified': True})
+    if name == 'finance':
+        merged.update({'merchantTodayFinanceImplemented': True,
+                       'merchantTodayFinanceVerified': True,
+                       'tradeSummaryIdentityKeyId': 'finance-trade-summary-v1'})
+    else:
+        merged.update({'financeDailySummaryImplemented': True,
+                       'financeDailySummaryVerified': True,
+                       'financeSummaryIdentityKeyId': 'finance-trade-summary-v1'})
+    return merged
+
+
 def main():
     sha = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT,
                                   text=True).strip()
@@ -196,40 +217,18 @@ def main():
             'gitSha': sha, 'verifiedAt': verified_at, 'checks': checks,
             'allPassed': True, 'imageIds': images, 'release': release,
             'credentialPath': credentials,
-            'databaseMigrations': {'trade': 'V5', 'finance': 'V6'},
+            'databaseMigrations': {
+                name: evidence[name].get('databaseMigration') for name in SERVICES},
             'fixtureRows': result['fixtureRows'], 'deployedOpenApiVerified': True,
             'merchantTodayFinanceVerified': True, 'shopIsolationVerified': True,
             'refundDeDupVerified': True, 'dependencyOutageVerified': True,
             'rollbackVerified': True, 'credentialsExposed': False,
             'publishedPorts': [18080],
-            'notVerified': ['settlement generation, query, retry and export',
-                            'process kill', 'power failure', 'TLS']}
+            'notVerified': evidence['finance'].get('notVerified', [])}
         for name in SERVICES:
-            current = {**evidence[name]}
-            current.update({'gitSha': sha, 'imageId': images[name], 'release': release,
-                            'verifiedAt': verified_at, 'checks': checks,
-                            'latestChecks': checks,
-                            'latestVerificationEvidence':
-                                'docs/verification/finance-merchant-today.json',
-                            'deployedOpenApiVerified': True,
-                            'rollbackVerified': True})
-            if name == 'finance':
-                current.update({'databaseMigration': 'V6',
-                                'flywayVersions': ['1', '2', '3', '4', '5', '6'],
-                                'notImplemented': [
-                                    'settlement generation, query, retry and export'],
-                                'notVerified': delivery['notVerified'],
-                                'merchantTodayFinanceImplemented': True,
-                                'merchantTodayFinanceVerified': True,
-                                'tradeSummaryIdentityKeyId':
-                                    'finance-trade-summary-v1'})
-            else:
-                current.update({'scope': current.get('scope', '')
-                                    + '; finance daily summary read',
-                                'financeDailySummaryImplemented': True,
-                                'financeDailySummaryVerified': True,
-                                'financeSummaryIdentityKeyId':
-                                    'finance-trade-summary-v1'})
+            current = merge_deployment_evidence(
+                evidence[name], name=name, sha=sha, image_id=images[name],
+                release=release, verified_at=verified_at, checks=checks)
             with ssh.open_sftp() as sftp, sftp.open(
                     f'{REMOTE_ROOT}/{name}-verified.json', 'w') as stream:
                 stream.write(json.dumps(current, ensure_ascii=False, indent=2))
