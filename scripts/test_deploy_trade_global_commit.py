@@ -41,6 +41,30 @@ class TradeGlobalCommitDeploymentContractTest(unittest.TestCase):
         self.assertIn("ThreadPoolExecutor(max_workers=2)", source)
         self.assertIn('state[1] != 1', source)
         self.assertIn('recovered[1] != 2', source)
+        self.assertIn("wait_xxl_ready(primary_port, access_token)", source)
+        self.assertIn("wait_xxl_ready(replica_port, access_token)", source)
+
+    def test_xxl_error_message_redacts_access_token(self):
+        class Response:
+            status = 200
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_):
+                return False
+
+            def read(self):
+                return b'{"code":500,"msg":"token-secret handler rejected"}'
+
+        original = deploy.urllib.request.urlopen
+        deploy.urllib.request.urlopen = lambda *_args, **_kwargs: Response()
+        try:
+            with self.assertRaisesRegex(RuntimeError, "<redacted>") as raised:
+                deploy.xxl_run(9996, "token-secret", 1)
+            self.assertNotIn("token-secret", str(raised.exception))
+        finally:
+            deploy.urllib.request.urlopen = original
 
 
 if __name__ == "__main__":

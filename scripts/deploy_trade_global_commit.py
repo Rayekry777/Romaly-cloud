@@ -11,6 +11,7 @@ import secrets
 import shutil
 import subprocess
 import time
+import urllib.error
 import urllib.request
 
 import pymysql
@@ -217,19 +218,59 @@ def empty_migration(ssh, root, image: str, release: str, suffix: str) -> dict:
             raise RuntimeError("Disposable Trade migration cleanup failed") from failures[0]
 
 
+def xxl_call(port: int, access_token: str, path: str, payload: dict) -> dict:
+    body = json.dumps(payload).encode()
+    call = urllib.request.Request(f"http://127.0.0.1:{port}/{path}", data=body,
+        headers={"Content-Type": "application/json", "XXL-JOB-ACCESS-TOKEN": access_token},
+        method="POST")
+    try:
+        with urllib.request.urlopen(call, timeout=90) as response:
+            value = json.loads(response.read())
+            status = response.status
+    except urllib.error.HTTPError as error:
+        raw = error.read().decode("utf-8", errors="replace")
+        try:
+            value = json.loads(raw)
+        except json.JSONDecodeError:
+            value = {"msg": raw}
+        status = error.code
+    value["_httpStatus"] = status
+    return value
+
+
+def wait_xxl_ready(port: int, access_token: str, seconds: int = 45) -> None:
+    deadline = time.monotonic() + seconds
+    last = None
+    while time.monotonic() < deadline:
+        try:
+            last = xxl_call(port, access_token, "beat", {})
+            if last.get("_httpStatus") == 200 and last.get("code") == 200:
+                return
+        except (OSError, ValueError):
+            pass
+        time.sleep(1)
+    code = None if last is None else last.get("code")
+    raise RuntimeError(f"XXL executor did not become ready (code={code})")
+
+
 def xxl_run(port: int, access_token: str, log_id: int) -> dict:
     payload = json.dumps({"jobId": log_id, "executorHandler": "tradeProductGlobalCommitDelivery",
         "executorParams": "", "executorBlockStrategy": "SERIAL_EXECUTION",
         "executorTimeout": 60, "logId": log_id,
-        "logDateTime": int(time.time() * 1000)}).encode()
-    call = urllib.request.Request(f"http://127.0.0.1:{port}/run", data=payload,
-        headers={"Content-Type": "application/json", "XXL-JOB-ACCESS-TOKEN": access_token},
-        method="POST")
-    with urllib.request.urlopen(call, timeout=90) as response:
-        value = json.loads(response.read())
-    if response.status != 200 or value.get("code") != 200:
-        raise RuntimeError("XXL executor rejected the bounded callback verification")
-    return value
+        "logDateTime": int(time.time() * 1000)})
+    value = None
+    for _ in range(20):
+        value = xxl_call(port, access_token, "run", payload)
+        if value.get("_httpStatus") == 200 and value.get("code") == 200:
+            return value
+        message = str(value.get("msg", "")).lower()
+        if "handler" not in message or not any(word in message for word in ("not found", "not exist")):
+            break
+        time.sleep(1)
+    code = None if value is None else value.get("code")
+    message = "" if value is None else str(value.get("msg", ""))
+    message = message.replace(access_token, "<redacted>")[:240]
+    raise RuntimeError(f"XXL executor rejected callback verification (code={code}, msg={message})")
 
 
 def verify_competing_workers(ssh, trade, xxl, compose_command: str, access_token: str) -> dict:
@@ -254,6 +295,7 @@ def verify_competing_workers(ssh, trade, xxl, compose_command: str, access_token
         # Reconcile any legitimate historical committed callbacks before the
         # single invocation-owned contention row is introduced.
         with forward(ssh, container_ip(ssh, "roamly-cloud-trade-1"), 9996) as primary_port:
+            wait_xxl_ready(primary_port, access_token)
             for index in range(50):
                 xxl_run(primary_port, access_token, 959000 + index)
                 pending = query_one(trade, "SELECT COUNT(*) FROM product_global_commit_delivery "
@@ -270,6 +312,8 @@ def verify_competing_workers(ssh, trade, xxl, compose_command: str, access_token
         with ExitStack() as stack:
             primary_port = stack.enter_context(forward(ssh, container_ip(ssh, "roamly-cloud-trade-1"), 9996))
             replica_port = stack.enter_context(forward(ssh, container_ip(ssh, REPLICA), 9996))
+            wait_xxl_ready(primary_port, access_token)
+            wait_xxl_ready(replica_port, access_token)
             with ThreadPoolExecutor(max_workers=2) as pool:
                 results = list(pool.map(lambda item: xxl_run(item[0], access_token, item[1]),
                     ((primary_port, 960001), (replica_port, 960002))))
