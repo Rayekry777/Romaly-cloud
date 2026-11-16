@@ -133,7 +133,7 @@ def main():
         verified_at = datetime.now(timezone.utc).isoformat()
         checks = [*result['checks'],
                   'product HTTP surface remains unchanged across deployment',
-                  'previous image cannot execute product audit job',
+                  'previous image cannot execute product global-outcome job',
                   'current image restored and full business verification rerun',
                   'read-only root bounded logs and only Gateway port published']
         delivery = {'gitSha': sha, 'imageId': image, 'release': release,

@@ -1,9 +1,9 @@
 # XXL-JOB调度基础对齐
 
-updatedAt: 2026-11-10
+updatedAt: 2026-11-16
 status: Admin、既有业务任务、support审计任务、门店发现投递任务及其OpenTelemetry基础已实现
 
-2026-11-16调度终审新增`productGlobalOutcomeRecovery`处理器并修复本地轮询互斥：开启Seata但未开启XXL-JOB时保留兼容`@Scheduled`，开启XXL-JOB后本地Bean不再创建，改由同一Product执行器唤醒。恢复算法、1秒最小年龄、20条上限和只信任TC明确终态的规则不变；HELD会保留原Outbox并使任务失败。源码与5项聚焦测试已通过，系统库任务注册和VM验收尚未完成，暂标记“开发中”。
+2026-11-16调度终审新增`productGlobalOutcomeRecovery`处理器并完成VM验收：开启Seata但未开启XXL-JOB时保留兼容`@Scheduled`，开启XXL-JOB后本地Bean不再创建，改由同一Product执行器按5秒CRON、首节点、串行、60秒超时和两次失败重试唤醒。恢复算法、1秒最小年龄、20条上限和只信任TC明确终态的规则不变；HELD保留原Outbox并使任务失败。`4a53604`完成19组检查、旧镜像失败和当前恢复，证据见`docs/verification/product-audit-job.json`，本子项标记“已实现”。
 
 ## 版本与运行边界
 

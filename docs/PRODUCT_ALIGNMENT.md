@@ -9,7 +9,7 @@
 
 商品媒体内容、商户商品只读列表与详情、空草稿创建、完整快照编辑、商品复制、草稿删除、提交审核、主动下架、管理端查询/决策及补贴，以及交易所需购买快照、库存预占/返还和销量确认均已完成虚拟机验收。商品同步导出也已完成VM验收。单体不存在商户主动上架接口，微服务不新增该业务动作；阶段12和阶段18 product导出子项均标记“已实现”。
 
-阶段20已把商品审计Outbox唤醒统一到XXL-JOB：新增`productAuditDelivery`和独立product执行器，启用后关闭原进程内轮询；原RocketMQ消息、租约、eventId、ACL、批量上限和保留重试语义不变。本地194项聚合回归零失败；VM 18组检查覆盖停用门控、真实商品事实、Broker中断、原事件恢复、Inbox去重、跨版本失败/恢复和容器隔离。证据见`docs/verification/product-audit-job.json`，本子项标记“已实现”。2026-11-16终审另发现Seata UNKNOWN Outbox终态恢复尚未互斥，现已新增`productGlobalOutcomeRecovery`并在XXL启用时关闭本地轮询；源码与5项聚焦测试通过，VM任务注册与运行验收前该新增子项保持“开发中”。
+阶段20已把商品审计Outbox和Seata终态恢复统一到同一Product执行器：`productAuditDelivery`与`productGlobalOutcomeRecovery`均为5秒串行任务，启用后分别关闭原进程内轮询；原RocketMQ消息、租约、eventId、ACL、批量上限和保留重试语义不变。`4a53604`的19组VM门禁覆盖停用门控、真实商品事实、Broker中断、原事件恢复、Inbox去重、缺失TC结果保持UNKNOWN、旧镜像失败/当前恢复和容器隔离。证据见`docs/verification/product-audit-job.json`，两项子能力均标记“已实现”。
 
 ## 管理端商品同步导出（已实现）
 

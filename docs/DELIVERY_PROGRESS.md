@@ -1,6 +1,6 @@
 # 实施进度与Git提交总结
 
-2026-11-16阶段20调度终审发现Product Seata UNKNOWN Outbox恢复未与XXL-JOB互斥。源码现新增`productGlobalOutcomeRecovery`，仅在Seata与XXL同时启用时加载；原本地轮询只在Seata启用且XXL关闭时加载。恢复算法、Outbox语义和业务结果不变，5项聚焦测试与Product聚合compile通过；系统库注册、VM执行和Trace证据待完成，阶段20仍为“开发中”。
+2026-11-16 Product Seata UNKNOWN Outbox恢复已统一到XXL-JOB并通过VM：`productGlobalOutcomeRecovery`仅在Seata与XXL同时启用时加载，原本地轮询只在Seata启用且XXL关闭时加载。`4a53604`完成19组检查，HELD保持原事件且调度失败可见，审计任务/Broker/Inbox、旧镜像失败、当前恢复、V2、OpenAPI、只读根及唯一Gateway 18080均通过。前两次门禁发现并修正调度在途竞态和审计/发现事件混查，均自动回滚且夹具清零。Java 5项、部署契约4项、Product compile与Python语法通过；本子项“已实现”，阶段20继续进行其余终审。
 
 2026-11-16 Grafana 11面板已完成VM定向部署和持久化复验：新增Seata事务、消息投递重试/积压信号及XXL-JOB任务失败信号三块面板，Grafana代理实际执行对应PromQL/LogQL，并确认三数据源、10个健康应用、12个抓取目标、SQLite强制重建持久化、只读根和唯一Gateway 18080。首次运行因旧固定Tempo Trace超过查询窗口安全回滚；工具改为每轮经Alloy私有OTLP注入当前无敏感Trace并按traceId等待返回，最终通过，证据仅保存SHA-256。消息面板是日志信号而非精确RocketMQ队列深度；阶段20仍待调度互斥、日志脱敏和Trace覆盖终审。
 
