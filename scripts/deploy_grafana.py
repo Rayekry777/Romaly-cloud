@@ -24,7 +24,11 @@ TEMPO_DATASOURCE_UID = 'roamly-tempo'
 EXPECTED_PANELS = {
     'Healthy services', 'Firing Roamly alerts', 'Scrape duration',
     'HTTP request rate', 'HTTP 5xx ratio', 'HTTP p95 latency',
-    'JVM heap usage', 'Service target state'
+    'JVM heap usage', 'Service target state', 'Seata transaction outcomes',
+    'Message delivery retry/backlog signals', 'XXL-JOB task failure signals'
+}
+LOKI_PANELS = {
+    'Message delivery retry/backlog signals', 'XXL-JOB task failure signals'
 }
 
 
@@ -248,9 +252,11 @@ with connect() as ssh:
                              for target in panel.get('targets', [])]
         if dashboard.get('title') != 'Roamly Runtime Overview' or panel_titles != EXPECTED_PANELS:
             raise RuntimeError('Provisioned Grafana dashboard differs')
-        if not all(DATASOURCE_UID == panel.get('datasource', {}).get('uid')
-                   for panel in dashboard.get('panels', [])):
-            raise RuntimeError('A dashboard panel does not use the provisioned datasource')
+        for panel in dashboard.get('panels', []):
+            expected_uid = (LOKI_DATASOURCE_UID if panel.get('title') in LOKI_PANELS
+                            else DATASOURCE_UID)
+            if panel.get('datasource', {}).get('uid') != expected_uid:
+                raise RuntimeError('A dashboard panel does not use its provisioned datasource')
 
         now_millis = int(time.time() * 1000)
         query_body = json.dumps({
@@ -271,6 +277,37 @@ with connect() as ssh:
         healthy_service_count = int(values[1][0]) if len(values) > 1 and values[1] else 0
         if query_response.get('results', {}).get('A', {}).get('status') != 200 or healthy_service_count < 5:
             raise RuntimeError('Grafana datasource proxy query did not see five healthy services')
+
+        panel_by_title = {panel['title']: panel for panel in dashboard.get('panels', [])}
+        seata_expression = panel_by_title['Seata transaction outcomes']['targets'][0]['expr']
+        seata_body = json.dumps({
+            'from': str(now_millis - 300_000), 'to': str(now_millis),
+            'queries': [{'refId': 'S', 'datasource': {'uid': DATASOURCE_UID},
+                         'expr': seata_expression, 'instant': True, 'range': False}]
+        }, separators=(',', ':'))
+        seata_response = json.loads(read_output(
+            ssh, auth_prefix + authenticated_curl('/api/ds/query', 'POST', seata_body)))
+        seata_frames = seata_response.get('results', {}).get('S', {}).get('frames', [])
+        if seata_response.get('results', {}).get('S', {}).get('status') != 200 or not seata_frames:
+            raise RuntimeError('Grafana Seata transaction panel query returned no series')
+
+        signal_queries = []
+        for index, title in enumerate(sorted(LOKI_PANELS)):
+            signal_queries.append({
+                'refId': f'G{index}',
+                'datasource': {'type': 'loki', 'uid': LOKI_DATASOURCE_UID},
+                'expr': panel_by_title[title]['targets'][0]['expr'],
+                'queryType': 'range', 'direction': 'backward', 'maxLines': 20,
+            })
+        signal_body = json.dumps({
+            'from': str(now_millis - 300_000), 'to': str(now_millis),
+            'queries': signal_queries,
+        }, separators=(',', ':'))
+        signal_response = json.loads(read_output(
+            ssh, auth_prefix + authenticated_curl('/api/ds/query', 'POST', signal_body)))
+        if any(signal_response.get('results', {}).get(query['refId'], {}).get('status') != 200
+               for query in signal_queries):
+            raise RuntimeError('A Grafana Loki operational signal panel query failed')
 
         log_query_body = json.dumps({
             'from': str(now_millis - 3_600_000),
@@ -376,6 +413,12 @@ with connect() as ssh:
             'provisioned': dashboard_response.get('meta', {}).get('provisioned', False)
         },
         'prometheusQueryHealthyServiceCount': healthy_service_count,
+        'operationalPanels': {
+            'seataTransactionSeries': True,
+            'messageDeliverySignalQuery': True,
+            'xxlJobFailureSignalQuery': True,
+            'messagePanelIsExactQueueDepth': False,
+        },
         'prometheusTargets': target_health,
         'sqlitePersistenceAfterRecreate': True,
         'anonymousAccessEnabled': False,

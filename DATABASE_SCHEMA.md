@@ -1,5 +1,7 @@
 # Roamly Cloud 数据库结构与服务归属
 
+2026-11-16 Grafana新增Seata事务、消息投递信号和XXL-JOB失败面板不新增或修改业务表、技术表、Flyway、账号、索引或跨库权限。事务面板读取Prometheus，消息与任务面板读取Loki受限日志；任何面板数据都不参与库存、金额、权限、订单、券、退款、核销或结算判断。
+
 2026-11-16 Seata失败事务恢复不新增或修改表、列、索引、约束、账号或Flyway。Discovery终验清理现在先核对协调库锁；专用恢复工具经Undo镜像、锁键和业务行空集共同校准后，在同一MySQL事务内精确删除1条Product Undo、3把锁、1个分支和1个`RollbackFailed`全局记录，未删除任何业务行。恢复后`global_table`、`branch_table`、`lock_table`及对应Product `undo_log`均为0，Seata重启前后协调库表集合和8条系统分布式锁不变。证据见`docs/verification/seata-failed-transaction-recovery.json`与`seata-runtime.json`。
 
 2026-11-16 阶段17/18强杀恢复验收不新增或修改任何表、列、索引、约束、账号或Flyway。finance继续保持V9，退款与结算复用既有attempt租约、`retry_count`和渠道幂等键；进程在事务外Mock调用期间被`SIGKILL`后，数据库租约到期才允许新Worker领取，结果仍由既有lease token围栏和唯一约束防重。真实VM两类场景均为一次attempt、两次调用、单渠道结果；退款只追加既有三类冲回账本，结算只保留一个明细并追加两个结果Outbox，夹具清零。证据见`docs/verification/finance-fault-recovery.json`。此前文档中“强杀未验证”的阶段17/18结论已被本记录取代；真实渠道、整机断电、多主机和TLS不属于本期DDL或测试版验收范围。

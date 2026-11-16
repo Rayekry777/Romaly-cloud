@@ -1,5 +1,7 @@
 # 运行观测对齐
 
+2026-11-16 Grafana运行总览扩展处于“开发中”：新增Seata事务累计状态、消息投递重试/积压日志信号及XXL-JOB任务失败日志信号三块面板。消息面板明确是Loki近5分钟信号而非精确RocketMQ队列深度；部署门禁通过Grafana数据源代理实际执行PromQL与两条LogQL，不以静态JSON代替运行验证。11面板JSON、Python语法和2项离线契约已通过，VM部署及持久化复验待执行。
+
 2026-11-16 十个应用、Seata与Alertmanager共12个Prometheus目标已在VM全部`UP`。Seata 2.5.0使用官方compact exporter和私有`9898/metrics`，双资源AT探针后`seata_transaction`实际出现，Prometheus门禁同时绑定其运行镜像、探针证据和PromQL。十个应用的JVM标签完整，公开Actuator为404，仅Gateway 18080公开；Prometheus配置校验、只读根与无端口映射通过。指标采集子项已实现，阶段20仍因Grafana任务/消息/事务面板和最终日志告警闭环保持“开发中”。
 
 阶段20整体开发中；当前十个应用及Seata的指标采集、Grafana内网仪表盘基础、Alertmanager内网路由、Loki/Alloy集中日志、Tempo/Alloy OTLP接收基础、现有HTTP/OpenFeign链路、identity审计和merchant实时RocketMQ链路及五个XXL-JOB任务Trace均已实现。消息积压/重试、事务状态和任务失败面板仍需最终验收；外部通知不作为本期阻塞项。

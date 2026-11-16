@@ -99,6 +99,39 @@
       "title": "Service target state",
       "transformations": [{"id": "organize", "options": {"excludeByName": {"Time": true, "instance": true}, "indexByName": {"job": 0, "Value": 1}, "renameByName": {"Value": "State", "job": "Service"}}}],
       "type": "table"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "roamly-prometheus"},
+      "description": "Seata compact registry 中由真实全局事务产生的累计状态计数。",
+      "fieldConfig": {"defaults": {"custom": {"axisCenteredZero": false, "axisColorMode": "text", "axisLabel": "", "axisPlacement": "auto", "barAlignment": 0, "drawStyle": "line", "fillOpacity": 12, "gradientMode": "none", "hideFrom": {"legend": false, "tooltip": false, "viz": false}, "insertNulls": false, "lineInterpolation": "linear", "lineWidth": 2, "pointSize": 5, "scaleDistribution": {"type": "linear"}, "showPoints": "never", "spanNulls": false, "stacking": {"group": "A", "mode": "none"}, "thresholdsStyle": {"mode": "off"}}, "mappings": [], "min": 0, "unit": "short"}, "overrides": []},
+      "gridPos": {"h": 8, "w": 24, "x": 0, "y": 28},
+      "id": 9,
+      "options": {"legend": {"calcs": ["lastNotNull"], "displayMode": "table", "placement": "bottom", "showLegend": true}, "tooltip": {"hideZeros": false, "mode": "multi", "sort": "desc"}},
+      "targets": [{"editorMode": "code", "expr": "sum by (status) (seata_transaction{meter=\"counter\",role=\"tc\"})", "legendFormat": "{{status}}", "range": true, "refId": "A"}],
+      "title": "Seata transaction outcomes",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "loki", "uid": "roamly-loki"},
+      "description": "近5分钟应用日志中的投递重试、消费失败、死信和待恢复信号；这是运行信号，不是精确队列深度。",
+      "fieldConfig": {"defaults": {"custom": {"axisCenteredZero": false, "axisColorMode": "text", "axisLabel": "", "axisPlacement": "auto", "barAlignment": 0, "drawStyle": "line", "fillOpacity": 12, "gradientMode": "none", "hideFrom": {"legend": false, "tooltip": false, "viz": false}, "insertNulls": false, "lineInterpolation": "linear", "lineWidth": 2, "pointSize": 5, "scaleDistribution": {"type": "linear"}, "showPoints": "never", "spanNulls": false, "stacking": {"group": "A", "mode": "none"}, "thresholdsStyle": {"mode": "off"}}, "mappings": [], "min": 0, "unit": "short"}, "overrides": []},
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 36},
+      "id": 10,
+      "options": {"legend": {"calcs": ["lastNotNull"], "displayMode": "table", "placement": "bottom", "showLegend": true}, "tooltip": {"hideZeros": false, "mode": "multi", "sort": "desc"}},
+      "targets": [{"editorMode": "code", "expr": "sum by (service_name) (count_over_time({environment=\"test\",service_name=~\"identity|merchant|platform|product|trade|finance|support|discovery\"} |~ \"(投递保留待重试|消息处理失败|死信|待恢复)\" [5m]))", "legendFormat": "{{service_name}}", "queryType": "range", "refId": "A"}],
+      "title": "Message delivery retry/backlog signals",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "loki", "uid": "roamly-loki"},
+      "description": "近5分钟调度中心及执行器日志中的任务失败信号。",
+      "fieldConfig": {"defaults": {"custom": {"axisCenteredZero": false, "axisColorMode": "text", "axisLabel": "", "axisPlacement": "auto", "barAlignment": 0, "drawStyle": "line", "fillOpacity": 12, "gradientMode": "none", "hideFrom": {"legend": false, "tooltip": false, "viz": false}, "insertNulls": false, "lineInterpolation": "linear", "lineWidth": 2, "pointSize": 5, "scaleDistribution": {"type": "linear"}, "showPoints": "never", "spanNulls": false, "stacking": {"group": "A", "mode": "none"}, "thresholdsStyle": {"mode": "off"}}, "mappings": [], "min": 0, "unit": "short"}, "overrides": []},
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 36},
+      "id": 11,
+      "options": {"legend": {"calcs": ["lastNotNull"], "displayMode": "table", "placement": "bottom", "showLegend": true}, "tooltip": {"hideZeros": false, "mode": "multi", "sort": "desc"}},
+      "targets": [{"editorMode": "code", "expr": "sum by (service_name) (count_over_time({environment=\"test\",service_name=~\"xxl-job-admin|identity|merchant|platform|product|trade|finance|support|discovery\"} |~ \"(任务执行失败|handleCode=500|handle_code=500|trigger_code=500|执行失败)\" [5m]))", "legendFormat": "{{service_name}}", "queryType": "range", "refId": "A"}],
+      "title": "XXL-JOB task failure signals",
+      "type": "timeseries"
     }
   ],
   "refresh": "30s",
@@ -110,7 +143,7 @@
   "timezone": "browser",
   "title": "Roamly Runtime Overview",
   "uid": "roamly-runtime-overview",
-  "version": 1,
+  "version": 2,
   "weekStart": ""
 }
 

@@ -8,6 +8,8 @@ scope: Roamly 单体到独立微服务的等价迁移
 reviewStatus: confirmed
 implementationStatus: 开发中
 
+2026-11-16 Grafana阶段20运行面板处于“开发中”：现有8个基础面板扩展为11个，新增Seata事务状态PromQL、消息投递重试/积压日志信号和XXL-JOB任务失败日志信号。两类Loki面板只统计近5分钟受限失败/恢复日志，明确不是RocketMQ精确队列深度，不参与业务判断；部署门禁会通过Grafana代理真实执行三条查询，并继续检查三数据源、SQLite持久化、只读根和唯一Gateway端口。JSON、Python语法和2项离线契约通过，VM定向部署尚待执行，不据此关闭阶段20。
+
 2026-11-16 Seata与十个应用的Prometheus采集已通过VM：2.5.0按官方配置启用compact注册器和私有`9898/metrics`，双资源AT探针真实生成提交、显式回滚和超时回滚后出现`seata_transaction`；Prometheus独立`seata-server`作业绑定当前Seata镜像与探针证据。Gateway及九个业务应用、Seata和Alertmanager共12个目标全部`UP`，十个应用的`jvm_info.application`正确，Seata PromQL返回事务序列；公开Actuator仍为404，仅Gateway 18080公开。证据见`seata-deployment.json`、`seata-transactions.json`和`prometheus-deployment.json`。Prometheus/Seata指标子项已实现，阶段20仍因Grafana任务/消息/事务面板和最终日志告警闭环保持“开发中”。
 
 2026-11-16 Seata失败验收事务已完成受控恢复：Discovery终验的一次历史失败运行发生“全局回滚先完成、Product分支后注册”的竞态，随后旧脚本提前删除自有夹具，TC最终记录为`RollbackFailed`并保留一条Product Undo、一个分支和三把锁。清理逻辑现会先检查`roamly_seata.lock_table`，仍被Seata持有的商品夹具一律保留。专用工具先以只读模式核对状态、事务名、单一Product AT分支、三张锁表、四项Undo操作与锁键，并确认商品、Outbox、命令回执、订单和投影均为0；显式确认后在同一MySQL事务中精确清理1条Undo、3把锁、1个分支和1个全局记录，未删除业务行。随后Seata重启、Nacos注册、协调库边界、只读根和唯一Gateway端口复验通过；重启日志门禁改为绑定本次UTC窗口，避免历史容器日志污染结论。证据见`docs/verification/seata-failed-transaction-recovery.json`与`seata-runtime.json`；阶段20仍须完成指标、仪表盘与任务全链路后才能关闭。
