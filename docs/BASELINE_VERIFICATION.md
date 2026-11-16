@@ -10,6 +10,16 @@
 - `runtime-samples.json`：19 项真实数据库/Redis 的 HTTP 结果。包括城市、分类、用户资料、非法输入、三登录域隔离、限购、确认订单、下单、重复下单、幂等指纹冲突、支付、重复支付、订单归属隐藏和券包。
 - 重复支付后数据库断言：一张用户券、一条 PAYMENT_FROZEN 分录、账本金额等于支付金额。ID 按字符串返回。
 
+## 当前微服务覆盖矩阵
+
+冻结的`operations.json`只保存单体采集事实，不再被后续微服务实施状态覆盖。`scripts/verify_public_api_inventory.py`以该214项基线、九份已部署OpenAPI、Gateway精确路由和`implementation-status.json`生成当前证据：
+
+- `implementation-matrix.json`记录214项单体与微服务operationId、响应声明、安全声明、部署证据和实施状态；当前为213项“已实现”、Discovery 1项“开发中”。
+- `contract-drift.json`显式保留128项运行时operationId差异、响应声明差异、86项内部接口和14项已审查导出别名；这些文档差异不能自动解释为业务结果差异。
+- 门禁要求微服务公开方法与路径覆盖214/214、额外部署接口只能位于`/internal/**`、Gateway完整覆盖基线并只允许固定14项导出别名、安全声明214/214一致。
+
+当前矩阵证明公开接口表面和既有实施证据覆盖，不替代阶段21的全业务结果、金额、并发和故障对比验收。Discovery只有在Seata商品分支、完整查询对齐和性能门禁通过后才能从“开发中”调整为“已实现”。
+
 ## 采集边界
 
 - 关闭后台调度以避免验收期间自动关单、清理或结算；调用真实 Controller、业务 Service、Mapper 和 Redis，不 Mock 业务依赖。

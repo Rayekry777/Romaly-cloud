@@ -1,222 +1,222 @@
 # 单体接口到微服务的逐操作映射
 
-> 214 项实际 Controller 与完整单体运行时 OpenAPI 已比对。operationId 使用实际文档值；原注解值保留在 JSON 的 annotationOperationId。员工域另有33项隔离单体真实样例，包含一项已记录的启用持久化缺陷；全量业务对齐尚未完成。
+> 冻结单体基线保持 214 项不变；当前九份部署 OpenAPI 已覆盖 214/214 方法与路径。实现状态为 213 项已实现、1 项开发中。operationId 与响应声明差异单独记录在 `contract-drift.json`，不以文档差异冒充业务差异。
 
-| Method | Path | Owner | operationId | 状态 |
-|---|---|---|---|---|
-| GET | `/v1/admin/audit-logs` | platform | `AdminAuditController_list` | 已实现 |
-| POST | `/v1/admin/auth/login` | identity | `AdminAuthController_login` | 已实现 |
-| POST | `/v1/admin/auth/logout` | identity | `AdminAuthController_logout` | 已实现 |
-| GET | `/v1/admin/auth/me` | identity | `AdminAuthController_me` | 已实现 |
-| PUT | `/v1/admin/auth/password` | identity | `AdminAuthController_changePassword` | 已实现 |
-| GET | `/v1/admin/commission-rules` | finance | `FinanceController_rule` | 已实现 |
-| PUT | `/v1/admin/commission-rules` | finance | `FinanceController_update` | 已实现 |
-| GET | `/v1/admin/customer-service/quick-replies` | support | `AdminCustomerServiceController_quickReplies` | 已实现 |
-| POST | `/v1/admin/customer-service/quick-replies` | support | `AdminCustomerServiceController_createQuickReply` | 已实现 |
-| DELETE | `/v1/admin/customer-service/quick-replies/{id}` | support | `AdminCustomerServiceController_deleteQuickReply` | 已实现 |
-| GET | `/v1/admin/customer-service/tags` | support | `AdminCustomerServiceController_tags_1` | 已实现 |
-| GET | `/v1/admin/customer-service/tickets` | support | `AdminCustomerServiceController_list` | 已实现（本地与VM 12项门禁、回滚恢复通过） |
-| GET | `/v1/admin/customer-service/tickets/{id}` | support | `AdminCustomerServiceController_get` | 已实现（本地与VM 12项门禁、回滚恢复通过） |
-| POST | `/v1/admin/customer-service/tickets/{id}/claim` | support | `AdminCustomerServiceController_claim` | 已实现 |
-| POST | `/v1/admin/customer-service/tickets/{id}/internal-notes` | support | `AdminCustomerServiceController_note` | 已实现 |
-| GET | `/v1/admin/customer-service/tickets/{id}/messages` | support | `AdminCustomerServiceController_messages` | 已实现（本地与VM 12项门禁、回滚恢复通过） |
-| POST | `/v1/admin/customer-service/tickets/{id}/messages` | support | `AdminCustomerServiceController_reply` | 已实现 |
-| PUT | `/v1/admin/customer-service/tickets/{id}/status` | support | `AdminCustomerServiceController_status` | 已实现 |
-| PUT | `/v1/admin/customer-service/tickets/{id}/tags` | support | `AdminCustomerServiceController_tags` | 已实现 |
-| POST | `/v1/admin/customer-service/tickets/{id}/transfer` | support | `AdminCustomerServiceController_transfer` | 已实现 |
-| GET | `/v1/admin/customer-service/tickets/{id}/transfers` | support | `AdminCustomerServiceController_transfers` | 已实现 |
-| POST | `/v1/admin/customer-service/tickets/{ticketId}/attachments` | support | `CustomerServiceAttachmentController_adminUpload` | 已实现 |
-| DELETE | `/v1/admin/customer-service/tickets/{ticketId}/attachments/{attachmentId}` | support | `CustomerServiceAttachmentController_adminDelete` | 已实现 |
-| GET | `/v1/admin/customer-service/tickets/{ticketId}/attachments/{attachmentId}/content` | support | `CustomerServiceAttachmentController_adminContent` | 已实现 |
-| POST | `/v1/admin/event-tickets` | platform | `RealtimeEventController_ticket` | 已实现（VM对齐） |
-| GET | `/v1/admin/events` | platform | `RealtimeEventController_events` | 已实现（VM对齐） |
-| GET | `/v1/admin/finance/summary` | finance | `FinanceController_adminSummary` | 已实现 |
-| GET | `/v1/admin/ledger-entries` | finance | `FinanceController_ledger` | 已实现 |
-| GET | `/v1/admin/merchant-applications` | merchant | `AdminMerchantApplicationController_list` | 已实现（本地与VM 10项基线、回滚恢复通过） |
-| GET | `/v1/admin/merchant-applications/{applicationId}` | merchant | `AdminMerchantApplicationController_get` | 已实现（本地与VM 10项基线、回滚恢复通过） |
-| POST | `/v1/admin/merchant-applications/{applicationId}/approval` | merchant | `AdminMerchantApplicationController_approve` | 已实现 |
-| GET | `/v1/admin/merchant-applications/{applicationId}/media/{mediaId}/content` | merchant | `AdminMerchantApplicationController_content` | 已实现（17项单体、本地与VM真实字节链路及回滚恢复通过） |
-| POST | `/v1/admin/merchant-applications/{applicationId}/rejection` | merchant | `AdminMerchantApplicationController_reject` | 已实现 |
-| GET | `/v1/admin/orders` | trade | `AdminOrderController_list` | 已实现（当前源码operationId为listAdminOrders；VM真实分页/权限/只读/故障与回滚复验通过） |
-| GET | `/v1/admin/orders/{id}` | trade | `AdminOrderController_get` | 已实现（当前单体operationId为getAdminOrder；三服务签名摘要/故障/只读/回退恢复VM验收通过） |
-| GET | `/v1/admin/redemptions` | trade | `AdminRedemptionController_list` | 已实现 |
-| GET | `/v1/admin/redemptions/{id}` | trade | `AdminRedemptionController_get` | 已实现 |
-| GET | `/v1/admin/refunds` | finance | `AdminRefundController_list` | 已实现（VM八类队列、权限、稳定分页、只读性及identity故障恢复通过） |
-| POST | `/v1/admin/refunds` | finance | `AdminRefundController_create` | 开发中 |
-| GET | `/v1/admin/refunds/{id}` | finance | `AdminRefundController_get` | 已实现（VM详情快照、权限及统一字符串ID错误通过） |
-| POST | `/v1/admin/refunds/{id}/approval` | finance | `AdminRefundController_approve` | 已实现（VM Seata双库提交/回滚、执行尝试、三类Outbox及跨版本恢复通过） |
-| POST | `/v1/admin/refunds/{id}/rejection` | finance | `AdminRefundController_reject` | 已实现（VM券恢复、订单售后重算、同订单并发及无执行唤醒通过） |
-| POST | `/v1/admin/refunds/{id}/retry` | finance | `AdminRefundController_retry` | 开发中 |
-| GET | `/v1/admin/refunds/{id}/timeline` | finance | `AdminRefundController_timeline` | 已实现（VM审核/执行时间线、权限与跨版本恢复通过） |
-| GET | `/v1/admin/settlements` | finance | `SettlementController_listAdmin` | 已实现（VM权限、分页、V7、回退恢复通过） |
-| GET | `/v1/admin/settlements/{id}` | finance | `SettlementController_getAdmin` | 已实现（VM详情与错误语义通过） |
-| POST | `/v1/admin/settlements/{id}/retry` | finance | `SettlementController_retry` | 已实现（VM权限、校验、状态机、幂等、MySQL并发、事件及回退恢复通过） |
-| GET | `/v1/admin/shops` | merchant | `AdminShopGovernanceController_list` | 已实现（27项单体、本地与VM Gateway一致，回滚恢复通过） |
-| GET | `/v1/admin/shops/{shopId}` | merchant | `AdminShopGovernanceController_get` | 已实现（27项单体、本地与VM Gateway一致，回滚恢复通过） |
-| POST | `/v1/admin/shops/{shopId}/activation` | merchant | `AdminShopGovernanceController_activate` | 已实现（27项单体、本地与VM Gateway一致，回滚恢复通过） |
-| POST | `/v1/admin/shops/{shopId}/suspension` | merchant | `AdminShopGovernanceController_suspend` | 已实现（27项单体、本地与VM Gateway一致，回滚恢复通过） |
-| GET | `/v1/admin/users` | identity | `AdminUserController_list` | 已实现 |
-| POST | `/v1/admin/users` | identity | `AdminUserController_create` | 已实现 |
-| GET | `/v1/admin/users/{adminUserId}` | identity | `AdminUserController_get` | 已实现 |
-| PUT | `/v1/admin/users/{adminUserId}` | identity | `AdminUserController_update` | 已实现 |
-| POST | `/v1/admin/users/{adminUserId}/activation` | identity | `AdminUserController_activate` | 已实现 |
-| POST | `/v1/admin/users/{adminUserId}/disablement` | identity | `AdminUserController_disable` | 已实现 |
-| POST | `/v1/admin/users/{adminUserId}/password-reset` | identity | `AdminUserController_resetPassword` | 已实现 |
-| GET | `/v1/admin/voucher-reviews` | product | `listAdminVoucherReviews` | 已实现（权限、筛选、稳定分页、批量门店快照和VM回滚验收通过） |
-| GET | `/v1/admin/voucher-reviews/{productId}` | product | `getAdminVoucherReview` | 已实现（权威商品、门店、主账号、媒体详情及VM故障验收通过） |
-| POST | `/v1/admin/voucher-reviews/{productId}/approval` | product | `AdminVoucherReviewController_approve` | 已实现 |
-| PUT | `/v1/admin/voucher-reviews/{productId}/platform-subsidy` | product | `updateAdminVoucherPlatformSubsidy` | 已实现（identity权威鉴权、product本地版本事务、RocketMQ管理员审计与VM回滚验收通过） |
-| POST | `/v1/admin/voucher-reviews/{productId}/rejection` | product | `AdminVoucherReviewController_reject` | 已实现 |
-| POST | `/v1/admin/{resource}/export` | platform通配；finance精确承接退款/账本/结算；merchant精确承接入驻申请；product精确承接商品；trade精确承接订单/核销 | `SettlementController_export` | 已实现（所有资源归属、权限、10000行上限、实际OpenAPI、数据库边界及跨版本恢复均完成VM验收） |
-| POST | `/v1/auth/password-sessions` | identity | `AuthController_passwordLogin` | 已实现 |
-| POST | `/v1/auth/registrations` | identity | `AuthController_register` | 已实现 |
-| DELETE | `/v1/auth/session` | identity | `AuthController_logout` | 已实现 |
-| POST | `/v1/auth/sessions` | identity | `AuthController_login` | 已实现 |
-| POST | `/v1/auth/sms-codes` | identity | `AuthController_sendCode` | 已实现 |
-| GET | `/v1/cities` | merchant | `CityController_listCities` | 已实现 |
-| DELETE | `/v1/comments/{commentId}` | content | `PostCommentController_delete` | 已实现（VM作者权限、幂等删除、计数与占位通过） |
-| DELETE | `/v1/comments/{commentId}/like` | content | `PostCommentController_unlike` | 已实现（VM重复取消、状态、故障及回滚恢复通过） |
-| PUT | `/v1/comments/{commentId}/like` | content | `PostCommentController_like` | 已实现（VM三个并发请求唯一关系与单次计数通过） |
-| GET | `/v1/comments/{commentId}/replies` | content | `PostCommentController_listReplies` | 已实现（VM升序游标、嵌套目标和公开认证通过） |
-| POST | `/v1/comments/{commentId}/replies` | content | `PostCommentController_createReply` | 已实现（VM回复层级、计数事务与作者参与通过） |
-| GET | `/v1/feeds/following` | content | `FeedController_listFollowingFeed` | 已实现（VM关注事实、登录鉴权、时间游标、故障和回滚通过） |
-| GET | `/v1/feeds/recommended` | content | `FeedController_listRecommendedFeed` | 已实现（VM城市过滤、区县软加权、热度游标、故障和回滚通过） |
-| POST | `/v1/location/context` | merchant | `LocationController_resolve` | 已实现 |
-| POST | `/v1/media/images` | platform | `MediaAssetController_uploadImage` | 已实现 |
-| DELETE | `/v1/media/images/{mediaId}` | platform | `MediaAssetController_deleteTemporaryImage` | 已实现 |
-| PUT | `/v1/merchant/account/avatar` | merchant | `MerchantAccountController_updateAvatar` | 已实现 |
-| PUT | `/v1/merchant/account/nickname` | merchant | `MerchantAccountController_updateNickname` | 已实现 |
-| PUT | `/v1/merchant/account/password` | merchant | `MerchantAccountController_changePassword` | 已实现 |
-| POST | `/v1/merchant/account/password-change/sms-codes` | merchant | `MerchantAccountController_sendPasswordChangeCode` | 已实现 |
-| PUT | `/v1/merchant/account/phone` | merchant | `MerchantAccountController_changePhone` | 已实现 |
-| POST | `/v1/merchant/account/phone-change/sms-codes` | merchant | `MerchantAccountController_sendPhoneChangeCode` | 已实现 |
-| GET | `/v1/merchant/account/profile` | merchant | `MerchantAccountController_profile` | 已实现 |
-| GET | `/v1/merchant/after-sales` | finance | `MerchantRefundController_list` | 已实现 |
-| POST | `/v1/merchant/after-sales` | finance | `MerchantRefundController_create` | 开发中 |
-| GET | `/v1/merchant/after-sales/candidate` | finance | `MerchantRefundController_candidate` | 已实现 |
-| GET | `/v1/merchant/after-sales/{id}` | finance | `MerchantRefundController_get` | 已实现 |
-| GET | `/v1/merchant/after-sales/{id}/timeline` | finance | `MerchantRefundController_timeline` | 已实现 |
-| GET | `/v1/merchant/application` | merchant | `MerchantApplicationController_current` | 已实现 |
-| PUT | `/v1/merchant/application` | merchant | `MerchantApplicationController_save` | 已实现 |
-| POST | `/v1/merchant/application/submission` | merchant | `MerchantApplicationController_submit` | 已实现 |
-| POST | `/v1/merchant/auth/login` | merchant | `MerchantAuthController_login` | 已实现 |
-| POST | `/v1/merchant/auth/logout` | merchant | `MerchantAuthController_logout` | 已实现 |
-| GET | `/v1/merchant/auth/me` | merchant | `MerchantAuthController_me` | 已实现 |
-| POST | `/v1/merchant/auth/password-sessions` | merchant | `MerchantAuthController_passwordLogin` | 已实现 |
-| POST | `/v1/merchant/auth/registrations` | merchant | `MerchantAuthController_register` | 已实现 |
-| POST | `/v1/merchant/auth/sms-codes` | merchant | `MerchantAuthController_sendCode` | 已实现 |
-| POST | `/v1/merchant/business-media/images` | platform | `BusinessMediaController_upload` | 已实现（临时媒体） |
-| DELETE | `/v1/merchant/business-media/images/{mediaId}` | platform | `BusinessMediaController_delete` | 已实现（临时媒体） |
-| GET | `/v1/merchant/business-media/images/{mediaId}/content` | platform | `BusinessMediaController_content` | 已实现（临时媒体） |
-| GET | `/v1/merchant/customer-service/tickets` | support | `CustomerServiceController_merchantList` | 已实现（独立merchant会话、按商户账号隔离及VM验收） |
-| POST | `/v1/merchant/customer-service/tickets` | support | `CustomerServiceController_merchantCreate` | 已实现（门店权威关联、同链路比较、本地事务及VM验收） |
-| GET | `/v1/merchant/customer-service/tickets/{id}` | support | `CustomerServiceController_merchantGet` | 已实现（同店账号隔离、公开详情及VM验收） |
-| GET | `/v1/merchant/customer-service/tickets/{id}/messages` | support | `CustomerServiceController_merchantMessages` | 已实现（账号级公开消息游标及VM验收） |
-| POST | `/v1/merchant/customer-service/tickets/{id}/messages` | support | `CustomerServiceController_merchantReply` | 已实现（商户状态唤醒、附件整单回滚及VM验收） |
-| POST | `/v1/merchant/customer-service/tickets/{ticketId}/attachments` | support | `CustomerServiceAttachmentController_merchantUpload` | 已实现（私有对象、24小时临时元数据及VM验收） |
-| DELETE | `/v1/merchant/customer-service/tickets/{ticketId}/attachments/{attachmentId}` | support | `CustomerServiceAttachmentController_merchantDelete` | 已实现（本人临时附件门禁及VM验收） |
-| GET | `/v1/merchant/customer-service/tickets/{ticketId}/attachments/{attachmentId}/content` | support | `CustomerServiceAttachmentController_merchantContent` | 已实现（公开/内部消息可见性及VM验收） |
-| GET | `/v1/merchant/finance/service-fee-policy` | finance | `FinanceController_serviceFeePolicy` | 已实现（VM验收） |
-| GET | `/v1/merchant/finance/summary` | finance | `FinanceController_summary` | 已实现（VM验收） |
-| GET | `/v1/merchant/finance/today` | finance | `FinanceController_today` | 已实现（VM验收） |
-| GET | `/v1/merchant/orders` | trade | `MerchantOrderController_list` | 已实现（listMerchantOrders；经营门禁/Token注销、ORDER_READ、两店分页、故障与回退VM验收通过） |
-| GET | `/v1/merchant/redemptions` | trade | `MerchantRedemptionController_list` | 已实现 |
-| POST | `/v1/merchant/redemptions` | trade | `MerchantRedemptionController_confirm` | 已实现（单次/次卡、幂等与预览防重、Seata回滚、finance账本及Outbox已完成VM验收） |
-| POST | `/v1/merchant/redemptions/previews/by-code` | trade | `MerchantRedemptionController_preview` | 已实现 |
-| POST | `/v1/merchant/redemptions/previews/by-qr-token` | trade | `MerchantRedemptionController_previewQr` | 已实现（VM签名/到期/绑定/跨店、只读性、故障及回滚通过） |
-| GET | `/v1/merchant/redemptions/{id}` | trade | `MerchantRedemptionController_get` | 已实现 |
-| GET | `/v1/merchant/redemptions/{id}/income-breakdown` | trade | `MerchantRedemptionController_income` | 已实现（原八项快照、核销员读取/订单权限隔离、经营门禁/注销、故障及回退VM验收通过） |
-| PUT | `/v1/merchant/redemptions/{id}/note` | trade | `MerchantRedemptionController_updateNote` | 已实现（VM窄更新、失败零写入、脱敏审计、Broker/platform恢复、重复eventId去重及回滚恢复通过） |
-| POST | `/v1/merchant/redemptions/{id}/reversal` | trade | `MerchantRedemptionController_reverse` | 已实现（VM权限、单次/次卡恢复、退款/结算门禁、反向账本、Seata回滚、依赖故障及跨版本恢复通过） |
-| GET | `/v1/merchant/reference/cities` | merchant | `MerchantReferenceController_cities` | 已实现 |
-| GET | `/v1/merchant/reference/shop-types` | merchant | `MerchantReferenceController_shopTypes` | 已实现 |
-| GET | `/v1/merchant/settlements` | finance | `SettlementController_listMerchant` | 已实现（VM权威门店隔离与分页通过） |
-| GET | `/v1/merchant/settlements/{id}` | finance | `SettlementController_getMerchant` | 已实现（VM跨店隐藏与详情通过） |
-| GET | `/v1/merchant/staff` | merchant | `MerchantStaffController_list` | 已实现 |
-| POST | `/v1/merchant/staff-invitations` | merchant | `MerchantStaffController_invite` | 已实现 |
-| POST | `/v1/merchant/staff-invitations/acceptance` | merchant | `MerchantStaffController_accept` | 已实现 |
-| POST | `/v1/merchant/staff-invitations/{id}/revocation` | merchant | `MerchantStaffController_revoke` | 已实现 |
-| POST | `/v1/merchant/staff/{id}/activation` | merchant | `MerchantStaffController_activate` | 已实现（单体500已按业务契约修复） |
-| POST | `/v1/merchant/staff/{id}/disablement` | merchant | `MerchantStaffController_disable` | 已实现 |
-| GET | `/v1/merchant/voucher-products` | product | `listMerchantVoucherProducts` | 已实现（VM真实分页、权限、故障恢复及回滚通过） |
-| POST | `/v1/merchant/voucher-products` | product | `createMerchantVoucherProduct` | 已实现（VM真实事务、消息恢复、Inbox去重、OpenAPI及回滚通过） |
-| DELETE | `/v1/merchant/voucher-products/{productId}` | product | `deleteMerchantVoucherProduct` | 已实现（VM订单权威、七表删除、媒体恢复、审计Inbox、依赖故障、OpenAPI及三服务回滚恢复通过） |
-| GET | `/v1/merchant/voucher-products/{productId}` | product | `getMerchantVoucherProduct` | 已实现（VM三库事实、媒体顺序、跨店隐藏及回滚通过） |
-| PUT | `/v1/merchant/voucher-products/{productId}` | product | `updateMerchantVoucherProduct` | 已实现（VM七表事务、媒体恢复、审计Inbox、故障关闭、OpenAPI及回滚通过） |
-| POST | `/v1/merchant/voucher-products/{productId}/copies` | product | `copyMerchantVoucherProduct` | 已实现（VM七表复制、独立媒体字节、跨员工权限、审计Inbox、依赖故障及回滚恢复通过） |
-| POST | `/v1/merchant/voucher-products/{productId}/off-sale` | product | `offSaleMerchantVoucherProduct` | 已实现（VM状态机、幂等并发、依赖故障、审计Inbox、OpenAPI及三服务回滚恢复通过） |
-| POST | `/v1/merchant/voucher-products/{productId}/submission` | product | `submitMerchantVoucherProduct` | 已实现（VM完整性、权限、同键并发、故障恢复、审计Inbox、OpenAPI及回滚通过） |
-| POST | `/v1/posts` | content | `PostController_createPost` | 已实现（VM四服务、媒体事务、故障关闭与回滚通过） |
-| DELETE | `/v1/posts/{postId}` | content | `PostController_deletePost` | 已实现（VM作者权限、status=2、历史关系保留、故障和回滚通过） |
-| GET | `/v1/posts/{postId}` | content | `PostController_getPost` | 已实现（VM四库、故障恢复、回滚及五服务Trace通过） |
-| PUT | `/v1/posts/{postId}` | content | `PostController_updatePost` | 已实现（VM四服务、完整替换、媒体恢复、故障关闭与回滚通过） |
-| GET | `/v1/posts/{postId}/comments` | content | `PostCommentController_listComments` | 已实现（VM HOT/LATEST游标、预览、删除占位与故障通过） |
-| POST | `/v1/posts/{postId}/comments` | content | `PostCommentController_createComment` | 已实现（VM校验、计数事务与identity故障无写入通过） |
-| DELETE | `/v1/posts/{postId}/like` | content | `PostController_unlikePost` | 已实现（VM重复取消、计数、故障及回滚恢复通过） |
-| PUT | `/v1/posts/{postId}/like` | content | `PostController_likePost` | 已实现（VM三个并发请求唯一关系与单次计数通过） |
-| GET | `/v1/posts/{postId}/likes` | content | `PostController_listPostLikes` | 已实现（VM匿名分页、用户摘要、注销占位及身份故障通过） |
-| GET | `/v1/sections` | content | `ContentSectionController_listSections` | 已实现（VM真实Gateway、OpenAPI及回滚恢复通过） |
-| GET | `/v1/sections/{sectionId}` | content | `ContentSectionController_getSection` | 已实现（VM真实Gateway、OpenAPI及回滚恢复通过） |
-| GET | `/v1/sections/{sectionId}/posts` | content | `listSectionPosts` | 已实现（VM四库、游标、故障关闭及content/merchant跨版本回滚通过） |
-| GET | `/v1/shop-types` | merchant | `ShopTypeController_list` | 已实现 |
-| GET | `/v1/shop-types/tree` | merchant | `ShopTypeController_tree` | 已实现 |
-| GET | `/v1/shops` | merchant | `ShopController_list` | 已实现（VM筛选、距离、排序、稳定分页、商品适用关系、依赖故障与回滚恢复通过） |
-| GET | `/v1/shops/discovery` | discovery | `ShopDiscoveryController_discover` | 开发中 |
-| GET | `/v1/shops/{shopId}` | merchant | `ShopController_get` | 已实现（VM门店详情、距离口径、商品适用关系、实际OpenAPI及回滚恢复通过） |
-| GET | `/v1/shops/{shopId}/posts` | content | `listShopPosts` | 已实现（VM活动状态、探店过滤、游标、故障与回滚通过） |
-| GET | `/v1/shops/{shopId}/reviews` | merchant | `ShopReviewController_list` | 已实现 |
-| POST | `/v1/shops/{shopId}/reviews` | merchant | `ShopReviewController_create` | 已实现 |
-| DELETE | `/v1/shops/{shopId}/reviews/me` | merchant | `ShopReviewController_delete` | 已实现 |
-| PUT | `/v1/shops/{shopId}/reviews/me` | merchant | `ShopReviewController_update` | 已实现 |
-| GET | `/v1/shops/{shopId}/voucher-products` | product | `VoucherProductController_listByShop` | 已实现 |
-| GET | `/v1/users/me` | identity | `UserController_me` | 已实现 |
-| PUT | `/v1/users/me/avatar` | identity | `UserController_updateAvatar` | 已实现（VM真实对象、V3/V7、XXL恢复、租约栅栏及跨版本回滚通过） |
-| GET | `/v1/users/me/check-ins/streak` | identity | `UserController_streak` | 已实现 |
-| PUT | `/v1/users/me/check-ins/today` | identity | `UserController_checkIn` | 已实现 |
-| PUT | `/v1/users/me/city-preference` | identity | `UserController_updateCityPreference` | 已实现（VM城市权威校验、单列更新、错误顺序、依赖故障零写入及恢复通过） |
-| GET | `/v1/users/me/customer-service/tickets` | support | `CustomerServiceController_list` | 已实现（消费者本人只读列表，VM已验收） |
-| POST | `/v1/users/me/customer-service/tickets` | support | `CustomerServiceController_create` | 已实现（trade/finance最小权威关联、同链路与本地事务VM已验收） |
-| GET | `/v1/users/me/customer-service/tickets/{id}` | support | `CustomerServiceController_get` | 已实现（消费者本人只读详情，VM已验收） |
-| POST | `/v1/users/me/customer-service/tickets/{id}/closure` | support | `CustomerServiceController_close` | 已实现（状态白名单与七天重开窗口，VM已验收） |
-| GET | `/v1/users/me/customer-service/tickets/{id}/messages` | support | `CustomerServiceController_messages` | 已实现（公开消息游标与已读推进，VM已验收） |
-| POST | `/v1/users/me/customer-service/tickets/{id}/messages` | support | `CustomerServiceController_reply` | 已实现（消息、附件绑定与状态唤醒，VM已验收） |
-| POST | `/v1/users/me/customer-service/tickets/{id}/reopening` | support | `CustomerServiceController_reopen` | 已实现（受理状态恢复与SLA重置，VM已验收） |
-| POST | `/v1/users/me/customer-service/tickets/{ticketId}/attachments` | support | `CustomerServiceAttachmentController_consumerUpload` | 已实现（私有对象、24小时临时元数据及VM验收） |
-| DELETE | `/v1/users/me/customer-service/tickets/{ticketId}/attachments/{attachmentId}` | support | `CustomerServiceAttachmentController_consumerDelete` | 已实现（本人临时附件门禁及VM验收） |
-| GET | `/v1/users/me/customer-service/tickets/{ticketId}/attachments/{attachmentId}/content` | support | `CustomerServiceAttachmentController_consumerContent` | 已实现（归属、公开消息可见性及VM验收） |
-| DELETE | `/v1/users/me/following/{userId}` | content | `FollowController_unfollow` | 已实现 |
-| GET | `/v1/users/me/following/{userId}` | content | `FollowController_status` | 已实现 |
-| PUT | `/v1/users/me/following/{userId}` | content | `FollowController_follow` | 已实现 |
-| PUT | `/v1/users/me/nickname` | identity | `UserController_updateNickname` | 已实现 |
-| GET | `/v1/users/me/orders` | trade | `VoucherTradeController_listOrders` | 已实现（当前operationId为listMyVoucherOrders；102候选跨批筛选/售后/归属/故障及回退VM验收通过） |
-| DELETE | `/v1/users/me/orders/{orderId}` | trade | `VoucherTradeController_cancel` | 已实现（cancelMyVoucherOrder；双库补偿、支付/XXL-JOB双向裁决及回退恢复VM验收通过） |
-| GET | `/v1/users/me/orders/{orderId}` | trade | `VoucherTradeController_getOrder` | 已实现（当前operationId为getMyVoucherOrder；归属、券状态/序号/当前展示、故障及回退VM验收通过） |
-| POST | `/v1/users/me/orders/{orderId}/payments` | trade | `VoucherTradeController_pay` | 已实现（VM三服务提交/回滚、发券、销量、账本、Outbox、重放及支付/关单双向竞态已通过） |
-| POST | `/v1/users/me/orders/{orderId}/payments/prepare` | trade | `VoucherTradeController_prepare` | 已实现（VM已验证身份、归属、状态、期限、零写入、OpenAPI、依赖故障与回滚恢复） |
-| PUT | `/v1/users/me/password` | identity | `UserController_changePassword` | 已实现 |
-| POST | `/v1/users/me/password-change/sms-codes` | identity | `UserController_sendPasswordChangeCode` | 已实现 |
-| PUT | `/v1/users/me/phone` | identity | `UserController_changePhone` | 已实现 |
-| POST | `/v1/users/me/phone-change/sms-codes` | identity | `UserController_sendPhoneChangeCode` | 已实现 |
-| GET | `/v1/users/me/posts` | content | `listMyPosts` | 已实现（VM本人页、权限、分页及跨版本回滚通过） |
-| GET | `/v1/users/me/profile` | identity | `UserController_currentProfile` | 已实现 |
-| PUT | `/v1/users/me/profile` | identity | `UserController_updateProfile` | 已实现 |
-| GET | `/v1/users/me/refunds` | finance | `VoucherRefundController_list` | 已实现（VM稳定分页、状态过滤、只读性及identity故障恢复通过） |
-| POST | `/v1/users/me/refunds` | finance | `VoucherRefundController_requestOrder` | 已实现（VM订单退款、幂等、Seata回滚、依赖故障及跨版本恢复通过） |
-| GET | `/v1/users/me/refunds/{id}` | finance | `VoucherRefundController_get` | 已实现（VM详情快照、归属隐藏及字符串ID通过） |
-| GET | `/v1/users/me/refunds/{id}/timeline` | finance | `VoucherRefundController_timeline` | 已实现（VM审核与执行时间线投影、归属隐藏通过） |
-| DELETE | `/v1/users/me/section-follows/{sectionId}` | content | `SectionFollowController_unfollowSection` | 已实现（VM幂等取消、权限、故障及回滚恢复通过） |
-| PUT | `/v1/users/me/section-follows/{sectionId}` | content | `SectionFollowController_followSection` | 已实现（VM并发幂等、权限、故障及回滚恢复通过） |
-| GET | `/v1/users/me/vouchers` | trade | `VoucherTradeController_listVouchers` | 已实现（listMyVouchers；本人惰性过期、六状态分页、依赖故障及回退VM验收通过） |
-| GET | `/v1/users/me/vouchers/{userVoucherId}` | trade | `VoucherTradeController_getVoucher` | 已实现（getMyVoucher；归属隐藏、当前展示、过期边界与恢复复验通过） |
-| POST | `/v1/users/me/vouchers/{voucherId}/qr-tokens` | trade | `VoucherQrTokenController_issue` | 已实现（VM惰性签发、重复稳定、权限、故障及回滚通过） |
-| POST | `/v1/users/me/vouchers/{voucherId}/refunds` | finance | `VoucherRefundController_request` | 已实现（VM单券退款、历史规则快照、Seata回滚、依赖故障及跨版本恢复通过） |
-| GET | `/v1/users/{userId}` | identity | `UserController_user` | 已实现 |
-| GET | `/v1/users/{userId}/common-following` | content | `FollowController_common` | 已实现 |
-| GET | `/v1/users/{userId}/posts` | content | `listUserPosts` | 已实现（VM公开/登录视角、三库卡片、故障关闭及回滚通过） |
-| GET | `/v1/users/{userId}/profile` | identity | `UserController_profile` | 已实现（VM匿名七字段、原始互动统计、用户404先行、依赖故障及三服务回滚恢复通过） |
-| GET | `/v1/voucher-products/{productId}` | product | `VoucherProductController_get` | 已实现（VM四类券型、资格过滤、依赖故障及回滚通过） |
-| GET | `/v1/voucher-products/{productId}/media/{mediaId}/content` | product | `getVoucherProductMediaContent` | 已实现（VM真实对象字节、最小权限、故障恢复及回滚通过） |
-| POST | `/v1/voucher-products/{productId}/order-confirmations` | trade | `confirmVoucherProductOrder` | 已实现（VM真实金额、历史限购、零写入、三依赖故障及回滚恢复通过） |
-| POST | `/v1/voucher-products/{productId}/orders` | trade | `createVoucherProductOrder` | 已实现（VM业务幂等、用户商品锁、Seata版本化库存预占、订单快照、Outbox、延迟关单及扫描补偿通过） |
+> Gateway 覆盖 214 项基线路由，并保留 14 项已审查导出别名；214/214 项安全声明与单体一致。
 
-内部交易契约补充：product的购买快照、库存预占、库存返还和销量确认已完成VM真实MySQL、幂等、并发、OpenAPI、Gateway隔离及回滚恢复验收，但尚未改变任何公开`/v1/**`接口状态。单体不存在商户上架公开接口，因此不新增公开上架路由。
+| Method | Path | Owner | 单体 operationId | 微服务 operationId | 状态 |
+|---|---|---|---|---|---|
+| GET | `/v1/admin/audit-logs` | platform | `AdminAuditController_list` | `AdminAuditController_list` | 已实现 |
+| POST | `/v1/admin/auth/login` | identity | `AdminAuthController_login` | `AdminAuthController_login` | 已实现 |
+| POST | `/v1/admin/auth/logout` | identity | `AdminAuthController_logout` | `AdminAuthController_logout` | 已实现 |
+| GET | `/v1/admin/auth/me` | identity | `AdminAuthController_me` | `AdminAuthController_me` | 已实现 |
+| PUT | `/v1/admin/auth/password` | identity | `AdminAuthController_changePassword` | `AdminAuthController_changePassword` | 已实现 |
+| GET | `/v1/admin/commission-rules` | finance | `FinanceController_rule` | `getCommissionRule` | 已实现 |
+| PUT | `/v1/admin/commission-rules` | finance | `FinanceController_update` | `updateCommissionRule` | 已实现 |
+| GET | `/v1/admin/customer-service/quick-replies` | support | `AdminCustomerServiceController_quickReplies` | `listCustomerServiceQuickReplies` | 已实现 |
+| POST | `/v1/admin/customer-service/quick-replies` | support | `AdminCustomerServiceController_createQuickReply` | `createCustomerServiceQuickReply` | 已实现 |
+| DELETE | `/v1/admin/customer-service/quick-replies/{id}` | support | `AdminCustomerServiceController_deleteQuickReply` | `deleteCustomerServiceQuickReply` | 已实现 |
+| GET | `/v1/admin/customer-service/tags` | support | `AdminCustomerServiceController_tags_1` | `listCustomerServiceTags` | 已实现 |
+| GET | `/v1/admin/customer-service/tickets` | support | `AdminCustomerServiceController_list` | `listAdminCustomerServiceTickets` | 已实现 |
+| GET | `/v1/admin/customer-service/tickets/{id}` | support | `AdminCustomerServiceController_get` | `getAdminCustomerServiceTicket` | 已实现 |
+| POST | `/v1/admin/customer-service/tickets/{id}/claim` | support | `AdminCustomerServiceController_claim` | `claimCustomerServiceTicket` | 已实现 |
+| POST | `/v1/admin/customer-service/tickets/{id}/internal-notes` | support | `AdminCustomerServiceController_note` | `addCustomerServiceInternalNote` | 已实现 |
+| GET | `/v1/admin/customer-service/tickets/{id}/messages` | support | `AdminCustomerServiceController_messages` | `listAdminCustomerServiceMessages` | 已实现 |
+| POST | `/v1/admin/customer-service/tickets/{id}/messages` | support | `AdminCustomerServiceController_reply` | `replyCustomerServiceTicket` | 已实现 |
+| PUT | `/v1/admin/customer-service/tickets/{id}/status` | support | `AdminCustomerServiceController_status` | `updateCustomerServiceTicketStatus` | 已实现 |
+| PUT | `/v1/admin/customer-service/tickets/{id}/tags` | support | `AdminCustomerServiceController_tags` | `replaceCustomerServiceTicketTags` | 已实现 |
+| POST | `/v1/admin/customer-service/tickets/{id}/transfer` | support | `AdminCustomerServiceController_transfer` | `transferCustomerServiceTicket` | 已实现 |
+| GET | `/v1/admin/customer-service/tickets/{id}/transfers` | support | `AdminCustomerServiceController_transfers` | `listCustomerServiceTransfers` | 已实现 |
+| POST | `/v1/admin/customer-service/tickets/{ticketId}/attachments` | support | `CustomerServiceAttachmentController_adminUpload` | `uploadAdminCustomerServiceAttachment` | 已实现 |
+| DELETE | `/v1/admin/customer-service/tickets/{ticketId}/attachments/{attachmentId}` | support | `CustomerServiceAttachmentController_adminDelete` | `deleteAdminCustomerServiceAttachment` | 已实现 |
+| GET | `/v1/admin/customer-service/tickets/{ticketId}/attachments/{attachmentId}/content` | support | `CustomerServiceAttachmentController_adminContent` | `getAdminCustomerServiceAttachmentContent` | 已实现 |
+| POST | `/v1/admin/event-tickets` | platform | `RealtimeEventController_ticket` | `RealtimeEventController_ticket` | 已实现 |
+| GET | `/v1/admin/events` | platform | `RealtimeEventController_events` | `RealtimeEventController_events` | 已实现 |
+| GET | `/v1/admin/finance/summary` | finance | `FinanceController_adminSummary` | `getAdminFinanceSummary` | 已实现 |
+| GET | `/v1/admin/ledger-entries` | finance | `FinanceController_ledger` | `listLedgerEntries` | 已实现 |
+| GET | `/v1/admin/merchant-applications` | merchant | `AdminMerchantApplicationController_list` | `AdminMerchantApplicationController_list` | 已实现 |
+| GET | `/v1/admin/merchant-applications/{applicationId}` | merchant | `AdminMerchantApplicationController_get` | `AdminMerchantApplicationController_get` | 已实现 |
+| POST | `/v1/admin/merchant-applications/{applicationId}/approval` | merchant | `AdminMerchantApplicationController_approve` | `AdminMerchantApplicationController_approve` | 已实现 |
+| GET | `/v1/admin/merchant-applications/{applicationId}/media/{mediaId}/content` | merchant | `AdminMerchantApplicationController_content` | `AdminMerchantApplicationController_content` | 已实现 |
+| POST | `/v1/admin/merchant-applications/{applicationId}/rejection` | merchant | `AdminMerchantApplicationController_reject` | `AdminMerchantApplicationController_reject` | 已实现 |
+| GET | `/v1/admin/orders` | trade | `AdminOrderController_list` | `listAdminOrders` | 已实现 |
+| GET | `/v1/admin/orders/{id}` | trade | `AdminOrderController_get` | `getAdminOrder` | 已实现 |
+| GET | `/v1/admin/redemptions` | trade | `AdminRedemptionController_list` | `listAdminRedemptions` | 已实现 |
+| GET | `/v1/admin/redemptions/{id}` | trade | `AdminRedemptionController_get` | `getAdminRedemption` | 已实现 |
+| GET | `/v1/admin/refunds` | finance | `AdminRefundController_list` | `listAdminRefunds` | 已实现 |
+| POST | `/v1/admin/refunds` | finance | `AdminRefundController_create` | `createAdminRefund` | 已实现 |
+| GET | `/v1/admin/refunds/{id}` | finance | `AdminRefundController_get` | `getAdminRefund` | 已实现 |
+| POST | `/v1/admin/refunds/{id}/approval` | finance | `AdminRefundController_approve` | `approveAdminRefund` | 已实现 |
+| POST | `/v1/admin/refunds/{id}/rejection` | finance | `AdminRefundController_reject` | `rejectAdminRefund` | 已实现 |
+| POST | `/v1/admin/refunds/{id}/retry` | finance | `AdminRefundController_retry` | `retryAdminRefund` | 已实现 |
+| GET | `/v1/admin/refunds/{id}/timeline` | finance | `AdminRefundController_timeline` | `getAdminRefundTimeline` | 已实现 |
+| GET | `/v1/admin/settlements` | finance | `SettlementController_listAdmin` | `listAdminSettlements` | 已实现 |
+| GET | `/v1/admin/settlements/{id}` | finance | `SettlementController_getAdmin` | `getAdminSettlement` | 已实现 |
+| POST | `/v1/admin/settlements/{id}/retry` | finance | `SettlementController_retry` | `retryAdminSettlement` | 已实现 |
+| GET | `/v1/admin/shops` | merchant | `AdminShopGovernanceController_list` | `AdminShopGovernanceController_list` | 已实现 |
+| GET | `/v1/admin/shops/{shopId}` | merchant | `AdminShopGovernanceController_get` | `AdminShopGovernanceController_get` | 已实现 |
+| POST | `/v1/admin/shops/{shopId}/activation` | merchant | `AdminShopGovernanceController_activate` | `AdminShopGovernanceController_activate` | 已实现 |
+| POST | `/v1/admin/shops/{shopId}/suspension` | merchant | `AdminShopGovernanceController_suspend` | `AdminShopGovernanceController_suspend` | 已实现 |
+| GET | `/v1/admin/users` | identity | `AdminUserController_list` | `AdminUserController_list` | 已实现 |
+| POST | `/v1/admin/users` | identity | `AdminUserController_create` | `AdminUserController_create` | 已实现 |
+| GET | `/v1/admin/users/{adminUserId}` | identity | `AdminUserController_get` | `AdminUserController_get` | 已实现 |
+| PUT | `/v1/admin/users/{adminUserId}` | identity | `AdminUserController_update` | `AdminUserController_update` | 已实现 |
+| POST | `/v1/admin/users/{adminUserId}/activation` | identity | `AdminUserController_activate` | `AdminUserController_activate` | 已实现 |
+| POST | `/v1/admin/users/{adminUserId}/disablement` | identity | `AdminUserController_disable` | `AdminUserController_disable` | 已实现 |
+| POST | `/v1/admin/users/{adminUserId}/password-reset` | identity | `AdminUserController_resetPassword` | `AdminUserController_resetPassword` | 已实现 |
+| GET | `/v1/admin/voucher-reviews` | product | `AdminVoucherReviewController_list` | `listAdminVoucherReviews` | 已实现 |
+| GET | `/v1/admin/voucher-reviews/{productId}` | product | `AdminVoucherReviewController_get` | `getAdminVoucherReview` | 已实现 |
+| POST | `/v1/admin/voucher-reviews/{productId}/approval` | product | `AdminVoucherReviewController_approve` | `approveAdminVoucherReview` | 已实现 |
+| PUT | `/v1/admin/voucher-reviews/{productId}/platform-subsidy` | product | `AdminVoucherReviewController_updatePlatformSubsidy` | `updateAdminVoucherPlatformSubsidy` | 已实现 |
+| POST | `/v1/admin/voucher-reviews/{productId}/rejection` | product | `AdminVoucherReviewController_reject` | `rejectAdminVoucherReview` | 已实现 |
+| POST | `/v1/admin/{resource}/export` | platform | `SettlementController_export` | `exportAdminResource` | 已实现 |
+| POST | `/v1/auth/password-sessions` | identity | `AuthController_passwordLogin` | `AuthController_passwordLogin` | 已实现 |
+| POST | `/v1/auth/registrations` | identity | `AuthController_register` | `AuthController_register` | 已实现 |
+| DELETE | `/v1/auth/session` | identity | `AuthController_logout` | `AuthController_logout` | 已实现 |
+| POST | `/v1/auth/sessions` | identity | `AuthController_login` | `AuthController_login` | 已实现 |
+| POST | `/v1/auth/sms-codes` | identity | `AuthController_sendCode` | `AuthController_sendCode` | 已实现 |
+| GET | `/v1/cities` | merchant | `CityController_listCities` | `CityController_listCities` | 已实现 |
+| DELETE | `/v1/comments/{commentId}` | content | `PostCommentController_delete` | `deleteComment` | 已实现 |
+| DELETE | `/v1/comments/{commentId}/like` | content | `PostCommentController_unlike` | `unlikeComment` | 已实现 |
+| PUT | `/v1/comments/{commentId}/like` | content | `PostCommentController_like` | `likeComment` | 已实现 |
+| GET | `/v1/comments/{commentId}/replies` | content | `PostCommentController_listReplies` | `listCommentReplies` | 已实现 |
+| POST | `/v1/comments/{commentId}/replies` | content | `PostCommentController_createReply` | `createCommentReply` | 已实现 |
+| GET | `/v1/feeds/following` | content | `FeedController_listFollowingFeed` | `listFollowingFeed` | 已实现 |
+| GET | `/v1/feeds/recommended` | content | `FeedController_listRecommendedFeed` | `listRecommendedFeed` | 已实现 |
+| POST | `/v1/location/context` | merchant | `LocationController_resolve` | `LocationController_resolve` | 已实现 |
+| POST | `/v1/media/images` | platform | `MediaAssetController_uploadImage` | `MediaAssetController_uploadImage` | 已实现 |
+| DELETE | `/v1/media/images/{mediaId}` | platform | `MediaAssetController_deleteTemporaryImage` | `MediaAssetController_deleteTemporaryImage` | 已实现 |
+| PUT | `/v1/merchant/account/avatar` | merchant | `MerchantAccountController_updateAvatar` | `MerchantAccountController_updateAvatar` | 已实现 |
+| PUT | `/v1/merchant/account/nickname` | merchant | `MerchantAccountController_updateNickname` | `MerchantAccountController_updateNickname` | 已实现 |
+| PUT | `/v1/merchant/account/password` | merchant | `MerchantAccountController_changePassword` | `MerchantAccountController_changePassword` | 已实现 |
+| POST | `/v1/merchant/account/password-change/sms-codes` | merchant | `MerchantAccountController_sendPasswordChangeCode` | `MerchantAccountController_sendPasswordChangeCode` | 已实现 |
+| PUT | `/v1/merchant/account/phone` | merchant | `MerchantAccountController_changePhone` | `MerchantAccountController_changePhone` | 已实现 |
+| POST | `/v1/merchant/account/phone-change/sms-codes` | merchant | `MerchantAccountController_sendPhoneChangeCode` | `MerchantAccountController_sendPhoneChangeCode` | 已实现 |
+| GET | `/v1/merchant/account/profile` | merchant | `MerchantAccountController_profile` | `MerchantAccountController_profile` | 已实现 |
+| GET | `/v1/merchant/after-sales` | finance | `MerchantRefundController_list` | `MerchantRefundController_list` | 已实现 |
+| POST | `/v1/merchant/after-sales` | finance | `MerchantRefundController_create` | `createMerchantAfterSale` | 已实现 |
+| GET | `/v1/merchant/after-sales/candidate` | finance | `MerchantRefundController_candidate` | `MerchantRefundController_candidate` | 已实现 |
+| GET | `/v1/merchant/after-sales/{id}` | finance | `MerchantRefundController_get` | `MerchantRefundController_get` | 已实现 |
+| GET | `/v1/merchant/after-sales/{id}/timeline` | finance | `MerchantRefundController_timeline` | `MerchantRefundController_timeline` | 已实现 |
+| GET | `/v1/merchant/application` | merchant | `MerchantApplicationController_current` | `MerchantApplicationController_current` | 已实现 |
+| PUT | `/v1/merchant/application` | merchant | `MerchantApplicationController_save` | `MerchantApplicationController_save` | 已实现 |
+| POST | `/v1/merchant/application/submission` | merchant | `MerchantApplicationController_submit` | `MerchantApplicationController_submit` | 已实现 |
+| POST | `/v1/merchant/auth/login` | merchant | `MerchantAuthController_login` | `MerchantAuthController_login` | 已实现 |
+| POST | `/v1/merchant/auth/logout` | merchant | `MerchantAuthController_logout` | `MerchantAuthController_logout` | 已实现 |
+| GET | `/v1/merchant/auth/me` | merchant | `MerchantAuthController_me` | `MerchantAuthController_me` | 已实现 |
+| POST | `/v1/merchant/auth/password-sessions` | merchant | `MerchantAuthController_passwordLogin` | `MerchantAuthController_passwordLogin` | 已实现 |
+| POST | `/v1/merchant/auth/registrations` | merchant | `MerchantAuthController_register` | `MerchantAuthController_register` | 已实现 |
+| POST | `/v1/merchant/auth/sms-codes` | merchant | `MerchantAuthController_sendCode` | `MerchantAuthController_sendCode` | 已实现 |
+| POST | `/v1/merchant/business-media/images` | platform | `BusinessMediaController_upload` | `BusinessMediaController_upload` | 已实现 |
+| DELETE | `/v1/merchant/business-media/images/{mediaId}` | platform | `BusinessMediaController_delete` | `BusinessMediaController_delete` | 已实现 |
+| GET | `/v1/merchant/business-media/images/{mediaId}/content` | platform | `BusinessMediaController_content` | `BusinessMediaController_content` | 已实现 |
+| GET | `/v1/merchant/customer-service/tickets` | support | `CustomerServiceController_merchantList` | `listMerchantCustomerServiceTickets` | 已实现 |
+| POST | `/v1/merchant/customer-service/tickets` | support | `CustomerServiceController_merchantCreate` | `createMerchantCustomerServiceTicket` | 已实现 |
+| GET | `/v1/merchant/customer-service/tickets/{id}` | support | `CustomerServiceController_merchantGet` | `getMerchantCustomerServiceTicket` | 已实现 |
+| GET | `/v1/merchant/customer-service/tickets/{id}/messages` | support | `CustomerServiceController_merchantMessages` | `listMerchantCustomerServiceMessages` | 已实现 |
+| POST | `/v1/merchant/customer-service/tickets/{id}/messages` | support | `CustomerServiceController_merchantReply` | `replyMerchantCustomerServiceTicket` | 已实现 |
+| POST | `/v1/merchant/customer-service/tickets/{ticketId}/attachments` | support | `CustomerServiceAttachmentController_merchantUpload` | `uploadMerchantCustomerServiceAttachment` | 已实现 |
+| DELETE | `/v1/merchant/customer-service/tickets/{ticketId}/attachments/{attachmentId}` | support | `CustomerServiceAttachmentController_merchantDelete` | `deleteMerchantCustomerServiceAttachment` | 已实现 |
+| GET | `/v1/merchant/customer-service/tickets/{ticketId}/attachments/{attachmentId}/content` | support | `CustomerServiceAttachmentController_merchantContent` | `getMerchantCustomerServiceAttachmentContent` | 已实现 |
+| GET | `/v1/merchant/finance/service-fee-policy` | finance | `FinanceController_serviceFeePolicy` | `getMerchantServiceFeePolicy` | 已实现 |
+| GET | `/v1/merchant/finance/summary` | finance | `FinanceController_summary` | `getMerchantFinanceSummary` | 已实现 |
+| GET | `/v1/merchant/finance/today` | finance | `FinanceController_today` | `getMerchantTodayFinance` | 已实现 |
+| GET | `/v1/merchant/orders` | trade | `MerchantOrderController_list` | `listMerchantOrders` | 已实现 |
+| GET | `/v1/merchant/redemptions` | trade | `MerchantRedemptionController_list` | `listMerchantRedemptions` | 已实现 |
+| POST | `/v1/merchant/redemptions` | trade | `MerchantRedemptionController_confirm` | `confirmMerchantRedemption` | 已实现 |
+| POST | `/v1/merchant/redemptions/previews/by-code` | trade | `MerchantRedemptionController_preview` | `previewMerchantRedemptionByCode` | 已实现 |
+| POST | `/v1/merchant/redemptions/previews/by-qr-token` | trade | `MerchantRedemptionController_previewQr` | `previewMerchantRedemptionByQrToken` | 已实现 |
+| GET | `/v1/merchant/redemptions/{id}` | trade | `MerchantRedemptionController_get` | `getMerchantRedemption` | 已实现 |
+| GET | `/v1/merchant/redemptions/{id}/income-breakdown` | trade | `MerchantRedemptionController_income` | `getMerchantRedemptionIncomeBreakdown` | 已实现 |
+| PUT | `/v1/merchant/redemptions/{id}/note` | trade | `MerchantRedemptionController_updateNote` | `updateMerchantRedemptionNote` | 已实现 |
+| POST | `/v1/merchant/redemptions/{id}/reversal` | trade | `MerchantRedemptionController_reverse` | `reverseMerchantRedemption` | 已实现 |
+| GET | `/v1/merchant/reference/cities` | merchant | `MerchantReferenceController_cities` | `MerchantReferenceController_cities` | 已实现 |
+| GET | `/v1/merchant/reference/shop-types` | merchant | `MerchantReferenceController_shopTypes` | `MerchantReferenceController_shopTypes` | 已实现 |
+| GET | `/v1/merchant/settlements` | finance | `SettlementController_listMerchant` | `listMerchantSettlements` | 已实现 |
+| GET | `/v1/merchant/settlements/{id}` | finance | `SettlementController_getMerchant` | `getMerchantSettlement` | 已实现 |
+| GET | `/v1/merchant/staff` | merchant | `MerchantStaffController_list` | `MerchantStaffController_list` | 已实现 |
+| POST | `/v1/merchant/staff-invitations` | merchant | `MerchantStaffController_invite` | `MerchantStaffController_invite` | 已实现 |
+| POST | `/v1/merchant/staff-invitations/acceptance` | merchant | `MerchantStaffController_accept` | `MerchantStaffController_accept` | 已实现 |
+| POST | `/v1/merchant/staff-invitations/{id}/revocation` | merchant | `MerchantStaffController_revoke` | `MerchantStaffController_revoke` | 已实现 |
+| POST | `/v1/merchant/staff/{id}/activation` | merchant | `MerchantStaffController_activate` | `MerchantStaffController_activate` | 已实现 |
+| POST | `/v1/merchant/staff/{id}/disablement` | merchant | `MerchantStaffController_disable` | `MerchantStaffController_disable` | 已实现 |
+| GET | `/v1/merchant/voucher-products` | product | `MerchantVoucherProductController_list` | `listMerchantVoucherProducts` | 已实现 |
+| POST | `/v1/merchant/voucher-products` | product | `MerchantVoucherProductController_create` | `createMerchantVoucherProduct` | 已实现 |
+| DELETE | `/v1/merchant/voucher-products/{productId}` | product | `MerchantVoucherProductController_delete` | `deleteMerchantVoucherProduct` | 已实现 |
+| GET | `/v1/merchant/voucher-products/{productId}` | product | `MerchantVoucherProductController_get` | `getMerchantVoucherProduct` | 已实现 |
+| PUT | `/v1/merchant/voucher-products/{productId}` | product | `MerchantVoucherProductController_update` | `updateMerchantVoucherProduct` | 已实现 |
+| POST | `/v1/merchant/voucher-products/{productId}/copies` | product | `MerchantVoucherProductController_copy` | `copyMerchantVoucherProduct` | 已实现 |
+| POST | `/v1/merchant/voucher-products/{productId}/off-sale` | product | `MerchantVoucherProductController_offSale` | `offSaleMerchantVoucherProduct` | 已实现 |
+| POST | `/v1/merchant/voucher-products/{productId}/submission` | product | `MerchantVoucherProductController_submit` | `submitMerchantVoucherProduct` | 已实现 |
+| POST | `/v1/posts` | content | `PostController_createPost` | `createPost` | 已实现 |
+| DELETE | `/v1/posts/{postId}` | content | `PostController_deletePost` | `deletePost` | 已实现 |
+| GET | `/v1/posts/{postId}` | content | `PostController_getPost` | `getPost` | 已实现 |
+| PUT | `/v1/posts/{postId}` | content | `PostController_updatePost` | `updatePost` | 已实现 |
+| GET | `/v1/posts/{postId}/comments` | content | `PostCommentController_listComments` | `listPostComments` | 已实现 |
+| POST | `/v1/posts/{postId}/comments` | content | `PostCommentController_createComment` | `createPostComment` | 已实现 |
+| DELETE | `/v1/posts/{postId}/like` | content | `PostController_unlikePost` | `unlikePost` | 已实现 |
+| PUT | `/v1/posts/{postId}/like` | content | `PostController_likePost` | `likePost` | 已实现 |
+| GET | `/v1/posts/{postId}/likes` | content | `PostController_listPostLikes` | `listPostLikes` | 已实现 |
+| GET | `/v1/sections` | content | `ContentSectionController_listSections` | `listSections` | 已实现 |
+| GET | `/v1/sections/{sectionId}` | content | `ContentSectionController_getSection` | `getSection` | 已实现 |
+| GET | `/v1/sections/{sectionId}/posts` | content | `ContentSectionController_listSectionPosts` | `listSectionPosts` | 已实现 |
+| GET | `/v1/shop-types` | merchant | `ShopTypeController_list` | `ShopTypeController_list` | 已实现 |
+| GET | `/v1/shop-types/tree` | merchant | `ShopTypeController_tree` | `ShopTypeController_tree` | 已实现 |
+| GET | `/v1/shops` | merchant | `ShopController_list` | `ShopController_list` | 已实现 |
+| GET | `/v1/shops/discovery` | discovery | `ShopDiscoveryController_discover` | `ShopDiscoveryController_discover` | 开发中 |
+| GET | `/v1/shops/{shopId}` | merchant | `ShopController_get` | `ShopController_get` | 已实现 |
+| GET | `/v1/shops/{shopId}/posts` | content | `ShopPostController_list` | `listShopPosts` | 已实现 |
+| GET | `/v1/shops/{shopId}/reviews` | merchant | `ShopReviewController_list` | `ShopReviewController_list` | 已实现 |
+| POST | `/v1/shops/{shopId}/reviews` | merchant | `ShopReviewController_create` | `ShopReviewController_create` | 已实现 |
+| DELETE | `/v1/shops/{shopId}/reviews/me` | merchant | `ShopReviewController_delete` | `ShopReviewController_delete` | 已实现 |
+| PUT | `/v1/shops/{shopId}/reviews/me` | merchant | `ShopReviewController_update` | `ShopReviewController_update` | 已实现 |
+| GET | `/v1/shops/{shopId}/voucher-products` | product | `VoucherProductController_listByShop` | `listShopVoucherProducts` | 已实现 |
+| GET | `/v1/users/me` | identity | `UserController_me` | `UserController_me` | 已实现 |
+| PUT | `/v1/users/me/avatar` | identity | `UserController_updateAvatar` | `UserController_updateAvatar` | 已实现 |
+| GET | `/v1/users/me/check-ins/streak` | identity | `UserController_streak` | `UserController_streak` | 已实现 |
+| PUT | `/v1/users/me/check-ins/today` | identity | `UserController_checkIn` | `UserController_checkIn` | 已实现 |
+| PUT | `/v1/users/me/city-preference` | identity | `UserController_updateCityPreference` | `UserController_updateCityPreference` | 已实现 |
+| GET | `/v1/users/me/customer-service/tickets` | support | `CustomerServiceController_list` | `listMyCustomerServiceTickets` | 已实现 |
+| POST | `/v1/users/me/customer-service/tickets` | support | `CustomerServiceController_create` | `createCustomerServiceTicket` | 已实现 |
+| GET | `/v1/users/me/customer-service/tickets/{id}` | support | `CustomerServiceController_get` | `getMyCustomerServiceTicket` | 已实现 |
+| POST | `/v1/users/me/customer-service/tickets/{id}/closure` | support | `CustomerServiceController_close` | `closeMyCustomerServiceTicket` | 已实现 |
+| GET | `/v1/users/me/customer-service/tickets/{id}/messages` | support | `CustomerServiceController_messages` | `listMyCustomerServiceMessages` | 已实现 |
+| POST | `/v1/users/me/customer-service/tickets/{id}/messages` | support | `CustomerServiceController_reply` | `replyMyCustomerServiceTicket` | 已实现 |
+| POST | `/v1/users/me/customer-service/tickets/{id}/reopening` | support | `CustomerServiceController_reopen` | `reopenMyCustomerServiceTicket` | 已实现 |
+| POST | `/v1/users/me/customer-service/tickets/{ticketId}/attachments` | support | `CustomerServiceAttachmentController_consumerUpload` | `uploadMyCustomerServiceAttachment` | 已实现 |
+| DELETE | `/v1/users/me/customer-service/tickets/{ticketId}/attachments/{attachmentId}` | support | `CustomerServiceAttachmentController_consumerDelete` | `deleteMyCustomerServiceAttachment` | 已实现 |
+| GET | `/v1/users/me/customer-service/tickets/{ticketId}/attachments/{attachmentId}/content` | support | `CustomerServiceAttachmentController_consumerContent` | `getMyCustomerServiceAttachmentContent` | 已实现 |
+| DELETE | `/v1/users/me/following/{userId}` | content | `FollowController_unfollow` | `unfollowUser` | 已实现 |
+| GET | `/v1/users/me/following/{userId}` | content | `FollowController_status` | `getFollowStatus` | 已实现 |
+| PUT | `/v1/users/me/following/{userId}` | content | `FollowController_follow` | `followUser` | 已实现 |
+| PUT | `/v1/users/me/nickname` | identity | `UserController_updateNickname` | `UserController_updateNickname` | 已实现 |
+| GET | `/v1/users/me/orders` | trade | `VoucherTradeController_listOrders` | `listMyVoucherOrders` | 已实现 |
+| DELETE | `/v1/users/me/orders/{orderId}` | trade | `VoucherTradeController_cancel` | `cancelMyVoucherOrder` | 已实现 |
+| GET | `/v1/users/me/orders/{orderId}` | trade | `VoucherTradeController_getOrder` | `getMyVoucherOrder` | 已实现 |
+| POST | `/v1/users/me/orders/{orderId}/payments` | trade | `VoucherTradeController_pay` | `payMyVoucherOrder` | 已实现 |
+| POST | `/v1/users/me/orders/{orderId}/payments/prepare` | trade | `VoucherTradeController_prepare` | `prepareMyVoucherPayment` | 已实现 |
+| PUT | `/v1/users/me/password` | identity | `UserController_changePassword` | `UserController_changePassword` | 已实现 |
+| POST | `/v1/users/me/password-change/sms-codes` | identity | `UserController_sendPasswordChangeCode` | `UserController_sendPasswordChangeCode` | 已实现 |
+| PUT | `/v1/users/me/phone` | identity | `UserController_changePhone` | `UserController_changePhone` | 已实现 |
+| POST | `/v1/users/me/phone-change/sms-codes` | identity | `UserController_sendPhoneChangeCode` | `UserController_sendPhoneChangeCode` | 已实现 |
+| GET | `/v1/users/me/posts` | content | `PostController_listMyPosts` | `listMyPosts` | 已实现 |
+| GET | `/v1/users/me/profile` | identity | `UserController_currentProfile` | `UserController_currentProfile` | 已实现 |
+| PUT | `/v1/users/me/profile` | identity | `UserController_updateProfile` | `UserController_updateProfile` | 已实现 |
+| GET | `/v1/users/me/refunds` | finance | `VoucherRefundController_list` | `listMyVoucherRefunds` | 已实现 |
+| POST | `/v1/users/me/refunds` | finance | `VoucherRefundController_requestOrder` | `requestOrderRefund` | 已实现 |
+| GET | `/v1/users/me/refunds/{id}` | finance | `VoucherRefundController_get` | `getMyVoucherRefund` | 已实现 |
+| GET | `/v1/users/me/refunds/{id}/timeline` | finance | `VoucherRefundController_timeline` | `getMyVoucherRefundTimeline` | 已实现 |
+| DELETE | `/v1/users/me/section-follows/{sectionId}` | content | `SectionFollowController_unfollowSection` | `unfollowSection` | 已实现 |
+| PUT | `/v1/users/me/section-follows/{sectionId}` | content | `SectionFollowController_followSection` | `followSection` | 已实现 |
+| GET | `/v1/users/me/vouchers` | trade | `VoucherTradeController_listVouchers` | `listMyVouchers` | 已实现 |
+| GET | `/v1/users/me/vouchers/{userVoucherId}` | trade | `VoucherTradeController_getVoucher` | `getMyVoucher` | 已实现 |
+| POST | `/v1/users/me/vouchers/{voucherId}/qr-tokens` | trade | `RealtimeEventController_qr` | `issueVoucherQrToken` | 已实现 |
+| POST | `/v1/users/me/vouchers/{voucherId}/refunds` | finance | `VoucherRefundController_request` | `requestVoucherRefund` | 已实现 |
+| GET | `/v1/users/{userId}` | identity | `UserController_user` | `UserController_user` | 已实现 |
+| GET | `/v1/users/{userId}/common-following` | content | `FollowController_common` | `listCommonFollowing` | 已实现 |
+| GET | `/v1/users/{userId}/posts` | content | `PostController_listUserPosts` | `listUserPosts` | 已实现 |
+| GET | `/v1/users/{userId}/profile` | identity | `UserController_profile` | `UserController_profile` | 已实现 |
+| GET | `/v1/voucher-products/{productId}` | product | `VoucherProductController_get` | `getVoucherProduct` | 已实现 |
+| GET | `/v1/voucher-products/{productId}/media/{mediaId}/content` | product | `VoucherProductController_content` | `getVoucherProductMediaContent` | 已实现 |
+| POST | `/v1/voucher-products/{productId}/order-confirmations` | trade | `VoucherTradeController_confirm` | `confirmVoucherProductOrder` | 已实现 |
+| POST | `/v1/voucher-products/{productId}/orders` | trade | `VoucherTradeController_create` | `createVoucherProductOrder` | 已实现 |

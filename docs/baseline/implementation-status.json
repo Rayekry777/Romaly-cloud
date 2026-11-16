@@ -1,0 +1,22 @@
+{
+  "defaultStatus": "已实现",
+  "defaultEvidence": [
+    "docs/DELIVERY_PROGRESS.md",
+    "docs/MIGRATION_GAP_AUDIT.md"
+  ],
+  "overrides": {
+    "GET /v1/shops/discovery": {
+      "status": "开发中",
+      "reason": "公开路由和部署 OpenAPI 已存在；真实 Seata 商品分支、完整查询业务对齐和性能门禁尚未完成。",
+      "evidence": [
+        "docs/DISCOVERY_ALIGNMENT.md",
+        "docs/verification/discovery-product-events.json",
+        "docs/verification/discovery-shop-events.json"
+      ]
+    }
+  },
+  "expectedCounts": {
+    "已实现": 213,
+    "开发中": 1
+  }
+}

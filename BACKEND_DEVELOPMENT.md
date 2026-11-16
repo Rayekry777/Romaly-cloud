@@ -8,6 +8,8 @@ scope: Roamly 单体到独立微服务的等价迁移
 reviewStatus: confirmed
 implementationStatus: 开发中
 
+2026-11-16 波次0公开接口基线已重建为“冻结事实 + 当前实施矩阵”两层：原单体`61530c8`的214项`operations.json`保持只读，新增生成器以九份已部署OpenAPI、Gateway精确路由和显式状态策略生成`implementation-matrix.json`与`contract-drift.json`。当前方法/路径覆盖214/214、缺失0、额外86项均为`/internal/**`，Gateway覆盖214项基线并只保留14项已审查导出别名，安全声明214/214一致；既有运行证据支持213项“已实现”，`GET /v1/shops/discovery`因真实Seata商品分支、完整查询对齐和P95门禁未完成保持“开发中”。128项运行时operationId差异和61项响应声明缺失被显式记录，不能用接口表面覆盖替代阶段21业务结果验收。4项离线矩阵测试、生成器、Python语法、服务边界及51表唯一归属门禁通过；阶段2和阶段21仍为“开发中”。
+
 2026-11-16 Discovery定制死信与受限重放子能力已实现并完成VM验收：运行版本仍为`5d15bca`，商品和门店消费者保持五次重试、原body/eventId/路由元数据固定死信及`SEND_OK`后确认。合法信封与129字符门店名触发真实投影失败后，Broker中业务Topic和固定死信各仅一条，Discovery Inbox与投影均为0，受限replayer严格校验Topic/Tag/consumer/producer/聚合/shopId/version/eventId。另一个合法死信夹具以原body、原eventId显式重放两次，Broker可查询两条，Inbox仍为1且`projected_at`不变。探针动态读取实际死信队列且不持数据库凭据；应用容器和Discovery镜像未变化，临时凭据已删除，投影夹具清零并保留Inbox防重事实，根盘74%、仅Gateway 18080公开。基础设施35项（7跳过）、探针5项、工具6项及VM闭环通过，证据见`docs/verification/discovery-dead-letter.json`。本子能力标记“已实现”；无DDL、公开OpenAPI、业务状态机或eventId语义变化，阶段13仍因Seata商品分支、断电、多执行器、多Broker、TLS及阶段21保持“开发中”。
 
 2026-11-10 Discovery门店事件韧性子能力已实现并完成VM验收：`af55ce9`在真实业务版本1..7后精确重投原eventId，确认Inbox仍为单行且投影名称、版本、发生时间和投影时间均不变；独立eventId的旧版本、同版本旧时间只消费不覆盖，同版本新时间按栅栏覆盖。超过投影列长度但通过信封校验的版本8效果失败同时回滚Inbox与投影，观察真实失败日志后仅以原eventId写防重墓碑停止毒消息重试，不生成新业务事件。所有注入均经Merchant Outbox、五秒XXL、真实Broker和Discovery消费组；旧Merchant/Discovery健康回退后当前SHA恢复，夹具归零。部署脚本16项、Python语法、Maven聚合打包和10组VM门禁通过，证据见`docs/verification/discovery-shop-events.json`。该子能力标记“已实现”，阶段13和公开发现接口仍因Seata商品分支、定制DLQ/重放、断电、多执行器、多Broker、TLS及阶段21未完成而保持“开发中”。

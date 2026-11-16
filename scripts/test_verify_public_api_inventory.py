@@ -1,0 +1,49 @@
+"""Offline contract tests for the public API implementation inventory."""
+from pathlib import Path
+import sys
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import verify_public_api_inventory as inventory
+
+
+class PublicApiInventoryTest(unittest.TestCase):
+
+    @classmethod
+    def setUpClass(cls):
+        cls.matrix, cls.drift = inventory.build_inventory()
+
+    def test_all_frozen_public_operations_are_owned_and_deployed(self):
+        summary = self.matrix["summary"]
+        self.assertEqual(214, summary["frozenBaselineOperations"])
+        self.assertEqual(214, summary["deployedPublicOperationsCovered"])
+        self.assertEqual(0, summary["missingPublicOperations"])
+        self.assertEqual(214, summary["securityMatchedOperations"])
+
+    def test_only_discovery_remains_in_development(self):
+        development = [row for row in self.matrix["operations"]
+                       if row["implementationStatus"] == "开发中"]
+        self.assertEqual([("GET", "/v1/shops/discovery")],
+                         [(row["method"], row["path"]) for row in development])
+        self.assertEqual({"已实现": 213, "开发中": 1},
+                         self.matrix["summary"]["implementationStatusCounts"])
+
+    def test_extra_routes_are_explicitly_bounded(self):
+        self.assertEqual(86, self.matrix["summary"]["extraInternalOperations"])
+        self.assertEqual(14, self.matrix["summary"]["gatewayReviewedAliases"])
+        self.assertTrue(all(row["path"].startswith("/internal/")
+                            for row in self.drift["extraInternalOperations"]))
+
+    def test_contract_drift_is_reported_instead_of_hidden(self):
+        self.assertGreater(self.drift["summary"]["operationIdDrift"], 0)
+        self.assertGreater(self.drift["summary"]["responseDeclarationDrift"], 0)
+        self.assertEqual(
+            self.drift["summary"]["operationIdDrift"],
+            len(self.drift["operationIdDifferences"]))
+
+
+if __name__ == "__main__":
+    unittest.main()
