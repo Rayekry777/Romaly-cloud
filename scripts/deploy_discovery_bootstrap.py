@@ -308,7 +308,7 @@ def request_xxl_manual_trigger(ssh, job_id: int) -> None:
 
 
 def trigger(ssh, database, job_id: int, expected_code: int, timeout=240,
-            retry_source_unavailable=False, max_attempts=3):
+            retry_source_unavailable=False, max_attempts=8):
     """Trigger one XXL execution, with a bounded retry after a deliberate source outage."""
     attempts = max_attempts if retry_source_unavailable else 1
     observed = []

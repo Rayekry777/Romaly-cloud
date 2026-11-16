@@ -125,6 +125,7 @@ class DiscoveryBootstrapDeploymentTest(unittest.TestCase):
         self.assertFalse(deploy.retryable_source_unavailable(business_failure))
         self.assertFalse(deploy.retryable_source_unavailable(
             (4, 200, 200, deploy.EXECUTOR_ADDRESS, "success")))
+        self.assertEqual(8, deploy.trigger.__defaults__[-1])
 
     def test_scheduler_state_is_not_replaced_with_an_extra_minute_run(self):
         self.assertIn("preserve_scheduler_state", SOURCE)

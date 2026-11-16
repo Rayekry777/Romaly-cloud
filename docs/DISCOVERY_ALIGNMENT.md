@@ -1,5 +1,7 @@
 # 店铺发现投影与公开查询对齐
 
+2026-11-16 第三轮门禁证明认证手动触发可靠，但Product重启后Discovery连续15秒仍命中JVM DNS缓存的旧端点，三次终态均为网络不可达。验证器现以5秒间隔最多执行8次，覆盖约35秒缓存窗口；只有`Network is unreachable`或`Connection refused`可以继续，SQL、权限、投影或其他异常一次即失败。失败批次夹具精确清零并恢复上一Discovery，证据为`verification/discovery-bootstrap-attempt-20261116T155843Z.json`；完整复验前不更新最终通过证据。
+
 2026-11-16 第二轮Bootstrap复验没有产生新任务日志，根因是验证器直接写`trigger_next_time`与XXL调度预读存在竞争；任务元数据已推进但执行未入队。对日志频率的临时异常判断来自MySQL UTC与XXL本地时间混用，按`Asia/Shanghai`归一后确认业务任务仍按既定CRON运行。验证器现经内网SSH转发登录XXL管理端并调用官方手动触发入口，固定`executorParam`与`addressList`为空，再读取真实日志终态；既不改变CRON，也不允许测试工具指定任意执行地址。一次无夹具的真实手动Bootstrap返回200，完整故障门禁仍待提交后复验。
 
 2026-11-16 无关键词查询修复的首次VM发布已构建并启动当前Discovery，但Bootstrap故障注入在Product重启后捕获到一次短暂`Network is unreachable`。旧门禁只查询期望200，因而忽略已产生的500并等待超时；自动恢复确认夹具为0、上一Discovery已恢复、无数据库降级和卷删除。门禁现先读取任意200/500终态，只对来源重启导致的网络不可达/连接拒绝最多重触发3次，其他500仍立即阻断。该变化不放宽业务结果，仅让故障恢复验收覆盖Docker网络恢复窗口；完整VM复验前不替换既有最终证据。
