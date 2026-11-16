@@ -56,7 +56,8 @@ class WebSocket:
         lines = [
             f'GET {path} HTTP/1.1', f'Host: {host}:{port}', 'Upgrade: websocket',
             'Connection: Upgrade', f'Sec-WebSocket-Key: {key}', 'Sec-WebSocket-Version: 13',
-            'X-Roamly-Request-Id: websocket-' + uuid.uuid4().hex
+            'X-Roamly-Request-Id: websocket-' + uuid.uuid4().hex,
+            'traceparent: 00-' + uuid.uuid4().hex + '-' + uuid.uuid4().hex[:16] + '-01'
         ]
         if token:
             lines.append('Authorization: Bearer ' + token)
@@ -176,7 +177,8 @@ def rejected_handshake(host, port, path, token=None):
     key = base64.b64encode(os.urandom(16)).decode()
     lines = [f'GET {path} HTTP/1.1', f'Host: {host}:{port}', 'Upgrade: websocket',
         'Connection: Upgrade', f'Sec-WebSocket-Key: {key}', 'Sec-WebSocket-Version: 13',
-        'X-Roamly-Request-Id: websocket-' + uuid.uuid4().hex]
+        'X-Roamly-Request-Id: websocket-' + uuid.uuid4().hex,
+        'traceparent: 00-' + uuid.uuid4().hex + '-' + uuid.uuid4().hex[:16] + '-01']
     if token:
         lines.append('Authorization: Bearer ' + token)
     connection.socket.sendall(('\r\n'.join(lines) + '\r\n\r\n').encode())

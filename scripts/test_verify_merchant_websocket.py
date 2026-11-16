@@ -20,6 +20,7 @@ class MerchantWebSocketVerifierContractTest(unittest.TestCase):
         source = (ROOT / "scripts/verify_merchant_websocket.py").read_text(encoding="utf-8")
 
         self.assertIn("X-Roamly-Request-Id: websocket-", source)
+        self.assertIn("traceparent: 00-", source)
         self.assertIn("fixture_shop_ids = []", source)
         self.assertIn("fixture_account_ids = []", source)
         self.assertIn("DELETE FROM merchant_account WHERE id IN", source)
