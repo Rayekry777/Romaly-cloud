@@ -29,6 +29,8 @@ class FinanceFaultRecoveryDeploymentTest(unittest.TestCase):
         self.assertIn("processing_attempt", source)
         self.assertIn("activate(job_database", source)
         self.assertIn("processing_attempt(lease_database", source)
+        self.assertEqual(2, source.count("activate(job_database"))
+        self.assertIn("database lease expiry after SIGKILL", source)
         self.assertIn("docker kill --signal=KILL", source)
         self.assertIn('ExitCode"] != 137', source)
         self.assertIn("docker update --restart=unless-stopped", source)

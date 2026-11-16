@@ -126,7 +126,15 @@ def hard_kill_and_restore(ssh, release, lease_database, job_database,
         after = json.loads(capture(ssh, "docker inspect " + CONTAINER))[0]
         if after["State"]["Pid"] == before["State"]["Pid"] or not after["State"]["Running"]:
             raise AssertionError("Finance did not restart with a new process")
-        return {"exitCode": 137, "pidChanged": True, "firstLeaseRemainingSeconds": claimed[3]}
+        expired = wait_for("database lease expiry after SIGKILL",
+            lambda: processing_attempt(lease_database, table, attempt_id),
+            lambda row: row is not None and row[0] == "PROCESSING" and row[1] == 1
+                and row[2] is not None and row[3] is not None and row[3] <= 0, 90)
+        activate(job_database, job_id, parameter)
+        return {"exitCode": 137, "pidChanged": True,
+                "firstLeaseRemainingSeconds": claimed[3],
+                "expiredLeaseObservedSeconds": expired[3],
+                "recoveryTriggeredAfterExpiry": True}
     finally:
         capture(ssh, "docker update --restart=unless-stopped " + CONTAINER)
         current = json.loads(capture(ssh, "docker inspect " + CONTAINER))[0]
