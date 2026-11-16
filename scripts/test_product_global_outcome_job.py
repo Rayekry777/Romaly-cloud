@@ -19,6 +19,7 @@ class ProductGlobalOutcomeJobContractTest(unittest.TestCase):
         self.assertIn("('UNKNOWN', None, 'PENDING', 0)", source)
         self.assertIn("DELETE FROM event_outbox WHERE event_id=%s', (outcome_event,)", source)
         self.assertIn("set_active(scheduler, outcome_job[0], True, 5000)", source)
+        self.assertIn("_wait_jobs_quiet(scheduler, (job_id, outcome_job_id))", source)
 
     def test_deployment_records_both_scheduler_boundaries(self):
         source = (ROOT / 'scripts/deploy_product_audit_job.py').read_text(encoding='utf-8')

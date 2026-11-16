@@ -72,6 +72,27 @@ def _wait_failure(database, job_id, after, timeout=120):
     raise AssertionError('Product audit job failure log missing')
 
 
+def _wait_jobs_quiet(database, job_ids, timeout=30):
+    """Wait until a disabled scheduler has no dispatched or recently changing executions."""
+    deadline = time.monotonic() + timeout
+    previous = None
+    stable = 0
+    placeholders = ','.join(['%s'] * len(job_ids))
+    while time.monotonic() < deadline:
+        with database.cursor() as cursor:
+            cursor.execute(f"""SELECT COALESCE(MAX(id),0),
+                SUM(CASE WHEN trigger_code=200 AND handle_code=0 THEN 1 ELSE 0 END)
+                FROM xxl_job_log WHERE job_id IN ({placeholders})""", tuple(job_ids))
+            maximum, active = cursor.fetchone()
+        current = (maximum, int(active or 0))
+        stable = stable + 1 if current == previous and current[1] == 0 else 0
+        if stable >= 5:
+            return
+        previous = current
+        time.sleep(1)
+    raise AssertionError('Product XXL-JOB executions did not become quiet after disable')
+
+
 def verify(ssh, service_release, broker_release):
     tunnel, product, scheduler = _connections(ssh)
     synthetic = 'product-job-gate-' + secrets.token_hex(8)
@@ -93,6 +114,7 @@ def verify(ssh, service_release, broker_release):
         outcome_job_id = outcome_job[0]
         set_active(scheduler, job_id, False)
         set_active(scheduler, outcome_job_id, False)
+        _wait_jobs_quiet(scheduler, (job_id, outcome_job_id))
         checks.append('product executor and both five-second serial job definitions verified')
 
         payload = json.dumps({'actorType': 'MERCHANT', 'actorId': '0',
