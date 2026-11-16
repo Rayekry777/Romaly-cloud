@@ -1,6 +1,6 @@
 # Roamly Cloud 数据库结构与服务归属
 
-结构基线为单体 ray-server/src/main/resources/schema-init.sql。本工程使用各服务独立 Flyway 迁移；9 个服务库已在隔离虚拟机验证当前历史：identity V3、merchant V5、platform V7、content V3、product V2、trade V5、finance V9、support V2、discovery V4。Discovery V4现已由`c08c4f8`、`08ba94b`和`ee8ceee`分别完成商品增量、门店增量与全量校准的真实事务、故障恢复和跨版本应用回滚验收；结构未降级。finance V9已由`0841f65`完成正式V8→V9及独立空库1..9迁移验证，仅归一租约元数据，没有表、列或索引变化。
+结构基线为单体 ray-server/src/main/resources/schema-init.sql。本工程使用各服务独立 Flyway 迁移；9 个服务库已在隔离虚拟机验证当前历史：identity V3、merchant V5、platform V7、content V3、product V2、trade V5、finance V9、support V2、discovery V4。源码中的trade下一迁移为V6，新增本服务独占的`product_global_commit_delivery`技术表，用于可靠重试全局事务成功后向product发送的明确提交证据；V6尚未在VM执行，因此运行结构仍为trade V5。Discovery V4现已由`c08c4f8`、`08ba94b`和`ee8ceee`分别完成商品增量、门店增量与全量校准的真实事务、故障恢复和跨版本应用回滚验收；结构未降级。finance V9已由`0841f65`完成正式V8→V9及独立空库1..9迁移验证，仅归一租约元数据，没有表、列或索引变化。
 
 2026-11-10 Discovery V4全量Bootstrap运行验收完成（无新增DDL）：`discovery_projection_checkpoint`真实保留Product中断时的RUNNING游标和原runId并在恢复后完成，`shop_discovery_projection`与`product_discovery_projection`通过`bootstrap_run_id`和`projected_at`边界保护并发新投影、清理轮次前陈旧数据。真实55页门店与2页商品遍历、源非法行0、夹具0、正式Flyway仍为V1至V4；未修改迁移、清库、降级或删除卷。阶段13仍因人工消息故障注入、Seata商品分支、DLQ和阶段21未完成而开发中。
 
@@ -74,7 +74,7 @@ rate: basis points
 | roamly_platform | platform | media_asset、business_media_asset、operation_audit_log；V3增加点评媒体恢复状态表，V4增加经营媒体全局清理索引，V5增加动态媒体恢复状态表，V6增加团购商品媒体恢复状态表 |
 | roamly_content | content | content_section、section_follow、post、post_media、post_like、post_comment、post_comment_like、follow |
 | roamly_product | product | voucher_product、voucher_package_item、voucher_product_detail、voucher_product_tag、voucher_product_cash_rule、voucher_product_discount_rule、voucher_product_multi_use_rule |
-| roamly_trade | trade | voucher_order、user_voucher、user_voucher_qr_code、voucher_redemption；V3增加过期订单扫描复合索引，V4增加核销预览令牌唯一约束，V5增加发券时退款规则快照 |
+| roamly_trade | trade | voucher_order、user_voucher、user_voucher_qr_code、voucher_redemption；V3增加过期订单扫描复合索引，V4增加核销预览令牌唯一约束，V5增加发券时退款规则快照；V6仅增加product全局提交回调技术投递表 |
 | roamly_finance | finance | payment_transaction、voucher_refund、voucher_refund_item、voucher_refund_attempt、commission_rule、fund_ledger_entry、settlement_batch、settlement_item、settlement_attempt；V3增加完成支付生命周期的订单唯一约束，V4增加退款商品标题快照，V5增加同订单退款审核协调表，V6增加商户自然日退款查询索引，V7增加结算批次稳定分页索引，V8增加账本分录全局结算唯一约束；V9只规范旧租约数据，不新增表列索引；`0841f65`已完成正式V8→V9及空库迁移，当前VM为V9 |
 | roamly_support | support | customer_service_ticket、customer_service_message、customer_service_attachment、customer_service_read_cursor、customer_service_tag、customer_service_ticket_tag、customer_service_transfer、customer_service_quick_reply |
 | roamly_discovery | discovery | shop_discovery_projection、product_discovery_projection、discovery_projection_checkpoint |
@@ -103,9 +103,11 @@ rate: basis points
 
 platform自V3起另有`media_review_binding_state`，仅保存点评媒体跨服务操作的恢复状态；V5增加`media_post_binding_state`，仅保存动态媒体准备、提交与回滚快照；V6新增`business_media_voucher_binding_state`，保存商品媒体前后集合、操作ID和`PREPARED/COMMITTED/ROLLED_BACK`恢复状态。三表都不是业务事实表，均由platform独占写入；V6已在VM完成前向迁移、真实状态转换、夹具清理及旧V5应用回退保持性验收。
 
-finance自V5起另有`refund_order_decision_guard`，只用于同订单退款审核串行协调，不是退款业务事实表，由finance独占写入。服务专用技术表的机器可读白名单见`docs/service-technical-tables.json`。当前九库合计51张业务表、36张通用技术表和4张服务专用技术表，共91张（不含`flyway_schema_history`）；VM已逐库核对精确表集、业务表基线结构及批准的增量列/索引，并确认九个业务账号均不能跨库读取。
+finance自V5起另有`refund_order_decision_guard`，只用于同订单退款审核串行协调，不是退款业务事实表，由finance独占写入。trade V6新增`product_global_commit_delivery`，只保存XID、来源事件ID、投递状态、数据库时钟租约、重试次数和失败类型；它不保存或改写订单、库存、券和资金事实，不以TC的`Finished`推断成功。服务专用技术表的机器可读白名单见`docs/service-technical-tables.json`。源码目标九库合计51张业务表、36张通用技术表和7张服务专用技术表，共94张（不含`flyway_schema_history`）；当前VM在trade V5时为93张，V6运行验收后才更新为94张。既有VM证据已确认九个业务账号均不能跨库读取。
 
 ## 演进状态
+
+2026-11-16 trade V6进入“开发中”：下单、关单和支付分支在写对应Outbox的同一Seata分支事务内登记`product_global_commit_delivery`；全局回滚会删除该行，全局提交后该行才可见，从而避免“提交成功但进程尚未来得及登记回调”的空窗。正常返回后trade按XID解析自身Outbox并尝试同步投递；失败保留同一XID，由`tradeProductGlobalCommitDelivery`使用数据库当前时间、5至300秒租约、`FOR UPDATE SKIP LOCKED`和lease token有限重试。恢复扫描只从`OrderCreated/OrderClosed/PaymentSucceeded`且`global_outcome=COMMITTED`的trade事件补齐兼容数据，不读取Seata系统库、不把`Finished`解释为提交，也不改变公开接口、订单状态机或Product事件ID。V6空库/升级迁移、真实双Worker租约、回调故障恢复和跨版本应用回退尚待VM验收。
 
 | 阶段 | 数据演进 | 状态 |
 |---|---|---|

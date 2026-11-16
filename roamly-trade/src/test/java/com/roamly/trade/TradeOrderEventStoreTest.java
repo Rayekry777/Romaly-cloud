@@ -2,6 +2,7 @@ package com.roamly.trade;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.times;
@@ -9,6 +10,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.roamly.api.event.DomainEvent;
+import com.roamly.api.finance.PaymentCaptureReceipt;
 import com.roamly.infrastructure.event.JdbcOutbox;
 import java.time.Clock;
 import java.time.Instant;
@@ -50,8 +52,9 @@ class TradeOrderEventStoreTest {
     @Test
     void appendsMinimalOrderCreatedFactHeldByGlobalXid() {
         JdbcOutbox outbox = mock(JdbcOutbox.class);
+        ProductGlobalCommitDeliveryService deliveries = mock(ProductGlobalCommitDeliveryService.class);
         TradeOrderEventStore store = new TradeOrderEventStore(
-                outbox, JsonMapper.builder().build(), CLOCK);
+                outbox, JsonMapper.builder().build(), CLOCK, deliveries);
 
         store.appendCreated(order(), "request-order-9001", "seata-xid-9001");
 
@@ -72,13 +75,15 @@ class TradeOrderEventStoreTest {
         assertEquals("9001", scheduled.payload().path("orderId").asString());
         assertEquals("2026-10-23T08:15", scheduled.payload().path("deliverAt").asString());
         assertEquals("roamly.order-delay", topic.getAllValues().get(1));
+        verify(deliveries).registerInGlobalBranch("seata-xid-9001", created.eventId());
     }
 
     @Test
     void appendsOrderClosedFactWithExpiryReasonAndNextVersion() {
         JdbcOutbox outbox = mock(JdbcOutbox.class);
+        ProductGlobalCommitDeliveryService deliveries = mock(ProductGlobalCommitDeliveryService.class);
         TradeOrderEventStore store = new TradeOrderEventStore(
-                outbox, JsonMapper.builder().build(), CLOCK);
+                outbox, JsonMapper.builder().build(), CLOCK, deliveries);
 
         store.appendClosed(order(), "request-close-9001", "seata-close-9001");
 
@@ -88,12 +93,41 @@ class TradeOrderEventStoreTest {
         assertEquals(1, event.getValue().aggregateVersion());
         assertEquals("CANCELED", event.getValue().payload().path("status").asString());
         assertEquals("PAYMENT_EXPIRED", event.getValue().payload().path("reason").asString());
+        verify(deliveries).registerInGlobalBranch("seata-close-9001", event.getValue().eventId());
+    }
+
+    @Test
+    void appendsPaymentFactAndRegistersProductCommitInsideTheBranch() {
+        JdbcOutbox outbox = mock(JdbcOutbox.class);
+        ProductGlobalCommitDeliveryService deliveries = mock(ProductGlobalCommitDeliveryService.class);
+        TradeOrderEventStore store = new TradeOrderEventStore(
+                outbox, JsonMapper.builder().build(), CLOCK, deliveries);
+        VoucherOrderSnapshot original = order();
+        LocalDateTime paidAt = LocalDateTime.ofInstant(CLOCK.instant(), ZoneOffset.UTC);
+        VoucherOrderSnapshot paid = new VoucherOrderSnapshot(original.id(), original.userId(),
+                original.productId(), original.shopId(), original.productTitle(), original.quantity(),
+                original.unitPrice(), original.totalAmount(), original.merchantSubsidyAmount(),
+                original.platformDiscountAmount(), original.payAmount(), original.orderSource(),
+                original.dealChannel(), "PAID", original.afterSaleStatus(),
+                original.paymentExpireTime(), original.idempotencyKey(), original.requestFingerprint(),
+                original.createTime(), paidAt, paidAt, original.productType(), original.coverMediaId());
+        PaymentCaptureReceipt receipt = new PaymentCaptureReceipt("payment-1", "9001", "MOCK",
+                "SUCCEEDED", 900L, null, paidAt);
+
+        store.appendPaid(paid, receipt, "request-paid", "seata-paid-9001");
+
+        ArgumentCaptor<DomainEvent> events = ArgumentCaptor.forClass(DomainEvent.class);
+        verify(outbox, times(3)).append(events.capture(), anyString(),
+                eq("seata-paid-9001"));
+        DomainEvent payment = events.getAllValues().getFirst();
+        assertEquals("PaymentSucceeded", payment.eventType());
+        verify(deliveries).registerInGlobalBranch("seata-paid-9001", payment.eventId());
     }
 
     @Test
     void resolvesOnlyExplicitNonblankGlobalTransaction() {
         JdbcOutbox outbox = mock(JdbcOutbox.class);
-        ProductGlobalOutcomeGateway productOutcomes = mock(ProductGlobalOutcomeGateway.class);
+        ProductGlobalCommitDeliveryService productOutcomes = mock(ProductGlobalCommitDeliveryService.class);
         TradeOrderEventStore store = new TradeOrderEventStore(
                 outbox, JsonMapper.builder().build(), CLOCK, productOutcomes);
 
@@ -102,13 +136,13 @@ class TradeOrderEventStoreTest {
 
         verify(outbox).resolveGlobalOutcome("seata-xid-9001", JdbcOutbox.GlobalOutcome.COMMITTED,
                 "seata-global-transaction-returned-success");
-        verify(productOutcomes).markCommitted("seata-xid-9001");
+        verify(productOutcomes).confirmAfterGlobalCommit("seata-xid-9001");
     }
 
     @Test
     void stillConfirmsProductWhenLocalOutboxResolutionNeedsRecovery() {
         JdbcOutbox outbox = mock(JdbcOutbox.class);
-        ProductGlobalOutcomeGateway productOutcomes = mock(ProductGlobalOutcomeGateway.class);
+        ProductGlobalCommitDeliveryService productOutcomes = mock(ProductGlobalCommitDeliveryService.class);
         TradeOrderEventStore store = new TradeOrderEventStore(
                 outbox, JsonMapper.builder().build(), CLOCK, productOutcomes);
         doThrow(new IllegalStateException("trade database unavailable")).when(outbox)
@@ -118,7 +152,7 @@ class TradeOrderEventStoreTest {
         assertThrows(IllegalStateException.class,
                 () -> store.markGlobalCommitted("seata-xid-9002"));
 
-        verify(productOutcomes).markCommitted("seata-xid-9002");
+        verify(productOutcomes).confirmAfterGlobalCommit("seata-xid-9002");
     }
 
     private VoucherOrderSnapshot order() {

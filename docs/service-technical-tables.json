@@ -10,5 +10,8 @@
   ],
   "finance": [
     "refund_order_decision_guard"
+  ],
+  "trade": [
+    "product_global_commit_delivery"
   ]
 }

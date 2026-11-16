@@ -27,12 +27,12 @@ public class TradeOrderEventStore {
     private final JdbcOutbox outbox;
     private final JsonMapper json;
     private final Clock clock;
-    private final ProductGlobalOutcomeGateway productOutcomes;
+    private final ProductGlobalCommitDeliveryService productCommitDelivery;
 
     @Autowired
     public TradeOrderEventStore(JdbcTemplate jdbc, PlatformTransactionManager transactions,
-            JsonMapper json, Clock clock, ProductGlobalOutcomeGateway productOutcomes) {
-        this(new JdbcOutbox(jdbc, transactions), json, clock, productOutcomes);
+            JsonMapper json, Clock clock, ProductGlobalCommitDeliveryService productCommitDelivery) {
+        this(new JdbcOutbox(jdbc, transactions), json, clock, productCommitDelivery);
     }
 
     TradeOrderEventStore(JdbcOutbox outbox, JsonMapper json, Clock clock) {
@@ -40,11 +40,11 @@ public class TradeOrderEventStore {
     }
 
     TradeOrderEventStore(JdbcOutbox outbox, JsonMapper json, Clock clock,
-            ProductGlobalOutcomeGateway productOutcomes) {
+            ProductGlobalCommitDeliveryService productCommitDelivery) {
         this.outbox = outbox;
         this.json = json;
         this.clock = clock;
-        this.productOutcomes = productOutcomes;
+        this.productCommitDelivery = productCommitDelivery;
     }
 
     public void appendCreated(VoucherOrderSnapshot order, String traceId, String xid) {
@@ -60,6 +60,9 @@ public class TradeOrderEventStore {
                 .put("paymentExpireTime", order.paymentExpireTime().toString());
         outbox.append(new DomainEvent(eventId, CREATED_EVENT_TYPE, "VoucherOrder", order.id().toString(),
                 0, Instant.now(clock), traceId, "roamly-trade", payload), DOMAIN_TOPIC, xid);
+        if (productCommitDelivery != null) {
+            productCommitDelivery.registerInGlobalBranch(xid, eventId);
+        }
         var schedule = json.createObjectNode()
                 .put("orderId", order.id().toString())
                 .put("deliverAt", order.paymentExpireTime().toString());
@@ -90,6 +93,9 @@ public class TradeOrderEventStore {
                 .put("reason", reason);
         outbox.append(new DomainEvent(eventId, CLOSED_EVENT_TYPE, "VoucherOrder", order.id().toString(),
                 1, Instant.now(clock), traceId, "roamly-trade", payload), DOMAIN_TOPIC, xid);
+        if (productCommitDelivery != null) {
+            productCommitDelivery.registerInGlobalBranch(xid, eventId);
+        }
     }
 
     /** 将支付成功、发券和实时刷新意图与订单状态保存在同一trade分支。 */
@@ -103,9 +109,13 @@ public class TradeOrderEventStore {
                 .put("amount", payment.amount())
                 .put("status", payment.status())
                 .put("paidTime", order.payTime().toString());
-        outbox.append(new DomainEvent(UUID.randomUUID().toString(), PAYMENT_SUCCEEDED_EVENT_TYPE,
+        String paymentEventId = UUID.randomUUID().toString();
+        outbox.append(new DomainEvent(paymentEventId, PAYMENT_SUCCEEDED_EVENT_TYPE,
                 "VoucherOrder", order.id().toString(), 1, Instant.now(clock), traceId,
                 "roamly-trade", paymentPayload), DOMAIN_TOPIC, xid);
+        if (productCommitDelivery != null) {
+            productCommitDelivery.registerInGlobalBranch(xid, paymentEventId);
+        }
         var voucherPayload = json.createObjectNode()
                 .put("orderId", order.id().toString())
                 .put("userId", order.userId().toString())
@@ -135,7 +145,7 @@ public class TradeOrderEventStore {
             failure = exception;
         }
         try {
-            if (productOutcomes != null) productOutcomes.markCommitted(xid);
+            if (productCommitDelivery != null) productCommitDelivery.confirmAfterGlobalCommit(xid);
         } catch (RuntimeException exception) {
             if (failure == null) failure = exception;
             else failure.addSuppressed(exception);
