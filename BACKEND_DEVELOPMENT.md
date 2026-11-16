@@ -8,6 +8,8 @@ scope: Roamly 单体到独立微服务的等价迁移
 reviewStatus: confirmed
 implementationStatus: 开发中
 
+2026-11-16 Discovery定制死信子能力开发中：商品和门店消费者在单消息达到既有五次重试上限后，使用独立最小权限生产者把原body、eventId、原Topic/Tag、消费组和脱敏异常类型写入固定`roamly-dead-letter`；只有Broker确认`SEND_OK`才确认原消息，死信发送失败继续原消费重试。本地Discovery与基础设施聚合回归75项通过（0失败、0错误、8项环境条件跳过），部署契约51项通过；未新增DDL、公开OpenAPI、业务状态机或eventId语义变化。真实ACL、毒消息落死信、原eventId受限重放及VM回滚完成前不标记“已实现”。
+
 2026-11-10 Discovery门店事件韧性子能力已实现并完成VM验收：`af55ce9`在真实业务版本1..7后精确重投原eventId，确认Inbox仍为单行且投影名称、版本、发生时间和投影时间均不变；独立eventId的旧版本、同版本旧时间只消费不覆盖，同版本新时间按栅栏覆盖。超过投影列长度但通过信封校验的版本8效果失败同时回滚Inbox与投影，观察真实失败日志后仅以原eventId写防重墓碑停止毒消息重试，不生成新业务事件。所有注入均经Merchant Outbox、五秒XXL、真实Broker和Discovery消费组；旧Merchant/Discovery健康回退后当前SHA恢复，夹具归零。部署脚本16项、Python语法、Maven聚合打包和10组VM门禁通过，证据见`docs/verification/discovery-shop-events.json`。该子能力标记“已实现”，阶段13和公开发现接口仍因Seata商品分支、定制DLQ/重放、断电、多执行器、多Broker、TLS及阶段21未完成而保持“开发中”。
 
 2026-11-10 Discovery全量Bootstrap子能力已实现并完成VM验收：`ee8ceee`启用独立`roamly-discovery`执行器和每日03:30串行任务，使用两套Ed25519身份分别限制为`merchant.discovery.reference-read`和`product.discovery.snapshot-read`。真实权威数据以页大小2完成55页门店与2页商品遍历；Product停机时Shop轮次完整提交、Product检查点保持RUNNING，恢复后复用原runId完成。版本99并发投影未被旧快照覆盖，运行中新增缺源投影保留，运行前陈旧投影清理；最终页大小恢复200。源数据非法行0、夹具0、旧Discovery在V4上健康回退后当前镜像逐字节OpenAPI恢复，Merchant/Product镜像与Finance V9不变，唯一公开端口18080。首次缺身份失败`a0eaa22`也已记录且安全恢复。证据见`docs/verification/discovery-bootstrap.json`。本子能力标记“已实现”；阶段13和`GET /v1/shops/discovery`仍因Seata商品分支、定制DLQ/重放、断电、多执行器、多Broker、TLS及阶段21未完成而保持“开发中”。

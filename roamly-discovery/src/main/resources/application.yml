@@ -59,6 +59,10 @@ ray:
       secret-key: ${RAY_DISCOVERY_SHOP_ROCKETMQ_SECRET_KEY:}
       consumer-group: roamly-discovery-shop
       topic: roamly-domain-event
+    dead-letter:
+      namesrv-addr: ${RAY_DISCOVERY_DEAD_LETTER_ROCKETMQ_NAMESRV_ADDR:}
+      access-key: ${RAY_DISCOVERY_DEAD_LETTER_ROCKETMQ_ACCESS_KEY:}
+      secret-key: ${RAY_DISCOVERY_DEAD_LETTER_ROCKETMQ_SECRET_KEY:}
   merchant:
     discovery-reference-url: ${RAY_MERCHANT_DISCOVERY_REFERENCE_URL:}
   product:

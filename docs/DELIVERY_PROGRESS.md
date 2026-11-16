@@ -1,5 +1,7 @@
 # 实施进度与Git提交总结
 
+2026-11-16 Discovery定制死信子能力开发中：商品与门店消费者增加达到五次重试上限后的固定死信发布，保留原body、eventId和路由元数据；只有死信`SEND_OK`才确认原消息，失败继续重试。配置使用独立`roamly-discovery-dead-letter`生产者，不改业务规则、公开OpenAPI或数据库结构。本地Java聚合75项（8跳过）与Python部署契约51项通过；真实ACL、毒消息、受限原eventId重放和跨版本恢复完成前保持“开发中”。
+
 2026-11-10 Discovery门店事件韧性子能力已实现并通过VM：`af55ce9`在真实Outbox/Broker/Inbox链路完成原eventId重投、旧版本、同版本旧/新时间和效果失败注入；重复未二次修改投影，乱序被版本时间栅栏阻止，超过数据库列长度的合法信封使Inbox与投影同时回滚，并以原eventId防重墓碑停止重试。16项脚本测试、Python语法、Maven聚合打包和10组VM门禁通过；旧Merchant/Discovery回退及当前恢复、夹具归零、只读根和唯一18080均通过。证据为`verification/discovery-shop-events.json`。本子能力标记已实现；阶段13与公开接口仍因Seata商品分支、定制DLQ/重放、断电、多执行器、多Broker、TLS和阶段21保持开发中。
 
 本次VM重跑前按verified/回滚引用、容器挂载、硬链接和Git可重建四类门禁，精确清理15个未引用历史发布目录（分配块合计约3.92GiB）和1个无人使用的失败镜像；根盘从75%降至73%，当前`af55ce9`发布完成后为74%。`a40b8f4`准备制品、当前及回滚制品均保留，容器和卷数量不变，未执行任何全局prune、卷删除或数据库清理。完整对象与空间证据见`verification/discovery-shop-resilience-disk-cleanup.json`。

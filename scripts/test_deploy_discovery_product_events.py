@@ -86,13 +86,16 @@ class DiscoveryProductDeploymentContractTest(unittest.TestCase):
             "docker compose up -d --no-deps product discovery"))
 
     def test_discovery_service_is_private_and_fails_closed(self):
-        service = MODULE.discovery_service("sha256:" + "a" * 64, "/private/discovery.env")
+        service = MODULE.discovery_service("sha256:" + "a" * 64,
+                                           "/private/discovery.env",
+                                           "/private/discovery-dead-letter.env")
         self.assertNotIn("ports", service)
         self.assertTrue(service["read_only"])
         self.assertEqual("true", service["environment"]["RAY_DISCOVERY_EVENTS_ENABLED"])
         self.assertEqual("${DISCOVERY_DB_PASSWORD:?}",
                          service["environment"]["DISCOVERY_DB_PASSWORD"])
         self.assertIn("/private/discovery.env", service["env_file"])
+        self.assertIn("/private/discovery-dead-letter.env", service["env_file"])
         self.assertEqual(["ALL"], service["cap_drop"])
 
     def test_evidence_contract_does_not_claim_unverified_capabilities(self):
@@ -539,7 +542,10 @@ class DiscoveryProductDeploymentContractTest(unittest.TestCase):
         self.assertIn('"Topic:"+TOPIC', source)
         self.assertIn('"Group:"+GROUP', source)
         self.assertIn('List.of("Sub")', source)
-        self.assertNotIn('List.of("Pub")', source)
+        self.assertIn('DUSER="roamly-discovery-dead-letter"', source)
+        self.assertIn('de.setActions(new ArrayList<>(List.of("Pub")))', source)
+        self.assertIn('deadWriter.send(new Message(DTOPIC', source)
+        self.assertIn('denied(()->deadWriter.send(new Message(TOPIC', source)
         self.assertIn('DefaultMQProducer writer', source)
         self.assertIn('discovery-cross-group-denied', source)
         self.assertIn('admin.getAcl(BROKER,"User:"+USER)', source)
@@ -647,7 +653,7 @@ class DiscoveryProductDeploymentContractTest(unittest.TestCase):
     def test_postbuild_gate_runs_before_acl_and_keeps_old_healthy_images_on_failure(self):
         source = PATH.read_text(encoding="utf-8")
         self.assertLess(source.index("postbuild = postbuild_runtime_gate("),
-                        source.index("acl_env = ensure_discovery_acl("))
+                        source.index("acl_env, dead_letter_env = ensure_discovery_acl("))
         previous = {name: "/old/" + name for name in MODULE.SERVICES}
         current = {name: {"imageId": "sha256:old-" + name} for name in MODULE.SERVICES}
         states = {MODULE.CONTAINERS[name]: {"image": current[name]["imageId"], "health": "healthy"}

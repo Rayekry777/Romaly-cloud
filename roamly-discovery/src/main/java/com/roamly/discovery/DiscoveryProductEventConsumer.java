@@ -24,12 +24,15 @@ public class DiscoveryProductEventConsumer implements MessageListenerConcurrentl
     static final int MAX_RECONSUME_TIMES = 5;
     private final JdbcInbox inbox;
     private final DiscoveryProductProjectionWriter projections;
+    private final DiscoveryDeadLetterPublisher deadLetters;
     private final JsonMapper json = JsonMapper.builder().build();
 
     public DiscoveryProductEventConsumer(JdbcInbox inbox,
-            DiscoveryProductProjectionWriter projections) {
+            DiscoveryProductProjectionWriter projections,
+            DiscoveryDeadLetterPublisher deadLetters) {
         this.inbox = inbox;
         this.projections = projections;
+        this.deadLetters = deadLetters;
     }
 
     /** Acknowledges only after Inbox and the projection effect commit in one local transaction. */
@@ -40,6 +43,20 @@ public class DiscoveryProductEventConsumer implements MessageListenerConcurrentl
             for (MessageExt message : messages) consume(message);
             return ConsumeConcurrentlyStatus.CONSUME_SUCCESS;
         } catch (RuntimeException exception) {
+            if (messages.size() == 1
+                    && messages.getFirst().getReconsumeTimes() >= MAX_RECONSUME_TIMES) {
+                try {
+                    deadLetters.publish(messages.getFirst(), CONSUMER, exception);
+                    log.warn("[发现商品投影] 消息达到重试上限并已进入死信，eventKey={}，reconsumeTimes={}，failureType={}",
+                            messages.getFirst().getKeys(), messages.getFirst().getReconsumeTimes(),
+                            exception.getClass().getSimpleName());
+                    return ConsumeConcurrentlyStatus.CONSUME_SUCCESS;
+                } catch (RuntimeException deadLetterFailure) {
+                    log.error("[发现商品投影] 死信发布失败，原消息继续重试，eventKey={}，failureType={}",
+                            messages.getFirst().getKeys(), deadLetterFailure.getClass().getSimpleName());
+                    return ConsumeConcurrentlyStatus.RECONSUME_LATER;
+                }
+            }
             int retries = messages.isEmpty() ? -1 : messages.getFirst().getReconsumeTimes();
             log.warn("[发现商品投影] 消息处理失败并等待Broker重试，messageCount={}，reconsumeTimes={}，failureType={}",
                     messages.size(), retries, exception.getClass().getSimpleName());

@@ -52,6 +52,7 @@ TOPIC = "roamly-domain-event"
 EVENT_TYPE = "ShopDiscoveryChanged"
 PRODUCER = "roamly-merchant-discovery"
 CONSUMER = "roamly-discovery-shop"
+DEAD_LETTER_PRODUCER = "roamly-discovery-dead-letter"
 JOB_HANDLER = "merchantDiscoveryDelivery"
 JOB_SCHEDULE = "0/5 * * * * ? *"
 EVIDENCE = ROOT / "docs/verification/discovery-shop-events.json"
@@ -191,7 +192,8 @@ def merge_verified_compose(merchant_compose: dict, discovery_compose: dict) -> d
 
 
 def configure_compose(compose: dict, images: dict[str, str], producer_env: str,
-                      consumer_env: str, executor_env: str | None = None) -> dict:
+                      consumer_env: str, dead_letter_env: str,
+                      executor_env: str | None = None) -> dict:
     if compose.get("name") != "roamly-cloud":
         raise RuntimeError("Expected the existing roamly-cloud Compose project")
     services = compose.get("services", {})
@@ -206,6 +208,7 @@ def configure_compose(compose: dict, images: dict[str, str], producer_env: str,
     services["discovery"]["image"] = images["discovery"]
     services["discovery"]["pull_policy"] = "never"
     append_env_once(services["discovery"], consumer_env)
+    append_env_once(services["discovery"], dead_letter_env)
     discovery_environment = services["discovery"].setdefault("environment", {})
     # Do not disable the already verified Product consumer.
     discovery_environment["RAY_DISCOVERY_EVENTS_ENABLED"] = "true"
@@ -226,18 +229,18 @@ import org.apache.rocketmq.common.message.*;import org.apache.rocketmq.remoting.
 import org.apache.rocketmq.remoting.protocol.subscription.SubscriptionGroupConfig;
 import org.apache.rocketmq.tools.admin.DefaultMQAdminExt;
 public final class ShopAclProbe{
- static final String NS="rocketmq-nameserver:9876",B="rocketmq-broker:10911",T="roamly-domain-event";
+ static final String NS="rocketmq-nameserver:9876",B="rocketmq-broker:10911",T="roamly-domain-event",D="roamly-dead-letter";
  static Map<String,String> read(String p)throws Exception{Map<String,String>m=new HashMap<>();for(String s:Files.readAllLines(Path.of(p))){int i=s.indexOf('=');if(i<0)i=s.indexOf(':');if(i>0)m.put(s.substring(0,i).trim(),s.substring(i+1).trim());}return m;}
  static AclClientRPCHook hook(String k,String s){return new AclClientRPCHook(new SessionCredentials(k,s));}
  static <X extends ClientConfig>X cfg(X x){x.setNamesrvAddr(NS);x.setInstanceName("shop-acl-"+UUID.randomUUID());x.setVipChannelEnabled(false);return x;}
  static AclInfo acl(String user,String resource,String action){AclInfo a=new AclInfo();a.setSubject("User:"+user);AclInfo.PolicyInfo p=new AclInfo.PolicyInfo();p.setPolicyType("Custom");AclInfo.PolicyEntryInfo e=new AclInfo.PolicyEntryInfo();e.setResource(resource);e.setActions(new ArrayList<>(List.of(action)));e.setDecision("Allow");p.setEntries(new ArrayList<>(List.of(e)));a.setPolicies(new ArrayList<>(List.of(p)));return a;}
  static Set<String> entries(AclInfo a){Set<String>s=new TreeSet<>();for(var p:a.getPolicies())for(var e:p.getEntries())s.add(e.getResource()+"="+String.join(",",e.getActions()).toLowerCase()+"="+e.getDecision().toLowerCase());return s;}
- static void setup(Map<String,String>a,Map<String,String>p,Map<String,String>c)throws Exception{DefaultMQAdminExt x=cfg(new DefaultMQAdminExt(hook(a.get("accessKey"),a.get("secretKey")),5000));x.start();try{SubscriptionGroupConfig g=new SubscriptionGroupConfig();g.setGroupName("roamly-discovery-shop");x.createAndUpdateSubscriptionGroupConfig(B,g);ensure(x,"roamly-merchant-discovery",p.get("SECRET"));ensure(x,"roamly-discovery-shop",c.get("SECRET"));put(x,acl("roamly-merchant-discovery","Topic:"+T,"Pub"));AclInfo ca=acl("roamly-discovery-shop","Topic:"+T,"Sub");ca.getPolicies().get(0).getEntries().add(acl("roamly-discovery-shop","Group:roamly-discovery-shop","Sub").getPolicies().get(0).getEntries().get(0));put(x,ca);}finally{x.shutdown();}}
+ static void setup(Map<String,String>a,Map<String,String>p,Map<String,String>c,Map<String,String>d)throws Exception{DefaultMQAdminExt x=cfg(new DefaultMQAdminExt(hook(a.get("accessKey"),a.get("secretKey")),5000));x.start();try{SubscriptionGroupConfig g=new SubscriptionGroupConfig();g.setGroupName("roamly-discovery-shop");x.createAndUpdateSubscriptionGroupConfig(B,g);ensure(x,"roamly-merchant-discovery",p.get("SECRET"));ensure(x,"roamly-discovery-shop",c.get("SECRET"));ensure(x,"roamly-discovery-dead-letter",d.get("SECRET"));put(x,acl("roamly-merchant-discovery","Topic:"+T,"Pub"));AclInfo ca=acl("roamly-discovery-shop","Topic:"+T,"Sub");ca.getPolicies().get(0).getEntries().add(acl("roamly-discovery-shop","Group:roamly-discovery-shop","Sub").getPolicies().get(0).getEntries().get(0));put(x,ca);put(x,acl("roamly-discovery-dead-letter","Topic:"+D,"Pub"));}finally{x.shutdown();}}
  static void ensure(DefaultMQAdminExt x,String u,String s)throws Exception{UserInfo old=x.getUser(B,u);if(old==null)x.createUser(B,UserInfo.of(u,s,"Normal","Enable"));else if(!s.equals(old.getPassword()))throw new IllegalStateException("user drift");}
  static void put(DefaultMQAdminExt x,AclInfo a)throws Exception{AclInfo old=x.getAcl(B,a.getSubject());if(old==null)x.createAcl(B,a);else if(!entries(old).equals(entries(a)))throw new IllegalStateException("acl drift");}
  interface Run{void go()throws Exception;}static int code(Throwable t){for(Throwable x=t;x!=null;x=x.getCause()){if(x instanceof org.apache.rocketmq.client.exception.MQBrokerException b)return b.getResponseCode();if(x instanceof org.apache.rocketmq.client.exception.MQClientException c&&c.getResponseCode()==16)return 16;}return-1;}static void deny(Run r)throws Exception{try{r.go();throw new IllegalStateException("allowed");}catch(Exception e){if(code(e)!=16)throw e;}}
- static void verify(Map<String,String>p,Map<String,String>c)throws Exception{var ph=hook("roamly-merchant-discovery",p.get("SECRET"));DefaultMQProducer w=cfg(new DefaultMQProducer("shop-probe",ph));w.start();try{if(w.send(new Message(T,"InfrastructureVerification","probe".getBytes())).getSendStatus()!=SendStatus.SEND_OK)throw new IllegalStateException("send");deny(()->w.send(new Message("roamly-realtime-event","x".getBytes())));}finally{w.shutdown();}DefaultMQPullConsumer pr=cfg(new DefaultMQPullConsumer("producer-read-denied",ph));pr.start();try{deny(()->pr.pull(new MessageQueue(T,"roamly-broker",0),"*",0,1));}finally{pr.shutdown();}var ch=hook("roamly-discovery-shop",c.get("SECRET"));DefaultMQPullConsumer ok=cfg(new DefaultMQPullConsumer("roamly-discovery-shop",ch));ok.start();try{ok.pull(new MessageQueue(T,"roamly-broker",0),"ShopDiscoveryChanged",0,1);deny(()->ok.pull(new MessageQueue("roamly-realtime-event","roamly-broker",0),"*",0,1));}finally{ok.shutdown();}DefaultMQProducer cw=cfg(new DefaultMQProducer("consumer-write-denied",ch));cw.start();try{deny(()->cw.send(new Message(T,"x".getBytes())));}finally{cw.shutdown();}DefaultMQPullConsumer cg=cfg(new DefaultMQPullConsumer("cross-group-denied",ch));cg.start();try{deny(()->cg.pull(new MessageQueue(T,"roamly-broker",0),"*",0,1));}finally{cg.shutdown();}DefaultMQAdminExt ca=cfg(new DefaultMQAdminExt(ch,5000));ca.start();try{deny(()->ca.getAcl(B,"User:roamly-discovery-shop"));}finally{ca.shutdown();}}
- public static void main(String[]v){try{Map<String,String>a=read("/run/admin.yml"),p=read("/run/producer.env"),c=read("/run/consumer.env");if("setup".equals(v[0]))setup(a,p,c);else verify(p,c);System.out.println("ROAMLY_SHOP_ACL_RESULT PASS");}catch(Exception e){System.err.println("ROAMLY_SHOP_ACL_RESULT FAIL "+e.getClass().getSimpleName());System.exit(1);}}
+ static void verify(Map<String,String>p,Map<String,String>c,Map<String,String>d)throws Exception{var ph=hook("roamly-merchant-discovery",p.get("SECRET"));DefaultMQProducer w=cfg(new DefaultMQProducer("shop-probe",ph));w.start();try{if(w.send(new Message(T,"InfrastructureVerification","probe".getBytes())).getSendStatus()!=SendStatus.SEND_OK)throw new IllegalStateException("send");deny(()->w.send(new Message("roamly-realtime-event","x".getBytes())));}finally{w.shutdown();}DefaultMQPullConsumer pr=cfg(new DefaultMQPullConsumer("producer-read-denied",ph));pr.start();try{deny(()->pr.pull(new MessageQueue(T,"roamly-broker",0),"*",0,1));}finally{pr.shutdown();}var ch=hook("roamly-discovery-shop",c.get("SECRET"));DefaultMQPullConsumer ok=cfg(new DefaultMQPullConsumer("roamly-discovery-shop",ch));ok.start();try{ok.pull(new MessageQueue(T,"roamly-broker",0),"ShopDiscoveryChanged",0,1);deny(()->ok.pull(new MessageQueue("roamly-realtime-event","roamly-broker",0),"*",0,1));}finally{ok.shutdown();}DefaultMQProducer cw=cfg(new DefaultMQProducer("consumer-write-denied",ch));cw.start();try{deny(()->cw.send(new Message(T,"x".getBytes())));}finally{cw.shutdown();}DefaultMQPullConsumer cg=cfg(new DefaultMQPullConsumer("cross-group-denied",ch));cg.start();try{deny(()->cg.pull(new MessageQueue(T,"roamly-broker",0),"*",0,1));}finally{cg.shutdown();}var dh=hook("roamly-discovery-dead-letter",d.get("SECRET"));DefaultMQProducer dw=cfg(new DefaultMQProducer("discovery-dead-letter-probe",dh));dw.start();try{if(dw.send(new Message(D,"InfrastructureVerification","probe".getBytes())).getSendStatus()!=SendStatus.SEND_OK)throw new IllegalStateException("dead-letter send");deny(()->dw.send(new Message(T,"x".getBytes())));}finally{dw.shutdown();}DefaultMQPullConsumer dr=cfg(new DefaultMQPullConsumer("dead-letter-read-denied",dh));dr.start();try{deny(()->dr.pull(new MessageQueue(D,"roamly-broker",0),"*",0,1));}finally{dr.shutdown();}DefaultMQAdminExt ca=cfg(new DefaultMQAdminExt(dh,5000));ca.start();try{deny(()->ca.getAcl(B,"User:roamly-discovery-dead-letter"));}finally{ca.shutdown();}}
+ public static void main(String[]v){try{Map<String,String>a=read("/run/admin.yml"),p=read("/run/producer.env"),c=read("/run/consumer.env"),d=read("/run/dead-letter.env");if("setup".equals(v[0]))setup(a,p,c,d);else verify(p,c,d);System.out.println("ROAMLY_SHOP_ACL_RESULT PASS");}catch(Exception e){System.err.println("ROAMLY_SHOP_ACL_RESULT FAIL "+e.getClass().getSimpleName());System.exit(1);}}
 }'''
 
 
@@ -266,7 +269,7 @@ def create_once_role_env(sftp, name: str, content_key: str) -> str:
     return env_path
 
 
-def ensure_acl(ssh, release: str, broker_image: str) -> tuple[str, str]:
+def ensure_acl(ssh, release: str, broker_image: str) -> tuple[str, str, str]:
     with ssh.open_sftp() as sftp:
         if sftp.stat(SECURITY).st_mode & 0o077:
             raise RuntimeError("RocketMQ security directory must remain 0700")
@@ -278,12 +281,18 @@ def ensure_acl(ssh, release: str, broker_image: str) -> tuple[str, str]:
             "RAY_DISCOVERY_SHOP_ROCKETMQ_NAMESRV_ADDR=rocketmq-nameserver:9876\n"
             "RAY_DISCOVERY_SHOP_ROCKETMQ_ACCESS_KEY=" + CONSUMER + "\n"
             "RAY_DISCOVERY_SHOP_ROCKETMQ_SECRET_KEY=${SECRET}\n")
+        dead_letter = create_once_role_env(sftp, DEAD_LETTER_PRODUCER,
+            "RAY_DISCOVERY_DEAD_LETTER_ROCKETMQ_NAMESRV_ADDR=rocketmq-nameserver:9876\n"
+            "RAY_DISCOVERY_DEAD_LETTER_ROCKETMQ_ACCESS_KEY=" + DEAD_LETTER_PRODUCER + "\n"
+            "RAY_DISCOVERY_DEAD_LETTER_ROCKETMQ_SECRET_KEY=${SECRET}\n")
         with sftp.open(release + "/ShopAclProbe.java", "w") as stream:
             stream.write(ACL_PROBE_SOURCE)
     mounts = (f"--mount type=bind,source={release}/ShopAclProbe.java,target=/work/ShopAclProbe.java,readonly "
               f"--mount type=bind,source={SECURITY}/tools.yml,target=/run/admin.yml,readonly "
               f"--mount type=bind,source={producer},target=/run/producer.env,readonly "
               f"--mount type=bind,source={consumer},target=/run/consumer.env,readonly ")
+    mounts += (f"--mount type=bind,source={dead_letter},"
+               "target=/run/dead-letter.env,readonly ")
     prefix = ("docker run --rm --network roamly-cloud_default --memory 384m --read-only "
               "--cap-drop ALL --security-opt no-new-privileges:true --tmpfs /tmp:rw,noexec,nosuid,size=64m "
               f"--entrypoint sh {mounts}{shlex.quote(broker_image)} -c ")
@@ -291,7 +300,7 @@ def ensure_acl(ssh, release: str, broker_image: str) -> tuple[str, str]:
     for mode in ("setup", "verify"):
         if "ROAMLY_SHOP_ACL_RESULT PASS" not in quiet(ssh, prefix + java + mode + "'"):
             raise RuntimeError("Shop event ACL gate failed")
-    return producer, consumer
+    return producer, consumer, dead_letter
 
 
 def open_databases(ssh):
@@ -1013,9 +1022,11 @@ def main(argv=None):
         base_image = gateway_pointer["baseImage"]
         images = build_images(ssh, sha, release, base_image)
         disk_after = shared.preflight_runtime(ssh)
-        producer_env, consumer_env = ensure_acl(ssh, release, broker_pointer["imageId"])
+        producer_env, consumer_env, dead_letter_env = ensure_acl(
+            ssh, release, broker_pointer["imageId"])
         executor_env, discovery_job_id, job_was_enabled = ensure_discovery_job(ssh)
-        configure_compose(compose, images, producer_env, consumer_env, executor_env)
+        configure_compose(compose, images, producer_env, consumer_env,
+                          dead_letter_env, executor_env)
         with ssh.open_sftp() as sftp, sftp.open(release + "/compose.yaml", "w") as stream:
             stream.write(yaml.safe_dump(compose, sort_keys=False))
         command = f"cd {release} && docker compose --env-file {REMOTE_ROOT}/core/.env"

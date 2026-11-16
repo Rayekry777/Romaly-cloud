@@ -49,11 +49,13 @@ class DiscoveryShopDeploymentContractTest(unittest.TestCase):
         }}
         value = MODULE.configure_compose(copy.deepcopy(compose),
             {"merchant": "sha256:" + "1" * 64, "discovery": "sha256:" + "2" * 64},
-            "shop-producer.env", "shop-consumer.env")
+            "shop-producer.env", "shop-consumer.env", "discovery-dead-letter.env")
         self.assertIn("merchant-realtime.env", value["services"]["merchant"]["env_file"])
         self.assertIn("product-consumer.env", value["services"]["discovery"]["env_file"])
         self.assertIn("shop-producer.env", value["services"]["merchant"]["env_file"])
         self.assertIn("shop-consumer.env", value["services"]["discovery"]["env_file"])
+        self.assertIn("discovery-dead-letter.env",
+                      value["services"]["discovery"]["env_file"])
         self.assertEqual("true", value["services"]["discovery"]["environment"]
                          ["RAY_DISCOVERY_SHOP_EVENTS_ENABLED"])
         self.assertEqual("true", value["services"]["merchant"]["environment"]
@@ -88,10 +90,12 @@ class DiscoveryShopDeploymentContractTest(unittest.TestCase):
         }}
         with self.assertRaises(RuntimeError):
             value = copy.deepcopy(base); value["services"]["merchant"]["ports"] = ["8080:8080"]
-            MODULE.configure_compose(value, {"merchant": "m", "discovery": "d"}, "p", "c")
+            MODULE.configure_compose(value, {"merchant": "m", "discovery": "d"},
+                                     "p", "c", "dlq")
         with self.assertRaises(RuntimeError):
             value = copy.deepcopy(base); value["services"]["discovery"]["read_only"] = False
-            MODULE.configure_compose(value, {"merchant": "m", "discovery": "d"}, "p", "c")
+            MODULE.configure_compose(value, {"merchant": "m", "discovery": "d"},
+                                     "p", "c", "dlq")
 
     def test_source_contains_forward_only_and_double_rollback_guards(self):
         source = (ROOT / "scripts/deploy_discovery_shop_events.py").read_text(encoding="utf-8")
@@ -124,6 +128,9 @@ class DiscoveryShopDeploymentContractTest(unittest.TestCase):
         self.assertIn("RAY_DISCOVERY_SHOP_ROCKETMQ_ACCESS_KEY", source)
         self.assertIn("RAY_MERCHANT_DISCOVERY_EVENTS_ENABLED", source)
         self.assertIn("RAY_DISCOVERY_SHOP_EVENTS_ENABLED", source)
+        self.assertIn("RAY_DISCOVERY_DEAD_LETTER_ROCKETMQ_ACCESS_KEY", source)
+        self.assertIn('DEAD_LETTER_PRODUCER = "roamly-discovery-dead-letter"', source)
+        self.assertIn('"Topic:"+D,"Pub"', source)
 
     def test_disposable_empty_migration_is_exact_and_cleaned(self):
         source = (ROOT / "scripts/deploy_discovery_shop_events.py").read_text(encoding="utf-8")

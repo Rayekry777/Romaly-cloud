@@ -24,7 +24,7 @@ Seata结果查询协调器已完成实现、单元测试、VM真实状态查询�
 
 `ProductDiscoveryChanged`保存完整商品展示快照。普通商品写与product Outbox在同一本地事务提交；库存预占、返还和销量确认属于Seata分支，事件携带XID并保持`UNKNOWN`。trade全局切面成功返回后使用签名、幂等且拒绝继续携带XID的内部命令确认product同XID事件；回调丢失时product有限查询TC，只接受明确`Committed/Rollbacked/TimeoutRollbacked`，`Finished`、未知和查询失败均继续保持，不能猜测提交。审计与发现事件公平交替领取，避免任一队列持续积压导致另一类饥饿。
 
-discovery专属消费者默认关闭，启用时必须提供有效NameServer、ACL凭据、消费组和物理Topic。消费者只接受product的`VoucherProduct/ProductDiscoveryChanged`，在本库事务内先写`event_consumption`再按`aggregateVersion + occurredAt`更新V3商品投影；相同eventId直接确认，旧版本不能覆盖新状态。五模块529项回归零失败、8项条件跳过。真实Broker/ACL/MySQL、V3/V4迁移、回调失败长期UNKNOWN告警/人工确认、定制死信重放、全量bootstrap及VM回滚仍未验收，因此本链路和discovery接口继续标记“开发中”。
+discovery专属消费者默认关闭，启用时必须提供有效NameServer、ACL凭据、消费组和物理Topic。消费者只接受product的`VoucherProduct/ProductDiscoveryChanged`，在本库事务内先写`event_consumption`再按`aggregateVersion + occurredAt`更新V3商品投影；相同eventId直接确认，旧版本不能覆盖新状态。商品与门店消费者现已共用固定死信发布器：单消息达到五次重试上限后，保留原body/eventId/路由及脱敏失败类型发布到`roamly-dead-letter`；只有`SEND_OK`后才确认原消息，否则返回重试。本地Java聚合75项（8跳过）及部署契约51项通过；真实Discovery死信ACL、毒消息、受限原eventId重放及VM回滚未完成，因此该子能力与discovery接口继续标记“开发中”。
 
 ### 2026-10-23 trade订单延迟事件（已实现）
 

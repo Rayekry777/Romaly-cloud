@@ -7,6 +7,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.doThrow;
 
 import com.roamly.api.discovery.DiscoveryProductSnapshot;
 import com.roamly.api.event.DomainEvent;
@@ -23,7 +24,9 @@ class DiscoveryProductEventConsumerTest {
     private final JsonMapper json = JsonMapper.builder().build();
     private final JdbcInbox inbox = mock(JdbcInbox.class);
     private final DiscoveryProductProjectionWriter writer = mock(DiscoveryProductProjectionWriter.class);
-    private final DiscoveryProductEventConsumer consumer = new DiscoveryProductEventConsumer(inbox, writer);
+    private final DiscoveryDeadLetterPublisher deadLetters = mock(DiscoveryDeadLetterPublisher.class);
+    private final DiscoveryProductEventConsumer consumer =
+            new DiscoveryProductEventConsumer(inbox, writer, deadLetters);
 
     @Test
     void commitsSnapshotThroughInboxAndIgnoresUnrelatedTags() throws Exception {
@@ -63,6 +66,35 @@ class DiscoveryProductEventConsumerTest {
                 consumer.consumeMessage(List.of(message(replayed,
                         DiscoveryProductEventConsumer.EVENT_TYPE)), null));
         verify(writer, never()).apply(any());
+    }
+
+    @Test
+    void exhaustedFailureAcknowledgesOnlyAfterDeadLetterConfirmation() throws Exception {
+        MessageExt exhausted = message(new DomainEvent("event-dead",
+                DiscoveryProductEventConsumer.EVENT_TYPE, "VoucherProduct", "41", 5,
+                Instant.now(), "trace", "roamly-merchant", json.valueToTree(snapshot(4))),
+                DiscoveryProductEventConsumer.EVENT_TYPE);
+        exhausted.setKeys("event-dead");
+        exhausted.setReconsumeTimes(DiscoveryProductEventConsumer.MAX_RECONSUME_TIMES);
+
+        assertEquals(ConsumeConcurrentlyStatus.CONSUME_SUCCESS,
+                consumer.consumeMessage(List.of(exhausted), null));
+        verify(deadLetters).publish(eq(exhausted), eq(DiscoveryProductEventConsumer.CONSUMER), any());
+    }
+
+    @Test
+    void failedDeadLetterPublishKeepsOriginalMessageRetrying() throws Exception {
+        MessageExt exhausted = message(new DomainEvent("event-dead-failed",
+                DiscoveryProductEventConsumer.EVENT_TYPE, "VoucherProduct", "41", 5,
+                Instant.now(), "trace", "roamly-merchant", json.valueToTree(snapshot(4))),
+                DiscoveryProductEventConsumer.EVENT_TYPE);
+        exhausted.setKeys("event-dead-failed");
+        exhausted.setReconsumeTimes(DiscoveryProductEventConsumer.MAX_RECONSUME_TIMES);
+        doThrow(new IllegalStateException("broker unavailable")).when(deadLetters)
+                .publish(eq(exhausted), eq(DiscoveryProductEventConsumer.CONSUMER), any());
+
+        assertEquals(ConsumeConcurrentlyStatus.RECONSUME_LATER,
+                consumer.consumeMessage(List.of(exhausted), null));
     }
 
     private DomainEvent event(String id, long version) {
