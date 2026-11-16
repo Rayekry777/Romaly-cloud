@@ -257,7 +257,9 @@ def xxl_run(port: int, access_token: str, log_id: int) -> dict:
     payload = {"jobId": log_id, "executorHandler": "tradeProductGlobalCommitDelivery",
         "executorParams": "", "executorBlockStrategy": "SERIAL_EXECUTION",
         "executorTimeout": 60, "logId": log_id,
-        "logDateTime": int(time.time() * 1000)}
+        "logDateTime": int(time.time() * 1000), "glueType": "BEAN",
+        "glueSource": "", "glueUpdatetime": 0,
+        "broadcastIndex": 0, "broadcastTotal": 1}
     value = None
     for _ in range(20):
         value = xxl_call(port, access_token, "run", payload)

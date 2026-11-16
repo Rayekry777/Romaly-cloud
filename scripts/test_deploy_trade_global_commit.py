@@ -1,6 +1,7 @@
 """Offline safety and contract checks for the Trade V6 deployment gate."""
 from pathlib import Path
 import inspect
+import json
 import sys
 import unittest
 
@@ -71,6 +72,9 @@ class TradeGlobalCommitDeploymentContractTest(unittest.TestCase):
             self.assertNotIn("token-secret", str(raised.exception))
             self.assertTrue(request_bodies[0].startswith(b'{"jobId":'))
             self.assertFalse(request_bodies[0].startswith(b'"'))
+            payload = json.loads(request_bodies[0])
+            self.assertEqual("BEAN", payload["glueType"])
+            self.assertEqual((0, 1), (payload["broadcastIndex"], payload["broadcastTotal"]))
         finally:
             deploy.urllib.request.urlopen = original
 
