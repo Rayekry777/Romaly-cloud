@@ -95,9 +95,9 @@ public class DiscoveryProjectionRepository {
                 + " ORDER BY " + order + " LIMIT :size OFFSET :offset";
     }
 
-    private static String voucherSql(DiscoveryQuery query) {
-        String matched = query.keyword() == null ? "0" : "CASE WHEN p.title LIKE CONCAT('%',:keyword,'%')"
-                + " OR p.sub_title LIKE CONCAT('%',:keyword,'%') THEN 1 ELSE 0 END";
+    static String voucherSql(DiscoveryQuery query) {
+        String matched = "CASE WHEN :keyword IS NOT NULL AND (p.title LIKE CONCAT('%',:keyword,'%')"
+                + " OR p.sub_title LIKE CONCAT('%',:keyword,'%')) THEN 1 ELSE 0 END";
         return "SELECT ranked.* FROM (SELECT p.product_id,p.shop_id,p.title,p.product_type,p.price_amount,"
                 + "p.market_amount,p.total_use_count,p.sold_count,COUNT(*) OVER(PARTITION BY p.shop_id) available_count,"
                 + matched + " keyword_matched,ROW_NUMBER() OVER(PARTITION BY p.shop_id ORDER BY "

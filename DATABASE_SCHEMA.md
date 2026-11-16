@@ -1,5 +1,7 @@
 # Roamly Cloud 数据库结构与服务归属
 
+2026-11-16 Discovery无关键词券摘要排序修复不新增或修改表、列、索引、约束、账号或Flyway。修复仅把查询中的MySQL位置常量`ORDER BY 0`替换为与单体等价的CASE表达式，继续只读Discovery自有`product_discovery_projection`，不把投影用于交易权威判断。
+
 2026-11-16 Product Seata终态恢复调度统一不新增或修改业务表、技术表、列、索引、约束、账号或Flyway。新增能力只把既有`event_outbox.global_outcome=UNKNOWN`恢复从本地兼容轮询切换到XXL-JOB唤醒；恢复仍只写Product自有Outbox，XXL系统库任务定义不属于51张业务表，不能参与交易权威判断。
 
 2026-11-16 Grafana新增Seata事务、消息投递信号和XXL-JOB失败面板不新增或修改业务表、技术表、Flyway、账号、索引或跨库权限。事务面板读取Prometheus，消息与任务面板读取Loki受限日志；任何面板数据都不参与库存、金额、权限、订单、券、退款、核销或结算判断。
