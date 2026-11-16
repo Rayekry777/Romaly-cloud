@@ -16,12 +16,14 @@
 ## CORS、限流与文档
 
 - CORS只接受`GATEWAY_CORS_ALLOWED_ORIGINS`中的精确Origin，启动时拒绝`*`；允许凭据时不使用通配来源，只开放业务所需方法和`Authorization`、`Content-Type`、`Idempotency-Key`、请求ID头。
-- Spring Cloud Gateway `RedisRateLimiter`固定使用Redis DB4。键由路由ID与Bearer或TCP地址的SHA-256摘要组成，不把Token原文写入Redis、响应或日志。每个业务操作、导出别名、媒体读取和WebSocket握手独立计数；耗尽返回带请求ID的`429 GATEWAY_RATE_LIMITED`，Redis不可用时失败关闭为`503 GATEWAY_RATE_LIMIT_UNAVAILABLE`。
+- Spring Cloud Gateway `RedisRateLimiter`固定使用Redis DB4，测试版按路由维度使用每秒20、突发40的令牌桶。键由路由ID与Bearer或TCP地址的SHA-256摘要组成，不把Token原文写入Redis、响应或日志。每个业务操作、导出别名、媒体读取和WebSocket握手独立计数；耗尽返回带请求ID的`429 GATEWAY_RATE_LIMITED`，Redis不可用时失败关闭为`503 GATEWAY_RATE_LIMIT_UNAVAILABLE`。部署门禁并发发起超过突发容量的请求验证429，验收后不把1/2的探针参数遗留给业务流量。
 - 文档默认关闭；`discovery`测试环境可显式启用。`/v3/api-docs`只描述Gateway索引，`/v3/api-docs/{service}`仅代理固定九服务，`/v3/api-docs/swagger-config`为Knife4j提供固定目录，`/doc.html`为唯一UI。`/swagger-ui.html`和`/swagger-ui/**`在所有环境保持404；`prod`配置显式关闭API文档、Knife4j入口和相关静态资源。
 
 虚拟机部署使用 `scripts/deploy_gateway.py`，输入必须是已提交版本及对应JAR；部署前要求根盘使用率低于75%、可用空间不少于15GiB且既有RocketMQ Broker健康，并比较应用JAR内嵌的`roamly-api`和`roamly-infrastructure`与当前聚合构建产物，旧字节码直接拒绝上传。镜像标记Git SHA后固定本机内容寻址的image ID。Java基础镜像固定拉取后的digest；只有18080对外发布。失败恢复上一次已验证版本；首次部署失败只停止gateway。已完成7cf6a39→f47de0d→7cf6a39应用回滚与恢复，数据保留；详见verification/identity-rollback.json。
 
 每次新SHA的部署证据都重新把实时连接和回滚演练标记为未验证，只保留上一已验证版本的`gitSha/imageId/release`作为精确回滚目标；禁止继承旧版本的`verifiedAt`或完成标记。`784fd92`已通过CORS、429、Redis停机503与恢复、九服务文档及端口隔离，当前仍需在该SHA上重新完成SSE/WebSocket和定向回滚后才能关闭阶段7。
+
+镜像构建成功并取得内容寻址image ID后，远程release只保留Compose、Dockerfile与健康检查类，删除可由本地聚合构建重建且不参与运行/回滚的上传JAR；当前和上一已验证镜像本身必须保留。该规则用于避免每个Gateway SHA额外常驻约151MB重复制品，不涉及容器、镜像、卷、配置或业务数据。
 
 本期本地Maven完成编译和打包，VM仅组装非root运行镜像；按用户本地Compose测试要求，不建立未经授权的镜像发布或跨仓CI/CD。
 

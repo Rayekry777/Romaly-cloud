@@ -29,6 +29,8 @@ class GatewayDeploymentContractTest(unittest.TestCase):
         self.assertTrue(service["read_only"])
         self.assertEqual(["18080:8080"], service["ports"])
         self.assertTrue(environment["GATEWAY_RATE_LIMIT_ENABLED"] == "true")
+        self.assertEqual("20", environment["GATEWAY_RATE_LIMIT_REPLENISH_RATE"])
+        self.assertEqual("40", environment["GATEWAY_RATE_LIMIT_BURST_CAPACITY"])
         self.assertTrue(environment["GATEWAY_DOCS_ENABLED"] == "true")
         self.assertNotIn("database", {key.lower() for key in environment})
 
@@ -104,6 +106,7 @@ class GatewayDeploymentContractTest(unittest.TestCase):
         self.assertIn("finally:\n        restore_redis(client)", source)
         self.assertIn("GATEWAY_RATE_LIMITED", source)
         self.assertIn("GATEWAY_RATE_LIMIT_UNAVAILABLE", source)
+        self.assertIn('sftp.remove(release + "/application.jar")', source)
         for forbidden in ("down -v", "volume rm", "system prune", "network prune"):
             self.assertNotIn(forbidden, source)
 

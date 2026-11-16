@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 import re
@@ -25,6 +26,8 @@ CORE_ENV = REMOTE_ROOT + "/core/.env"
 REDIS_CONTAINER = "roamly-cloud-redis-1"
 BROKER_CONTAINER = "roamly-cloud-rocketmq-broker-1"
 MIN_FREE_KIB = 15 * 1024 * 1024
+RATE_REPLENISH = 20
+RATE_BURST = 40
 
 
 def gateway_environment(retained_routes: dict[str, str]) -> dict[str, str]:
@@ -45,8 +48,8 @@ def gateway_environment(retained_routes: dict[str, str]) -> dict[str, str]:
         "REDIS_PASSWORD": "${REDIS_PASSWORD:?}",
         "GATEWAY_CORS_ALLOWED_ORIGINS": ALLOWED_ORIGIN,
         "GATEWAY_RATE_LIMIT_ENABLED": "true",
-        "GATEWAY_RATE_LIMIT_REPLENISH_RATE": "1",
-        "GATEWAY_RATE_LIMIT_BURST_CAPACITY": "2",
+        "GATEWAY_RATE_LIMIT_REPLENISH_RATE": str(RATE_REPLENISH),
+        "GATEWAY_RATE_LIMIT_BURST_CAPACITY": str(RATE_BURST),
         "GATEWAY_RATE_LIMIT_REQUESTED_TOKENS": "1",
         "GATEWAY_DOCS_ENABLED": "true",
     }
@@ -210,7 +213,7 @@ def wait_for_gateway_after_redis_restore() -> None:
 def verify_rate_limit(sha: str) -> None:
     """Exhaust one isolated token bucket and validate the stable 429 contract."""
     request_id = "gateway-rate-" + sha[:12]
-    for _ in range(8):
+    def invoke() -> tuple[int, bytes]:
         call = urllib.request.Request(f"http://{HOST}:18080/api/v1/cities",
             headers={"X-Roamly-Request-Id": request_id}, method="GET")
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
@@ -218,16 +221,22 @@ def verify_rate_limit(sha: str) -> None:
             response = opener.open(call, timeout=20)
         except urllib.error.HTTPError as error:
             response = error
-        body = response.read(1_048_576)
-        if response.status == 429:
+        return response.status, response.read(1_048_576)
+
+    with ThreadPoolExecutor(max_workers=32) as pool:
+        results = list(pool.map(lambda _: invoke(), range(RATE_BURST + 64)))
+    limited = 0
+    for status, body in results:
+        if status == 429:
             payload = json.loads(body)
             if payload.get("code") != "GATEWAY_RATE_LIMITED" \
                     or payload.get("requestId") != request_id:
                 raise RuntimeError("Gateway 429 body differs from the stable contract")
-            return
-        if response.status != 200:
+            limited += 1
+        elif status != 200:
             raise RuntimeError("Gateway rate-limit probe returned an unexpected status")
-    raise RuntimeError("Gateway did not enforce the configured Redis token bucket")
+    if limited == 0:
+        raise RuntimeError("Gateway did not enforce the configured Redis token bucket")
 
 
 def restore_redis(client) -> None:
@@ -376,6 +385,8 @@ def main() -> None:
         image_id = out.read().decode().strip()
         if not re.fullmatch(r"sha256:[a-f0-9]{64}", image_id):
             raise RuntimeError("Invalid Gateway image ID")
+        with client.open_sftp() as sftp:
+            sftp.remove(release + "/application.jar")
         document = compose_document(image_id, forwarding_env, retained_routes)
         with client.open_sftp() as sftp, sftp.open(release + "/compose.yaml", "w") as stream:
             stream.write(yaml.safe_dump(document, sort_keys=False))
