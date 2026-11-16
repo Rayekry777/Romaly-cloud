@@ -1,5 +1,5 @@
 """Verify the merchant WebSocket contract through Gateway and two platform instances."""
-from contextlib import ExitStack
+from contextlib import ExitStack, suppress
 from datetime import datetime, timezone
 import base64
 import hashlib
@@ -55,7 +55,8 @@ class WebSocket:
         key = base64.b64encode(os.urandom(16)).decode()
         lines = [
             f'GET {path} HTTP/1.1', f'Host: {host}:{port}', 'Upgrade: websocket',
-            'Connection: Upgrade', f'Sec-WebSocket-Key: {key}', 'Sec-WebSocket-Version: 13'
+            'Connection: Upgrade', f'Sec-WebSocket-Key: {key}', 'Sec-WebSocket-Version: 13',
+            'X-Roamly-Request-Id: websocket-' + uuid.uuid4().hex
         ]
         if token:
             lines.append('Authorization: Bearer ' + token)
@@ -174,7 +175,8 @@ def rejected_handshake(host, port, path, token=None):
     connection.buffer = bytearray()
     key = base64.b64encode(os.urandom(16)).decode()
     lines = [f'GET {path} HTTP/1.1', f'Host: {host}:{port}', 'Upgrade: websocket',
-        'Connection: Upgrade', f'Sec-WebSocket-Key: {key}', 'Sec-WebSocket-Version: 13']
+        'Connection: Upgrade', f'Sec-WebSocket-Key: {key}', 'Sec-WebSocket-Version: 13',
+        'X-Roamly-Request-Id: websocket-' + uuid.uuid4().hex]
     if token:
         lines.append('Authorization: Bearer ' + token)
     connection.socket.sendall(('\r\n'.join(lines) + '\r\n\r\n').encode())
@@ -246,6 +248,9 @@ def main():
             sftp.stat(release + '/compose.yaml')
         compose = f'cd {release} && docker compose --env-file {REMOTE_ROOT}/core/.env'
         capture(ssh, f'docker rm -f {REPLICA} >/dev/null 2>&1 || true')
+        fixture_shop_ids = []
+        fixture_account_ids = []
+        tokens = []
         try:
             replica_id = capture(ssh, compose + f' run -d --no-deps --name {REPLICA} platform').strip()
             if not re.fullmatch(r'[a-f0-9]{64}', replica_id):
@@ -271,7 +276,7 @@ def main():
                         'periods': [{'open': '09:00', 'close': '21:00'}]} for day in
                         ('MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY','SATURDAY','SUNDAY')],
                         separators=(',', ':'))
-                    shops = []
+                    shops = fixture_shop_ids
                     with merchant_db.cursor() as cursor:
                         for index in range(2):
                             source = 9_500_000_000 + secrets.randbelow(400_000_000)
@@ -287,7 +292,7 @@ def main():
                         rows = [(phones[0], '同店主实例', shops[0], 'ACTIVE'),
                             (phones[1], '异店隔离', shops[1], 'ACTIVE'),
                             (phones[2], '停用握手', shops[0], 'ACTIVE')]
-                        account_ids = []
+                        account_ids = fixture_account_ids
                         for phone, nickname, shop_id, status in rows:
                             cursor.execute("""
                                 INSERT INTO merchant_account(phone,password_hash,nickname,role,status,shop_id,version)
@@ -379,6 +384,25 @@ def main():
         finally:
             for connection in sockets:
                 connection.close()
+            for token in tokens:
+                with suppress(Exception):
+                    request('POST', '/api/v1/merchant/auth/logout', token=token, expected=204)
+            if fixture_account_ids or fixture_shop_ids:
+                mysql_ip = container_ip(ssh, 'roamly-cloud-mysql-1')
+                with forward(ssh, mysql_ip, 3306) as cleanup_port, pymysql.connect(
+                        host='127.0.0.1', port=cleanup_port, user='roamly_merchant',
+                        password=env['MERCHANT_DB_PASSWORD'], database='roamly_merchant',
+                        charset='utf8mb4', autocommit=False) as cleanup_db:
+                    with cleanup_db.cursor() as cursor:
+                        if fixture_account_ids:
+                            placeholders = ','.join(['%s'] * len(fixture_account_ids))
+                            cursor.execute('DELETE FROM merchant_account WHERE id IN ('
+                                + placeholders + ')', fixture_account_ids)
+                        if fixture_shop_ids:
+                            placeholders = ','.join(['%s'] * len(fixture_shop_ids))
+                            cursor.execute('DELETE FROM shop WHERE id IN (' + placeholders + ')',
+                                fixture_shop_ids)
+                    cleanup_db.commit()
             capture(ssh, f'docker rm -f {REPLICA} >/dev/null 2>&1 || true')
 
         wait_healthy(ssh, 'roamly-cloud-platform-1')

@@ -46,6 +46,8 @@ platform承载单体兼容的`GET /v1/merchant/ws`。握手不直接信任Gatewa
 
 platform与Gateway镜像`7b880d4`完成既有回归和17项真实VM检查。两个兼容路径、CONNECTED、PING/PONG、无Token连接关闭和停用账号新握手拒绝均通过；同店账号连接两个实例后均收到精确刷新，异店连接没有收到，重复MQ消息不会重复推送且共享Inbox保持一条。受限日志无商户Token，临时副本已清理，正式服务健康且仅Gateway公开18080。已建立连接不会在账号后来停用时主动关闭，这与单体握手期校验一致；连接收到的仍只是回查提示，所有业务命令继续同步校验权威状态。证据见`merchant-websocket.json`。
 
+2026-11-16对当前Gateway复验时，经Gateway的兼容路径、CONNECTED、PING/PONG、无Token和停用账号门禁先通过；双实例直连探针因缺少请求ID导致内部签名鉴权失败，脚本在临时副本删除后停止。现为所有直连握手生成独立`X-Roamly-Request-Id`，并以本轮精确账号/门店ID在`finally`中登出和事务删除；同时清理8家带`实时验收门店`固定标记的历史遗留门店及其16个测试账号。该修复只影响验收工具，不改变WebSocket公开协议；当前Gateway SHA的双实例结果仍需重新通过后再更新证据。
+
 ## 验收门槛
 
 本地需通过identity、clients和platform相关测试、依赖树、编译及实际OpenAPI检查。VM需验证真实Gateway签发和建连、Redis DB2隔离与TTL、票据只含管理员ID、重复/过期拒绝、签发后停用拒绝、内部路径隔离、容器健康和仅Gateway公开18080。本地identity真实依赖51项和platform真实依赖17项已通过。identity和platform镜像`1e83907`完成13项票据与建连检查；platform镜像`63763a8`完成9项RocketMQ到本实例SSE检查；`03e1d03`完成14项签名Redis双实例会话失效检查；`8756c55`完成14项签名Redis双实例业务刷新检查。证据分别为`admin-sse.json`、`platform-realtime.json`、`platform-session-fanout.json`和`platform-realtime-fanout.json`。未包含能力继续保持未实现。
