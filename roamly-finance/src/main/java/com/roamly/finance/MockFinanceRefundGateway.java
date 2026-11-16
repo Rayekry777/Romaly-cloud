@@ -17,8 +17,6 @@ public class MockFinanceRefundGateway implements FinanceRefundGateway {
         this.slowOnceMillis = Math.max(1, Math.min(300_000, slowOnceMillis));
     }
 
-    MockFinanceRefundGateway(String outcome) { this(outcome, 60_000); }
-
     /** 根据持久化场景和当前尝试次数返回确定性结果。 */
     @Override
     public FinanceRefundGatewayResult refund(String idempotencyKey, long amount,

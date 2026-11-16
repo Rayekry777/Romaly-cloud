@@ -5,6 +5,10 @@ import org.junit.jupiter.api.Test;
 
 /** 固定Mock结算在进程故障恢复时复用渠道幂等键。 */
 class MockFinanceSettlementGatewayTest {
+    @Test void productionComponentHasOneUnambiguousConstructor() {
+        assertEquals(1, MockFinanceSettlementGateway.class.getDeclaredConstructors().length);
+    }
+
     @Test void slowOnceUsesTheSameProviderReferenceOnRecoveryAttempt() {
         var gateway = new MockFinanceSettlementGateway("SUCCESS", 1);
         var first = gateway.settle("settlement-91", 300, 1, "SLOW_ONCE");

@@ -225,7 +225,7 @@ class AdminRefundDecisionTransactionTest {
 
         var leases = mock(FinanceRefundExecutionLeaseService.class);
         var results = mock(FinanceRefundExecutionResultTransaction.class);
-        var gateway = org.mockito.Mockito.spy(new MockFinanceRefundGateway("SUCCESS"));
+        var gateway = org.mockito.Mockito.spy(new MockFinanceRefundGateway("SUCCESS", 60_000));
         when(leases.claim(org.mockito.ArgumentMatchers.eq(93L), anyString())).thenReturn(
                 new FinanceRefundExecutionTask(93L, "first-channel-key", 300L, 1, scenario.get()));
         when(results.apply(org.mockito.ArgumentMatchers.eq(93L), anyString(), any())).thenReturn(

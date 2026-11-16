@@ -17,8 +17,6 @@ public class MockFinanceSettlementGateway implements FinanceSettlementGateway {
         this.slowOnceMillis = Math.max(1, Math.min(300_000, slowOnceMillis));
     }
 
-    MockFinanceSettlementGateway(String outcome) { this(outcome, 60_000); }
-
     @Override
     public FinanceSettlementGatewayResult settle(String idempotencyKey, long amount,
             int attemptNumber, String scenario) {
