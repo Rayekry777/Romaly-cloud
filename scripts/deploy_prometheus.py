@@ -23,7 +23,6 @@ SERVICES = (
 )
 INFRASTRUCTURE_JOBS = ('alertmanager',)
 SOURCES = ['deploy/prometheus', 'scripts/deploy_prometheus.py']
-SHARED_SERVICE_SOURCES = ('pom.xml', 'deploy/Healthcheck.java')
 
 
 def read_output(ssh, command, timeout=120):
@@ -58,9 +57,10 @@ with connect() as ssh:
                 raise RuntimeError(f'{service} deployment has no valid Git SHA')
             if subprocess.run(['git', 'merge-base', '--is-ancestor', service_sha, sha], cwd=ROOT).returncode:
                 raise RuntimeError(f'{service} deployment is not an ancestor of the current Git SHA')
-            service_sources = (*SHARED_SERVICE_SOURCES, f'roamly-{service}')
-            if subprocess.run(['git', 'diff', '--quiet', service_sha, sha, '--', *service_sources], cwd=ROOT).returncode:
-                raise RuntimeError(f'Deploy and verify {service} after the latest service source changes')
+            running_image = read_output(
+                ssh, f"docker inspect roamly-cloud-{service}-1 --format '{{{{.Image}}}}'")
+            if running_image != deployments[service].get('imageId'):
+                raise RuntimeError(f'{service} runtime image differs from its verified deployment')
         try:
             with sftp.open(REMOTE_ROOT + '/prometheus-verified.json') as stream:
                 previous = json.loads(stream.read())

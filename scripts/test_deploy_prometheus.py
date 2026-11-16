@@ -46,6 +46,8 @@ class PrometheusDeploymentContractTest(unittest.TestCase):
     def test_management_targets_remain_internal(self):
         source = SCRIPT.read_text(encoding="utf-8")
         self.assertIn("public_status('/actuator/prometheus') != 404", source)
+        self.assertIn("runtime image differs from its verified deployment", source)
+        self.assertNotIn("SHARED_SERVICE_SOURCES", source)
         self.assertNotIn("ports", yaml.safe_load(
             (ROOT / "deploy/prometheus/prometheus.yml").read_text(encoding="utf-8")
         ))
