@@ -23,12 +23,11 @@ class PublicApiInventoryTest(unittest.TestCase):
         self.assertEqual(0, summary["missingPublicOperations"])
         self.assertEqual(214, summary["securityMatchedOperations"])
 
-    def test_only_discovery_remains_in_development(self):
+    def test_all_public_operations_are_implemented(self):
         development = [row for row in self.matrix["operations"]
                        if row["implementationStatus"] == "开发中"]
-        self.assertEqual([("GET", "/v1/shops/discovery")],
-                         [(row["method"], row["path"]) for row in development])
-        self.assertEqual({"已实现": 213, "开发中": 1},
+        self.assertEqual([], development)
+        self.assertEqual({"已实现": 214},
                          self.matrix["summary"]["implementationStatusCounts"])
 
     def test_extra_routes_are_explicitly_bounded(self):

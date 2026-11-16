@@ -12,8 +12,7 @@
     "exactResponseDeclarations": 37,
     "responseDeclarationsCoverBaseline": 153,
     "implementationStatusCounts": {
-      "已实现": 213,
-      "开发中": 1
+      "已实现": 214
     }
   },
   "operations": [
@@ -9888,8 +9887,8 @@
       "path": "/v1/shops/discovery",
       "owner": "discovery",
       "summary": "按分类发现店铺与两张可售券",
-      "implementationStatus": "开发中",
-      "statusReason": "公开路由和部署 OpenAPI 已存在；真实 Seata 商品分支、完整查询业务对齐和性能门禁尚未完成。",
+      "implementationStatus": "已实现",
+      "statusReason": "真实 Seata 提交、回滚与 UNKNOWN 恢复、完整查询对齐及 100 次 Gateway 性能门禁已通过。",
       "monolithOperationId": "ShopDiscoveryController_discover",
       "monolithAnnotationOperationId": "discoverShops",
       "deployedOperationId": "ShopDiscoveryController_discover",
@@ -9934,7 +9933,8 @@
       "businessEvidence": [
         "docs/DISCOVERY_ALIGNMENT.md",
         "docs/verification/discovery-product-events.json",
-        "docs/verification/discovery-shop-events.json"
+        "docs/verification/discovery-shop-events.json",
+        "docs/verification/discovery-final.json"
       ]
     },
     {

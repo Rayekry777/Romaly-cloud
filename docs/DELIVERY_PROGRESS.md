@@ -1,6 +1,8 @@
 # 实施进度与Git提交总结
 
-2026-11-16 Trade→Product全局提交回调可靠投递已实现并通过VM：`cc19926`完成trade正式V5→V6、独立空库V1→V6、10张表一致、两个执行器竞争、Product停机时恰好一次失败、恢复后同XID第二次确认、历史积压收敛、旧`21e8c21`应用在V6结构上健康运行及当前镜像恢复。5秒XXL任务最终启用，真实调度trigger/handle均为200并把待投递数清零；临时数据库、账号和容器均删除，应用保持只读根且仅Gateway 18080公开。此前门禁依次暴露空库等待、XXL JSON二次序列化、TriggerParam缺字段、任务未启用及异步读取竞态，均在自动回滚后修复并以离线契约固定。证据见`verification/trade-global-commit.json`；Discovery最终查询、性能和完整Seata投影门禁仍待执行，公开实施状态暂保持213/214。
+2026-11-16 阶段13与`GET /v1/shops/discovery`最终验收通过，公开接口实施矩阵正式收口为214/214。真实下单验证Product Seata提交事件进入Discovery恰好一次，末端失败使库存和Outbox整体回滚；阻断同步回调后UNKNOWN不接受TC `Finished`，由Trade V6的5秒持久任务按原XID恢复。查询覆盖城市/分类/类型/关键词/定位、四排序、全候选排序后分页、销量与代表券选择、非法参数和Long字符串化；100次Gateway请求P95为78.623ms。自有夹具与触发器清零、Inbox防重事实保留，Product/Trade/Discovery容器ID未变化且仅Gateway 18080公开。证据为`verification/discovery-final.json`；此前“213/214”及“阶段13开发中”均为历史记录，阶段21全量单体对比仍待完成。
+
+2026-11-16 Trade→Product全局提交回调可靠投递已实现并通过VM：`cc19926`完成trade正式V5→V6、独立空库V1→V6、10张表一致、两个执行器竞争、Product停机时恰好一次失败、恢复后同XID第二次确认、历史积压收敛、旧`21e8c21`应用在V6结构上健康运行及当前镜像恢复。5秒XXL任务最终启用，真实调度trigger/handle均为200并把待投递数清零；临时数据库、账号和容器均删除，应用保持只读根且仅Gateway 18080公开。此前门禁依次暴露空库等待、XXL JSON二次序列化、TriggerParam缺字段、任务未启用及异步读取竞态，均在自动回滚后修复并以离线契约固定。证据见`verification/trade-global-commit.json`；Discovery最终门禁已由上方后续记录完成。
 
 2026-11-16 Gateway阶段在本期测试版范围内已实现：当前`dcf92a1`镜像完成214项精确路由基础上的CORS白名单、Redis DB4按路由20/40令牌桶、真实429、Redis停机稳定503及恢复、九服务OpenAPI/Knife4j、内部/Actuator/Swagger拒绝和唯一18080端口。当前Gateway又完成管理SSE 10项与商户WebSocket双Platform实例17项，覆盖权威会话、同店跨实例广播、异店隔离、Inbox单行和重复eventId抑制；测试夹具与临时副本均已清理。不可变上一镜像`784fd92`经SHA/image ID/release三重绑定完成定向回滚，公共面通过后在`finally`恢复`dcf92a1`并复验。离线脚本契约12项通过；无DDL、跨库权限、业务接口或状态机变化。证据为`verification/gateway-deployment.json`、`gateway-rollback.json`、`platform-realtime.json`和`merchant-websocket.json`；TLS、多副本及跨主机高可用列入后续。
 

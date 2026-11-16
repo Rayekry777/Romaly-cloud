@@ -10,9 +10,11 @@ implementationStatus: 开发中
 
 2026-11-16 Gateway阶段在本期测试版范围内已实现：214项基线路由、14项精确导出别名、内部路径拒绝、九服务Nacos、精确CORS白名单、Redis DB4逐路由令牌桶、Bearer/地址SHA-256键、统一429及Redis故障503均完成。测试环境提供九服务OpenAPI目录与唯一Knife4j入口；默认和prod关闭文档且所有环境拒绝Swagger UI。首次`ce289b7`发现并安全回滚Cloud Gateway限流存储故障放行哨兵；`784fd92`修复为稳定503，`dcf92a1`以业务20/40容量通过真实429、Redis停机/恢复、九份文档和端口隔离。当前版本进一步完成管理SSE 10项、商户WebSocket双Platform实例17项，以及上一不可变镜像`784fd92`回滚和当前`dcf92a1`恢复复验。Gateway 16项、部署/回滚/实时脚本契约与Infrastructure 35项（7项环境跳过）通过；根盘与Broker预检生效，仅Gateway 18080公开。证据见Gateway、SSE、WebSocket及回滚四份verification文件；TLS、多Gateway副本和跨主机高可用不在本期范围。
 
+2026-11-16 阶段13与最后一项公开接口`GET /v1/shops/discovery`在本期测试版范围内已实现，当前实施矩阵为214/214。最终VM门禁覆盖真实Seata提交、末端失败全局回滚、同步回调失败后UNKNOWN保持及Trade V6原XID定时恢复；查询覆盖城市/分类/类型/关键词/定位、四排序、全候选排序后分页、销量与0至3券摘要选择、Long字符串化和错误码。100次Gateway采样P95为78.623ms，夹具与临时触发器清零、Inbox防重事实保留，运行容器不变且仅Gateway 18080公开。证据见`docs/verification/discovery-final.json`；此前所有“213/214”或“阶段13开发中”结论均为历史过程，已被本段取代。阶段21全量单体行为零差异验收仍未完成。
+
 2026-11-16 Trade→Product全局提交回调可靠投递已实现并通过VM验收：真实Discovery故障注入证明Seata全局事务成功返回后，同步Product提交回调仍可能因网络失败丢失，而TC清理后的`Finished`不能作为提交证据。trade V6技术表`product_global_commit_delivery`使下单、关单和支付分支在对应Trade Outbox的同一Seata分支事务内登记PENDING投递；回滚时随分支删除、提交后才对Worker可见。低延迟路径仍解析原Outbox为`COMMITTED`并执行签名幂等回调；失败保留同一XID，由`tradeProductGlobalCommitDelivery`按数据库时间租约和lease token围栏重试。`cc19926`镜像完成正式V5→V6、独立空库V1→V6、两个执行器竞争、Product停机时恰好一次失败、恢复后同XID第二次确认、历史积压收敛、旧`21e8c21`应用在V6结构上健康运行及当前镜像恢复；最终启用5秒XXL任务，并以真实trigger/handle 200和待投递数0证明无人值守恢复。临时库、账号和容器均已删除，仅Gateway 18080公开。该子能力标记“已实现”，证据见`docs/verification/trade-global-commit.json`；阶段13仍须由Discovery最终查询/性能门禁关闭，阶段6的其他全链路故障项仍按其各自证据推进。
 
-2026-11-16 波次0公开接口基线已重建为“冻结事实 + 当前实施矩阵”两层：原单体`61530c8`的214项`operations.json`保持只读，新增生成器以九份已部署OpenAPI、Gateway精确路由和显式状态策略生成`implementation-matrix.json`与`contract-drift.json`。当前方法/路径覆盖214/214、缺失0、额外86项均为`/internal/**`，Gateway覆盖214项基线并只保留14项已审查导出别名，安全声明214/214一致；既有运行证据支持213项“已实现”，`GET /v1/shops/discovery`因真实Seata商品分支、完整查询对齐和P95门禁未完成保持“开发中”。128项运行时operationId差异和61项响应声明缺失被显式记录，不能用接口表面覆盖替代阶段21业务结果验收。4项离线矩阵测试、生成器、Python语法、服务边界及51表唯一归属门禁通过；阶段2和阶段21仍为“开发中”。
+2026-11-16 波次0公开接口基线已重建为“冻结事实 + 当前实施矩阵”两层：原单体`61530c8`的214项`operations.json`保持只读，生成器以九份已部署OpenAPI、Gateway精确路由和显式状态策略生成`implementation-matrix.json`与`contract-drift.json`。当前方法/路径覆盖214/214、缺失0、额外86项均为`/internal/**`，Gateway覆盖214项基线并只保留14项已审查导出别名，安全声明214/214一致；最终Discovery VM证据补齐后实施状态为214项“已实现”。128项运行时operationId差异和61项响应声明缺失仍显式记录，不能用接口数量替代阶段21业务结果验收。矩阵测试、生成器、Python语法、服务边界及51表唯一归属门禁通过；阶段2和阶段21仍为“开发中”。
 
 2026-11-16 Discovery定制死信与受限重放子能力已实现并完成VM验收：运行版本仍为`5d15bca`，商品和门店消费者保持五次重试、原body/eventId/路由元数据固定死信及`SEND_OK`后确认。合法信封与129字符门店名触发真实投影失败后，Broker中业务Topic和固定死信各仅一条，Discovery Inbox与投影均为0，受限replayer严格校验Topic/Tag/consumer/producer/聚合/shopId/version/eventId。另一个合法死信夹具以原body、原eventId显式重放两次，Broker可查询两条，Inbox仍为1且`projected_at`不变。探针动态读取实际死信队列且不持数据库凭据；应用容器和Discovery镜像未变化，临时凭据已删除，投影夹具清零并保留Inbox防重事实，根盘74%、仅Gateway 18080公开。基础设施35项（7跳过）、探针5项、工具6项及VM闭环通过，证据见`docs/verification/discovery-dead-letter.json`。本子能力标记“已实现”；无DDL、公开OpenAPI、业务状态机或eventId语义变化，阶段13仍因Seata商品分支、断电、多执行器、多Broker、TLS及阶段21保持“开发中”。
 
@@ -203,7 +205,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 10 | 媒体、审计与实时连接 | 开发中（既有审计和媒体子项、两类媒体XXL-JOB清理、管理端票据/SSE建连、merchant WebSocket、RocketMQ实时消费、签名Redis跨实例权限投递、merchant审核/治理生产及管理员跨实例连接失效已完成VM验收；其他业务生产与恢复仍未完成） |
 | 11 | 内容与互动 | 已实现（28项实际OpenAPI、八张业务表、跨服务摘要、故障恢复及跨版本回滚通过） |
 | 12 | 商品、审核、库存与销量 | 已实现（公开与商户接口、审核补贴、主动下架、库存销量及交易权威能力均完成VM验收） |
-| 13 | 店铺发现投影 | 开发中（Boot读取应用、V3/V4投影、真实全量bootstrap/校准、商品与门店完整快照Outbox/Broker/Inbox、独立ACL、重复/乱序/同版本时间栅栏、Inbox效果回滚、固定DLQ及原eventId受限重放、服务/Broker中断及跨版本恢复均已完成VM验收；Seata商品分支、断电、多执行器、多Broker、TLS及阶段21未完成） |
+| 13 | 店铺发现投影 | 已实现（本期测试版：V3/V4投影、全量bootstrap、商品/门店增量、Seata提交/回滚/UNKNOWN恢复、重复乱序、固定DLQ/受限重放、完整查询与P95均完成VM验收；断电、多Broker/多实例HA、TLS及阶段21不在本阶段完成口径） |
 | 14 | 下单、库存预占与关单 | 已实现（订单确认、正式下单、版本化库存预占、订单快照、OrderCreated/OrderCloseScheduled Outbox、15分钟RocketMQ延迟关单、30秒过期扫描、Seata原子返库与OrderClosed均完成VM验收） |
 | 15 | 支付、发券与冻结账本 | 已实现（支付准备、finance支付事实、成功支付、冻结账本、trade全局编排、发券、销量、Outbox及支付/延迟关单双向竞态已完成VM验收） |
 | 16 | 核销、次卡与撤销 | 已实现（预览、固定二维码、确认核销、次卡递减、撤销、finance正反向账本、Outbox、双库回滚、依赖故障及跨版本恢复均完成VM验收） |

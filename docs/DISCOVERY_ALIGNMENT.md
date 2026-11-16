@@ -1,6 +1,8 @@
 # 店铺发现投影与公开查询对齐
 
-2026-11-16 最终单机验收工具已进入“开发中”：新增独立门禁覆盖真实下单产生的Seata商品提交、Trade末端失败全局回滚、Product提交回调失败后UNKNOWN仅按TC明确终态恢复、完整查询筛选/四排序/全局分页/券摘要/错误码，以及预热后100次Gateway请求的P95小于3秒。工具使用精确触发器和调用自有ID清理，不删除卷或业务数据，保留Inbox防重事实，并核对Product/Trade/Discovery镜像、只读根和唯一Gateway 18080；`Finished`明确保持UNKNOWN。9项离线安全与契约测试、Python语法通过，尚未执行VM门禁，因此接口和阶段13继续“开发中”。
+2026-11-16 阶段13与`GET /v1/shops/discovery`在本期测试版范围内已实现。最终VM门禁以真实下单验证Product Seata事件只在全局提交后投影，末端失败时库存/Outbox整体回滚；人为阻断同步回调后，Outbox保持UNKNOWN且拒绝把TC `Finished`猜成成功，Trade V6的5秒持久回调任务随后以原XID明确恢复。查询门禁覆盖城市/分类/门店类型/关键词/定位覆盖、四排序、完整候选排序后分页、全部商品销量、0/1/2/3券摘要选择、Long字符串化和`400/404`错误码；100次Gateway请求P95为78.623ms。夹具与临时触发器清零，Inbox防重事实保留，Product/Trade/Discovery容器ID不变且仅Gateway 18080公开。证据见`verification/discovery-final.json`；以下旧“开发中”记录均为历史过程，已被本次验收取代。断电、多Broker/多实例高可用、TLS/mTLS及阶段21全量单体对比不属于本结论。
+
+2026-11-16 最终单机验收工具开发记录（已由上方最终验收取代）：独立门禁覆盖真实下单产生的Seata商品提交、Trade末端失败全局回滚、Product提交回调失败后UNKNOWN保持、完整查询筛选/四排序/全局分页/券摘要/错误码，以及预热后100次Gateway请求的P95小于3秒。工具使用精确触发器和调用自有ID清理，不删除卷或业务数据，保留Inbox防重事实，并核对Product/Trade/Discovery镜像和唯一Gateway 18080；`Finished`明确保持UNKNOWN。
 
 定制死信与受限重放子能力已实现并完成VM验收：`5d15bca`运行版本保持商品与门店单消息批次、五次重试上限、原body/eventId/路由保留及死信`SEND_OK`后ACK语义。真实合法信封配合129字符门店名触发效果失败，经过有限重试后业务Topic和固定死信各一条，Inbox/投影均为0；仍然非法的毒消息没有被重放。受限replayer仅接受原Topic=`roamly-domain-event`、Tag=`ShopDiscoveryChanged`、consumer=`roamly-discovery-shop`且eventId、producer、聚合类型、shopId和版本匹配的唯一死信。独立合法夹具按原body、原eventId重放两次后，Broker消息为2，Inbox保持1且投影时间不变。应用容器、Discovery镜像和公开端口未改变，投影夹具清零、Inbox防重事实保留；证据见`verification/discovery-dead-letter.json`。阶段13仍因其他剩余门禁保持“开发中”。
 

@@ -1,6 +1,6 @@
 # 单体接口到微服务的逐操作映射
 
-> 冻结单体基线保持 214 项不变；当前九份部署 OpenAPI 已覆盖 214/214 方法与路径。实现状态为 213 项已实现、1 项开发中。operationId 与响应声明差异单独记录在 `contract-drift.json`，不以文档差异冒充业务差异。
+> 冻结单体基线保持 214 项不变；当前九份部署 OpenAPI 已覆盖 214/214 方法与路径。实现状态为 214 项已实现。operationId 与响应声明差异单独记录在 `contract-drift.json`，不以文档差异冒充业务差异。
 
 > Gateway 覆盖 214 项基线路由，并保留 14 项已审查导出别名；214/214 项安全声明与单体一致。
 
@@ -163,7 +163,7 @@
 | GET | `/v1/shop-types` | merchant | `ShopTypeController_list` | `ShopTypeController_list` | 已实现 |
 | GET | `/v1/shop-types/tree` | merchant | `ShopTypeController_tree` | `ShopTypeController_tree` | 已实现 |
 | GET | `/v1/shops` | merchant | `ShopController_list` | `ShopController_list` | 已实现 |
-| GET | `/v1/shops/discovery` | discovery | `ShopDiscoveryController_discover` | `ShopDiscoveryController_discover` | 开发中 |
+| GET | `/v1/shops/discovery` | discovery | `ShopDiscoveryController_discover` | `ShopDiscoveryController_discover` | 已实现 |
 | GET | `/v1/shops/{shopId}` | merchant | `ShopController_get` | `ShopController_get` | 已实现 |
 | GET | `/v1/shops/{shopId}/posts` | content | `ShopPostController_list` | `listShopPosts` | 已实现 |
 | GET | `/v1/shops/{shopId}/reviews` | merchant | `ShopReviewController_list` | `ShopReviewController_list` | 已实现 |

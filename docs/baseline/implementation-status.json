@@ -6,17 +6,17 @@
   ],
   "overrides": {
     "GET /v1/shops/discovery": {
-      "status": "开发中",
-      "reason": "公开路由和部署 OpenAPI 已存在；真实 Seata 商品分支、完整查询业务对齐和性能门禁尚未完成。",
+      "status": "已实现",
+      "reason": "真实 Seata 提交、回滚与 UNKNOWN 恢复、完整查询对齐及 100 次 Gateway 性能门禁已通过。",
       "evidence": [
         "docs/DISCOVERY_ALIGNMENT.md",
         "docs/verification/discovery-product-events.json",
-        "docs/verification/discovery-shop-events.json"
+        "docs/verification/discovery-shop-events.json",
+        "docs/verification/discovery-final.json"
       ]
     }
   },
   "expectedCounts": {
-    "已实现": 213,
-    "开发中": 1
+    "已实现": 214
   }
 }

@@ -2,6 +2,8 @@
 
 结构基线为单体 ray-server/src/main/resources/schema-init.sql。本工程使用各服务独立 Flyway 迁移；9 个服务库已在隔离虚拟机验证当前历史：identity V3、merchant V5、platform V7、content V3、product V2、trade V6、finance V9、support V2、discovery V4。trade V6新增本服务独占的`product_global_commit_delivery`技术表，用于可靠重试全局事务成功后向product发送的明确提交证据；`cc19926`已完成正式V5→V6、独立空库V1→V6、旧应用前向兼容和5秒调度恢复验收。Discovery V4现已由`c08c4f8`、`08ba94b`和`ee8ceee`分别完成商品增量、门店增量与全量校准的真实事务、故障恢复和跨版本应用回滚验收；结构未降级。finance V9已由`0841f65`完成正式V8→V9及独立空库1..9迁移验证，仅归一租约元数据，没有表、列或索引变化。
 
+2026-11-16 Discovery最终验收不新增DDL：继续使用V3的门店/商品投影与V4检查点结构。真实下单的Product Seata事件完成提交、回滚和UNKNOWN持久恢复，投影/Inbox事务边界及查询全量排序后分页通过；所有自有业务与投影夹具、临时触发器均清零，仅按策略保留Inbox防重事实。阶段13本期标记“已实现”；下方早期“开发中”段落保留为历史迁移记录，已由本段与`docs/verification/discovery-final.json`取代。
+
 2026-11-10 Discovery V4全量Bootstrap运行验收完成（无新增DDL）：`discovery_projection_checkpoint`真实保留Product中断时的RUNNING游标和原runId并在恢复后完成，`shop_discovery_projection`与`product_discovery_projection`通过`bootstrap_run_id`和`projected_at`边界保护并发新投影、清理轮次前陈旧数据。真实55页门店与2页商品遍历、源非法行0、夹具0、正式Flyway仍为V1至V4；未修改迁移、清库、降级或删除卷。阶段13仍因人工消息故障注入、Seata商品分支、DLQ和阶段21未完成而开发中。
 
 2026-11-10 Merchant V5门店发现版本已完成运行验收：`shop.discovery_version BIGINT UNSIGNED NOT NULL DEFAULT 0`从既有`shop.version`回填，回填显式保持`update_time`不变；之后只由入驻建店、治理和点评聚合成功事实递增，不参与管理端乐观锁。正式V4→V5和一次性空库V1→V5（14张表）均通过，临时库、账号、容器已删除。完整门店快照写入merchant既有`event_outbox`，discovery复用V2 `event_consumption`并写V3门店投影；本批不新增其他表、索引、跨库SQL、共享Entity或物理外键。旧Merchant在V5上健康回退，随后当前V5恢复；不执行结构降级。证据见`docs/verification/discovery-shop-events.json`。

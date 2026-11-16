@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "gitSha": "95878521f9fe325eac3720ceeb7d5f7c92930ed7",
+  "verifiedAt": "2026-11-16T08:03:38.269256+00:00",
+  "allPassed": false,
+  "scope": "DISCOVERY_FINAL_SINGLE_VM_ACCEPTANCE",
+  "target": {
+    "host": "192.168.126.129",
+    "gatewayPort": 18080
+  },
+  "diskPreflight": {
+    "rootUsedPercent": 74,
+    "rootAvailableKiB": 51989624,
+    "brokerHealthy": true
+  },
+  "runtimeBefore": {
+    "product": {
+      "imageId": "sha256:76c5041db9b69add4b1022b72e848c9e1300e28062a2b1e2b72350677386bb33",
+      "containerId": "20041ba2caf8578628ba06cd4a66c80a407cb8c4ad292d00835988e4d7353a76"
+    },
+    "trade": {
+      "imageId": "sha256:5fb779633edcb7b522191f6ac1bff5151f7702da5b8fd027a788d3e2cad5f7c2",
+      "containerId": "a60db6e4c3b6e3cc17d4f7052ed2bba205346af7e06459009ebd72242b5bc2b8"
+    },
+    "discovery": {
+      "imageId": "sha256:4d31e351490895c613ed1a1259cb73c78f1ff42b625ef00bfbbd61c4ca9d659e",
+      "containerId": "9cc3db2e9bf28f7f2c4b98e23c64adec0fd8627f21c29104946053c2015afb27"
+    }
+  },
+  "publicApi": {
+    "method": "GET",
+    "path": "/v1/shops/discovery"
+  },
+  "credentialsExposed": false,
+  "notClaimed": [
+    "power-loss durability",
+    "multi-broker or multi-instance HA",
+    "TLS/mTLS",
+    "stage 21 full monolith parity"
+  ],
+  "failureType": "AssertionError",
+  "cleanup": {
+    "exactOwnedRowsRemaining": 0,
+    "temporaryTriggersRemaining": 0,
+    "inboxReplayGuardsRetained": true
+  },
+  "runtimeAfter": {
+    "product": {
+      "imageId": "sha256:76c5041db9b69add4b1022b72e848c9e1300e28062a2b1e2b72350677386bb33",
+      "containerId": "20041ba2caf8578628ba06cd4a66c80a407cb8c4ad292d00835988e4d7353a76"
+    },
+    "trade": {
+      "imageId": "sha256:5fb779633edcb7b522191f6ac1bff5151f7702da5b8fd027a788d3e2cad5f7c2",
+      "containerId": "a60db6e4c3b6e3cc17d4f7052ed2bba205346af7e06459009ebd72242b5bc2b8"
+    },
+    "discovery": {
+      "imageId": "sha256:4d31e351490895c613ed1a1259cb73c78f1ff42b625ef00bfbbd61c4ca9d659e",
+      "containerId": "9cc3db2e9bf28f7f2c4b98e23c64adec0fd8627f21c29104946053c2015afb27"
+    }
+  },
+  "onlyGatewayPublished": true,
+  "runtimeUnchanged": true
+}
+
