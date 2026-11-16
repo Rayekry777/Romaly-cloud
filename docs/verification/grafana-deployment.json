@@ -1,11 +1,11 @@
 {
-  "gitSha": "5d0a0f61ddf74ad91fb4a3f48d95d35bcbbc0c05",
+  "gitSha": "788b32dbb67ab7d750aae3a44ee675a07d143e97",
   "version": "13.2.2",
   "image": "grafana/grafana@sha256:ac461fb352abc50da10a51c7d02462e9c05488f11f53f14b3ad79a8145f638a0",
   "imageUser": "472",
   "runtimeUser": "472",
-  "release": "/home/ub001/roamly-cloud/releases/5d0a0f61ddf74ad91fb4a3f48d95d35bcbbc0c05/grafana",
-  "verifiedAt": "2026-10-23T11:17:34.590610+00:00",
+  "release": "/home/ub001/roamly-cloud/releases/788b32dbb67ab7d750aae3a44ee675a07d143e97/grafana",
+  "verifiedAt": "2026-11-16T14:57:51.131375+00:00",
   "health": {
     "database": "ok",
     "version": "13.2.2"
@@ -29,7 +29,8 @@
     "type": "tempo",
     "url": "http://tempo:3200",
     "default": false,
-    "proxySearch": "SUCCESS"
+    "proxySearch": "SUCCESS",
+    "currentSyntheticTraceSha256": "a90d5dc42703f4ceb51a27d760164be4fe71cbbed66989706f5c7e387bc959f4"
   },
   "dashboard": {
     "uid": "roamly-runtime-overview",
@@ -41,21 +42,35 @@
       "HTTP request rate",
       "Healthy services",
       "JVM heap usage",
+      "Message delivery retry/backlog signals",
       "Scrape duration",
-      "Service target state"
+      "Seata transaction outcomes",
+      "Service target state",
+      "XXL-JOB task failure signals"
     ],
-    "queryCount": 8,
+    "queryCount": 11,
     "provisioned": true
   },
-  "prometheusQueryHealthyServiceCount": 6,
+  "prometheusQueryHealthyServiceCount": 10,
+  "operationalPanels": {
+    "seataTransactionSeries": true,
+    "messageDeliverySignalQuery": true,
+    "xxlJobFailureSignalQuery": true,
+    "messagePanelIsExactQueueDepth": false
+  },
   "prometheusTargets": {
     "alertmanager": "up",
     "roamly-content": "up",
+    "roamly-discovery": "up",
+    "roamly-finance": "up",
     "roamly-gateway": "up",
     "roamly-identity": "up",
     "roamly-merchant": "up",
     "roamly-platform": "up",
-    "roamly-trade": "up"
+    "roamly-product": "up",
+    "roamly-support": "up",
+    "roamly-trade": "up",
+    "seata-server": "up"
   },
   "sqlitePersistenceAfterRecreate": true,
   "anonymousAccessEnabled": false,

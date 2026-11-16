@@ -1,12 +1,10 @@
 # 运行观测对齐
 
-2026-11-16 Grafana首次11面板VM部署因历史固定Tempo合成Trace已过查询窗口而自动回滚，未降低Trace门禁。部署工具改为每轮通过Alloy私有OTLP生成当前无敏感Trace，再按traceId经Grafana Tempo代理等待查询成功；只记录traceId摘要。面板及Prometheus/Loki查询在失败前已通过，完整复验仍待执行。
-
-2026-11-16 Grafana运行总览扩展处于“开发中”：新增Seata事务累计状态、消息投递重试/积压日志信号及XXL-JOB任务失败日志信号三块面板。消息面板明确是Loki近5分钟信号而非精确RocketMQ队列深度；部署门禁通过Grafana数据源代理实际执行PromQL与两条LogQL，不以静态JSON代替运行验证。11面板JSON、Python语法和2项离线契约已通过，VM部署及持久化复验待执行。
+2026-11-16 Grafana运行总览扩展已通过VM验收：新增Seata事务累计状态、消息投递重试/积压日志信号及XXL-JOB任务失败日志信号三块面板，总计11块。消息面板明确是Loki近5分钟信号而非精确RocketMQ队列深度；部署门禁通过Grafana数据源代理实际执行PromQL与两条LogQL，并验证三数据源、10个健康应用、12个抓取目标、SQLite强制重建持久化、只读根和唯一Gateway 18080。首次部署因历史固定Tempo合成Trace已过查询窗口自动回滚，工具改为每轮通过Alloy私有OTLP生成当前无敏感Trace，再按traceId经Grafana Tempo代理等待查询成功，证据只记录Trace摘要；修正后定向部署与持久化复验均通过。
 
 2026-11-16 十个应用、Seata与Alertmanager共12个Prometheus目标已在VM全部`UP`。Seata 2.5.0使用官方compact exporter和私有`9898/metrics`，双资源AT探针后`seata_transaction`实际出现，Prometheus门禁同时绑定其运行镜像、探针证据和PromQL。十个应用的JVM标签完整，公开Actuator为404，仅Gateway 18080公开；Prometheus配置校验、只读根与无端口映射通过。指标采集子项已实现，阶段20仍因Grafana任务/消息/事务面板和最终日志告警闭环保持“开发中”。
 
-阶段20整体开发中；当前十个应用及Seata的指标采集、Grafana内网仪表盘基础、Alertmanager内网路由、Loki/Alloy集中日志、Tempo/Alloy OTLP接收基础、现有HTTP/OpenFeign链路、identity审计和merchant实时RocketMQ链路及五个XXL-JOB任务Trace均已实现。消息积压/重试、事务状态和任务失败面板仍需最终验收；外部通知不作为本期阻塞项。
+阶段20整体开发中；当前十个应用及Seata的指标采集、11面板Grafana内网仪表盘、Alertmanager内网路由、Loki/Alloy集中日志、Tempo/Alloy OTLP接收基础、现有HTTP/OpenFeign链路、identity审计和merchant实时RocketMQ链路及五个XXL-JOB任务Trace均已实现。消息重试信号、事务状态和任务失败面板已完成运行验收；仍须完成全部调度互斥、日志脱敏与Trace覆盖审计。外部通知不作为本期阻塞项。
 
 ## 指标边界
 
@@ -39,12 +37,12 @@
 - 匿名访问和自行注册关闭，首次管理密码只在VM生成并以0600环境文件保存，不进入Git、镜像、Compose或验收证据。
 - `Roamly Prometheus`数据源固定使用UID `roamly-prometheus`访问内部`http://prometheus:9090`，不可在界面编辑。
 - `Roamly Loki`与`Roamly Tempo`数据源分别访问内部日志和Trace后端；Tempo到Loki关联只使用受控服务标签和Trace时间窗口。
-- `Roamly Runtime Overview`由文件预置，包含服务健康数、活动告警、抓取耗时、HTTP请求率、5xx比例、P95延迟、JVM堆占用和目标状态八个面板。
+- `Roamly Runtime Overview`由文件预置，共11个面板：除服务健康数、活动告警、抓取耗时、HTTP请求率、5xx比例、P95延迟、JVM堆占用和目标状态外，还包含Seata事务状态、消息投递重试/积压日志信号和XXL-JOB任务失败日志信号。
 - 仪表盘不使用用户ID、订单ID、Token、幂等键或其他高基数/敏感标签；指标结果只用于观测，不参与业务判断。
 - Grafana内置SQLite使用独立`grafana-data`卷；配置和仪表盘只读挂载，容器使用非root用户、只读根文件系统并删除全部Linux capability。
 - 关闭启动时的预装插件后台更新，运行时只使用官方镜像内置且随13.2.2固定的Prometheus插件，避免只读根文件系统产生写入错误或运行时漂移。
 
-Grafana已在VM使用固定镜像摘要运行。运行时API确认数据库健康、版本13.2.2、预置数据源、八个面板和八条查询；经Grafana统一查询接口执行PromQL实际返回五个健康服务。容器强制重建后验证注释仍在SQLite卷中，回滚前一SHA再恢复当前SHA时健康与仪表盘均返回200。最终容器无错误日志、无主机端口、非root且根文件系统只读，只有Gateway继续发布18080。本子项标记“已实现”，证据见`verification/grafana-deployment.json`。
+Grafana已在VM使用固定镜像摘要运行。运行时API确认数据库健康、版本13.2.2、Prometheus/Loki/Tempo三个预置数据源、11个面板和11条查询；Grafana代理实际查询返回10个健康应用、Seata事务序列、消息重试信号、任务失败信号和本轮当前Trace。容器强制重建后SQLite内容保持，最终容器无主机端口、非root且根文件系统只读，只有Gateway继续发布18080。本子项标记“已实现”，证据见`verification/grafana-deployment.json`。
 
 首次运行发现自定义凭据变量名未被Grafana识别，脚本停止容器且未修改其他服务；修正后保留原随机密码并原子迁移为`GF_SECURITY_*`。Grafana 13不再提供旧数据源健康/代理路径，验收改用当前`/api/ds/query`执行真实PromQL。运行中执行管理员CLI会影响插件临时状态，因此恢复流程改为停服务后使用一次性容器；正常启动不执行CLI。最后关闭默认后台插件更新，避免只读镜像目录的写入错误，同时继续使用镜像内置Prometheus插件。
 

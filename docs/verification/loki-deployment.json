@@ -39,5 +39,5 @@
   "grafanaDatasourceVerified": true,
   "distributedTracingImplemented": false,
   "productionHighAvailabilityImplemented": false,
-  "grafanaGitSha": "5d0a0f61ddf74ad91fb4a3f48d95d35bcbbc0c05"
+  "grafanaGitSha": "788b32dbb67ab7d750aae3a44ee675a07d143e97"
 }

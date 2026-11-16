@@ -1,6 +1,6 @@
 # 实施进度与Git提交总结
 
-2026-11-16 Grafana首次11面板VM部署已自动回滚上一镜像：新面板、Prometheus与Loki查询未报错，严格门禁仅发现旧固定Tempo合成Trace已不在当前查询窗口。工具现每轮通过Alloy私有OTLP注入当前无敏感Trace，并按traceId经Grafana Tempo代理等待返回，证据只保存SHA-256。3项离线测试和Python语法通过，修正后的定向部署待执行。
+2026-11-16 Grafana 11面板已完成VM定向部署和持久化复验：新增Seata事务、消息投递重试/积压信号及XXL-JOB任务失败信号三块面板，Grafana代理实际执行对应PromQL/LogQL，并确认三数据源、10个健康应用、12个抓取目标、SQLite强制重建持久化、只读根和唯一Gateway 18080。首次运行因旧固定Tempo Trace超过查询窗口安全回滚；工具改为每轮经Alloy私有OTLP注入当前无敏感Trace并按traceId等待返回，最终通过，证据仅保存SHA-256。消息面板是日志信号而非精确RocketMQ队列深度；阶段20仍待调度互斥、日志脱敏和Trace覆盖终审。
 
 2026-11-16 Grafana阶段20面板继续开发：运行总览由8块扩展为11块，新增Seata事务状态PromQL、消息投递重试/积压LogQL信号和XXL-JOB任务失败LogQL信号。消息面板明确不是精确队列深度，避免把日志计数冒充Broker权威状态。部署门禁将真实执行三条查询并复验三数据源、SQLite持久化、只读根与端口隔离；当前JSON、Python语法和2项离线契约通过，VM定向部署待完成。
 
