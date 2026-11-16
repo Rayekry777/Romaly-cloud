@@ -56,7 +56,7 @@ platform审计死信处理已实现：前三次重新消费仍返回重试；达
 
 人工重放工具已实现：按event key只读取固定死信Topic，拒绝重复key、未知原Topic/Tag、非`AdminAuditRecorded`或非identity生产者；校验通过后以原body和原eventId写回domain-event。工具无管理权限、无数据库凭据，不修改死信或Inbox记录。真实ACL、首次重放及第二次重复重放均已VM验收，Inbox和审计事实保持各一条；审批、保留、告警和其他事件类型仍待实现。
 
-Discovery商品与门店投影死信生产端已以`5d15bca`运行：两个消费组都固定单消息批次和五次重试上限，最终失败保留原body、eventId、Topic/Tag、消费组和脱敏异常类型；只有死信`SEND_OK`后才ACK原消息。独立账号真实验证仅允许发布`roamly-dead-letter`，业务Topic发布、死信读取和管理操作均被拒绝。Java聚合75项（8跳过）、Python契约51项和VM 10组门禁通过；真实毒消息和扩展replayer还未验收，状态保持“开发中”。
+Discovery商品与门店投影死信生产端已以`5d15bca`运行：两个消费组都固定单消息批次和五次重试上限，最终失败保留原body、eventId、Topic/Tag、消费组和脱敏异常类型；只有死信`SEND_OK`后才ACK原消息。独立账号真实验证仅允许发布`roamly-dead-letter`，业务Topic发布、死信读取和管理操作均被拒绝。受限replayer已在源码中增加`ShopDiscoveryChanged`白名单，逐项校验原路由、消费组、失败类型、生产服务、聚合、版本、shopId和eventId，动态扫描Broker实际死信队列并以原body/eventId投回domain-event；replayer不持数据库凭据。真实毒消息和合法夹具重复重放的VM验收工具已完成本地40项Java（7跳过）及6项Python门禁，VM执行前状态保持“开发中”。
 
 真实密钥只保存在VM的`rocketmq-security`目录（0700）。主凭据JSON为0600；只读挂载文件为0444，宿主访问仍由0700父目录保护，容器只挂载自身所需文件。所有文件仅首次创建，内容漂移拒绝覆盖；真实密钥不进入镜像、命令行、Git、原.env或验收证据。脱敏结构见`deploy/rocketmq-security.example.json`。Broker合并配置只在0600临时文件，授权数据随store卷持久化；RocksDB JNI使用独立64MiB可执行临时目录，其余/tmp保持noexec。
 

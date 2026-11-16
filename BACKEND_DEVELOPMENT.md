@@ -3,12 +3,12 @@
 本文档约束 Roamly-cloud 的架构、接口状态、数据演进和阶段验收。运行时 OpenAPI 是 HTTP 契约真源；各服务 Flyway 历史是数据库结构真源。
 
 version: 1
-updatedAt: 2026-11-10
+updatedAt: 2026-11-16
 scope: Roamly 单体到独立微服务的等价迁移
 reviewStatus: confirmed
 implementationStatus: 开发中
 
-2026-11-16 Discovery定制死信子能力开发中：`5d15bca`已把商品和门店消费者的五次重试上限、原body/eventId/路由元数据固定死信与`SEND_OK`后确认语义部署到VM。独立`roamly-discovery-dead-letter`账号已真实验证仅允许发布`roamly-dead-letter`，业务Topic发布、死信读取和管理操作均拒绝；Merchant/Discovery旧版本回退、当前恢复、Broker中断恢复和夹具清零均通过。本地聚合回归75项（8跳过）、部署契约51项及VM 10组门禁通过；未新增DDL、公开OpenAPI、业务状态机或eventId语义变化。真实毒消息落死信与Discovery类型原eventId受限重放未完成，仍不标记“已实现”。
+2026-11-16 Discovery定制死信子能力继续开发中：`5d15bca`已把商品和门店消费者的五次重试上限、原body/eventId/路由元数据固定死信与`SEND_OK`后确认语义部署到VM。独立`roamly-discovery-dead-letter`账号已真实验证仅允许发布`roamly-dead-letter`，业务Topic发布、死信读取和管理操作均拒绝；Merchant/Discovery旧版本回退、当前恢复、Broker中断恢复和夹具清零均通过。现已补齐Discovery门店类型的受限replayer白名单和专用验收工具：毒消息使用合法信封及超长门店名触发真实效果失败，合法死信夹具严格校验Topic/Tag/consumer/producer/聚合及eventId后以原body、原eventId重放，第二次重放必须由Inbox阻止重复投影。探针动态读取实际死信队列且不持数据库凭据；基础设施35项（7跳过）、探针5项和部署工具6项本地通过。真实VM毒消息入死信与重复重放验收尚未执行，仍不标记“已实现”；无DDL、公开OpenAPI、业务状态机或eventId语义变化。
 
 2026-11-10 Discovery门店事件韧性子能力已实现并完成VM验收：`af55ce9`在真实业务版本1..7后精确重投原eventId，确认Inbox仍为单行且投影名称、版本、发生时间和投影时间均不变；独立eventId的旧版本、同版本旧时间只消费不覆盖，同版本新时间按栅栏覆盖。超过投影列长度但通过信封校验的版本8效果失败同时回滚Inbox与投影，观察真实失败日志后仅以原eventId写防重墓碑停止毒消息重试，不生成新业务事件。所有注入均经Merchant Outbox、五秒XXL、真实Broker和Discovery消费组；旧Merchant/Discovery健康回退后当前SHA恢复，夹具归零。部署脚本16项、Python语法、Maven聚合打包和10组VM门禁通过，证据见`docs/verification/discovery-shop-events.json`。该子能力标记“已实现”，阶段13和公开发现接口仍因Seata商品分支、定制DLQ/重放、断电、多执行器、多Broker、TLS及阶段21未完成而保持“开发中”。
 

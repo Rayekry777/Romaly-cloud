@@ -55,6 +55,9 @@ public final class RocketMqProbe {
     private static final String PLATFORM_DEAD_LETTER_WRITER = "roamly-platform-dead-letter";
     private static final String DEAD_LETTER_REPLAYER = "roamly-dead-letter-replayer";
     private static final String DEAD_LETTER_REPLAY_GROUP = "roamly-dead-letter-replay";
+    private static final String DISCOVERY_DEAD_LETTER_TAG = "DiscoveryProjectionFailed";
+    private static final String SHOP_DISCOVERY_EVENT = "ShopDiscoveryChanged";
+    private static final String SHOP_DISCOVERY_CONSUMER = "roamly-discovery-shop";
     private static final String REFUND_EXECUTION_TOPIC = "roamly-refund-execution";
     private static final String FINANCE_EVENT_WRITER = "roamly-finance-event-producer";
     private static final String FINANCE_REFUND_CONSUMER = "roamly-finance-refund-consumer";
@@ -84,6 +87,12 @@ public final class RocketMqProbe {
                 case "seed-dead-letter" -> seedDeadLetter(credentials, eventId,
                         args.length > 2 ? args[2] : "1");
                 case "replay-dead-letter" -> replayDeadLetter(credentials, eventId);
+                case "send-discovery-shop-poison" -> sendDiscoveryShop(credentials, eventId,
+                        args.length > 2 ? args[2] : "8000000000000000000", true, false);
+                case "seed-discovery-shop-dead-letter" -> sendDiscoveryShop(credentials, eventId,
+                        args.length > 2 ? args[2] : "8000000000000000001", false, true);
+                case "validate-discovery-dead-letter" -> validateDiscoveryDeadLetter(credentials, eventId);
+                case "replay-discovery-dead-letter" -> replayDiscoveryDeadLetter(credentials, eventId);
                 default -> throw new IllegalArgumentException("Unknown probe mode");
             };
             log.info("ROAMLY_PROBE_RESULT {}", JSON.writeValueAsString(Map.of(
@@ -299,8 +308,14 @@ public final class RocketMqProbe {
         DefaultMQPullConsumer reader = consumer(hook(credentials), DEAD_LETTER_REPLAY_GROUP);
         MessageExt found = null;
         try {
-            for (int queueId = 0; queueId < 2; queueId++) {
-                MessageQueue queue = new MessageQueue("roamly-dead-letter", "roamly-broker", queueId);
+            var queues = reader.fetchSubscribeMessageQueues("roamly-dead-letter").stream()
+                    .sorted(java.util.Comparator.comparing(MessageQueue::getBrokerName)
+                            .thenComparingInt(MessageQueue::getQueueId))
+                    .toList();
+            if (queues.isEmpty()) {
+                throw new IllegalStateException("Dead-letter topic has no readable queue");
+            }
+            for (MessageQueue queue : queues) {
                 long offset = 0;
                 for (int page = 0; page < 100; page++) {
                     var result = reader.pull(queue, "*", offset, 32, 5000);
@@ -341,6 +356,145 @@ public final class RocketMqProbe {
             writer.shutdown();
         }
         return List.of("dead-letter envelope validated", "original eventId replayed", "broker accepted replay");
+    }
+
+    private static List<String> sendDiscoveryShop(JsonNode credentials, String eventId,
+            String shopId, boolean poison, boolean deadLetter) throws Exception {
+        DomainEvent event = discoveryShopEvent(eventId, shopId, poison);
+        DefaultMQProducer writer = producer(hook(credentials));
+        try {
+            Message message = new Message(deadLetter ? "roamly-dead-letter" : TOPIC,
+                    deadLetter ? DISCOVERY_DEAD_LETTER_TAG : SHOP_DISCOVERY_EVENT,
+                    JSON.writeValueAsBytes(event));
+            message.setKeys(eventId);
+            if (deadLetter) {
+                message.putUserProperty("ROAMLY_ORIGINAL_TOPIC", TOPIC);
+                message.putUserProperty("ROAMLY_ORIGINAL_TAGS", SHOP_DISCOVERY_EVENT);
+                message.putUserProperty("ROAMLY_CONSUMER", SHOP_DISCOVERY_CONSUMER);
+                message.putUserProperty("ROAMLY_FAILURE_TYPE", "VerificationFixture");
+            } else {
+                message.putUserProperty("ROAMLY_EVENT_ID", eventId);
+                message.putUserProperty("ROAMLY_EVENT_TYPE", event.eventType());
+                message.putUserProperty("ROAMLY_PRODUCER", event.producerService());
+            }
+            var result = writer.send(message);
+            if (result == null || result.getSendStatus() != org.apache.rocketmq.client.producer.SendStatus.SEND_OK) {
+                throw new IllegalStateException("Discovery verification message was not accepted");
+            }
+        } finally {
+            writer.shutdown();
+        }
+        return deadLetter
+                ? List.of("valid discovery dead-letter fixture accepted", "original eventId preserved")
+                : List.of("valid poison envelope accepted", "original eventId preserved");
+    }
+
+    static DomainEvent discoveryShopEvent(String eventId, String shopId, boolean poison) {
+        long parsedShopId = Long.parseLong(shopId);
+        String name = poison ? "失".repeat(129) : "Discovery replay fixture";
+        Instant occurredAt = Instant.now();
+        JsonNode payload = JSON.createObjectNode()
+                .put("shopId", parsedShopId).put("name", name)
+                .put("typeId", 1).put("categoryId", 1)
+                .put("categoryName", "Verification").put("typeName", "Verification")
+                .put("cityCode", "110100").put("districtCode", "110101")
+                .put("images", "[]").put("area", "Verification")
+                .put("address", "Verification only").put("longitude", 116.4)
+                .put("latitude", 39.9).put("avgPrice", 100)
+                .put("sold", 0).put("comments", 0).put("score", 0)
+                .put("openHours", "00:00-23:59").put("status", "ACTIVE")
+                .put("aggregateVersion", 1).put("occurredAt", "2026-11-16T00:00:00");
+        return new DomainEvent(eventId, SHOP_DISCOVERY_EVENT, "Shop", shopId, 1,
+                occurredAt, eventId, "roamly-merchant", payload);
+    }
+
+    private static List<String> validateDiscoveryDeadLetter(JsonNode credentials, String eventId) throws Exception {
+        validateDiscoveryDeadLetter(findDeadLetter(credentials, eventId), eventId);
+        return List.of("discovery dead-letter found", "routing metadata validated",
+                "event envelope and original eventId validated");
+    }
+
+    private static List<String> replayDiscoveryDeadLetter(JsonNode credentials, String eventId) throws Exception {
+        MessageExt found = findDeadLetter(credentials, eventId);
+        DomainEvent event = validateDiscoveryDeadLetter(found, eventId);
+        DefaultMQProducer writer = producer(hook(credentials));
+        try {
+            Message replay = new Message(TOPIC, event.eventType(), found.getBody());
+            replay.setKeys(eventId);
+            replay.putUserProperty("ROAMLY_EVENT_ID", eventId);
+            replay.putUserProperty("ROAMLY_EVENT_TYPE", event.eventType());
+            replay.putUserProperty("ROAMLY_PRODUCER", event.producerService());
+            var result = writer.send(replay);
+            if (result == null || result.getSendStatus() != org.apache.rocketmq.client.producer.SendStatus.SEND_OK) {
+                throw new IllegalStateException("Discovery replay was not accepted");
+            }
+        } finally {
+            writer.shutdown();
+        }
+        return List.of("discovery dead-letter envelope validated", "original eventId replayed",
+                "broker accepted replay");
+    }
+
+    private static MessageExt findDeadLetter(JsonNode credentials, String eventId) throws Exception {
+        DefaultMQPullConsumer reader = consumer(hook(credentials), DEAD_LETTER_REPLAY_GROUP);
+        MessageExt found = null;
+        try {
+            var queues = reader.fetchSubscribeMessageQueues("roamly-dead-letter").stream()
+                    .sorted(java.util.Comparator.comparing(MessageQueue::getBrokerName)
+                            .thenComparingInt(MessageQueue::getQueueId))
+                    .toList();
+            if (queues.isEmpty()) {
+                throw new IllegalStateException("Dead-letter topic has no readable queue");
+            }
+            for (MessageQueue queue : queues) {
+                long offset = 0;
+                for (int page = 0; page < 100; page++) {
+                    var result = reader.pull(queue, "*", offset, 32, 5000);
+                    if (result.getPullStatus() == PullStatus.FOUND) {
+                        for (var candidate : result.getMsgFoundList()) {
+                            if (eventId.equals(candidate.getKeys())) {
+                                if (found != null) {
+                                    throw new IllegalStateException("Dead-letter key is not unique");
+                                }
+                                found = candidate;
+                            }
+                        }
+                    }
+                    if (result.getPullStatus() == PullStatus.NO_NEW_MSG
+                            || result.getNextBeginOffset() <= offset) {
+                        break;
+                    }
+                    offset = result.getNextBeginOffset();
+                }
+            }
+        } finally {
+            reader.shutdown();
+        }
+        if (found == null) {
+            throw new IllegalStateException("Dead-letter event not found");
+        }
+        return found;
+    }
+
+    static DomainEvent validateDiscoveryDeadLetter(MessageExt found, String eventId) throws Exception {
+        if (!DISCOVERY_DEAD_LETTER_TAG.equals(found.getTags())
+                || !TOPIC.equals(found.getProperty("ROAMLY_ORIGINAL_TOPIC"))
+                || !SHOP_DISCOVERY_EVENT.equals(found.getProperty("ROAMLY_ORIGINAL_TAGS"))
+                || !SHOP_DISCOVERY_CONSUMER.equals(found.getProperty("ROAMLY_CONSUMER"))
+                || found.getProperty("ROAMLY_FAILURE_TYPE") == null
+                || found.getProperty("ROAMLY_FAILURE_TYPE").isBlank()) {
+            throw new IllegalStateException("Discovery dead-letter routing metadata is not replayable");
+        }
+        DomainEvent event = JSON.readValue(found.getBody(), DomainEvent.class);
+        if (!eventId.equals(found.getKeys()) || !eventId.equals(event.eventId())
+                || !SHOP_DISCOVERY_EVENT.equals(event.eventType())
+                || !"Shop".equals(event.aggregateType())
+                || !"roamly-merchant".equals(event.producerService())
+                || event.aggregateVersion() < 1
+                || !event.aggregateId().equals(event.payload().required("shopId").asText())) {
+            throw new IllegalStateException("Discovery dead-letter event envelope is not replayable");
+        }
+        return event;
     }
 
     private static List<String> send(JsonNode credentials, String eventId) throws Exception {

@@ -1,6 +1,6 @@
 # 店铺发现投影与公开查询对齐
 
-定制死信子能力正在实施：`5d15bca`已将商品与门店的单消息批次、五次重试上限、原body/eventId/路由保留及死信`SEND_OK`后ACK语义部署到VM。`roamly-discovery-dead-letter`的真实ACL只允许写死信Topic，业务Topic写、死信读和管理操作均已证明拒绝；旧Merchant/Discovery回退和当前恢复也已通过。人工重放仍必须由受限replayer验证信封和允许的事件类型，以原eventId发回原Topic，重复重放由Inbox去重。真实毒消息和Discovery类型原eventId重放完成前保持“开发中”。
+定制死信子能力正在实施：`5d15bca`已将商品与门店的单消息批次、五次重试上限、原body/eventId/路由保留及死信`SEND_OK`后ACK语义部署到VM。`roamly-discovery-dead-letter`的真实ACL只允许写死信Topic，业务Topic写、死信读和管理操作均已证明拒绝；旧Merchant/Discovery回退和当前恢复也已通过。受限replayer现已扩展门店白名单，只有原Topic=`roamly-domain-event`、Tag=`ShopDiscoveryChanged`、consumer=`roamly-discovery-shop`且信封的eventId、producer、聚合类型、shopId和版本全部匹配才允许按原body、原eventId重放。专用验收工具区分真实超长名称毒消息与合法死信重放夹具，不会尝试把仍然非法的毒消息重新投入业务Topic；第二次合法重放必须保持Inbox一行且`projected_at`不变。基础设施35项（7跳过）、探针5项和工具6项已本地通过，真实VM闭环完成前保持“开发中”。
 
 门店事件人工重复/乱序与效果失败门禁已实现并完成VM验收：`af55ce9`在真实业务版本1..7后重投原eventId，Inbox保持单行且投影四元组不变；独立eventId的旧版本、同版本旧时间只消费不覆盖，同版本新时间正常覆盖。超过投影列长度但通过信封校验的版本8在数据库效果阶段失败，Inbox与投影同事务回滚；观察失败日志后只写原eventId防重墓碑停止毒消息重试。全部注入均走Merchant Outbox、XXL、Broker和Discovery真实消费组，10组门禁通过且夹具归零。
 
@@ -64,7 +64,7 @@ merchant/product/trade发布的增量事件必须携带足以覆盖投影的已�
 
 运行验收确认：merchant两个RocketMQ Producer均使用显式Qualifier并与既有实时通知同时启用；门店消费组使用`CONSUME_FROM_FIRST_OFFSET`，Discovery停机期间的已提交积压在恢复后追平。`merchantDiscoveryDelivery`已注册为五秒CRON、首节点、串行、60秒超时和两次重试并保持启用。
 
-当前已验证：Discovery V3/V4与Merchant V5真实MySQL、商品与门店非Seata业务事件、独立最小ACL、Outbox/Broker/Inbox/投影、治理幂等、重复eventId、旧版本、同版本时间栅栏、Inbox效果事务回滚、Discovery与Broker中断恢复、商品与门店应用跨版本回滚、实际OpenAPI/Knife4j、门店投递任务，以及独立执行器驱动的真实多页全量bootstrap和来源中断续跑。当前未验证：定制死信Topic及人工重放、Seata XID商品分支、断电、多执行器、多Broker、TLS和阶段21全量单体对比。商品和门店增量开关均已在VM启用，本接口仍因剩余范围保持“开发中”。
+当前已验证：Discovery V3/V4与Merchant V5真实MySQL、商品与门店非Seata业务事件、独立最小ACL、Outbox/Broker/Inbox/投影、治理幂等、重复eventId、旧版本、同版本时间栅栏、Inbox效果事务回滚、Discovery与Broker中断恢复、商品与门店应用跨版本回滚、实际OpenAPI/Knife4j、门店投递任务，以及独立执行器驱动的真实多页全量bootstrap和来源中断续跑。固定死信生产端及其Pub-only ACL已验证，Discovery类型受限replayer与VM验收工具已完成本地门禁；真实毒消息入死信和合法消息重复重放尚待VM执行。其他未验证项为Seata XID商品分支、断电、多执行器、多Broker、TLS和阶段21全量单体对比。商品和门店增量开关均已在VM启用，本接口仍因剩余范围保持“开发中”。
 
 本地验证：商品链路原P1/P2聚焦43项及五模块529项保持通过。门店链路新增迁移、完整快照、精确Outbox领取、Broker失败保留、独立Inbox重复去重、非法生产者/版本拒绝、完整投影与版本时间栅栏测试；最终`mvn -pl roamly-merchant,roamly-discovery -am test`六模块合计332项、0失败、0错误、8项条件跳过。RocketMQ client/ACL仍由既有BOM解析为5.3.1。
 
