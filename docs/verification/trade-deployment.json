@@ -1,8 +1,8 @@
 {
-  "gitSha": "21e8c210027cf01d87567661df0f065b617174f7",
-  "imageId": "sha256:8abf6370ed50d3dad601f8bae12b5e432eb955a9b0fb38c88f8be09ada63b825",
-  "release": "/home/ub001/roamly-cloud/releases/21e8c210027cf01d87567661df0f065b617174f7/trade-global-commit",
-  "verifiedAt": "2026-11-16T09:11:13.660777+00:00",
+  "gitSha": "cc1992675d8232db396d23be4ac9d49fdc0f88e2",
+  "imageId": "sha256:dcc72a82fc045920a37d4bcb5a96ba724aa7f79c1caa943c44aa3cb48c658f8e",
+  "release": "/home/ub001/roamly-cloud/releases/cc1992675d8232db396d23be4ac9d49fdc0f88e2/trade-global-commit",
+  "verifiedAt": "2026-11-16T09:24:02.233255+00:00",
   "transport": "SIGNED_HTTP_VM_NETWORK_MYSQL_REDIS_NACOS",
   "scope": "consumer and merchant authenticated public; internal service identities including finance.refund.write and trade.finance-summary.read",
   "checks": [

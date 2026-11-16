@@ -1,6 +1,6 @@
 # Roamly Cloud 数据库结构与服务归属
 
-结构基线为单体 ray-server/src/main/resources/schema-init.sql。本工程使用各服务独立 Flyway 迁移；9 个服务库已在隔离虚拟机验证当前历史：identity V3、merchant V5、platform V7、content V3、product V2、trade V6、finance V9、support V2、discovery V4。trade V6新增本服务独占的`product_global_commit_delivery`技术表，用于可靠重试全局事务成功后向product发送的明确提交证据；`21e8c21`已完成正式V5→V6、独立空库V1→V6和旧应用前向兼容验收。Discovery V4现已由`c08c4f8`、`08ba94b`和`ee8ceee`分别完成商品增量、门店增量与全量校准的真实事务、故障恢复和跨版本应用回滚验收；结构未降级。finance V9已由`0841f65`完成正式V8→V9及独立空库1..9迁移验证，仅归一租约元数据，没有表、列或索引变化。
+结构基线为单体 ray-server/src/main/resources/schema-init.sql。本工程使用各服务独立 Flyway 迁移；9 个服务库已在隔离虚拟机验证当前历史：identity V3、merchant V5、platform V7、content V3、product V2、trade V6、finance V9、support V2、discovery V4。trade V6新增本服务独占的`product_global_commit_delivery`技术表，用于可靠重试全局事务成功后向product发送的明确提交证据；`cc19926`已完成正式V5→V6、独立空库V1→V6、旧应用前向兼容和5秒调度恢复验收。Discovery V4现已由`c08c4f8`、`08ba94b`和`ee8ceee`分别完成商品增量、门店增量与全量校准的真实事务、故障恢复和跨版本应用回滚验收；结构未降级。finance V9已由`0841f65`完成正式V8→V9及独立空库1..9迁移验证，仅归一租约元数据，没有表、列或索引变化。
 
 2026-11-10 Discovery V4全量Bootstrap运行验收完成（无新增DDL）：`discovery_projection_checkpoint`真实保留Product中断时的RUNNING游标和原runId并在恢复后完成，`shop_discovery_projection`与`product_discovery_projection`通过`bootstrap_run_id`和`projected_at`边界保护并发新投影、清理轮次前陈旧数据。真实55页门店与2页商品遍历、源非法行0、夹具0、正式Flyway仍为V1至V4；未修改迁移、清库、降级或删除卷。阶段13仍因人工消息故障注入、Seata商品分支、DLQ和阶段21未完成而开发中。
 
