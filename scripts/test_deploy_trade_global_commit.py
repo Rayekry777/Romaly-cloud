@@ -40,6 +40,8 @@ class TradeGlobalCommitDeploymentContractTest(unittest.TestCase):
         self.assertIn('versions != "1,2,3,4,5,6"', source)
         self.assertIn("error.args[0] != 1146", source)
         self.assertIn("ThreadPoolExecutor(max_workers=2)", source)
+        self.assertIn("wait_query(trade", source)
+        self.assertIn("value[1] >= 1 and value[2] is None", source)
         self.assertIn('state[1] != 1', source)
         self.assertIn('recovered[1] != 2', source)
         self.assertIn("wait_xxl_ready(primary_port, access_token)", source)

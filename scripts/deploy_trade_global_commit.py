@@ -119,6 +119,17 @@ def query_one(database, sql: str, args=()):
         return cursor.fetchone()
 
 
+def wait_query(database, sql: str, args, predicate, description: str, seconds: int = 30):
+    deadline = time.monotonic() + seconds
+    value = None
+    while time.monotonic() < deadline:
+        value = query_one(database, sql, args)
+        if predicate(value):
+            return value
+        time.sleep(0.25)
+    raise AssertionError(description)
+
+
 def verify_schema(trade) -> dict:
     versions = query_one(trade,
         "SELECT GROUP_CONCAT(version ORDER BY installed_rank) FROM flyway_schema_history WHERE success=1")[0]
@@ -319,8 +330,10 @@ def verify_competing_workers(ssh, trade, xxl, compose_command: str, access_token
             with ThreadPoolExecutor(max_workers=2) as pool:
                 results = list(pool.map(lambda item: xxl_run(item[0], access_token, item[1]),
                     ((primary_port, 960001), (replica_port, 960002))))
-        state = query_one(trade, "SELECT delivery_state,attempts,lease_token,lease_until,last_failure_type "
-            "FROM product_global_commit_delivery WHERE global_xid=%s", (xid,))
+        state = wait_query(trade, "SELECT delivery_state,attempts,lease_token,lease_until,last_failure_type "
+            "FROM product_global_commit_delivery WHERE global_xid=%s", (xid,),
+            lambda value: value is not None and value[1] >= 1 and value[2] is None,
+            "Competing workers did not finish the failed callback attempt")
         if state is None or state[0] != "PENDING" or state[1] != 1 \
                 or state[2] is not None or state[3] is not None or not state[4]:
             raise AssertionError("Competing workers did not produce one fenced failed attempt")
@@ -330,8 +343,10 @@ def verify_competing_workers(ssh, trade, xxl, compose_command: str, access_token
         time.sleep(6)
         with forward(ssh, container_ip(ssh, "roamly-cloud-trade-1"), 9996) as port:
             xxl_run(port, access_token, 960003)
-        recovered = query_one(trade, "SELECT delivery_state,attempts,confirmed_at,lease_token "
-            "FROM product_global_commit_delivery WHERE global_xid=%s", (xid,))
+        recovered = wait_query(trade, "SELECT delivery_state,attempts,confirmed_at,lease_token "
+            "FROM product_global_commit_delivery WHERE global_xid=%s", (xid,),
+            lambda value: value is not None and value[0] == "CONFIRMED",
+            "Product callback did not finish recovery with the original XID")
         if recovered is None or recovered[0] != "CONFIRMED" or recovered[1] != 2 \
                 or recovered[2] is None or recovered[3] is not None:
             raise AssertionError("Product callback did not recover with the original XID")
