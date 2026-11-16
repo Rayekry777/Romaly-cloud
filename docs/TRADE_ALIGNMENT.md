@@ -68,6 +68,8 @@ finance只读批查及Feign独立运行时契约已实现，分别提供最新�
 
 ## 当前状态
 
+2026-11-16，Trade V6的Product全局提交回调持久投递已实现并完成VM验收。下单预占、关单返库和支付销量分支随本地Outbox登记同XID投递状态；回滚不留下回调，提交后由数据库时钟租约Worker以原XID重试。正式V5→V6、空库V1→V6、两个执行器竞争、Product停机/恢复、历史积压收敛、旧`eb2c66e`应用前向运行及当前`21e8c21`恢复均通过；公开接口、订单状态机、金额与Product eventId未改变。证据见`verification/trade-global-commit.json`。
+
 `POST /v1/voucher-products/{productId}/order-confirmations`和`POST /v1/voucher-products/{productId}/orders`均已实现并完成虚拟机真实 Gateway、Nacos、MySQL、Seata提交/回滚、并发、依赖故障和跨版本回滚验收。15分钟RocketMQ延迟关单、30秒过期扫描、Seata原子返库与`OrderClosed`也已完成VM故障恢复验收，阶段14标记“已实现”。支付准备以及支付确认、发券、销量、冻结账本、Outbox和支付/延迟关单双向竞态均已完成VM验收，阶段15标记“已实现”。阶段16的券码/二维码预览、固定二维码签发、确认核销、次卡递减、撤销、finance正反向账本和Outbox均已完成VM验收，阶段16标记“已实现”。
 
 ## 单体基线

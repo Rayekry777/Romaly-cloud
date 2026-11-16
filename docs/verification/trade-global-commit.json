@@ -1,0 +1,61 @@
+{
+  "gitSha": "21e8c210027cf01d87567661df0f065b617174f7",
+  "imageId": "sha256:8abf6370ed50d3dad601f8bae12b5e432eb955a9b0fb38c88f8be09ada63b825",
+  "release": "/home/ub001/roamly-cloud/releases/21e8c210027cf01d87567661df0f065b617174f7/trade-global-commit",
+  "verifiedAt": "2026-11-16T09:11:13.660777+00:00",
+  "allPassed": true,
+  "preflight": {
+    "rootUsedPercent": 74,
+    "rootAvailableKiB": 51581840,
+    "brokerHealthy": true
+  },
+  "databaseMigration": "V6",
+  "schema": {
+    "versions": [
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6"
+    ],
+    "columns": 11,
+    "indexes": 3
+  },
+  "emptyMigration": {
+    "versions": [
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6"
+    ],
+    "tables": 10,
+    "disposableDatabaseDropped": true,
+    "disposableAccountDropped": true,
+    "disposableContainerRemoved": true
+  },
+  "workerRecovery": {
+    "historicalBacklogReconciled": true,
+    "concurrentExecutors": 2,
+    "failedAttempts": 1,
+    "confirmedAttempts": 2,
+    "leaseFencingVerified": true,
+    "sameXidRecovered": true
+  },
+  "previousGitSha": "eb2c66e851e9e8d88a4b6ec0ceeee3d27ef302ae",
+  "previousAppOnV6SchemaVerified": true,
+  "currentRestored": true,
+  "readOnlyRootFilesystem": true,
+  "publishedPorts": [
+    18080
+  ],
+  "productGlobalCommitDeliveryImplemented": true,
+  "productGlobalCommitDeliveryVerified": true,
+  "notVerified": [
+    "power loss",
+    "multi-host execution",
+    "TLS/mTLS"
+  ]
+}
