@@ -34,7 +34,7 @@ class PrometheusDeploymentContractTest(unittest.TestCase):
         )
         jobs = {entry["job_name"]: entry for entry in config["scrape_configs"]}
         expected = {f"roamly-{service}" for service in configured_services()}
-        self.assertEqual(expected | {"alertmanager"}, set(jobs))
+        self.assertEqual(expected | {"alertmanager", "seata-server"}, set(jobs))
         for service in configured_services():
             job = jobs[f"roamly-{service}"]
             self.assertEqual("/actuator/prometheus", job["metrics_path"])
@@ -42,11 +42,16 @@ class PrometheusDeploymentContractTest(unittest.TestCase):
                 [f"{service}:9090"],
                 job["static_configs"][0]["targets"],
             )
+        self.assertEqual("/metrics", jobs["seata-server"]["metrics_path"])
+        self.assertEqual(["seata-server:9898"],
+                         jobs["seata-server"]["static_configs"][0]["targets"])
 
     def test_management_targets_remain_internal(self):
         source = SCRIPT.read_text(encoding="utf-8")
         self.assertIn("public_status('/actuator/prometheus') != 404", source)
         self.assertIn("runtime image differs from its verified deployment", source)
+        self.assertIn("Seata runtime image differs from its verified deployment", source)
+        self.assertIn("count(seata_transaction)", source)
         self.assertNotIn("SHARED_SERVICE_SOURCES", source)
         self.assertNotIn("ports", yaml.safe_load(
             (ROOT / "deploy/prometheus/prometheus.yml").read_text(encoding="utf-8")

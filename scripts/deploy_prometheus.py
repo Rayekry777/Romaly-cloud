@@ -21,7 +21,7 @@ SERVICES = (
     'gateway', 'identity', 'merchant', 'platform', 'content',
     'product', 'trade', 'finance', 'support', 'discovery',
 )
-INFRASTRUCTURE_JOBS = ('alertmanager',)
+INFRASTRUCTURE_JOBS = ('alertmanager', 'seata-server')
 SOURCES = ['deploy/prometheus', 'scripts/deploy_prometheus.py']
 
 
@@ -61,6 +61,19 @@ with connect() as ssh:
                 ssh, f"docker inspect roamly-cloud-{service}-1 --format '{{{{.Image}}}}'")
             if running_image != deployments[service].get('imageId'):
                 raise RuntimeError(f'{service} runtime image differs from its verified deployment')
+        with sftp.open(REMOTE_ROOT + '/seata-verified.json') as stream:
+            seata = json.loads(stream.read())
+        seata_sha = seata.get('gitSha', '')
+        if not re.fullmatch(r'[a-f0-9]{40}', seata_sha) \
+                or subprocess.run(['git', 'merge-base', '--is-ancestor', seata_sha, sha],
+                                  cwd=ROOT).returncode:
+            raise RuntimeError('Seata deployment is not an ancestor of the current Git SHA')
+        seata_image = read_output(
+            ssh, "docker inspect roamly-cloud-seata-server-1 --format '{{.Image}}'")
+        if seata_image != seata.get('imageId'):
+            raise RuntimeError('Seata runtime image differs from its verified deployment')
+        if not seata.get('metrics', {}).get('transactionMetricVerified'):
+            raise RuntimeError('Seata transaction metrics were not verified by the AT probe')
         try:
             with sftp.open(REMOTE_ROOT + '/prometheus-verified.json') as stream:
                 previous = json.loads(stream.read())
@@ -168,6 +181,15 @@ with connect() as ssh:
         if len(json.loads(query_json)['data']['result']) != len(SERVICES):
             raise RuntimeError('Prometheus query did not return every service')
 
+        seata_query = urllib.parse.quote('count(seata_transaction)', safe='')
+        seata_json = read_output(
+            ssh,
+            'docker exec roamly-cloud-prometheus-1 wget -qO- '
+            f'http://127.0.0.1:9090/api/v1/query?query={seata_query}')
+        seata_result = json.loads(seata_json)['data']['result']
+        if len(seata_result) != 1 or float(seata_result[0]['value'][1]) < 1:
+            raise RuntimeError('Prometheus did not collect the verified Seata transaction metric')
+
         rules_json = read_output(
             ssh,
             'docker exec roamly-cloud-prometheus-1 wget -qO- '
@@ -213,6 +235,8 @@ with connect() as ssh:
         'verifiedAt': datetime.now(timezone.utc).isoformat(),
         'targets': target_health,
         'serviceGitShas': {service: deployments[service]['gitSha'] for service in SERVICES},
+        'seataGitSha': seata_sha,
+        'seataTransactionMetricVerified': True,
         'metricChecks': metric_checks,
         'publicActuatorStatus': 404,
         'publicPrometheusStatus': 404,
@@ -231,4 +255,4 @@ with connect() as ssh:
             stream.write(json.dumps(evidence, indent=2) + '\n')
     (ROOT / 'docs/verification/prometheus-deployment.json').write_text(
         json.dumps(evidence, indent=2) + '\n', encoding='utf-8')
-    print('PASS: Prometheus privately scrapes ten healthy applications; public Actuator paths stay hidden.')
+    print('PASS: Prometheus privately scrapes ten applications, Seata, and Alertmanager; public Actuator paths stay hidden.')

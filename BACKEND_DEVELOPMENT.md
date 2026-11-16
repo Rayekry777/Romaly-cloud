@@ -8,7 +8,7 @@ scope: Roamly 单体到独立微服务的等价迁移
 reviewStatus: confirmed
 implementationStatus: 开发中
 
-2026-11-16 Seata私有Prometheus指标接入处于“开发中”：2.5.0按官方配置启用compact注册器和`9898/metrics`，不映射主机端口。首次候选镜像健康但部署门禁错误地要求“进程刚启动即存在事务序列”，因此自动回滚到上一已验证镜像；compact注册器为进程内状态，零事务的新进程不保证已有`seata_transaction`样本。门禁现拆为两步：部署只验证私有HTTP端点可访问，随后双资源AT探针生成真实提交/回滚/超时流量并要求事务指标出现，再原子更新远程与本地部署证据。代码、配置和离线测试已完成，VM重部署与真实事务指标仍待执行，不据此标记阶段20已实现。
+2026-11-16 Seata私有Prometheus指标端点与事务样本已通过VM：2.5.0按官方配置启用compact注册器和`9898/metrics`，不映射主机端口；候选镜像完成定向部署、健康、Nacos、数据库边界、非root和只读根检查。双资源AT探针随后真实生成提交、显式回滚和超时回滚，协调器与两库Undo最终归零，`seata_transaction`实际出现，远程与本地证据记录探针SHA。Prometheus采集配置现新增独立`seata-server`作业并绑定当前Seata镜像/证据，代码与离线契约完成，VM采集目标复验待本提交后执行；因此Seata exporter子项已实现，阶段20仍因Prometheus/Grafana最终闭环保持“开发中”。
 
 2026-11-16 Seata失败验收事务已完成受控恢复：Discovery终验的一次历史失败运行发生“全局回滚先完成、Product分支后注册”的竞态，随后旧脚本提前删除自有夹具，TC最终记录为`RollbackFailed`并保留一条Product Undo、一个分支和三把锁。清理逻辑现会先检查`roamly_seata.lock_table`，仍被Seata持有的商品夹具一律保留。专用工具先以只读模式核对状态、事务名、单一Product AT分支、三张锁表、四项Undo操作与锁键，并确认商品、Outbox、命令回执、订单和投影均为0；显式确认后在同一MySQL事务中精确清理1条Undo、3把锁、1个分支和1个全局记录，未删除业务行。随后Seata重启、Nacos注册、协调库边界、只读根和唯一Gateway端口复验通过；重启日志门禁改为绑定本次UTC窗口，避免历史容器日志污染结论。证据见`docs/verification/seata-failed-transaction-recovery.json`与`seata-runtime.json`；阶段20仍须完成指标、仪表盘与任务全链路后才能关闭。
 

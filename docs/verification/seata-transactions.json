@@ -1,22 +1,22 @@
 {
-  "gitSha": "274f06e5249f73835611665ba2df61124ce1f813",
-  "verifiedAt": "2026-10-14T09:13:13.328828+00:00",
+  "gitSha": "d1f0d1d71a3b06f54d632e67f99e1dd939c6361d",
+  "verifiedAt": "2026-11-16T14:52:03.896503+00:00",
   "serverVersion": "2.5.0",
-  "serverImageId": "sha256:44789b0d72c9172053be7d2850ffe357ae0e5845b30c504df999031b623151ff",
-  "probeImageId": "sha256:388dcfadfb8e39488de73699a6341d1b2f7900f4318030457280c8d9ae27abd0",
+  "serverImageId": "sha256:0f7b5be51f8f4d7b01bfc78f0eeff17efdd2ae993bcd675350a0446cf216b14c",
+  "probeImageId": "sha256:8176b67a4a411a59419f2bb237e1907b8be03ee6aaf99e41441e26442f8bd32f",
   "javaRuntimeImage": "mcr.microsoft.com/openjdk/jdk@sha256:803c332e11faff2e697b5edd901488628c8ee6347f737d956ddfa1f7e17e7157",
-  "runId": "8ebd67ae-b5a3-4a7f-a303-94ec0a1a5acc",
+  "runId": "87ebd6dd-ea8d-4f9a-80ba-3989ffa71bf8",
   "success": {
-    "successId": "749020408364877720",
-    "successXid": "172.19.0.10:8091:3855914944766190416",
+    "successId": "1489634705194959280",
+    "successXid": "172.19.0.25:8091:1640155700866600961",
     "successStatus": "Committed",
     "successFirstQueriedStatus": "AsyncCommitting",
     "successQueriedStatus": "Finished",
     "successQueryTerminal": true
   },
   "rollback": {
-    "rollbackId": "7120330348170593861",
-    "rollbackXid": "172.19.0.10:8091:3855914944766190427",
+    "rollbackId": "808977382555798177",
+    "rollbackXid": "172.19.0.25:8091:1640155700866600976",
     "rollbackStatus": "Rollbacked",
     "rollbackFirstQueriedStatus": "Rollbacking",
     "rollbackQueriedStatus": "Rollbacking",
@@ -24,11 +24,11 @@
     "failureType": "UncategorizedSQLException"
   },
   "timeout": {
-    "timeoutId": "3451580783859289646",
-    "timeoutXid": "172.19.0.10:8091:3855914944766190534",
+    "timeoutId": "3540014442494116300",
+    "timeoutXid": "172.19.0.25:8091:1640155700866601083",
     "timeoutStatus": "TimeoutRollbacked",
     "timeoutFirstQueriedStatus": "Begin",
-    "timeoutQueriedStatus": "Finished",
+    "timeoutQueriedStatus": "TimeoutRollbacked",
     "timeoutQueryTerminal": true
   },
   "resources": {
@@ -54,7 +54,7 @@
     "branch_table": 0,
     "lock_table": 0
   },
-  "coordinatorCleanupSeconds": 57.033,
+  "coordinatorCleanupSeconds": 57.411,
   "dedicatedVerificationDatabases": [
     "roamly_seata_probe_a",
     "roamly_seata_probe_b"
@@ -62,8 +62,10 @@
   "businessDatabasesTouched": false,
   "publicPorts": [],
   "statusQueryAdapterVerified": true,
-  "queryFailureHoldsOutboxByUnitTest": true,
-  "businessOrchestrationVerified": false,
   "allKnownSeataStatusNamesMappedByUnitTest": true,
-  "outboxOutcomeAdapterVerifiedByThisProbe": false
+  "queryFailureHoldsOutboxByUnitTest": true,
+  "outboxOutcomeAdapterVerifiedByThisProbe": false,
+  "businessOrchestrationVerified": false,
+  "privatePrometheusEndpointVerified": true,
+  "transactionMetricVerified": true
 }
