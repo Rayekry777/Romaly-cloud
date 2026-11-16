@@ -1,6 +1,6 @@
 # Seata 对齐记录
 
-2026-11-16 Prometheus exporter子项已实现：协调器使用官方`seata.metrics`配置启用compact注册器、Prometheus exporter与内部9898端口，不映射宿主机。定向部署确认私有端点启动；双资源AT探针完成提交、显式回滚、超时回滚和技术行清理后实际读到`seata_transaction`，并把探针SHA写入远程及本地部署证据。Prometheus独立采集作业与PromQL门禁已加入，采集器VM复验在观测子阶段继续执行。
+2026-11-16 Prometheus exporter子项已实现并被采集器真实纳管：协调器使用官方`seata.metrics`配置启用compact注册器、Prometheus exporter与内部9898端口，不映射宿主机。双资源AT探针完成提交、显式回滚、超时回滚和技术行清理后实际读到`seata_transaction`，并把探针SHA写入远程及本地部署证据。Prometheus独立采集作业为`UP`，PromQL返回事务序列，运行镜像、证据、只读根与端口隔离门禁通过。
 
 ## 固定版本与边界
 

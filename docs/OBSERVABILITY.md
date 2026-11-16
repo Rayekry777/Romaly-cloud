@@ -1,12 +1,12 @@
 # 运行观测对齐
 
-2026-11-16 Seata 2.5.0私有指标端点与事务样本已通过VM：官方compact/Prometheus配置固定内部`9898/metrics`且无主机端口；定向部署通过健康、Nacos、数据库边界、非root与只读根检查。有限双资源AT探针生成提交、显式回滚和超时回滚后，`seata_transaction`实际出现并写入部署证据。Prometheus配置已增加`seata-server:9898/metrics`，部署门禁同时绑定Seata运行镜像、探针证据和实际PromQL；本提交后的Prometheus VM复验尚待执行，阶段20仍为“开发中”。
+2026-11-16 十个应用、Seata与Alertmanager共12个Prometheus目标已在VM全部`UP`。Seata 2.5.0使用官方compact exporter和私有`9898/metrics`，双资源AT探针后`seata_transaction`实际出现，Prometheus门禁同时绑定其运行镜像、探针证据和PromQL。十个应用的JVM标签完整，公开Actuator为404，仅Gateway 18080公开；Prometheus配置校验、只读根与无端口映射通过。指标采集子项已实现，阶段20仍因Grafana任务/消息/事务面板和最终日志告警闭环保持“开发中”。
 
-阶段20整体开发中；当前六个运行服务的指标采集、Grafana内网仪表盘、Alertmanager内网路由、Loki/Alloy集中日志、Tempo/Alloy OTLP接收基础、现有HTTP/OpenFeign链路、identity审计和merchant实时RocketMQ链路及五个XXL-JOB任务Trace均已实现。尚未迁移服务的链路追踪和对外通知能力尚未完成。
+阶段20整体开发中；当前十个应用及Seata的指标采集、Grafana内网仪表盘基础、Alertmanager内网路由、Loki/Alloy集中日志、Tempo/Alloy OTLP接收基础、现有HTTP/OpenFeign链路、identity审计和merchant实时RocketMQ链路及五个XXL-JOB任务Trace均已实现。消息积压/重试、事务状态和任务失败面板仍需最终验收；外部通知不作为本期阻塞项。
 
 ## 指标边界
 
-- `roamly-gateway`、`roamly-identity`、`roamly-merchant`、`roamly-platform`、`roamly-trade`使用Spring Boot BOM管理的`micrometer-registry-prometheus`，当前依赖树解析为1.16.7。
+- Gateway及identity、merchant、platform、content、product、trade、finance、support、discovery九个业务应用均使用Spring Boot BOM管理的`micrometer-registry-prometheus`；Seata使用其2.5.0内置compact Prometheus exporter。
 - 每个服务的管理端口固定为容器网络内`9090`，只暴露`health`与`prometheus`两个Actuator端点；业务端口继续为`8080`。
 - 指标附带固定`application`标签。指标只用于运行观测，不能作为库存、金额、权限、订单、券、退款、核销或账本判断依据。
 - Gateway宿主机只映射业务端口`18080:8080`。`/actuator/health/readiness`和`/actuator/prometheus`在宿主机入口均必须返回404。
@@ -17,7 +17,7 @@
 - 使用官方Prometheus 3.14.0镜像，并在真实部署时记录不可变摘要与镜像非root用户。
 - 配置与告警规则只读挂载；TSDB使用独立`prometheus-data`卷，保留7天。
 - 容器使用只读根文件系统、删除全部Linux capability、启用`no-new-privileges`，不映射任何主机端口。
-- 配置上线前必须通过`promtool check config`。当前六个应用目标和Alertmanager均已在VM验证为`UP`，且每个应用目标同时包含JVM指标和正确的应用标签。
+- 配置上线前必须通过`promtool check config`。当前十个应用、Seata和Alertmanager共12个目标均已在VM验证为`UP`；每个应用目标同时包含JVM指标和正确的应用标签，Seata必须在有限AT探针后存在事务序列。
 - 本阶段禁止删除或重建业务数据卷；Prometheus失败只定向回滚Prometheus或相应服务到上一已验证镜像。
 
 ## 首批规则

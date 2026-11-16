@@ -1,6 +1,6 @@
 # 实施进度与Git提交总结
 
-2026-11-16 Seata私有Prometheus exporter已完成VM验收：官方2.5.0配置启用compact注册器和内部9898端点，定向部署保持Nacos、协调库、非root、只读根及端口隔离。双资源AT探针真实完成提交、显式回滚、超时回滚和最终清理，随后端点出现`seata_transaction`，远程/本地证据均记录探针SHA。Prometheus采集配置增加独立Seata目标并要求运行镜像、证据和PromQL全部吻合；该采集器部署复验待本提交后执行，阶段20不提前关闭。
+2026-11-16 Seata exporter及十应用Prometheus采集已完成VM验收：官方Seata 2.5.0 compact exporter在双资源AT探针后产生`seata_transaction`；Gateway、九个业务应用、Seata和Alertmanager共12个目标全部`UP`，十个JVM应用标签和Seata PromQL均通过。Prometheus配置与规则校验、运行镜像绑定、公开Actuator 404、只读根、无额外端口及唯一Gateway 18080通过。证据见`verification/seata-deployment.json`、`seata-transactions.json`和`prometheus-deployment.json`；阶段20仍因Grafana任务/消息/事务面板和最终告警日志闭环保持“开发中”。
 
 2026-11-16 Seata失败验收事务已完成受控恢复。历史Discovery终验失败运行留下单笔`RollbackFailed`、一条Product Undo、一个分支和三把锁，根因是协调器先处理全局回滚、后处理Product分支注册，而旧清理逻辑未等待异步分支恢复。终验脚本现在检测到商品锁即保留夹具；专用工具默认只读，严格匹配状态、分支、三把锁、四项Undo及商品/Outbox/回执/订单/投影空集后，显式原子清理技术记录且未删除业务行。VM重启同时暴露Nacos尚未就绪时Seata曾自动重试，最终服务恢复；运行门禁改为只检查本次UTC重启窗口，随后重启、注册、协调库边界、日志、只读根和唯一18080端口通过。13项离线测试和Python语法通过，证据见`verification/seata-failed-transaction-recovery.json`与`seata-runtime.json`；阶段20仍为“开发中”。
 
