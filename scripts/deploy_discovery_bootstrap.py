@@ -16,6 +16,8 @@ import secrets
 import shutil
 import subprocess
 import time
+import http.cookiejar
+import urllib.parse
 import urllib.error
 import urllib.request
 
@@ -278,7 +280,34 @@ def retryable_source_unavailable(row) -> bool:
     return "network is unreachable" in message or "connection refused" in message
 
 
-def trigger(database, job_id: int, expected_code: int, timeout=240,
+def request_xxl_manual_trigger(ssh, job_id: int) -> None:
+    """Use the authenticated admin API instead of racing the scheduler's next-time scan."""
+    _, _, values = ensure_xxl_job_env(ssh)
+    admin_ip = shared.container_network_ip(ssh, "roamly-cloud-xxl-job-admin-1")
+    cookies = http.cookiejar.CookieJar()
+    opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cookies))
+    with forward(ssh, admin_ip, 8080) as port:
+        base = f"http://127.0.0.1:{port}/xxl-job-admin"
+        login = urllib.parse.urlencode({
+            "userName": "admin", "password": values["XXL_JOB_ADMIN_PASSWORD"],
+        }).encode()
+        with opener.open(urllib.request.Request(base + "/auth/doLogin", data=login,
+                method="POST"), timeout=10) as response:
+            login_result = json.loads(response.read())
+        if login_result.get("code") != 200 \
+                or not any(cookie.name == "xxl_job_login_token" for cookie in cookies):
+            raise RuntimeError("XXL-JOB administrator authentication failed")
+        request = urllib.parse.urlencode({
+            "id": job_id, "executorParam": "", "addressList": "",
+        }).encode()
+        with opener.open(urllib.request.Request(base + "/jobinfo/trigger", data=request,
+                method="POST"), timeout=10) as response:
+            result = json.loads(response.read())
+        if result.get("code") != 200:
+            raise RuntimeError("XXL-JOB manual trigger request failed")
+
+
+def trigger(ssh, database, job_id: int, expected_code: int, timeout=240,
             retry_source_unavailable=False, max_attempts=3):
     """Trigger one XXL execution, with a bounded retry after a deliberate source outage."""
     attempts = max_attempts if retry_source_unavailable else 1
@@ -286,7 +315,7 @@ def trigger(database, job_id: int, expected_code: int, timeout=240,
     for attempt in range(attempts):
         before = scalar(database,
             "SELECT COALESCE(MAX(id),0) FROM xxl_job_log WHERE job_id=%s", (job_id,))
-        set_job(database, job_id, True)
+        request_xxl_manual_trigger(ssh, job_id)
         deadline = time.monotonic() + timeout
         row = None
         while time.monotonic() < deadline:
@@ -599,12 +628,12 @@ def main(argv=None):
                 owned = insert_fixtures(databases, secrets.token_hex(8))
 
                 shared.quiet(ssh, "docker stop " + PRODUCT_CONTAINER)
-                failed_log = trigger(databases["xxl"], job_id, 500)
+                failed_log = trigger(ssh, databases["xxl"], job_id, 500)
                 failed = verify_failure_state(databases, owned)
                 insert_concurrent_projection(databases, owned)
                 shared.quiet(ssh, "docker start " + PRODUCT_CONTAINER)
                 shared.wait_services(ssh, ("product", SERVICE))
-                success_log = trigger(databases["xxl"], job_id, 200,
+                success_log = trigger(ssh, databases["xxl"], job_id, 200,
                     retry_source_unavailable=True)
                 scenario = verify_success_state(databases, owned, failed, success_log)
                 scenario.update(failureLogId=failed_log[0], successLogId=success_log[0],
@@ -625,7 +654,7 @@ def main(argv=None):
             tunnel, databases = open_databases(ssh)
             try:
                 wait_registration(databases["xxl"])
-                final_log = trigger(databases["xxl"], job_id, 200)
+                final_log = trigger(ssh, databases["xxl"], job_id, 200)
                 preserve_scheduler_state(databases["xxl"], job_id)
             finally:
                 for database in databases.values():

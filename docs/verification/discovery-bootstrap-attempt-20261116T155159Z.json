@@ -1,0 +1,24 @@
+{
+  "gitSha": "a7c5adb38a3b00cd3dd1e712fd73eccd889694a0",
+  "verifiedAt": "2026-11-16T15:51:59.226948+00:00",
+  "allPassed": false,
+  "failureType": "AssertionError",
+  "previousDiscoveryRestored": true,
+  "databaseDowngraded": false,
+  "volumesRemoved": false,
+  "credentialsExposed": false,
+  "cleanup": {
+    "sourceRowsRemaining": 0,
+    "projectionRowsRemaining": 0
+  },
+  "diskPreflight": {
+    "rootUsedPercent": 74,
+    "rootAvailableKiB": 52047264,
+    "brokerHealthy": true
+  },
+  "diskPostBuild": {
+    "rootUsedPercent": 74,
+    "rootAvailableKiB": 51586736,
+    "brokerHealthy": true
+  }
+}

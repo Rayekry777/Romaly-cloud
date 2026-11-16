@@ -8,6 +8,8 @@ scope: Roamly 单体到独立微服务的等价迁移
 reviewStatus: confirmed
 implementationStatus: 开发中
 
+2026-11-16 Discovery Bootstrap第二轮复验发现直接改`trigger_next_time`存在XXL调度预读竞争：任务行已推进last/next时间，但该次未生成执行日志，来源故障门禁因此在240秒后超时并自动恢复。期间对“最近日志”的临时审计最初混用了MySQL UTC `NOW()`与XXL按`Asia/Shanghai`写入的无时区时间，修正时区后确认五秒任务频率正常，不存在任务风暴。部署门禁现改用XXL 3.4.2内部管理端的认证手动触发接口，固定空`addressList`、不允许覆盖执行器地址，仍以数据库终态日志验收；管理员凭据只在内存使用且不进入证据。22项离线测试和真实手动触发200探针通过，完整VM复验前继续标记“开发中”。
+
 2026-11-16 Discovery无关键词修复首次VM部署的业务镜像已健康，但全量Bootstrap故障门禁在故意停止并重新启动Product后，首次恢复执行仍收到Docker网络短暂不可达，旧验证器只等待成功状态并在该次500后空等到超时。失败流程已精确清理夹具、恢复上一Discovery，未降级数据库或删除卷。部署门禁现读取每次XXL终态：只对`Network is unreachable`或`Connection refused`这两类来源重启窗口做最多3次、每次5秒的有界重触发；任何投影、SQL、权限或其他业务异常仍立即失败。21项离线测试和Python语法通过，VM完整复验前该修复继续标记“开发中”。
 
 2026-11-16 阶段20 Trace覆盖探针发现Discovery无关键词查询返回500：券摘要窗口排序把“无关键词匹配分”直接拼成`ORDER BY 0 DESC`，MySQL 8.4把整数常量解释为不受支持的旧式列位置。单体SQL始终使用`CASE WHEN keyword IS NOT NULL ... THEN 1 ELSE 0 END`，不存在该缺陷，无需修改单体。微服务现对有/无关键词统一使用与单体等价的CASE表达式，仍保持关键词券优先、热销/低价代表券和全候选排序后分页规则；2项SQL契约测试待与Discovery模块回归、VM公开查询和P95复验一起完成。公开接口、权限、状态码、业务表和Flyway不变，修复在运行验收前标记“开发中”。

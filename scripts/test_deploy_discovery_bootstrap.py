@@ -101,10 +101,17 @@ class DiscoveryBootstrapDeploymentTest(unittest.TestCase):
 
     def test_failure_and_resume_are_real_runtime_gates(self):
         self.assertIn('docker stop " + PRODUCT_CONTAINER', SOURCE)
-        self.assertIn('trigger(databases["xxl"], job_id, 500)', SOURCE)
+        self.assertIn('trigger(ssh, databases["xxl"], job_id, 500)', SOURCE)
         self.assertIn('docker start " + PRODUCT_CONTAINER', SOURCE)
         self.assertIn('retry_source_unavailable=True', SOURCE)
         self.assertIn('checkpoint[1] != failed["productRunId"]', SOURCE)
+
+    def test_manual_trigger_uses_authenticated_internal_admin_without_address_override(self):
+        self.assertIn('/auth/doLogin', SOURCE)
+        self.assertIn('/jobinfo/trigger', SOURCE)
+        self.assertIn('"addressList": ""', SOURCE)
+        self.assertIn('xxl_job_login_token', SOURCE)
+        self.assertNotIn('set_job(database, job_id, True)', SOURCE)
 
     def test_only_transport_unavailability_is_retryable_after_source_restart(self):
         retryable = (1, 200, 500, deploy.EXECUTOR_ADDRESS,

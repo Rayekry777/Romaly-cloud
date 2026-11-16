@@ -1,5 +1,7 @@
 # Roamly Cloud 数据库结构与服务归属
 
+2026-11-16 Discovery Bootstrap改用认证手动触发不改变XXL或业务数据库结构。手动接口只提交既有jobId、空执行参数和空地址覆盖，运行结果仍写既有`xxl_job_log`；失败批次夹具清零，Discovery保持V4，未删除日志、业务数据或数据卷。
+
 2026-11-16 Discovery Bootstrap来源重启重试修复不新增或修改表、列、索引、约束、账号或Flyway。验证器只重新设置既有XXL任务的下一触发时间，并且只接受网络不可达或连接拒绝作为有界重试条件；失败夹具已清零，Discovery仍为V4，上一运行版本已恢复。
 
 2026-11-16 Discovery无关键词券摘要排序修复不新增或修改表、列、索引、约束、账号或Flyway。修复仅把查询中的MySQL位置常量`ORDER BY 0`替换为与单体等价的CASE表达式，继续只读Discovery自有`product_discovery_projection`，不把投影用于交易权威判断。
