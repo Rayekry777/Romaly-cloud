@@ -254,10 +254,10 @@ def wait_xxl_ready(port: int, access_token: str, seconds: int = 45) -> None:
 
 
 def xxl_run(port: int, access_token: str, log_id: int) -> dict:
-    payload = json.dumps({"jobId": log_id, "executorHandler": "tradeProductGlobalCommitDelivery",
+    payload = {"jobId": log_id, "executorHandler": "tradeProductGlobalCommitDelivery",
         "executorParams": "", "executorBlockStrategy": "SERIAL_EXECUTION",
         "executorTimeout": 60, "logId": log_id,
-        "logDateTime": int(time.time() * 1000)})
+        "logDateTime": int(time.time() * 1000)}
     value = None
     for _ in range(20):
         value = xxl_call(port, access_token, "run", payload)
