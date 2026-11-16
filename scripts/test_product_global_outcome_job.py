@@ -24,6 +24,8 @@ class ProductGlobalOutcomeJobContractTest(unittest.TestCase):
         source = (ROOT / 'scripts/deploy_product_audit_job.py').read_text(encoding='utf-8')
         self.assertIn("productGlobalOutcomeXxlJobVerified", source)
         self.assertIn("productGlobalOutcomeLocalFallbackDisabled", source)
+        self.assertNotIn('docker image prune', source)
+        self.assertNotIn('docker builder prune', source)
 
 
 if __name__ == '__main__':

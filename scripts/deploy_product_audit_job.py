@@ -175,8 +175,6 @@ def main():
                 ('docs/openapi/product-deployed.json', restored_document)):
             (ROOT / path).write_text(
                 json.dumps(value, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-        execute(ssh, 'docker image prune -f >/dev/null && '
-                     'docker builder prune -f --filter until=24h >/dev/null')
         print(json.dumps({'gitSha': sha, 'checks': len(checks),
                           'imageId': image}, indent=2))
 
