@@ -358,7 +358,7 @@ def verify_query_contract(discovery, reference, base, marker, owned):
         (query_path(reference, marker, city="not-open"), 404, "CITY_NOT_FOUND"),
         (query_path(reference, marker, category=99), 400, "INVALID_CATEGORY"),
         (query_path(reference, marker, type_id=999), 400, "INVALID_CATEGORY"),
-        (query_path(reference, marker) + "&size=101", 400, "VALIDATION_FAILED"),
+        (query_path(reference, marker, size=101), 400, "VALIDATION_FAILED"),
     ]
     for path, status, code in error_cases:
         response, _ = request_json("GET", path, expected=status)

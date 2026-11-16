@@ -88,6 +88,8 @@ class DiscoveryFinalVerifierTest(unittest.TestCase):
                      "INCOMPLETE_COORDINATES", "CITY_NOT_FOUND",
                      "INVALID_CATEGORY", "VALIDATION_FAILED"):
             self.assertIn(code, SOURCE)
+        self.assertIn("query_path(reference, marker, size=101)", SOURCE)
+        self.assertNotIn('query_path(reference, marker) + "&size=101"', SOURCE)
         self.assertIn("range(100)", SOURCE)
         self.assertIn('metrics["p95Ms"] >= 3000', SOURCE)
 
