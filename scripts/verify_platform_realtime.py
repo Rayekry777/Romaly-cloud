@@ -1,4 +1,5 @@
 """Verify one-instance RocketMQ realtime delivery to the deployed administrator SSE stream."""
+from contextlib import ExitStack
 from datetime import datetime, timezone
 import json
 from pathlib import Path
@@ -61,12 +62,19 @@ def inbox_count(database, event_id):
         return cursor.fetchone()[0]
 
 
+def delete_admin_fixture(database, admin_id):
+    """Delete only the exact administrator row created by this verification run."""
+    with database.cursor() as cursor:
+        cursor.execute('DELETE FROM admin_user WHERE id=%s', (admin_id,))
+
+
 if __name__ == '__main__':
     env = dict(line.split('=', 1) for line in (ROOT / '.runtime/cloud.env').read_text().splitlines() if '=' in line)
     cases = []
     with connect() as ssh, forward(ssh, container_ip(ssh, 'roamly-cloud-mysql-1'), 3306) as db_port:
         platform = deployed(ssh, 'platform')
         broker = deployed(ssh, 'rocketmq')
+        gateway = deployed(ssh, 'gateway')
         container_env = json.loads(capture(ssh, 'docker inspect roamly-cloud-platform-1'))[0]['Config']['Env']
         variables = dict(item.split('=', 1) for item in container_env if '=' in item)
         if variables.get('RAY_ROCKETMQ_REALTIME_CONSUMER_ENABLED') != 'true':
@@ -80,11 +88,14 @@ if __name__ == '__main__':
                 charset='utf8mb4', autocommit=True) as identity_db, \
              pymysql.connect(host='127.0.0.1', port=db_port, user='roamly_platform',
                 password=env['PLATFORM_DB_PASSWORD'], database='roamly_platform',
-                charset='utf8mb4', autocommit=True) as platform_db:
+                charset='utf8mb4', autocommit=True) as platform_db, \
+             ExitStack() as fixture_cleanup:
             username = 'realtime-' + secrets.token_hex(8)
             with identity_db.cursor() as cursor:
                 cursor.execute('INSERT INTO admin_user(username,password_hash,display_name,role,status,force_password_change,version) '
                     "VALUES(%s,%s,'实时事件验收','FINANCE','ACTIVE',0,0)", (username, PASSWORD_HASH))
+                fixture_admin_id = cursor.lastrowid
+            fixture_cleanup.callback(delete_admin_fixture, identity_db, fixture_admin_id)
             token = request('POST', '/v1/admin/auth/login',
                 {'username': username, 'password': 'Roamly123'})['data']['token']
             ticket = issue(token)
@@ -140,6 +151,7 @@ if __name__ == '__main__':
                 raise AssertionError('Duplicate realtime event was not deduplicated')
             cases.append('duplicate eventId deduplicated')
             request('POST', '/v1/admin/auth/logout', token=token, expected=204)
+            cases.append('administrator fixture removed')
 
         names = json.loads(capture(ssh, 'docker inspect roamly-cloud-platform-1 roamly-cloud-rocketmq-broker-1'))
         if any(item['State']['Health']['Status'] != 'healthy' for item in names):
@@ -154,6 +166,7 @@ if __name__ == '__main__':
     evidence = {
         'gitSha': platform['gitSha'], 'platformImageId': platform['imageId'],
         'brokerGitSha': broker['gitSha'], 'brokerImageId': broker['imageId'],
+        'gatewayGitSha': gateway['gitSha'], 'gatewayImageId': gateway['imageId'],
         'verifiedAt': datetime.now(timezone.utc).isoformat(),
         'transport': 'ROCKETMQ_INBOX_LOCAL_SSE', 'topic': 'roamly-realtime-event',
         'consumerGroup': 'roamly-platform-realtime', 'cases': cases, 'allPassed': True,
@@ -188,6 +201,22 @@ if __name__ == '__main__':
         sftp.chmod(temporary, 0o600)
         sftp.posix_rename(temporary, path)
         platform = current
+        gateway_path = REMOTE_ROOT + '/gateway-verified.json'
+        with sftp.open(gateway_path) as source:
+            current_gateway = json.loads(source.read())
+        if current_gateway['gitSha'] != gateway['gitSha'] \
+                or current_gateway['imageId'] != gateway['imageId']:
+            raise RuntimeError('Gateway deployment changed during realtime verification')
+        current_gateway.update(platformRealtimeVerified=True,
+            platformRealtimeVerifiedAt=evidence['verifiedAt'])
+        gateway_temporary = gateway_path + '.realtime.tmp'
+        with sftp.open(gateway_temporary, 'w') as target:
+            target.write(json.dumps(current_gateway, indent=2))
+        sftp.chmod(gateway_temporary, 0o600)
+        sftp.posix_rename(gateway_temporary, gateway_path)
+        gateway = current_gateway
     (ROOT / 'docs/verification/platform-deployment.json').write_text(
         json.dumps(platform, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    (ROOT / 'docs/verification/gateway-deployment.json').write_text(
+        json.dumps(gateway, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     print(f'PASS: {len(cases)} platform realtime RocketMQ-to-SSE checks completed.')
