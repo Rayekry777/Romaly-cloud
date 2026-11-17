@@ -1,36 +1,85 @@
-# Roamly Cloud 测试版运行手册
+# 日常运维与排障
 
-## 部署与健康
+## 配置目标
 
-授权测试入口为`http://192.168.126.129:18080/api/v1/**`，远端根目录为`/home/ub001/roamly-cloud`。只有Gateway允许发布主机18080；MySQL、Redis、Nacos、RocketMQ、Seata、SeaweedFS、XXL-JOB和可观测组件只在Compose网络内访问。
+在开发机仓库根目录的PowerShell中设置可替换参数：
 
-应用按当前Git SHA构建不可变镜像，并由对应`scripts/deploy_*.py`执行预检、定向更新、健康等待、实际接口和受限日志检查。运行版本以远端`<service>-verified.json`为准，不能仅凭镜像标签判断。任何可运行变更必须先提交，再部署，再把实际证据独立提交。
-
-日常只读检查：
-
-```text
-docker compose ls
-docker ps --filter label=com.docker.compose.project=roamly-cloud
-docker inspect roamly-cloud-gateway-1
+```powershell
+$CloudTarget = @("--host", "<SERVER_HOST>", "--user", "<SSH_USER>", "--root", "<DEPLOY_ROOT>", "--key", "<SSH_KEY_PATH>")
+.venv/Scripts/python.exe scripts/cloud_ops.py @CloudTarget preflight
+.venv/Scripts/python.exe scripts/cloud_ops.py @CloudTarget status
+.venv/Scripts/python.exe scripts/cloud_ops.py @CloudTarget config-check
 ```
 
-不得输出容器环境、真实`.env`、Token、消息凭据或S3密钥。日志只读取故障时间窗和必要行数。
+非22端口追加--port；其他项目追加--project；自定义指纹文件使用--known-hosts。脚本只使用密钥，要求已验证known_hosts，目标必须显式指定。
 
-## 定向回滚
+preflight读取Docker/Compose、磁盘和内存；status读取项目容器状态；config-check读取十应用发布清单，渲染对应Compose且不输出完整配置。它们不创建容器或变更业务。目录尚未建立时preflight的目录检查失败；首次搭建先按[部署指南](DEPLOYMENT.md)建目录。
 
-每个服务保留当前和上一已验证SHA的镜像、Compose片段与发布清单。回滚必须使用对应领域的`verify_*_rollback.py`或部署脚本已有回滚分支，流程为：确认目标SHA仍在本地Git历史且镜像ID匹配发布清单；仅更新目标服务；等待健康；验证公开接口、OpenAPI、数据库前向兼容和端口；再恢复当前SHA并重复验证。禁止回退Flyway、替换数据卷或删除消息存储。
+## 读取受限日志
 
-若失败发生在数据库迁移后，应用回滚只能回到能读取当前前向结构的已验证版本。若不存在兼容版本，应保持当前数据库，停止故障服务并修复前向版本，不执行手工降级DDL。
+```powershell
+.venv/Scripts/python.exe scripts/cloud_ops.py @CloudTarget logs trade --since 10 --tail 100
+```
 
-## 故障处理
+只看最近10分钟最多100行，最大60分钟/500行。先按请求ID或traceId缩小范围；应用日志可能仍含业务元数据，不转发未经检查的原始日志。该命令不输出环境文件或docker inspect完整配置。
 
-- Gateway或业务服务异常：核对发布清单、健康、Nacos注册、只读根和最近受限日志；定向回滚单服务。
-- MySQL/Redis异常：停止业务写入口，保留卷和容器，禁止初始化空卷；从校验和备份在独立项目验证后再决定切换。
-- RocketMQ异常：业务Outbox保持待发，恢复Broker后观察同eventId确认；不能生成新事件替代原事件。
-- Seata状态未知：保留Outbox PENDING/UNKNOWN，查询TC最终结果；不得人工推定提交成功。
-- 对象存储异常：媒体命令失败关闭，业务元数据不得伪造已绑定；恢复后按原幂等键重试。
-- XXL-JOB异常：确认本地`@Scheduled`回退是否互斥，恢复后按原任务参数和幂等键重放。
+## 定向启停与重启
 
-## 备份恢复与禁止项
+以下操作会影响目标应用连接和在途请求，在维护窗口执行：
 
-当前备份恢复流程见`docs/BACKUP_RESTORE.md`，正常重启门禁见`docs/VM_REBOOT_RECOVERY.md`。禁止`docker compose down -v`、删除业务卷、全局Docker prune、覆盖真实`.env`、公开中间件端口或跨库手工修正业务事实。备份恢复、回滚和故障处理完成后均需再次确认24个当前容器、九个应用健康、唯一18080端口及214项对齐证据不失效。
+```powershell
+.venv/Scripts/python.exe scripts/cloud_ops.py @CloudTarget restart discovery
+.venv/Scripts/python.exe scripts/cloud_ops.py @CloudTarget stop discovery
+.venv/Scripts/python.exe scripts/cloud_ops.py @CloudTarget start discovery
+.venv/Scripts/python.exe scripts/cloud_ops.py @CloudTarget status
+```
+
+生命周期命令仅允许十个应用，执行前校验容器的项目与服务标签。基础设施不允许通过该入口停机；restart是重启现有容器，不是发布。命令返回不代表健康等待已完成，需查看status及实际接口，再检查恢复日志。
+
+涉及finance升级先停领取新任务并排空租约/渠道调用，保留现有attempt与渠道键；不能随意重启旧Worker处理新结构。基础设施维护按对应备份恢复流程，禁止换成空卷“修复”。
+
+## 健康与资源检查
+
+服务器终端：
+
+```bash
+docker ps --filter label=com.docker.compose.project=roamly-cloud --format '{{.Names}} {{.Status}} {{.Ports}}'
+docker stats --no-stream --format '{{.Name}} {{.MemUsage}} {{.CPUPerc}}'
+df -h <DEPLOY_ROOT>
+```
+
+目标结构为10个应用加14个基础设施组件。无healthcheck的组件需额外检查其内部端点，不能只看Running。只有Gateway对外18080；EXPOSE显示8080/tcp不等于发布了宿主机端口。
+
+磁盘升高时先审计release、镜像和卷引用，不直接prune。RocketMQ有磁盘保护，发布与恢复操作需按工具各自阈值预留空间；根盘仍能写入不等于Broker允许发送。
+
+## 管理界面与隧道
+
+Nacos、XXL-JOB、Grafana、Prometheus等只在内网。服务器查询目标容器IP，开发机SSH转发到127.0.0.1；方法见[本地开发](LOCAL_DEVELOPMENT.md#ssh隧道)。Grafana内部3000、XXL内部8080/xxl-job-admin、Prometheus内部9090，实际端口以配置为准。
+
+使用专用管理账号，不输出配置文件和完整容器环境。断开隧道即关闭访问，不增加Compose主机端口。
+
+## 任务运维
+
+通过XXL认证管理端查看执行器注册、最近trigger/handle状态、失败原因与下次执行。确认20个当前业务处理器均有对应启用任务；只触发Admin不等于处理成功。
+
+手动执行沿用原参数，不覆盖任意addressList；先确认处理器幂等、时间窗口与lease条件。开启XXL时，本地业务@Scheduled保持关闭。SSE心跳不属于业务重复调度。
+
+## 常见故障
+
+| 现象 | 先检查 | 恢复原则 |
+|---|---|---|
+| Gateway 503 | Nacos注册、目标健康、Redis限流存储、内部依赖 | 修复依赖后重试原请求，不改成成功降级 |
+| 401/403 | Token登录域、即时禁用、角色、门店/资源归属、签名scope | 修正确认的身份/配置，不放宽权限 |
+| Outbox积压 | Broker磁盘、ACL、原eventId、XXL执行结果 | 恢复后原事件补发，不生成替代事件 |
+| Seata UNKNOWN | TC终态、Trade提交投递任务和原XID | 未确认保持UNKNOWN，不把Finished当提交 |
+| 退款卡住 | attempt租约、当前owner、渠道结果、重试上限 | 原渠道键恢复，人工态受控处理 |
+| 发现页滞后 | 消费组、版本时间栅栏、Bootstrap检查点 | 修复来源后按原runId恢复，完整一轮才清缺源 |
+| 文件不可读 | 业务权限、元数据、S3与绑定恢复阶段 | 不把私有桶改公开，不伪造绑定 |
+| 实时消息缺失 | 会话、门店范围、Redis扇出签名、连接清理 | 重连认证并回查权威接口 |
+| 重启后短暂不可达 | 容器IP与JVM DNS缓存、Nacos恢复 | 有界等待与重试，SQL/权限异常不吞掉 |
+
+## 工具边界
+
+cloud_ops支持目标参数；旧deploy/verify脚本仍通过scripts/remote.py和各自常量绑定历史环境。部署、全量对齐和故障演练会写数据或更新证据，均不是日常巡检命令。
+
+用户deploy_product_delete.py未提交修改移除了显式媒体写身份注入，当前保留但排除交付；不要用该工作副本部署。回滚和备份见[专门手册](BACKUP_RESTORE.md)。
