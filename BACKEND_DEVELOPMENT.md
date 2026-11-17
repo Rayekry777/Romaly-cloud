@@ -8,6 +8,8 @@ scope: Roamly 单体到独立微服务的等价迁移
 reviewStatus: confirmed
 implementationStatus: 开发中
 
+2026-11-17 阶段20在本期单VM测试版范围内已实现。统一终验以源码和真实运行态双向核对20个XXL-JOB处理器（19个源码文件全部接入`XxlJobTrace`）、6个与XXL互斥的业务本地回退以及1个无业务写入的SSE心跳例外；20个任务均启用、采用串行有界执行并至少存在一次成功记录。十个应用均具备Boot OpenTelemetry与Prometheus依赖，Prometheus 12/12目标`UP`，Tempo返回十个应用服务，Loki覆盖22个要求标签且本轮近30分钟2536行应用日志未命中已知密钥、Bearer或原始密码赋值。Grafana保持3个数据源和11个面板，24个容器运行且0不健康，仍只有Gateway发布18080；公开Actuator和`/internal/**`均返回404。证据见`docs/verification/observability-final.json`。外部告警接收器、TLS、多实例与多Broker高可用属于非阻塞生产化清单；此前“阶段20开发中”的过程结论均被本段取代。
+
 2026-11-17 Discovery无关键词排序修复与Bootstrap恢复已完成VM闭环：`e70259d`先以认证XXL手动触发完成52页门店、2页商品校准，Product中断失败关闭、原runId续跑、JVM DNS窗口内受限重试、并发新事实保护、旧Discovery回滚和当前恢复均通过，10项检查且夹具0。随后最终门禁再次验证Seata提交/回滚/UNKNOWN恢复、Inbox恰好一次、四种排序、筛选与全候选分页、Long字符串化及100次Gateway性能，P50 48.910ms、P95 93.547ms，小于3秒目标；无关键词查询不再产生MySQL 8.4 `ORDER BY 0`错误。Product、Trade和Discovery运行实例在终验前后不变，仅Gateway发布18080。阶段13保持“已实现”，本轮修复标记“已实现”；断电、多Broker/多实例、TLS和阶段21全量单体对比仍按后续波次验收。
 
 2026-11-17 VM构建空间已按引用闭合定向整理：未执行system/image/volume全局prune，只删除33条`source.local`缓存、2条可回收应用层缓存、40个无容器引用且不属于当前/直接回滚的历史测试镜像标签，以及11个未挂载历史release目录。根盘从78%降至73%，24个运行容器和45个数据卷不变，0个不健康容器，当前/回滚Discovery及恢复档案均保留。证据见`docs/verification/vm-build-artifact-cleanup.json`。
@@ -234,7 +236,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 17 | 退款、租约与恢复 | 已实现（本期Mock渠道测试版：申请/查询/审核、三项管理来源写入口、数据库绝对租约、事务外执行、重试/人工态、强杀恢复、资金冲回及幂等均完成VM） |
 | 18 | 账本、结算与导出 | 已实现（本期Mock渠道测试版：服务费、账本、商户资金、T+1结算、失败重试、强杀恢复与各域导出均完成VM） |
 | 19 | 客服与服务等级 | 已实现（单体35项客服HTTP操作集合、八表数据边界、审计恢复、SLA刷新与空闲关闭均已完成VM验收） |
-| 20 | 任务与观测 | 开发中（XXL-JOB Admin、当前五个任务及其独立根Trace、六个运行服务指标、Prometheus、Grafana、Alertmanager内网路由、Loki/Alloy集中日志、Tempo/Alloy OTLP接收基础、Gateway→merchant、Gateway→content→identity、Gateway→platform→identity、merchant→trade链路及两条RocketMQ传播已实现；其他业务消息、尚未迁移服务追踪与外部告警通知未实现） |
+| 20 | 任务与观测 | 已实现（本期单VM测试版：20个XXL-JOB处理器、业务本地调度互斥、十应用指标与Trace覆盖、Prometheus 12目标、Grafana 11面板、Loki日志脱敏、Alertmanager内网路由及唯一Gateway端口均完成终验；外部通知、TLS与多节点HA后续） |
 | 21 | 单体与微服务全量对齐验收 | 未实现 |
 | 22 | 部署、回滚、恢复与运维文档 | 开发中（正常重启恢复门禁已实现；完整备份、恢复与运维交付未完成） |
 

@@ -299,7 +299,7 @@ f01e1f0接收端VM验收：16项SQL/HTTP门禁通过；新增事实与AUDIT_APPE
 
 ### identity管理员认证审计生产与恢复（已实现）
 迁移原ADMIN_LOGIN、ADMIN_LOGOUT、ADMIN_PASSWORD_CHANGE的审计调用位置与内容。业务事务结束后按最终结果生成不可变AuditAppendCommand，在identity自有REQUIRES_NEW事务保存event_outbox。回滚将SUCCEEDED改为FAILED/业务事务已回滚，已有失败原因保留，截断500字符；保存失败只记脱敏错误，不改变业务返回。
-HTTP Outbox适配器仅作兼容回退；VM当前RocketMQ适配器领取producer=roamly-identity、eventType=AdminAuditRecorded的已提交事件，网络发送位于事务外，使用事件ID作为稳定消息Key，Broker接受后才确认，租约失效或Broker故障保留重试。platform已使用自身event_consumption与operation_audit_log同事务消费该事件。XXL-JOB Admin基础运行已实现，但identity的@Scheduled轮询仍是阶段20前的过渡调度，尚未迁入调度中心。已持久化命令可恢复；进程在业务完成与afterCompletion保存之间退出，或本地保存失败仍有原单体同类缺口，不宣称零丢失。
+HTTP Outbox适配器仅作兼容回退；VM当前RocketMQ适配器领取producer=roamly-identity、eventType=AdminAuditRecorded的已提交事件，网络发送位于事务外，使用事件ID作为稳定消息Key，Broker接受后才确认，租约失效或Broker故障保留重试。platform已使用自身event_consumption与operation_audit_log同事务消费该事件。identity投递已迁入XXL-JOB；`@Scheduled`仅在`ray.job.enabled=false`时作为兼容回退，VM启用XXL时不会重复运行。已持久化命令可恢复；进程在业务完成与afterCompletion保存之间退出，或本地保存失败仍有原单体同类缺口，不宣称零丢失。
 不写platform事实表、不变更Flyway，仍V2。新的identity生产私钥与平台receiver公钥配置采用新文件，既有.env不覆盖。
 
 0e95a8f生产验收：真实认证业务产生14条对齐审计；中断/重启恢复和当次测试事件的回执丢失重放通过，平台保持一条事实/原回执。只写各域自有表，V2结构、51表及账号边界不变。原审计本地保存失败不影响业务的边界仍保留。
@@ -679,6 +679,10 @@ trade导出只读本库V1既有`voucher_order`与`voucher_redemption`，分别�
 ### 阶段20 product审计调度统一（已实现子项，无新增DDL）
 
 `productAuditDelivery`只领取既有`roamly_product.event_outbox`中的已提交商品审计事件，继续通过原租约、attempts和eventId发送RocketMQ；调度定义仅写独立`roamly_xxl_job.xxl_job_info`。不新增或修改Flyway、业务表、技术表、索引、外键、账号和跨库授权，platform Inbox与审计幂等结构也不变。VM已验证product V2、任务停用零领取、Broker中断保留原行、恢复后确认、platform Inbox同eventId单写及三服务夹具清零；证据见`docs/verification/product-audit-job.json`。
+
+### 阶段20调度与观测终验（已实现，无结构变化）
+
+本期终验只读取XXL-JOB系统库任务定义和日志、Prometheus/Tempo/Loki/Grafana运行接口及容器元数据，不新增或修改业务表、技术表、列、索引、外键、数据库账号或Flyway。源码20个处理器与运行库20个启用任务精确一致，6个业务本地回退均与XXL互斥；业务事实库仍由原服务独占，指标、日志和Trace不参与库存、权限、金额、券、退款、核销或结算判断。证据见`docs/verification/observability-final.json`。
 
 ### 阶段8消费者注册领域事实（已实现子项，无新增DDL）
 

@@ -1,10 +1,12 @@
 # 运行观测对齐
 
+2026-11-17阶段20在本期单VM测试版范围内已实现。终验确认十个应用同时具备Boot OpenTelemetry与Prometheus依赖，Prometheus的十应用、Seata和Alertmanager共12个目标全部`UP`；Tempo标签覆盖十应用，Loki覆盖22个要求服务标签且本轮近30分钟2536行应用日志未命中已知密钥、Bearer或原始密码赋值；Grafana保持Prometheus/Loki/Tempo三数据源和11面板。源码20个XXL处理器全部接入`XxlJobTrace`，运行库20个任务均启用、串行有界并至少成功一次，6个业务本地回退与XXL互斥。24个容器0不健康，仍只有Gateway 18080公开。证据见`verification/observability-final.json`；外部告警接收器、TLS、多实例和多Broker高可用属于后续生产化范围。下方“阶段20开发中”或只覆盖首批服务的表述是被本次终验取代的过程记录。
+
 2026-11-16 Grafana运行总览扩展已通过VM验收：新增Seata事务累计状态、消息投递重试/积压日志信号及XXL-JOB任务失败日志信号三块面板，总计11块。消息面板明确是Loki近5分钟信号而非精确RocketMQ队列深度；部署门禁通过Grafana数据源代理实际执行PromQL与两条LogQL，并验证三数据源、10个健康应用、12个抓取目标、SQLite强制重建持久化、只读根和唯一Gateway 18080。首次部署因历史固定Tempo合成Trace已过查询窗口自动回滚，工具改为每轮通过Alloy私有OTLP生成当前无敏感Trace，再按traceId经Grafana Tempo代理等待查询成功，证据只记录Trace摘要；修正后定向部署与持久化复验均通过。
 
-2026-11-16 十个应用、Seata与Alertmanager共12个Prometheus目标已在VM全部`UP`。Seata 2.5.0使用官方compact exporter和私有`9898/metrics`，双资源AT探针后`seata_transaction`实际出现，Prometheus门禁同时绑定其运行镜像、探针证据和PromQL。十个应用的JVM标签完整，公开Actuator为404，仅Gateway 18080公开；Prometheus配置校验、只读根与无端口映射通过。指标采集子项已实现，阶段20仍因Grafana任务/消息/事务面板和最终日志告警闭环保持“开发中”。
+2026-11-16 十个应用、Seata与Alertmanager共12个Prometheus目标已在VM全部`UP`。Seata 2.5.0使用官方compact exporter和私有`9898/metrics`，双资源AT探针后`seata_transaction`实际出现，Prometheus门禁同时绑定其运行镜像、探针证据和PromQL。十个应用的JVM标签完整，公开Actuator为404，仅Gateway 18080公开；Prometheus配置校验、只读根与无端口映射通过。该指标采集子项已实现，阶段20最终状态以上方2026-11-17终验为准。
 
-阶段20整体开发中；当前十个应用及Seata的指标采集、11面板Grafana内网仪表盘、Alertmanager内网路由、Loki/Alloy集中日志、Tempo/Alloy OTLP接收基础、现有HTTP/OpenFeign链路、identity审计和merchant实时RocketMQ链路及五个XXL-JOB任务Trace均已实现。消息重试信号、事务状态和任务失败面板已完成运行验收；仍须完成全部调度互斥、日志脱敏与Trace覆盖审计。外部通知不作为本期阻塞项。
+阶段20整体已实现；十个应用及Seata的指标采集、11面板Grafana内网仪表盘、Alertmanager内网路由、Loki/Alloy集中日志、Tempo/Alloy OTLP、HTTP/OpenFeign/RocketMQ/XXL-JOB观测以及20项调度终验均已闭合。外部通知不作为本期阻塞项。
 
 ## 指标边界
 
@@ -77,9 +79,9 @@ Loki与Alloy已在VM使用固定镜像摘要运行。官方配置校验、真实
 - Alloy增加OTLP gRPC 4317与HTTP 4318内网接收，经过批处理后用OTLP gRPC写入Tempo；这些端口不映射宿主机。
 - 合成Trace固定使用`roamly-verification`服务名，不包含用户、Token、请求正文、业务ID或密钥，只证明采集通道，不表示业务服务已经埋点。
 - Tempo配置只读挂载，容器必须非root、只读根文件系统、删除全部Linux capability并启用`no-new-privileges`。
-- 当前Trace接收基础状态为“已实现”。仍需为五个Java服务接入OpenTelemetry，验证Gateway、Feign、RocketMQ和XXL-JOB上下文传播，才能声明分布式追踪完成。
+- Trace接收基础与十个Java应用接入状态均为“已实现”；Gateway、Feign、RocketMQ和XXL-JOB代表链路已有专项证据，十服务标签覆盖由最终门禁确认。
 
-Tempo与Alloy已在VM使用固定镜像摘要运行。官方配置校验、无敏感属性合成Trace经Alloy写入并由Tempo查询、Tempo强制重建后保留、回退上一已验证SHA再恢复当前SHA、稳定日志零错误、Gateway公开接口200与internal路径404、非root/只读根文件系统和唯一Gateway 18080均通过。Grafana预置不可编辑的`Roamly Tempo`数据源，并经代理搜索返回该合成Trace。本子项标记“已实现”，证据见`verification/tempo-deployment.json`与`verification/grafana-deployment.json`；应用埋点、生产高可用、对象存储、断电恢复和异机备份尚未实现。
+Tempo与Alloy已在VM使用固定镜像摘要运行。官方配置校验、无敏感属性合成Trace经Alloy写入并由Tempo查询、Tempo强制重建后保留、回退上一已验证SHA再恢复当前SHA、稳定日志零错误、Gateway公开接口200与internal路径404、非root/只读根文件系统和唯一Gateway 18080均通过。Grafana预置不可编辑的`Roamly Tempo`数据源，并经代理搜索返回该合成Trace。本子项与十应用埋点均标记“已实现”，证据见`verification/tempo-deployment.json`、`verification/grafana-deployment.json`与`verification/observability-final.json`；生产高可用、对象存储、断电恢复和异机备份尚未实现。
 
 ## HTTP应用链路（首批已实现）
 

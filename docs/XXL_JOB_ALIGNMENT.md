@@ -1,7 +1,9 @@
 # XXL-JOB调度基础对齐
 
-updatedAt: 2026-11-16
-status: Admin、既有业务任务、support审计任务、门店发现投递任务及其OpenTelemetry基础已实现
+updatedAt: 2026-11-17
+status: 本期单VM测试版的Admin、20个业务任务、调度互斥与OpenTelemetry终验均已实现
+
+2026-11-17统一终验以源码20个`@XxlJob`处理器和运行库20个已启用任务进行集合对齐；19个处理器文件全部使用`XxlJobTrace`，每项运行定义均为首节点、串行有界执行并具有成功记录。6个业务本地`@Scheduled`仅在`ray.job.enabled=false`时存在，开启XXL后不重复执行；唯一额外`@Scheduled`是无业务持久化的SSE心跳。24个容器运行、0不健康且仅Gateway发布18080，证据见`docs/verification/observability-final.json`。外部通知、TLS和多节点调度高可用不属于本期阻塞范围；下方早期“阶段20开发中”描述只保留历史过程意义。
 
 2026-11-16调度终审新增`productGlobalOutcomeRecovery`处理器并完成VM验收：开启Seata但未开启XXL-JOB时保留兼容`@Scheduled`，开启XXL-JOB后本地Bean不再创建，改由同一Product执行器按5秒CRON、首节点、串行、60秒超时和两次失败重试唤醒。恢复算法、1秒最小年龄、20条上限和只信任TC明确终态的规则不变；HELD保留原Outbox并使任务失败。`4a53604`完成19组检查、旧镜像失败和当前恢复，证据见`docs/verification/product-audit-job.json`，本子项标记“已实现”。
 
@@ -22,7 +24,7 @@ status: Admin、既有业务任务、support审计任务、门店发现投递任
 
 ## 当前验收边界
 
-提交`32e6e2b`已在VM按固定摘要构建并运行Admin。官方系统库8张表、Java 21、非root、只读根文件系统、0600凭据、无主机端口和容器重建持久化均已验证，仍只有Gateway公开18080。platform镜像`02ac3d9`已注册内网执行器并运行V4；14项任务检查覆盖成功、存储中断失败、重试标记保留、恢复补偿、重复触发空批次、实际S3对象终态和调度持续启用。Admin基础设施及首个业务任务均标记“已实现”。其他服务任务、统一指标与告警尚未实现，阶段20整体仍为“开发中”。证据见`docs/verification/xxl-job-deployment.json`与`platform-media-cleanup.json`。
+提交`32e6e2b`已在VM按固定摘要构建并运行Admin。官方系统库8张表、Java 21、非root、只读根文件系统、0600凭据、无主机端口和容器重建持久化均已验证，仍只有Gateway公开18080。platform镜像`02ac3d9`已注册内网执行器并运行V4；14项任务检查覆盖成功、存储中断失败、重试标记保留、恢复补偿、重复触发空批次、实际S3对象终态和调度持续启用。该段记录首个任务落地历史；当前全部20个任务与统一观测状态以上方2026-11-17终验为准。证据见`docs/verification/xxl-job-deployment.json`、`platform-media-cleanup.json`与`observability-final.json`。
 
 identity第二个执行器固定内网地址`http://identity:9998`，使用独立0600执行器环境文件和同一Admin访问令牌。`identityAuditDelivery`按5秒CRON、首节点、串行、60秒超时和两次失败重试运行，单轮最多投递20条；启用后关闭原本地轮询。VM的13项检查已证明任务停用时旧轮询不领取、启用后正常确认、Broker中断失败与原事件保留、恢复后同eventId确认、日志凭据隔离和仅Gateway公开。本任务标记“已实现”，证据见`docs/verification/identity-xxl-job.json`。
 
