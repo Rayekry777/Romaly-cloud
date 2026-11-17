@@ -54,9 +54,6 @@ def verify_refs(node):
         for child in node: verify_refs(child)
 verify_refs(openapi)
 (folder / 'operations.json').write_text(json.dumps(operations, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')
-lines = ['# 单体接口到微服务的逐操作映射', '', '> 214 项实际 Controller 与完整单体运行时 OpenAPI 已比对。operationId 使用实际文档值；原注解值保留在 JSON 的 annotationOperationId。19 项真实业务样例通过，全量业务对齐尚未完成。', '', '| Method | Path | Owner | operationId | 状态 |', '|---|---|---|---|---|']
-lines += [f"| {r['method']} | `{r['path']}` | {r['owner']} | `{r['operationId']}` | {r['status']} |" for r in operations]
-(folder / 'API_ALIGNMENT.md').write_text('\n'.join(lines)+'\n', encoding='utf-8')
 source = root.parent / 'Roamly'
 old = (source / 'ray-server/src/test/java/com/ray/shared/contract/OpenApiAndAuthRuntimeTest.java').read_text(encoding='utf-8-sig')
 expected = set(re.findall(r'"((?:GET|POST|PUT|DELETE|PATCH) /v1/[^"\n]+)"', old))

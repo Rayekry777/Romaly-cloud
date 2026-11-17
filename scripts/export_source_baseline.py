@@ -41,8 +41,6 @@ for match in re.finditer(r'CREATE TABLE\s+`([^`]+)`\s*\((.*?)\)\s*ENGINE\s*=\s*(
 assert len(schemas) == 51
 (baseline / 'schema.json').write_text(json.dumps(schemas, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
 fixture_sources = [source / 'docs/project-details' / name for name in ['后端功能与接口细节说明.md', '数据库表结构与开发数据说明.md', '计费、补贴与结算计算细节.md', '退款客服与资金结算业务细节.md']]
-for p in fixture_sources:
-    (baseline / p.name).write_bytes(p.read_bytes())
 manifest = {'sourceCommit': sha, 'kind': 'SOURCE_EVIDENCE_NOT_RUNTIME_OPENAPI', 'sourceFiles': {str(p.relative_to(source)).replace('\\', '/'): hashlib.sha256(p.read_bytes()).hexdigest() for p in [sqlpath, *fixture_sources]}, 'businessTableCount': len(schemas), 'runtimeOpenApi': '未实现'}
 (baseline / 'manifest.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-print('Exported schema definitions, constraints and original business documents; runtime capture still required.')
+print('Exported schema definitions, constraints and original document hashes; runtime capture still required.')

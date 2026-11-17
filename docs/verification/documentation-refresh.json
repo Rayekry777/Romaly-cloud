@@ -1,0 +1,52 @@
+{
+  "scope": "FINAL_PROJECT_DOCUMENTATION_REFRESH",
+  "status": "PASSED",
+  "documentation": {
+    "markdownFiles": 13,
+    "retiredMarkdownFiles": 58,
+    "relativeLinksChecked": 483,
+    "brokenRelativeLinks": 0,
+    "mermaidDiagramsParsed": 6,
+    "mermaidParser": "11.12.1",
+    "configurationDeclarations": 413,
+    "databaseBusinessTables": 51,
+    "databaseTablesExcludingFlyway": 97,
+    "databaseMetadataReadOnly": true
+  },
+  "tools": {
+    "entry": "scripts/cloud_ops.py",
+    "requiresExplicitTarget": true,
+    "historicalRemoteDefaultsChanged": false,
+    "pythonTests": 204,
+    "pythonSyntaxPassed": true,
+    "sourceBoundaryCheckPassed": true,
+    "legacyMarkdownRegenerationDisabled": true
+  },
+  "existingEnvironmentChecks": {
+    "operations": [
+      "preflight",
+      "status",
+      "config-check"
+    ],
+    "currentProjectContainers": 24,
+    "applicationComposeModelsRendered": 10,
+    "containersModified": false
+  },
+  "preserved": {
+    "machineDataDirectories": [
+      "docs/baseline",
+      "docs/openapi",
+      "docs/verification"
+    ],
+    "existingMachineFilesModified": false,
+    "userUncommittedScript": "scripts/deploy_product_delete.py"
+  },
+  "limitations": [
+    "No blank-host installation performed",
+    "First deployment is documented manual assembly, not an automated full-stack installer",
+    "Demonstration chain is an explicit manual API workflow, not an unattended data loader",
+    "No restart, rollback, refund, broker-stop or backup-recovery exercise executed",
+    "Mermaid syntax parsed; diagrams not browser-rendered in this task"
+  ],
+  "consolidationMap": "docs/documentation-map.json"
+}

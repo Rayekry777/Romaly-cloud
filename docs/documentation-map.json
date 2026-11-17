@@ -1,0 +1,498 @@
+{
+  "purpose": "Retired Markdown content consolidated into final project documentation; originals recoverable from Git.",
+  "sourceGitRevision": "6f2a13a36780ba8d89c4add96fb8b5354e4b6670",
+  "retiredMarkdownCount": 58,
+  "preservedMachineDirectories": [
+    "docs/baseline",
+    "docs/openapi",
+    "docs/verification"
+  ],
+  "retired": [
+    {
+      "path": "docs/AUDIT_INGESTION.md",
+      "sha256": "9ca1175b9a432b230578ec7495bf9a708730514a2a80a5a2335a4ca2370b62d0",
+      "contentDestinations": [
+        "docs/solutions/PLATFORM_RUNTIME.md",
+        "docs/OPERATIONS_RUNBOOK.md"
+      ]
+    },
+    {
+      "path": "docs/BASELINE_VERIFICATION.md",
+      "sha256": "90535a689a84921143ecd43c93163ee37af4c70b2088624cceee354ce543496b",
+      "contentDestinations": [
+        "README.md",
+        "BACKEND_DEVELOPMENT.md",
+        "docs/README.md"
+      ]
+    },
+    {
+      "path": "docs/CONSUMER_ORDER_CANCEL.md",
+      "sha256": "dfc70985cb1df5548824f534c156354bf4e22e30ace3c35e6ca55b1db6a996af",
+      "contentDestinations": [
+        "docs/solutions/TRANSACTION_CONSISTENCY.md",
+        "DATABASE_SCHEMA.md"
+      ]
+    },
+    {
+      "path": "docs/CONSUMER_ORDER_DETAIL.md",
+      "sha256": "d59384e4ab3fbdc51117fab85fc8ca646c2f689edab8615c34972e70be19f51d",
+      "contentDestinations": [
+        "docs/solutions/TRANSACTION_CONSISTENCY.md",
+        "DATABASE_SCHEMA.md"
+      ]
+    },
+    {
+      "path": "docs/CONSUMER_VOUCHERS.md",
+      "sha256": "6476e88d4127d862f74291d64e4919deb75d15cd39ceadcb2ad197209cbc421b",
+      "contentDestinations": [
+        "docs/solutions/TRANSACTION_CONSISTENCY.md",
+        "DATABASE_SCHEMA.md"
+      ]
+    },
+    {
+      "path": "docs/CONTENT_ALIGNMENT.md",
+      "sha256": "b806230c3f7bd3309deba34540db00a4767f50e6935de1e11489a1d3e367c3d3",
+      "contentDestinations": [
+        "README.md",
+        "docs/solutions/SERVICE_BOUNDARIES.md",
+        "DATABASE_SCHEMA.md"
+      ]
+    },
+    {
+      "path": "docs/DELIVERY_PROGRESS.md",
+      "sha256": "77dcc0e17e07f694097c233fa4a66aad99baacb2c1f6fa6fb43647d8fdd994a9",
+      "contentDestinations": [
+        "README.md",
+        "BACKEND_DEVELOPMENT.md",
+        "docs/README.md"
+      ]
+    },
+    {
+      "path": "docs/DEPENDENCY_COMPATIBILITY.md",
+      "sha256": "6785280f123e8c7a7e165c01fd693073a3000f7c915ecf0dce7e722c5235c625",
+      "contentDestinations": [
+        "README.md",
+        "BACKEND_DEVELOPMENT.md",
+        "docs/README.md"
+      ]
+    },
+    {
+      "path": "docs/DISCOVERY_ALIGNMENT.md",
+      "sha256": "d822c5228d68f316612e6164647372b667a6fed5ec544af1341e7698648e2515",
+      "contentDestinations": [
+        "docs/solutions/RELIABLE_EVENTS.md"
+      ]
+    },
+    {
+      "path": "docs/EVENT_STORAGE.md",
+      "sha256": "9c9424e3ec454f21e4ebfa8ad5762fc6cb07d5f83ce969586b9aa7b7d494ce84",
+      "contentDestinations": [
+        "docs/solutions/RELIABLE_EVENTS.md"
+      ]
+    },
+    {
+      "path": "docs/FINAL_DELIVERY.md",
+      "sha256": "fb0766149e132d130d593b6365f55349686a899c57b5a1e9a2180392d5fb9b2c",
+      "contentDestinations": [
+        "README.md",
+        "BACKEND_DEVELOPMENT.md",
+        "docs/README.md"
+      ]
+    },
+    {
+      "path": "docs/FINANCE_ALIGNMENT.md",
+      "sha256": "ec55a3c015e71c7b987b452e69f99bcc1b023f5050c597454f8515936ff72385",
+      "contentDestinations": [
+        "docs/solutions/TRANSACTION_CONSISTENCY.md",
+        "DATABASE_SCHEMA.md"
+      ]
+    },
+    {
+      "path": "docs/GATEWAY_ALIGNMENT.md",
+      "sha256": "ba19e851dcad22c5a50cae55717d158986ad3f91f2d6b7bd0af9c0e804ab8862",
+      "contentDestinations": [
+        "README.md",
+        "docs/solutions/SERVICE_BOUNDARIES.md",
+        "DATABASE_SCHEMA.md"
+      ]
+    },
+    {
+      "path": "docs/IDENTITY_ALIGNMENT.md",
+      "sha256": "63fc3c5cc315e813a299f70f8fca9c8560aa79cfe7bbe54718e249e38a34d616",
+      "contentDestinations": [
+        "README.md",
+        "docs/solutions/SERVICE_BOUNDARIES.md",
+        "DATABASE_SCHEMA.md"
+      ]
+    },
+    {
+      "path": "docs/IDENTITY_AUDIT_DELIVERY.md",
+      "sha256": "068dee85ffe65b20d768dd55036e73c3abb998312c1326abf2e79c4e3bdb8343",
+      "contentDestinations": [
+        "docs/solutions/PLATFORM_RUNTIME.md",
+        "docs/OPERATIONS_RUNBOOK.md"
+      ]
+    },
+    {
+      "path": "docs/IDENTITY_AVATAR.md",
+      "sha256": "d142d769504de5220a482f3a96b35c79943f41c76a8250be38ee06272d477869",
+      "contentDestinations": [
+        "docs/solutions/PLATFORM_RUNTIME.md",
+        "docs/OPERATIONS_RUNBOOK.md"
+      ]
+    },
+    {
+      "path": "docs/IDENTITY_PUBLIC_PROFILE_CITY.md",
+      "sha256": "da393fde59deda97435d1a9c425dd4644091cbec5fc82521c5fa1109fdff1084",
+      "contentDestinations": [
+        "README.md",
+        "docs/solutions/SERVICE_BOUNDARIES.md",
+        "DATABASE_SCHEMA.md"
+      ]
+    },
+    {
+      "path": "docs/IMPLEMENTATION_RULES.md",
+      "sha256": "bea685719fb1e304c682b11c77d1838c854b6e742643550bd7910206f1f881c7",
+      "contentDestinations": [
+        "README.md",
+        "BACKEND_DEVELOPMENT.md",
+        "docs/README.md"
+      ]
+    },
+    {
+      "path": "docs/INTERNAL_IDENTITY.md",
+      "sha256": "c970a88207f58e2b262b03e4f1f46cdfcc352b53c41f2b99e5018986ef5c02f4",
+      "contentDestinations": [
+        "README.md",
+        "docs/solutions/SERVICE_BOUNDARIES.md",
+        "DATABASE_SCHEMA.md"
+      ]
+    },
+    {
+      "path": "docs/MANAGED_REFUND_WRITES.md",
+      "sha256": "c63d7d06770b21495460b3852b1d9d62d97994b8245cb95f883b2abbd4ba3b81",
+      "contentDestinations": [
+        "docs/solutions/TRANSACTION_CONSISTENCY.md",
+        "DATABASE_SCHEMA.md"
+      ]
+    },
+    {
+      "path": "docs/MERCHANT_ALIGNMENT.md",
+      "sha256": "4d3fa46caaa88431d06de1e3322895ce0b7d1ffdd445773252ce3349c74ec143",
+      "contentDestinations": [
+        "README.md",
+        "docs/solutions/SERVICE_BOUNDARIES.md",
+        "DATABASE_SCHEMA.md"
+      ]
+    },
+    {
+      "path": "docs/MERCHANT_APPLICATION_ALIGNMENT.md",
+      "sha256": "00bd3e695e173e4bef41f098c31d1d4b83d7b911a3b7a2269425ad9e2b55cbd9",
+      "contentDestinations": [
+        "README.md",
+        "docs/solutions/SERVICE_BOUNDARIES.md",
+        "DATABASE_SCHEMA.md"
+      ]
+    },
+    {
+      "path": "docs/MERCHANT_AVATAR_ALIGNMENT.md",
+      "sha256": "8ce87ee4520439718f6d8177898b8b5878a63eae59c43805e0fab4ca12c67df9",
+      "contentDestinations": [
+        "docs/solutions/PLATFORM_RUNTIME.md",
+        "docs/OPERATIONS_RUNBOOK.md"
+      ]
+    },
+    {
+      "path": "docs/MERCHANT_ORDERS.md",
+      "sha256": "fca7ab1db7a559816cd6cbcfacad25d459d4d1aa436d5e948c510f4bfdebde82",
+      "contentDestinations": [
+        "README.md",
+        "docs/solutions/SERVICE_BOUNDARIES.md",
+        "DATABASE_SCHEMA.md"
+      ]
+    },
+    {
+      "path": "docs/MERCHANT_REDEMPTION_INCOME.md",
+      "sha256": "21163138f15fb94bdaec63199f737d8d102847e2429f35b8886dc6a29ff48f4d",
+      "contentDestinations": [
+        "docs/solutions/TRANSACTION_CONSISTENCY.md",
+        "DATABASE_SCHEMA.md"
+      ]
+    },
+    {
+      "path": "docs/MERCHANT_REVIEW_ALIGNMENT.md",
+      "sha256": "3dd17c423529d743185b895adec44e315677ae643e3b03b62e3ddd13c6907e02",
+      "contentDestinations": [
+        "README.md",
+        "docs/solutions/SERVICE_BOUNDARIES.md",
+        "DATABASE_SCHEMA.md"
+      ]
+    },
+    {
+      "path": "docs/MERCHANT_SHOP_GOVERNANCE_ALIGNMENT.md",
+      "sha256": "e4d601492daf13034eb41dd71dfda106d41e70e0aed9becfcb74ee71d6ed834b",
+      "contentDestinations": [
+        "README.md",
+        "docs/solutions/SERVICE_BOUNDARIES.md",
+        "DATABASE_SCHEMA.md"
+      ]
+    },
+    {
+      "path": "docs/MERCHANT_STAFF_ALIGNMENT.md",
+      "sha256": "4556de126cc0c9be2331d198e81fa3a680542379327b6ef22c7dd1a09d05babd",
+      "contentDestinations": [
+        "README.md",
+        "docs/solutions/SERVICE_BOUNDARIES.md",
+        "DATABASE_SCHEMA.md"
+      ]
+    },
+    {
+      "path": "docs/MIGRATION_GAP_AUDIT.md",
+      "sha256": "9352f674435469e1ec18d5ce10149cb07fd6ae776d0789fa6d85c6c277b48927",
+      "contentDestinations": [
+        "README.md",
+        "BACKEND_DEVELOPMENT.md",
+        "docs/README.md"
+      ]
+    },
+    {
+      "path": "docs/NACOS_ALIGNMENT.md",
+      "sha256": "29ee1b88ca0e827cecea598bcddb9a585c8e353f3fedeab03c13b05e58a90a84",
+      "contentDestinations": [
+        "docs/DEPLOYMENT.md",
+        "docs/OPERATIONS_RUNBOOK.md"
+      ]
+    },
+    {
+      "path": "docs/NEXT_IDENTITY_ALIGNMENT.md",
+      "sha256": "07808e70655f7ae6cf2d098dd6263eeae25ad04e35dd8a6b510ee283ee71d134",
+      "contentDestinations": [
+        "README.md",
+        "docs/solutions/SERVICE_BOUNDARIES.md",
+        "DATABASE_SCHEMA.md"
+      ]
+    },
+    {
+      "path": "docs/NEXT_REFUND_ALIGNMENT.md",
+      "sha256": "7694e180097d5c138644e7e764e46d6051c923b89b4415281b01fc163adb6920",
+      "contentDestinations": [
+        "docs/solutions/TRANSACTION_CONSISTENCY.md",
+        "DATABASE_SCHEMA.md"
+      ]
+    },
+    {
+      "path": "docs/OBJECT_STORAGE_ALIGNMENT.md",
+      "sha256": "d717c18fd7adc9f2069590ae4340de4b52230808ef615c86f7bac5d01af98b88",
+      "contentDestinations": [
+        "docs/solutions/PLATFORM_RUNTIME.md",
+        "docs/OPERATIONS_RUNBOOK.md"
+      ]
+    },
+    {
+      "path": "docs/OBSERVABILITY.md",
+      "sha256": "a567b92bebef48a6626ded06a4ee152f6bf009101a032664b5e81e3f350ee3c5",
+      "contentDestinations": [
+        "docs/solutions/PLATFORM_RUNTIME.md",
+        "docs/OPERATIONS_RUNBOOK.md"
+      ]
+    },
+    {
+      "path": "docs/PARITY_ACCEPTANCE.md",
+      "sha256": "26bdc10a7c27272f21343b2883ff24109dc03a758f70d76259665442bdd07254",
+      "contentDestinations": [
+        "README.md",
+        "BACKEND_DEVELOPMENT.md",
+        "docs/README.md"
+      ]
+    },
+    {
+      "path": "docs/PLATFORM_AUDIT_ALIGNMENT.md",
+      "sha256": "919ae73e96c802220166c8547f827c4a0c199c6a97225ee0e5e5f47ed1447a6f",
+      "contentDestinations": [
+        "docs/solutions/PLATFORM_RUNTIME.md",
+        "docs/OPERATIONS_RUNBOOK.md"
+      ]
+    },
+    {
+      "path": "docs/PLATFORM_MEDIA_ALIGNMENT.md",
+      "sha256": "a46938f3b5e066d86a6e0aefaffbc7742a194e06e5ce8cc0011f2e0ac6ce7c41",
+      "contentDestinations": [
+        "docs/solutions/PLATFORM_RUNTIME.md",
+        "docs/OPERATIONS_RUNBOOK.md"
+      ]
+    },
+    {
+      "path": "docs/PLATFORM_MEDIA_COMMANDS.md",
+      "sha256": "8d3374057dd09018a0f8276ce0acf0c1424dbe2015205d02d1e6992a4ae1eaa7",
+      "contentDestinations": [
+        "docs/solutions/PLATFORM_RUNTIME.md",
+        "docs/OPERATIONS_RUNBOOK.md"
+      ]
+    },
+    {
+      "path": "docs/PLATFORM_PUBLIC_CONSUMER_MEDIA_ALIGNMENT.md",
+      "sha256": "9f9a786ffa7ae6cea7727803ada413e343efecabc58c031b7078ba17b928522c",
+      "contentDestinations": [
+        "docs/solutions/PLATFORM_RUNTIME.md",
+        "docs/OPERATIONS_RUNBOOK.md"
+      ]
+    },
+    {
+      "path": "docs/PLATFORM_REALTIME_ALIGNMENT.md",
+      "sha256": "e639f68eb749a816ba5df31ec18c542015c6bbc45e1d6c579d4102005cc4b6ab",
+      "contentDestinations": [
+        "docs/solutions/PLATFORM_RUNTIME.md",
+        "docs/OPERATIONS_RUNBOOK.md"
+      ]
+    },
+    {
+      "path": "docs/PRODUCT_ALIGNMENT.md",
+      "sha256": "ebea4eafec52ad7f19da7bb2ae874f597c43f540b399c44350c7edda45adc9bb",
+      "contentDestinations": [
+        "README.md",
+        "docs/solutions/SERVICE_BOUNDARIES.md",
+        "DATABASE_SCHEMA.md"
+      ]
+    },
+    {
+      "path": "docs/PRODUCT_MEDIA_ALIGNMENT.md",
+      "sha256": "f37eb2495cbae6a1bfafd41961ad8ad0992b2c7ffe4b59beea65cfcf17b45813",
+      "contentDestinations": [
+        "docs/solutions/PLATFORM_RUNTIME.md",
+        "docs/OPERATIONS_RUNBOOK.md"
+      ]
+    },
+    {
+      "path": "docs/PUBLIC_SHOPS.md",
+      "sha256": "702a188658a849f3117b5326046760dbbb2c7b0cbe84467176f7a21dcfc5c062",
+      "contentDestinations": [
+        "README.md",
+        "docs/solutions/SERVICE_BOUNDARIES.md",
+        "DATABASE_SCHEMA.md"
+      ]
+    },
+    {
+      "path": "docs/REDEMPTION_FINANCIAL_CONTEXT.md",
+      "sha256": "a323e8f8e998834311e13797e282e9303f7cfdaa7118910a854c81155c765345",
+      "contentDestinations": [
+        "docs/solutions/TRANSACTION_CONSISTENCY.md",
+        "DATABASE_SCHEMA.md"
+      ]
+    },
+    {
+      "path": "docs/REDEMPTION_NOTE.md",
+      "sha256": "67acf271133c80671f0fc01bf8137dc8247b42e5b4f53e36520f7a7a9a813d1c",
+      "contentDestinations": [
+        "docs/solutions/TRANSACTION_CONSISTENCY.md",
+        "DATABASE_SCHEMA.md"
+      ]
+    },
+    {
+      "path": "docs/REDEMPTION_QUERIES.md",
+      "sha256": "73fa715f4bbba11d8f387d9b19987d3f800d49a88d326d8faebddcec0c7e465d",
+      "contentDestinations": [
+        "docs/solutions/TRANSACTION_CONSISTENCY.md",
+        "DATABASE_SCHEMA.md"
+      ]
+    },
+    {
+      "path": "docs/ROCKETMQ_ALIGNMENT.md",
+      "sha256": "e50a053690aded3d25eba2b7dba66dc0dd48eda9eb76efe8605387104219a84d",
+      "contentDestinations": [
+        "docs/solutions/RELIABLE_EVENTS.md"
+      ]
+    },
+    {
+      "path": "docs/SEATA_ALIGNMENT.md",
+      "sha256": "a700c00cb2b4debd636706364c0dde7e181a0c3a7cf1cdfae1d517a4d1b11ff1",
+      "contentDestinations": [
+        "README.md",
+        "docs/solutions/SERVICE_BOUNDARIES.md",
+        "DATABASE_SCHEMA.md"
+      ]
+    },
+    {
+      "path": "docs/SUPPORT_ALIGNMENT.md",
+      "sha256": "ae5b6e985aac159ac416ced0b8123a0638297e3283c013e540e8ec1aa45ce419",
+      "contentDestinations": [
+        "README.md",
+        "docs/solutions/SERVICE_BOUNDARIES.md",
+        "DATABASE_SCHEMA.md"
+      ]
+    },
+    {
+      "path": "docs/TRADE_ALIGNMENT.md",
+      "sha256": "b081d322aa95e3463b88e23ec692b051b3334ac125c6f7fd71d125bef9ba2295",
+      "contentDestinations": [
+        "docs/solutions/TRANSACTION_CONSISTENCY.md",
+        "DATABASE_SCHEMA.md"
+      ]
+    },
+    {
+      "path": "docs/USER_CHANGE_AUDIT.md",
+      "sha256": "4d01a15010c118bf8a06185b7918913378666925c096ed3e72301f55ad878478",
+      "contentDestinations": [
+        "README.md",
+        "BACKEND_DEVELOPMENT.md",
+        "docs/README.md"
+      ]
+    },
+    {
+      "path": "docs/VM_REBOOT_RECOVERY.md",
+      "sha256": "a015d0db7b4ae26a6762789baea5300f7cbfccc14ccf5c5c8f7c8326463c6fc2",
+      "contentDestinations": [
+        "docs/DEPLOYMENT.md",
+        "docs/OPERATIONS_RUNBOOK.md"
+      ]
+    },
+    {
+      "path": "docs/XXL_JOB_ALIGNMENT.md",
+      "sha256": "d7bf79217b68071ee3569e93fa52599e2e2a067d0c63a6ccf3c2b77b9738bc11",
+      "contentDestinations": [
+        "docs/solutions/PLATFORM_RUNTIME.md",
+        "docs/OPERATIONS_RUNBOOK.md"
+      ]
+    },
+    {
+      "path": "docs/baseline/后端功能与接口细节说明.md",
+      "sha256": "93776e5fc599c1bcfc8c33cf0aba6a11b5e211836975ef73758013b7e3ede0d0",
+      "contentDestinations": [
+        "README.md",
+        "docs/solutions/SERVICE_BOUNDARIES.md",
+        "DATABASE_SCHEMA.md"
+      ]
+    },
+    {
+      "path": "docs/baseline/计费、补贴与结算计算细节.md",
+      "sha256": "a283e50692c46c8bfc03ac22f0d07492264fbf01c82af1a1a10d8c08686f7294",
+      "contentDestinations": [
+        "docs/solutions/TRANSACTION_CONSISTENCY.md",
+        "DATABASE_SCHEMA.md"
+      ]
+    },
+    {
+      "path": "docs/baseline/数据库表结构与开发数据说明.md",
+      "sha256": "2d186c5e51db6055bb82cd148aaee4a3b4e43b61d0fde1b3ea0bb55a479d4f8a",
+      "contentDestinations": [
+        "DATABASE_SCHEMA.md"
+      ]
+    },
+    {
+      "path": "docs/baseline/退款客服与资金结算业务细节.md",
+      "sha256": "09832833cc5cf3059e978dcd31701311feccddf6d7a1c7850189684910600413",
+      "contentDestinations": [
+        "docs/solutions/TRANSACTION_CONSISTENCY.md",
+        "DATABASE_SCHEMA.md"
+      ]
+    },
+    {
+      "path": "docs/baseline/API_ALIGNMENT.md",
+      "sha256": "c1a0f0a085d3309d4bc1c0f2c3429349010b2dcc3b2486456b207de7a34596a1",
+      "contentDestinations": [
+        "README.md",
+        "docs/solutions/SERVICE_BOUNDARIES.md",
+        "DATABASE_SCHEMA.md"
+      ]
+    }
+  ]
+}

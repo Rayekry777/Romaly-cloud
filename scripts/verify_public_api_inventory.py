@@ -208,25 +208,6 @@ def build_inventory() -> tuple[dict[str, Any], dict[str, Any]]:
     return matrix, drift
 
 
-def render_alignment(matrix: dict[str, Any]) -> str:
-    """Render the human-readable operation matrix from the generated JSON."""
-    summary = matrix["summary"]
-    lines = [
-        "# 单体接口到微服务的逐操作映射",
-        "",
-        "> 冻结单体基线保持 214 项不变；当前九份部署 OpenAPI 已覆盖 214/214 方法与路径。实现状态为 214 项已实现。operationId 与响应声明差异单独记录在 `contract-drift.json`，不以文档差异冒充业务差异。",
-        "",
-        f"> Gateway 覆盖 {summary['gatewayBaselineRoutes']} 项基线路由，并保留 {summary['gatewayReviewedAliases']} 项已审查导出别名；214/214 项安全声明与单体一致。",
-        "",
-        "| Method | Path | Owner | 单体 operationId | 微服务 operationId | 状态 |",
-        "|---|---|---|---|---|---|",
-    ]
-    for row in matrix["operations"]:
-        lines.append(
-            f"| {row['method']} | `{row['path']}` | {row['owner']} | "
-            f"`{row['monolithOperationId']}` | `{row['deployedOperationId']}` | "
-            f"{row['implementationStatus']} |")
-    return "\n".join(lines) + "\n"
 
 
 def write_outputs(matrix: dict[str, Any], drift: dict[str, Any]) -> None:
@@ -235,8 +216,6 @@ def write_outputs(matrix: dict[str, Any], drift: dict[str, Any]) -> None:
         json.dumps(matrix, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     (BASELINE_DIR / "contract-drift.json").write_text(
         json.dumps(drift, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    (BASELINE_DIR / "API_ALIGNMENT.md").write_text(
-        render_alignment(matrix), encoding="utf-8")
 
 
 def main() -> None:

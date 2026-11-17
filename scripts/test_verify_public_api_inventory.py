@@ -2,6 +2,8 @@
 from pathlib import Path
 import sys
 import unittest
+import tempfile
+from unittest.mock import patch
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -42,6 +44,13 @@ class PublicApiInventoryTest(unittest.TestCase):
         self.assertEqual(
             self.drift["summary"]["operationIdDrift"],
             len(self.drift["operationIdDifferences"]))
+
+    def test_generating_inventory_retains_json_without_recreating_historical_markdown(self):
+        with tempfile.TemporaryDirectory() as directory:
+            with patch.object(inventory, "BASELINE_DIR", Path(directory)):
+                inventory.write_outputs(self.matrix, self.drift)
+            self.assertEqual({"implementation-matrix.json", "contract-drift.json"},
+                             {path.name for path in Path(directory).iterdir()})
 
 
 if __name__ == "__main__":

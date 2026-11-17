@@ -123,6 +123,19 @@ XXL执行器地址为容器可达地址，处理器名称从源码@XxlJob提取�
 
 identity没有匿名“创建超级管理员”接口。首次需要由受控数据库初始化写入一条admin_user：唯一小写username、BCrypt摘要、display_name、role=PLATFORM_ADMIN、status=ACTIVE、force_password_change=1，created_by为空。密码摘要使用项目同一BCrypt实现（gensalt(10)），不把明文放入SQL或Git。第二次初始化先按username检查，已有账号不重置密码、不覆盖权限。
 
+使用只获identity库权限的受控数据库客户端连接roamly_identity，先执行查询；如果已有账号则跳过INSERT。将占位值替换为本环境确定的用户名、显示名和BCrypt摘要，执行结果应为1条新账号或0条已有账号，不回显摘要：
+
+```sql
+SELECT id, username, role, status FROM admin_user WHERE username = '<ADMIN_USERNAME>';
+INSERT INTO admin_user
+  (username, password_hash, display_name, role, status, force_password_change, created_by)
+SELECT '<ADMIN_USERNAME>', '<BCRYPT_HASH>', '<DISPLAY_NAME>',
+       'PLATFORM_ADMIN', 'ACTIVE', 1, NULL
+WHERE NOT EXISTS (SELECT 1 FROM admin_user WHERE username = '<ADMIN_USERNAME>');
+```
+
+这段初始化只由受控操作者执行，不配置成每次应用启动自动运行。多操作者同时初始化仍受username唯一约束保护，冲突后查询已有行，不重置账号。
+
 通过POST /api/v1/admin/auth/login登录后，立即PUT /api/v1/admin/auth/password修改初始密码，再使用管理能力创建其他管理员。该步骤属于人工首次引导，不存在可直接运行的匿名bootstrap接口。
 
 ### 演示链路

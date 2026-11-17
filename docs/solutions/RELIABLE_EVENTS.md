@@ -26,6 +26,8 @@ sequenceDiagram
 
 实际投递状态PENDING/SENT/CONFIRMED/CANCELLED，全局结果COMMITTED/UNKNOWN/ROLLED_BACK。发送后崩溃允许重发，CONFIRMED只证明Broker接受。Inbox和效果必须同事务，否则先保存去重、后执行失败会吞消息。
 
+Outbox是可靠记录机制，不等于每个领域都走MQ：例如support当前使用HTTP Outbox向platform幂等审计入口投递，identity保留HTTP兼容路径、测试部署启用RocketMQ。启用哪个transport以各服务配置和实际发布为准；HTTP接收方用自己的命令去重事务维护审计幂等。
+
 ## Seata未知结果
 
 只有TC明确终态或受限明确提交回调才能解除UNKNOWN。TC清理后的Finished、NOT_FOUND和超时不能证明成功。
