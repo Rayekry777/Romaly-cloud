@@ -1,0 +1,15 @@
+{
+  "gatewayGitSha": "7cf6a398add0dbd39c465acb5c1ba3473367a0ca",
+  "identityGitSha": "7cf6a398add0dbd39c465acb5c1ba3473367a0ca",
+  "transport": "VM_GATEWAY_HTTP",
+  "statuses": [
+    401,
+    401,
+    401,
+    401,
+    429
+  ],
+  "realTcpAddressKeyCount": 5,
+  "forgedHeadersBypassLimit": false,
+  "phoneAndTokenRetained": false
+}

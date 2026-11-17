@@ -1,0 +1,40 @@
+{
+  "checks": [
+    "merchant scope appends three application and two shop governance facts",
+    "all allowed actions preserve semantic retry receipts",
+    "merchant caller cannot append identity action",
+    "identity verification caller cannot append merchant action",
+    "cross-object merchant action pairs are rejected",
+    "merchant caller cannot append unrelated governance action",
+    "gateway rejects both internal paths",
+    "platform database contains one fact and receipt per allowed action"
+  ],
+  "allPassed": true,
+  "databaseMigration": "V2",
+  "merchantAuditScope": "platform.audit.merchant",
+  "allowedActionObjects": [
+    {
+      "action": "MERCHANT_APPLICATION_SENSITIVE_VIEWED",
+      "objectType": "MERCHANT_APPLICATION"
+    },
+    {
+      "action": "MERCHANT_APPLICATION_APPROVED",
+      "objectType": "MERCHANT_APPLICATION"
+    },
+    {
+      "action": "MERCHANT_APPLICATION_REJECTED",
+      "objectType": "MERCHANT_APPLICATION"
+    },
+    {
+      "action": "SHOP_SUSPENDED",
+      "objectType": "SHOP"
+    },
+    {
+      "action": "SHOP_ACTIVATED",
+      "objectType": "SHOP"
+    }
+  ],
+  "gitSha": "f92df084f7a90fab9061a36cfdd07f46ec732b83",
+  "imageId": "sha256:085d30fafb7c07be33c1aea032ad55877a4b430cd7d2af2cce628dc52f762efa",
+  "verifiedAt": "2026-10-28T09:50:09.434392+00:00"
+}

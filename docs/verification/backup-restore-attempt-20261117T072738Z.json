@@ -1,0 +1,14 @@
+{
+  "verifiedAt": "2026-11-17T07:27:38.074811+00:00",
+  "gitSha": "0de4af24b8395c6202ba0e07e8236ebea90ea688",
+  "status": "FAILED",
+  "backupDirectory": "/home/ub001/roamly-cloud/backups/20261117T072738Z-0de4af24b839",
+  "restoreProject": "roamly-restore-20261117t072738z",
+  "currentEnvironmentOverwritten": false,
+  "dataVolumesDeleted": false,
+  "credentialsExposed": false,
+  "checks": [],
+  "failureType": "RuntimeError",
+  "failureClassification": "ARCHIVE_OWNER_PERMISSION_CONVERGENCE",
+  "activeEnvironmentRecovered": true
+}

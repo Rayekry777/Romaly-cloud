@@ -1,0 +1,115 @@
+{
+  "sourceCommit": "61530c8a4d9f3557f0c91f51f0f092d8ddeb4e36",
+  "kind": "REAL_MONOLITH_ISOLATED_MYSQL_REDIS",
+  "scheduledJobsEnabled": false,
+  "cases": [
+    {
+      "name": "registration-code-136",
+      "status": 204
+    },
+    {
+      "name": "registration-136",
+      "status": 200,
+      "code": "OK"
+    },
+    {
+      "name": "registration-code-137",
+      "status": 204
+    },
+    {
+      "name": "registration-137",
+      "status": 200,
+      "code": "OK"
+    },
+    {
+      "name": "avatar-requires-merchant",
+      "status": 401,
+      "code": "UNAUTHORIZED"
+    },
+    {
+      "name": "avatar-invalid-id",
+      "status": 400,
+      "code": "VALIDATION_FAILED"
+    },
+    {
+      "name": "avatar-media-missing",
+      "status": 404,
+      "code": "BUSINESS_MEDIA_NOT_FOUND"
+    },
+    {
+      "name": "upload-wrong-purpose",
+      "status": 201,
+      "code": "OK"
+    },
+    {
+      "name": "avatar-wrong-purpose",
+      "status": 400,
+      "code": "BUSINESS_MEDIA_INVALID_TYPE"
+    },
+    {
+      "name": "upload-foreign-avatar",
+      "status": 201,
+      "code": "OK"
+    },
+    {
+      "name": "avatar-not-owned",
+      "status": 403,
+      "code": "BUSINESS_MEDIA_NOT_OWNED"
+    },
+    {
+      "name": "upload-first-avatar",
+      "status": 201,
+      "code": "OK"
+    },
+    {
+      "name": "bind-first-avatar",
+      "status": 200,
+      "code": "OK",
+      "profilePathMatches": true
+    },
+    {
+      "name": "read-first-avatar",
+      "status": 200,
+      "bytesMatch": true
+    },
+    {
+      "name": "repeat-bound-avatar",
+      "status": 409,
+      "code": "BUSINESS_MEDIA_EXPIRED"
+    },
+    {
+      "name": "upload-second-avatar",
+      "status": 201,
+      "code": "OK"
+    },
+    {
+      "name": "replace-avatar",
+      "status": 200,
+      "code": "OK"
+    },
+    {
+      "name": "old-avatar-hidden",
+      "status": 404,
+      "code": "BUSINESS_MEDIA_NOT_FOUND"
+    },
+    {
+      "name": "read-second-avatar",
+      "status": 200,
+      "bytesMatch": true
+    },
+    {
+      "name": "profile-has-second-avatar",
+      "status": 200,
+      "code": "OK",
+      "profilePathMatches": true
+    },
+    {
+      "name": "owner-logout",
+      "status": 204
+    },
+    {
+      "name": "other-logout",
+      "status": 204
+    }
+  ]
+}

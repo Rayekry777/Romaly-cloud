@@ -1,0 +1,72 @@
+{
+  "gitSha": "e580b727f3a1993c37e5456bb73d5fa484402ade",
+  "verifiedAt": "2026-10-25T09:54:39.143967+00:00",
+  "checks": [
+    "service identity, external bearer and method/path boundary",
+    "minimal purchase snapshot and database-backed nonce replay rejection",
+    "conditional reserve, SOLD_OUT transition and business idempotency",
+    "idempotent stock restoration and sold-count confirmation",
+    "off-sale, validation and missing-product failures leave facts unchanged",
+    "two-key concurrent reserve has one winner and no negative stock",
+    "real MySQL facts and command receipts share product database",
+    "actual OpenAPI, Knife4j policy and Gateway internal isolation",
+    "product V2 schema unchanged",
+    "all product and command fixtures cleaned",
+    "single refund, string IDs, immutable snapshots and fingerprint replay",
+    "positive IDs, reason enum and issued refund policy fail closed",
+    "order refund locks sorted vouchers and totals authoritative snapshots",
+    "finance facts, execution attempt and three committed Outbox events",
+    "final finance failure rolls trade branch back and same key recovers",
+    "identity outage fails closed and the original request recovers",
+    "trade outage fails closed and the original request recovers",
+    "actual OpenAPI, Knife4j and Gateway internal isolation",
+    "trade V5, finance V4 and cross-database denial",
+    "Seata undo and coordinator rows clean after commit and rollback",
+    "business fixtures and generated service nonces cleaned",
+    "previous four-service rollback and current restore",
+    "read-only roots, bounded logs and only Gateway port published"
+  ],
+  "allPassed": true,
+  "imageIds": {
+    "identity": "sha256:9e50ba8207de04459f13a48a6ae3cd6680dc8035b3059fe35d0ceeb1f47dd8cf",
+    "product": "sha256:76a99a53f1848cc09511fa078dd64b59e4e92707725fb74e9c1fbaeb02364b1a",
+    "trade": "sha256:02b931a552d9deeea1bd0018490bb29012a8cf5156a20cabd150befce2d82efd",
+    "finance": "sha256:4fea731adeaab085b6f5e6d33709d03dfdfb6b4ea53f4b26c52718148ae27ce5"
+  },
+  "release": "/home/ub001/roamly-cloud/releases/e580b727f3a1993c37e5456bb73d5fa484402ade/finance-refund-request",
+  "databaseMigrations": {
+    "product": "V2",
+    "trade": "V5",
+    "finance": "V4"
+  },
+  "fixtureRows": {
+    "identity": 0,
+    "trade": 0,
+    "finance": 0
+  },
+  "deployedOpenApiVerified": true,
+  "refundPolicySnapshotVerified": true,
+  "consumerRefundRequestVerified": true,
+  "seataRollbackVerified": true,
+  "dependencyOutageVerified": true,
+  "rollbackVerified": true,
+  "verifiedMetadataSynchronized": true,
+  "historicalCapabilityEvidencePreserved": true,
+  "credentialsExposed": false,
+  "publishedPorts": [
+    18080
+  ],
+  "notVerified": [
+    "refund list detail and timeline",
+    "refund approval",
+    "worker lease",
+    "external refund channel",
+    "result writeback retry and manual handling",
+    "refund ledger reversal",
+    "refund versus redemption or settlement races",
+    "process kill",
+    "power failure",
+    "multi-instance contention",
+    "TLS"
+  ]
+}

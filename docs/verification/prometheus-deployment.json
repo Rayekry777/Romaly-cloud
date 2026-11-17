@@ -1,0 +1,64 @@
+{
+  "gitSha": "8d143fc6b5e5da26bb4c06dd028927650a66cd34",
+  "version": "3.14.0",
+  "image": "prom/prometheus@sha256:5ce7540c3c00ef4ab0c9d2c995c6a5b9c421f44b4a115d97a2c7af3b1c21cbb0",
+  "imageUser": "nobody",
+  "release": "/home/ub001/roamly-cloud/releases/8d143fc6b5e5da26bb4c06dd028927650a66cd34/prometheus",
+  "verifiedAt": "2026-11-16T14:53:47.436358+00:00",
+  "targets": {
+    "alertmanager": "up",
+    "roamly-content": "up",
+    "roamly-discovery": "up",
+    "roamly-finance": "up",
+    "roamly-gateway": "up",
+    "roamly-identity": "up",
+    "roamly-merchant": "up",
+    "roamly-platform": "up",
+    "roamly-product": "up",
+    "roamly-support": "up",
+    "roamly-trade": "up",
+    "seata-server": "up"
+  },
+  "serviceGitShas": {
+    "gateway": "dcf92a148331095f192059763dbf2268f4280ac4",
+    "identity": "7d7179bdfd6bb52ace1a5d0c75c4ce8ac64d23f7",
+    "merchant": "5d15bca502481ee63dc03009982deaa3329c17f9",
+    "platform": "f9cfa09cd046bc2f91a712ee0f5574e54577b164",
+    "content": "5c56eb29e1458a2f255676dacb197aab693c1436",
+    "product": "c08c4f872b8141f31d1467e8b1bc63b652681f30",
+    "trade": "cc1992675d8232db396d23be4ac9d49fdc0f88e2",
+    "finance": "6f66f408163d75fd801343b0e9bdb3c47195724b",
+    "support": "36c68d5c45174d4289cd2b7cfa4763fb38cd3939",
+    "discovery": "5d15bca502481ee63dc03009982deaa3329c17f9"
+  },
+  "seataGitSha": "d1f0d1d71a3b06f54d632e67f99e1dd939c6361d",
+  "seataTransactionMetricVerified": true,
+  "metricChecks": {
+    "gateway": true,
+    "identity": true,
+    "merchant": true,
+    "platform": true,
+    "content": true,
+    "product": true,
+    "trade": true,
+    "finance": true,
+    "support": true,
+    "discovery": true
+  },
+  "publicActuatorStatus": 404,
+  "publicPrometheusStatus": 404,
+  "publishedPorts": [
+    18080
+  ],
+  "retention": "7d",
+  "lifecycleApiEnabled": false,
+  "alertRulesValidated": [
+    "RoamlyHighServerErrorRate",
+    "RoamlyServiceUnavailable"
+  ],
+  "alertmanagerRoutingImplemented": true,
+  "alertNotificationDeliveryImplemented": false,
+  "grafanaImplemented": true,
+  "logAggregationImplemented": false,
+  "distributedTracingImplemented": false
+}

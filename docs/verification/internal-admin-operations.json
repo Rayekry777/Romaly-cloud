@@ -1,0 +1,42 @@
+{
+  "gitSha": "54c74387d4cd1e2130b2e83736da3c25d61a85c9",
+  "imageId": "sha256:8487e71c6eeed1b973f2a2d32ca5dedd7ce1f059dd203e2ed93e5f70d11e1574",
+  "verifiedAt": "2026-09-20T08:54:09.338924+00:00",
+  "containers": [
+    {
+      "name": "/roamly-cloud-identity-1",
+      "health": "healthy",
+      "publishedPorts": []
+    },
+    {
+      "name": "/roamly-cloud-gateway-1",
+      "health": "healthy",
+      "publishedPorts": [
+        "18080"
+      ]
+    },
+    {
+      "name": "/roamly-cloud-nacos-1",
+      "health": "healthy",
+      "publishedPorts": []
+    },
+    {
+      "name": "/roamly-cloud-mysql-1",
+      "health": "healthy",
+      "publishedPorts": []
+    },
+    {
+      "name": "/roamly-cloud-redis-1",
+      "health": "healthy",
+      "publishedPorts": []
+    }
+  ],
+  "identityRecentErrorLines": 0,
+  "sensitivePatternsDetected": false,
+  "nacosClientLogDirectory": "/tmp/logs/nacos",
+  "logPersistenceImplemented": false,
+  "existingEnvironmentOverwritten": false,
+  "probeAppenderErrors": 0,
+  "temporaryFixtureFilesRemaining": 0,
+  "finalProbesVerifiedAt": "2026-09-20T08:55:12.872765+00:00"
+}

@@ -1,0 +1,88 @@
+{
+  "gitSha": "ecb5a30db83db00077ff462176a3a336a0163bdb",
+  "attempt": 2,
+  "verifiedAt": "2026-11-05T09:26:04.904865+00:00",
+  "allPassed": false,
+  "firstError": {
+    "case": "same-order consumer single-voucher versus admin different-voucher concurrency",
+    "consumerHttpStatus": 500,
+    "consumerCode": "INTERNAL_ERROR",
+    "adminCommandSucceeded": true,
+    "exceptionChain": [
+      "org.springframework.dao.CannotAcquireLockException",
+      "com.mysql.cj.jdbc.exceptions.MySQLTransactionRollbackException"
+    ],
+    "sqlOperation": "INSERT INTO refund_order_decision_guard(order_id)",
+    "location": "FinanceRefundTransaction.create -> JdbcCommandDeduplication.execute supplier"
+  },
+  "deadlockCounter": {
+    "source": "information_schema.INNODB_METRICS.lock_deadlocks",
+    "before": 0,
+    "after": 1,
+    "status": "enabled"
+  },
+  "mysqlError": {
+    "number": 1213,
+    "sqlState": "40001"
+  },
+  "sanitizedWaitGraph": {
+    "transaction1": {
+      "holds": "roamly_finance.command_deduplication PRIMARY, X gap before record",
+      "waitsFor": "roamly_finance.refund_order_decision_guard PRIMARY, X record not gap"
+    },
+    "transaction2": {
+      "holds": "roamly_finance.refund_order_decision_guard PRIMARY, X record not gap",
+      "waitsFor": "roamly_finance.command_deduplication PRIMARY, X gap before record insert intention"
+    },
+    "victim": "transaction1"
+  },
+  "inference": "Consumer acquires command deduplication before guard; managed approval may acquire another command deduplication row while holding guard, leaving an inverse lock cycle. Requires core code fix and fresh concurrency verification.",
+  "passedBeforeFailure": [
+    "three public write routes deployed with actual OpenAPI and Knife4j",
+    "merchant UNUSED auto and dual amount/input order/current display",
+    "merchant USED pending review/no attempt/no wakeup",
+    "administrator immediate manual approval",
+    "public permission/validation/order gates",
+    "late finance failure Seata rollback followed by same-key recovery"
+  ],
+  "previousImagesRestored": true,
+  "previousServices": {
+    "trade": {
+      "imageId": "sha256:bb54c7fbdbb0d441fbea5252a4fb35470f0a9f2d7d021cbf821968e419b1363b",
+      "running": true,
+      "health": "healthy"
+    },
+    "finance": {
+      "imageId": "sha256:67e88524e26fee7da9ab4b9137194361ff46879a95269ff5f58df74d3194ece9",
+      "running": true,
+      "health": "healthy"
+    }
+  },
+  "cleanupComplete": true,
+  "fixturesRemaining": {
+    "identity.admin_user": 0,
+    "identity.user": 0,
+    "merchant.merchant_account": 0,
+    "merchant.shop": 0,
+    "product.voucher_product": 0,
+    "trade.voucher_order": 0,
+    "trade.user_voucher": 0,
+    "finance.voucher_refund": 0,
+    "finance.payment_transaction": 0
+  },
+  "runningCloudComponents": 23,
+  "brokerHealthy": true,
+  "publishedPorts": [
+    18080
+  ],
+  "credentialsExposed": false,
+  "notVerified": [
+    "same-order concurrency success",
+    "consumer replay during trade outage",
+    "four dependency outage recovery",
+    "manual FAILED retry/unique lease",
+    "new internal GET security probes",
+    "full stage21 parity",
+    "existing payment flow with old product global outcome endpoint"
+  ]
+}

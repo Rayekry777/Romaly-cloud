@@ -1,0 +1,139 @@
+server:
+  port: ${SERVER_PORT:8080}
+  forward-headers-strategy: none
+spring:
+  application:
+    name: roamly-finance
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+  cloud:
+    nacos:
+      discovery:
+        enabled: false
+  datasource:
+    url: jdbc:mysql://${DB_HOST}:${DB_PORT:3306}/roamly_finance?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai&characterEncoding=UTF-8
+    username: roamly_finance
+    password: ${FINANCE_DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 8
+      minimum-idle: 1
+  flyway:
+    clean-disabled: true
+    validate-on-migrate: true
+seata:
+  enabled: ${SEATA_ENABLED:false}
+  application-id: roamly-finance
+  tx-service-group: roamly_finance_tx_group
+  enable-auto-data-source-proxy: true
+  data-source-proxy-mode: AT
+  registry:
+    type: nacos
+    nacos:
+      application: seata-server
+      server-addr: ${NACOS_SERVER_ADDR:}
+      namespace: roamly-dev
+      group: SEATA_GROUP
+      cluster: default
+      username: ${NACOS_USERNAME:}
+      password: ${NACOS_PASSWORD:}
+  config:
+    type: file
+  service:
+    vgroup-mapping:
+      roamly_finance_tx_group: default
+    disable-global-transaction: false
+  client:
+    undo:
+      log-table: undo_log
+      data-validation: true
+      only-care-update-columns: true
+      log-serialization: jackson
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+ray:
+  internal:
+    redemption-read-trusted-keys: ${RAY_INTERNAL_REDEMPTION_READ_TRUSTED_KEYS:{}}
+    caller: ${RAY_INTERNAL_CALLER:roamly-finance}
+    key-id: ${RAY_INTERNAL_KEY_ID:unconfigured}
+    private-key: ${RAY_INTERNAL_PRIVATE_KEY:unconfigured}
+    identity:
+      caller: ${RAY_INTERNAL_IDENTITY_ADMIN_CALLER:roamly-finance}
+      key-id: ${RAY_INTERNAL_IDENTITY_ADMIN_KEY_ID:unconfigured}
+      private-key: ${RAY_INTERNAL_IDENTITY_ADMIN_PRIVATE_KEY:unconfigured}
+    merchant-session:
+      caller: ${RAY_INTERNAL_MERCHANT_SESSION_CALLER:roamly-finance}
+      key-id: ${RAY_INTERNAL_MERCHANT_SESSION_KEY_ID:unconfigured}
+      private-key: ${RAY_INTERNAL_MERCHANT_SESSION_PRIVATE_KEY:unconfigured}
+    trade-refund:
+      caller: ${RAY_INTERNAL_TRADE_REFUND_CALLER:roamly-finance}
+      key-id: ${RAY_INTERNAL_TRADE_REFUND_KEY_ID:unconfigured}
+      private-key: ${RAY_INTERNAL_TRADE_REFUND_PRIVATE_KEY:unconfigured}
+    trade-managed-refund:
+      caller: ${RAY_INTERNAL_TRADE_MANAGED_REFUND_CALLER:roamly-finance}
+      key-id: ${RAY_INTERNAL_TRADE_MANAGED_REFUND_KEY_ID:unconfigured}
+      private-key: ${RAY_INTERNAL_TRADE_MANAGED_REFUND_PRIVATE_KEY:unconfigured}
+    trade-finance:
+      caller: ${RAY_INTERNAL_TRADE_FINANCE_CALLER:roamly-finance}
+      key-id: ${RAY_INTERNAL_TRADE_FINANCE_KEY_ID:unconfigured}
+      private-key: ${RAY_INTERNAL_TRADE_FINANCE_PRIVATE_KEY:unconfigured}
+    payment-trusted-keys: ${RAY_INTERNAL_PAYMENT_TRUSTED_KEYS:{}}
+  trade:
+    managed-refund-url: ${RAY_TRADE_MANAGED_REFUND_URL:}
+  refund:
+    max-attempts: ${RAY_REFUND_MAX_ATTEMPTS:3}
+    lease-seconds: ${RAY_REFUND_LEASE_SECONDS:30}
+    mock:
+      outcome: ${RAY_REFUND_MOCK_OUTCOME:SUCCESS}
+      slow-once-millis: ${RAY_REFUND_MOCK_SLOW_ONCE_MILLIS:60000}
+  settlement:
+    lease-seconds: ${RAY_SETTLEMENT_LEASE_SECONDS:30}
+    mock:
+      outcome: ${RAY_SETTLEMENT_MOCK_OUTCOME:SUCCESS}
+      slow-once-millis: ${RAY_SETTLEMENT_MOCK_SLOW_ONCE_MILLIS:60000}
+  rocketmq:
+    namesrv-addr: ${RAY_ROCKETMQ_NAMESRV_ADDR:}
+    finance-producer-enabled: ${RAY_ROCKETMQ_FINANCE_PRODUCER_ENABLED:false}
+    finance-producer-access-key: ${RAY_ROCKETMQ_FINANCE_PRODUCER_ACCESS_KEY:}
+    finance-producer-secret-key: ${RAY_ROCKETMQ_FINANCE_PRODUCER_SECRET_KEY:}
+    refund-consumer-enabled: ${RAY_ROCKETMQ_REFUND_CONSUMER_ENABLED:false}
+    refund-consumer-access-key: ${RAY_ROCKETMQ_REFUND_CONSUMER_ACCESS_KEY:}
+    refund-consumer-secret-key: ${RAY_ROCKETMQ_REFUND_CONSUMER_SECRET_KEY:}
+    dead-letter-access-key: ${RAY_ROCKETMQ_DEAD_LETTER_ACCESS_KEY:}
+    dead-letter-secret-key: ${RAY_ROCKETMQ_DEAD_LETTER_SECRET_KEY:}
+  job:
+    enabled: ${XXL_JOB_ENABLED:false}
+    admin-addresses: ${XXL_JOB_ADMIN_ADDRESSES:}
+    access-token: ${XXL_JOB_ACCESS_TOKEN:}
+    app-name: roamly-finance
+    address: ${XXL_JOB_EXECUTOR_ADDRESS:}
+    ip: ${XXL_JOB_EXECUTOR_IP:}
+    port: ${XXL_JOB_EXECUTOR_PORT:9995}
+    log-path: ${XXL_JOB_LOG_PATH:/tmp/xxl-job}
+    log-retention-days: ${XXL_JOB_LOG_RETENTION_DAYS:30}
+springdoc:
+  swagger-ui:
+    enabled: false
+management:
+  logging:
+    export:
+      otlp:
+        enabled: false
+  otlp:
+    metrics:
+      export:
+        enabled: false
+  server:
+    port: ${MANAGEMENT_SERVER_PORT:9090}
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}

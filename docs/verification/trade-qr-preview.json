@@ -1,0 +1,43 @@
+{
+  "gitSha": "3e4766b917a03800d913bc80923f28cacf92e1c8",
+  "verifiedAt": "2026-10-25T08:26:22.454622+00:00",
+  "checks": [
+    "consumer lazily creates one fixed signed QR and repeated issue is stable",
+    "consumer authentication, ownership, state and validity checks match",
+    "merchant QR preview writes only five-minute QR_CODE context",
+    "malformed, tampered, expired, mismatched and cross-shop QR values are rejected",
+    "identity, merchant and product outages fail closed and recover",
+    "actual OpenAPI, Knife4j and Gateway internal isolation",
+    "all database and Redis fixtures cleaned",
+    "previous trade rollback and current restore",
+    "read-only root, bounded logs and only Gateway port published"
+  ],
+  "allPassed": true,
+  "tradeImageId": "sha256:a66e60cb4a46d054f4630de893ddffd7bae6a1779f8f1670c10874c81655de5f",
+  "release": "/home/ub001/roamly-cloud/releases/3e4766b917a03800d913bc80923f28cacf92e1c8/trade-qr-preview",
+  "credentialPath": "/home/ub001/roamly-cloud/trade-qr/hmac-v1.env",
+  "databaseMigrations": {
+    "trade": "V3"
+  },
+  "fixtureRows": 13,
+  "deployedOpenApiVerified": true,
+  "knife4jVerified": true,
+  "fixedQrIssueVerified": true,
+  "qrPreviewVerified": true,
+  "readOnlyPreviewVerified": true,
+  "dependencyOutagesVerified": true,
+  "rollbackVerified": true,
+  "credentialsExposed": false,
+  "publishedPorts": [
+    18080
+  ],
+  "notVerified": [
+    "redemption confirmation",
+    "multi-use decrement",
+    "redemption ledger",
+    "reversal",
+    "process kill",
+    "power failure",
+    "TLS"
+  ]
+}

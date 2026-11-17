@@ -1,0 +1,48 @@
+{
+  "gitSha": "f62e955d7c6ea9c3a16d60bd8c0d09ce28096ad7",
+  "verifiedAt": "2026-10-25T08:10:29.146346+00:00",
+  "checks": [
+    "real merchant session, hashed code, product presentation and five-minute context",
+    "preview leaves voucher, redemption, ledger and Outbox unchanged",
+    "400, 401, shop hiding, state and validity errors match",
+    "disabled merchant authority is rejected immediately",
+    "merchant and product outages fail closed and recover",
+    "actual OpenAPI and Gateway internal isolation",
+    "all cross-database and Redis fixtures cleaned",
+    "previous merchant/product/trade rollback and current restore",
+    "read-only roots, bounded logs and only Gateway port published"
+  ],
+  "allPassed": true,
+  "merchantImageId": "sha256:7371f0566148bcaffab471b3d6ad411ac37443398595f5f023d42a610d008595",
+  "productImageId": "sha256:9c6763240378aaa543621de4ee8c86e1fa11bc2a88695298467a93cb86b21b66",
+  "tradeImageId": "sha256:eabdf483560593c87d984c93525de88f44368ea21cffd6114df28c612a5dcde9",
+  "release": "/home/ub001/roamly-cloud/releases/f62e955d7c6ea9c3a16d60bd8c0d09ce28096ad7/redemption-preview",
+  "credentialPath": "/home/ub001/roamly-cloud/trade-redemption/credentials-v1.json",
+  "databaseMigrations": {
+    "merchant": "V4",
+    "product": "V2",
+    "trade": "V3"
+  },
+  "fixtureRows": 7,
+  "deployedOpenApiVerified": true,
+  "merchantAuthorityVerified": true,
+  "productPresentationVerified": true,
+  "redisPreviewTtlVerified": true,
+  "readOnlyPreviewVerified": true,
+  "dependencyOutagesVerified": true,
+  "rollbackVerified": true,
+  "credentialsExposed": false,
+  "publishedPorts": [
+    18080
+  ],
+  "notVerified": [
+    "QR token preview",
+    "redemption confirmation",
+    "multi-use decrement",
+    "redemption ledger",
+    "reversal",
+    "process kill",
+    "power failure",
+    "TLS"
+  ]
+}

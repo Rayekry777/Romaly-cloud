@@ -1,0 +1,73 @@
+{
+  "gitSha": "98039c58d3853419d1e98627cbe014d64bdf4e11",
+  "imageIds": {
+    "merchant": "sha256:32789e1d0dc091296e3debb6e12bf710682f3f4e97f4b7bb1662b9fc16524c26",
+    "support": "sha256:2b0d74c22ade712017dd33b82a39a88f839736f37cc0f132072dd4baa5a16a36"
+  },
+  "release": "/home/ub001/roamly-cloud/releases/98039c58d3853419d1e98627cbe014d64bdf4e11/support-merchant-read",
+  "verifiedAt": "2026-10-28T08:38:35.843765+00:00",
+  "checks": [
+    "owned stable list with unread tag SLA and no embedded messages",
+    "detail exposes latest public messages and bound contentPath only",
+    "latest before after empty cursor pages and monotonic read advance",
+    "message cursor conflict ownership validation and auth errors",
+    "ownership hiding string ID paging and authentication errors",
+    "identity outage fails closed and consumer query recovers",
+    "consumer APIs leave ticket message attachment tag facts unchanged",
+    "close and assigned reopen preserve state windows versions and SLA",
+    "resolved ticket reopens OPEN and expired CLOSED stays unchanged",
+    "concurrent close has one winner and one version increment",
+    "reply atomically wakes claimed ticket and binds own attachment",
+    "attachment conflict rolls back message binding and ticket version",
+    "reply validation state gates and concurrent messages stay lossless",
+    "actual OpenAPI exact routes refs security errors and Knife4j only",
+    "support stays on V2 and cross-database identity read is denied",
+    "merchant authentication and activation gate enforced",
+    "account-scoped list unread count and large page verified",
+    "detail exposes latest public messages and merchant path only",
+    "same-shop account and applicant-type boundaries return 404",
+    "merchant support ID and paging validation enforced",
+    "account disabled suspended shop and missing shop gates verified",
+    "merchant outage fails closed and support recovers",
+    "merchant list and detail remain read-only",
+    "actual OpenAPI contract and internal Gateway isolation verified",
+    "support V2 merchant V4 and cross-database denial verified",
+    "previous merchant and support rollback then current restore",
+    "read-only roots bounded logs and only Gateway port published"
+  ],
+  "allPassed": true,
+  "databaseMigrations": {
+    "merchant": "V4",
+    "support": "V2"
+  },
+  "fixtureRows": {
+    "merchantAccounts": 0,
+    "shops": 0,
+    "tickets": 0,
+    "messages": 0,
+    "attachments": 0,
+    "readCursors": 0
+  },
+  "merchantTicketReadImplemented": true,
+  "merchantTicketReadVerified": true,
+  "sameShopAccountIsolationVerified": true,
+  "merchantOperatingGateVerified": true,
+  "dependencyOutageVerified": true,
+  "crossVersionRollbackVerified": true,
+  "deployedOpenApiVerified": true,
+  "credentialsExposed": false,
+  "publishedPorts": [
+    18080
+  ],
+  "notVerified": [
+    "merchant ticket create message cursor reply and attachment commands",
+    "administrator workbench",
+    "attachment upload and content download",
+    "tag and transfer writes",
+    "SLA scheduled tasks",
+    "process kill",
+    "power failure",
+    "multi-instance contention",
+    "TLS"
+  ]
+}

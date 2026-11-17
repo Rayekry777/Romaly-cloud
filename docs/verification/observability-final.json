@@ -1,0 +1,135 @@
+{
+  "gitSha": "5dc637e78095bdb3982754edcf9662099fcbc8e4",
+  "verifiedAt": "2026-11-17T06:14:40.754747+00:00",
+  "status": "PASSED",
+  "scope": "stage-20-single-vm-test-edition",
+  "static": {
+    "xxlHandlerCount": 20,
+    "xxlSourceFileCount": 19,
+    "xxlTraceCoverage": 19,
+    "businessLocalFallbackCount": 6,
+    "sseHeartbeatExemptionCount": 1,
+    "dependencies": {
+      "gateway": {
+        "opentelemetry": true,
+        "prometheus": true
+      },
+      "identity": {
+        "opentelemetry": true,
+        "prometheus": true
+      },
+      "merchant": {
+        "opentelemetry": true,
+        "prometheus": true
+      },
+      "platform": {
+        "opentelemetry": true,
+        "prometheus": true
+      },
+      "content": {
+        "opentelemetry": true,
+        "prometheus": true
+      },
+      "product": {
+        "opentelemetry": true,
+        "prometheus": true
+      },
+      "trade": {
+        "opentelemetry": true,
+        "prometheus": true
+      },
+      "finance": {
+        "opentelemetry": true,
+        "prometheus": true
+      },
+      "support": {
+        "opentelemetry": true,
+        "prometheus": true
+      },
+      "discovery": {
+        "opentelemetry": true,
+        "prometheus": true
+      }
+    }
+  },
+  "focusedEvidence": {
+    "grafanaPanelCount": 11,
+    "grafanaDatasourceCount": 3,
+    "alertmanagerSyntheticRouting": true,
+    "tempoPersistence": true,
+    "lokiRedaction": true,
+    "focusedEvidence": [
+      "prometheus-deployment.json",
+      "tempo-deployment.json",
+      "loki-deployment.json",
+      "alertmanager-deployment.json",
+      "grafana-deployment.json",
+      "xxl-job-tracing.json",
+      "seata-transactions.json"
+    ]
+  },
+  "runtime": {
+    "runningContainerCount": 24,
+    "unhealthyContainerCount": 0,
+    "publishedContainers": [
+      "roamly-cloud-gateway-1"
+    ],
+    "publishedPorts": [
+      18080
+    ],
+    "xxlJobEnabledServices": {
+      "identity": true,
+      "merchant": true,
+      "platform": true,
+      "product": true,
+      "trade": true,
+      "finance": true,
+      "support": true,
+      "discovery": true
+    },
+    "xxlActiveHandlerCount": 20,
+    "xxlHandlersWithSuccessfulRun": 20,
+    "prometheusTargets": {
+      "alertmanager": "up",
+      "roamly-content": "up",
+      "roamly-discovery": "up",
+      "roamly-finance": "up",
+      "roamly-gateway": "up",
+      "roamly-identity": "up",
+      "roamly-merchant": "up",
+      "roamly-platform": "up",
+      "roamly-product": "up",
+      "roamly-support": "up",
+      "roamly-trade": "up",
+      "seata-server": "up"
+    },
+    "tempoApplicationServices": [
+      "roamly-content",
+      "roamly-discovery",
+      "roamly-finance",
+      "roamly-gateway",
+      "roamly-identity",
+      "roamly-merchant",
+      "roamly-platform",
+      "roamly-product",
+      "roamly-support",
+      "roamly-trade"
+    ],
+    "lokiRequiredServiceLabelCount": 22,
+    "lokiRecentLogLineCount": 2536,
+    "sensitiveSecretValueMatches": 0,
+    "bearerCredentialMatches": 0,
+    "rawPasswordAssignmentMatches": 0,
+    "traceSeedStatuses": {
+      "content": 200,
+      "discovery": 200
+    },
+    "publicPrometheusStatus": 404,
+    "publicInternalStatus": 404
+  },
+  "limitations": [
+    "Alertmanager external notification receiver is not configured",
+    "Message panels are retry/backlog log signals, not exact RocketMQ queue depth",
+    "TLS, multi-instance applications and multi-Broker HA remain post-test-edition work"
+  ]
+}

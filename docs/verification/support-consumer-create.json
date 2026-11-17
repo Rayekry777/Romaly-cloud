@@ -1,0 +1,77 @@
+{
+  "gitSha": "0c089614313759d5fb8b42480a9fc54248a37658",
+  "imageIds": {
+    "trade": "sha256:71cdcc094d7c544433eaf0640660b866fb1f6255d7f0d1f5f2b977ef68dc1cfe",
+    "finance": "sha256:7c465a8295970ff809d32b2e3b96608e172376ad8a189e0dffa6fd579ba283f2",
+    "support": "sha256:cf3aea13789fa40028084a8a61ad6127f33a6eda1ad266c8beb6e79510f5fb6c"
+  },
+  "release": "/home/ub001/roamly-cloud/releases/0c089614313759d5fb8b42480a9fc54248a37658/support-consumer-create",
+  "verifiedAt": "2026-10-28T08:15:14.922996+00:00",
+  "checks": [
+    "owned stable list with unread tag SLA and no embedded messages",
+    "detail exposes latest public messages and bound contentPath only",
+    "latest before after empty cursor pages and monotonic read advance",
+    "message cursor conflict ownership validation and auth errors",
+    "ownership hiding string ID paging and authentication errors",
+    "identity outage fails closed and consumer query recovers",
+    "consumer APIs leave ticket message attachment tag facts unchanged",
+    "close and assigned reopen preserve state windows versions and SLA",
+    "resolved ticket reopens OPEN and expired CLOSED stays unchanged",
+    "concurrent close has one winner and one version increment",
+    "reply atomically wakes claimed ticket and binds own attachment",
+    "attachment conflict rolls back message binding and ticket version",
+    "reply validation state gates and concurrent messages stay lossless",
+    "actual OpenAPI exact routes refs security errors and Knife4j only",
+    "support stays on V2 and cross-database identity read is denied",
+    "same-chain create commits ticket and initial public message",
+    "general create omits blank initial message and remote context calls",
+    "type ID ownership chain and attachment validation stay exact",
+    "attachment conflict rolls back ticket message and binding",
+    "trade outage fails linked command while GENERAL stays independent",
+    "finance outage fails closed and recovery restores authority",
+    "Gateway rejects both internal related-context routes",
+    "deployed public and internal OpenAPI contracts are exact",
+    "support remains V2 and cannot read trade or finance databases",
+    "trade finance support previous rollback and current restore",
+    "read-only roots bounded logs and only Gateway port published"
+  ],
+  "allPassed": true,
+  "databaseMigration": "V2",
+  "flywayVersions": [
+    "1",
+    "2"
+  ],
+  "fixtureRows": {
+    "identityUsers": 2,
+    "tradeOrders": 3,
+    "tradeVouchers": 2,
+    "tradeRedemptions": 1,
+    "financeRefunds": 3,
+    "supportAttachments": 1,
+    "createdTickets": 3
+  },
+  "consumerTicketCreateImplemented": true,
+  "consumerTicketCreateVerified": true,
+  "tradeContextAuthorityVerified": true,
+  "financeContextAuthorityVerified": true,
+  "sameOrderChainVerified": true,
+  "createTransactionRollbackVerified": true,
+  "tradeFinanceOutageVerified": true,
+  "crossVersionRollbackVerified": true,
+  "credentialsExposed": false,
+  "publishedPorts": [
+    18080
+  ],
+  "notVerified": [
+    "successful initial attachment binding before attachment-upload migration",
+    "merchant tickets",
+    "administrator workbench",
+    "attachment upload and content download",
+    "tag and transfer writes",
+    "SLA scheduled tasks",
+    "process kill",
+    "power failure",
+    "multi-instance contention",
+    "TLS"
+  ]
+}

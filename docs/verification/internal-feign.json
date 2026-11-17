@@ -1,0 +1,20 @@
+{
+  "probeGitSha": "56a77afb4b5a0f6e274205e3763c20142edb58f7",
+  "probeImageId": "sha256:03abbdd39820f4c5746c56eea93b870e74f087297440eb0132215b9437118b58",
+  "identityGitSha": "1a7844273191a9dd8e7d29beac89874740b33d07",
+  "identityImageId": "sha256:f1377ed9f55f986363a629f11916d904ce45ec9952c3cfe8bb2554727868cd64",
+  "transport": "BOOT4_OPENFEIGN_NACOS_VM_NETWORK",
+  "serviceIdentity": "Ed25519",
+  "checks": [
+    "independent service identity",
+    "real consumer session",
+    "minimal summary",
+    "revocation immediate",
+    "missing account 404",
+    "gateway blocks internal",
+    "consumer key denied administrator scope"
+  ],
+  "probeIsBusinessService": false,
+  "publishedProbePorts": [],
+  "scope": "consumer authority regression"
+}

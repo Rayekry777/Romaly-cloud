@@ -1,0 +1,71 @@
+{
+  "gitSha": "552f94db7506259ed99454e8af9d2638a8004d54",
+  "imageId": "sha256:e26398ca9b0c67a090a4f1c3ecad09a1b576078af99db933339a8b11704ca75d",
+  "release": "/home/ub001/roamly-cloud/releases/552f94db7506259ed99454e8af9d2638a8004d54/support-consumer-read",
+  "verifiedAt": "2026-10-28T07:52:29.711564+00:00",
+  "checks": [
+    "owned stable list with unread tag SLA and no embedded messages",
+    "detail exposes latest public messages and bound contentPath only",
+    "latest before after empty cursor pages and monotonic read advance",
+    "message cursor conflict ownership validation and auth errors",
+    "ownership hiding string ID paging and authentication errors",
+    "identity outage fails closed and consumer query recovers",
+    "consumer APIs leave ticket message attachment tag facts unchanged",
+    "close and assigned reopen preserve state windows versions and SLA",
+    "resolved ticket reopens OPEN and expired CLOSED stays unchanged",
+    "concurrent close has one winner and one version increment",
+    "reply atomically wakes claimed ticket and binds own attachment",
+    "attachment conflict rolls back message binding and ticket version",
+    "reply validation state gates and concurrent messages stay lossless",
+    "actual OpenAPI exact routes refs security errors and Knife4j only",
+    "support stays on V2 and cross-database identity read is denied",
+    "previous support rollback and current consumer reply restore",
+    "read-only root, bounded logs and only Gateway port published"
+  ],
+  "allPassed": true,
+  "databaseMigration": "V2",
+  "flywayVersions": [
+    "1",
+    "2"
+  ],
+  "fixtureRows": {
+    "tickets": 5,
+    "messages": 8,
+    "attachments": 5,
+    "tags": 1,
+    "ticketTags": 1,
+    "readCursors": 1,
+    "identityUsers": 2
+  },
+  "deployedOpenApiVerified": true,
+  "consumerTicketReadImplemented": true,
+  "consumerTicketReadVerified": true,
+  "consumerMessageCursorImplemented": true,
+  "consumerMessageCursorVerified": true,
+  "consumerTicketLifecycleImplemented": true,
+  "consumerTicketLifecycleVerified": true,
+  "consumerTicketReplyImplemented": true,
+  "consumerTicketReplyVerified": true,
+  "identityOutageVerified": true,
+  "ticketMessageAttachmentFactsUnchanged": true,
+  "readCursorAdvanceVerified": true,
+  "replyAttachmentAtomicityVerified": true,
+  "replyConcurrencyVerified": true,
+  "rollbackVerified": true,
+  "credentialsExposed": false,
+  "publishedPorts": [
+    18080
+  ],
+  "notVerified": [
+    "consumer ticket creation",
+    "merchant tickets",
+    "administrator workbench",
+    "attachment upload and content download",
+    "tag and transfer writes",
+    "SLA scheduled tasks",
+    "process kill",
+    "power failure",
+    "multi-instance contention",
+    "TLS"
+  ]
+}

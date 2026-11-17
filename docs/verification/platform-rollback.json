@@ -1,0 +1,31 @@
+{
+  "gitSha": "c66257280ff1682c58eb03457be8e3149a83fd8e",
+  "previousGitSha": "5b87acb783748caf26dc87f2f16445cdf3d8cefc",
+  "previousEvidenceCommit": "96b3449",
+  "verifiedAt": "2026-10-19T11:15:16.298661+00:00",
+  "oldImageAndActualOpenApiVerified": true,
+  "auditRowsPreservedAcrossBothVersions": 1066,
+  "idempotentReceiptPreserved": true,
+  "postRecoveryQueryParityCases": 23,
+  "mediaAssetRowsPreservedAcrossBothVersions": 159,
+  "reviewRecoveryRowsPreservedAcrossBothVersions": 82,
+  "oldPostMediaRouteAbsent": true,
+  "currentPostMediaRouteRecovered": true,
+  "databaseMigration": "V4",
+  "healthyServices": [
+    "mysql",
+    "redis",
+    "nacos",
+    "gateway",
+    "identity",
+    "platform"
+  ],
+  "publishedPorts": {
+    "gateway": [
+      18080
+    ]
+  },
+  "boundedRecentLogsChecked": true,
+  "databaseDowngraded": false,
+  "limitation": "Rollback target predates post-media summary route; rollback preserves V4 data but cannot serve that route until current image is restored."
+}

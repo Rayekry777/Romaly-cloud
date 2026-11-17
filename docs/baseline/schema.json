@@ -1,0 +1,3274 @@
+[
+  {
+    "table": "admin_user",
+    "owner": "identity",
+    "columns": [
+      {
+        "name": "id",
+        "definition": "bigint UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '管理员ID'"
+      },
+      {
+        "name": "username",
+        "definition": "varchar(32) NOT NULL COMMENT '不可变登录名，统一小写'"
+      },
+      {
+        "name": "password_hash",
+        "definition": "varchar(100) NOT NULL COMMENT 'BCrypt密码摘要'"
+      },
+      {
+        "name": "display_name",
+        "definition": "varchar(64) NOT NULL COMMENT '管理员显示名'"
+      },
+      {
+        "name": "role",
+        "definition": "varchar(32) NOT NULL COMMENT '固定角色：PLATFORM_ADMIN平台超级管理员、MERCHANT_REVIEWER商户审核员、FINANCE财务管理员、CUSTOMER_SERVICE客服'"
+      },
+      {
+        "name": "status",
+        "definition": "varchar(16) NOT NULL DEFAULT 'ACTIVE' COMMENT '账号状态：ACTIVE已启用、DISABLED已停用'"
+      },
+      {
+        "name": "force_password_change",
+        "definition": "tinyint UNSIGNED NOT NULL DEFAULT 1 COMMENT '是否必须修改初始或重置密码：0否、1是'"
+      },
+      {
+        "name": "last_login_time",
+        "definition": "timestamp NULL DEFAULT NULL COMMENT '最近登录时间'"
+      },
+      {
+        "name": "created_by",
+        "definition": "bigint UNSIGNED NULL DEFAULT NULL COMMENT '创建管理员ID，逻辑关联admin_user.id'"
+      },
+      {
+        "name": "version",
+        "definition": "int UNSIGNED NOT NULL DEFAULT 0 COMMENT '乐观锁版本'"
+      },
+      {
+        "name": "create_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间'"
+      },
+      {
+        "name": "update_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间'"
+      }
+    ],
+    "constraints": [
+      "PRIMARY KEY (`id`)",
+      "UNIQUE INDEX `uk_admin_user_username` (`username`)",
+      "INDEX `idx_admin_user_role_status` (`role`, `status`, `id`)"
+    ],
+    "options": "InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='平台管理员账号'"
+  },
+  {
+    "table": "operation_audit_log",
+    "owner": "platform",
+    "columns": [
+      {
+        "name": "id",
+        "definition": "bigint UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '审计记录ID'"
+      },
+      {
+        "name": "actor_type",
+        "definition": "varchar(16) NOT NULL COMMENT '操作者类型：ADMIN管理员、MERCHANT商户、SYSTEM系统'"
+      },
+      {
+        "name": "actor_id",
+        "definition": "bigint UNSIGNED NULL DEFAULT NULL COMMENT '操作者ID'"
+      },
+      {
+        "name": "action",
+        "definition": "varchar(64) NOT NULL COMMENT '稳定操作编码'"
+      },
+      {
+        "name": "object_type",
+        "definition": "varchar(32) NOT NULL COMMENT '操作对象类型'"
+      },
+      {
+        "name": "object_id",
+        "definition": "varchar(64) NULL DEFAULT NULL COMMENT '操作对象业务ID或脱敏摘要'"
+      },
+      {
+        "name": "result",
+        "definition": "varchar(16) NOT NULL COMMENT '结果：SUCCEEDED成功、FAILED失败'"
+      },
+      {
+        "name": "reason",
+        "definition": "varchar(500) NULL DEFAULT NULL COMMENT '安全的结果说明，不包含密码或Token'"
+      },
+      {
+        "name": "trace_id",
+        "definition": "varchar(64) NULL DEFAULT NULL COMMENT '请求追踪ID'"
+      },
+      {
+        "name": "create_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间'"
+      }
+    ],
+    "constraints": [
+      "PRIMARY KEY (`id`)",
+      "INDEX `idx_audit_actor_time` (`actor_type`, `actor_id`, `create_time`, `id`)",
+      "INDEX `idx_audit_object_time` (`object_type`, `object_id`, `create_time`, `id`)",
+      "INDEX `idx_audit_action_time` (`action`, `create_time`, `id`)"
+    ],
+    "options": "InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='敏感操作审计日志'"
+  },
+  {
+    "table": "city",
+    "owner": "merchant",
+    "columns": [
+      {
+        "name": "id",
+        "definition": "bigint UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键'"
+      },
+      {
+        "name": "code",
+        "definition": "varchar(16) NOT NULL COMMENT '稳定城市编码'"
+      },
+      {
+        "name": "name",
+        "definition": "varchar(64) NOT NULL COMMENT '城市名称'"
+      },
+      {
+        "name": "status",
+        "definition": "tinyint UNSIGNED NOT NULL DEFAULT 1 COMMENT '状态：0停用，1启用'"
+      },
+      {
+        "name": "sort",
+        "definition": "int UNSIGNED NOT NULL DEFAULT 0 COMMENT '展示顺序'"
+      },
+      {
+        "name": "create_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间'"
+      },
+      {
+        "name": "update_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间'"
+      }
+    ],
+    "constraints": [
+      "PRIMARY KEY (`id`) USING BTREE",
+      "UNIQUE INDEX `uk_city_code` (`code`) USING BTREE",
+      "INDEX `idx_city_status_sort` (`status`, `sort`, `id`) USING BTREE"
+    ],
+    "options": "InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '城市字典' ROW_FORMAT = Dynamic"
+  },
+  {
+    "table": "district",
+    "owner": "merchant",
+    "columns": [
+      {
+        "name": "id",
+        "definition": "bigint UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键'"
+      },
+      {
+        "name": "code",
+        "definition": "varchar(16) NOT NULL COMMENT '稳定区县编码'"
+      },
+      {
+        "name": "city_code",
+        "definition": "varchar(16) NOT NULL COMMENT '所属城市编码，逻辑关联city.code'"
+      },
+      {
+        "name": "name",
+        "definition": "varchar(64) NOT NULL COMMENT '区县名称'"
+      },
+      {
+        "name": "center_longitude",
+        "definition": "double NULL COMMENT '当前服务范围中心经度（GCJ-02）'"
+      },
+      {
+        "name": "center_latitude",
+        "definition": "double NULL COMMENT '当前服务范围中心纬度（GCJ-02）'"
+      },
+      {
+        "name": "service_radius_km",
+        "definition": "decimal(8,2) NULL COMMENT '当前服务半径，单位公里'"
+      },
+      {
+        "name": "status",
+        "definition": "tinyint UNSIGNED NOT NULL DEFAULT 1 COMMENT '状态：0停用，1启用'"
+      },
+      {
+        "name": "sort",
+        "definition": "int UNSIGNED NOT NULL DEFAULT 0 COMMENT '展示顺序'"
+      },
+      {
+        "name": "create_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间'"
+      },
+      {
+        "name": "update_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间'"
+      }
+    ],
+    "constraints": [
+      "PRIMARY KEY (`id`) USING BTREE",
+      "UNIQUE INDEX `uk_district_code` (`code`) USING BTREE",
+      "INDEX `idx_district_city_status_sort` (`city_code`, `status`, `sort`, `id`) USING BTREE",
+      "CONSTRAINT `chk_district_location` CHECK ((`center_longitude` IS NULL AND `center_latitude` IS NULL AND `service_radius_km` IS NULL) OR (`center_longitude` BETWEEN -180 AND 180 AND `center_latitude` BETWEEN -90 AND 90 AND `service_radius_km` > 0))"
+    ],
+    "options": "InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '区县字典及定位服务范围' ROW_FORMAT = Dynamic"
+  },
+  {
+    "table": "content_section",
+    "owner": "content",
+    "columns": [
+      {
+        "name": "id",
+        "definition": "bigint UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键'"
+      },
+      {
+        "name": "code",
+        "definition": "varchar(32) NOT NULL COMMENT '稳定分区编码'"
+      },
+      {
+        "name": "name",
+        "definition": "varchar(32) NOT NULL COMMENT '分区名称'"
+      },
+      {
+        "name": "description",
+        "definition": "varchar(255) NULL DEFAULT NULL COMMENT '分区说明'"
+      },
+      {
+        "name": "icon",
+        "definition": "varchar(255) NULL DEFAULT NULL COMMENT '图标相对路径'"
+      },
+      {
+        "name": "cover",
+        "definition": "varchar(255) NULL DEFAULT NULL COMMENT '封面相对路径'"
+      },
+      {
+        "name": "allow_shop_visit",
+        "definition": "tinyint UNSIGNED NOT NULL DEFAULT 0 COMMENT '是否允许探店：0否，1是'"
+      },
+      {
+        "name": "status",
+        "definition": "tinyint UNSIGNED NOT NULL DEFAULT 1 COMMENT '状态：0停用，1启用'"
+      },
+      {
+        "name": "sort",
+        "definition": "int UNSIGNED NOT NULL DEFAULT 0 COMMENT '展示顺序'"
+      },
+      {
+        "name": "create_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间'"
+      },
+      {
+        "name": "update_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间'"
+      }
+    ],
+    "constraints": [
+      "PRIMARY KEY (`id`) USING BTREE",
+      "UNIQUE INDEX `uk_section_code` (`code`) USING BTREE",
+      "INDEX `idx_section_status_sort` (`status`, `sort`, `id`) USING BTREE"
+    ],
+    "options": "InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '官方内容分区' ROW_FORMAT = Dynamic"
+  },
+  {
+    "table": "section_follow",
+    "owner": "content",
+    "columns": [
+      {
+        "name": "id",
+        "definition": "bigint UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键'"
+      },
+      {
+        "name": "user_id",
+        "definition": "bigint UNSIGNED NOT NULL COMMENT '用户ID，逻辑关联user.id'"
+      },
+      {
+        "name": "section_id",
+        "definition": "bigint UNSIGNED NOT NULL COMMENT '分区ID，逻辑关联content_section.id'"
+      },
+      {
+        "name": "create_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间'"
+      }
+    ],
+    "constraints": [
+      "PRIMARY KEY (`id`) USING BTREE",
+      "UNIQUE INDEX `uk_section_follow_user_section` (`user_id`, `section_id`) USING BTREE",
+      "INDEX `idx_section_follow_section_time` (`section_id`, `create_time`, `id`) USING BTREE"
+    ],
+    "options": "InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '用户关注分区关系' ROW_FORMAT = Dynamic"
+  },
+  {
+    "table": "media_asset",
+    "owner": "platform",
+    "columns": [
+      {
+        "name": "id",
+        "definition": "bigint UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键'"
+      },
+      {
+        "name": "owner_user_id",
+        "definition": "bigint UNSIGNED NOT NULL COMMENT '上传用户ID，逻辑关联user.id'"
+      },
+      {
+        "name": "storage_path",
+        "definition": "varchar(512) NOT NULL COMMENT '唯一相对存储路径'"
+      },
+      {
+        "name": "mime_type",
+        "definition": "varchar(64) NOT NULL COMMENT '实际图片MIME类型'"
+      },
+      {
+        "name": "file_size",
+        "definition": "bigint UNSIGNED NOT NULL COMMENT '文件字节数'"
+      },
+      {
+        "name": "width",
+        "definition": "int UNSIGNED NOT NULL COMMENT '图片像素宽度'"
+      },
+      {
+        "name": "height",
+        "definition": "int UNSIGNED NOT NULL COMMENT '图片像素高度'"
+      },
+      {
+        "name": "status",
+        "definition": "tinyint UNSIGNED NOT NULL DEFAULT 0 COMMENT '状态：0临时，1已绑定，2已删除'"
+      },
+      {
+        "name": "bound_type",
+        "definition": "tinyint UNSIGNED NULL DEFAULT NULL COMMENT '绑定类型：1动态，2商户点评，3用户头像'"
+      },
+      {
+        "name": "bound_id",
+        "definition": "bigint UNSIGNED NULL DEFAULT NULL COMMENT '绑定业务ID'"
+      },
+      {
+        "name": "expire_time",
+        "definition": "timestamp NULL DEFAULT NULL COMMENT '临时资产过期时间'"
+      },
+      {
+        "name": "create_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间'"
+      },
+      {
+        "name": "update_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间'"
+      }
+    ],
+    "constraints": [
+      "PRIMARY KEY (`id`) USING BTREE",
+      "UNIQUE INDEX `uk_media_storage_path` (`storage_path`) USING BTREE",
+      "INDEX `idx_media_status_expire` (`status`, `expire_time`, `id`) USING BTREE",
+      "INDEX `idx_media_owner_status` (`owner_user_id`, `status`, `id`) USING BTREE",
+      "INDEX `idx_media_bound` (`bound_type`, `bound_id`, `id`) USING BTREE"
+    ],
+    "options": "InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '媒体资产' ROW_FORMAT = Dynamic"
+  },
+  {
+    "table": "post",
+    "owner": "content",
+    "columns": [
+      {
+        "name": "id",
+        "definition": "bigint UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键'"
+      },
+      {
+        "name": "user_id",
+        "definition": "bigint UNSIGNED NOT NULL COMMENT '发布用户ID，逻辑关联user.id'"
+      },
+      {
+        "name": "section_id",
+        "definition": "bigint UNSIGNED NOT NULL COMMENT '分区ID，逻辑关联content_section.id'"
+      },
+      {
+        "name": "shop_visit",
+        "definition": "tinyint UNSIGNED NOT NULL DEFAULT 0 COMMENT '是否探店：0否，1是'"
+      },
+      {
+        "name": "shop_id",
+        "definition": "bigint UNSIGNED NULL DEFAULT NULL COMMENT '商户ID，逻辑关联shop.id；普通动态为空'"
+      },
+      {
+        "name": "city_code",
+        "definition": "varchar(16) NOT NULL COMMENT '城市编码，逻辑关联city.code'"
+      },
+      {
+        "name": "district_code",
+        "definition": "varchar(16) NULL COMMENT '区县编码，逻辑关联行政区字典'"
+      },
+      {
+        "name": "location_geohash",
+        "definition": "varchar(12) NULL COMMENT '动态发布位置的粗粒度 GeoHash，不保存精确用户坐标'"
+      },
+      {
+        "name": "location_label",
+        "definition": "varchar(128) NULL COMMENT '动态发布位置展示名称'"
+      },
+      {
+        "name": "title",
+        "definition": "varchar(120) NULL DEFAULT NULL COMMENT '可选标题'"
+      },
+      {
+        "name": "content",
+        "definition": "varchar(5000) NOT NULL COMMENT '动态正文'"
+      },
+      {
+        "name": "liked_count",
+        "definition": "int UNSIGNED NOT NULL DEFAULT 0 COMMENT '点赞数量冗余值'"
+      },
+      {
+        "name": "comment_count",
+        "definition": "int UNSIGNED NOT NULL DEFAULT 0 COMMENT '评论数量冗余值'"
+      },
+      {
+        "name": "status",
+        "definition": "tinyint UNSIGNED NOT NULL DEFAULT 0 COMMENT '状态：0正常，1隐藏，2已删除'"
+      },
+      {
+        "name": "create_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间'"
+      },
+      {
+        "name": "update_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间'"
+      }
+    ],
+    "constraints": [
+      "PRIMARY KEY (`id`) USING BTREE",
+      "INDEX `idx_post_section_status_time` (`section_id`, `status`, `create_time`, `id`) USING BTREE",
+      "INDEX `idx_post_user_status_time` (`user_id`, `status`, `create_time`, `id`) USING BTREE",
+      "INDEX `idx_post_shop_status_time` (`shop_id`, `status`, `create_time`, `id`) USING BTREE",
+      "INDEX `idx_post_city_status_time` (`city_code`, `status`, `create_time`, `id`) USING BTREE",
+      "INDEX `idx_post_city_district_status_time` (`city_code`, `district_code`, `status`, `create_time`, `id`) USING BTREE",
+      "INDEX `idx_post_city_geohash_status_time` (`city_code`, `location_geohash`, `status`, `create_time`, `id`) USING BTREE"
+    ],
+    "options": "InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '统一社区动态' ROW_FORMAT = Dynamic"
+  },
+  {
+    "table": "post_media",
+    "owner": "content",
+    "columns": [
+      {
+        "name": "id",
+        "definition": "bigint UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键'"
+      },
+      {
+        "name": "post_id",
+        "definition": "bigint UNSIGNED NOT NULL COMMENT '动态ID，逻辑关联post.id'"
+      },
+      {
+        "name": "media_asset_id",
+        "definition": "bigint UNSIGNED NOT NULL COMMENT '媒体资产ID，逻辑关联media_asset.id'"
+      },
+      {
+        "name": "sort",
+        "definition": "tinyint UNSIGNED NOT NULL COMMENT '动态内展示顺序，从0开始'"
+      },
+      {
+        "name": "create_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间'"
+      }
+    ],
+    "constraints": [
+      "PRIMARY KEY (`id`) USING BTREE",
+      "UNIQUE INDEX `uk_post_media_sort` (`post_id`, `sort`) USING BTREE",
+      "UNIQUE INDEX `uk_post_media_asset` (`media_asset_id`) USING BTREE"
+    ],
+    "options": "InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '动态媒体关系' ROW_FORMAT = Dynamic"
+  },
+  {
+    "table": "post_like",
+    "owner": "content",
+    "columns": [
+      {
+        "name": "id",
+        "definition": "bigint UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键'"
+      },
+      {
+        "name": "post_id",
+        "definition": "bigint UNSIGNED NOT NULL COMMENT '动态ID，逻辑关联post.id'"
+      },
+      {
+        "name": "user_id",
+        "definition": "bigint UNSIGNED NOT NULL COMMENT '点赞用户ID，逻辑关联user.id'"
+      },
+      {
+        "name": "create_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间'"
+      }
+    ],
+    "constraints": [
+      "PRIMARY KEY (`id`) USING BTREE",
+      "UNIQUE INDEX `uk_post_like_post_user` (`post_id`, `user_id`) USING BTREE",
+      "INDEX `idx_post_like_user_time` (`user_id`, `create_time`, `id`) USING BTREE"
+    ],
+    "options": "InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '动态点赞事实' ROW_FORMAT = Dynamic"
+  },
+  {
+    "table": "post_comment",
+    "owner": "content",
+    "columns": [
+      {
+        "name": "id",
+        "definition": "bigint UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键'"
+      },
+      {
+        "name": "post_id",
+        "definition": "bigint UNSIGNED NOT NULL COMMENT '动态ID，逻辑关联post.id'"
+      },
+      {
+        "name": "user_id",
+        "definition": "bigint UNSIGNED NOT NULL COMMENT '评论用户ID，逻辑关联user.id'"
+      },
+      {
+        "name": "root_id",
+        "definition": "bigint UNSIGNED NULL DEFAULT NULL COMMENT '所属根评论ID；根评论为空'"
+      },
+      {
+        "name": "parent_id",
+        "definition": "bigint UNSIGNED NULL DEFAULT NULL COMMENT '直接回复目标评论ID；根评论为空'"
+      },
+      {
+        "name": "reply_to_user_id",
+        "definition": "bigint UNSIGNED NULL DEFAULT NULL COMMENT '被回复用户ID；根评论为空'"
+      },
+      {
+        "name": "content",
+        "definition": "varchar(1000) NULL DEFAULT NULL COMMENT '评论正文；删除后清空'"
+      },
+      {
+        "name": "liked_count",
+        "definition": "int UNSIGNED NOT NULL DEFAULT 0 COMMENT '点赞数量冗余值'"
+      },
+      {
+        "name": "reply_count",
+        "definition": "int UNSIGNED NOT NULL DEFAULT 0 COMMENT '有效回复数量；仅根评论使用'"
+      },
+      {
+        "name": "author_replied",
+        "definition": "tinyint UNSIGNED NOT NULL DEFAULT 0 COMMENT '动态作者是否存在有效回复；仅根评论使用'"
+      },
+      {
+        "name": "status",
+        "definition": "tinyint UNSIGNED NOT NULL DEFAULT 0 COMMENT '状态：0正常，1已删除，2审核隐藏'"
+      },
+      {
+        "name": "create_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间'"
+      },
+      {
+        "name": "update_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间'"
+      }
+    ],
+    "constraints": [
+      "PRIMARY KEY (`id`) USING BTREE",
+      "INDEX `idx_comment_post_root_time` (`post_id`, `root_id`, `status`, `create_time`, `id`) USING BTREE",
+      "INDEX `idx_comment_root_status_time` (`root_id`, `status`, `create_time`, `id`) USING BTREE",
+      "INDEX `idx_comment_parent_status` (`parent_id`, `status`, `id`) USING BTREE"
+    ],
+    "options": "InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '动态评论与追加回复' ROW_FORMAT = Dynamic"
+  },
+  {
+    "table": "post_comment_like",
+    "owner": "content",
+    "columns": [
+      {
+        "name": "id",
+        "definition": "bigint UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键'"
+      },
+      {
+        "name": "comment_id",
+        "definition": "bigint UNSIGNED NOT NULL COMMENT '评论ID，逻辑关联post_comment.id'"
+      },
+      {
+        "name": "user_id",
+        "definition": "bigint UNSIGNED NOT NULL COMMENT '点赞用户ID，逻辑关联user.id'"
+      },
+      {
+        "name": "create_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '点赞时间'"
+      }
+    ],
+    "constraints": [
+      "PRIMARY KEY (`id`) USING BTREE",
+      "UNIQUE INDEX `uk_comment_like_comment_user` (`comment_id`, `user_id`) USING BTREE",
+      "INDEX `idx_comment_like_user_time` (`user_id`, `create_time`, `id`) USING BTREE"
+    ],
+    "options": "InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '动态评论点赞事实' ROW_FORMAT = Dynamic"
+  },
+  {
+    "table": "follow",
+    "owner": "content",
+    "columns": [
+      {
+        "name": "id",
+        "definition": "bigint(20) NOT NULL AUTO_INCREMENT COMMENT '主键'"
+      },
+      {
+        "name": "user_id",
+        "definition": "bigint(20) UNSIGNED NOT NULL COMMENT '用户id'"
+      },
+      {
+        "name": "follow_user_id",
+        "definition": "bigint(20) UNSIGNED NOT NULL COMMENT '关联的用户id'"
+      },
+      {
+        "name": "create_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间'"
+      }
+    ],
+    "constraints": [
+      "PRIMARY KEY (`id`) USING BTREE",
+      "UNIQUE INDEX `uk_follow_user_target` (`user_id`, `follow_user_id`) USING BTREE",
+      "INDEX `idx_follow_target_user` (`follow_user_id`, `user_id`) USING BTREE"
+    ],
+    "options": "InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci ROW_FORMAT = Compact"
+  },
+  {
+    "table": "shop",
+    "owner": "merchant",
+    "columns": [
+      {
+        "name": "id",
+        "definition": "bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键'"
+      },
+      {
+        "name": "name",
+        "definition": "varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '商铺名称'"
+      },
+      {
+        "name": "type_id",
+        "definition": "bigint(20) UNSIGNED NOT NULL COMMENT '商铺类型的id'"
+      },
+      {
+        "name": "city_code",
+        "definition": "varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '330100' COMMENT '城市编码'"
+      },
+      {
+        "name": "district_code",
+        "definition": "varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL COMMENT '区县编码，逻辑关联district.code'"
+      },
+      {
+        "name": "images",
+        "definition": "varchar(1024) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '消费者摘要图片，多个地址以\\',\\'隔开'"
+      },
+      {
+        "name": "area",
+        "definition": "varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT '商圈，例如陆家嘴'"
+      },
+      {
+        "name": "address",
+        "definition": "varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '地址'"
+      },
+      {
+        "name": "x",
+        "definition": "double UNSIGNED NOT NULL COMMENT '经度'"
+      },
+      {
+        "name": "y",
+        "definition": "double UNSIGNED NOT NULL COMMENT '维度'"
+      },
+      {
+        "name": "avg_price",
+        "definition": "bigint(10) UNSIGNED NULL DEFAULT NULL COMMENT '均价，取整数'"
+      },
+      {
+        "name": "sold",
+        "definition": "int(10) UNSIGNED NOT NULL COMMENT '销量'"
+      },
+      {
+        "name": "comments",
+        "definition": "int(10) UNSIGNED NOT NULL COMMENT '评论数量'"
+      },
+      {
+        "name": "score",
+        "definition": "int(2) UNSIGNED NOT NULL COMMENT '评分，1~5分，乘10保存，避免小数'"
+      },
+      {
+        "name": "open_hours",
+        "definition": "varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT '营业时间，例如 10:00-22:00'"
+      },
+      {
+        "name": "status",
+        "definition": "varchar(16) NOT NULL DEFAULT 'PENDING' COMMENT '经营状态：PENDING待激活、ACTIVE营业中、SUSPENDED已停用、CLOSED已关闭'"
+      },
+      {
+        "name": "source_application_id",
+        "definition": "bigint UNSIGNED NOT NULL COMMENT '审核通过来源申请ID，逻辑关联merchant_application.id'"
+      },
+      {
+        "name": "business_hours_json",
+        "definition": "json NOT NULL COMMENT '星期一至星期日结构化营业时段'"
+      },
+      {
+        "name": "activated_at",
+        "definition": "timestamp NULL DEFAULT NULL COMMENT '首次激活时间'"
+      },
+      {
+        "name": "suspended_at",
+        "definition": "timestamp NULL DEFAULT NULL COMMENT '最近一次停用时间'"
+      },
+      {
+        "name": "suspension_reason",
+        "definition": "varchar(500) NULL DEFAULT NULL COMMENT '最近一次停用原因'"
+      },
+      {
+        "name": "status_changed_by_admin_id",
+        "definition": "bigint UNSIGNED NULL DEFAULT NULL COMMENT '最近一次治理管理员ID'"
+      },
+      {
+        "name": "status_command_type",
+        "definition": "varchar(16) NULL DEFAULT NULL COMMENT '最近治理命令：SUSPENSION停用、ACTIVATION恢复'"
+      },
+      {
+        "name": "status_idempotency_key",
+        "definition": "varchar(128) NULL DEFAULT NULL COMMENT '最近治理命令幂等键'"
+      },
+      {
+        "name": "status_request_fingerprint",
+        "definition": "char(64) NULL DEFAULT NULL COMMENT '最近治理请求SHA-256指纹'"
+      },
+      {
+        "name": "version",
+        "definition": "int UNSIGNED NOT NULL DEFAULT 0 COMMENT '乐观锁版本'"
+      },
+      {
+        "name": "create_time",
+        "definition": "timestamp NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间'"
+      },
+      {
+        "name": "update_time",
+        "definition": "timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间'"
+      }
+    ],
+    "constraints": [
+      "PRIMARY KEY (`id`) USING BTREE",
+      "UNIQUE INDEX `uk_shop_source_application` (`source_application_id`)",
+      "INDEX `foreign_key_type`(`type_id`) USING BTREE",
+      "INDEX `idx_shop_status_city_type`(`status`, `city_code`, `type_id`, `id`) USING BTREE",
+      "INDEX `idx_shop_status_city_district`(`status`, `city_code`, `district_code`, `id`) USING BTREE",
+      "CONSTRAINT `chk_shop_status` CHECK (`status` IN ('PENDING','ACTIVE','SUSPENDED','CLOSED'))",
+      "CONSTRAINT `chk_shop_activation` CHECK (`status` <> 'ACTIVE' OR `activated_at` IS NOT NULL)",
+      "CONSTRAINT `chk_shop_suspension` CHECK ((`status`='SUSPENDED' AND `suspended_at` IS NOT NULL AND `suspension_reason` IS NOT NULL) OR (`status`<>'SUSPENDED' AND `suspended_at` IS NULL AND `suspension_reason` IS NULL))",
+      "CONSTRAINT `chk_shop_status_command` CHECK ((`status_command_type` IS NULL AND `status_changed_by_admin_id` IS NULL AND `status_idempotency_key` IS NULL AND `status_request_fingerprint` IS NULL) OR (`status_command_type` IN ('SUSPENSION','ACTIVATION') AND `status_changed_by_admin_id` IS NOT NULL AND `status_idempotency_key` IS NOT NULL AND CHAR_LENGTH(`status_request_fingerprint`)=64))"
+    ],
+    "options": "InnoDB AUTO_INCREMENT = 15 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci ROW_FORMAT = Compact"
+  },
+  {
+    "table": "merchant_account",
+    "owner": "merchant",
+    "columns": [
+      {
+        "name": "id",
+        "definition": "bigint UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '商户账号ID'"
+      },
+      {
+        "name": "phone",
+        "definition": "varchar(11) NOT NULL COMMENT '中国大陆手机号'"
+      },
+      {
+        "name": "password_hash",
+        "definition": "varchar(100) NOT NULL COMMENT 'BCrypt密码摘要'"
+      },
+      {
+        "name": "nickname",
+        "definition": "varchar(64) NOT NULL COMMENT '商户端昵称'"
+      },
+      {
+        "name": "avatar_media_id",
+        "definition": "bigint UNSIGNED NULL DEFAULT NULL COMMENT '当前头像媒体ID，逻辑关联business_media_asset.id'"
+      },
+      {
+        "name": "role",
+        "definition": "varchar(16) NOT NULL DEFAULT 'VISITOR' COMMENT '固定角色：VISITOR游客、TENANT租户、MANAGER店长、VERIFIER核销员'"
+      },
+      {
+        "name": "status",
+        "definition": "varchar(16) NOT NULL DEFAULT 'NOT_APPLIED' COMMENT '展示状态：NOT_APPLIED未入驻、PENDING审核中、ACTIVE已激活、REJECTED审核未通过、DISABLED已停用'"
+      },
+      {
+        "name": "shop_id",
+        "definition": "bigint UNSIGNED NULL DEFAULT NULL COMMENT '绑定门店ID，逻辑关联shop.id'"
+      },
+      {
+        "name": "disabled_source",
+        "definition": "varchar(24) NULL DEFAULT NULL COMMENT '停用来源：SHOP_SUSPENSION门店联动、ACCOUNT_GOVERNANCE平台治理、STAFF_MANAGEMENT员工管理'"
+      },
+      {
+        "name": "disabled_reason",
+        "definition": "varchar(500) NULL DEFAULT NULL COMMENT '停用原因'"
+      },
+      {
+        "name": "disabled_at",
+        "definition": "timestamp NULL DEFAULT NULL COMMENT '停用时间'"
+      },
+      {
+        "name": "last_login_time",
+        "definition": "timestamp NULL DEFAULT NULL COMMENT '最近登录时间'"
+      },
+      {
+        "name": "version",
+        "definition": "int UNSIGNED NOT NULL DEFAULT 0 COMMENT '乐观锁版本'"
+      },
+      {
+        "name": "create_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间'"
+      },
+      {
+        "name": "update_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间'"
+      }
+    ],
+    "constraints": [
+      "PRIMARY KEY (`id`)",
+      "UNIQUE INDEX `uk_merchant_account_phone` (`phone`)",
+      "INDEX `idx_merchant_account_shop_status_role` (`shop_id`, `status`, `role`, `id`)",
+      "CONSTRAINT `chk_merchant_account_role` CHECK (`role` IN ('VISITOR','TENANT','MANAGER','VERIFIER'))",
+      "CONSTRAINT `chk_merchant_account_status` CHECK (`status` IN ('NOT_APPLIED','PENDING','ACTIVE','REJECTED','DISABLED'))",
+      "CONSTRAINT `chk_merchant_role_binding` CHECK ((`role`='VISITOR' AND `shop_id` IS NULL AND `status` IN ('NOT_APPLIED','PENDING','REJECTED')) OR (`role` IN ('TENANT','MANAGER','VERIFIER') AND `shop_id` IS NOT NULL AND `status` IN ('ACTIVE','DISABLED')))",
+      "CONSTRAINT `chk_merchant_disabled_source` CHECK (`disabled_source` IS NULL OR `disabled_source` IN ('SHOP_SUSPENSION','ACCOUNT_GOVERNANCE','STAFF_MANAGEMENT'))",
+      "CONSTRAINT `chk_merchant_disabled_fields` CHECK ((`status`='DISABLED' AND `shop_id` IS NOT NULL AND `disabled_source` IS NOT NULL AND `disabled_reason` IS NOT NULL AND `disabled_at` IS NOT NULL) OR (`status`<>'DISABLED' AND `disabled_source` IS NULL AND `disabled_reason` IS NULL AND `disabled_at` IS NULL))"
+    ],
+    "options": "InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='商户游客、租户与员工账号'"
+  },
+  {
+    "table": "merchant_application",
+    "owner": "merchant",
+    "columns": [
+      {
+        "name": "id",
+        "definition": "bigint UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '入驻申请ID'"
+      },
+      {
+        "name": "merchant_account_id",
+        "definition": "bigint UNSIGNED NOT NULL COMMENT '申请游客账号ID，逻辑关联merchant_account.id'"
+      },
+      {
+        "name": "status",
+        "definition": "varchar(16) NOT NULL DEFAULT 'DRAFT' COMMENT '申请状态：DRAFT草稿、PENDING审核中、APPROVED审核通过、REJECTED审核未通过'"
+      },
+      {
+        "name": "shop_name",
+        "definition": "varchar(128) NULL DEFAULT NULL COMMENT '门店名称'"
+      },
+      {
+        "name": "license_number",
+        "definition": "varchar(64) NULL DEFAULT NULL COMMENT '统一社会信用代码'"
+      },
+      {
+        "name": "legal_representative",
+        "definition": "varchar(64) NULL DEFAULT NULL COMMENT '法定代表人'"
+      },
+      {
+        "name": "contact_name",
+        "definition": "varchar(64) NULL DEFAULT NULL COMMENT '联系人'"
+      },
+      {
+        "name": "contact_phone",
+        "definition": "varchar(11) NULL DEFAULT NULL COMMENT '联系人手机号'"
+      },
+      {
+        "name": "shop_type_id",
+        "definition": "bigint UNSIGNED NULL DEFAULT NULL COMMENT '门店类目ID，逻辑关联shop_type.id'"
+      },
+      {
+        "name": "city_code",
+        "definition": "varchar(16) NULL DEFAULT NULL COMMENT '城市编码，逻辑关联city.code'"
+      },
+      {
+        "name": "district",
+        "definition": "varchar(64) NULL DEFAULT NULL COMMENT '区县'"
+      },
+      {
+        "name": "address",
+        "definition": "varchar(255) NULL DEFAULT NULL COMMENT '详细地址'"
+      },
+      {
+        "name": "longitude",
+        "definition": "decimal(10,6) NULL DEFAULT NULL COMMENT '经度'"
+      },
+      {
+        "name": "latitude",
+        "definition": "decimal(10,6) NULL DEFAULT NULL COMMENT '纬度'"
+      },
+      {
+        "name": "business_hours_json",
+        "definition": "json NULL COMMENT '星期一至星期日结构化营业时段'"
+      },
+      {
+        "name": "license_media_id",
+        "definition": "bigint UNSIGNED NULL DEFAULT NULL COMMENT '营业执照媒体ID'"
+      },
+      {
+        "name": "gallery_media_ids_json",
+        "definition": "json NULL COMMENT '零至九张有序经营图片ID'"
+      },
+      {
+        "name": "settlement_account_name",
+        "definition": "varchar(64) NULL DEFAULT NULL COMMENT 'Mock结算户名'"
+      },
+      {
+        "name": "settlement_bank_name",
+        "definition": "varchar(64) NULL DEFAULT NULL COMMENT 'Mock结算银行'"
+      },
+      {
+        "name": "settlement_account_suffix",
+        "definition": "char(4) NULL DEFAULT NULL COMMENT 'Mock结算账号后四位'"
+      },
+      {
+        "name": "rejection_reason",
+        "definition": "varchar(500) NULL DEFAULT NULL COMMENT '最近驳回原因'"
+      },
+      {
+        "name": "submission_idempotency_key",
+        "definition": "varchar(128) NULL DEFAULT NULL COMMENT '最近提交幂等键'"
+      },
+      {
+        "name": "review_decision",
+        "definition": "varchar(16) NULL DEFAULT NULL COMMENT '审核决定：APPROVAL通过、REJECTION驳回'"
+      },
+      {
+        "name": "review_idempotency_key",
+        "definition": "varchar(128) NULL DEFAULT NULL COMMENT '成功审核命令幂等键'"
+      },
+      {
+        "name": "review_request_fingerprint",
+        "definition": "char(64) NULL DEFAULT NULL COMMENT '审核请求SHA-256指纹'"
+      },
+      {
+        "name": "submitted_at",
+        "definition": "timestamp NULL DEFAULT NULL COMMENT '提交时间'"
+      },
+      {
+        "name": "reviewed_at",
+        "definition": "timestamp NULL DEFAULT NULL COMMENT '审核时间'"
+      },
+      {
+        "name": "reviewer_admin_id",
+        "definition": "bigint UNSIGNED NULL DEFAULT NULL COMMENT '审核管理员ID'"
+      },
+      {
+        "name": "approved_shop_id",
+        "definition": "bigint UNSIGNED NULL DEFAULT NULL COMMENT '审核生成门店ID'"
+      },
+      {
+        "name": "version",
+        "definition": "int UNSIGNED NOT NULL DEFAULT 0 COMMENT '乐观锁版本'"
+      },
+      {
+        "name": "create_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间'"
+      },
+      {
+        "name": "update_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间'"
+      }
+    ],
+    "constraints": [
+      "PRIMARY KEY (`id`)",
+      "UNIQUE INDEX `uk_merchant_application_account` (`merchant_account_id`)",
+      "UNIQUE INDEX `uk_merchant_application_approved_shop` (`approved_shop_id`)",
+      "INDEX `idx_merchant_application_status_submitted` (`status`,`submitted_at`,`id`)",
+      "CONSTRAINT `chk_merchant_application_status` CHECK (`status` IN ('DRAFT','PENDING','APPROVED','REJECTED'))",
+      "CONSTRAINT `chk_merchant_application_decision` CHECK (`review_decision` IS NULL OR `review_decision` IN ('APPROVAL','REJECTION'))",
+      "CONSTRAINT `chk_merchant_application_review_fields` CHECK ((`status`='DRAFT' AND `submission_idempotency_key` IS NULL AND `submitted_at` IS NULL AND `review_decision` IS NULL AND `review_idempotency_key` IS NULL AND `review_request_fingerprint` IS NULL AND `reviewed_at` IS NULL AND `reviewer_admin_id` IS NULL AND `approved_shop_id` IS NULL AND `rejection_reason` IS NULL) OR (`status`='PENDING' AND `submission_idempotency_key` IS NOT NULL AND `submitted_at` IS NOT NULL AND `review_decision` IS NULL AND `review_idempotency_key` IS NULL AND `review_request_fingerprint` IS NULL AND `reviewed_at` IS NULL AND `reviewer_admin_id` IS NULL AND `approved_shop_id` IS NULL AND `rejection_reason` IS NULL) OR (`status`='APPROVED' AND `submission_idempotency_key` IS NOT NULL AND `submitted_at` IS NOT NULL AND `review_decision`='APPROVAL' AND `review_idempotency_key` IS NOT NULL AND CHAR_LENGTH(`review_request_fingerprint`)=64 AND `reviewed_at` IS NOT NULL AND `reviewer_admin_id` IS NOT NULL AND `approved_shop_id` IS NOT NULL AND `rejection_reason` IS NULL) OR (`status`='REJECTED' AND `submission_idempotency_key` IS NOT NULL AND `submitted_at` IS NOT NULL AND `review_decision`='REJECTION' AND `review_idempotency_key` IS NOT NULL AND CHAR_LENGTH(`review_request_fingerprint`)=64 AND `reviewed_at` IS NOT NULL AND `reviewer_admin_id` IS NOT NULL AND `approved_shop_id` IS NULL AND `rejection_reason` IS NOT NULL))"
+    ],
+    "options": "InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='商户入驻申请'"
+  },
+  {
+    "table": "merchant_staff_invitation",
+    "owner": "merchant",
+    "columns": [
+      {
+        "name": "id",
+        "definition": "bigint UNSIGNED NOT NULL COMMENT '邀请ID'"
+      },
+      {
+        "name": "shop_id",
+        "definition": "bigint UNSIGNED NOT NULL"
+      },
+      {
+        "name": "inviter_account_id",
+        "definition": "bigint UNSIGNED NOT NULL"
+      },
+      {
+        "name": "credential_digest",
+        "definition": "char(64) NOT NULL COMMENT '手机号与六位凭证的HMAC-SHA256摘要'"
+      },
+      {
+        "name": "target_phone",
+        "definition": "varchar(11) NOT NULL"
+      },
+      {
+        "name": "target_role",
+        "definition": "varchar(16) NOT NULL COMMENT 'MANAGER店长、VERIFIER核销员'"
+      },
+      {
+        "name": "status",
+        "definition": "varchar(16) NOT NULL DEFAULT 'PENDING' COMMENT 'PENDING待接受、ACCEPTED已接受、REVOKED已撤销、EXPIRED已过期'"
+      },
+      {
+        "name": "expire_time",
+        "definition": "timestamp NOT NULL"
+      },
+      {
+        "name": "accepted_time",
+        "definition": "timestamp NULL"
+      },
+      {
+        "name": "revoked_time",
+        "definition": "timestamp NULL"
+      },
+      {
+        "name": "accepted_account_id",
+        "definition": "bigint UNSIGNED NULL"
+      },
+      {
+        "name": "issue_idempotency_key",
+        "definition": "varchar(128) NOT NULL"
+      },
+      {
+        "name": "issue_request_fingerprint",
+        "definition": "char(64) NOT NULL"
+      },
+      {
+        "name": "acceptance_idempotency_key",
+        "definition": "varchar(128) NULL"
+      },
+      {
+        "name": "create_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP"
+      },
+      {
+        "name": "update_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP"
+      }
+    ],
+    "constraints": [
+      "PRIMARY KEY (`id`)",
+      "UNIQUE INDEX `uk_staff_invitation_issue_key` (`inviter_account_id`,`issue_idempotency_key`)",
+      "INDEX `idx_staff_invitation_credential` (`target_phone`,`credential_digest`,`create_time`)",
+      "INDEX `idx_staff_invitation_target_status` (`target_phone`,`status`,`expire_time`)",
+      "INDEX `idx_staff_invitation_shop_status` (`shop_id`,`status`,`expire_time`)",
+      "CONSTRAINT `chk_staff_invitation_role` CHECK (`target_role` IN ('MANAGER','VERIFIER'))",
+      "CONSTRAINT `chk_staff_invitation_status` CHECK (`status` IN ('PENDING','ACCEPTED','REVOKED','EXPIRED'))"
+    ],
+    "options": "InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='商户员工邀请'"
+  },
+  {
+    "table": "business_media_asset",
+    "owner": "platform",
+    "columns": [
+      {
+        "name": "id",
+        "definition": "bigint UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '经营媒体ID'"
+      },
+      {
+        "name": "uploader_merchant_account_id",
+        "definition": "bigint UNSIGNED NOT NULL COMMENT '上传商户账号ID'"
+      },
+      {
+        "name": "purpose",
+        "definition": "varchar(24) NOT NULL COMMENT '用途：LICENSE营业执照、GALLERY经营图片、VOUCHER_COVER券封面、VOUCHER_DETAIL券详情图、MERCHANT_AVATAR商户头像'"
+      },
+      {
+        "name": "status",
+        "definition": "varchar(16) NOT NULL DEFAULT 'TEMPORARY' COMMENT '状态：TEMPORARY临时、BOUND已绑定、DELETED已删除'"
+      },
+      {
+        "name": "bucket_name",
+        "definition": "varchar(128) NOT NULL COMMENT '对象存储桶'"
+      },
+      {
+        "name": "object_key",
+        "definition": "varchar(512) NOT NULL COMMENT '服务端生成的私有对象键'"
+      },
+      {
+        "name": "original_filename",
+        "definition": "varchar(255) NOT NULL COMMENT '原始文件名'"
+      },
+      {
+        "name": "mime_type",
+        "definition": "varchar(64) NOT NULL COMMENT '实际图片MIME'"
+      },
+      {
+        "name": "byte_size",
+        "definition": "bigint UNSIGNED NOT NULL COMMENT '字节数'"
+      },
+      {
+        "name": "width",
+        "definition": "int UNSIGNED NOT NULL COMMENT '像素宽度'"
+      },
+      {
+        "name": "height",
+        "definition": "int UNSIGNED NOT NULL COMMENT '像素高度'"
+      },
+      {
+        "name": "owner_type",
+        "definition": "varchar(32) NULL DEFAULT NULL COMMENT '业务归属类型：MERCHANT_APPLICATION入驻申请、VOUCHER_PRODUCT团购券、MERCHANT_ACCOUNT商户账号'"
+      },
+      {
+        "name": "owner_id",
+        "definition": "bigint UNSIGNED NULL DEFAULT NULL COMMENT '业务归属ID'"
+      },
+      {
+        "name": "sort_order",
+        "definition": "tinyint UNSIGNED NULL DEFAULT NULL COMMENT '业务内排序，从0开始'"
+      },
+      {
+        "name": "bound_at",
+        "definition": "timestamp NULL DEFAULT NULL COMMENT '绑定时间'"
+      },
+      {
+        "name": "expires_at",
+        "definition": "timestamp NULL DEFAULT NULL COMMENT '临时媒体过期时间'"
+      },
+      {
+        "name": "deleted_at",
+        "definition": "timestamp NULL DEFAULT NULL COMMENT '删除时间'"
+      },
+      {
+        "name": "create_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间'"
+      },
+      {
+        "name": "update_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间'"
+      }
+    ],
+    "constraints": [
+      "PRIMARY KEY (`id`)",
+      "UNIQUE INDEX `uk_business_media_object_key` (`object_key`)",
+      "INDEX `idx_business_media_uploader_status_expiry` (`uploader_merchant_account_id`,`status`,`expires_at`,`id`)",
+      "INDEX `idx_business_media_owner` (`owner_type`,`owner_id`,`purpose`,`sort_order`,`id`)",
+      "CONSTRAINT `chk_business_media_purpose` CHECK (`purpose` IN ('LICENSE','GALLERY','VOUCHER_COVER','VOUCHER_DETAIL','MERCHANT_AVATAR'))",
+      "CONSTRAINT `chk_business_media_status` CHECK (`status` IN ('TEMPORARY','BOUND','DELETED'))",
+      "CONSTRAINT `chk_business_media_owner` CHECK ((`status`='TEMPORARY' AND `owner_type` IS NULL AND `owner_id` IS NULL) OR (`status`='BOUND' AND `owner_type` IS NOT NULL AND `owner_id` IS NOT NULL) OR `status`='DELETED')"
+    ],
+    "options": "InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='经营与团购私有媒体'"
+  },
+  {
+    "table": "shop_type",
+    "owner": "merchant",
+    "columns": [
+      {
+        "name": "id",
+        "definition": "bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键'"
+      },
+      {
+        "name": "parent_id",
+        "definition": "bigint UNSIGNED NULL COMMENT '父分类，一级为空'"
+      },
+      {
+        "name": "name",
+        "definition": "varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT '类型名称'"
+      },
+      {
+        "name": "icon",
+        "definition": "varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT '图标'"
+      },
+      {
+        "name": "sort",
+        "definition": "int(3) UNSIGNED NULL DEFAULT NULL COMMENT '顺序'"
+      },
+      {
+        "name": "create_time",
+        "definition": "timestamp NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间'"
+      },
+      {
+        "name": "update_time",
+        "definition": "timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间'"
+      }
+    ],
+    "constraints": [
+      "KEY `idx_shop_type_parent` (`parent_id`,`sort`,`id`)",
+      "PRIMARY KEY (`id`) USING BTREE"
+    ],
+    "options": "InnoDB AUTO_INCREMENT = 11 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci ROW_FORMAT = Compact"
+  },
+  {
+    "table": "shop_review",
+    "owner": "merchant",
+    "columns": [
+      {
+        "name": "id",
+        "definition": "bigint UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键'"
+      },
+      {
+        "name": "shop_id",
+        "definition": "bigint UNSIGNED NOT NULL COMMENT '商户ID，逻辑关联shop.id'"
+      },
+      {
+        "name": "user_id",
+        "definition": "bigint UNSIGNED NOT NULL COMMENT '点评用户ID，逻辑关联user.id'"
+      },
+      {
+        "name": "verified_user_voucher_id",
+        "definition": "bigint UNSIGNED NULL DEFAULT NULL COMMENT '已核销用户券ID，消费认证由服务端维护'"
+      },
+      {
+        "name": "score",
+        "definition": "tinyint UNSIGNED NOT NULL COMMENT '评分，1到5分'"
+      },
+      {
+        "name": "content",
+        "definition": "varchar(2000) NOT NULL COMMENT '点评正文'"
+      },
+      {
+        "name": "status",
+        "definition": "tinyint UNSIGNED NOT NULL DEFAULT 0 COMMENT '状态：0正常，1审核隐藏，2已删除'"
+      },
+      {
+        "name": "create_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间'"
+      },
+      {
+        "name": "update_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间'"
+      }
+    ],
+    "constraints": [
+      "PRIMARY KEY (`id`) USING BTREE",
+      "UNIQUE INDEX `uk_review_shop_user` (`shop_id`, `user_id`) USING BTREE",
+      "INDEX `idx_review_shop_status_time` (`shop_id`, `status`, `create_time`, `id`) USING BTREE",
+      "INDEX `idx_review_shop_status_score` (`shop_id`, `status`, `score`) USING BTREE"
+    ],
+    "options": "InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '商户独立点评' ROW_FORMAT = Dynamic"
+  },
+  {
+    "table": "shop_review_media",
+    "owner": "merchant",
+    "columns": [
+      {
+        "name": "id",
+        "definition": "bigint UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键'"
+      },
+      {
+        "name": "review_id",
+        "definition": "bigint UNSIGNED NOT NULL COMMENT '点评ID，逻辑关联shop_review.id'"
+      },
+      {
+        "name": "media_asset_id",
+        "definition": "bigint UNSIGNED NOT NULL COMMENT '媒体资产ID，逻辑关联media_asset.id'"
+      },
+      {
+        "name": "sort",
+        "definition": "tinyint UNSIGNED NOT NULL COMMENT '点评内展示顺序，从0开始'"
+      },
+      {
+        "name": "create_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间'"
+      }
+    ],
+    "constraints": [
+      "PRIMARY KEY (`id`) USING BTREE",
+      "UNIQUE INDEX `uk_review_media_sort` (`review_id`, `sort`) USING BTREE",
+      "UNIQUE INDEX `uk_review_media_asset` (`media_asset_id`) USING BTREE"
+    ],
+    "options": "InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '商户点评媒体关系' ROW_FORMAT = Dynamic"
+  },
+  {
+    "table": "user",
+    "owner": "identity",
+    "columns": [
+      {
+        "name": "id",
+        "definition": "bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键'"
+      },
+      {
+        "name": "phone",
+        "definition": "varchar(11) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '手机号码'"
+      },
+      {
+        "name": "password_hash",
+        "definition": "varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT 'BCrypt密码摘要'"
+      },
+      {
+        "name": "nick_name",
+        "definition": "varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '昵称，注册时默认生成'"
+      },
+      {
+        "name": "icon",
+        "definition": "varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '头像相对路径'"
+      },
+      {
+        "name": "avatar_media_id",
+        "definition": "bigint UNSIGNED NULL DEFAULT NULL COMMENT '当前头像媒体资产ID，逻辑关联media_asset.id'"
+      },
+      {
+        "name": "nickname_updated_at",
+        "definition": "timestamp NULL DEFAULT NULL COMMENT '最近一次用户主动修改昵称时间'"
+      },
+      {
+        "name": "create_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间'"
+      },
+      {
+        "name": "update_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间'"
+      }
+    ],
+    "constraints": [
+      "PRIMARY KEY (`id`) USING BTREE",
+      "UNIQUE INDEX `uk_user_phone`(`phone`) USING BTREE",
+      "UNIQUE INDEX `uk_user_avatar_media` (`avatar_media_id`) USING BTREE"
+    ],
+    "options": "InnoDB AUTO_INCREMENT = 1010 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci ROW_FORMAT = Compact"
+  },
+  {
+    "table": "user_profile",
+    "owner": "identity",
+    "columns": [
+      {
+        "name": "user_id",
+        "definition": "bigint(20) UNSIGNED NOT NULL COMMENT '用户ID，逻辑关联user.id'"
+      },
+      {
+        "name": "gender",
+        "definition": "varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'UNDISCLOSED' COMMENT '性别：UNDISCLOSED保密、MALE男、FEMALE女'"
+      },
+      {
+        "name": "birthday",
+        "definition": "date NULL DEFAULT NULL COMMENT '生日'"
+      },
+      {
+        "name": "current_city_code",
+        "definition": "varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '330100' COMMENT '内部当前城市偏好，不对外展示'"
+      },
+      {
+        "name": "create_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间'"
+      },
+      {
+        "name": "update_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间'"
+      }
+    ],
+    "constraints": [
+      "PRIMARY KEY (`user_id`) USING BTREE",
+      "INDEX `idx_user_profile_city` (`current_city_code`, `user_id`) USING BTREE",
+      "CONSTRAINT `chk_user_profile_gender` CHECK (`gender` IN ('UNDISCLOSED','MALE','FEMALE'))"
+    ],
+    "options": "InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '消费者私有资料与内部偏好' ROW_FORMAT = Compact"
+  },
+  {
+    "table": "voucher_product",
+    "owner": "product",
+    "columns": [
+      {
+        "name": "id",
+        "definition": "bigint UNSIGNED NOT NULL AUTO_INCREMENT"
+      },
+      {
+        "name": "shop_id",
+        "definition": "bigint UNSIGNED NOT NULL"
+      },
+      {
+        "name": "product_type",
+        "definition": "varchar(16) NOT NULL COMMENT '券型：PACKAGE套餐券、CASH代金券、DISCOUNT折扣券（仅核销）、MULTI_USE次卡'"
+      },
+      {
+        "name": "title",
+        "definition": "varchar(120) NULL"
+      },
+      {
+        "name": "sub_title",
+        "definition": "varchar(255) NULL"
+      },
+      {
+        "name": "cover_media_id",
+        "definition": "bigint UNSIGNED NULL"
+      },
+      {
+        "name": "detail_media_ids_json",
+        "definition": "json NOT NULL"
+      },
+      {
+        "name": "price_amount",
+        "definition": "bigint UNSIGNED NULL"
+      },
+      {
+        "name": "market_amount",
+        "definition": "bigint UNSIGNED NULL"
+      },
+      {
+        "name": "merchant_subsidy_amount",
+        "definition": "bigint UNSIGNED NOT NULL DEFAULT 0 COMMENT '单份商家营销补贴，单位分'"
+      },
+      {
+        "name": "platform_discount_amount",
+        "definition": "bigint UNSIGNED NOT NULL DEFAULT 0 COMMENT '单份平台优惠，单位分'"
+      },
+      {
+        "name": "face_value_amount",
+        "definition": "bigint UNSIGNED NULL"
+      },
+      {
+        "name": "minimum_spend_amount",
+        "definition": "bigint UNSIGNED NULL"
+      },
+      {
+        "name": "total_use_count",
+        "definition": "int UNSIGNED NULL"
+      },
+      {
+        "name": "total_stock",
+        "definition": "int UNSIGNED NOT NULL DEFAULT 0"
+      },
+      {
+        "name": "available_stock",
+        "definition": "int UNSIGNED NOT NULL DEFAULT 0"
+      },
+      {
+        "name": "sold_count",
+        "definition": "int UNSIGNED NOT NULL DEFAULT 0"
+      },
+      {
+        "name": "purchase_limit",
+        "definition": "int UNSIGNED NOT NULL DEFAULT 1"
+      },
+      {
+        "name": "sale_begin_time",
+        "definition": "timestamp NULL"
+      },
+      {
+        "name": "sale_end_time",
+        "definition": "timestamp NULL"
+      },
+      {
+        "name": "validity_type",
+        "definition": "varchar(32) NULL"
+      },
+      {
+        "name": "valid_begin_time",
+        "definition": "timestamp NULL"
+      },
+      {
+        "name": "valid_end_time",
+        "definition": "timestamp NULL"
+      },
+      {
+        "name": "valid_days",
+        "definition": "int UNSIGNED NULL"
+      },
+      {
+        "name": "usage_rules_json",
+        "definition": "json NOT NULL"
+      },
+      {
+        "name": "excluded_dates_json",
+        "definition": "json NOT NULL"
+      },
+      {
+        "name": "reservation_required",
+        "definition": "tinyint(1) UNSIGNED NOT NULL DEFAULT 0"
+      },
+      {
+        "name": "reservation_notice",
+        "definition": "varchar(500) NULL"
+      },
+      {
+        "name": "stackable",
+        "definition": "tinyint(1) UNSIGNED NOT NULL DEFAULT 0"
+      },
+      {
+        "name": "refund_anytime",
+        "definition": "tinyint(1) UNSIGNED NOT NULL DEFAULT 0"
+      },
+      {
+        "name": "refund_expired",
+        "definition": "tinyint(1) UNSIGNED NOT NULL DEFAULT 0"
+      },
+      {
+        "name": "review_status",
+        "definition": "varchar(16) NOT NULL DEFAULT 'DRAFT' COMMENT '审核状态：DRAFT草稿、PENDING审核中、APPROVED审核通过、REJECTED审核未通过'"
+      },
+      {
+        "name": "sale_status",
+        "definition": "varchar(16) NULL COMMENT '销售状态：SCHEDULED待开售、ON_SALE销售中、OFF_SALE已下架、SOLD_OUT已售罄、ENDED已结束'"
+      },
+      {
+        "name": "rejection_reason",
+        "definition": "varchar(500) NULL"
+      },
+      {
+        "name": "submission_idempotency_key",
+        "definition": "varchar(128) NULL"
+      },
+      {
+        "name": "submission_request_fingerprint",
+        "definition": "char(64) NULL"
+      },
+      {
+        "name": "submitted_at",
+        "definition": "timestamp NULL"
+      },
+      {
+        "name": "review_decision",
+        "definition": "varchar(16) NULL"
+      },
+      {
+        "name": "review_idempotency_key",
+        "definition": "varchar(128) NULL"
+      },
+      {
+        "name": "review_request_fingerprint",
+        "definition": "char(64) NULL"
+      },
+      {
+        "name": "reviewed_at",
+        "definition": "timestamp NULL"
+      },
+      {
+        "name": "reviewer_admin_id",
+        "definition": "bigint UNSIGNED NULL"
+      },
+      {
+        "name": "version",
+        "definition": "int UNSIGNED NOT NULL DEFAULT 0"
+      },
+      {
+        "name": "create_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP"
+      },
+      {
+        "name": "update_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP"
+      }
+    ],
+    "constraints": [
+      "PRIMARY KEY (`id`)",
+      "INDEX `idx_voucher_product_shop_review` (`shop_id`,`review_status`,`update_time`,`id`)",
+      "INDEX `idx_voucher_product_public` (`shop_id`,`review_status`,`sale_status`,`sale_begin_time`,`sale_end_time`,`id`)",
+      "INDEX `idx_voucher_product_submission` (`submission_idempotency_key`)"
+    ],
+    "options": "InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='四类团购券商品'"
+  },
+  {
+    "table": "voucher_package_item",
+    "owner": "product",
+    "columns": [
+      {
+        "name": "id",
+        "definition": "bigint UNSIGNED NOT NULL AUTO_INCREMENT"
+      },
+      {
+        "name": "product_id",
+        "definition": "bigint UNSIGNED NOT NULL COMMENT '逻辑关联voucher_product.id'"
+      },
+      {
+        "name": "name",
+        "definition": "varchar(80) NOT NULL"
+      },
+      {
+        "name": "quantity",
+        "definition": "int UNSIGNED NOT NULL"
+      },
+      {
+        "name": "unit",
+        "definition": "varchar(16) NOT NULL"
+      },
+      {
+        "name": "unit_price_amount",
+        "definition": "bigint UNSIGNED NULL"
+      },
+      {
+        "name": "sort_order",
+        "definition": "int UNSIGNED NOT NULL"
+      },
+      {
+        "name": "create_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP"
+      },
+      {
+        "name": "update_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP"
+      }
+    ],
+    "constraints": [
+      "PRIMARY KEY (`id`)",
+      "UNIQUE INDEX `uk_voucher_package_item_product_sort` (`product_id`,`sort_order`)",
+      "INDEX `idx_voucher_package_item_product` (`product_id`,`id`)"
+    ],
+    "options": "InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='套餐券与次卡有序明细'"
+  },
+  {
+    "table": "voucher_product_detail",
+    "owner": "product",
+    "columns": [
+      {
+        "name": "id",
+        "definition": "bigint UNSIGNED NOT NULL AUTO_INCREMENT"
+      },
+      {
+        "name": "product_id",
+        "definition": "bigint UNSIGNED NOT NULL"
+      },
+      {
+        "name": "section_type",
+        "definition": "varchar(32) NOT NULL COMMENT '详情分段类型，如PACKAGE_CONTENT、USAGE_RULE、NOTICE'"
+      },
+      {
+        "name": "title",
+        "definition": "varchar(80) NOT NULL"
+      },
+      {
+        "name": "content",
+        "definition": "varchar(4000) NOT NULL"
+      },
+      {
+        "name": "sort_order",
+        "definition": "int UNSIGNED NOT NULL DEFAULT 0"
+      },
+      {
+        "name": "create_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP"
+      },
+      {
+        "name": "update_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP"
+      }
+    ],
+    "constraints": [
+      "PRIMARY KEY (`id`)",
+      "UNIQUE KEY `uk_voucher_product_detail_order` (`product_id`,`sort_order`)",
+      "KEY `idx_voucher_product_detail_product` (`product_id`,`id`)"
+    ],
+    "options": "InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='商户编写的券商品详情分段'"
+  },
+  {
+    "table": "voucher_product_tag",
+    "owner": "product",
+    "columns": [
+      {
+        "name": "id",
+        "definition": "bigint UNSIGNED NOT NULL AUTO_INCREMENT"
+      },
+      {
+        "name": "product_id",
+        "definition": "bigint UNSIGNED NOT NULL"
+      },
+      {
+        "name": "text",
+        "definition": "varchar(32) NOT NULL"
+      },
+      {
+        "name": "icon_key",
+        "definition": "varchar(32) NOT NULL COMMENT '统一图标资源键，不存 SVG 内容'"
+      },
+      {
+        "name": "color_token",
+        "definition": "varchar(32) NULL"
+      },
+      {
+        "name": "sort_order",
+        "definition": "int UNSIGNED NOT NULL DEFAULT 0"
+      },
+      {
+        "name": "create_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP"
+      },
+      {
+        "name": "update_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP"
+      }
+    ],
+    "constraints": [
+      "PRIMARY KEY (`id`)",
+      "UNIQUE KEY `uk_voucher_product_tag_order` (`product_id`,`sort_order`)",
+      "KEY `idx_voucher_product_tag_product` (`product_id`,`id`)"
+    ],
+    "options": "InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='券商品展示标签'"
+  },
+  {
+    "table": "voucher_product_cash_rule",
+    "owner": "product",
+    "columns": [
+      {
+        "name": "product_id",
+        "definition": "bigint UNSIGNED NOT NULL"
+      },
+      {
+        "name": "face_value_amount",
+        "definition": "bigint UNSIGNED NULL"
+      },
+      {
+        "name": "minimum_spend_amount",
+        "definition": "bigint UNSIGNED NULL"
+      },
+      {
+        "name": "description",
+        "definition": "varchar(500) NULL"
+      },
+      {
+        "name": "create_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP"
+      },
+      {
+        "name": "update_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP"
+      }
+    ],
+    "constraints": [
+      "PRIMARY KEY (`product_id`)"
+    ],
+    "options": "InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='代金券权益规则'"
+  },
+  {
+    "table": "voucher_product_discount_rule",
+    "owner": "product",
+    "columns": [
+      {
+        "name": "product_id",
+        "definition": "bigint UNSIGNED NOT NULL"
+      },
+      {
+        "name": "discount_text",
+        "definition": "varchar(80) NULL COMMENT '商户编写的折扣说明，不用于计价'"
+      },
+      {
+        "name": "applicable_scope",
+        "definition": "varchar(255) NULL"
+      },
+      {
+        "name": "usage_period_text",
+        "definition": "varchar(120) NULL"
+      },
+      {
+        "name": "description",
+        "definition": "varchar(500) NULL"
+      },
+      {
+        "name": "create_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP"
+      },
+      {
+        "name": "update_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP"
+      }
+    ],
+    "constraints": [
+      "PRIMARY KEY (`product_id`)"
+    ],
+    "options": "InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='折扣券展示规则'"
+  },
+  {
+    "table": "voucher_product_multi_use_rule",
+    "owner": "product",
+    "columns": [
+      {
+        "name": "product_id",
+        "definition": "bigint UNSIGNED NOT NULL"
+      },
+      {
+        "name": "total_use_count",
+        "definition": "int UNSIGNED NULL"
+      },
+      {
+        "name": "use_unit",
+        "definition": "varchar(16) NULL"
+      },
+      {
+        "name": "description",
+        "definition": "varchar(500) NULL"
+      },
+      {
+        "name": "create_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP"
+      },
+      {
+        "name": "update_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP"
+      }
+    ],
+    "constraints": [
+      "PRIMARY KEY (`product_id`)"
+    ],
+    "options": "InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='次卡权益规则'"
+  },
+  {
+    "table": "voucher_order",
+    "owner": "trade",
+    "columns": [
+      {
+        "name": "id",
+        "definition": "bigint(20) NOT NULL COMMENT '主键'"
+      },
+      {
+        "name": "user_id",
+        "definition": "bigint(20) UNSIGNED NOT NULL COMMENT '下单的用户id'"
+      },
+      {
+        "name": "product_id",
+        "definition": "bigint(20) UNSIGNED NULL COMMENT '团购商品ID'"
+      },
+      {
+        "name": "shop_id",
+        "definition": "bigint(20) UNSIGNED NULL COMMENT '商户ID快照'"
+      },
+      {
+        "name": "product_title",
+        "definition": "varchar(120) NULL COMMENT '商品标题快照'"
+      },
+      {
+        "name": "unit_price",
+        "definition": "bigint UNSIGNED NULL COMMENT '单价，单位分'"
+      },
+      {
+        "name": "quantity",
+        "definition": "int UNSIGNED NOT NULL DEFAULT 1 COMMENT '购买数量'"
+      },
+      {
+        "name": "total_amount",
+        "definition": "bigint UNSIGNED NULL COMMENT '总金额，单位分'"
+      },
+      {
+        "name": "merchant_subsidy_amount",
+        "definition": "bigint UNSIGNED NOT NULL DEFAULT 0 COMMENT '订单商家营销补贴，单位分'"
+      },
+      {
+        "name": "platform_discount_amount",
+        "definition": "bigint UNSIGNED NOT NULL DEFAULT 0 COMMENT '订单平台优惠，单位分'"
+      },
+      {
+        "name": "pay_amount",
+        "definition": "bigint UNSIGNED NULL COMMENT '支付金额，单位分'"
+      },
+      {
+        "name": "order_source",
+        "definition": "varchar(32) NULL COMMENT '下单来源快照'"
+      },
+      {
+        "name": "deal_channel",
+        "definition": "varchar(32) NULL COMMENT '成交渠道快照'"
+      },
+      {
+        "name": "promoter_role",
+        "definition": "varchar(32) NULL COMMENT '带货角色快照'"
+      },
+      {
+        "name": "promoter_name",
+        "definition": "varchar(64) NULL COMMENT '带货人快照'"
+      },
+      {
+        "name": "content_address",
+        "definition": "varchar(500) NULL COMMENT '内容地址快照'"
+      },
+      {
+        "name": "pay_type",
+        "definition": "tinyint(1) UNSIGNED NOT NULL DEFAULT 1 COMMENT '支付方式 1：余额支付；2：支付宝；3：微信'"
+      },
+      {
+        "name": "status",
+        "definition": "varchar(16) NOT NULL DEFAULT 'PENDING_PAYMENT' COMMENT '交易状态：PENDING_PAYMENT待支付、PAID已支付、CANCELED已取消、COMPLETED已完成'"
+      },
+      {
+        "name": "after_sale_status",
+        "definition": "varchar(24) NOT NULL DEFAULT 'NONE' COMMENT '独立售后状态：NONE、APPLYING、UNDER_REVIEW、APPROVED、REJECTED、REFUNDING、PARTIALLY_REFUNDED、REFUNDED、REFUND_FAILED、CLOSED'"
+      },
+      {
+        "name": "payment_expire_time",
+        "definition": "timestamp NULL COMMENT '待支付订单过期时间'"
+      },
+      {
+        "name": "idempotency_key",
+        "definition": "varchar(128) NOT NULL COMMENT '当前用户下单幂等键'"
+      },
+      {
+        "name": "request_fingerprint",
+        "definition": "char(64) NOT NULL COMMENT '下单请求SHA-256指纹'"
+      },
+      {
+        "name": "create_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '下单时间'"
+      },
+      {
+        "name": "pay_time",
+        "definition": "timestamp NULL DEFAULT NULL COMMENT '支付时间'"
+      },
+      {
+        "name": "use_time",
+        "definition": "timestamp NULL DEFAULT NULL COMMENT '核销时间'"
+      },
+      {
+        "name": "refund_time",
+        "definition": "timestamp NULL DEFAULT NULL COMMENT '退款时间'"
+      },
+      {
+        "name": "update_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间'"
+      }
+    ],
+    "constraints": [
+      "PRIMARY KEY (`id`) USING BTREE",
+      "UNIQUE INDEX `uk_voucher_order_user_idempotency` (`user_id`,`idempotency_key`)",
+      "INDEX `idx_order_user_status_time` (`user_id`,`status`,`create_time`,`id`)",
+      "INDEX `idx_order_user_after_sale` (`user_id`,`after_sale_status`,`update_time`,`id`)",
+      "INDEX `idx_order_product_user` (`product_id`,`user_id`,`id`)"
+    ],
+    "options": "InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci ROW_FORMAT = Compact"
+  },
+  {
+    "table": "payment_transaction",
+    "owner": "finance",
+    "columns": [
+      {
+        "name": "id",
+        "definition": "bigint UNSIGNED NOT NULL COMMENT '支付交易ID'"
+      },
+      {
+        "name": "order_id",
+        "definition": "bigint NOT NULL COMMENT '订单ID'"
+      },
+      {
+        "name": "user_id",
+        "definition": "bigint UNSIGNED NOT NULL COMMENT '消费者ID'"
+      },
+      {
+        "name": "idempotency_key",
+        "definition": "varchar(128) NOT NULL COMMENT '支付幂等键'"
+      },
+      {
+        "name": "provider",
+        "definition": "varchar(16) NOT NULL COMMENT '支付渠道：MOCK模拟、WECHAT微信'"
+      },
+      {
+        "name": "status",
+        "definition": "varchar(32) NOT NULL COMMENT '支付状态：PENDING待支付、SUCCEEDED支付成功、FAILED支付失败、CLOSED已关闭、PARTIALLY_REFUNDED部分退款、REFUNDED已退款'"
+      },
+      {
+        "name": "amount",
+        "definition": "bigint UNSIGNED NOT NULL COMMENT '支付金额，单位分'"
+      },
+      {
+        "name": "failure_reason",
+        "definition": "varchar(255) NULL COMMENT '失败原因'"
+      },
+      {
+        "name": "created_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP"
+      },
+      {
+        "name": "updated_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP"
+      }
+    ],
+    "constraints": [
+      "PRIMARY KEY (`id`)",
+      "UNIQUE INDEX `uk_payment_transaction_order_key` (`order_id`,`idempotency_key`)",
+      "INDEX `idx_payment_transaction_order_status` (`order_id`,`status`)"
+    ],
+    "options": "InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='订单支付交易'"
+  },
+  {
+    "table": "voucher_refund",
+    "owner": "finance",
+    "columns": [
+      {
+        "name": "id",
+        "definition": "bigint UNSIGNED NOT NULL COMMENT '退款ID'"
+      },
+      {
+        "name": "voucher_id",
+        "definition": "bigint UNSIGNED NOT NULL COMMENT '兼容字段：本次申请第一张用户券ID，业务集合以明细表为准'"
+      },
+      {
+        "name": "order_id",
+        "definition": "bigint NOT NULL COMMENT '订单ID'"
+      },
+      {
+        "name": "user_id",
+        "definition": "bigint UNSIGNED NOT NULL COMMENT '消费者ID'"
+      },
+      {
+        "name": "shop_id",
+        "definition": "bigint UNSIGNED NULL COMMENT '门店快照'"
+      },
+      {
+        "name": "source",
+        "definition": "varchar(16) NOT NULL DEFAULT 'CONSUMER' COMMENT '申请来源：CONSUMER消费者、MERCHANT商户、ADMIN管理员'"
+      },
+      {
+        "name": "applicant_id",
+        "definition": "bigint UNSIGNED NULL COMMENT '申请人账号ID'"
+      },
+      {
+        "name": "amount",
+        "definition": "bigint UNSIGNED NOT NULL COMMENT '退款金额，单位分'"
+      },
+      {
+        "name": "status",
+        "definition": "varchar(16) NOT NULL COMMENT 'REQUESTED已申请、PROCESSING处理中、SUCCEEDED退款成功、FAILED退款失败、REJECTED退款被拒'"
+      },
+      {
+        "name": "reason",
+        "definition": "varchar(255) NULL"
+      },
+      {
+        "name": "description",
+        "definition": "varchar(100) NULL COMMENT '消费者退款说明'"
+      },
+      {
+        "name": "reject_reason",
+        "definition": "varchar(500) NULL COMMENT '平台驳回原因'"
+      },
+      {
+        "name": "failure_code",
+        "definition": "varchar(64) NULL COMMENT '渠道失败编码'"
+      },
+      {
+        "name": "failure_message",
+        "definition": "varchar(500) NULL COMMENT '渠道失败说明'"
+      },
+      {
+        "name": "provider_refund_no",
+        "definition": "varchar(128) NULL COMMENT '渠道退款单号'"
+      },
+      {
+        "name": "decision_status",
+        "definition": "varchar(24) NOT NULL DEFAULT 'PENDING_REVIEW' COMMENT '审核状态：PENDING_REVIEW、AUTO_APPROVED、MANUAL_APPROVED、REJECTED'"
+      },
+      {
+        "name": "execution_status",
+        "definition": "varchar(24) NOT NULL DEFAULT 'WAITING_EXECUTION' COMMENT '渠道执行：WAITING_EXECUTION、PROCESSING、SUCCESS、PARTIAL_SUCCESS、FAILED、RETRY_WAITING、MANUAL_REQUIRED；拒绝兼容NOT_STARTED'"
+      },
+      {
+        "name": "ticket_id",
+        "definition": "bigint UNSIGNED NULL COMMENT '关联客服工单ID'"
+      },
+      {
+        "name": "execution_started_time",
+        "definition": "timestamp NULL COMMENT '渠道开始处理时间'"
+      },
+      {
+        "name": "last_failure_time",
+        "definition": "timestamp NULL COMMENT '最近渠道失败时间'"
+      },
+      {
+        "name": "retry_count",
+        "definition": "int UNSIGNED NOT NULL DEFAULT 0 COMMENT '渠道重试次数'"
+      },
+      {
+        "name": "approved_amount",
+        "definition": "bigint UNSIGNED NULL COMMENT '最终批准金额，单位分'"
+      },
+      {
+        "name": "payment_provider",
+        "definition": "varchar(32) NULL COMMENT '原支付渠道'"
+      },
+      {
+        "name": "current_handler_id",
+        "definition": "bigint UNSIGNED NULL COMMENT '当前平台处理人ID'"
+      },
+      {
+        "name": "reviewer_admin_id",
+        "definition": "bigint UNSIGNED NULL COMMENT '人工审核管理员ID'"
+      },
+      {
+        "name": "review_note",
+        "definition": "varchar(500) NULL COMMENT '人工审核说明'"
+      },
+      {
+        "name": "version",
+        "definition": "int UNSIGNED NOT NULL DEFAULT 0 COMMENT '状态版本'"
+      },
+      {
+        "name": "idempotency_key",
+        "definition": "varchar(128) NOT NULL"
+      },
+      {
+        "name": "requested_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP"
+      },
+      {
+        "name": "approved_time",
+        "definition": "timestamp NULL"
+      },
+      {
+        "name": "processed_time",
+        "definition": "timestamp NULL"
+      },
+      {
+        "name": "created_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP"
+      },
+      {
+        "name": "updated_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP"
+      }
+    ],
+    "constraints": [
+      "PRIMARY KEY (`id`)",
+      "UNIQUE INDEX `uk_voucher_refund_idempotency` (`idempotency_key`)",
+      "INDEX `idx_voucher_refund_order_status` (`order_id`,`status`)",
+      "INDEX `idx_voucher_refund_user_time` (`user_id`,`created_time`)",
+      "INDEX `idx_voucher_refund_workbench` (`decision_status`,`execution_status`,`requested_time`,`id`)",
+      "INDEX `idx_voucher_refund_handler` (`current_handler_id`,`execution_status`,`id`)"
+    ],
+    "options": "InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='退款申请主表'"
+  },
+  {
+    "table": "voucher_refund_item",
+    "owner": "finance",
+    "columns": [
+      {
+        "name": "id",
+        "definition": "bigint UNSIGNED NOT NULL COMMENT '退款明细ID'"
+      },
+      {
+        "name": "refund_id",
+        "definition": "bigint UNSIGNED NOT NULL COMMENT '退款申请ID'"
+      },
+      {
+        "name": "voucher_id",
+        "definition": "bigint UNSIGNED NOT NULL COMMENT '用户券ID'"
+      },
+      {
+        "name": "order_item_id",
+        "definition": "bigint UNSIGNED NULL COMMENT '订单明细ID，逻辑关联'"
+      },
+      {
+        "name": "redeemed",
+        "definition": "tinyint UNSIGNED NOT NULL DEFAULT 0 COMMENT '是否已核销：0否、1是'"
+      },
+      {
+        "name": "sale_amount",
+        "definition": "bigint UNSIGNED NOT NULL DEFAULT 0 COMMENT '商品售价分摊，单位分'"
+      },
+      {
+        "name": "customer_paid_amount",
+        "definition": "bigint UNSIGNED NOT NULL DEFAULT 0 COMMENT '顾客实付分摊，单位分'"
+      },
+      {
+        "name": "platform_subsidy_amount",
+        "definition": "bigint UNSIGNED NOT NULL DEFAULT 0 COMMENT '平台补贴分摊，单位分'"
+      },
+      {
+        "name": "merchant_subsidy_amount",
+        "definition": "bigint UNSIGNED NOT NULL DEFAULT 0 COMMENT '商家补贴分摊，单位分'"
+      },
+      {
+        "name": "service_fee_amount",
+        "definition": "bigint UNSIGNED NOT NULL DEFAULT 0 COMMENT '服务费快照，单位分'"
+      },
+      {
+        "name": "refundable_amount",
+        "definition": "bigint UNSIGNED NOT NULL DEFAULT 0 COMMENT '可退金额，单位分'"
+      },
+      {
+        "name": "refund_amount",
+        "definition": "bigint UNSIGNED NOT NULL DEFAULT 0 COMMENT '实际退款金额，单位分'"
+      },
+      {
+        "name": "status",
+        "definition": "varchar(24) NOT NULL DEFAULT 'PENDING' COMMENT 'PENDING待执行、PROCESSING处理中、SUCCESS成功、FAILED失败'"
+      },
+      {
+        "name": "reversed_income_amount",
+        "definition": "bigint NOT NULL DEFAULT 0 COMMENT '已核销收入冲回，单位分'"
+      },
+      {
+        "name": "refunded_service_fee_amount",
+        "definition": "bigint UNSIGNED NOT NULL DEFAULT 0 COMMENT '返还服务费，单位分'"
+      },
+      {
+        "name": "created_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP"
+      },
+      {
+        "name": "updated_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP"
+      }
+    ],
+    "constraints": [
+      "PRIMARY KEY (`id`)",
+      "UNIQUE INDEX `uk_voucher_refund_item_voucher` (`refund_id`,`voucher_id`)",
+      "INDEX `idx_voucher_refund_item_voucher_status` (`voucher_id`,`status`,`id`)",
+      "INDEX `idx_voucher_refund_item_refund_status` (`refund_id`,`status`,`id`)"
+    ],
+    "options": "InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='退款逐券明细'"
+  },
+  {
+    "table": "voucher_refund_attempt",
+    "owner": "finance",
+    "columns": [
+      {
+        "name": "id",
+        "definition": "bigint UNSIGNED NOT NULL COMMENT '退款执行尝试ID'"
+      },
+      {
+        "name": "refund_id",
+        "definition": "bigint UNSIGNED NOT NULL COMMENT '退款申请ID'"
+      },
+      {
+        "name": "refund_item_id",
+        "definition": "bigint UNSIGNED NULL COMMENT '退款明细ID'"
+      },
+      {
+        "name": "idempotency_key",
+        "definition": "varchar(128) NOT NULL COMMENT '渠道幂等键'"
+      },
+      {
+        "name": "status",
+        "definition": "varchar(24) NOT NULL COMMENT 'WAITING、PROCESSING、SUCCESS、FAILED、RETRY_WAITING、MANUAL_REQUIRED'"
+      },
+      {
+        "name": "mock_scenario",
+        "definition": "varchar(32) NULL COMMENT 'SUCCESS、FAIL_ONCE、ALWAYS_FAIL、DELAYED'"
+      },
+      {
+        "name": "request_amount",
+        "definition": "bigint UNSIGNED NOT NULL DEFAULT 0 COMMENT '请求金额，单位分'"
+      },
+      {
+        "name": "provider_refund_no",
+        "definition": "varchar(128) NULL COMMENT 'Mock 渠道退款单号'"
+      },
+      {
+        "name": "failure_code",
+        "definition": "varchar(64) NULL"
+      },
+      {
+        "name": "failure_message",
+        "definition": "varchar(500) NULL"
+      },
+      {
+        "name": "retry_count",
+        "definition": "int UNSIGNED NOT NULL DEFAULT 0"
+      },
+      {
+        "name": "lease_owner",
+        "definition": "varchar(128) NULL"
+      },
+      {
+        "name": "lease_until",
+        "definition": "timestamp NULL"
+      },
+      {
+        "name": "next_retry_at",
+        "definition": "timestamp NULL"
+      },
+      {
+        "name": "started_time",
+        "definition": "timestamp NULL"
+      },
+      {
+        "name": "finished_time",
+        "definition": "timestamp NULL"
+      },
+      {
+        "name": "created_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP"
+      },
+      {
+        "name": "updated_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP"
+      }
+    ],
+    "constraints": [
+      "PRIMARY KEY (`id`)",
+      "UNIQUE INDEX `uk_voucher_refund_attempt_key` (`idempotency_key`)",
+      "INDEX `idx_voucher_refund_attempt_queue` (`status`,`next_retry_at`,`lease_until`,`id`)",
+      "INDEX `idx_voucher_refund_attempt_refund` (`refund_id`,`created_time`,`id`)"
+    ],
+    "options": "InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='退款渠道执行尝试'"
+  },
+  {
+    "table": "user_voucher",
+    "owner": "trade",
+    "columns": [
+      {
+        "name": "id",
+        "definition": "bigint UNSIGNED NOT NULL AUTO_INCREMENT"
+      },
+      {
+        "name": "user_id",
+        "definition": "bigint UNSIGNED NOT NULL"
+      },
+      {
+        "name": "order_id",
+        "definition": "bigint NOT NULL"
+      },
+      {
+        "name": "sequence_no",
+        "definition": "int UNSIGNED NOT NULL DEFAULT 1 COMMENT '订单内券序号'"
+      },
+      {
+        "name": "product_id",
+        "definition": "bigint UNSIGNED NOT NULL"
+      },
+      {
+        "name": "shop_id",
+        "definition": "bigint UNSIGNED NOT NULL"
+      },
+      {
+        "name": "voucher_code",
+        "definition": "varchar(64) NOT NULL"
+      },
+      {
+        "name": "voucher_code_hmac",
+        "definition": "char(64) NULL"
+      },
+      {
+        "name": "voucher_code_last4",
+        "definition": "char(4) NULL"
+      },
+      {
+        "name": "total_use_count",
+        "definition": "int UNSIGNED NOT NULL DEFAULT 1"
+      },
+      {
+        "name": "remaining_use_count",
+        "definition": "int UNSIGNED NOT NULL DEFAULT 1"
+      },
+      {
+        "name": "sale_amount",
+        "definition": "bigint UNSIGNED NOT NULL DEFAULT 0 COMMENT '单券商品售价分摊，单位分'"
+      },
+      {
+        "name": "merchant_subsidy_amount",
+        "definition": "bigint UNSIGNED NOT NULL DEFAULT 0 COMMENT '单券商家补贴分摊，单位分'"
+      },
+      {
+        "name": "platform_discount_amount",
+        "definition": "bigint UNSIGNED NOT NULL DEFAULT 0 COMMENT '单券平台优惠分摊，单位分'"
+      },
+      {
+        "name": "customer_paid_amount",
+        "definition": "bigint UNSIGNED NOT NULL DEFAULT 0 COMMENT '单券顾客实付分摊，单位分'"
+      },
+      {
+        "name": "status",
+        "definition": "varchar(16) NOT NULL DEFAULT 'UNUSED'"
+      },
+      {
+        "name": "valid_begin_time",
+        "definition": "timestamp NULL"
+      },
+      {
+        "name": "expire_time",
+        "definition": "timestamp NULL"
+      },
+      {
+        "name": "use_time",
+        "definition": "timestamp NULL"
+      },
+      {
+        "name": "refund_time",
+        "definition": "timestamp NULL"
+      },
+      {
+        "name": "create_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP"
+      },
+      {
+        "name": "update_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP"
+      }
+    ],
+    "constraints": [
+      "PRIMARY KEY (`id`)",
+      "UNIQUE INDEX `uk_user_voucher_code` (`voucher_code`)",
+      "UNIQUE INDEX `uk_user_voucher_code_hmac` (`voucher_code_hmac`)",
+      "UNIQUE INDEX `uk_user_voucher_order` (`order_id`,`sequence_no`)",
+      "INDEX `idx_user_voucher_user_status_expire` (`user_id`,`status`,`expire_time`,`id`)"
+    ],
+    "options": "InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户券实例'"
+  },
+  {
+    "table": "user_voucher_qr_code",
+    "owner": "trade",
+    "columns": [
+      {
+        "name": "id",
+        "definition": "bigint UNSIGNED NOT NULL AUTO_INCREMENT"
+      },
+      {
+        "name": "voucher_id",
+        "definition": "bigint UNSIGNED NOT NULL COMMENT '用户券ID，一券一条固定二维码'"
+      },
+      {
+        "name": "user_id",
+        "definition": "bigint UNSIGNED NOT NULL COMMENT '持券用户ID'"
+      },
+      {
+        "name": "token_key",
+        "definition": "char(32) NOT NULL COMMENT '随机定位值，不保存明文二维码 token'"
+      },
+      {
+        "name": "token_version",
+        "definition": "int UNSIGNED NOT NULL DEFAULT 1 COMMENT '主动换码版本'"
+      },
+      {
+        "name": "expire_time",
+        "definition": "timestamp NULL COMMENT '沿用用户券有效期'"
+      },
+      {
+        "name": "create_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP"
+      },
+      {
+        "name": "update_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP"
+      }
+    ],
+    "constraints": [
+      "PRIMARY KEY (`id`)",
+      "UNIQUE INDEX `uk_user_voucher_qr_voucher` (`voucher_id`)",
+      "UNIQUE INDEX `uk_user_voucher_qr_token_key` (`token_key`)",
+      "INDEX `idx_user_voucher_qr_user` (`user_id`,`id`)"
+    ],
+    "options": "InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户券固定二维码凭证'"
+  },
+  {
+    "table": "voucher_redemption",
+    "owner": "trade",
+    "columns": [
+      {
+        "name": "id",
+        "definition": "bigint UNSIGNED NOT NULL COMMENT '核销记录ID'"
+      },
+      {
+        "name": "voucher_id",
+        "definition": "bigint UNSIGNED NOT NULL"
+      },
+      {
+        "name": "order_id",
+        "definition": "bigint NOT NULL COMMENT '订单ID快照'"
+      },
+      {
+        "name": "product_id",
+        "definition": "bigint UNSIGNED NOT NULL COMMENT '商品ID快照'"
+      },
+      {
+        "name": "shop_id",
+        "definition": "bigint UNSIGNED NOT NULL"
+      },
+      {
+        "name": "merchant_account_id",
+        "definition": "bigint UNSIGNED NOT NULL"
+      },
+      {
+        "name": "product_title",
+        "definition": "varchar(120) NOT NULL COMMENT '商品标题快照'"
+      },
+      {
+        "name": "product_cover",
+        "definition": "varchar(500) NULL COMMENT '商品封面读取地址快照'"
+      },
+      {
+        "name": "shop_name",
+        "definition": "varchar(120) NOT NULL COMMENT '核销门店名称快照'"
+      },
+      {
+        "name": "operator_name",
+        "definition": "varchar(64) NOT NULL COMMENT '核销人名称快照'"
+      },
+      {
+        "name": "redemption_method",
+        "definition": "varchar(24) NOT NULL DEFAULT 'MANUAL_CODE' COMMENT '核销方式：MANUAL_CODE、QR_CODE'"
+      },
+      {
+        "name": "merchant_note",
+        "definition": "varchar(500) NULL COMMENT '商家备注'"
+      },
+      {
+        "name": "use_count",
+        "definition": "int UNSIGNED NOT NULL DEFAULT 1"
+      },
+      {
+        "name": "status",
+        "definition": "varchar(16) NOT NULL COMMENT 'SUCCEEDED已核销、REVERSED已撤销'"
+      },
+      {
+        "name": "sale_amount",
+        "definition": "bigint UNSIGNED NOT NULL DEFAULT 0 COMMENT '本次核销商品售价分摊，单位分'"
+      },
+      {
+        "name": "merchant_subsidy_amount",
+        "definition": "bigint UNSIGNED NOT NULL DEFAULT 0 COMMENT '本次核销商家补贴分摊，单位分'"
+      },
+      {
+        "name": "platform_discount_amount",
+        "definition": "bigint UNSIGNED NOT NULL DEFAULT 0 COMMENT '本次核销平台优惠分摊，单位分'"
+      },
+      {
+        "name": "customer_paid_amount",
+        "definition": "bigint UNSIGNED NOT NULL DEFAULT 0 COMMENT '本次核销顾客实付分摊，单位分'"
+      },
+      {
+        "name": "service_fee_base_amount",
+        "definition": "bigint UNSIGNED NOT NULL DEFAULT 0 COMMENT '服务费基数，单位分'"
+      },
+      {
+        "name": "service_fee_rate_bps",
+        "definition": "int UNSIGNED NOT NULL DEFAULT 0 COMMENT '服务费率，基点'"
+      },
+      {
+        "name": "service_fee_amount",
+        "definition": "bigint UNSIGNED NOT NULL DEFAULT 0 COMMENT '服务费，单位分'"
+      },
+      {
+        "name": "estimated_income_amount",
+        "definition": "bigint NOT NULL DEFAULT 0 COMMENT '预计收入，单位分'"
+      },
+      {
+        "name": "idempotency_key",
+        "definition": "varchar(128) NOT NULL"
+      },
+      {
+        "name": "reversal_reason",
+        "definition": "varchar(255) NULL"
+      },
+      {
+        "name": "reversed_by_account_id",
+        "definition": "bigint UNSIGNED NULL"
+      },
+      {
+        "name": "redeemed_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP"
+      },
+      {
+        "name": "reversed_time",
+        "definition": "timestamp NULL"
+      },
+      {
+        "name": "create_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP"
+      },
+      {
+        "name": "update_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP"
+      }
+    ],
+    "constraints": [
+      "PRIMARY KEY (`id`)",
+      "UNIQUE INDEX `uk_voucher_redemption_shop_key` (`shop_id`,`idempotency_key`)",
+      "INDEX `idx_voucher_redemption_voucher_time` (`voucher_id`,`redeemed_time`)",
+      "INDEX `idx_voucher_redemption_shop_time` (`shop_id`,`redeemed_time`)",
+      "INDEX `idx_voucher_redemption_shop_status_time` (`shop_id`,`status`,`redeemed_time`,`id`)"
+    ],
+    "options": "InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='商户核销与撤销记录'"
+  },
+  {
+    "table": "commission_rule",
+    "owner": "finance",
+    "columns": [
+      {
+        "name": "id",
+        "definition": "bigint UNSIGNED NOT NULL COMMENT '佣金规则ID'"
+      },
+      {
+        "name": "shop_id",
+        "definition": "bigint UNSIGNED NULL COMMENT '空值表示平台默认规则'"
+      },
+      {
+        "name": "rate_bps",
+        "definition": "int UNSIGNED NOT NULL COMMENT '佣金费率，基点0至10000'"
+      },
+      {
+        "name": "effective_from",
+        "definition": "timestamp NOT NULL"
+      },
+      {
+        "name": "effective_to",
+        "definition": "timestamp NULL"
+      },
+      {
+        "name": "version",
+        "definition": "int UNSIGNED NOT NULL DEFAULT 0"
+      },
+      {
+        "name": "create_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP"
+      },
+      {
+        "name": "update_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP"
+      }
+    ],
+    "constraints": [
+      "PRIMARY KEY (`id`), INDEX `idx_commission_rule_scope_time` (`shop_id`,`effective_from`,`effective_to`)"
+    ],
+    "options": "InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='平台与门店佣金规则'"
+  },
+  {
+    "table": "fund_ledger_entry",
+    "owner": "finance",
+    "columns": [
+      {
+        "name": "id",
+        "definition": "bigint UNSIGNED NOT NULL COMMENT '账本分录ID'"
+      },
+      {
+        "name": "shop_id",
+        "definition": "bigint UNSIGNED NULL"
+      },
+      {
+        "name": "order_id",
+        "definition": "bigint NULL"
+      },
+      {
+        "name": "voucher_id",
+        "definition": "bigint UNSIGNED NULL"
+      },
+      {
+        "name": "business_event_id",
+        "definition": "varchar(128) NOT NULL"
+      },
+      {
+        "name": "entry_type",
+        "definition": "varchar(32) NOT NULL COMMENT 'PAYMENT_FROZEN支付冻结、REDEMPTION_RECOGNIZED核销确认、COMMISSION_RECOGNIZED佣金确认、REFUND_REVERSED退款冲回、REDEMPTION_REVERSED核销撤销、COMMISSION_REVERSED佣金冲回'"
+      },
+      {
+        "name": "account_side",
+        "definition": "varchar(16) NOT NULL COMMENT 'CREDIT贷方、DEBIT借方'"
+      },
+      {
+        "name": "amount",
+        "definition": "bigint NOT NULL COMMENT '金额，单位分，可为负数'"
+      },
+      {
+        "name": "commission_rate_bps",
+        "definition": "int UNSIGNED NULL COMMENT '兼容字段：服务费率基点'"
+      },
+      {
+        "name": "service_fee_base_amount",
+        "definition": "bigint UNSIGNED NULL COMMENT '服务费基数快照，单位分'"
+      },
+      {
+        "name": "occurred_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP"
+      },
+      {
+        "name": "create_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP"
+      }
+    ],
+    "constraints": [
+      "PRIMARY KEY (`id`), UNIQUE INDEX `uk_fund_ledger_event_side` (`business_event_id`,`entry_type`,`account_side`), INDEX `idx_fund_ledger_shop_time` (`shop_id`,`occurred_time`)"
+    ],
+    "options": "InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='不可变资金账本分录'"
+  },
+  {
+    "table": "customer_service_ticket",
+    "owner": "support",
+    "columns": [
+      {
+        "name": "id",
+        "definition": "bigint UNSIGNED NOT NULL COMMENT '客服工单ID'"
+      },
+      {
+        "name": "ticket_no",
+        "definition": "varchar(32) NOT NULL COMMENT '对外工单号'"
+      },
+      {
+        "name": "type",
+        "definition": "varchar(32) NOT NULL COMMENT '工单类型：REFUND、REDEMPTION、ORDER、GENERAL'"
+      },
+      {
+        "name": "status",
+        "definition": "varchar(24) NOT NULL DEFAULT 'OPEN' COMMENT 'OPEN、CLAIMED、WAITING_CUSTOMER、WAITING_MERCHANT、WAITING_INTERNAL、RESOLVED、CLOSED'"
+      },
+      {
+        "name": "priority",
+        "definition": "varchar(16) NOT NULL DEFAULT 'NORMAL' COMMENT 'LOW、NORMAL、HIGH、URGENT'"
+      },
+      {
+        "name": "applicant_type",
+        "definition": "varchar(16) NOT NULL COMMENT 'CONSUMER消费者、MERCHANT商户'"
+      },
+      {
+        "name": "applicant_id",
+        "definition": "bigint UNSIGNED NOT NULL COMMENT '申请人账号ID'"
+      },
+      {
+        "name": "related_user_id",
+        "definition": "bigint UNSIGNED NULL COMMENT '关联消费者ID，仅作客服上下文'"
+      },
+      {
+        "name": "related_shop_id",
+        "definition": "bigint UNSIGNED NULL COMMENT '关联门店ID，仅作客服上下文'"
+      },
+      {
+        "name": "user_id",
+        "definition": "bigint UNSIGNED NULL COMMENT '兼容字段，阶段40后权限查询禁止使用'"
+      },
+      {
+        "name": "shop_id",
+        "definition": "bigint UNSIGNED NULL COMMENT '兼容字段，阶段40后商户权限查询禁止使用'"
+      },
+      {
+        "name": "order_id",
+        "definition": "bigint NULL"
+      },
+      {
+        "name": "voucher_id",
+        "definition": "bigint UNSIGNED NULL"
+      },
+      {
+        "name": "refund_id",
+        "definition": "bigint UNSIGNED NULL"
+      },
+      {
+        "name": "redemption_id",
+        "definition": "bigint UNSIGNED NULL"
+      },
+      {
+        "name": "subject",
+        "definition": "varchar(160) NOT NULL"
+      },
+      {
+        "name": "description",
+        "definition": "varchar(2000) NULL"
+      },
+      {
+        "name": "assignee_admin_id",
+        "definition": "bigint UNSIGNED NULL"
+      },
+      {
+        "name": "created_by_type",
+        "definition": "varchar(16) NOT NULL COMMENT 'CONSUMER、MERCHANT、ADMIN、SYSTEM'"
+      },
+      {
+        "name": "created_by_id",
+        "definition": "bigint UNSIGNED NULL"
+      },
+      {
+        "name": "first_response_time",
+        "definition": "timestamp NULL"
+      },
+      {
+        "name": "last_response_time",
+        "definition": "timestamp NULL"
+      },
+      {
+        "name": "waiting_customer_since",
+        "definition": "timestamp NULL"
+      },
+      {
+        "name": "waiting_merchant_since",
+        "definition": "timestamp NULL"
+      },
+      {
+        "name": "resolved_time",
+        "definition": "timestamp NULL"
+      },
+      {
+        "name": "closed_time",
+        "definition": "timestamp NULL"
+      },
+      {
+        "name": "reopen_deadline",
+        "definition": "timestamp NULL"
+      },
+      {
+        "name": "last_message_time",
+        "definition": "timestamp NULL"
+      },
+      {
+        "name": "sla_deadline",
+        "definition": "timestamp NOT NULL COMMENT '当前优先级的SLA截止时间'"
+      },
+      {
+        "name": "sla_breached",
+        "definition": "tinyint(1) NOT NULL DEFAULT 0"
+      },
+      {
+        "name": "has_internal_note",
+        "definition": "tinyint(1) NOT NULL DEFAULT 0"
+      },
+      {
+        "name": "version",
+        "definition": "int UNSIGNED NOT NULL DEFAULT 0"
+      },
+      {
+        "name": "create_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP"
+      },
+      {
+        "name": "update_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP"
+      }
+    ],
+    "constraints": [
+      "PRIMARY KEY (`id`)",
+      "UNIQUE INDEX `uk_customer_service_ticket_no` (`ticket_no`)",
+      "INDEX `idx_customer_service_ticket_queue` (`sla_breached`,`status`,`priority`,`sla_deadline`,`id`)",
+      "INDEX `idx_customer_service_ticket_assignee` (`assignee_admin_id`,`status`,`update_time`,`id`)",
+      "INDEX `idx_customer_service_ticket_applicant` (`applicant_type`,`applicant_id`,`last_message_time`,`id`)",
+      "INDEX `idx_customer_service_ticket_related_user` (`related_user_id`,`update_time`,`id`)",
+      "INDEX `idx_customer_service_ticket_related_shop` (`related_shop_id`,`update_time`,`id`)"
+    ],
+    "options": "InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='客服工单'"
+  },
+  {
+    "table": "customer_service_message",
+    "owner": "support",
+    "columns": [
+      {
+        "name": "id",
+        "definition": "bigint UNSIGNED NOT NULL COMMENT '客服消息ID'"
+      },
+      {
+        "name": "ticket_id",
+        "definition": "bigint UNSIGNED NOT NULL"
+      },
+      {
+        "name": "sender_type",
+        "definition": "varchar(16) NOT NULL COMMENT 'CONSUMER、MERCHANT、ADMIN、SYSTEM'"
+      },
+      {
+        "name": "sender_id",
+        "definition": "bigint UNSIGNED NULL"
+      },
+      {
+        "name": "visibility",
+        "definition": "varchar(16) NOT NULL DEFAULT 'PUBLIC' COMMENT 'PUBLIC公开回复、INTERNAL内部备注'"
+      },
+      {
+        "name": "message_type",
+        "definition": "varchar(16) NOT NULL DEFAULT 'TEXT' COMMENT 'TEXT、IMAGE、SYSTEM'"
+      },
+      {
+        "name": "content",
+        "definition": "varchar(4000) NULL"
+      },
+      {
+        "name": "create_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP"
+      }
+    ],
+    "constraints": [
+      "PRIMARY KEY (`id`)",
+      "INDEX `idx_customer_service_message_ticket` (`ticket_id`,`create_time`,`id`)"
+    ],
+    "options": "InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='客服工单消息与内部备注'"
+  },
+  {
+    "table": "customer_service_attachment",
+    "owner": "support",
+    "columns": [
+      {
+        "name": "id",
+        "definition": "bigint UNSIGNED NOT NULL COMMENT '客服附件ID'"
+      },
+      {
+        "name": "ticket_id",
+        "definition": "bigint UNSIGNED NOT NULL"
+      },
+      {
+        "name": "message_id",
+        "definition": "bigint UNSIGNED NULL"
+      },
+      {
+        "name": "status",
+        "definition": "varchar(16) NOT NULL DEFAULT 'TEMPORARY' COMMENT 'TEMPORARY、BOUND、DELETED'"
+      },
+      {
+        "name": "uploader_type",
+        "definition": "varchar(16) NOT NULL"
+      },
+      {
+        "name": "uploader_id",
+        "definition": "bigint UNSIGNED NULL"
+      },
+      {
+        "name": "object_key",
+        "definition": "varchar(500) NOT NULL"
+      },
+      {
+        "name": "bucket_name",
+        "definition": "varchar(128) NOT NULL"
+      },
+      {
+        "name": "original_filename",
+        "definition": "varchar(255) NOT NULL"
+      },
+      {
+        "name": "mime_type",
+        "definition": "varchar(100) NOT NULL"
+      },
+      {
+        "name": "byte_size",
+        "definition": "bigint UNSIGNED NOT NULL"
+      },
+      {
+        "name": "expires_at",
+        "definition": "timestamp NULL"
+      },
+      {
+        "name": "bound_at",
+        "definition": "timestamp NULL"
+      },
+      {
+        "name": "deleted_at",
+        "definition": "timestamp NULL"
+      },
+      {
+        "name": "create_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP"
+      },
+      {
+        "name": "update_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP"
+      }
+    ],
+    "constraints": [
+      "PRIMARY KEY (`id`)",
+      "UNIQUE INDEX `uk_customer_service_attachment_object` (`object_key`)",
+      "INDEX `idx_customer_service_attachment_message` (`message_id`,`status`,`id`)",
+      "INDEX `idx_customer_service_attachment_temporary` (`uploader_type`,`uploader_id`,`status`,`expires_at`,`id`)",
+      "INDEX `idx_customer_service_attachment_ticket` (`ticket_id`,`status`,`id`)"
+    ],
+    "options": "InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='客服工单图片附件'"
+  },
+  {
+    "table": "customer_service_read_cursor",
+    "owner": "support",
+    "columns": [
+      {
+        "name": "id",
+        "definition": "bigint UNSIGNED NOT NULL COMMENT '已读游标ID'"
+      },
+      {
+        "name": "ticket_id",
+        "definition": "bigint UNSIGNED NOT NULL"
+      },
+      {
+        "name": "reader_type",
+        "definition": "varchar(16) NOT NULL COMMENT 'CONSUMER、MERCHANT、ADMIN'"
+      },
+      {
+        "name": "reader_id",
+        "definition": "bigint UNSIGNED NOT NULL"
+      },
+      {
+        "name": "last_read_message_id",
+        "definition": "bigint UNSIGNED NOT NULL"
+      },
+      {
+        "name": "create_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP"
+      },
+      {
+        "name": "update_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP"
+      }
+    ],
+    "constraints": [
+      "PRIMARY KEY (`id`)",
+      "UNIQUE INDEX `uk_customer_service_read_cursor_reader` (`ticket_id`,`reader_type`,`reader_id`)",
+      "INDEX `idx_customer_service_read_cursor_message` (`last_read_message_id`)"
+    ],
+    "options": "InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='客服工单独立已读游标'"
+  },
+  {
+    "table": "customer_service_tag",
+    "owner": "support",
+    "columns": [
+      {
+        "name": "id",
+        "definition": "bigint UNSIGNED NOT NULL COMMENT '客服标签ID'"
+      },
+      {
+        "name": "code",
+        "definition": "varchar(32) NOT NULL"
+      },
+      {
+        "name": "name",
+        "definition": "varchar(64) NOT NULL"
+      },
+      {
+        "name": "color",
+        "definition": "varchar(16) NOT NULL"
+      },
+      {
+        "name": "enabled",
+        "definition": "tinyint(1) NOT NULL DEFAULT 1"
+      },
+      {
+        "name": "create_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP"
+      },
+      {
+        "name": "update_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP"
+      }
+    ],
+    "constraints": [
+      "PRIMARY KEY (`id`)",
+      "UNIQUE INDEX `uk_customer_service_tag_code` (`code`)",
+      "INDEX `idx_customer_service_tag_enabled` (`enabled`,`id`)"
+    ],
+    "options": "InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='平台客服标签字典'"
+  },
+  {
+    "table": "customer_service_ticket_tag",
+    "owner": "support",
+    "columns": [
+      {
+        "name": "id",
+        "definition": "bigint UNSIGNED NOT NULL COMMENT '工单标签关系ID'"
+      },
+      {
+        "name": "ticket_id",
+        "definition": "bigint UNSIGNED NOT NULL"
+      },
+      {
+        "name": "tag_id",
+        "definition": "bigint UNSIGNED NOT NULL"
+      },
+      {
+        "name": "created_by_admin_id",
+        "definition": "bigint UNSIGNED NOT NULL"
+      },
+      {
+        "name": "create_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP"
+      }
+    ],
+    "constraints": [
+      "PRIMARY KEY (`id`)",
+      "UNIQUE INDEX `uk_customer_service_ticket_tag` (`ticket_id`,`tag_id`)",
+      "INDEX `idx_customer_service_ticket_tag_filter` (`tag_id`,`ticket_id`)"
+    ],
+    "options": "InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='客服工单标签关系'"
+  },
+  {
+    "table": "customer_service_transfer",
+    "owner": "support",
+    "columns": [
+      {
+        "name": "id",
+        "definition": "bigint UNSIGNED NOT NULL COMMENT '客服转交记录ID'"
+      },
+      {
+        "name": "ticket_id",
+        "definition": "bigint UNSIGNED NOT NULL"
+      },
+      {
+        "name": "from_admin_id",
+        "definition": "bigint UNSIGNED NOT NULL"
+      },
+      {
+        "name": "to_admin_id",
+        "definition": "bigint UNSIGNED NOT NULL"
+      },
+      {
+        "name": "operator_admin_id",
+        "definition": "bigint UNSIGNED NOT NULL"
+      },
+      {
+        "name": "reason",
+        "definition": "varchar(500) NOT NULL"
+      },
+      {
+        "name": "create_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP"
+      }
+    ],
+    "constraints": [
+      "PRIMARY KEY (`id`)",
+      "INDEX `idx_customer_service_transfer_ticket` (`ticket_id`,`create_time`,`id`)",
+      "INDEX `idx_customer_service_transfer_target` (`to_admin_id`,`create_time`,`id`)"
+    ],
+    "options": "InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='客服工单转交记录'"
+  },
+  {
+    "table": "customer_service_quick_reply",
+    "owner": "support",
+    "columns": [
+      {
+        "name": "id",
+        "definition": "bigint UNSIGNED NOT NULL COMMENT '快捷回复ID'"
+      },
+      {
+        "name": "title",
+        "definition": "varchar(80) NOT NULL"
+      },
+      {
+        "name": "content",
+        "definition": "varchar(2000) NOT NULL"
+      },
+      {
+        "name": "scope",
+        "definition": "varchar(16) NOT NULL COMMENT 'PERSONAL个人、TEAM团队'"
+      },
+      {
+        "name": "owner_admin_id",
+        "definition": "bigint UNSIGNED NULL"
+      },
+      {
+        "name": "enabled",
+        "definition": "tinyint(1) NOT NULL DEFAULT 1"
+      },
+      {
+        "name": "sort_order",
+        "definition": "int UNSIGNED NOT NULL DEFAULT 100"
+      },
+      {
+        "name": "create_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP"
+      },
+      {
+        "name": "update_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP"
+      }
+    ],
+    "constraints": [
+      "PRIMARY KEY (`id`)",
+      "INDEX `idx_customer_service_quick_reply_visible` (`scope`,`owner_admin_id`,`enabled`,`sort_order`,`id`)"
+    ],
+    "options": "InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='客服快捷回复模板'"
+  },
+  {
+    "table": "settlement_batch",
+    "owner": "finance",
+    "columns": [
+      {
+        "name": "id",
+        "definition": "bigint UNSIGNED NOT NULL COMMENT '结算批次ID'"
+      },
+      {
+        "name": "shop_id",
+        "definition": "bigint UNSIGNED NOT NULL"
+      },
+      {
+        "name": "settlement_date",
+        "definition": "date NOT NULL"
+      },
+      {
+        "name": "status",
+        "definition": "varchar(16) NOT NULL COMMENT 'PROCESSING处理中、SUCCEEDED结算成功、FAILED结算失败'"
+      },
+      {
+        "name": "total_amount",
+        "definition": "bigint NOT NULL DEFAULT 0"
+      },
+      {
+        "name": "failure_reason",
+        "definition": "varchar(255) NULL"
+      },
+      {
+        "name": "version",
+        "definition": "int UNSIGNED NOT NULL DEFAULT 0"
+      },
+      {
+        "name": "processed_time",
+        "definition": "timestamp NULL"
+      },
+      {
+        "name": "create_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP"
+      },
+      {
+        "name": "update_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP"
+      }
+    ],
+    "constraints": [
+      "PRIMARY KEY (`id`), UNIQUE INDEX `uk_settlement_batch_shop_date` (`shop_id`,`settlement_date`), INDEX `idx_settlement_batch_status_date` (`status`,`settlement_date`)"
+    ],
+    "options": "InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='T+1结算批次'"
+  },
+  {
+    "table": "settlement_item",
+    "owner": "finance",
+    "columns": [
+      {
+        "name": "id",
+        "definition": "bigint UNSIGNED NOT NULL COMMENT '结算明细ID'"
+      },
+      {
+        "name": "batch_id",
+        "definition": "bigint UNSIGNED NOT NULL"
+      },
+      {
+        "name": "ledger_entry_id",
+        "definition": "bigint UNSIGNED NOT NULL"
+      },
+      {
+        "name": "amount",
+        "definition": "bigint NOT NULL"
+      }
+    ],
+    "constraints": [
+      "PRIMARY KEY (`id`), UNIQUE INDEX `uk_settlement_item_batch_ledger` (`batch_id`,`ledger_entry_id`)"
+    ],
+    "options": "InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='结算批次明细'"
+  },
+  {
+    "table": "settlement_attempt",
+    "owner": "finance",
+    "columns": [
+      {
+        "name": "id",
+        "definition": "bigint UNSIGNED NOT NULL COMMENT '结算执行尝试ID'"
+      },
+      {
+        "name": "batch_id",
+        "definition": "bigint UNSIGNED NOT NULL COMMENT '结算批次ID'"
+      },
+      {
+        "name": "idempotency_key",
+        "definition": "varchar(128) NOT NULL COMMENT '结算幂等键'"
+      },
+      {
+        "name": "status",
+        "definition": "varchar(24) NOT NULL COMMENT 'WAITING、PROCESSING、SUCCESS、FAILED、RETRY_WAITING、MANUAL_REQUIRED'"
+      },
+      {
+        "name": "request_amount",
+        "definition": "bigint NOT NULL DEFAULT 0 COMMENT '请求金额，单位分'"
+      },
+      {
+        "name": "mock_scenario",
+        "definition": "varchar(32) NULL COMMENT 'Mock 场景'"
+      },
+      {
+        "name": "provider_reference",
+        "definition": "varchar(128) NULL COMMENT 'Mock 渠道流水号'"
+      },
+      {
+        "name": "failure_reason",
+        "definition": "varchar(500) NULL"
+      },
+      {
+        "name": "retry_count",
+        "definition": "int UNSIGNED NOT NULL DEFAULT 0"
+      },
+      {
+        "name": "lease_owner",
+        "definition": "varchar(128) NULL"
+      },
+      {
+        "name": "lease_until",
+        "definition": "timestamp NULL"
+      },
+      {
+        "name": "next_retry_at",
+        "definition": "timestamp NULL"
+      },
+      {
+        "name": "started_time",
+        "definition": "timestamp NULL"
+      },
+      {
+        "name": "finished_time",
+        "definition": "timestamp NULL"
+      },
+      {
+        "name": "created_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP"
+      },
+      {
+        "name": "updated_time",
+        "definition": "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP"
+      }
+    ],
+    "constraints": [
+      "PRIMARY KEY (`id`)",
+      "UNIQUE INDEX `uk_settlement_attempt_key` (`idempotency_key`)",
+      "INDEX `idx_settlement_attempt_queue` (`status`,`next_retry_at`,`lease_until`,`id`)",
+      "INDEX `idx_settlement_attempt_batch` (`batch_id`,`created_time`,`id`)"
+    ],
+    "options": "InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='结算渠道执行尝试'"
+  }
+]

@@ -1,0 +1,22 @@
+{
+  "gitSha": "561421f70cc7ca67babc2fbfa3ae8e332e669db8",
+  "imageId": "sha256:150ba62cf1010ab16e2a7ae1dd6616d0d745043a0286862c4a10472421ad817f",
+  "verifiedAt": "2026-10-21T15:56:29.816915+00:00",
+  "transport": "VM_GATEWAY_NACOS_FEIGN_MYSQL_S3",
+  "checks": [
+    "update authentication, validation and author ownership",
+    "ordinary complete replacement and title normalization",
+    "identity city preference and merchant city validation",
+    "shop section, active shop and authoritative placement",
+    "ordered platform POST media binding",
+    "prepared commit-window retry and confirmation receipt",
+    "replaced media deletion state",
+    "platform outage fail-closed without content mutation",
+    "ordinary and shop section business errors",
+    "four-database fixture and session cleanup"
+  ],
+  "allPassed": true,
+  "completeReplacement": true,
+  "commitWindowRecovery": true,
+  "temporaryCredentialsStored": false
+}

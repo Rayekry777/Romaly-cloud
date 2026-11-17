@@ -1,0 +1,26 @@
+{
+  "gitSha": "05938844266fe954c8fb28a55b88cf33dbf58e8c",
+  "imageId": "sha256:b62dafb28a493b43bbf6733b4fdc00dce2390a8e94cd8071dd1c26a502afa0bf",
+  "verifiedAt": "2026-10-21T15:09:46.957504+00:00",
+  "transport": "SIGNED_HTTP_VM_NETWORK_MYSQL",
+  "checks": [
+    "dedicated content service identity",
+    "closed shop remains readable",
+    "active-only shop list availability authority",
+    "minimum string-ID shop summary and first image rule",
+    "missing shop and overflow ID errors",
+    "unsigned request denied",
+    "cross-scope caller denied",
+    "Gateway internal route isolation",
+    "enabled and missing city authority semantics",
+    "dedicated city scope and Gateway isolation",
+    "merchant fixture cleanup"
+  ],
+  "allPassed": true,
+  "scope": "merchant.shop.content-read",
+  "cityScope": "merchant.city.content-read",
+  "temporaryCredentialsStored": false,
+  "inactiveShopReadable": true,
+  "activeShopAvailabilityVerified": true,
+  "businessStateChanged": false
+}

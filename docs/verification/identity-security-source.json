@@ -1,0 +1,37 @@
+{
+  "sourceCommit": "61530c8",
+  "files": [
+    {
+      "source": "ray-pojo/src/main/java/com/ray/dto/PasswordChangeDTO.java",
+      "sha256": "be1e769e3edb1ef99aaae7baba2e9dc89d3e9f76f6019146a96d7250bc39d664"
+    },
+    {
+      "source": "ray-pojo/src/main/java/com/ray/dto/PhoneChangeDTO.java",
+      "sha256": "f8567427292e9c2b1a05a0850ae5d10c0004045ee920dbad2c4823a9397b8b97"
+    },
+    {
+      "source": "ray-pojo/src/main/java/com/ray/dto/PhoneSmsCodeDTO.java",
+      "sha256": "d194d2bda18520b4e0da334bdd12f191306555b3e366c6a4aee22037682de3b3"
+    },
+    {
+      "source": "ray-server/src/main/java/com/ray/service/CurrentUserProvider.java",
+      "sha256": "4925f3947f3f143b1e9645badf6663d8ca6ae7168bde473ce4c1deda192347c5"
+    },
+    {
+      "source": "ray-server/src/main/java/com/ray/service/UserAccountSecurityService.java",
+      "sha256": "4adca5fcbb98b88722478bca22ab93cc5b4acf27c4d32807ded9ca1200f0833e"
+    },
+    {
+      "source": "ray-server/src/main/java/com/ray/service/impl/SaTokenCurrentUserProvider.java",
+      "sha256": "838c65c1f8e596f47d8e1a463e51220fc0702352e1678294feb24bbef0d5f528"
+    },
+    {
+      "source": "ray-server/src/main/java/com/ray/service/impl/UserAccountSecurityServiceImpl.java",
+      "sha256": "4c728e15d918cc09787b6535f81194863b9ee3bb435b504b591118f9301296e3"
+    },
+    {
+      "source": "ray-server/src/test/java/com/ray/customer/application/UserAccountSecurityServiceImplTest.java",
+      "sha256": "3b84150242d1ea416c1f0f31acfcacfa790b8a2e0d19dbc3cf1a84e8e128785b"
+    }
+  ]
+}

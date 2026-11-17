@@ -1,0 +1,34 @@
+{
+  "serviceGitSha": "1ab903dd49237e49c9302b7bde0970023d1061f6",
+  "java": 21,
+  "jvmLocale": "en_US",
+  "httpDefaultLocale": "zh_CN",
+  "database": "VM_MYSQL_OWNED_ACCOUNT_VIA_SSH",
+  "faultInjection": "LOCAL_APPLICATION_WITH_REAL_MYSQL_NOT_VM_SERVICE_OUTAGE",
+  "suites": [
+    {
+      "name": "com.roamly.platform.PlatformAppendRuntimeTest",
+      "tests": "7",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.roamly.platform.PlatformAuditRuntimeTest",
+      "tests": "6",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.roamly.platform.PlatformProductionRuntimeTest",
+      "tests": "1",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    }
+  ],
+  "verifiedAt": "2026-10-15T07:12:46.465597+00:00",
+  "merchantActionObjectPairsVerified": 5,
+  "shopObjectValidationVerified": true
+}

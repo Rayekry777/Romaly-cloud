@@ -1,0 +1,43 @@
+{
+  "gitSha": "5d0a0f61ddf74ad91fb4a3f48d95d35bcbbc0c05",
+  "release": "/home/ub001/roamly-cloud/releases/5d0a0f61ddf74ad91fb4a3f48d95d35bcbbc0c05/logging",
+  "verifiedAt": "2026-10-23T11:14:57.900447+00:00",
+  "loki": {
+    "version": "3.7.8",
+    "image": "grafana/loki@sha256:1107dd5274e0ada47e42472b7a7e71f3b2a2fe878878108f3e2f9e51528f0193",
+    "imageUser": "10001",
+    "runtimeUser": "10001",
+    "retention": "168h",
+    "storage": "single-binary-tsdb-filesystem"
+  },
+  "alloy": {
+    "version": "1.20.1",
+    "image": "grafana/alloy@sha256:2aa2099af76c0098d4af7a4d6e48f86cb66dc1a000222ad927a1c67c6542d13f",
+    "imageUser": null,
+    "runtimeUser": "473:473",
+    "explicitRuntimeIdentity": "473:473",
+    "source": "loki.source.docker",
+    "dockerSocketReadOnly": true,
+    "composeProjectFilter": "roamly-cloud",
+    "selfLogFeedbackExcluded": true,
+    "invalidPositionsArchive": "/var/lib/alloy/data/recovery/positions-corrupt-20261023T111256Z.yml"
+  },
+  "markerIngestion": true,
+  "lokiOperationalEndpoint": "/loki/api/v1/status/buildinfo",
+  "initialHistoryAdoptionWindow": "1h",
+  "sensitiveValueRedaction": true,
+  "lokiFailureRecovery": true,
+  "persistenceAfterRecreate": true,
+  "crossVersionRollbackVerified": true,
+  "publishedPorts": [
+    18080
+  ],
+  "runtimeErrorCounts": {
+    "loki": 0,
+    "alloy": 0
+  },
+  "grafanaDatasourceVerified": true,
+  "distributedTracingImplemented": false,
+  "productionHighAvailabilityImplemented": false,
+  "grafanaGitSha": "788b32dbb67ab7d750aae3a44ee675a07d143e97"
+}

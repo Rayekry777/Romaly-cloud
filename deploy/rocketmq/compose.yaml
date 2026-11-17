@@ -1,0 +1,53 @@
+name: roamly-cloud
+services:
+  rocketmq-nameserver:
+    image: ${ROCKETMQ_DEPLOY_IMAGE:?required immutable image ID}
+    pull_policy: never
+    command: [nameserver]
+    stop_grace_period: 90s
+    mem_limit: 384m
+    restart: unless-stopped
+    read_only: true
+    tmpfs: ['/tmp:rw,noexec,nosuid,size=32m']
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    volumes: [rocketmq-nameserver-logs:/home/rocketmq/logs]
+    healthcheck:
+      test: [CMD, bash, -c, 'exec 3<>/dev/tcp/127.0.0.1/9876']
+      interval: 10s
+      timeout: 3s
+      retries: 18
+      start_period: 20s
+  rocketmq-broker:
+    image: ${ROCKETMQ_DEPLOY_IMAGE:?required immutable image ID}
+    pull_policy: never
+    command: [broker]
+    stop_grace_period: 90s
+    mem_limit: 1024m
+    restart: unless-stopped
+    read_only: true
+    tmpfs: ['/tmp:rw,noexec,nosuid,size=64m', '/home/rocketmq/native:rw,exec,nosuid,nodev,size=64m,uid=3000,gid=3000,mode=0700']
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    volumes:
+      - rocketmq-store:/home/rocketmq/store
+      - rocketmq-broker-logs:/home/rocketmq/logs
+      - ${ROCKETMQ_SECURITY_DIR:?required external security directory}/broker-auth.properties:/run/roamly/broker-auth.properties:ro
+      - ${ROCKETMQ_SECURITY_DIR:?required external security directory}/tools.yml:/opt/rocketmq/conf/tools.yml:ro
+    depends_on:
+      rocketmq-nameserver:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, bash, -c, 'exec 3<>/dev/tcp/127.0.0.1/10911']
+      interval: 10s
+      timeout: 3s
+      retries: 18
+      start_period: 30s
+volumes:
+  rocketmq-store: {}
+  rocketmq-nameserver-logs: {}
+  rocketmq-broker-logs: {}
+networks:
+  default:
+    external: true
+    name: roamly-cloud_default

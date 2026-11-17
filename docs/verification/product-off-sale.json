@@ -1,0 +1,50 @@
+{
+  "gitSha": "7dd94ea80ed8c74c6714c3719fda948f963f2e1d",
+  "verifiedAt": "2026-10-23T06:17:58.686449+00:00",
+  "checks": [
+    "401/403 roles, account state and cross-shop 404 enforced",
+    "ID, idempotency key, required version and 500-character reason validated",
+    "stale version rejected without product write",
+    "non-approved and terminal sale states rejected",
+    "null, ON_SALE and SCHEDULED states plus null, 500-character and blank reasons aligned",
+    "same command replays while key, reason or source version changes conflict",
+    "same-key concurrency yields one OFF_SALE fact and one audit Outbox event",
+    "merchant authority outage fails closed without product write",
+    "platform outage does not roll back product and RocketMQ audit recovers exactly once",
+    "actual OpenAPI, Knife4j, disabled Swagger UI and Gateway internal isolation verified",
+    "product V1/V2 and platform V6 remain unchanged",
+    "merchant, product and platform fixtures cleaned",
+    "previous merchant/product/platform rollback and current restore",
+    "read-only roots, bounded logs and only Gateway port published"
+  ],
+  "allPassed": true,
+  "productImageId": "sha256:e9668ea948dff157535727b8b8a6404b9e06ae901b19297170c437458da10309",
+  "platformImageId": "sha256:d441e81e0f2b57aa107c6763b3305c92b8fcb172a29abdbb0bb242ebf0a6cace",
+  "merchantImageId": "sha256:fb9a7960e7673f25a17da381d8110d2386f96e57e998dbfaf4e8a613ab44d693",
+  "productRelease": "/home/ub001/roamly-cloud/releases/7dd94ea80ed8c74c6714c3719fda948f963f2e1d/product",
+  "platformRelease": "/home/ub001/roamly-cloud/releases/7dd94ea80ed8c74c6714c3719fda948f963f2e1d/platform",
+  "merchantRelease": "/home/ub001/roamly-cloud/releases/7dd94ea80ed8c74c6714c3719fda948f963f2e1d/merchant",
+  "credentialPath": "/home/ub001/roamly-cloud/product-merchant/credentials-v1.json",
+  "databaseMigration": {
+    "merchant": "V4",
+    "product": "V2",
+    "platform": "V6"
+  },
+  "createdFixtureCount": 10,
+  "auditEventCount": 5,
+  "deployedOpenApiVerified": true,
+  "sameKeyConcurrencyVerified": true,
+  "merchantFailClosedVerified": true,
+  "platformOutageRecoveryVerified": true,
+  "platformInboxVerified": true,
+  "rollbackVerified": true,
+  "credentialsExposed": false,
+  "publishedPorts": [
+    18080
+  ],
+  "notVerified": [
+    "power failure",
+    "multi-broker failover",
+    "TLS"
+  ]
+}

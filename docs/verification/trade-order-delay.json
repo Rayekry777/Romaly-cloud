@@ -1,0 +1,50 @@
+{
+  "gitSha": "745a223e82f9abf5fba9d4c27de912fedb65ec1f",
+  "tradeImageId": "sha256:74fbab6115106d76a1439fb9570e898dcb544cdb322e4616957810abc2e75688",
+  "tradeRelease": "/home/ub001/roamly-cloud/releases/745a223e82f9abf5fba9d4c27de912fedb65ec1f/trade",
+  "verifiedAt": "2026-10-23T12:35:30.428322+00:00",
+  "checks": [
+    "trade executor registered with five-second delivery and scan fallback definitions",
+    "DELAY message remains invisible before deadline and closes exactly once after deadline",
+    "Broker outage retains original Outbox event and recovery closes once",
+    "product outage rolls back Inbox/order and Broker retry later commits once",
+    "Inbox and product command keys prevent duplicate close and stock restoration",
+    "fixtures removed while both compensation paths remain configured",
+    "previous trade rollback and current restore",
+    "read-only container and Gateway-only published port"
+  ],
+  "allPassed": true,
+  "delaySchedule": "0/5 * * * * ? *",
+  "consumerGroup": "roamly-trade-order-delay-consumer",
+  "xxlJobGroupId": 6,
+  "databaseMigrations": {
+    "trade": "V3",
+    "product": "V2"
+  },
+  "fixtureRows": 0,
+  "readOnlyRootFilesystem": true,
+  "publishedPorts": [
+    18080
+  ],
+  "tradeMemoryLimitMiB": 512,
+  "delayTopicType": "DELAY",
+  "orderDelayAclVerified": true,
+  "runtimeHealth": {
+    "trade": "healthy",
+    "product": "healthy",
+    "rocketmq-broker": "healthy",
+    "rocketmq-nameserver": "healthy",
+    "gateway": "healthy"
+  },
+  "restrictedTradeLogLinesChecked": 133,
+  "restrictedTradeErrorLines": 0,
+  "secretLeakMatches": 0,
+  "notVerified": [
+    "real fifteen-minute wall-clock wait",
+    "fixed dead-letter replay",
+    "process kill",
+    "power failure",
+    "multi-instance retry storm",
+    "TLS"
+  ]
+}

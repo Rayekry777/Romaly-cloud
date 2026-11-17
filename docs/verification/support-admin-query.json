@@ -1,0 +1,51 @@
+{
+  "gitSha": "c07fbbfbca5f9ee71b3ac652cfbfe15128860447",
+  "supportImageId": "sha256:3378995856ad7ffba8e420047995427130cb985c3c50786298c58ed6f3312190",
+  "identityImageId": "sha256:9e50ba8207de04459f13a48a6ae3cd6680dc8035b3059fe35d0ceeb1f47dd8cf",
+  "release": "/home/ub001/roamly-cloud/releases/c07fbbfbca5f9ee71b3ac652cfbfe15128860447/support-admin-query",
+  "verifiedAt": "2026-10-28T10:27:43.673597+00:00",
+  "checks": [
+    "administrator authentication and CUSTOMER_SERVICE_READ enforced",
+    "all fixed queues and SLA priority ordering match monolith",
+    "status applicant tag filters and validation errors verified",
+    "detail exposes internal messages and stable admin attachment paths",
+    "internal message cursors and monotonic admin read position verified",
+    "ticket message and attachment facts remain read-only",
+    "identity outage fails closed and query recovers",
+    "actual OpenAPI Knife4j and Gateway internal isolation verified",
+    "support stays V2 and identity cross-database reads are denied",
+    "previous identity/support rollback and current release restore",
+    "restored administrator support verification rerun",
+    "read-only roots bounded logs and only Gateway port published"
+  ],
+  "allPassed": true,
+  "databaseMigration": "V2",
+  "fixtureRows": {
+    "tickets": 7,
+    "messages": 4,
+    "attachments": 1,
+    "tags": 1,
+    "ticketTags": 1,
+    "adminUsers": 3,
+    "readCursors": 1
+  },
+  "adminQueryImplemented": true,
+  "adminQueryVerified": true,
+  "identityPermissionVerified": true,
+  "identityOutageVerified": true,
+  "businessFactsReadOnlyVerified": true,
+  "rollbackVerified": true,
+  "credentialsExposed": false,
+  "publishedPorts": [
+    18080
+  ],
+  "notVerified": [
+    "administrator claim reply status transfer and tags",
+    "administrator attachments and quick replies",
+    "SLA jobs",
+    "process kill",
+    "power failure",
+    "multi-instance contention",
+    "TLS"
+  ]
+}

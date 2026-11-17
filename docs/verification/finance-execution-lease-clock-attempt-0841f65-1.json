@@ -1,0 +1,50 @@
+{
+  "gitSha": "0841f65224a7a2f6ea32519bcffdd69dc82f613b",
+  "attempt": 1,
+  "verifiedAt": "2026-11-05T11:02:13.460760+00:00",
+  "allPassed": false,
+  "firstError": {
+    "type": "RuntimeError",
+    "case": "pre-maintenance Broker credential mode preflight",
+    "message": "Broker administrative credentials must be private"
+  },
+  "diagnosis": "Existing bootstrap.json is deliberately0444 under0700 directory for read-only role mounts; the verifier incorrectly required0600 on that role file. It now reads the existing0600 credentials.json master and derives only the known admin identity in memory. No permission change or secret output.",
+  "vmMutationStarted": false,
+  "maintenanceStarted": false,
+  "migrationStarted": false,
+  "fixturesCreated": 0,
+  "fixturesRemaining": 0,
+  "databaseMigration": "V8",
+  "currentFinance": {
+    "imageId": "sha256:357a65954f2dd4633e2677456d2fcc9d42b3499c33fc920a68d5891a8862b020",
+    "running": true,
+    "health": "healthy"
+  },
+  "oldWorkerRollbackPerformed": false,
+  "financeSchedules": [
+    [
+      "financeOutboxDelivery",
+      1
+    ],
+    [
+      "financeRefundExecution",
+      1
+    ],
+    [
+      "financeSettlementGeneration",
+      1
+    ]
+  ],
+  "runningCloudComponents": 23,
+  "allHealthy": true,
+  "publishedPorts": [
+    18080
+  ],
+  "credentialsExposed": false,
+  "notVerified": [
+    "V8->V9",
+    "empty migration",
+    "real lease probes",
+    "current image deployment"
+  ]
+}

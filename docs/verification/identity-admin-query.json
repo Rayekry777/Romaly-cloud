@@ -1,0 +1,346 @@
+{
+  "gitSha": "8ec8fc541a4c1ba9ad9d76577d919415f80cbb89",
+  "imageId": "sha256:e509892dff7193e5ed96d9f5cb7ef3a1bb381f142f2931ec84216f3b480dc3d3",
+  "baselineCommit": "61530c8a4d9f3557f0c91f51f0f092d8ddeb4e36",
+  "verifiedAt": "2026-10-14T13:17:34.378006+00:00",
+  "transport": "VM_GATEWAY_HTTP",
+  "cases": [
+    {
+      "name": "anonymous-list",
+      "method": "GET",
+      "path": "/v1/admin/users",
+      "status": 401,
+      "errorCode": "UNAUTHORIZED"
+    },
+    {
+      "name": "anonymous-detail",
+      "method": "GET",
+      "path": "/v1/admin/users/{adminUserId}",
+      "status": 401,
+      "errorCode": "UNAUTHORIZED"
+    },
+    {
+      "name": "reviewer-list-forbidden",
+      "method": "GET",
+      "path": "/v1/admin/users",
+      "status": 403,
+      "errorCode": "ADMIN_FORBIDDEN"
+    },
+    {
+      "name": "reviewer-invalid-target-still-forbidden",
+      "method": "GET",
+      "path": "/v1/admin/users/{adminUserId}",
+      "status": 403,
+      "errorCode": "ADMIN_FORBIDDEN"
+    },
+    {
+      "name": "finance-list-forbidden",
+      "method": "GET",
+      "path": "/v1/admin/users",
+      "status": 403,
+      "errorCode": "ADMIN_FORBIDDEN"
+    },
+    {
+      "name": "finance-invalid-target-still-forbidden",
+      "method": "GET",
+      "path": "/v1/admin/users/{adminUserId}",
+      "status": 403,
+      "errorCode": "ADMIN_FORBIDDEN"
+    },
+    {
+      "name": "support-list-forbidden",
+      "method": "GET",
+      "path": "/v1/admin/users",
+      "status": 403,
+      "errorCode": "ADMIN_FORBIDDEN"
+    },
+    {
+      "name": "support-invalid-target-still-forbidden",
+      "method": "GET",
+      "path": "/v1/admin/users/{adminUserId}",
+      "status": 403,
+      "errorCode": "ADMIN_FORBIDDEN"
+    },
+    {
+      "name": "forced-change-list-forbidden",
+      "method": "GET",
+      "path": "/v1/admin/users",
+      "status": 403,
+      "errorCode": "PASSWORD_CHANGE_REQUIRED"
+    },
+    {
+      "name": "forced-change-detail-forbidden",
+      "method": "GET",
+      "path": "/v1/admin/users/{adminUserId}",
+      "status": 403,
+      "errorCode": "PASSWORD_CHANGE_REQUIRED"
+    },
+    {
+      "name": "all-fixtures-stable-order",
+      "method": "GET",
+      "path": "/v1/admin/users",
+      "status": 200,
+      "errorCode": null,
+      "page": 1,
+      "size": 20,
+      "total": 6,
+      "fixtureOrder": [
+        "root",
+        "reviewer",
+        "finance",
+        "support",
+        "disabled",
+        "forced"
+      ]
+    },
+    {
+      "name": "first-page",
+      "method": "GET",
+      "path": "/v1/admin/users",
+      "status": 200,
+      "errorCode": null,
+      "page": 1,
+      "size": 2,
+      "total": 6,
+      "fixtureOrder": [
+        "root",
+        "reviewer"
+      ]
+    },
+    {
+      "name": "second-page",
+      "method": "GET",
+      "path": "/v1/admin/users",
+      "status": 200,
+      "errorCode": null,
+      "page": 2,
+      "size": 2,
+      "total": 6,
+      "fixtureOrder": [
+        "finance",
+        "support"
+      ]
+    },
+    {
+      "name": "out-of-range-page",
+      "method": "GET",
+      "path": "/v1/admin/users",
+      "status": 200,
+      "errorCode": null,
+      "page": 2147483647,
+      "size": 100,
+      "total": 6,
+      "fixtureOrder": []
+    },
+    {
+      "name": "role-filter-before-paging",
+      "method": "GET",
+      "path": "/v1/admin/users",
+      "status": 200,
+      "errorCode": null,
+      "page": 1,
+      "size": 1,
+      "total": 2,
+      "fixtureOrder": [
+        "finance"
+      ]
+    },
+    {
+      "name": "combined-filter",
+      "method": "GET",
+      "path": "/v1/admin/users",
+      "status": 200,
+      "errorCode": null,
+      "page": 1,
+      "size": 20,
+      "total": 1,
+      "fixtureOrder": [
+        "disabled"
+      ]
+    },
+    {
+      "name": "combined-filter-empty-page",
+      "method": "GET",
+      "path": "/v1/admin/users",
+      "status": 200,
+      "errorCode": null,
+      "page": 2,
+      "size": 1,
+      "total": 1,
+      "fixtureOrder": []
+    },
+    {
+      "name": "trimmed-keyword",
+      "method": "GET",
+      "path": "/v1/admin/users",
+      "status": 200,
+      "errorCode": null,
+      "page": 1,
+      "size": 20,
+      "total": 1,
+      "fixtureOrder": [
+        "reviewer"
+      ]
+    },
+    {
+      "name": "display-name-keyword",
+      "method": "GET",
+      "path": "/v1/admin/users",
+      "status": 200,
+      "errorCode": null,
+      "page": 1,
+      "size": 20,
+      "total": 1,
+      "fixtureOrder": [
+        "reviewer"
+      ]
+    },
+    {
+      "name": "like-wildcard-preserved",
+      "method": "GET",
+      "path": "/v1/admin/users",
+      "status": 200,
+      "errorCode": null,
+      "page": 1,
+      "size": 20,
+      "total": 6,
+      "fixtureOrder": [
+        "root",
+        "reviewer",
+        "finance",
+        "support",
+        "disabled",
+        "forced"
+      ]
+    },
+    {
+      "name": "sql-injection-is-literal",
+      "method": "GET",
+      "path": "/v1/admin/users",
+      "status": 200,
+      "errorCode": null,
+      "page": 1,
+      "size": 20,
+      "total": 0,
+      "fixtureOrder": []
+    },
+    {
+      "name": "disabled-target-readable",
+      "method": "GET",
+      "path": "/v1/admin/users/{adminUserId}",
+      "status": 200,
+      "errorCode": null,
+      "fields": [
+        "createTime",
+        "displayName",
+        "forcePasswordChange",
+        "id",
+        "role",
+        "roleLabel",
+        "status",
+        "statusLabel",
+        "updateTime",
+        "username",
+        "version"
+      ]
+    },
+    {
+      "name": "invalid-id-0",
+      "method": "GET",
+      "path": "/v1/admin/users/{adminUserId}",
+      "status": 400,
+      "errorCode": "INVALID_ID"
+    },
+    {
+      "name": "invalid-id--1",
+      "method": "GET",
+      "path": "/v1/admin/users/{adminUserId}",
+      "status": 400,
+      "errorCode": "INVALID_ID"
+    },
+    {
+      "name": "invalid-id-bad",
+      "method": "GET",
+      "path": "/v1/admin/users/{adminUserId}",
+      "status": 400,
+      "errorCode": "INVALID_ID"
+    },
+    {
+      "name": "invalid-id-9223372036854775808",
+      "method": "GET",
+      "path": "/v1/admin/users/{adminUserId}",
+      "status": 400,
+      "errorCode": "INVALID_ID"
+    },
+    {
+      "name": "missing-target",
+      "method": "GET",
+      "path": "/v1/admin/users/{adminUserId}",
+      "status": 404,
+      "errorCode": "ADMIN_USER_NOT_FOUND"
+    },
+    {
+      "name": "invalid-page-0",
+      "method": "GET",
+      "path": "/v1/admin/users",
+      "status": 400,
+      "errorCode": "VALIDATION_FAILED"
+    },
+    {
+      "name": "invalid-size-0",
+      "method": "GET",
+      "path": "/v1/admin/users",
+      "status": 400,
+      "errorCode": "VALIDATION_FAILED"
+    },
+    {
+      "name": "invalid-size-101",
+      "method": "GET",
+      "path": "/v1/admin/users",
+      "status": 400,
+      "errorCode": "VALIDATION_FAILED"
+    },
+    {
+      "name": "invalid-role",
+      "method": "GET",
+      "path": "/v1/admin/users",
+      "status": 400,
+      "errorCode": "INVALID_PARAMETER"
+    },
+    {
+      "name": "invalid-status",
+      "method": "GET",
+      "path": "/v1/admin/users",
+      "status": 400,
+      "errorCode": "INVALID_PARAMETER"
+    },
+    {
+      "name": "consumer-token-forbidden",
+      "method": "GET",
+      "path": "/v1/admin/users",
+      "status": 401,
+      "errorCode": "UNAUTHORIZED"
+    },
+    {
+      "name": "existing-token-observes-role-change",
+      "method": "GET",
+      "path": "/v1/admin/users",
+      "status": 403,
+      "errorCode": "ADMIN_FORBIDDEN"
+    },
+    {
+      "name": "existing-token-observes-disablement",
+      "method": "GET",
+      "path": "/v1/admin/users",
+      "status": 401,
+      "errorCode": "UNAUTHORIZED"
+    }
+  ],
+  "allMatched": true,
+  "sensitiveDataStored": false,
+  "existingAdministratorsModified": false,
+  "deployedOpenApiVerified": true,
+  "notImplemented": [
+    "platform realtime integration"
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "verifiedAt": "2026-11-16T07:04:00Z",
+  "target": "192.168.126.129",
+  "reason": "Discovery fixed dead-letter immutable-image rollout post-build disk gate",
+  "deletedReleaseDirectories": 15,
+  "allocatedBytesReleased": 2568151040,
+  "diskBefore": {"usedPercent": 75, "availableKiB": 50671280},
+  "diskAfter": {"usedPercent": 74, "availableKiB": 53178808},
+  "safety": {
+    "exactLeafDirectoriesOnly": true,
+    "allGitCommitsRebuildable": true,
+    "verifiedManifestReferences": 0,
+    "runningContainerReferences": 0,
+    "hardLinkedFiles": 0,
+    "currentAndRollbackReleasesRetained": true,
+    "currentBuildReleaseRetained": true,
+    "imagesRemoved": false,
+    "containersRemoved": false,
+    "volumesRemoved": false,
+    "globalPruneExecuted": false
+  },
+  "deletedGitShas": [
+    "6da1844dd66ac0267a1ac26a3e9c6f25eae11f63",
+    "daa7c1cdfe050d517c6c457eb62993afdd2ef0a4",
+    "7f43ff020ffea38a06e75ea0b900941ff7f516ea",
+    "3340db68b6c28aa29b62d56a2f206789ac08a101",
+    "6bcec46030a04c04a438e230eb0f86e820c37ed0",
+    "d916058f8f8220160b642f0fc9fc6fdf8fea9a2d",
+    "8178abb459beca63302d36e855873b0a1916b271",
+    "7e31f68f53453bdddedc27db9cc7c1ce3b881115",
+    "0bb02a450fc09dabdaccaf115bc02f5edc67022f",
+    "c07fbbfbca5f9ee71b3ac652cfbfe15128860447",
+    "b796a937a84c814d34c37436af1455a7f65a832b",
+    "a92295940f1426be174c9192e6c0c77dfe925d5a",
+    "992b4254d448e0bbeffcfb5df106897dd85c7ea1",
+    "ca050c092b7aee06a51ba536e38e5d21a1d545ea",
+    "69d463009f5258adb08117a925c46ce17c935fe0"
+  ]
+}

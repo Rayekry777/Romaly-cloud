@@ -1,0 +1,21 @@
+{
+  "gitSha": "1ab903dd49237e49c9302b7bde0970023d1061f6",
+  "previousGitSha": "876ce7a83d1be21a10fd550dfe7220f1a03146b8",
+  "previousEvidenceCommit": "4744f7e",
+  "verifiedAt": "2026-10-15T07:11:19.711605+00:00",
+  "previousRejectedShopObject": true,
+  "previousOpenApiExcludedShop": true,
+  "currentAcceptedShopObject": true,
+  "currentOpenApiIncludedShop": true,
+  "idempotentReceiptPreserved": true,
+  "auditRowsAdded": 6,
+  "merchantScopeChecks": 8,
+  "databaseMigration": "V2",
+  "platformHealthy": true,
+  "publishedPorts": {
+    "gateway": [
+      18080
+    ]
+  },
+  "databaseDowngraded": false
+}

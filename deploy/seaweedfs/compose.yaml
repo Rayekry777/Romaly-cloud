@@ -1,0 +1,36 @@
+name: roamly-cloud
+services:
+  seaweedfs:
+    image: ${SEAWEEDFS_DEPLOY_IMAGE:?required immutable image digest}
+    pull_policy: never
+    user: "1000:1000"
+    command:
+      - mini
+      - -dir=/data
+      - -bucket=roamly-business
+      - -s3.config=/run/roamly/s3.json
+      - -admin.ui=false
+      - -webdav=false
+      - -ip.bind=0.0.0.0
+    mem_limit: 768m
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m,uid=1000,gid=1000,mode=0700
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    volumes:
+      - seaweedfs-data:/data
+      - ${SEAWEEDFS_S3_CONFIG:?required mode-600 S3 identity configuration}:/run/roamly/s3.json:ro
+    healthcheck:
+      test: [CMD, wget, -q, --spider, http://127.0.0.1:9333/cluster/healthz]
+      interval: 5s
+      timeout: 3s
+      retries: 40
+      start_period: 20s
+volumes:
+  seaweedfs-data: {}
+networks:
+  default:
+    external: true
+    name: roamly-cloud_default

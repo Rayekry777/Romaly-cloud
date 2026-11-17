@@ -1,0 +1,62 @@
+server:
+  port: 8091
+spring:
+  application:
+    name: seata-server
+  main:
+    web-application-type: none
+logging:
+  config: classpath:logback-spring.xml
+  file:
+    path: ${LOG_HOME:/seata-server/logs}
+  extend:
+    logstash-appender:
+      enabled: false
+    kafka-appender:
+      enabled: false
+    metric-appender:
+      enabled: false
+seata:
+  config:
+    type: file
+  registry:
+    type: nacos
+    nacos:
+      application: seata-server
+      server-addr: ${NACOS_SERVER_ADDR}
+      namespace: roamly-dev
+      group: SEATA_GROUP
+      cluster: default
+      username: ${NACOS_USERNAME}
+      password: ${NACOS_PASSWORD}
+  store:
+    mode: db
+    session:
+      mode: db
+    lock:
+      mode: db
+    db:
+      datasource: hikari
+      db-type: mysql
+      driver-class-name: com.mysql.cj.jdbc.Driver
+      url: jdbc:mysql://mysql:3306/roamly_seata?useUnicode=true&characterEncoding=utf8&connectTimeout=3000&socketTimeout=5000&rewriteBatchedStatements=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
+      user: roamly_seata
+      password: ${SEATA_DB_PASSWORD}
+      min-conn: 2
+      max-conn: 10
+      global-table: global_table
+      branch-table: branch_table
+      lock-table: lock_table
+      distributed-lock-table: distributed_lock
+      vgroup-table: vgroup_table
+      query-limit: 1000
+      max-wait: 5000
+  metrics:
+    enabled: true
+    registry-type: compact
+    exporter-list: prometheus
+    exporter-prometheus-port: 9898
+  transport:
+    thread-factory:
+      boss-thread-size: 1
+

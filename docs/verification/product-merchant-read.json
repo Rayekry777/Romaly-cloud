@@ -1,0 +1,40 @@
+{
+  "gitSha": "90e01ed8031057e967e68b611d756682cc0a4cda",
+  "verifiedAt": "2026-10-22T11:36:31.387419+00:00",
+  "checks": [
+    "missing, verifier and inactive merchant authorization",
+    "tenant/manager list, filters, ordering and pagination",
+    "enum and pagination validation",
+    "complete product facts, string IDs and ordered media summaries",
+    "cross-shop hiding, missing and invalid product IDs",
+    "Gateway internal summary isolation",
+    "deployed product/platform OpenAPI and Bearer security",
+    "merchant outage fail-closed and recovery",
+    "platform outage fail-closed and recovery",
+    "product Flyway V1/V2 unchanged",
+    "merchant, product and platform fixtures cleaned",
+    "previous merchant/platform/product rollback and current restore",
+    "read-only roots and no service host ports",
+    "only Gateway port published"
+  ],
+  "allPassed": true,
+  "productImageId": "sha256:a62e4cdd7abfc878957420eab8d320f7634ad47924f47f466592f93a14ae150e",
+  "platformImageId": "sha256:400c05bfdc5de00903a780d210ca569472e8649bd7d4c125dbc5b9c8d1cc5093",
+  "productRelease": "/home/ub001/roamly-cloud/releases/90e01ed8031057e967e68b611d756682cc0a4cda/product",
+  "platformRelease": "/home/ub001/roamly-cloud/releases/90e01ed8031057e967e68b611d756682cc0a4cda/platform",
+  "merchantImageId": "sha256:8418118f837a01249bcc8837fd4854c965e93c744bdbf868e5d03c4218ec936d",
+  "credentialPath": "/home/ub001/roamly-cloud/product-merchant/credentials-v1.json",
+  "credentialsExposed": false,
+  "databaseMigration": {
+    "merchant": "V4",
+    "product": "V2",
+    "platform": "V5"
+  },
+  "deployedOpenApiVerified": true,
+  "merchantOutageVerified": true,
+  "platformOutageVerified": true,
+  "rollbackVerified": true,
+  "publishedPorts": [
+    18080
+  ]
+}

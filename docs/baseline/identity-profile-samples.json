@@ -1,0 +1,157 @@
+{
+  "sourceCommit": "61530c8a4d9f3557f0c91f51f0f092d8ddeb4e36",
+  "kind": "REAL_MONOLITH_ISOLATED_MYSQL_REDIS",
+  "scheduledJobsEnabled": false,
+  "cases": [
+    {
+      "name": "anonymous-profile-read",
+      "method": "GET",
+      "path": "/v1/users/me/profile",
+      "status": 401,
+      "errorCode": "UNAUTHORIZED"
+    },
+    {
+      "name": "anonymous-profile-update",
+      "method": "PUT",
+      "path": "/v1/users/me/profile",
+      "status": 401,
+      "errorCode": "UNAUTHORIZED"
+    },
+    {
+      "name": "anonymous-nickname-update",
+      "method": "PUT",
+      "path": "/v1/users/me/nickname",
+      "status": 401,
+      "errorCode": "UNAUTHORIZED"
+    },
+    {
+      "name": "private-profile-shape",
+      "method": "GET",
+      "path": "/v1/users/me/profile",
+      "status": 200,
+      "errorCode": null
+    },
+    {
+      "name": "required-gender",
+      "method": "PUT",
+      "path": "/v1/users/me/profile",
+      "status": 400,
+      "errorCode": "VALIDATION_FAILED"
+    },
+    {
+      "name": "gender-and-birthday-update",
+      "method": "PUT",
+      "path": "/v1/users/me/profile",
+      "status": 200,
+      "errorCode": null
+    },
+    {
+      "name": "profile-update-persisted",
+      "method": "GET",
+      "path": "/v1/users/me/profile",
+      "status": 200,
+      "errorCode": null
+    },
+    {
+      "name": "future-birthday-validation",
+      "method": "PUT",
+      "path": "/v1/users/me/profile",
+      "status": 400,
+      "errorCode": "VALIDATION_FAILED"
+    },
+    {
+      "name": "invalid-profile-does-not-write",
+      "method": "GET",
+      "path": "/v1/users/me/profile",
+      "status": 200,
+      "errorCode": null
+    },
+    {
+      "name": "null-birthday-retains-existing-date",
+      "method": "PUT",
+      "path": "/v1/users/me/profile",
+      "status": 200,
+      "errorCode": null
+    },
+    {
+      "name": "blank-nickname",
+      "method": "PUT",
+      "path": "/v1/users/me/nickname",
+      "status": 400,
+      "errorCode": "VALIDATION_FAILED"
+    },
+    {
+      "name": "oversize-nickname",
+      "method": "PUT",
+      "path": "/v1/users/me/nickname",
+      "status": 400,
+      "errorCode": "VALIDATION_FAILED"
+    },
+    {
+      "name": "trimmed-nickname-too-short",
+      "method": "PUT",
+      "path": "/v1/users/me/nickname",
+      "status": 400,
+      "errorCode": "NICKNAME_INVALID"
+    },
+    {
+      "name": "unchanged-nickname",
+      "method": "PUT",
+      "path": "/v1/users/me/nickname",
+      "status": 400,
+      "errorCode": "NICKNAME_UNCHANGED"
+    },
+    {
+      "name": "nickname-trims-and-updates-once",
+      "method": "PUT",
+      "path": "/v1/users/me/nickname",
+      "status": 200,
+      "errorCode": null
+    },
+    {
+      "name": "same-nickname-error-precedes-rate-limit",
+      "method": "PUT",
+      "path": "/v1/users/me/nickname",
+      "status": 400,
+      "errorCode": "NICKNAME_UNCHANGED"
+    },
+    {
+      "name": "second-daily-change-rejected",
+      "method": "PUT",
+      "path": "/v1/users/me/nickname",
+      "status": 429,
+      "errorCode": "NICKNAME_CHANGE_LIMITED"
+    },
+    {
+      "name": "limited-change-does-not-write",
+      "method": "GET",
+      "path": "/v1/users/me/profile",
+      "status": 200,
+      "errorCode": null
+    },
+    {
+      "name": "another-account-profile-isolation",
+      "method": "GET",
+      "path": "/v1/users/me/profile",
+      "status": 200,
+      "errorCode": null
+    },
+    {
+      "name": "concurrent-nickname-one-winner",
+      "method": "PUT",
+      "path": "/v1/users/me/nickname",
+      "statuses": [
+        200,
+        429
+      ],
+      "errorCode": "NICKNAME_CHANGE_LIMITED"
+    },
+    {
+      "name": "concurrent-result-persisted",
+      "method": "GET",
+      "path": "/v1/users/me/profile",
+      "status": 200,
+      "errorCode": null
+    }
+  ]
+}

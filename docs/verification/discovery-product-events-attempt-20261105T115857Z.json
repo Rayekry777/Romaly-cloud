@@ -1,0 +1,93 @@
+{
+  "gitSha": "ba31e92a5c260741e20301a8b5aeab222cb57e66",
+  "runtimeGitSha": "ba31e92a5c260741e20301a8b5aeab222cb57e66",
+  "verificationToolGitSha": "ba31e92a5c260741e20301a8b5aeab222cb57e66",
+  "release": "/home/ub001/roamly-cloud/releases/ba31e92a5c260741e20301a8b5aeab222cb57e66/discovery-product-events",
+  "verifiedAt": "2026-11-05T11:58:57.118339+00:00",
+  "allPassed": false,
+  "failureStage": "POST_BUILD_RUNTIME_PREFLIGHT",
+  "failureType": "RuntimeError",
+  "firstError": "Root filesystem is too full for a safe immutable-image rollout",
+  "previousReleasesRestored": true,
+  "restoreFailures": [],
+  "diskPreflight": {
+    "rootUsedPercent": 90,
+    "rootAvailableKiB": 19764436,
+    "brokerHealthy": true
+  },
+  "applicationUpdateStarted": false,
+  "aclUpdateStarted": false,
+  "discoveryDeployment": {
+    "firstDeployment": true,
+    "previousAbsent": true
+  },
+  "cleanup": {
+    "cleanupObserved": true,
+    "cleanupComplete": true,
+    "ownedRowsRemaining": 0,
+    "fixturesCreated": 0
+  },
+  "cacheImagesOrVolumesRemoved": false,
+  "credentialsExposed": false,
+  "buildResume": {
+    "requested": false,
+    "verified": false
+  },
+  "postFailureObservation": {
+    "observedAt": "2026-11-05T12:00:08.662636+00:00",
+    "readOnlyDiagnosis": true,
+    "cacheRecoveryEvidence": "docs/verification/discovery-build-cache-recovery-3.json",
+    "cacheRecoveryEligibleToContinue": false,
+    "diskAfterCacheRecovery": {
+      "sizeBytes": 211180318720,
+      "usedBytes": 183555735552,
+      "availableBytes": 18803646464,
+      "usePercent": 91
+    },
+    "product": {
+      "image": "sha256:817bf32760aee2ef0e44111cc0b502f400201e83ff8ced966af4f5f111365c5f",
+      "readOnlyRoot": true,
+      "health": "healthy",
+      "portBindings": {},
+      "composeProject": "roamly-cloud",
+      "composeService": "product"
+    },
+    "finance": {
+      "image": "sha256:0539347e2f49e912c568f862f7394d96b382d0866620d6b3fa0cbbcfed2e1ee4",
+      "readOnlyRoot": true,
+      "health": "healthy",
+      "portBindings": {},
+      "composeProject": "roamly-cloud",
+      "composeService": "finance"
+    },
+    "brokerHealthy": true,
+    "discoveryContainerAbsent": true,
+    "onlyGatewayBindings": [
+      {
+        "container": "roamly-cloud-gateway-1",
+        "hostPort": 18080,
+        "target": "8080/tcp"
+      },
+      {
+        "container": "roamly-cloud-gateway-1",
+        "hostPort": 18080,
+        "target": "8080/tcp"
+      }
+    ],
+    "runningComponentCount": 23,
+    "resumeExecuted": false,
+    "additionalCleanupExecuted": false,
+    "businessFixturesCreated": false,
+    "fixtureCount": 0,
+    "preparedImageIds": {
+      "product": "sha256:d9ad32aee692870ebc0cc8c8894a8fda8bb091669e03c7708f917b0043fc2f93",
+      "discovery": "sha256:085645e4b5b181a51b286d5b907f50139c0f214d304f75b55bd251df728e8d54"
+    },
+    "discoveryVerifiedPointerAbsent": true,
+    "objectInventoriesUnchangedSinceCacheRecovery": {
+      "images": true,
+      "containers": true,
+      "volumes": true
+    }
+  }
+}

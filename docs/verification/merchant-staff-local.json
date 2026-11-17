@@ -1,0 +1,18 @@
+{
+  "transport": "LOCAL_MERCHANT_VM_MYSQL_REDIS",
+  "baselineSourceCommit": "61530c8a4d9f3557f0c91f51f0f092d8ddeb4e36",
+  "cases": 33,
+  "monolithMatchedCases": 32,
+  "activationPersistenceFixVerified": true,
+  "credentialDigestOnlyVerified": true,
+  "openApiOperations": [
+    "GET /v1/merchant/staff",
+    "POST /v1/merchant/staff-invitations",
+    "POST /v1/merchant/staff-invitations/acceptance",
+    "POST /v1/merchant/staff-invitations/{id}/revocation",
+    "POST /v1/merchant/staff/{id}/disablement",
+    "POST /v1/merchant/staff/{id}/activation"
+  ],
+  "flywayChanged": false,
+  "secretsStored": false
+}

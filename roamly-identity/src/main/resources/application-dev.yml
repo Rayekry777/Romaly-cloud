@@ -1,0 +1,9 @@
+spring:
+  config:
+    activate:
+      on-profile: dev
+ray:
+  auth:
+    sms:
+      mode: MOCK
+      mock-code: ${SMS_MOCK_CODE:123456}

@@ -1,0 +1,39 @@
+{
+  "gitSha": "2615311800ab392638f093f33289e4f98b10cc82",
+  "images": {
+    "product": "sha256:2940663613a3f265155115169757b93948f9d9d8f6e3b80737d90724235e13f5",
+    "trade": "sha256:c0d9eebe1679588aeee8dd21a68977e5837685b05d73918b59f8072f5d4bbc76"
+  },
+  "release": "/home/ub001/roamly-cloud/releases/2615311800ab392638f093f33289e4f98b10cc82/consumer-orders",
+  "verifiedAt": "2026-11-03T13:59:40.397917+00:00",
+  "allPassed": true,
+  "checks": [
+    "consumer auth, ownership, default ten-item page, stable IDs and exact historical money/source",
+    "102 candidate products traverse multiple signed batches before count and pagination",
+    "after-sale aggregate includes rejected history and legacy refund states; deleted product keeps unfiltered order",
+    "invalid filters/pagination and extreme valid page preserve errors and totals",
+    "product/identity outage fail closed; empty page skips product; both recover",
+    "actual OpenAPI refs, exact internal path isolation, V2/V5 and cross-database read denial",
+    "only verification-owned users, products and orders cleaned",
+    "previous product/trade images restored and new paths absent",
+    "current product/trade images restored and full verification repeated",
+    "23 components ready; authoritative images, read-only roots and Gateway-only ports",
+    "unrelated application containers preserved and bounded logs checked"
+  ],
+  "fixtureRows": {
+    "trade": 0,
+    "product": 0,
+    "identity": 0
+  },
+  "databaseMigrations": {
+    "product": "V2",
+    "trade": "V5"
+  },
+  "notVerified": [
+    "full live-monolith parity",
+    "process kill",
+    "power loss",
+    "multi-instance contention",
+    "TLS"
+  ]
+}

@@ -1,0 +1,23 @@
+groups:
+  - name: roamly-runtime
+    rules:
+      - alert: RoamlyServiceUnavailable
+        expr: up{job=~"roamly-.*"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Roamly service metrics target is unavailable"
+          description: "Prometheus cannot scrape {{ $labels.job }} for more than one minute."
+      - alert: RoamlyHighServerErrorRate
+        expr: |
+          sum by (job) (rate(http_server_requests_seconds_count{status=~"5.."}[5m]))
+          /
+          clamp_min(sum by (job) (rate(http_server_requests_seconds_count[5m])), 0.001)
+          > 0.05
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Roamly service has an elevated server error rate"
+          description: "More than 5% of requests to {{ $labels.job }} returned a 5xx response for five minutes."

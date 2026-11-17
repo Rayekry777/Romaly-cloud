@@ -1,0 +1,38 @@
+{
+  "gitSha": "d0e7505afea399f1c89904aaca95e189dfe364e1",
+  "runtimeGitSha": "d0e7505afea399f1c89904aaca95e189dfe364e1",
+  "verificationToolGitSha": "d0e7505afea399f1c89904aaca95e189dfe364e1",
+  "buildResume": {
+    "requested": false,
+    "verified": false
+  },
+  "verifiedAt": "2026-11-05T12:53:44.656915+00:00",
+  "allPassed": false,
+  "failureType": "AssertionError",
+  "previousReleasesRestored": true,
+  "restoreFailures": [],
+  "cleanup": {
+    "cleanupObserved": true,
+    "cleanupComplete": true,
+    "restoreErrors": [],
+    "ownedRowsRemaining": 0,
+    "inboxReplayGuardsRetained": 8,
+    "poisonReplayGuardInserted": true
+  },
+  "diskPreflight": {
+    "rootUsedPercent": 73,
+    "rootAvailableKiB": 53867852,
+    "brokerHealthy": true
+  },
+  "diskPostBuild": {
+    "rootUsedPercent": 74,
+    "rootAvailableKiB": 52111164,
+    "brokerHealthy": true
+  },
+  "discoveryDeployment": {
+    "firstDeployment": true,
+    "previousAbsent": true
+  },
+  "volumesRemoved": false,
+  "credentialsExposed": false
+}

@@ -1,0 +1,155 @@
+{
+  "sourceCommit": "61530c8a4d9f3557f0c91f51f0f092d8ddeb4e36",
+  "kind": "REAL_MONOLITH_ISOLATED_MYSQL_REDIS",
+  "scheduledJobsEnabled": false,
+  "cases": [
+    {
+      "name": "registration-code",
+      "status": 204
+    },
+    {
+      "name": "registration",
+      "status": 200,
+      "code": "OK"
+    },
+    {
+      "name": "profile",
+      "status": 200,
+      "code": "OK",
+      "profile": {
+        "idIsString": true,
+        "phoneIsComplete": true,
+        "role": "VISITOR",
+        "roleLabel": "游客",
+        "status": "NOT_APPLIED",
+        "statusLabel": "未入驻",
+        "avatarAbsent": true,
+        "shopAbsent": true
+      }
+    },
+    {
+      "name": "nickname-trimmed",
+      "status": 200,
+      "code": "OK"
+    },
+    {
+      "name": "nickname-unchanged",
+      "status": 400,
+      "code": "NICKNAME_UNCHANGED"
+    },
+    {
+      "name": "nickname-invalid",
+      "status": 400,
+      "code": "NICKNAME_INVALID"
+    },
+    {
+      "name": "profile-requires-merchant",
+      "status": 401,
+      "code": "UNAUTHORIZED"
+    },
+    {
+      "name": "phone-code-rejects-current",
+      "status": 400,
+      "code": "PHONE_UNCHANGED"
+    },
+    {
+      "name": "phone-code",
+      "status": 204
+    },
+    {
+      "name": "phone-code-rate-limit",
+      "status": 429,
+      "code": "SMS_SEND_TOO_FREQUENT"
+    },
+    {
+      "name": "phone-change-wrong-password",
+      "status": 400,
+      "code": "CURRENT_PASSWORD_INVALID"
+    },
+    {
+      "name": "phone-change-wrong-code",
+      "status": 400,
+      "code": "INVALID_SMS_CODE"
+    },
+    {
+      "name": "phone-change",
+      "status": 204
+    },
+    {
+      "name": "phone-change-revokes-session",
+      "status": 401,
+      "code": "UNAUTHORIZED"
+    },
+    {
+      "name": "old-phone-rejected",
+      "status": 401,
+      "code": "AUTHENTICATION_FAILED"
+    },
+    {
+      "name": "new-phone-login",
+      "status": 200,
+      "code": "OK"
+    },
+    {
+      "name": "password-code",
+      "status": 204
+    },
+    {
+      "name": "password-code-rate-limit",
+      "status": 429,
+      "code": "SMS_SEND_TOO_FREQUENT"
+    },
+    {
+      "name": "password-confirmation-mismatch",
+      "status": 400,
+      "code": "PASSWORD_CONFIRMATION_MISMATCH"
+    },
+    {
+      "name": "password-change-wrong-current",
+      "status": 400,
+      "code": "CURRENT_PASSWORD_INVALID"
+    },
+    {
+      "name": "password-change-rejects-same",
+      "status": 400,
+      "code": "PASSWORD_UNCHANGED"
+    },
+    {
+      "name": "password-change-wrong-code",
+      "status": 400,
+      "code": "INVALID_SMS_CODE"
+    },
+    {
+      "name": "password-change",
+      "status": 204
+    },
+    {
+      "name": "password-change-revokes-session",
+      "status": 401,
+      "code": "UNAUTHORIZED"
+    },
+    {
+      "name": "old-password-rejected",
+      "status": 401,
+      "code": "AUTHENTICATION_FAILED"
+    },
+    {
+      "name": "new-password-login",
+      "status": 200,
+      "code": "OK"
+    },
+    {
+      "name": "changed-profile",
+      "status": 200,
+      "code": "OK",
+      "profile": {
+        "phoneChanged": true,
+        "nicknamePreserved": true
+      }
+    },
+    {
+      "name": "logout",
+      "status": 204
+    }
+  ]
+}

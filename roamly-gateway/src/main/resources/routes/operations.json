@@ -1,0 +1,1370 @@
+[
+  {
+    "method": "GET",
+    "path": "/v1/admin/audit-logs",
+    "operationId": "AdminAuditController_list",
+    "owner": "platform"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/auth/login",
+    "operationId": "AdminAuthController_login",
+    "owner": "identity"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/auth/logout",
+    "operationId": "AdminAuthController_logout",
+    "owner": "identity"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/auth/me",
+    "operationId": "AdminAuthController_me",
+    "owner": "identity"
+  },
+  {
+    "method": "PUT",
+    "path": "/v1/admin/auth/password",
+    "operationId": "AdminAuthController_changePassword",
+    "owner": "identity"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/commission-rules",
+    "operationId": "FinanceController_rule",
+    "owner": "finance"
+  },
+  {
+    "method": "PUT",
+    "path": "/v1/admin/commission-rules",
+    "operationId": "FinanceController_update",
+    "owner": "finance"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/customer-service/quick-replies",
+    "operationId": "AdminCustomerServiceController_quickReplies",
+    "owner": "support"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/customer-service/quick-replies",
+    "operationId": "AdminCustomerServiceController_createQuickReply",
+    "owner": "support"
+  },
+  {
+    "method": "DELETE",
+    "path": "/v1/admin/customer-service/quick-replies/{id}",
+    "operationId": "AdminCustomerServiceController_deleteQuickReply",
+    "owner": "support"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/customer-service/tags",
+    "operationId": "AdminCustomerServiceController_tags_1",
+    "owner": "support"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/customer-service/tickets",
+    "operationId": "AdminCustomerServiceController_list",
+    "owner": "support"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/customer-service/tickets/{id}",
+    "operationId": "AdminCustomerServiceController_get",
+    "owner": "support"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/customer-service/tickets/{id}/claim",
+    "operationId": "AdminCustomerServiceController_claim",
+    "owner": "support"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/customer-service/tickets/{id}/internal-notes",
+    "operationId": "AdminCustomerServiceController_note",
+    "owner": "support"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/customer-service/tickets/{id}/messages",
+    "operationId": "AdminCustomerServiceController_messages",
+    "owner": "support"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/customer-service/tickets/{id}/messages",
+    "operationId": "AdminCustomerServiceController_reply",
+    "owner": "support"
+  },
+  {
+    "method": "PUT",
+    "path": "/v1/admin/customer-service/tickets/{id}/status",
+    "operationId": "AdminCustomerServiceController_status",
+    "owner": "support"
+  },
+  {
+    "method": "PUT",
+    "path": "/v1/admin/customer-service/tickets/{id}/tags",
+    "operationId": "AdminCustomerServiceController_tags",
+    "owner": "support"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/customer-service/tickets/{id}/transfer",
+    "operationId": "AdminCustomerServiceController_transfer",
+    "owner": "support"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/customer-service/tickets/{id}/transfers",
+    "operationId": "AdminCustomerServiceController_transfers",
+    "owner": "support"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/customer-service/tickets/{ticketId}/attachments",
+    "operationId": "CustomerServiceAttachmentController_adminUpload",
+    "owner": "support"
+  },
+  {
+    "method": "DELETE",
+    "path": "/v1/admin/customer-service/tickets/{ticketId}/attachments/{attachmentId}",
+    "operationId": "CustomerServiceAttachmentController_adminDelete",
+    "owner": "support"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/customer-service/tickets/{ticketId}/attachments/{attachmentId}/content",
+    "operationId": "CustomerServiceAttachmentController_adminContent",
+    "owner": "support"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/event-tickets",
+    "operationId": "RealtimeEventController_ticket",
+    "owner": "platform"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/events",
+    "operationId": "RealtimeEventController_events",
+    "owner": "platform"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/finance/summary",
+    "operationId": "FinanceController_adminSummary",
+    "owner": "finance"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/ledger-entries",
+    "operationId": "FinanceController_ledger",
+    "owner": "finance"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/merchant-applications",
+    "operationId": "AdminMerchantApplicationController_list",
+    "owner": "merchant"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/merchant-applications/{applicationId}",
+    "operationId": "AdminMerchantApplicationController_get",
+    "owner": "merchant"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/merchant-applications/{applicationId}/approval",
+    "operationId": "AdminMerchantApplicationController_approve",
+    "owner": "merchant"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/merchant-applications/{applicationId}/media/{mediaId}/content",
+    "operationId": "AdminMerchantApplicationController_content",
+    "owner": "merchant"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/merchant-applications/{applicationId}/rejection",
+    "operationId": "AdminMerchantApplicationController_reject",
+    "owner": "merchant"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/orders",
+    "operationId": "AdminOrderController_list",
+    "owner": "trade"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/orders/{id}",
+    "operationId": "AdminOrderController_get",
+    "owner": "trade"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/redemptions",
+    "operationId": "AdminRedemptionController_list",
+    "owner": "trade"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/redemptions/{id}",
+    "operationId": "AdminRedemptionController_get",
+    "owner": "trade"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/refunds",
+    "operationId": "AdminRefundController_list",
+    "owner": "finance"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/refunds",
+    "operationId": "AdminRefundController_create",
+    "owner": "finance"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/refunds/{id}",
+    "operationId": "AdminRefundController_get",
+    "owner": "finance"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/refunds/{id}/approval",
+    "operationId": "AdminRefundController_approve",
+    "owner": "finance"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/refunds/{id}/rejection",
+    "operationId": "AdminRefundController_reject",
+    "owner": "finance"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/refunds/{id}/retry",
+    "operationId": "AdminRefundController_retry",
+    "owner": "finance"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/refunds/{id}/timeline",
+    "operationId": "AdminRefundController_timeline",
+    "owner": "finance"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/settlements",
+    "operationId": "SettlementController_listAdmin",
+    "owner": "finance"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/settlements/{id}",
+    "operationId": "SettlementController_getAdmin",
+    "owner": "finance"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/settlements/{id}/retry",
+    "operationId": "SettlementController_retry",
+    "owner": "finance"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/shops",
+    "operationId": "AdminShopGovernanceController_list",
+    "owner": "merchant"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/shops/{shopId}",
+    "operationId": "AdminShopGovernanceController_get",
+    "owner": "merchant"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/shops/{shopId}/activation",
+    "operationId": "AdminShopGovernanceController_activate",
+    "owner": "merchant"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/shops/{shopId}/suspension",
+    "operationId": "AdminShopGovernanceController_suspend",
+    "owner": "merchant"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/users",
+    "operationId": "AdminUserController_list",
+    "owner": "identity"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/users",
+    "operationId": "AdminUserController_create",
+    "owner": "identity"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/users/{adminUserId}",
+    "operationId": "AdminUserController_get",
+    "owner": "identity"
+  },
+  {
+    "method": "PUT",
+    "path": "/v1/admin/users/{adminUserId}",
+    "operationId": "AdminUserController_update",
+    "owner": "identity"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/users/{adminUserId}/activation",
+    "operationId": "AdminUserController_activate",
+    "owner": "identity"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/users/{adminUserId}/disablement",
+    "operationId": "AdminUserController_disable",
+    "owner": "identity"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/users/{adminUserId}/password-reset",
+    "operationId": "AdminUserController_resetPassword",
+    "owner": "identity"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/voucher-reviews",
+    "operationId": "AdminVoucherReviewController_list",
+    "owner": "product"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/voucher-reviews/{productId}",
+    "operationId": "AdminVoucherReviewController_get",
+    "owner": "product"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/voucher-reviews/{productId}/approval",
+    "operationId": "AdminVoucherReviewController_approve",
+    "owner": "product"
+  },
+  {
+    "method": "PUT",
+    "path": "/v1/admin/voucher-reviews/{productId}/platform-subsidy",
+    "operationId": "AdminVoucherReviewController_updatePlatformSubsidy",
+    "owner": "product"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/voucher-reviews/{productId}/rejection",
+    "operationId": "AdminVoucherReviewController_reject",
+    "owner": "product"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/refunds/export",
+    "operationId": "FinanceExport_refunds",
+    "owner": "finance"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/ledger/export",
+    "operationId": "FinanceExport_ledger",
+    "owner": "finance"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/ledger-entries/export",
+    "operationId": "FinanceExport_ledgerEntries",
+    "owner": "finance"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/ledger_entries/export",
+    "operationId": "FinanceExport_ledgerEntriesLegacy",
+    "owner": "finance"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/settlements/export",
+    "operationId": "FinanceExport_settlements",
+    "owner": "finance"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/settlement/export",
+    "operationId": "FinanceExport_settlement",
+    "owner": "finance"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/merchant-applications/export",
+    "operationId": "MerchantApplicationExport_merchantApplications",
+    "owner": "merchant"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/merchant_applications/export",
+    "operationId": "MerchantApplicationExport_merchantApplicationsLegacy",
+    "owner": "merchant"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/applications/export",
+    "operationId": "MerchantApplicationExport_applications",
+    "owner": "merchant"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/vouchers/export",
+    "operationId": "ProductExport_vouchers",
+    "owner": "product"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/voucher-products/export",
+    "operationId": "ProductExport_voucherProducts",
+    "owner": "product"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/voucher_products/export",
+    "operationId": "ProductExport_voucherProductsLegacy",
+    "owner": "product"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/orders/export",
+    "operationId": "TradeExport_orders",
+    "owner": "trade"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/redemptions/export",
+    "operationId": "TradeExport_redemptions",
+    "owner": "trade"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/{resource}/export",
+    "operationId": "SettlementController_export",
+    "owner": "platform"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/auth/password-sessions",
+    "operationId": "AuthController_passwordLogin",
+    "owner": "identity"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/auth/registrations",
+    "operationId": "AuthController_register",
+    "owner": "identity"
+  },
+  {
+    "method": "DELETE",
+    "path": "/v1/auth/session",
+    "operationId": "AuthController_logout",
+    "owner": "identity"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/auth/sessions",
+    "operationId": "AuthController_login",
+    "owner": "identity"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/auth/sms-codes",
+    "operationId": "AuthController_sendCode",
+    "owner": "identity"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/cities",
+    "operationId": "CityController_listCities",
+    "owner": "merchant"
+  },
+  {
+    "method": "DELETE",
+    "path": "/v1/comments/{commentId}",
+    "operationId": "PostCommentController_delete",
+    "owner": "content"
+  },
+  {
+    "method": "DELETE",
+    "path": "/v1/comments/{commentId}/like",
+    "operationId": "PostCommentController_unlike",
+    "owner": "content"
+  },
+  {
+    "method": "PUT",
+    "path": "/v1/comments/{commentId}/like",
+    "operationId": "PostCommentController_like",
+    "owner": "content"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/comments/{commentId}/replies",
+    "operationId": "PostCommentController_listReplies",
+    "owner": "content"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/comments/{commentId}/replies",
+    "operationId": "PostCommentController_createReply",
+    "owner": "content"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/feeds/following",
+    "operationId": "FeedController_listFollowingFeed",
+    "owner": "content"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/feeds/recommended",
+    "operationId": "FeedController_listRecommendedFeed",
+    "owner": "content"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/location/context",
+    "operationId": "LocationController_resolve",
+    "owner": "merchant"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/media/images",
+    "operationId": "MediaAssetController_uploadImage",
+    "owner": "platform"
+  },
+  {
+    "method": "DELETE",
+    "path": "/v1/media/images/{mediaId}",
+    "operationId": "MediaAssetController_deleteTemporaryImage",
+    "owner": "platform"
+  },
+  {
+    "method": "PUT",
+    "path": "/v1/merchant/account/avatar",
+    "operationId": "MerchantAccountController_updateAvatar",
+    "owner": "merchant"
+  },
+  {
+    "method": "PUT",
+    "path": "/v1/merchant/account/nickname",
+    "operationId": "MerchantAccountController_updateNickname",
+    "owner": "merchant"
+  },
+  {
+    "method": "PUT",
+    "path": "/v1/merchant/account/password",
+    "operationId": "MerchantAccountController_changePassword",
+    "owner": "merchant"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/merchant/account/password-change/sms-codes",
+    "operationId": "MerchantAccountController_sendPasswordChangeCode",
+    "owner": "merchant"
+  },
+  {
+    "method": "PUT",
+    "path": "/v1/merchant/account/phone",
+    "operationId": "MerchantAccountController_changePhone",
+    "owner": "merchant"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/merchant/account/phone-change/sms-codes",
+    "operationId": "MerchantAccountController_sendPhoneChangeCode",
+    "owner": "merchant"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/merchant/account/profile",
+    "operationId": "MerchantAccountController_profile",
+    "owner": "merchant"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/merchant/after-sales",
+    "operationId": "MerchantRefundController_list",
+    "owner": "finance"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/merchant/after-sales",
+    "operationId": "MerchantRefundController_create",
+    "owner": "finance"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/merchant/after-sales/candidate",
+    "operationId": "MerchantRefundController_candidate",
+    "owner": "finance"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/merchant/after-sales/{id}",
+    "operationId": "MerchantRefundController_get",
+    "owner": "finance"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/merchant/after-sales/{id}/timeline",
+    "operationId": "MerchantRefundController_timeline",
+    "owner": "finance"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/merchant/application",
+    "operationId": "MerchantApplicationController_current",
+    "owner": "merchant"
+  },
+  {
+    "method": "PUT",
+    "path": "/v1/merchant/application",
+    "operationId": "MerchantApplicationController_save",
+    "owner": "merchant"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/merchant/application/submission",
+    "operationId": "MerchantApplicationController_submit",
+    "owner": "merchant"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/merchant/auth/login",
+    "operationId": "MerchantAuthController_login",
+    "owner": "merchant"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/merchant/auth/logout",
+    "operationId": "MerchantAuthController_logout",
+    "owner": "merchant"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/merchant/auth/me",
+    "operationId": "MerchantAuthController_me",
+    "owner": "merchant"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/merchant/auth/password-sessions",
+    "operationId": "MerchantAuthController_passwordLogin",
+    "owner": "merchant"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/merchant/auth/registrations",
+    "operationId": "MerchantAuthController_register",
+    "owner": "merchant"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/merchant/auth/sms-codes",
+    "operationId": "MerchantAuthController_sendCode",
+    "owner": "merchant"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/merchant/business-media/images",
+    "operationId": "BusinessMediaController_upload",
+    "owner": "platform"
+  },
+  {
+    "method": "DELETE",
+    "path": "/v1/merchant/business-media/images/{mediaId}",
+    "operationId": "BusinessMediaController_delete",
+    "owner": "platform"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/merchant/business-media/images/{mediaId}/content",
+    "operationId": "BusinessMediaController_content",
+    "owner": "platform"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/merchant/customer-service/tickets",
+    "operationId": "CustomerServiceController_merchantList",
+    "owner": "support"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/merchant/customer-service/tickets",
+    "operationId": "CustomerServiceController_merchantCreate",
+    "owner": "support"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/merchant/customer-service/tickets/{id}",
+    "operationId": "CustomerServiceController_merchantGet",
+    "owner": "support"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/merchant/customer-service/tickets/{id}/messages",
+    "operationId": "CustomerServiceController_merchantMessages",
+    "owner": "support"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/merchant/customer-service/tickets/{id}/messages",
+    "operationId": "CustomerServiceController_merchantReply",
+    "owner": "support"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/merchant/customer-service/tickets/{ticketId}/attachments",
+    "operationId": "CustomerServiceAttachmentController_merchantUpload",
+    "owner": "support"
+  },
+  {
+    "method": "DELETE",
+    "path": "/v1/merchant/customer-service/tickets/{ticketId}/attachments/{attachmentId}",
+    "operationId": "CustomerServiceAttachmentController_merchantDelete",
+    "owner": "support"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/merchant/customer-service/tickets/{ticketId}/attachments/{attachmentId}/content",
+    "operationId": "CustomerServiceAttachmentController_merchantContent",
+    "owner": "support"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/merchant/finance/service-fee-policy",
+    "operationId": "FinanceController_serviceFeePolicy",
+    "owner": "finance"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/merchant/finance/summary",
+    "operationId": "FinanceController_summary",
+    "owner": "finance"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/merchant/finance/today",
+    "operationId": "FinanceController_today",
+    "owner": "finance"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/merchant/orders",
+    "operationId": "MerchantOrderController_list",
+    "owner": "trade"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/merchant/redemptions",
+    "operationId": "MerchantRedemptionController_list",
+    "owner": "trade"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/merchant/redemptions",
+    "operationId": "MerchantRedemptionController_confirm",
+    "owner": "trade"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/merchant/redemptions/previews/by-code",
+    "operationId": "MerchantRedemptionController_preview",
+    "owner": "trade"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/merchant/redemptions/previews/by-qr-token",
+    "operationId": "MerchantRedemptionController_previewQr",
+    "owner": "trade"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/merchant/redemptions/{id}",
+    "operationId": "MerchantRedemptionController_get",
+    "owner": "trade"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/merchant/redemptions/{id}/income-breakdown",
+    "operationId": "MerchantRedemptionController_income",
+    "owner": "trade"
+  },
+  {
+    "method": "PUT",
+    "path": "/v1/merchant/redemptions/{id}/note",
+    "operationId": "MerchantRedemptionController_updateNote",
+    "owner": "trade"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/merchant/redemptions/{id}/reversal",
+    "operationId": "MerchantRedemptionController_reverse",
+    "owner": "trade"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/merchant/reference/cities",
+    "operationId": "MerchantReferenceController_cities",
+    "owner": "merchant"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/merchant/reference/shop-types",
+    "operationId": "MerchantReferenceController_shopTypes",
+    "owner": "merchant"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/merchant/settlements",
+    "operationId": "SettlementController_listMerchant",
+    "owner": "finance"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/merchant/settlements/{id}",
+    "operationId": "SettlementController_getMerchant",
+    "owner": "finance"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/merchant/staff",
+    "operationId": "MerchantStaffController_list",
+    "owner": "merchant"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/merchant/staff-invitations",
+    "operationId": "MerchantStaffController_invite",
+    "owner": "merchant"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/merchant/staff-invitations/acceptance",
+    "operationId": "MerchantStaffController_accept",
+    "owner": "merchant"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/merchant/staff-invitations/{id}/revocation",
+    "operationId": "MerchantStaffController_revoke",
+    "owner": "merchant"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/merchant/staff/{id}/activation",
+    "operationId": "MerchantStaffController_activate",
+    "owner": "merchant"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/merchant/staff/{id}/disablement",
+    "operationId": "MerchantStaffController_disable",
+    "owner": "merchant"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/merchant/voucher-products",
+    "operationId": "MerchantVoucherProductController_list",
+    "owner": "product"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/merchant/voucher-products",
+    "operationId": "MerchantVoucherProductController_create",
+    "owner": "product"
+  },
+  {
+    "method": "DELETE",
+    "path": "/v1/merchant/voucher-products/{productId}",
+    "operationId": "MerchantVoucherProductController_delete",
+    "owner": "product"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/merchant/voucher-products/{productId}",
+    "operationId": "MerchantVoucherProductController_get",
+    "owner": "product"
+  },
+  {
+    "method": "PUT",
+    "path": "/v1/merchant/voucher-products/{productId}",
+    "operationId": "MerchantVoucherProductController_update",
+    "owner": "product"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/merchant/voucher-products/{productId}/copies",
+    "operationId": "MerchantVoucherProductController_copy",
+    "owner": "product"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/merchant/voucher-products/{productId}/off-sale",
+    "operationId": "MerchantVoucherProductController_offSale",
+    "owner": "product"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/merchant/voucher-products/{productId}/submission",
+    "operationId": "MerchantVoucherProductController_submit",
+    "owner": "product"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/posts",
+    "operationId": "PostController_createPost",
+    "owner": "content"
+  },
+  {
+    "method": "DELETE",
+    "path": "/v1/posts/{postId}",
+    "operationId": "PostController_deletePost",
+    "owner": "content"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/posts/{postId}",
+    "operationId": "PostController_getPost",
+    "owner": "content"
+  },
+  {
+    "method": "PUT",
+    "path": "/v1/posts/{postId}",
+    "operationId": "PostController_updatePost",
+    "owner": "content"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/posts/{postId}/comments",
+    "operationId": "PostCommentController_listComments",
+    "owner": "content"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/posts/{postId}/comments",
+    "operationId": "PostCommentController_createComment",
+    "owner": "content"
+  },
+  {
+    "method": "DELETE",
+    "path": "/v1/posts/{postId}/like",
+    "operationId": "PostController_unlikePost",
+    "owner": "content"
+  },
+  {
+    "method": "PUT",
+    "path": "/v1/posts/{postId}/like",
+    "operationId": "PostController_likePost",
+    "owner": "content"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/posts/{postId}/likes",
+    "operationId": "PostController_listPostLikes",
+    "owner": "content"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/sections",
+    "operationId": "ContentSectionController_listSections",
+    "owner": "content"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/sections/{sectionId}",
+    "operationId": "ContentSectionController_getSection",
+    "owner": "content"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/sections/{sectionId}/posts",
+    "operationId": "ContentSectionController_listSectionPosts",
+    "owner": "content"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/shop-types",
+    "operationId": "ShopTypeController_list",
+    "owner": "merchant"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/shop-types/tree",
+    "operationId": "ShopTypeController_tree",
+    "owner": "merchant"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/shops",
+    "operationId": "ShopController_list",
+    "owner": "merchant"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/shops/discovery",
+    "operationId": "ShopDiscoveryController_discover",
+    "owner": "discovery"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/shops/{shopId}",
+    "operationId": "ShopController_get",
+    "owner": "merchant"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/shops/{shopId}/posts",
+    "operationId": "ShopPostController_list",
+    "owner": "content"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/shops/{shopId}/reviews",
+    "operationId": "ShopReviewController_list",
+    "owner": "merchant"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/shops/{shopId}/reviews",
+    "operationId": "ShopReviewController_create",
+    "owner": "merchant"
+  },
+  {
+    "method": "DELETE",
+    "path": "/v1/shops/{shopId}/reviews/me",
+    "operationId": "ShopReviewController_delete",
+    "owner": "merchant"
+  },
+  {
+    "method": "PUT",
+    "path": "/v1/shops/{shopId}/reviews/me",
+    "operationId": "ShopReviewController_update",
+    "owner": "merchant"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/shops/{shopId}/voucher-products",
+    "operationId": "VoucherProductController_listByShop",
+    "owner": "product"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/users/me",
+    "operationId": "UserController_me",
+    "owner": "identity"
+  },
+  {
+    "method": "PUT",
+    "path": "/v1/users/me/avatar",
+    "operationId": "UserController_updateAvatar",
+    "owner": "identity"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/users/me/check-ins/streak",
+    "operationId": "UserController_streak",
+    "owner": "identity"
+  },
+  {
+    "method": "PUT",
+    "path": "/v1/users/me/check-ins/today",
+    "operationId": "UserController_checkIn",
+    "owner": "identity"
+  },
+  {
+    "method": "PUT",
+    "path": "/v1/users/me/city-preference",
+    "operationId": "UserController_updateCityPreference",
+    "owner": "identity"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/users/me/customer-service/tickets",
+    "operationId": "CustomerServiceController_list",
+    "owner": "support"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/users/me/customer-service/tickets",
+    "operationId": "CustomerServiceController_create",
+    "owner": "support"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/users/me/customer-service/tickets/{id}",
+    "operationId": "CustomerServiceController_get",
+    "owner": "support"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/users/me/customer-service/tickets/{id}/closure",
+    "operationId": "CustomerServiceController_close",
+    "owner": "support"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/users/me/customer-service/tickets/{id}/messages",
+    "operationId": "CustomerServiceController_messages",
+    "owner": "support"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/users/me/customer-service/tickets/{id}/messages",
+    "operationId": "CustomerServiceController_reply",
+    "owner": "support"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/users/me/customer-service/tickets/{id}/reopening",
+    "operationId": "CustomerServiceController_reopen",
+    "owner": "support"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/users/me/customer-service/tickets/{ticketId}/attachments",
+    "operationId": "CustomerServiceAttachmentController_consumerUpload",
+    "owner": "support"
+  },
+  {
+    "method": "DELETE",
+    "path": "/v1/users/me/customer-service/tickets/{ticketId}/attachments/{attachmentId}",
+    "operationId": "CustomerServiceAttachmentController_consumerDelete",
+    "owner": "support"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/users/me/customer-service/tickets/{ticketId}/attachments/{attachmentId}/content",
+    "operationId": "CustomerServiceAttachmentController_consumerContent",
+    "owner": "support"
+  },
+  {
+    "method": "DELETE",
+    "path": "/v1/users/me/following/{userId}",
+    "operationId": "FollowController_unfollow",
+    "owner": "content"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/users/me/following/{userId}",
+    "operationId": "FollowController_status",
+    "owner": "content"
+  },
+  {
+    "method": "PUT",
+    "path": "/v1/users/me/following/{userId}",
+    "operationId": "FollowController_follow",
+    "owner": "content"
+  },
+  {
+    "method": "PUT",
+    "path": "/v1/users/me/nickname",
+    "operationId": "UserController_updateNickname",
+    "owner": "identity"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/users/me/orders",
+    "operationId": "VoucherTradeController_listOrders",
+    "owner": "trade"
+  },
+  {
+    "method": "DELETE",
+    "path": "/v1/users/me/orders/{orderId}",
+    "operationId": "VoucherTradeController_cancel",
+    "owner": "trade"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/users/me/orders/{orderId}",
+    "operationId": "VoucherTradeController_getOrder",
+    "owner": "trade"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/users/me/orders/{orderId}/payments",
+    "operationId": "VoucherTradeController_pay",
+    "owner": "trade"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/users/me/orders/{orderId}/payments/prepare",
+    "operationId": "VoucherTradeController_prepare",
+    "owner": "trade"
+  },
+  {
+    "method": "PUT",
+    "path": "/v1/users/me/password",
+    "operationId": "UserController_changePassword",
+    "owner": "identity"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/users/me/password-change/sms-codes",
+    "operationId": "UserController_sendPasswordChangeCode",
+    "owner": "identity"
+  },
+  {
+    "method": "PUT",
+    "path": "/v1/users/me/phone",
+    "operationId": "UserController_changePhone",
+    "owner": "identity"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/users/me/phone-change/sms-codes",
+    "operationId": "UserController_sendPhoneChangeCode",
+    "owner": "identity"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/users/me/posts",
+    "operationId": "PostController_listMyPosts",
+    "owner": "content"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/users/me/profile",
+    "operationId": "UserController_currentProfile",
+    "owner": "identity"
+  },
+  {
+    "method": "PUT",
+    "path": "/v1/users/me/profile",
+    "operationId": "UserController_updateProfile",
+    "owner": "identity"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/users/me/refunds",
+    "operationId": "VoucherRefundController_list",
+    "owner": "finance"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/users/me/refunds",
+    "operationId": "VoucherRefundController_requestOrder",
+    "owner": "finance"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/users/me/refunds/{id}",
+    "operationId": "VoucherRefundController_get",
+    "owner": "finance"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/users/me/refunds/{id}/timeline",
+    "operationId": "VoucherRefundController_timeline",
+    "owner": "finance"
+  },
+  {
+    "method": "DELETE",
+    "path": "/v1/users/me/section-follows/{sectionId}",
+    "operationId": "SectionFollowController_unfollowSection",
+    "owner": "content"
+  },
+  {
+    "method": "PUT",
+    "path": "/v1/users/me/section-follows/{sectionId}",
+    "operationId": "SectionFollowController_followSection",
+    "owner": "content"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/users/me/vouchers",
+    "operationId": "VoucherTradeController_listVouchers",
+    "owner": "trade"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/users/me/vouchers/{userVoucherId}",
+    "operationId": "VoucherTradeController_getVoucher",
+    "owner": "trade"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/users/me/vouchers/{voucherId}/qr-tokens",
+    "operationId": "RealtimeEventController_qr",
+    "owner": "trade"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/users/me/vouchers/{voucherId}/refunds",
+    "operationId": "VoucherRefundController_request",
+    "owner": "finance"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/users/{userId}",
+    "operationId": "UserController_user",
+    "owner": "identity"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/users/{userId}/common-following",
+    "operationId": "FollowController_common",
+    "owner": "content"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/users/{userId}/posts",
+    "operationId": "PostController_listUserPosts",
+    "owner": "content"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/users/{userId}/profile",
+    "operationId": "UserController_profile",
+    "owner": "identity"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/voucher-products/{productId}",
+    "operationId": "VoucherProductController_get",
+    "owner": "product"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/voucher-products/{productId}/media/{mediaId}/content",
+    "operationId": "VoucherProductController_content",
+    "owner": "product"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/voucher-products/{productId}/order-confirmations",
+    "operationId": "VoucherTradeController_confirm",
+    "owner": "trade"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/voucher-products/{productId}/orders",
+    "operationId": "VoucherTradeController_create",
+    "owner": "trade"
+  }
+]

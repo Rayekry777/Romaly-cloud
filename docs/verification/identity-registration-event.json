@@ -1,0 +1,48 @@
+{
+  "gitSha": "7d7179bdfd6bb52ace1a5d0c75c4ce8ac64d23f7",
+  "verifiedAt": "2026-11-16T09:38:06.569618+00:00",
+  "allPassed": true,
+  "release": "/home/ub001/roamly-cloud/releases/7d7179bdfd6bb52ace1a5d0c75c4ce8ac64d23f7/identity-registration-event",
+  "imageId": "sha256:a7a559490aec56aa10052dbd5231dd85de2cc6aab688cda3f29c164029ac6971",
+  "previousGitSha": "f9cfa09cd046bc2f91a712ee0f5574e54577b164",
+  "previousImageId": "sha256:1c674169183105d21636246df3f848bd946f550b2ab9ca5b496a1403cf4f940e",
+  "rollbackVerified": true,
+  "publishedPorts": [
+    18080
+  ],
+  "readOnlyRootFilesystem": true,
+  "eventType": "UserRegistered",
+  "eventIds": [
+    "f054e26a-e729-4724-9f84-a4e28a9cf3b7",
+    "75399ca7-9303-43dd-9de0-f02cd2877db8"
+  ],
+  "userIds": [
+    "9681669898",
+    "9681669899"
+  ],
+  "outageAttemptsBeforeRecovery": 1,
+  "outageAttemptsAfterRecovery": 5,
+  "payloadFields": [
+    "userId"
+  ],
+  "payloadContainsSensitiveFields": false,
+  "platformAuditConsumerIgnoredUnknownTag": true,
+  "fixturesRemaining": 0,
+  "checks": [
+    "registration transaction persisted exactly one committed minimal UserRegistered fact",
+    "Broker accepted the original event ID before Outbox confirmation",
+    "Broker outage retained the second fact and increased attempts",
+    "Broker recovery confirmed the same event ID without duplicate registration facts",
+    "shared platform audit consumer wrote neither Inbox nor audit fact for UserRegistered",
+    "predecessor image rollback and current image restore completed",
+    "only Gateway18080 is published and identity root is read-only",
+    "owned user/profile/Outbox fixtures were removed"
+  ],
+  "notVerified": [
+    "future UserRegistered business consumers",
+    "power loss",
+    "multiple Broker replicas",
+    "TLS",
+    "full stage-21 parity"
+  ]
+}

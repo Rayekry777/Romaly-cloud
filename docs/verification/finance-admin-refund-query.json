@@ -1,0 +1,50 @@
+{
+  "gitSha": "3340db68b6c28aa29b62d56a2f206789ac08a101",
+  "verifiedAt": "2026-10-25T10:21:40.847562+00:00",
+  "checks": [
+    "admin domain authentication and REFUND_MANAGE permission enforced",
+    "global list uses created time and ID stable descending pagination",
+    "all review/execution queues and queue-over-status semantics verified",
+    "status compatibility and invalid queue validation verified",
+    "detail, timeline, missing and invalid string IDs verified",
+    "identity outage fails closed and administrator query recovers",
+    "all administrator query paths leave finance business facts unchanged",
+    "actual OpenAPI, Knife4j and Gateway internal isolation verified",
+    "finance remains V4 and cross-database reads are denied",
+    "administrator query fixtures and generated identity nonces cleaned",
+    "previous identity/finance rollback and current release restore",
+    "read-only roots, bounded logs and only Gateway port published"
+  ],
+  "allPassed": true,
+  "financeImageId": "sha256:b760cf78803262d8a0dcc7729a4444e8cd1f35e840cd5cc48586ba73adc06b6d",
+  "identityImageId": "sha256:9e50ba8207de04459f13a48a6ae3cd6680dc8035b3059fe35d0ceeb1f47dd8cf",
+  "release": "/home/ub001/roamly-cloud/releases/3340db68b6c28aa29b62d56a2f206789ac08a101/finance-admin-refund-query",
+  "databaseMigration": "V4",
+  "fixtureRows": {
+    "identity": 0,
+    "finance": 0
+  },
+  "deployedOpenApiVerified": true,
+  "adminRefundQueryVerified": true,
+  "identityPermissionVerified": true,
+  "identityOutageVerified": true,
+  "businessFactsReadOnlyVerified": true,
+  "rollbackVerified": true,
+  "credentialsExposed": false,
+  "publishedPorts": [
+    18080
+  ],
+  "notVerified": [
+    "refund approval and rejection",
+    "administrator refund creation",
+    "worker lease",
+    "external refund channel",
+    "result writeback retry and manual handling",
+    "refund ledger reversal",
+    "refund versus redemption or settlement races",
+    "process kill",
+    "power failure",
+    "multi-instance contention",
+    "TLS"
+  ]
+}

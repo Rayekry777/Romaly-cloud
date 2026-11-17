@@ -1,0 +1,50 @@
+{
+  "sourceGitSha": "9a246c9f660b7aa4f62a9236ff211938bb880d25",
+  "verifiedAt": "2026-10-19T09:03:56.056610+00:00",
+  "businessTrigger": "POST /api/v1/admin/auth/login",
+  "businessFactVerified": true,
+  "propagation": "W3C traceparent in RocketMQ user properties",
+  "topic": "roamly-domain-event",
+  "services": [
+    "roamly-identity",
+    "roamly-platform"
+  ],
+  "spanCount": 5,
+  "spanNames": [
+    "process roamly-domain-event",
+    "publish roamly-domain-event"
+  ],
+  "serviceEdges": [
+    [
+      "roamly-identity",
+      "roamly-platform"
+    ]
+  ],
+  "forbiddenAttributeKeys": [],
+  "fixtureOrCredentialCaptured": false,
+  "serviceGitShas": {
+    "identity": "9a246c9f660b7aa4f62a9236ff211938bb880d25",
+    "platform": "9a246c9f660b7aa4f62a9236ff211938bb880d25"
+  },
+  "prometheusTargets": {
+    "alertmanager": "up",
+    "roamly-gateway": "up",
+    "roamly-identity": "up",
+    "roamly-merchant": "up",
+    "roamly-platform": "up",
+    "roamly-trade": "up"
+  },
+  "runtimeErrorCounts": {
+    "identity": 0,
+    "platform": 0,
+    "alloy": 0,
+    "tempo": 0
+  },
+  "publishedPorts": [
+    18080
+  ],
+  "messageProducerConsumerPropagationVerified": true,
+  "httpToOutboxContinuationVerified": false,
+  "rocketMqPropagationVerified": true,
+  "xxlJobPropagationVerified": false
+}

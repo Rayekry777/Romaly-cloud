@@ -1,0 +1,33 @@
+{
+  "verificationGitSha": "73525047d853695792f69a8ffb67a78e16493f37",
+  "merchantGitSha": "845eebc37afc6e89939b8502fc6d1e7765240c0b",
+  "merchantImageId": "sha256:796011ec47f722fbeaaaaedd48e14e355abaf58c10faa6e8a8d7de1578878dbf",
+  "xxlJobGitSha": "32e6e2b6895d0792ebb23fd483a8b1ce0a305d89",
+  "xxlJobImageId": "sha256:85509a83329a47543b0dc035f6b5edd58d8dc8937b4c1126abeb081260a5ddb8",
+  "verifiedAt": "2026-10-19T06:29:22.238369+00:00",
+  "jobHandler": "merchantApplicationSubmissionRecovery",
+  "schedule": "15/30 * * * * ? *",
+  "checks": [
+    "reviewed staggered thirty-second schedule",
+    "remote-success window remains DRAFT before recovery",
+    "remote-success window advances application and account atomically",
+    "original intent receives one success receipt",
+    "public idempotent replay preserved",
+    "platform outage reports failed job",
+    "outage keeps application DRAFT",
+    "outage writes no success receipt",
+    "platform recovery completes same intent",
+    "recovered application and account are PENDING",
+    "schedule remains active",
+    "participating containers healthy",
+    "restricted logs exclude credentials",
+    "only Gateway 18080 published"
+  ],
+  "allPassed": true,
+  "remoteSuccessRecovered": true,
+  "platformOutageRecovered": true,
+  "successLogIdPresent": true,
+  "failureLogIdPresent": true,
+  "recoveryLogIdPresent": true,
+  "secretsExcludedFromEvidence": true
+}

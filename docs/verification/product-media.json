@@ -1,0 +1,37 @@
+{
+  "gitSha": "33c1a875393093a064741189421ac8b281ef9a16",
+  "verifiedAt": "2026-10-22T11:13:27.317703+00:00",
+  "checks": [
+    "approved off-sale product media bytes and public headers",
+    "review, ownership, purpose, missing and invalid ID rules",
+    "dedicated signed platform read",
+    "cross-scope denial",
+    "Gateway internal path isolation",
+    "deployed product and platform OpenAPI",
+    "platform outage fail-closed and recovery",
+    "object storage outage and recovery",
+    "product, platform and S3 fixtures cleaned",
+    "previous platform/product rollback and current restore",
+    "read-only roots and no service host ports",
+    "only Gateway port published"
+  ],
+  "allPassed": true,
+  "productImageId": "sha256:4558c08727feed634bc1b618e0b1321ff65f3b0130af78bb9c6a48d285afb09c",
+  "platformImageId": "sha256:beaf214363fd519e4527a52c2970771e6bf7e52e617c028defcf7d7a07d60677",
+  "productRelease": "/home/ub001/roamly-cloud/releases/33c1a875393093a064741189421ac8b281ef9a16/product",
+  "platformRelease": "/home/ub001/roamly-cloud/releases/33c1a875393093a064741189421ac8b281ef9a16/platform",
+  "credentialPath": "/home/ub001/roamly-cloud/product-media/credentials-v1.json",
+  "credentialsExposed": false,
+  "databaseMigration": {
+    "product": "V2",
+    "platform": "V5"
+  },
+  "actualS3BytesVerified": true,
+  "deployedOpenApiVerified": true,
+  "platformOutageVerified": true,
+  "objectStorageOutageVerified": true,
+  "rollbackVerified": true,
+  "publishedPorts": [
+    18080
+  ]
+}

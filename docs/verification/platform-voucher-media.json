@@ -1,0 +1,25 @@
+{
+  "gitSha": "f92df084f7a90fab9061a36cfdd07f46ec732b83",
+  "imageId": "sha256:085d30fafb7c07be33c1aea032ad55877a4b430cd7d2af2cce628dc52f762efa",
+  "verifiedAt": "2026-10-28T09:50:09.434392+00:00",
+  "transport": "SIGNED_HTTP_VM_NETWORK_MYSQL",
+  "checks": [
+    "versioned product read/write service identity",
+    "prepare and rollback restore temporary media",
+    "idempotent replay and fingerprint conflict",
+    "committed ordered cover and details snapshot",
+    "replacement marks old metadata for cleanup",
+    "read-only product identity denied write command",
+    "durable recovery state and authoritative snapshot",
+    "Gateway internal route isolation",
+    "platform fixture cleanup"
+  ],
+  "allPassed": true,
+  "scopes": [
+    "platform.media.product-read",
+    "platform.media.product-write"
+  ],
+  "temporaryCredentialsStored": false,
+  "mediaStateChanged": true,
+  "bindingRecoveryImplemented": true
+}

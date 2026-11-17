@@ -1,0 +1,37 @@
+{
+  "gitSha": "90e1330d59750a2f600aed0977a8f0a79c32230a",
+  "verifiedAt": "2026-10-19T05:47:55.131860+00:00",
+  "transport": "VM_GATEWAY_NACOS_OPENFEIGN",
+  "checks": [
+    "public create preserves one nonempty ordered media set",
+    "platform prepare before merchant commit converges through the same public update",
+    "merchant fact and Outbox commit before platform confirmation converges through the same public update",
+    "the original eventId receives one local ReviewMediaCommit receipt",
+    "platform outage fails closed with 503 and does not change merchant facts",
+    "the same target succeeds after platform health recovery",
+    "replaced media converge to DELETED and final media remains BOUND",
+    "public list resolves committed media and owner editable state",
+    "public delete retires final media and clears review content",
+    "only Gateway publishes host port 18080"
+  ],
+  "nonemptyMediaPublicFlowVerified": true,
+  "sameRequestForwardRecoveryVerified": true,
+  "backgroundRecoveryImplemented": true,
+  "secretsStored": false,
+  "xxlJobExecutorRegistered": true,
+  "merchantRealtimeDeliveryJobVerified": true,
+  "legacyScheduledDeliveryDisabled": true,
+  "merchantRealtimeDeliveryVerifiedAt": "2026-10-19T05:54:53.653193+00:00",
+  "merchantReviewMediaRecoveryJobImplemented": true,
+  "merchantReviewMediaRecoveryJobVerified": true,
+  "merchantReviewMediaAutomaticRecoveryImplemented": true,
+  "merchantReviewMediaRecoveryVerifiedAt": "2026-10-19T05:53:10.540451+00:00",
+  "merchantReviewMediaRecoveryEvidence": "docs/verification/merchant-review-media-xxl-job.json",
+  "notImplemented": [
+    "phase 20 application crash-window automatic recovery",
+    "phase 10 other business realtime producers and cross-instance fanout"
+  ],
+  "backgroundAutomaticRecoveryImplemented": true,
+  "backgroundAutomaticRecoveryVerifiedAt": "2026-10-19T05:53:10.540451+00:00",
+  "backgroundAutomaticRecoveryEvidence": "docs/verification/merchant-review-media-xxl-job.json"
+}

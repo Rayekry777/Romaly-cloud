@@ -1,0 +1,24 @@
+spring:
+  application:
+    name: roamly-compatibility-probe
+  sql:
+    init:
+      mode: never
+server:
+  address: 127.0.0.1
+  port: 0
+sa-token:
+  token-name: Authorization
+  token-prefix: Bearer
+  token-style: uuid
+  is-read-cookie: false
+  is-read-body: false
+  is-print: false
+springdoc:
+  swagger-ui:
+    enabled: false
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

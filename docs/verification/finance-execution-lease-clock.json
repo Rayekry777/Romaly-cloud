@@ -1,0 +1,221 @@
+{
+  "gitSha": "0841f65224a7a2f6ea32519bcffdd69dc82f613b",
+  "verifiedAt": "2026-11-05T11:04:43.986377+00:00",
+  "allPassed": true,
+  "credentialsExposed": false,
+  "checks": [
+    "disk/Broker/real PROCESSING/Seata undo-branch-lock-UNKNOWN gates passed and V9 predicates counted before maintenance",
+    "disposable isolated empty database migrated1..9 before production upgrade, same table set, exact database/account cleanup",
+    "real Flyway V8->V9 with old application stopped and current jobs/consumer/producer/Nacos/Seata disabled; only owned lease metadata normalized",
+    "refund and settlement actual packaged Java repository/lease services on UTC SQL sessions protect SQL future and claim expired leases for configured seconds, not8h",
+    "old/expired owner negative result guards reject without financial mutations; alternate session timezone agrees; two real JDBC connections have one claim winner",
+    "negative guards created no payment/ledger/outbox facts; finance cross-database read1142; exact fixture cleanup zero before normal workers",
+    "legacy eb2c66e immutable artifact checked in never-started network-none container only; current actual OpenAPI/UI unchanged and V9 retained",
+    "current image restored original workers/consumer/XXL schedules only after zero fixtures;23 healthy, unrelated IDs unchanged, read-only root and onlyGateway18080"
+  ],
+  "preflightDisk": {
+    "sizeBytes": 211180318720,
+    "usedBytes": 180814442496,
+    "availableBytes": 21544939520,
+    "usePercent": 90
+  },
+  "release": "/home/ub001/roamly-cloud/releases/0841f65224a7a2f6ea32519bcffdd69dc82f613b/finance-execution-lease-clock",
+  "financeImageId": "sha256:0539347e2f49e912c568f862f7394d96b382d0866620d6b3fa0cbbcfed2e1ee4",
+  "previousImageId": "sha256:357a65954f2dd4633e2677456d2fcc9d42b3499c33fc920a68d5891a8862b020",
+  "preMigrationCounts": {
+    "voucher_refund_attempt": {
+      "processing": 0,
+      "farFuture": 0,
+      "waitingOwnership": 0
+    },
+    "settlement_attempt": {
+      "processing": 0,
+      "farFuture": 0,
+      "waitingOwnership": 0
+    }
+  },
+  "preflightConsumerConnections": 1,
+  "emptyMigration": {
+    "versions": [
+      [
+        "1",
+        1
+      ],
+      [
+        "2",
+        1
+      ],
+      [
+        "3",
+        1
+      ],
+      [
+        "4",
+        1
+      ],
+      [
+        "5",
+        1
+      ],
+      [
+        "6",
+        1
+      ],
+      [
+        "7",
+        1
+      ],
+      [
+        "8",
+        1
+      ],
+      [
+        "9",
+        1
+      ]
+    ],
+    "tables": 15,
+    "migrationsExecuted": 9,
+    "disposableDatabaseDropped": true,
+    "disposableAccountDropped": true
+  },
+  "routingWithdrawnBeforeMigration": {
+    "nacosInstances": 0,
+    "gatewayFinanceStatus": 503,
+    "consecutiveChecks": 3
+  },
+  "legacyConsumerOfflineBeforeMigration": true,
+  "ownedMigrationCounts": {
+    "voucher_refund_attempt": {
+      "processing": 3,
+      "farFuture": 1,
+      "waitingOwnership": 2
+    },
+    "settlement_attempt": {
+      "processing": 3,
+      "farFuture": 1,
+      "waitingOwnership": 2
+    }
+  },
+  "currentMaintenanceConditions": {
+    "springConditionsNegative": true,
+    "xxlExecutorThreads": 0,
+    "refundConsumerThreads": 0
+  },
+  "routingWithdrawnDuringMaintenance": {
+    "nacosInstances": 0,
+    "gatewayFinanceStatus": 503,
+    "consecutiveChecks": 3
+  },
+  "migrationAssertions": {
+    "rowsChecked": 12,
+    "businessFieldsUnchanged": true,
+    "farFutureExpired": 2,
+    "waitingOwnershipCleared": 4
+  },
+  "leases": {
+    "refund": {
+      "configuredSeconds": 30,
+      "claimedRemainingSeconds": 29,
+      "futureProtected": true,
+      "expiredRunnable": true,
+      "oldOwnerRejected": true,
+      "expiredOwnerRejected": true,
+      "crossSessionTimezoneVerified": true,
+      "twoConnectionsOneWinner": true,
+      "negativeResultGuardOnly": true
+    },
+    "settlement": {
+      "configuredSeconds": 30,
+      "claimedRemainingSeconds": 29,
+      "futureProtected": true,
+      "expiredRunnable": true,
+      "oldOwnerRejected": true,
+      "expiredOwnerRejected": true,
+      "crossSessionTimezoneVerified": true,
+      "twoConnectionsOneWinner": true,
+      "negativeResultGuardOnly": true
+    }
+  },
+  "fixturesRemaining": 0,
+  "legacyCompatibility": {
+    "mode": "offline immutable artifact anchored to pre-maintenance actual OpenAPI",
+    "containerNeverStarted": true,
+    "network": "none",
+    "legacyJarSha256": "cf5dcabdc7f9a58c8d9e75954d95f5d75def51931cf274db82d4d0932bdbf1fa",
+    "baselineOpenApiOperations": 37,
+    "quiescedCompatibilityCheck": true,
+    "workerRollbackVerified": false
+  },
+  "originalFinanceScheduleStatesRestored": true,
+  "isolation": {
+    "healthyComponents": 23,
+    "brokerHealthy": true,
+    "unrelatedContainerIdsUnchanged": true,
+    "publishedPorts": [
+      18080
+    ],
+    "readOnlyRoot": true
+  },
+  "postVerificationDisk": {
+    "sizeBytes": 211180318720,
+    "usedBytes": 181818396672,
+    "availableBytes": 20540985344,
+    "usePercent": 90
+  },
+  "flywayHistory": [
+    [
+      "1",
+      1
+    ],
+    [
+      "2",
+      1
+    ],
+    [
+      "3",
+      1
+    ],
+    [
+      "4",
+      1
+    ],
+    [
+      "5",
+      1
+    ],
+    [
+      "6",
+      1
+    ],
+    [
+      "7",
+      1
+    ],
+    [
+      "8",
+      1
+    ],
+    [
+      "9",
+      1
+    ]
+  ],
+  "databaseMigration": "V9",
+  "deployedOpenApiVerified": true,
+  "quiescedCompatibilityCheck": true,
+  "workerRollbackVerified": false,
+  "publishedPorts": [
+    18080
+  ],
+  "notVerified": [
+    "old worker rollback after V9 (explicitly unsupported)",
+    "real external payment/refund/settlement channel",
+    "process kill during external call",
+    "power failure",
+    "multi-instance channel execution",
+    "next_retry_at and other business timestamp timezone semantics",
+    "full stage21 parity",
+    "TLS"
+  ]
+}

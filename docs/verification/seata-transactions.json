@@ -1,0 +1,71 @@
+{
+  "gitSha": "d1f0d1d71a3b06f54d632e67f99e1dd939c6361d",
+  "verifiedAt": "2026-11-16T14:52:03.896503+00:00",
+  "serverVersion": "2.5.0",
+  "serverImageId": "sha256:0f7b5be51f8f4d7b01bfc78f0eeff17efdd2ae993bcd675350a0446cf216b14c",
+  "probeImageId": "sha256:8176b67a4a411a59419f2bb237e1907b8be03ee6aaf99e41441e26442f8bd32f",
+  "javaRuntimeImage": "mcr.microsoft.com/openjdk/jdk@sha256:803c332e11faff2e697b5edd901488628c8ee6347f737d956ddfa1f7e17e7157",
+  "runId": "87ebd6dd-ea8d-4f9a-80ba-3989ffa71bf8",
+  "success": {
+    "successId": "1489634705194959280",
+    "successXid": "172.19.0.25:8091:1640155700866600961",
+    "successStatus": "Committed",
+    "successFirstQueriedStatus": "AsyncCommitting",
+    "successQueriedStatus": "Finished",
+    "successQueryTerminal": true
+  },
+  "rollback": {
+    "rollbackId": "808977382555798177",
+    "rollbackXid": "172.19.0.25:8091:1640155700866600976",
+    "rollbackStatus": "Rollbacked",
+    "rollbackFirstQueriedStatus": "Rollbacking",
+    "rollbackQueriedStatus": "Rollbacking",
+    "rollbackQueryTerminal": false,
+    "failureType": "UncategorizedSQLException"
+  },
+  "timeout": {
+    "timeoutId": "3540014442494116300",
+    "timeoutXid": "172.19.0.25:8091:1640155700866601083",
+    "timeoutStatus": "TimeoutRollbacked",
+    "timeoutFirstQueriedStatus": "Begin",
+    "timeoutQueriedStatus": "TimeoutRollbacked",
+    "timeoutQueryTerminal": true
+  },
+  "resources": {
+    "a": {
+      "values": {
+        "ROLLBACK": 200,
+        "SUCCESS": 101,
+        "TIMEOUT": 300
+      },
+      "undoRows": 0
+    },
+    "b": {
+      "values": {
+        "ROLLBACK": 200,
+        "SUCCESS": 101,
+        "TIMEOUT": 300
+      },
+      "undoRows": 0
+    }
+  },
+  "coordinatorRowsAfterCompletion": {
+    "global_table": 0,
+    "branch_table": 0,
+    "lock_table": 0
+  },
+  "coordinatorCleanupSeconds": 57.411,
+  "dedicatedVerificationDatabases": [
+    "roamly_seata_probe_a",
+    "roamly_seata_probe_b"
+  ],
+  "businessDatabasesTouched": false,
+  "publicPorts": [],
+  "statusQueryAdapterVerified": true,
+  "allKnownSeataStatusNamesMappedByUnitTest": true,
+  "queryFailureHoldsOutboxByUnitTest": true,
+  "outboxOutcomeAdapterVerifiedByThisProbe": false,
+  "businessOrchestrationVerified": false,
+  "privatePrometheusEndpointVerified": true,
+  "transactionMetricVerified": true
+}

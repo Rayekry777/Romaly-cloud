@@ -1,0 +1,32 @@
+{
+  "verificationGitSha": "008031a9b58de3821e47cbd4d40aa8cfd9cc40b7",
+  "platformGitSha": "8756c558a374bd9299e92fb72daffef2253f69c8",
+  "platformImageId": "sha256:dee1da243fd90eebdb38bbc7867f53f869436304873f9eb5b46f2cd2a0e14993",
+  "verifiedAt": "2026-10-15T14:08:40.340295+00:00",
+  "transport": "ROCKETMQ_SHARED_INBOX_SIGNED_REDIS_PUBSUB_TWO_PLATFORM_INSTANCES",
+  "channel": "roamly:platform:realtime-refresh",
+  "cases": [
+    "second platform instance healthy",
+    "both instances share the scoped fanout key",
+    "eligible administrator connected to both instances",
+    "both realtime Redis subscribers live",
+    "forged refresh rejected",
+    "primary received exact refresh shape",
+    "replica received exact refresh shape",
+    "permission filter denied unrelated role",
+    "shared realtime Inbox contains one row",
+    "duplicate eventId suppressed on both live instances",
+    "bounded logs contain no token or fanout secret",
+    "temporary replica removed",
+    "primary platform healthy",
+    "only Gateway 18080 published"
+  ],
+  "allPassed": true,
+  "twoPlatformInstancesVerified": true,
+  "forgedSignatureRejected": true,
+  "permissionFilteringVerified": true,
+  "duplicateLocalDeliverySuppressed": true,
+  "singleInboxRowVerified": true,
+  "temporaryReplicaRemoved": true,
+  "redisFullOutageVerified": false
+}

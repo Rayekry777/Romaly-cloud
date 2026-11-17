@@ -1,0 +1,15 @@
+{
+  "gitSha": "baf3f3a683b3af61b7293deb763f757820c04a7e",
+  "rollbackType": "FIRST_DEPLOYMENT_CONTAINER_REMOVAL",
+  "serviceAbsentFromNacosDuringRollback": true,
+  "restoredHealthy": true,
+  "postRestoreChecks": 18,
+  "databaseDowngradePerformed": false,
+  "dataVolumesRemoved": false,
+  "businessRowsPreserved": true,
+  "restoredGitShaVerified": true,
+  "readOnlyRootFilesystem": true,
+  "publishedPorts": [
+    18080
+  ]
+}

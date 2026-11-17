@@ -1,0 +1,40 @@
+{
+  "gitSha": "3ee2e15975ee5b987e12a18d65f86723da070a32",
+  "images": {
+    "finance": "sha256:5963c2a4cd18e4223c68861664070c0b38681618c8803d8831c4abdf9107697e"
+  },
+  "release": "/home/ub001/roamly-cloud/releases/3ee2e15975ee5b987e12a18d65f86723da070a32/redemption-financial-context",
+  "verifiedAt": "2026-11-04T07:00:06.819955+00:00",
+  "allPassed": true,
+  "checks": [
+    "latest refund by ID, any historical success, all five active states and legacy success aliases remain distinct",
+    "settlement-item existence ignores batch status; no item remains unsettled; repeated voucher and compatibility-column isolation",
+    "Long max and above-2^53 precision, missing defaults, 100-item boundary and invalid/duplicate/oversized requests",
+    "real write credential cannot read; read identity cannot write; context/signature/expiry/caller and concurrent replay rejected",
+    "actual OpenAPI/UI/minimal schema and bounds, Gateway isolation, V8 and cross-database denial",
+    "refund/item/attempt, ledger/settlement and Outbox fixtures cleaned; security nonces retained for normal expiry",
+    "previous finance images restored and new operations absent",
+    "current finance images restored and full verification repeated",
+    "23 components ready; authoritative images, read-only roots and Gateway-only ports",
+    "unrelated application containers preserved and bounded logs checked"
+  ],
+  "fixtureRows": {
+    "voucher_refund_item": 0,
+    "voucher_refund": 0,
+    "settlement_item": 0,
+    "settlement_batch": 0,
+    "fund_ledger_entry": 0,
+    "voucher_refund_attempt": 0,
+    "event_outbox": 0
+  },
+  "databaseMigrations": {
+    "finance": "V8"
+  },
+  "notVerified": [
+    "full live-monolith parity",
+    "process kill",
+    "power loss",
+    "multi-instance contention",
+    "TLS"
+  ]
+}

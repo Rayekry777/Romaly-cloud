@@ -1,0 +1,43 @@
+{
+  "gitSha": "73eea701da1c9e621a5169bb97b3465938c520cc",
+  "verifiedAt": "2026-10-27T08:06:38.428871+00:00",
+  "checks": [
+    "authentication, SETTLEMENT_MANAGE, key validation and missing batch",
+    "failed batch retries once and same key replays final result",
+    "cross-batch key, succeeded batch and processing batch gates",
+    "real MySQL same-key race has one winner and no loser half-state",
+    "two successful retries publish confirmed events and platform Inbox",
+    "identity outage fails closed and retry recovers",
+    "actual OpenAPI header, errors, security and internal isolation",
+    "finance remains V8 and cross-database reads are denied",
+    "administrator, batch, attempt, event and nonce fixtures cleaned",
+    "previous finance release lacks retry and current release restored",
+    "read-only root, bounded logs and only Gateway port published"
+  ],
+  "allPassed": true,
+  "financeImageId": "sha256:048d90b178a562513b9cefce1f48d36f262437e58acf6a403d5761fba18c20dd",
+  "release": "/home/ub001/roamly-cloud/releases/73eea701da1c9e621a5169bb97b3465938c520cc/finance-settlement-retry",
+  "databaseMigration": "V8",
+  "fixtureRows": {
+    "identityAdmins": 0,
+    "settlementBatches": 0,
+    "settlementAttempts": 0
+  },
+  "deployedOpenApiVerified": true,
+  "settlementRetryVerified": true,
+  "settlementRetryRaceVerified": true,
+  "settlementEventVerified": true,
+  "authorityOutageVerified": true,
+  "rollbackVerified": true,
+  "credentialsExposed": false,
+  "publishedPorts": [
+    18080
+  ],
+  "notVerified": [
+    "settlement export",
+    "process kill during external call",
+    "power failure",
+    "multi-instance lease contention",
+    "TLS"
+  ]
+}

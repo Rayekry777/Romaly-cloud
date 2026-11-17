@@ -1,0 +1,128 @@
+server:
+  port: ${SERVER_PORT:8080}
+  forward-headers-strategy: none
+spring:
+  application:
+    name: roamly-support
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+  cloud:
+    nacos:
+      discovery:
+        enabled: false
+    openfeign:
+      client:
+        config:
+          consumerIdentityClient:
+            connectTimeout: 2000
+            readTimeout: 3000
+            loggerLevel: none
+          identityClient:
+            connectTimeout: 2000
+            readTimeout: 3000
+            loggerLevel: none
+          supportTradeContextClient:
+            connectTimeout: 2000
+            readTimeout: 3000
+            loggerLevel: none
+          supportRefundContextClient:
+            connectTimeout: 2000
+            readTimeout: 3000
+            loggerLevel: none
+          supportMediaClient:
+            connectTimeout: 2000
+            readTimeout: 12000
+            loggerLevel: none
+          platformAuditClient:
+            connectTimeout: 2000
+            readTimeout: 3000
+            loggerLevel: none
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 11MB
+  datasource:
+    url: jdbc:mysql://${DB_HOST}:${DB_PORT:3306}/roamly_support?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai&characterEncoding=UTF-8
+    username: roamly_support
+    password: ${SUPPORT_DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 5
+      minimum-idle: 1
+  flyway:
+    clean-disabled: true
+    validate-on-migrate: true
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+ray:
+  job:
+    enabled: ${XXL_JOB_ENABLED:false}
+    admin-addresses: ${XXL_JOB_ADMIN_ADDRESSES:}
+    access-token: ${XXL_JOB_ACCESS_TOKEN:}
+    app-name: roamly-support
+    address: ${XXL_JOB_EXECUTOR_ADDRESS:}
+    ip: ${XXL_JOB_EXECUTOR_IP:}
+    port: ${XXL_JOB_EXECUTOR_PORT:9994}
+    log-path: ${XXL_JOB_LOG_PATH:/tmp/xxl-job}
+    log-retention-days: ${XXL_JOB_LOG_RETENTION_DAYS:30}
+  internal:
+    caller: ${RAY_INTERNAL_CALLER:roamly-support}
+    key-id: ${RAY_INTERNAL_KEY_ID:unconfigured}
+    private-key: ${RAY_INTERNAL_PRIVATE_KEY:unconfigured}
+    consumer-identity:
+      caller: ${RAY_INTERNAL_CONSUMER_IDENTITY_CALLER:${RAY_INTERNAL_CALLER:roamly-support}}
+      key-id: ${RAY_INTERNAL_CONSUMER_IDENTITY_KEY_ID:${RAY_INTERNAL_KEY_ID:unconfigured}}
+      private-key: ${RAY_INTERNAL_CONSUMER_IDENTITY_PRIVATE_KEY:${RAY_INTERNAL_PRIVATE_KEY:unconfigured}}
+    identity:
+      caller: ${RAY_INTERNAL_ADMIN_IDENTITY_CALLER:${RAY_INTERNAL_CALLER:roamly-support}}
+      key-id: ${RAY_INTERNAL_ADMIN_IDENTITY_KEY_ID:unconfigured}
+      private-key: ${RAY_INTERNAL_ADMIN_IDENTITY_PRIVATE_KEY:unconfigured}
+    merchant-session:
+      caller: ${RAY_INTERNAL_MERCHANT_SESSION_CALLER:${RAY_INTERNAL_CALLER:roamly-support}}
+      key-id: ${RAY_INTERNAL_MERCHANT_SESSION_KEY_ID:unconfigured}
+      private-key: ${RAY_INTERNAL_MERCHANT_SESSION_PRIVATE_KEY:unconfigured}
+    support-trade-context:
+      caller: ${RAY_INTERNAL_SUPPORT_TRADE_CONTEXT_CALLER:${RAY_INTERNAL_CALLER:roamly-support}}
+      key-id: ${RAY_INTERNAL_SUPPORT_TRADE_CONTEXT_KEY_ID:unconfigured}
+      private-key: ${RAY_INTERNAL_SUPPORT_TRADE_CONTEXT_PRIVATE_KEY:unconfigured}
+    support-refund-context:
+      caller: ${RAY_INTERNAL_SUPPORT_REFUND_CONTEXT_CALLER:${RAY_INTERNAL_CALLER:roamly-support}}
+      key-id: ${RAY_INTERNAL_SUPPORT_REFUND_CONTEXT_KEY_ID:unconfigured}
+      private-key: ${RAY_INTERNAL_SUPPORT_REFUND_CONTEXT_PRIVATE_KEY:unconfigured}
+    support-media:
+      caller: ${RAY_INTERNAL_SUPPORT_MEDIA_CALLER:${RAY_INTERNAL_CALLER:roamly-support}}
+      key-id: ${RAY_INTERNAL_SUPPORT_MEDIA_KEY_ID:unconfigured}
+      private-key: ${RAY_INTERNAL_SUPPORT_MEDIA_PRIVATE_KEY:unconfigured}
+    audit:
+      caller: ${RAY_INTERNAL_AUDIT_CALLER:${RAY_INTERNAL_CALLER:roamly-support}}
+      key-id: ${RAY_INTERNAL_AUDIT_KEY_ID:unconfigured}
+      private-key: ${RAY_INTERNAL_AUDIT_PRIVATE_KEY:unconfigured}
+  audit:
+    transport: ${RAY_AUDIT_TRANSPORT:disabled}
+    delivery-delay-ms: ${RAY_AUDIT_DELIVERY_DELAY_MS:1000}
+springdoc:
+  swagger-ui:
+    enabled: false
+management:
+  logging:
+    export:
+      otlp:
+        enabled: false
+  otlp:
+    metrics:
+      export:
+        enabled: false
+  server:
+    port: ${MANAGEMENT_SERVER_PORT:9090}
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}

@@ -1,0 +1,7779 @@
+{
+  "summary": {
+    "operationIdDrift": 128,
+    "responseDeclarationDrift": 177,
+    "missingResponseDeclarationOperations": 61,
+    "extraInternalOperations": 86,
+    "gatewayReviewedAliases": 14
+  },
+  "operationIdDifferences": [
+    {
+      "method": "GET",
+      "path": "/v1/admin/commission-rules",
+      "monolithOperationId": "FinanceController_rule",
+      "monolithAnnotationOperationId": "getCommissionRule",
+      "deployedOperationId": "getCommissionRule"
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/admin/commission-rules",
+      "monolithOperationId": "FinanceController_update",
+      "monolithAnnotationOperationId": "updateCommissionRule",
+      "deployedOperationId": "updateCommissionRule"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/customer-service/quick-replies",
+      "monolithOperationId": "AdminCustomerServiceController_quickReplies",
+      "monolithAnnotationOperationId": "listCustomerServiceQuickReplies",
+      "deployedOperationId": "listCustomerServiceQuickReplies"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/admin/customer-service/quick-replies",
+      "monolithOperationId": "AdminCustomerServiceController_createQuickReply",
+      "monolithAnnotationOperationId": "createCustomerServiceQuickReply",
+      "deployedOperationId": "createCustomerServiceQuickReply"
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/admin/customer-service/quick-replies/{id}",
+      "monolithOperationId": "AdminCustomerServiceController_deleteQuickReply",
+      "monolithAnnotationOperationId": "deleteCustomerServiceQuickReply",
+      "deployedOperationId": "deleteCustomerServiceQuickReply"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/customer-service/tags",
+      "monolithOperationId": "AdminCustomerServiceController_tags_1",
+      "monolithAnnotationOperationId": "listCustomerServiceTags",
+      "deployedOperationId": "listCustomerServiceTags"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/customer-service/tickets",
+      "monolithOperationId": "AdminCustomerServiceController_list",
+      "monolithAnnotationOperationId": "listAdminCustomerServiceTickets",
+      "deployedOperationId": "listAdminCustomerServiceTickets"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/customer-service/tickets/{id}",
+      "monolithOperationId": "AdminCustomerServiceController_get",
+      "monolithAnnotationOperationId": "getAdminCustomerServiceTicket",
+      "deployedOperationId": "getAdminCustomerServiceTicket"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/admin/customer-service/tickets/{id}/claim",
+      "monolithOperationId": "AdminCustomerServiceController_claim",
+      "monolithAnnotationOperationId": "claimCustomerServiceTicket",
+      "deployedOperationId": "claimCustomerServiceTicket"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/admin/customer-service/tickets/{id}/internal-notes",
+      "monolithOperationId": "AdminCustomerServiceController_note",
+      "monolithAnnotationOperationId": "addCustomerServiceInternalNote",
+      "deployedOperationId": "addCustomerServiceInternalNote"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/customer-service/tickets/{id}/messages",
+      "monolithOperationId": "AdminCustomerServiceController_messages",
+      "monolithAnnotationOperationId": "listAdminCustomerServiceMessages",
+      "deployedOperationId": "listAdminCustomerServiceMessages"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/admin/customer-service/tickets/{id}/messages",
+      "monolithOperationId": "AdminCustomerServiceController_reply",
+      "monolithAnnotationOperationId": "replyCustomerServiceTicket",
+      "deployedOperationId": "replyCustomerServiceTicket"
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/admin/customer-service/tickets/{id}/status",
+      "monolithOperationId": "AdminCustomerServiceController_status",
+      "monolithAnnotationOperationId": "updateCustomerServiceTicketStatus",
+      "deployedOperationId": "updateCustomerServiceTicketStatus"
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/admin/customer-service/tickets/{id}/tags",
+      "monolithOperationId": "AdminCustomerServiceController_tags",
+      "monolithAnnotationOperationId": "replaceCustomerServiceTicketTags",
+      "deployedOperationId": "replaceCustomerServiceTicketTags"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/admin/customer-service/tickets/{id}/transfer",
+      "monolithOperationId": "AdminCustomerServiceController_transfer",
+      "monolithAnnotationOperationId": "transferCustomerServiceTicket",
+      "deployedOperationId": "transferCustomerServiceTicket"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/customer-service/tickets/{id}/transfers",
+      "monolithOperationId": "AdminCustomerServiceController_transfers",
+      "monolithAnnotationOperationId": "listCustomerServiceTransfers",
+      "deployedOperationId": "listCustomerServiceTransfers"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/admin/customer-service/tickets/{ticketId}/attachments",
+      "monolithOperationId": "CustomerServiceAttachmentController_adminUpload",
+      "monolithAnnotationOperationId": "uploadAdminCustomerServiceAttachment",
+      "deployedOperationId": "uploadAdminCustomerServiceAttachment"
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/admin/customer-service/tickets/{ticketId}/attachments/{attachmentId}",
+      "monolithOperationId": "CustomerServiceAttachmentController_adminDelete",
+      "monolithAnnotationOperationId": "deleteAdminCustomerServiceAttachment",
+      "deployedOperationId": "deleteAdminCustomerServiceAttachment"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/customer-service/tickets/{ticketId}/attachments/{attachmentId}/content",
+      "monolithOperationId": "CustomerServiceAttachmentController_adminContent",
+      "monolithAnnotationOperationId": "getAdminCustomerServiceAttachmentContent",
+      "deployedOperationId": "getAdminCustomerServiceAttachmentContent"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/finance/summary",
+      "monolithOperationId": "FinanceController_adminSummary",
+      "monolithAnnotationOperationId": "getAdminFinanceSummary",
+      "deployedOperationId": "getAdminFinanceSummary"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/ledger-entries",
+      "monolithOperationId": "FinanceController_ledger",
+      "monolithAnnotationOperationId": "listLedgerEntries",
+      "deployedOperationId": "listLedgerEntries"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/orders",
+      "monolithOperationId": "AdminOrderController_list",
+      "monolithAnnotationOperationId": "listAdminOrders",
+      "deployedOperationId": "listAdminOrders"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/orders/{id}",
+      "monolithOperationId": "AdminOrderController_get",
+      "monolithAnnotationOperationId": "getAdminOrder",
+      "deployedOperationId": "getAdminOrder"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/redemptions",
+      "monolithOperationId": "AdminRedemptionController_list",
+      "monolithAnnotationOperationId": "listAdminRedemptions",
+      "deployedOperationId": "listAdminRedemptions"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/redemptions/{id}",
+      "monolithOperationId": "AdminRedemptionController_get",
+      "monolithAnnotationOperationId": "getAdminRedemption",
+      "deployedOperationId": "getAdminRedemption"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/refunds",
+      "monolithOperationId": "AdminRefundController_list",
+      "monolithAnnotationOperationId": "listAdminRefunds",
+      "deployedOperationId": "listAdminRefunds"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/admin/refunds",
+      "monolithOperationId": "AdminRefundController_create",
+      "monolithAnnotationOperationId": "createAdminRefund",
+      "deployedOperationId": "createAdminRefund"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/refunds/{id}",
+      "monolithOperationId": "AdminRefundController_get",
+      "monolithAnnotationOperationId": "getAdminRefund",
+      "deployedOperationId": "getAdminRefund"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/admin/refunds/{id}/approval",
+      "monolithOperationId": "AdminRefundController_approve",
+      "monolithAnnotationOperationId": "approveAdminRefund",
+      "deployedOperationId": "approveAdminRefund"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/admin/refunds/{id}/rejection",
+      "monolithOperationId": "AdminRefundController_reject",
+      "monolithAnnotationOperationId": "rejectAdminRefund",
+      "deployedOperationId": "rejectAdminRefund"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/admin/refunds/{id}/retry",
+      "monolithOperationId": "AdminRefundController_retry",
+      "monolithAnnotationOperationId": "retryAdminRefund",
+      "deployedOperationId": "retryAdminRefund"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/refunds/{id}/timeline",
+      "monolithOperationId": "AdminRefundController_timeline",
+      "monolithAnnotationOperationId": "getAdminRefundTimeline",
+      "deployedOperationId": "getAdminRefundTimeline"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/settlements",
+      "monolithOperationId": "SettlementController_listAdmin",
+      "monolithAnnotationOperationId": "listAdminSettlements",
+      "deployedOperationId": "listAdminSettlements"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/settlements/{id}",
+      "monolithOperationId": "SettlementController_getAdmin",
+      "monolithAnnotationOperationId": "getAdminSettlement",
+      "deployedOperationId": "getAdminSettlement"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/admin/settlements/{id}/retry",
+      "monolithOperationId": "SettlementController_retry",
+      "monolithAnnotationOperationId": "retryAdminSettlement",
+      "deployedOperationId": "retryAdminSettlement"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/voucher-reviews",
+      "monolithOperationId": "AdminVoucherReviewController_list",
+      "monolithAnnotationOperationId": "listAdminVoucherReviews",
+      "deployedOperationId": "listAdminVoucherReviews"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/voucher-reviews/{productId}",
+      "monolithOperationId": "AdminVoucherReviewController_get",
+      "monolithAnnotationOperationId": "getAdminVoucherReview",
+      "deployedOperationId": "getAdminVoucherReview"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/admin/voucher-reviews/{productId}/approval",
+      "monolithOperationId": "AdminVoucherReviewController_approve",
+      "monolithAnnotationOperationId": "approveAdminVoucherReview",
+      "deployedOperationId": "approveAdminVoucherReview"
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/admin/voucher-reviews/{productId}/platform-subsidy",
+      "monolithOperationId": "AdminVoucherReviewController_updatePlatformSubsidy",
+      "monolithAnnotationOperationId": "updateAdminVoucherPlatformSubsidy",
+      "deployedOperationId": "updateAdminVoucherPlatformSubsidy"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/admin/voucher-reviews/{productId}/rejection",
+      "monolithOperationId": "AdminVoucherReviewController_reject",
+      "monolithAnnotationOperationId": "rejectAdminVoucherReview",
+      "deployedOperationId": "rejectAdminVoucherReview"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/admin/{resource}/export",
+      "monolithOperationId": "SettlementController_export",
+      "monolithAnnotationOperationId": "exportAdminResource",
+      "deployedOperationId": "exportAdminResource"
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/comments/{commentId}",
+      "monolithOperationId": "PostCommentController_delete",
+      "monolithAnnotationOperationId": "deleteComment",
+      "deployedOperationId": "deleteComment"
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/comments/{commentId}/like",
+      "monolithOperationId": "PostCommentController_unlike",
+      "monolithAnnotationOperationId": "unlikeComment",
+      "deployedOperationId": "unlikeComment"
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/comments/{commentId}/like",
+      "monolithOperationId": "PostCommentController_like",
+      "monolithAnnotationOperationId": "likeComment",
+      "deployedOperationId": "likeComment"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/comments/{commentId}/replies",
+      "monolithOperationId": "PostCommentController_listReplies",
+      "monolithAnnotationOperationId": "listCommentReplies",
+      "deployedOperationId": "listCommentReplies"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/comments/{commentId}/replies",
+      "monolithOperationId": "PostCommentController_createReply",
+      "monolithAnnotationOperationId": "createCommentReply",
+      "deployedOperationId": "createCommentReply"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/feeds/following",
+      "monolithOperationId": "FeedController_listFollowingFeed",
+      "monolithAnnotationOperationId": "listFollowingFeed",
+      "deployedOperationId": "listFollowingFeed"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/feeds/recommended",
+      "monolithOperationId": "FeedController_listRecommendedFeed",
+      "monolithAnnotationOperationId": "listRecommendedFeed",
+      "deployedOperationId": "listRecommendedFeed"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/merchant/after-sales",
+      "monolithOperationId": "MerchantRefundController_create",
+      "monolithAnnotationOperationId": "createMerchantAfterSale",
+      "deployedOperationId": "createMerchantAfterSale"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/merchant/customer-service/tickets",
+      "monolithOperationId": "CustomerServiceController_merchantList",
+      "monolithAnnotationOperationId": "listMerchantCustomerServiceTickets",
+      "deployedOperationId": "listMerchantCustomerServiceTickets"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/merchant/customer-service/tickets",
+      "monolithOperationId": "CustomerServiceController_merchantCreate",
+      "monolithAnnotationOperationId": "createMerchantCustomerServiceTicket",
+      "deployedOperationId": "createMerchantCustomerServiceTicket"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/merchant/customer-service/tickets/{id}",
+      "monolithOperationId": "CustomerServiceController_merchantGet",
+      "monolithAnnotationOperationId": "getMerchantCustomerServiceTicket",
+      "deployedOperationId": "getMerchantCustomerServiceTicket"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/merchant/customer-service/tickets/{id}/messages",
+      "monolithOperationId": "CustomerServiceController_merchantMessages",
+      "monolithAnnotationOperationId": "listMerchantCustomerServiceMessages",
+      "deployedOperationId": "listMerchantCustomerServiceMessages"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/merchant/customer-service/tickets/{id}/messages",
+      "monolithOperationId": "CustomerServiceController_merchantReply",
+      "monolithAnnotationOperationId": "replyMerchantCustomerServiceTicket",
+      "deployedOperationId": "replyMerchantCustomerServiceTicket"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/merchant/customer-service/tickets/{ticketId}/attachments",
+      "monolithOperationId": "CustomerServiceAttachmentController_merchantUpload",
+      "monolithAnnotationOperationId": "uploadMerchantCustomerServiceAttachment",
+      "deployedOperationId": "uploadMerchantCustomerServiceAttachment"
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/merchant/customer-service/tickets/{ticketId}/attachments/{attachmentId}",
+      "monolithOperationId": "CustomerServiceAttachmentController_merchantDelete",
+      "monolithAnnotationOperationId": "deleteMerchantCustomerServiceAttachment",
+      "deployedOperationId": "deleteMerchantCustomerServiceAttachment"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/merchant/customer-service/tickets/{ticketId}/attachments/{attachmentId}/content",
+      "monolithOperationId": "CustomerServiceAttachmentController_merchantContent",
+      "monolithAnnotationOperationId": "getMerchantCustomerServiceAttachmentContent",
+      "deployedOperationId": "getMerchantCustomerServiceAttachmentContent"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/merchant/finance/service-fee-policy",
+      "monolithOperationId": "FinanceController_serviceFeePolicy",
+      "monolithAnnotationOperationId": "getMerchantServiceFeePolicy",
+      "deployedOperationId": "getMerchantServiceFeePolicy"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/merchant/finance/summary",
+      "monolithOperationId": "FinanceController_summary",
+      "monolithAnnotationOperationId": "getMerchantFinanceSummary",
+      "deployedOperationId": "getMerchantFinanceSummary"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/merchant/finance/today",
+      "monolithOperationId": "FinanceController_today",
+      "monolithAnnotationOperationId": "getMerchantTodayFinance",
+      "deployedOperationId": "getMerchantTodayFinance"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/merchant/orders",
+      "monolithOperationId": "MerchantOrderController_list",
+      "monolithAnnotationOperationId": "listMerchantOrders",
+      "deployedOperationId": "listMerchantOrders"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/merchant/redemptions",
+      "monolithOperationId": "MerchantRedemptionController_list",
+      "monolithAnnotationOperationId": "listMerchantRedemptions",
+      "deployedOperationId": "listMerchantRedemptions"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/merchant/redemptions",
+      "monolithOperationId": "MerchantRedemptionController_confirm",
+      "monolithAnnotationOperationId": "confirmMerchantRedemption",
+      "deployedOperationId": "confirmMerchantRedemption"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/merchant/redemptions/previews/by-code",
+      "monolithOperationId": "MerchantRedemptionController_preview",
+      "monolithAnnotationOperationId": "previewMerchantRedemptionByCode",
+      "deployedOperationId": "previewMerchantRedemptionByCode"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/merchant/redemptions/previews/by-qr-token",
+      "monolithOperationId": "MerchantRedemptionController_previewQr",
+      "monolithAnnotationOperationId": "previewMerchantRedemptionByQrToken",
+      "deployedOperationId": "previewMerchantRedemptionByQrToken"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/merchant/redemptions/{id}",
+      "monolithOperationId": "MerchantRedemptionController_get",
+      "monolithAnnotationOperationId": "getMerchantRedemption",
+      "deployedOperationId": "getMerchantRedemption"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/merchant/redemptions/{id}/income-breakdown",
+      "monolithOperationId": "MerchantRedemptionController_income",
+      "monolithAnnotationOperationId": "getMerchantRedemptionIncomeBreakdown",
+      "deployedOperationId": "getMerchantRedemptionIncomeBreakdown"
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/merchant/redemptions/{id}/note",
+      "monolithOperationId": "MerchantRedemptionController_updateNote",
+      "monolithAnnotationOperationId": "updateMerchantRedemptionNote",
+      "deployedOperationId": "updateMerchantRedemptionNote"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/merchant/redemptions/{id}/reversal",
+      "monolithOperationId": "MerchantRedemptionController_reverse",
+      "monolithAnnotationOperationId": "reverseMerchantRedemption",
+      "deployedOperationId": "reverseMerchantRedemption"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/merchant/settlements",
+      "monolithOperationId": "SettlementController_listMerchant",
+      "monolithAnnotationOperationId": "listMerchantSettlements",
+      "deployedOperationId": "listMerchantSettlements"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/merchant/settlements/{id}",
+      "monolithOperationId": "SettlementController_getMerchant",
+      "monolithAnnotationOperationId": "getMerchantSettlement",
+      "deployedOperationId": "getMerchantSettlement"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/merchant/voucher-products",
+      "monolithOperationId": "MerchantVoucherProductController_list",
+      "monolithAnnotationOperationId": "listMerchantVoucherProducts",
+      "deployedOperationId": "listMerchantVoucherProducts"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/merchant/voucher-products",
+      "monolithOperationId": "MerchantVoucherProductController_create",
+      "monolithAnnotationOperationId": "createMerchantVoucherProduct",
+      "deployedOperationId": "createMerchantVoucherProduct"
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/merchant/voucher-products/{productId}",
+      "monolithOperationId": "MerchantVoucherProductController_delete",
+      "monolithAnnotationOperationId": "deleteMerchantVoucherProduct",
+      "deployedOperationId": "deleteMerchantVoucherProduct"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/merchant/voucher-products/{productId}",
+      "monolithOperationId": "MerchantVoucherProductController_get",
+      "monolithAnnotationOperationId": "getMerchantVoucherProduct",
+      "deployedOperationId": "getMerchantVoucherProduct"
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/merchant/voucher-products/{productId}",
+      "monolithOperationId": "MerchantVoucherProductController_update",
+      "monolithAnnotationOperationId": "updateMerchantVoucherProduct",
+      "deployedOperationId": "updateMerchantVoucherProduct"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/merchant/voucher-products/{productId}/copies",
+      "monolithOperationId": "MerchantVoucherProductController_copy",
+      "monolithAnnotationOperationId": "copyMerchantVoucherProduct",
+      "deployedOperationId": "copyMerchantVoucherProduct"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/merchant/voucher-products/{productId}/off-sale",
+      "monolithOperationId": "MerchantVoucherProductController_offSale",
+      "monolithAnnotationOperationId": "offSaleMerchantVoucherProduct",
+      "deployedOperationId": "offSaleMerchantVoucherProduct"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/merchant/voucher-products/{productId}/submission",
+      "monolithOperationId": "MerchantVoucherProductController_submit",
+      "monolithAnnotationOperationId": "submitMerchantVoucherProduct",
+      "deployedOperationId": "submitMerchantVoucherProduct"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/posts",
+      "monolithOperationId": "PostController_createPost",
+      "monolithAnnotationOperationId": "createPost",
+      "deployedOperationId": "createPost"
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/posts/{postId}",
+      "monolithOperationId": "PostController_deletePost",
+      "monolithAnnotationOperationId": "deletePost",
+      "deployedOperationId": "deletePost"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/posts/{postId}",
+      "monolithOperationId": "PostController_getPost",
+      "monolithAnnotationOperationId": "getPost",
+      "deployedOperationId": "getPost"
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/posts/{postId}",
+      "monolithOperationId": "PostController_updatePost",
+      "monolithAnnotationOperationId": "updatePost",
+      "deployedOperationId": "updatePost"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/posts/{postId}/comments",
+      "monolithOperationId": "PostCommentController_listComments",
+      "monolithAnnotationOperationId": "listPostComments",
+      "deployedOperationId": "listPostComments"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/posts/{postId}/comments",
+      "monolithOperationId": "PostCommentController_createComment",
+      "monolithAnnotationOperationId": "createPostComment",
+      "deployedOperationId": "createPostComment"
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/posts/{postId}/like",
+      "monolithOperationId": "PostController_unlikePost",
+      "monolithAnnotationOperationId": "unlikePost",
+      "deployedOperationId": "unlikePost"
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/posts/{postId}/like",
+      "monolithOperationId": "PostController_likePost",
+      "monolithAnnotationOperationId": "likePost",
+      "deployedOperationId": "likePost"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/posts/{postId}/likes",
+      "monolithOperationId": "PostController_listPostLikes",
+      "monolithAnnotationOperationId": "listPostLikes",
+      "deployedOperationId": "listPostLikes"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/sections",
+      "monolithOperationId": "ContentSectionController_listSections",
+      "monolithAnnotationOperationId": "listSections",
+      "deployedOperationId": "listSections"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/sections/{sectionId}",
+      "monolithOperationId": "ContentSectionController_getSection",
+      "monolithAnnotationOperationId": "getSection",
+      "deployedOperationId": "getSection"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/sections/{sectionId}/posts",
+      "monolithOperationId": "ContentSectionController_listSectionPosts",
+      "monolithAnnotationOperationId": "listSectionPosts",
+      "deployedOperationId": "listSectionPosts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/shops/{shopId}/posts",
+      "monolithOperationId": "ShopPostController_list",
+      "monolithAnnotationOperationId": "listShopPosts",
+      "deployedOperationId": "listShopPosts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/shops/{shopId}/voucher-products",
+      "monolithOperationId": "VoucherProductController_listByShop",
+      "monolithAnnotationOperationId": "listShopVoucherProducts",
+      "deployedOperationId": "listShopVoucherProducts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/users/me/customer-service/tickets",
+      "monolithOperationId": "CustomerServiceController_list",
+      "monolithAnnotationOperationId": "listMyCustomerServiceTickets",
+      "deployedOperationId": "listMyCustomerServiceTickets"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/users/me/customer-service/tickets",
+      "monolithOperationId": "CustomerServiceController_create",
+      "monolithAnnotationOperationId": "createCustomerServiceTicket",
+      "deployedOperationId": "createCustomerServiceTicket"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/users/me/customer-service/tickets/{id}",
+      "monolithOperationId": "CustomerServiceController_get",
+      "monolithAnnotationOperationId": "getMyCustomerServiceTicket",
+      "deployedOperationId": "getMyCustomerServiceTicket"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/users/me/customer-service/tickets/{id}/closure",
+      "monolithOperationId": "CustomerServiceController_close",
+      "monolithAnnotationOperationId": "closeMyCustomerServiceTicket",
+      "deployedOperationId": "closeMyCustomerServiceTicket"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/users/me/customer-service/tickets/{id}/messages",
+      "monolithOperationId": "CustomerServiceController_messages",
+      "monolithAnnotationOperationId": "listMyCustomerServiceMessages",
+      "deployedOperationId": "listMyCustomerServiceMessages"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/users/me/customer-service/tickets/{id}/messages",
+      "monolithOperationId": "CustomerServiceController_reply",
+      "monolithAnnotationOperationId": "replyMyCustomerServiceTicket",
+      "deployedOperationId": "replyMyCustomerServiceTicket"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/users/me/customer-service/tickets/{id}/reopening",
+      "monolithOperationId": "CustomerServiceController_reopen",
+      "monolithAnnotationOperationId": "reopenMyCustomerServiceTicket",
+      "deployedOperationId": "reopenMyCustomerServiceTicket"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/users/me/customer-service/tickets/{ticketId}/attachments",
+      "monolithOperationId": "CustomerServiceAttachmentController_consumerUpload",
+      "monolithAnnotationOperationId": "uploadMyCustomerServiceAttachment",
+      "deployedOperationId": "uploadMyCustomerServiceAttachment"
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/users/me/customer-service/tickets/{ticketId}/attachments/{attachmentId}",
+      "monolithOperationId": "CustomerServiceAttachmentController_consumerDelete",
+      "monolithAnnotationOperationId": "deleteMyCustomerServiceAttachment",
+      "deployedOperationId": "deleteMyCustomerServiceAttachment"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/users/me/customer-service/tickets/{ticketId}/attachments/{attachmentId}/content",
+      "monolithOperationId": "CustomerServiceAttachmentController_consumerContent",
+      "monolithAnnotationOperationId": "getMyCustomerServiceAttachmentContent",
+      "deployedOperationId": "getMyCustomerServiceAttachmentContent"
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/users/me/following/{userId}",
+      "monolithOperationId": "FollowController_unfollow",
+      "monolithAnnotationOperationId": "unfollowUser",
+      "deployedOperationId": "unfollowUser"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/users/me/following/{userId}",
+      "monolithOperationId": "FollowController_status",
+      "monolithAnnotationOperationId": "getFollowStatus",
+      "deployedOperationId": "getFollowStatus"
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/users/me/following/{userId}",
+      "monolithOperationId": "FollowController_follow",
+      "monolithAnnotationOperationId": "followUser",
+      "deployedOperationId": "followUser"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/users/me/orders",
+      "monolithOperationId": "VoucherTradeController_listOrders",
+      "monolithAnnotationOperationId": "listMyVoucherOrders",
+      "deployedOperationId": "listMyVoucherOrders"
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/users/me/orders/{orderId}",
+      "monolithOperationId": "VoucherTradeController_cancel",
+      "monolithAnnotationOperationId": "cancelMyVoucherOrder",
+      "deployedOperationId": "cancelMyVoucherOrder"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/users/me/orders/{orderId}",
+      "monolithOperationId": "VoucherTradeController_getOrder",
+      "monolithAnnotationOperationId": "getMyVoucherOrder",
+      "deployedOperationId": "getMyVoucherOrder"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/users/me/orders/{orderId}/payments",
+      "monolithOperationId": "VoucherTradeController_pay",
+      "monolithAnnotationOperationId": "payMyVoucherOrder",
+      "deployedOperationId": "payMyVoucherOrder"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/users/me/orders/{orderId}/payments/prepare",
+      "monolithOperationId": "VoucherTradeController_prepare",
+      "monolithAnnotationOperationId": "prepareMyVoucherPayment",
+      "deployedOperationId": "prepareMyVoucherPayment"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/users/me/posts",
+      "monolithOperationId": "PostController_listMyPosts",
+      "monolithAnnotationOperationId": "listMyPosts",
+      "deployedOperationId": "listMyPosts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/users/me/refunds",
+      "monolithOperationId": "VoucherRefundController_list",
+      "monolithAnnotationOperationId": "listMyVoucherRefunds",
+      "deployedOperationId": "listMyVoucherRefunds"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/users/me/refunds",
+      "monolithOperationId": "VoucherRefundController_requestOrder",
+      "monolithAnnotationOperationId": "requestOrderRefund",
+      "deployedOperationId": "requestOrderRefund"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/users/me/refunds/{id}",
+      "monolithOperationId": "VoucherRefundController_get",
+      "monolithAnnotationOperationId": "getMyVoucherRefund",
+      "deployedOperationId": "getMyVoucherRefund"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/users/me/refunds/{id}/timeline",
+      "monolithOperationId": "VoucherRefundController_timeline",
+      "monolithAnnotationOperationId": "getMyVoucherRefundTimeline",
+      "deployedOperationId": "getMyVoucherRefundTimeline"
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/users/me/section-follows/{sectionId}",
+      "monolithOperationId": "SectionFollowController_unfollowSection",
+      "monolithAnnotationOperationId": "unfollowSection",
+      "deployedOperationId": "unfollowSection"
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/users/me/section-follows/{sectionId}",
+      "monolithOperationId": "SectionFollowController_followSection",
+      "monolithAnnotationOperationId": "followSection",
+      "deployedOperationId": "followSection"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/users/me/vouchers",
+      "monolithOperationId": "VoucherTradeController_listVouchers",
+      "monolithAnnotationOperationId": "listMyVouchers",
+      "deployedOperationId": "listMyVouchers"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/users/me/vouchers/{userVoucherId}",
+      "monolithOperationId": "VoucherTradeController_getVoucher",
+      "monolithAnnotationOperationId": "getMyVoucher",
+      "deployedOperationId": "getMyVoucher"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/users/me/vouchers/{voucherId}/qr-tokens",
+      "monolithOperationId": "RealtimeEventController_qr",
+      "monolithAnnotationOperationId": "issueVoucherQrToken",
+      "deployedOperationId": "issueVoucherQrToken"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/users/me/vouchers/{voucherId}/refunds",
+      "monolithOperationId": "VoucherRefundController_request",
+      "monolithAnnotationOperationId": "requestVoucherRefund",
+      "deployedOperationId": "requestVoucherRefund"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/users/{userId}/common-following",
+      "monolithOperationId": "FollowController_common",
+      "monolithAnnotationOperationId": "listCommonFollowing",
+      "deployedOperationId": "listCommonFollowing"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/users/{userId}/posts",
+      "monolithOperationId": "PostController_listUserPosts",
+      "monolithAnnotationOperationId": "listUserPosts",
+      "deployedOperationId": "listUserPosts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/voucher-products/{productId}",
+      "monolithOperationId": "VoucherProductController_get",
+      "monolithAnnotationOperationId": "getVoucherProduct",
+      "deployedOperationId": "getVoucherProduct"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/voucher-products/{productId}/media/{mediaId}/content",
+      "monolithOperationId": "VoucherProductController_content",
+      "monolithAnnotationOperationId": "getVoucherProductMediaContent",
+      "deployedOperationId": "getVoucherProductMediaContent"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/voucher-products/{productId}/order-confirmations",
+      "monolithOperationId": "VoucherTradeController_confirm",
+      "monolithAnnotationOperationId": "confirmVoucherProductOrder",
+      "deployedOperationId": "confirmVoucherProductOrder"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/voucher-products/{productId}/orders",
+      "monolithOperationId": "VoucherTradeController_create",
+      "monolithAnnotationOperationId": "createVoucherProductOrder",
+      "deployedOperationId": "createVoucherProductOrder"
+    }
+  ],
+  "responseDeclarationDifferences": [
+    {
+      "method": "GET",
+      "path": "/v1/admin/audit-logs",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/v1/admin/auth/login",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "429",
+        "500",
+        "503"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "409",
+        "429",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "409"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/v1/admin/auth/logout",
+      "monolithResponses": [
+        "204",
+        "400",
+        "401",
+        "403",
+        "500"
+      ],
+      "deployedResponses": [
+        "204",
+        "400",
+        "401",
+        "403",
+        "409",
+        "429",
+        "500"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "409",
+        "429"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/auth/me",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "409",
+        "429",
+        "500"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "409",
+        "429"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/admin/auth/password",
+      "monolithResponses": [
+        "204",
+        "400",
+        "401",
+        "403",
+        "500"
+      ],
+      "deployedResponses": [
+        "204",
+        "400",
+        "401",
+        "403",
+        "409",
+        "429",
+        "500"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "409",
+        "429"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/commission-rules",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "409",
+        "503"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/admin/commission-rules",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "409",
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/customer-service/quick-replies",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "401",
+        "403",
+        "503"
+      ],
+      "missingResponseDeclarations": [
+        "400",
+        "500"
+      ],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/v1/admin/customer-service/quick-replies",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "503"
+      ],
+      "missingResponseDeclarations": [
+        "500"
+      ],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/admin/customer-service/quick-replies/{id}",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "500"
+      ],
+      "deployedResponses": [
+        "204",
+        "400",
+        "401",
+        "403",
+        "404",
+        "503"
+      ],
+      "missingResponseDeclarations": [
+        "200",
+        "500"
+      ],
+      "additionalResponseDeclarations": [
+        "204",
+        "404",
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/customer-service/tags",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "401",
+        "403",
+        "503"
+      ],
+      "missingResponseDeclarations": [
+        "400",
+        "500"
+      ],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/customer-service/tickets",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "503"
+      ],
+      "missingResponseDeclarations": [
+        "500"
+      ],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/customer-service/tickets/{id}",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "503"
+      ],
+      "missingResponseDeclarations": [
+        "500"
+      ],
+      "additionalResponseDeclarations": [
+        "404",
+        "503"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/v1/admin/customer-service/tickets/{id}/claim",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "503"
+      ],
+      "missingResponseDeclarations": [
+        "500"
+      ],
+      "additionalResponseDeclarations": [
+        "404",
+        "409",
+        "503"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/v1/admin/customer-service/tickets/{id}/internal-notes",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "503"
+      ],
+      "missingResponseDeclarations": [
+        "500"
+      ],
+      "additionalResponseDeclarations": [
+        "404",
+        "409",
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/customer-service/tickets/{id}/messages",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "503"
+      ],
+      "missingResponseDeclarations": [
+        "500"
+      ],
+      "additionalResponseDeclarations": [
+        "404",
+        "503"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/v1/admin/customer-service/tickets/{id}/messages",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "503"
+      ],
+      "missingResponseDeclarations": [
+        "500"
+      ],
+      "additionalResponseDeclarations": [
+        "404",
+        "409",
+        "503"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/admin/customer-service/tickets/{id}/status",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "503"
+      ],
+      "missingResponseDeclarations": [
+        "500"
+      ],
+      "additionalResponseDeclarations": [
+        "404",
+        "409",
+        "503"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/admin/customer-service/tickets/{id}/tags",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "503"
+      ],
+      "missingResponseDeclarations": [
+        "500"
+      ],
+      "additionalResponseDeclarations": [
+        "404",
+        "503"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/v1/admin/customer-service/tickets/{id}/transfer",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "503"
+      ],
+      "missingResponseDeclarations": [
+        "500"
+      ],
+      "additionalResponseDeclarations": [
+        "404",
+        "409",
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/customer-service/tickets/{id}/transfers",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "503"
+      ],
+      "missingResponseDeclarations": [
+        "500"
+      ],
+      "additionalResponseDeclarations": [
+        "404",
+        "503"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/v1/admin/customer-service/tickets/{ticketId}/attachments",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "413",
+        "503"
+      ],
+      "missingResponseDeclarations": [
+        "500"
+      ],
+      "additionalResponseDeclarations": [
+        "404",
+        "413",
+        "503"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/admin/customer-service/tickets/{ticketId}/attachments/{attachmentId}",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "500"
+      ],
+      "deployedResponses": [
+        "204",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "503"
+      ],
+      "missingResponseDeclarations": [
+        "200",
+        "500"
+      ],
+      "additionalResponseDeclarations": [
+        "204",
+        "404",
+        "409",
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/customer-service/tickets/{ticketId}/attachments/{attachmentId}/content",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "503"
+      ],
+      "missingResponseDeclarations": [
+        "500"
+      ],
+      "additionalResponseDeclarations": [
+        "404",
+        "503"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/v1/admin/event-tickets",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "401",
+        "403",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [
+        "400"
+      ],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/events",
+      "monolithResponses": [
+        "200",
+        "400",
+        "403",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "401",
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/finance/summary",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "409",
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/ledger-entries",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "409",
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/merchant-applications",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/merchant-applications/{applicationId}",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/v1/admin/merchant-applications/{applicationId}/approval",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/v1/admin/merchant-applications/{applicationId}/rejection",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/orders",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/orders/{id}",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/redemptions",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "404",
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/redemptions/{id}",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/refunds",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "409",
+        "503"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/v1/admin/refunds",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "404",
+        "409",
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/refunds/{id}",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "409",
+        "503"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/v1/admin/refunds/{id}/approval",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "409",
+        "503"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/v1/admin/refunds/{id}/rejection",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "409",
+        "503"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/v1/admin/refunds/{id}/retry",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "404",
+        "409",
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/refunds/{id}/timeline",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "404",
+        "409",
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/settlements",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "409",
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/settlements/{id}",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "409",
+        "503"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/v1/admin/settlements/{id}/retry",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "404",
+        "409",
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/shops",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/shops/{shopId}",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/v1/admin/shops/{shopId}/activation",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/v1/admin/shops/{shopId}/suspension",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/users",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "409",
+        "429",
+        "500"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "409",
+        "429"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/v1/admin/users",
+      "monolithResponses": [
+        "201",
+        "400",
+        "401",
+        "403",
+        "500"
+      ],
+      "deployedResponses": [
+        "201",
+        "400",
+        "401",
+        "403",
+        "409",
+        "429",
+        "500"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "409",
+        "429"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/users/{adminUserId}",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "429",
+        "500"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "429"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/admin/users/{adminUserId}",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "429",
+        "500"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "429"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/v1/admin/users/{adminUserId}/activation",
+      "monolithResponses": [
+        "204",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "500"
+      ],
+      "deployedResponses": [
+        "204",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "429",
+        "500"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "429"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/v1/admin/users/{adminUserId}/disablement",
+      "monolithResponses": [
+        "204",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "500"
+      ],
+      "deployedResponses": [
+        "204",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "429",
+        "500"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "429"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/v1/admin/users/{adminUserId}/password-reset",
+      "monolithResponses": [
+        "204",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "500"
+      ],
+      "deployedResponses": [
+        "204",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "429",
+        "500"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "429"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/voucher-reviews",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/voucher-reviews/{productId}",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/v1/admin/voucher-reviews/{productId}/approval",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/admin/voucher-reviews/{productId}/platform-subsidy",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/v1/admin/voucher-reviews/{productId}/rejection",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/v1/admin/{resource}/export",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/comments/{commentId}",
+      "monolithResponses": [
+        "204",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "500"
+      ],
+      "deployedResponses": [
+        "204",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/comments/{commentId}/like",
+      "monolithResponses": [
+        "204",
+        "400",
+        "401",
+        "404",
+        "409",
+        "500"
+      ],
+      "deployedResponses": [
+        "204",
+        "400",
+        "401",
+        "404",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/comments/{commentId}/like",
+      "monolithResponses": [
+        "204",
+        "400",
+        "401",
+        "404",
+        "409",
+        "500"
+      ],
+      "deployedResponses": [
+        "204",
+        "400",
+        "401",
+        "404",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/comments/{commentId}/replies",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "404",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "404",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/v1/comments/{commentId}/replies",
+      "monolithResponses": [
+        "201",
+        "400",
+        "401",
+        "404",
+        "409",
+        "500"
+      ],
+      "deployedResponses": [
+        "201",
+        "400",
+        "401",
+        "404",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/feeds/following",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/feeds/recommended",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "404",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "404",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/v1/media/images",
+      "monolithResponses": [
+        "201",
+        "400",
+        "401",
+        "413",
+        "500"
+      ],
+      "deployedResponses": [
+        "201",
+        "400",
+        "401",
+        "413",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/media/images/{mediaId}",
+      "monolithResponses": [
+        "204",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "500"
+      ],
+      "deployedResponses": [
+        "204",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/merchant/account/avatar",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "403",
+        "404",
+        "409",
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/merchant/after-sales",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "403",
+        "409",
+        "503"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/v1/merchant/after-sales",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "403",
+        "404",
+        "409",
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/merchant/after-sales/candidate",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "403",
+        "404",
+        "409",
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/merchant/after-sales/{id}",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "403",
+        "404",
+        "409",
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/merchant/after-sales/{id}/timeline",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "403",
+        "404",
+        "409",
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/merchant/customer-service/tickets",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "409",
+        "503"
+      ],
+      "missingResponseDeclarations": [
+        "500"
+      ],
+      "additionalResponseDeclarations": [
+        "403",
+        "409",
+        "503"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/v1/merchant/customer-service/tickets",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "503"
+      ],
+      "missingResponseDeclarations": [
+        "500"
+      ],
+      "additionalResponseDeclarations": [
+        "403",
+        "404",
+        "409",
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/merchant/customer-service/tickets/{id}",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "503"
+      ],
+      "missingResponseDeclarations": [
+        "500"
+      ],
+      "additionalResponseDeclarations": [
+        "403",
+        "404",
+        "409",
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/merchant/customer-service/tickets/{id}/messages",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "503"
+      ],
+      "missingResponseDeclarations": [
+        "500"
+      ],
+      "additionalResponseDeclarations": [
+        "403",
+        "404",
+        "409",
+        "503"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/v1/merchant/customer-service/tickets/{id}/messages",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "503"
+      ],
+      "missingResponseDeclarations": [
+        "500"
+      ],
+      "additionalResponseDeclarations": [
+        "403",
+        "404",
+        "409",
+        "503"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/v1/merchant/customer-service/tickets/{ticketId}/attachments",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "413",
+        "503"
+      ],
+      "missingResponseDeclarations": [
+        "500"
+      ],
+      "additionalResponseDeclarations": [
+        "403",
+        "404",
+        "413",
+        "503"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/merchant/customer-service/tickets/{ticketId}/attachments/{attachmentId}",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "500"
+      ],
+      "deployedResponses": [
+        "204",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "503"
+      ],
+      "missingResponseDeclarations": [
+        "200",
+        "500"
+      ],
+      "additionalResponseDeclarations": [
+        "204",
+        "403",
+        "404",
+        "409",
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/merchant/customer-service/tickets/{ticketId}/attachments/{attachmentId}/content",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "503"
+      ],
+      "missingResponseDeclarations": [
+        "500"
+      ],
+      "additionalResponseDeclarations": [
+        "403",
+        "404",
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/merchant/finance/service-fee-policy",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "403",
+        "409",
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/merchant/finance/summary",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "403",
+        "409",
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/merchant/finance/today",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "403",
+        "409",
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/merchant/orders",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "403",
+        "409",
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/merchant/redemptions",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "403",
+        "404",
+        "409",
+        "503"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/v1/merchant/redemptions",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "403",
+        "404",
+        "409",
+        "503"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/v1/merchant/redemptions/previews/by-code",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "403",
+        "404",
+        "409",
+        "503"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/v1/merchant/redemptions/previews/by-qr-token",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "403",
+        "404",
+        "409",
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/merchant/redemptions/{id}",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "403",
+        "404",
+        "409",
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/merchant/redemptions/{id}/income-breakdown",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "403",
+        "404",
+        "409",
+        "503"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/merchant/redemptions/{id}/note",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "403",
+        "404",
+        "409",
+        "503"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/v1/merchant/redemptions/{id}/reversal",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "403",
+        "404",
+        "409",
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/merchant/settlements",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "403",
+        "409",
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/merchant/settlements/{id}",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "403",
+        "404",
+        "409",
+        "503"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/v1/merchant/staff/{id}/activation",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "500"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "409"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/v1/merchant/staff/{id}/disablement",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "500"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "409"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/merchant/voucher-products",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/v1/merchant/voucher-products",
+      "monolithResponses": [
+        "201",
+        "400",
+        "401",
+        "403",
+        "404",
+        "500"
+      ],
+      "deployedResponses": [
+        "201",
+        "400",
+        "401",
+        "403",
+        "404",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/merchant/voucher-products/{productId}",
+      "monolithResponses": [
+        "204",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "500"
+      ],
+      "deployedResponses": [
+        "204",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/merchant/voucher-products/{productId}",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/v1/merchant/voucher-products/{productId}/copies",
+      "monolithResponses": [
+        "201",
+        "400",
+        "401",
+        "403",
+        "404",
+        "500",
+        "503"
+      ],
+      "deployedResponses": [
+        "201",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "409"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/v1/merchant/voucher-products/{productId}/off-sale",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/v1/merchant/voucher-products/{productId}/submission",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/v1/posts",
+      "monolithResponses": [
+        "201",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "500"
+      ],
+      "deployedResponses": [
+        "201",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/posts/{postId}",
+      "monolithResponses": [
+        "204",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "500"
+      ],
+      "deployedResponses": [
+        "204",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/posts/{postId}",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "404",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "404",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/posts/{postId}",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/posts/{postId}/comments",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "404",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "404",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/v1/posts/{postId}/comments",
+      "monolithResponses": [
+        "201",
+        "400",
+        "401",
+        "404",
+        "409",
+        "500"
+      ],
+      "deployedResponses": [
+        "201",
+        "400",
+        "401",
+        "404",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [
+        "409"
+      ],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/posts/{postId}/like",
+      "monolithResponses": [
+        "204",
+        "400",
+        "401",
+        "404",
+        "409",
+        "500"
+      ],
+      "deployedResponses": [
+        "204",
+        "400",
+        "401",
+        "404",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/posts/{postId}/like",
+      "monolithResponses": [
+        "204",
+        "400",
+        "401",
+        "404",
+        "409",
+        "500"
+      ],
+      "deployedResponses": [
+        "204",
+        "400",
+        "401",
+        "404",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/posts/{postId}/likes",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "404",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "404",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/sections",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/sections/{sectionId}",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "404",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "404",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/sections/{sectionId}/posts",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "404",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "404",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/shops",
+      "monolithResponses": [
+        "200",
+        "400",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "404",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "404",
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/shops/discovery",
+      "monolithResponses": [
+        "200",
+        "400",
+        "404",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "404",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/shops/{shopId}",
+      "monolithResponses": [
+        "200",
+        "400",
+        "404",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "404",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/shops/{shopId}/posts",
+      "monolithResponses": [
+        "200",
+        "400",
+        "404",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "404",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "401",
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/shops/{shopId}/reviews",
+      "monolithResponses": [
+        "200",
+        "400",
+        "404",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "404",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/v1/shops/{shopId}/reviews",
+      "monolithResponses": [
+        "201",
+        "400",
+        "401",
+        "404",
+        "409",
+        "500"
+      ],
+      "deployedResponses": [
+        "201",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "403",
+        "503"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/shops/{shopId}/reviews/me",
+      "monolithResponses": [
+        "204",
+        "400",
+        "401",
+        "404",
+        "409",
+        "500"
+      ],
+      "deployedResponses": [
+        "204",
+        "400",
+        "401",
+        "404",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/shops/{shopId}/reviews/me",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "404",
+        "409",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "404",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/shops/{shopId}/voucher-products",
+      "monolithResponses": [
+        "200",
+        "400",
+        "404",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "404",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/users/me",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "404",
+        "409",
+        "429",
+        "500"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "404",
+        "409",
+        "429"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/users/me/avatar",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "409",
+        "429",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "429",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "403",
+        "404",
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/users/me/check-ins/streak",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "409",
+        "429",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "404",
+        "409",
+        "429",
+        "500"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "404"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/users/me/check-ins/today",
+      "monolithResponses": [
+        "204",
+        "400",
+        "401",
+        "409",
+        "429",
+        "500"
+      ],
+      "deployedResponses": [
+        "204",
+        "400",
+        "401",
+        "404",
+        "409",
+        "429",
+        "500"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "404"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/users/me/city-preference",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "409",
+        "429",
+        "500"
+      ],
+      "deployedResponses": [
+        "204",
+        "400",
+        "401",
+        "404",
+        "409",
+        "429",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [
+        "200"
+      ],
+      "additionalResponseDeclarations": [
+        "204",
+        "404",
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/users/me/customer-service/tickets",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "409",
+        "429",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "503"
+      ],
+      "missingResponseDeclarations": [
+        "409",
+        "429",
+        "500"
+      ],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/v1/users/me/customer-service/tickets",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "409",
+        "429",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "404",
+        "409",
+        "503"
+      ],
+      "missingResponseDeclarations": [
+        "429",
+        "500"
+      ],
+      "additionalResponseDeclarations": [
+        "404",
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/users/me/customer-service/tickets/{id}",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "409",
+        "429",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "404",
+        "503"
+      ],
+      "missingResponseDeclarations": [
+        "409",
+        "429",
+        "500"
+      ],
+      "additionalResponseDeclarations": [
+        "404",
+        "503"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/v1/users/me/customer-service/tickets/{id}/closure",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "409",
+        "429",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "404",
+        "409",
+        "503"
+      ],
+      "missingResponseDeclarations": [
+        "429",
+        "500"
+      ],
+      "additionalResponseDeclarations": [
+        "404",
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/users/me/customer-service/tickets/{id}/messages",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "409",
+        "429",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "404",
+        "503"
+      ],
+      "missingResponseDeclarations": [
+        "409",
+        "429",
+        "500"
+      ],
+      "additionalResponseDeclarations": [
+        "404",
+        "503"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/v1/users/me/customer-service/tickets/{id}/messages",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "409",
+        "429",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "404",
+        "409",
+        "503"
+      ],
+      "missingResponseDeclarations": [
+        "429",
+        "500"
+      ],
+      "additionalResponseDeclarations": [
+        "404",
+        "503"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/v1/users/me/customer-service/tickets/{id}/reopening",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "409",
+        "429",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "404",
+        "409",
+        "503"
+      ],
+      "missingResponseDeclarations": [
+        "429",
+        "500"
+      ],
+      "additionalResponseDeclarations": [
+        "404",
+        "503"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/v1/users/me/customer-service/tickets/{ticketId}/attachments",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "409",
+        "429",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "404",
+        "413",
+        "503"
+      ],
+      "missingResponseDeclarations": [
+        "409",
+        "429",
+        "500"
+      ],
+      "additionalResponseDeclarations": [
+        "404",
+        "413",
+        "503"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/users/me/customer-service/tickets/{ticketId}/attachments/{attachmentId}",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "409",
+        "429",
+        "500"
+      ],
+      "deployedResponses": [
+        "204",
+        "400",
+        "401",
+        "404",
+        "409",
+        "503"
+      ],
+      "missingResponseDeclarations": [
+        "200",
+        "429",
+        "500"
+      ],
+      "additionalResponseDeclarations": [
+        "204",
+        "404",
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/users/me/customer-service/tickets/{ticketId}/attachments/{attachmentId}/content",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "409",
+        "429",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "404",
+        "503"
+      ],
+      "missingResponseDeclarations": [
+        "409",
+        "429",
+        "500"
+      ],
+      "additionalResponseDeclarations": [
+        "404",
+        "503"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/users/me/following/{userId}",
+      "monolithResponses": [
+        "204",
+        "400",
+        "401",
+        "409",
+        "429",
+        "500"
+      ],
+      "deployedResponses": [
+        "204",
+        "400",
+        "401",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [
+        "409",
+        "429"
+      ],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/users/me/following/{userId}",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "409",
+        "429",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [
+        "409",
+        "429"
+      ],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/users/me/following/{userId}",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "409",
+        "429",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [
+        "409",
+        "429"
+      ],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/users/me/nickname",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "409",
+        "429",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "404",
+        "409",
+        "429",
+        "500"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "404"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/users/me/orders",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "409",
+        "429",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [
+        "409",
+        "429"
+      ],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/users/me/orders/{orderId}",
+      "monolithResponses": [
+        "204",
+        "400",
+        "401",
+        "404",
+        "409",
+        "429",
+        "500"
+      ],
+      "deployedResponses": [
+        "204",
+        "400",
+        "401",
+        "404",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [
+        "429"
+      ],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/users/me/orders/{orderId}",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "404",
+        "409",
+        "429",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "404",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [
+        "409",
+        "429"
+      ],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/v1/users/me/orders/{orderId}/payments",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "409",
+        "429",
+        "500",
+        "503"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "404",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [
+        "429"
+      ],
+      "additionalResponseDeclarations": [
+        "404"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/v1/users/me/orders/{orderId}/payments/prepare",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "409",
+        "429",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "404",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [
+        "429"
+      ],
+      "additionalResponseDeclarations": [
+        "404",
+        "503"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/users/me/password",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "409",
+        "429",
+        "500"
+      ],
+      "deployedResponses": [
+        "204",
+        "400",
+        "401",
+        "404",
+        "409",
+        "429",
+        "500"
+      ],
+      "missingResponseDeclarations": [
+        "200"
+      ],
+      "additionalResponseDeclarations": [
+        "204",
+        "404"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/v1/users/me/password-change/sms-codes",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "409",
+        "429",
+        "500"
+      ],
+      "deployedResponses": [
+        "204",
+        "400",
+        "401",
+        "404",
+        "409",
+        "429",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [
+        "200"
+      ],
+      "additionalResponseDeclarations": [
+        "204",
+        "404",
+        "503"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/users/me/phone",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "409",
+        "429",
+        "500"
+      ],
+      "deployedResponses": [
+        "204",
+        "400",
+        "401",
+        "404",
+        "409",
+        "429",
+        "500"
+      ],
+      "missingResponseDeclarations": [
+        "200"
+      ],
+      "additionalResponseDeclarations": [
+        "204",
+        "404"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/v1/users/me/phone-change/sms-codes",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "409",
+        "429",
+        "500"
+      ],
+      "deployedResponses": [
+        "204",
+        "400",
+        "401",
+        "404",
+        "409",
+        "429",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [
+        "200"
+      ],
+      "additionalResponseDeclarations": [
+        "204",
+        "404",
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/users/me/posts",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "409",
+        "429",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [
+        "409",
+        "429"
+      ],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/users/me/profile",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "409",
+        "429",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "404",
+        "409",
+        "429",
+        "500"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "404"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/users/me/profile",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "409",
+        "429",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "404",
+        "409",
+        "429",
+        "500"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "404"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/users/me/refunds",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "409",
+        "429",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [
+        "429"
+      ],
+      "additionalResponseDeclarations": [
+        "403",
+        "503"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/v1/users/me/refunds",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "409",
+        "429",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [
+        "429"
+      ],
+      "additionalResponseDeclarations": [
+        "403",
+        "404",
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/users/me/refunds/{id}",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "409",
+        "429",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [
+        "429"
+      ],
+      "additionalResponseDeclarations": [
+        "403",
+        "404",
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/users/me/refunds/{id}/timeline",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "409",
+        "429",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [
+        "429"
+      ],
+      "additionalResponseDeclarations": [
+        "403",
+        "404",
+        "503"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/users/me/section-follows/{sectionId}",
+      "monolithResponses": [
+        "204",
+        "400",
+        "401",
+        "404",
+        "409",
+        "429",
+        "500"
+      ],
+      "deployedResponses": [
+        "204",
+        "400",
+        "401",
+        "404",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [
+        "409",
+        "429"
+      ],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/users/me/section-follows/{sectionId}",
+      "monolithResponses": [
+        "204",
+        "400",
+        "401",
+        "404",
+        "409",
+        "429",
+        "500"
+      ],
+      "deployedResponses": [
+        "204",
+        "400",
+        "401",
+        "404",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [
+        "409",
+        "429"
+      ],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/users/me/vouchers",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "409",
+        "429",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [
+        "409",
+        "429"
+      ],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/users/me/vouchers/{userVoucherId}",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "404",
+        "409",
+        "429",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "404",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [
+        "409",
+        "429"
+      ],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/v1/users/me/vouchers/{voucherId}/qr-tokens",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "409",
+        "429",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "404",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [
+        "429"
+      ],
+      "additionalResponseDeclarations": [
+        "404",
+        "503"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/v1/users/me/vouchers/{voucherId}/refunds",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "409",
+        "429",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "403",
+        "404",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [
+        "429"
+      ],
+      "additionalResponseDeclarations": [
+        "403",
+        "404",
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/users/{userId}",
+      "monolithResponses": [
+        "200",
+        "400",
+        "404",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "404",
+        "409",
+        "429",
+        "500"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "409",
+        "429"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/users/{userId}/common-following",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/users/{userId}/posts",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "404",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "404",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/users/{userId}/profile",
+      "monolithResponses": [
+        "200",
+        "400",
+        "404",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "404",
+        "409",
+        "429",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "409",
+        "429",
+        "503"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/voucher-products/{productId}",
+      "monolithResponses": [
+        "200",
+        "400",
+        "404",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "404",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "503"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/v1/voucher-products/{productId}/order-confirmations",
+      "monolithResponses": [
+        "200",
+        "400",
+        "401",
+        "500"
+      ],
+      "deployedResponses": [
+        "200",
+        "400",
+        "401",
+        "404",
+        "409",
+        "500",
+        "503"
+      ],
+      "missingResponseDeclarations": [],
+      "additionalResponseDeclarations": [
+        "404",
+        "409",
+        "503"
+      ]
+    }
+  ],
+  "extraInternalOperations": [
+    {
+      "method": "GET",
+      "path": "/internal/v1/admins/session",
+      "services": [
+        {
+          "service": "identity",
+          "operationId": "InternalAdminController_session",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "409",
+            "429",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": [],
+              "BearerAuth": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/identity-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/internal/v1/admins/{adminId}",
+      "services": [
+        {
+          "service": "identity",
+          "operationId": "InternalAdminController_summary",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "404",
+            "409",
+            "429",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/identity-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/internal/v1/admins/{adminId}/authority",
+      "services": [
+        {
+          "service": "identity",
+          "operationId": "InternalAdminController_authority",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "409",
+            "429",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/identity-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/internal/v1/business-media/applications/{applicationId}/media/{mediaId}/content",
+      "services": [
+        {
+          "service": "platform",
+          "operationId": "InternalMediaController_applicationContent",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "404",
+            "409",
+            "413",
+            "415",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/platform-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/internal/v1/business-media/voucher-products/{productId}/media/{mediaId}/content",
+      "services": [
+        {
+          "service": "platform",
+          "operationId": "InternalMediaController_productContent",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "404",
+            "409",
+            "413",
+            "415",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/platform-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/internal/v1/cities/{cityCode}/content-availability",
+      "services": [
+        {
+          "service": "merchant",
+          "operationId": "InternalContentPlacementController_city",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "404",
+            "500"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/merchant-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/internal/v1/cities/{cityCode}/profile-availability",
+      "services": [
+        {
+          "service": "merchant",
+          "operationId": "InternalProfileCityController_read",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "404",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/merchant-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/internal/v1/consumers/session",
+      "services": [
+        {
+          "service": "identity",
+          "operationId": "InternalConsumerController_session",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "404",
+            "409",
+            "429",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": [],
+              "BearerAuth": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/identity-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/internal/v1/consumers/{userId}",
+      "services": [
+        {
+          "service": "identity",
+          "operationId": "InternalConsumerController_summary",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "404",
+            "409",
+            "429",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/identity-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/internal/v1/consumers/{userId}/content-profile",
+      "services": [
+        {
+          "service": "identity",
+          "operationId": "InternalConsumerController_contentProfile",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "404",
+            "409",
+            "429",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/identity-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/internal/v1/consumption-eligibility/users/{userId}/shops/{shopId}",
+      "services": [
+        {
+          "service": "trade",
+          "operationId": "getConsumptionEligibility",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/trade-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/internal/v1/content/post-placement",
+      "services": [
+        {
+          "service": "merchant",
+          "operationId": "InternalContentPlacementController_resolve",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "404",
+            "500"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/merchant-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/internal/v1/discovery/bootstrap/products",
+      "services": [
+        {
+          "service": "product",
+          "operationId": "InternalDiscoveryProductSnapshotController_products",
+          "responses": [
+            "200",
+            "400",
+            "404",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/product-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/internal/v1/discovery/bootstrap/shops",
+      "services": [
+        {
+          "service": "merchant",
+          "operationId": "InternalDiscoverySnapshotController_shops",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "500"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/merchant-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/internal/v1/discovery/cities",
+      "services": [
+        {
+          "service": "merchant",
+          "operationId": "InternalDiscoveryReferenceController_cities",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/merchant-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/internal/v1/discovery/location-context",
+      "services": [
+        {
+          "service": "merchant",
+          "operationId": "InternalDiscoveryReferenceController_locationContext",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/merchant-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/internal/v1/discovery/shop-types",
+      "services": [
+        {
+          "service": "merchant",
+          "operationId": "InternalDiscoveryReferenceController_shopTypes",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/merchant-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/internal/v1/finance/shops/{shopId}/days/{date}/redemptions",
+      "services": [
+        {
+          "service": "trade",
+          "operationId": "getInternalMerchantDailyRedemptions",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/trade-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/internal/v1/merchants/after-sales-access",
+      "services": [
+        {
+          "service": "merchant",
+          "operationId": "InternalMerchantController_afterSalesAccess",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "BearerAuth": []
+            },
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/merchant-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/internal/v1/merchants/after-sales-creator",
+      "services": [
+        {
+          "service": "merchant",
+          "operationId": "InternalMerchantController_afterSalesCreator",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "BearerAuth": []
+            },
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/merchant-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/internal/v1/merchants/after-sales-reader",
+      "services": [
+        {
+          "service": "merchant",
+          "operationId": "InternalMerchantController_afterSalesReader",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "BearerAuth": []
+            },
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/merchant-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/internal/v1/merchants/order-reader",
+      "services": [
+        {
+          "service": "merchant",
+          "operationId": "InternalMerchantController_orderReader",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "409",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": [],
+              "BearerAuth": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/merchant-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/internal/v1/merchants/redemption-reader",
+      "services": [
+        {
+          "service": "merchant",
+          "operationId": "InternalMerchantController_redemptionReader",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "409",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": [],
+              "BearerAuth": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/merchant-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/internal/v1/merchants/session",
+      "services": [
+        {
+          "service": "merchant",
+          "operationId": "InternalMerchantController_session",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": [],
+              "BearerAuth": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/merchant-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/internal/v1/payments/orders/{orderId}/resolutions/{idempotencyKey}",
+      "services": [
+        {
+          "service": "finance",
+          "operationId": "resolvePaymentFact",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "409",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/finance-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/internal/v1/products/order-presentations/{productIds}",
+      "services": [
+        {
+          "service": "product",
+          "operationId": "getProductOrderPresentations",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "404",
+            "409",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/product-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/internal/v1/products/{productId}/applicable-shops",
+      "services": [
+        {
+          "service": "product",
+          "operationId": "getProductApplicableShops",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "404",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/product-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/internal/v1/products/{productId}/order-existence",
+      "services": [
+        {
+          "service": "trade",
+          "operationId": "getProductOrderExistence",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/trade-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/internal/v1/products/{productId}/order-summary",
+      "services": [
+        {
+          "service": "product",
+          "operationId": "getProductOrderSummary",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "404",
+            "409",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/product-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/internal/v1/products/{productId}/purchase-snapshot",
+      "services": [
+        {
+          "service": "product",
+          "operationId": "getProductPurchaseSnapshot",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "404",
+            "409",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/product-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/internal/v1/products/{productId}/redemption-snapshot",
+      "services": [
+        {
+          "service": "product",
+          "operationId": "getProductRedemptionSnapshot",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "404",
+            "409",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/product-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/internal/v1/refund-read/consumers/{userId}/vouchers/{voucherId}/order",
+      "services": [
+        {
+          "service": "trade",
+          "operationId": "resolveConsumerRefundOrder",
+          "responses": [
+            "200"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/trade-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/internal/v1/refunds/merchant-candidates/shops/{shopId}/keys/{orderId}/{codeHash}",
+      "services": [
+        {
+          "service": "trade",
+          "operationId": "readMerchantRefundCandidate",
+          "responses": [
+            "200"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/trade-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/internal/v1/refunds/order-references/{orderIds}",
+      "services": [
+        {
+          "service": "trade",
+          "operationId": "readRefundOrderReferences",
+          "responses": [
+            "200"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/trade-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/internal/v1/refunds/voucher-code-resolutions/shops/{shopId}/hashes/{codeHash}",
+      "services": [
+        {
+          "service": "trade",
+          "operationId": "resolveRefundVoucherCode",
+          "responses": [
+            "200"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/trade-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/internal/v1/shops/product-review-snapshots",
+      "services": [
+        {
+          "service": "merchant",
+          "operationId": "InternalShopController_productReviewSnapshots",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/merchant-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/internal/v1/shops/{shopId}/content-availability",
+      "services": [
+        {
+          "service": "merchant",
+          "operationId": "InternalShopController_contentAvailability",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "404",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/merchant-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/internal/v1/shops/{shopId}/content-summary",
+      "services": [
+        {
+          "service": "merchant",
+          "operationId": "InternalShopController_contentSummary",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "404",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/merchant-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/internal/v1/shops/{shopId}/product-snapshot",
+      "services": [
+        {
+          "service": "merchant",
+          "operationId": "InternalShopController_productSnapshot",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "404",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/merchant-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/internal/v1/shops/{shopId}/trade-availability",
+      "services": [
+        {
+          "service": "merchant",
+          "operationId": "InternalShopController_tradeAvailability",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "404",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/merchant-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/internal/v1/shops/{shopId}/trade-summary",
+      "services": [
+        {
+          "service": "merchant",
+          "operationId": "InternalShopController_tradeSummary",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "404",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/merchant-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/internal/v1/users/{userId}/profile-counts",
+      "services": [
+        {
+          "service": "content",
+          "operationId": "getUserProfileCounts",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/content-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/internal/v1/audit-logs",
+      "services": [
+        {
+          "service": "platform",
+          "operationId": "InternalAuditController_append",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "409",
+            "413",
+            "415",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/platform-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/internal/v1/business-media/application-bindings",
+      "services": [
+        {
+          "service": "platform",
+          "operationId": "InternalMediaController_bindApplication",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "404",
+            "409",
+            "413",
+            "415",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/platform-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/internal/v1/business-media/application-draft-renewals",
+      "services": [
+        {
+          "service": "platform",
+          "operationId": "InternalMediaController_validateAndRenewApplication",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "404",
+            "409",
+            "413",
+            "415",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/platform-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/internal/v1/business-media/application-snapshots",
+      "services": [
+        {
+          "service": "platform",
+          "operationId": "InternalMediaController_applicationSnapshot",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "404",
+            "409",
+            "413",
+            "415",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/platform-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/internal/v1/business-media/merchant-avatar-bindings",
+      "services": [
+        {
+          "service": "platform",
+          "operationId": "InternalMediaController_prepareMerchantAvatarBinding",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "404",
+            "409",
+            "413",
+            "415",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/platform-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/internal/v1/business-media/merchant-avatar-releases",
+      "services": [
+        {
+          "service": "platform",
+          "operationId": "InternalMediaController_releasePreviousMerchantAvatar",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "404",
+            "409",
+            "413",
+            "415",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/platform-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/internal/v1/business-media/voucher-products/{productId}/summaries",
+      "services": [
+        {
+          "service": "platform",
+          "operationId": "InternalMediaController_voucherMediaSummaries",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "404",
+            "409",
+            "413",
+            "415",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/platform-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/internal/v1/payments/captures",
+      "services": [
+        {
+          "service": "finance",
+          "operationId": "capturePaymentFact",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "409",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/finance-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/internal/v1/post-media/binding-commits",
+      "services": [
+        {
+          "service": "platform",
+          "operationId": "InternalMediaController_commitPostMedia",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "404",
+            "409",
+            "413",
+            "415",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/platform-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/internal/v1/post-media/binding-preparations",
+      "services": [
+        {
+          "service": "platform",
+          "operationId": "InternalMediaController_preparePostMedia",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "404",
+            "409",
+            "413",
+            "415",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/platform-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/internal/v1/post-media/binding-rollbacks",
+      "services": [
+        {
+          "service": "platform",
+          "operationId": "InternalMediaController_rollbackPostMedia",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "404",
+            "409",
+            "413",
+            "415",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/platform-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/internal/v1/post-media/binding-snapshots",
+      "services": [
+        {
+          "service": "platform",
+          "operationId": "InternalMediaController_postMediaSnapshot",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "404",
+            "409",
+            "413",
+            "415",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/platform-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/internal/v1/post-media/summaries",
+      "services": [
+        {
+          "service": "platform",
+          "operationId": "InternalMediaController_postMediaSummaries",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "404",
+            "409",
+            "413",
+            "415",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/platform-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/internal/v1/products/outbox/global-commits",
+      "services": [
+        {
+          "service": "product",
+          "operationId": "confirmProductGlobalCommit",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "404",
+            "409",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/product-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/internal/v1/products/{productId}/sales-confirmations",
+      "services": [
+        {
+          "service": "product",
+          "operationId": "confirmProductSold",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "404",
+            "409",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/product-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/internal/v1/products/{productId}/stock-reservations",
+      "services": [
+        {
+          "service": "product",
+          "operationId": "reserveProductStock",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "404",
+            "409",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/product-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/internal/v1/products/{productId}/stock-restorations",
+      "services": [
+        {
+          "service": "product",
+          "operationId": "restoreProductStock",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "404",
+            "409",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/product-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/internal/v1/redemptions/financial-contexts",
+      "services": [
+        {
+          "service": "finance",
+          "operationId": "queryRedemptionFinancialContexts",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "409",
+            "413",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/finance-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/internal/v1/redemptions/recognitions",
+      "services": [
+        {
+          "service": "finance",
+          "operationId": "recognizeRedemptionFinance",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "409",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/finance-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/internal/v1/redemptions/reversals",
+      "services": [
+        {
+          "service": "finance",
+          "operationId": "reverseRedemptionFinance",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "409",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/finance-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/internal/v1/refunds/decisions",
+      "services": [
+        {
+          "service": "trade",
+          "operationId": "applyRefundDecision",
+          "responses": [
+            "200"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/trade-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/internal/v1/refunds/managed-reservations",
+      "services": [
+        {
+          "service": "trade",
+          "operationId": "reserveManagedRefundVouchers",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "404",
+            "409",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/trade-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/internal/v1/refunds/reservations",
+      "services": [
+        {
+          "service": "trade",
+          "operationId": "reserveConsumerRefundVouchers",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "404",
+            "409",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/trade-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/internal/v1/refunds/results",
+      "services": [
+        {
+          "service": "trade",
+          "operationId": "applyRefundExecutionResult",
+          "responses": [
+            "200"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/trade-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/internal/v1/review-media/binding-commits",
+      "services": [
+        {
+          "service": "platform",
+          "operationId": "InternalMediaController_commitReviewMedia",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "404",
+            "409",
+            "413",
+            "415",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/platform-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/internal/v1/review-media/binding-preparations",
+      "services": [
+        {
+          "service": "platform",
+          "operationId": "InternalMediaController_prepareReviewMedia",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "404",
+            "409",
+            "413",
+            "415",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/platform-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/internal/v1/review-media/binding-rollbacks",
+      "services": [
+        {
+          "service": "platform",
+          "operationId": "InternalMediaController_rollbackReviewMedia",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "404",
+            "409",
+            "413",
+            "415",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/platform-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/internal/v1/review-media/binding-snapshots",
+      "services": [
+        {
+          "service": "platform",
+          "operationId": "InternalMediaController_reviewMediaSnapshot",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "404",
+            "409",
+            "413",
+            "415",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/platform-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/internal/v1/support-media/contents",
+      "services": [
+        {
+          "service": "platform",
+          "operationId": "readSupportMediaObject",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "404",
+            "409",
+            "413",
+            "415",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/platform-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/internal/v1/support-media/deletions",
+      "services": [
+        {
+          "service": "platform",
+          "operationId": "deleteSupportMediaObject",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "404",
+            "409",
+            "413",
+            "415",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/platform-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/internal/v1/support-media/uploads",
+      "services": [
+        {
+          "service": "platform",
+          "operationId": "uploadSupportMediaObject",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "404",
+            "409",
+            "413",
+            "415",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/platform-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/internal/v1/support/consumer-refund-context",
+      "services": [
+        {
+          "service": "finance",
+          "operationId": "resolveSupportRefundContext",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "404",
+            "409",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/finance-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/internal/v1/support/consumer-trade-context",
+      "services": [
+        {
+          "service": "trade",
+          "operationId": "resolveSupportTradeContext",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "404",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/trade-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/internal/v1/support/merchant-refund-context",
+      "services": [
+        {
+          "service": "finance",
+          "operationId": "resolveMerchantSupportRefundContext",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "404",
+            "409",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/finance-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/internal/v1/support/merchant-trade-context",
+      "services": [
+        {
+          "service": "trade",
+          "operationId": "resolveMerchantSupportTradeContext",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "404",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/trade-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/internal/v1/user-avatar-media/binding-commits",
+      "services": [
+        {
+          "service": "platform",
+          "operationId": "commitUserAvatarMedia",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "404",
+            "409",
+            "413",
+            "415",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/platform-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/internal/v1/user-avatar-media/binding-preparations",
+      "services": [
+        {
+          "service": "platform",
+          "operationId": "prepareUserAvatarMedia",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "404",
+            "409",
+            "413",
+            "415",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/platform-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/internal/v1/user-avatar-media/binding-rollbacks",
+      "services": [
+        {
+          "service": "platform",
+          "operationId": "rollbackUserAvatarMedia",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "404",
+            "409",
+            "413",
+            "415",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/platform-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/internal/v1/user-avatar-media/binding-snapshots",
+      "services": [
+        {
+          "service": "platform",
+          "operationId": "getUserAvatarMediaSnapshot",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "404",
+            "409",
+            "413",
+            "415",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/platform-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/internal/v1/voucher-media/binding-commits",
+      "services": [
+        {
+          "service": "platform",
+          "operationId": "InternalMediaController_commitVoucherMedia",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "404",
+            "409",
+            "413",
+            "415",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/platform-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/internal/v1/voucher-media/binding-preparations",
+      "services": [
+        {
+          "service": "platform",
+          "operationId": "InternalMediaController_prepareVoucherMedia",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "404",
+            "409",
+            "413",
+            "415",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/platform-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/internal/v1/voucher-media/binding-rollbacks",
+      "services": [
+        {
+          "service": "platform",
+          "operationId": "InternalMediaController_rollbackVoucherMedia",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "404",
+            "409",
+            "413",
+            "415",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/platform-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/internal/v1/voucher-media/binding-snapshots",
+      "services": [
+        {
+          "service": "platform",
+          "operationId": "InternalMediaController_voucherMediaBindingSnapshot",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "404",
+            "409",
+            "413",
+            "415",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/platform-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/internal/v1/voucher-media/copies",
+      "services": [
+        {
+          "service": "platform",
+          "operationId": "InternalMediaController_copyVoucherMedia",
+          "responses": [
+            "200",
+            "400",
+            "401",
+            "403",
+            "404",
+            "409",
+            "413",
+            "415",
+            "500",
+            "503"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/platform-deployed.json"
+        }
+      ]
+    }
+  ],
+  "gatewayReviewedAliases": [
+    {
+      "method": "POST",
+      "path": "/v1/admin/applications/export"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/admin/ledger-entries/export"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/admin/ledger/export"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/admin/ledger_entries/export"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/admin/merchant-applications/export"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/admin/merchant_applications/export"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/admin/orders/export"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/admin/redemptions/export"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/admin/refunds/export"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/admin/settlement/export"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/admin/settlements/export"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/admin/voucher-products/export"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/admin/voucher_products/export"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/admin/vouchers/export"
+    }
+  ]
+}

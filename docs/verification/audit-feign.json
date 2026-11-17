@@ -1,0 +1,16 @@
+{
+  "probeGitSha": "f01e1f0123abc5c273dd056ece9fb46029a2aef3",
+  "probeImageId": "sha256:1eccfa54c8c2dbaa021444d46ef82e0e2a1d602c787161a4c462cf1ccfe2b06e",
+  "platformGitSha": "f01e1f0123abc5c273dd056ece9fb46029a2aef3",
+  "verifiedAt": "2026-09-20T10:58:36.024856+00:00",
+  "transport": "BOOT4_NACOS_OPENFEIGN_PRIVATE_NETWORK",
+  "checks": [
+    "signed JSON append",
+    "same receipt on fresh-signature retry",
+    "changed payload 409",
+    "direct internal Gateway rejection",
+    "api/internal Gateway rejection"
+  ],
+  "businessProducerConnected": false,
+  "publishedProbePorts": []
+}

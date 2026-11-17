@@ -1,0 +1,5935 @@
+[
+  {
+    "authentication": "REQUIRED",
+    "controller": "AdminAuditController",
+    "handler": "list",
+    "loginDomain": "ADMIN",
+    "method": "GET",
+    "operationId": "AdminAuditController_list",
+    "path": "/v1/admin/audit-logs",
+    "status": "已实现",
+    "summary": "查询操作审计",
+    "owner": "platform",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -3,
+    "externalPath": "/api/v1/admin/audit-logs",
+    "annotationOperationId": "listAdminAuditLogs"
+  },
+  {
+    "authentication": "PUBLIC_OR_TICKET",
+    "controller": "AdminAuthController",
+    "handler": "login",
+    "loginDomain": "ADMIN",
+    "method": "POST",
+    "operationId": "AdminAuthController_login",
+    "path": "/v1/admin/auth/login",
+    "status": "已实现",
+    "summary": "管理员登录",
+    "owner": "identity",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "429",
+      "500",
+      "503"
+    ],
+    "security": [],
+    "idempotencyKeyRequired": false,
+    "routePriority": -4,
+    "externalPath": "/api/v1/admin/auth/login",
+    "annotationOperationId": "loginAdmin"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "AdminAuthController",
+    "handler": "logout",
+    "loginDomain": "ADMIN",
+    "method": "POST",
+    "operationId": "AdminAuthController_logout",
+    "path": "/v1/admin/auth/logout",
+    "status": "已实现",
+    "summary": "注销管理员当前会话",
+    "owner": "identity",
+    "responses": [
+      "204",
+      "400",
+      "401",
+      "403",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -4,
+    "externalPath": "/api/v1/admin/auth/logout",
+    "annotationOperationId": "logoutAdmin"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "AdminAuthController",
+    "handler": "me",
+    "loginDomain": "ADMIN",
+    "method": "GET",
+    "operationId": "AdminAuthController_me",
+    "path": "/v1/admin/auth/me",
+    "status": "已实现",
+    "summary": "查询当前管理员",
+    "owner": "identity",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -4,
+    "externalPath": "/api/v1/admin/auth/me",
+    "annotationOperationId": "getCurrentAdmin"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "AdminAuthController",
+    "handler": "changePassword",
+    "loginDomain": "ADMIN",
+    "method": "PUT",
+    "operationId": "AdminAuthController_changePassword",
+    "path": "/v1/admin/auth/password",
+    "status": "已实现",
+    "summary": "修改管理员本人密码",
+    "owner": "identity",
+    "responses": [
+      "204",
+      "400",
+      "401",
+      "403",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -4,
+    "externalPath": "/api/v1/admin/auth/password",
+    "annotationOperationId": "changeAdminPassword"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "FinanceController",
+    "handler": "rule",
+    "loginDomain": "ADMIN",
+    "method": "GET",
+    "operationId": "FinanceController_rule",
+    "path": "/v1/admin/commission-rules",
+    "status": "未实现",
+    "summary": "查询佣金规则",
+    "owner": "finance",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -3,
+    "externalPath": "/api/v1/admin/commission-rules",
+    "annotationOperationId": "getCommissionRule"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "FinanceController",
+    "handler": "update",
+    "loginDomain": "ADMIN",
+    "method": "PUT",
+    "operationId": "FinanceController_update",
+    "path": "/v1/admin/commission-rules",
+    "status": "未实现",
+    "summary": "更新佣金规则",
+    "owner": "finance",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": true,
+    "routePriority": -3,
+    "externalPath": "/api/v1/admin/commission-rules",
+    "annotationOperationId": "updateCommissionRule"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "AdminCustomerServiceController",
+    "handler": "quickReplies",
+    "loginDomain": "ADMIN",
+    "method": "GET",
+    "operationId": "AdminCustomerServiceController_quickReplies",
+    "path": "/v1/admin/customer-service/quick-replies",
+    "status": "未实现",
+    "summary": "查询快捷回复",
+    "owner": "support",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -4,
+    "externalPath": "/api/v1/admin/customer-service/quick-replies",
+    "annotationOperationId": "listCustomerServiceQuickReplies"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "AdminCustomerServiceController",
+    "handler": "createQuickReply",
+    "loginDomain": "ADMIN",
+    "method": "POST",
+    "operationId": "AdminCustomerServiceController_createQuickReply",
+    "path": "/v1/admin/customer-service/quick-replies",
+    "status": "未实现",
+    "summary": "创建快捷回复",
+    "owner": "support",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -4,
+    "externalPath": "/api/v1/admin/customer-service/quick-replies",
+    "annotationOperationId": "createCustomerServiceQuickReply"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "AdminCustomerServiceController",
+    "handler": "deleteQuickReply",
+    "loginDomain": "ADMIN",
+    "method": "DELETE",
+    "operationId": "AdminCustomerServiceController_deleteQuickReply",
+    "path": "/v1/admin/customer-service/quick-replies/{id}",
+    "status": "未实现",
+    "summary": "删除快捷回复",
+    "owner": "support",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 95,
+    "externalPath": "/api/v1/admin/customer-service/quick-replies/{id}",
+    "annotationOperationId": "deleteCustomerServiceQuickReply"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "AdminCustomerServiceController",
+    "handler": "tags",
+    "loginDomain": "ADMIN",
+    "method": "GET",
+    "operationId": "AdminCustomerServiceController_tags_1",
+    "path": "/v1/admin/customer-service/tags",
+    "status": "未实现",
+    "summary": "查询客服标签",
+    "owner": "support",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -4,
+    "externalPath": "/api/v1/admin/customer-service/tags",
+    "annotationOperationId": "listCustomerServiceTags"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "AdminCustomerServiceController",
+    "handler": "list",
+    "loginDomain": "ADMIN",
+    "method": "GET",
+    "operationId": "AdminCustomerServiceController_list",
+    "path": "/v1/admin/customer-service/tickets",
+    "status": "未实现",
+    "summary": "查询客服队列",
+    "owner": "support",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -4,
+    "externalPath": "/api/v1/admin/customer-service/tickets",
+    "annotationOperationId": "listAdminCustomerServiceTickets"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "AdminCustomerServiceController",
+    "handler": "get",
+    "loginDomain": "ADMIN",
+    "method": "GET",
+    "operationId": "AdminCustomerServiceController_get",
+    "path": "/v1/admin/customer-service/tickets/{id}",
+    "status": "未实现",
+    "summary": "查询客服工单",
+    "owner": "support",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 95,
+    "externalPath": "/api/v1/admin/customer-service/tickets/{id}",
+    "annotationOperationId": "getAdminCustomerServiceTicket"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "AdminCustomerServiceController",
+    "handler": "claim",
+    "loginDomain": "ADMIN",
+    "method": "POST",
+    "operationId": "AdminCustomerServiceController_claim",
+    "path": "/v1/admin/customer-service/tickets/{id}/claim",
+    "status": "未实现",
+    "summary": "原子认领客服工单",
+    "owner": "support",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 94,
+    "externalPath": "/api/v1/admin/customer-service/tickets/{id}/claim",
+    "annotationOperationId": "claimCustomerServiceTicket"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "AdminCustomerServiceController",
+    "handler": "note",
+    "loginDomain": "ADMIN",
+    "method": "POST",
+    "operationId": "AdminCustomerServiceController_note",
+    "path": "/v1/admin/customer-service/tickets/{id}/internal-notes",
+    "status": "未实现",
+    "summary": "添加不改变主状态的内部备注",
+    "owner": "support",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 94,
+    "externalPath": "/api/v1/admin/customer-service/tickets/{id}/internal-notes",
+    "annotationOperationId": "addCustomerServiceInternalNote"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "AdminCustomerServiceController",
+    "handler": "messages",
+    "loginDomain": "ADMIN",
+    "method": "GET",
+    "operationId": "AdminCustomerServiceController_messages",
+    "path": "/v1/admin/customer-service/tickets/{id}/messages",
+    "status": "未实现",
+    "summary": "游标查询客服消息",
+    "owner": "support",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 94,
+    "externalPath": "/api/v1/admin/customer-service/tickets/{id}/messages",
+    "annotationOperationId": "listAdminCustomerServiceMessages"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "AdminCustomerServiceController",
+    "handler": "reply",
+    "loginDomain": "ADMIN",
+    "method": "POST",
+    "operationId": "AdminCustomerServiceController_reply",
+    "path": "/v1/admin/customer-service/tickets/{id}/messages",
+    "status": "未实现",
+    "summary": "公开回复客服工单",
+    "owner": "support",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 94,
+    "externalPath": "/api/v1/admin/customer-service/tickets/{id}/messages",
+    "annotationOperationId": "replyCustomerServiceTicket"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "AdminCustomerServiceController",
+    "handler": "status",
+    "loginDomain": "ADMIN",
+    "method": "PUT",
+    "operationId": "AdminCustomerServiceController_status",
+    "path": "/v1/admin/customer-service/tickets/{id}/status",
+    "status": "未实现",
+    "summary": "按白名单更新客服工单状态",
+    "owner": "support",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 94,
+    "externalPath": "/api/v1/admin/customer-service/tickets/{id}/status",
+    "annotationOperationId": "updateCustomerServiceTicketStatus"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "AdminCustomerServiceController",
+    "handler": "tags",
+    "loginDomain": "ADMIN",
+    "method": "PUT",
+    "operationId": "AdminCustomerServiceController_tags",
+    "path": "/v1/admin/customer-service/tickets/{id}/tags",
+    "status": "未实现",
+    "summary": "替换工单标签",
+    "owner": "support",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 94,
+    "externalPath": "/api/v1/admin/customer-service/tickets/{id}/tags",
+    "annotationOperationId": "replaceCustomerServiceTicketTags"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "AdminCustomerServiceController",
+    "handler": "transfer",
+    "loginDomain": "ADMIN",
+    "method": "POST",
+    "operationId": "AdminCustomerServiceController_transfer",
+    "path": "/v1/admin/customer-service/tickets/{id}/transfer",
+    "status": "未实现",
+    "summary": "转交客服工单",
+    "owner": "support",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 94,
+    "externalPath": "/api/v1/admin/customer-service/tickets/{id}/transfer",
+    "annotationOperationId": "transferCustomerServiceTicket"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "AdminCustomerServiceController",
+    "handler": "transfers",
+    "loginDomain": "ADMIN",
+    "method": "GET",
+    "operationId": "AdminCustomerServiceController_transfers",
+    "path": "/v1/admin/customer-service/tickets/{id}/transfers",
+    "status": "未实现",
+    "summary": "查询客服转交记录",
+    "owner": "support",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 94,
+    "externalPath": "/api/v1/admin/customer-service/tickets/{id}/transfers",
+    "annotationOperationId": "listCustomerServiceTransfers"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "CustomerServiceAttachmentController",
+    "handler": "adminUpload",
+    "loginDomain": "ADMIN",
+    "method": "POST",
+    "operationId": "CustomerServiceAttachmentController_adminUpload",
+    "path": "/v1/admin/customer-service/tickets/{ticketId}/attachments",
+    "status": "未实现",
+    "summary": "客服上传工单附件",
+    "owner": "support",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 94,
+    "externalPath": "/api/v1/admin/customer-service/tickets/{ticketId}/attachments",
+    "annotationOperationId": "uploadAdminCustomerServiceAttachment"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "CustomerServiceAttachmentController",
+    "handler": "adminDelete",
+    "loginDomain": "ADMIN",
+    "method": "DELETE",
+    "operationId": "CustomerServiceAttachmentController_adminDelete",
+    "path": "/v1/admin/customer-service/tickets/{ticketId}/attachments/{attachmentId}",
+    "status": "未实现",
+    "summary": "客服删除临时附件",
+    "owner": "support",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 193,
+    "externalPath": "/api/v1/admin/customer-service/tickets/{ticketId}/attachments/{attachmentId}",
+    "annotationOperationId": "deleteAdminCustomerServiceAttachment"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "CustomerServiceAttachmentController",
+    "handler": "adminContent",
+    "loginDomain": "ADMIN",
+    "method": "GET",
+    "operationId": "CustomerServiceAttachmentController_adminContent",
+    "path": "/v1/admin/customer-service/tickets/{ticketId}/attachments/{attachmentId}/content",
+    "status": "未实现",
+    "summary": "客服读取工单附件",
+    "owner": "support",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 192,
+    "externalPath": "/api/v1/admin/customer-service/tickets/{ticketId}/attachments/{attachmentId}/content",
+    "annotationOperationId": "getAdminCustomerServiceAttachmentContent"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "RealtimeEventController",
+    "handler": "ticket",
+    "loginDomain": "ADMIN",
+    "method": "POST",
+    "operationId": "RealtimeEventController_ticket",
+    "path": "/v1/admin/event-tickets",
+    "status": "未实现",
+    "summary": "申请管理事件票据",
+    "owner": "platform",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -3,
+    "externalPath": "/api/v1/admin/event-tickets",
+    "annotationOperationId": "issueAdminEventTicket"
+  },
+  {
+    "authentication": "PUBLIC_OR_TICKET",
+    "controller": "RealtimeEventController",
+    "handler": "events",
+    "loginDomain": "ADMIN",
+    "method": "GET",
+    "operationId": "RealtimeEventController_events",
+    "path": "/v1/admin/events",
+    "status": "未实现",
+    "summary": "订阅管理事件",
+    "owner": "platform",
+    "responses": [
+      "200",
+      "400",
+      "403",
+      "500"
+    ],
+    "security": [],
+    "idempotencyKeyRequired": false,
+    "routePriority": -3,
+    "externalPath": "/api/v1/admin/events",
+    "annotationOperationId": "subscribeAdminEvents"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "FinanceController",
+    "handler": "adminSummary",
+    "loginDomain": "ADMIN",
+    "method": "GET",
+    "operationId": "FinanceController_adminSummary",
+    "path": "/v1/admin/finance/summary",
+    "status": "未实现",
+    "summary": "查询平台资金总览",
+    "owner": "finance",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -4,
+    "externalPath": "/api/v1/admin/finance/summary",
+    "annotationOperationId": "getAdminFinanceSummary"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "FinanceController",
+    "handler": "ledger",
+    "loginDomain": "ADMIN",
+    "method": "GET",
+    "operationId": "FinanceController_ledger",
+    "path": "/v1/admin/ledger-entries",
+    "status": "未实现",
+    "summary": "查询资金账本",
+    "owner": "finance",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -3,
+    "externalPath": "/api/v1/admin/ledger-entries",
+    "annotationOperationId": "listLedgerEntries"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "AdminMerchantApplicationController",
+    "handler": "list",
+    "loginDomain": "ADMIN",
+    "method": "GET",
+    "operationId": "AdminMerchantApplicationController_list",
+    "path": "/v1/admin/merchant-applications",
+    "status": "未实现",
+    "summary": "分页查询商户申请",
+    "owner": "merchant",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -3,
+    "externalPath": "/api/v1/admin/merchant-applications",
+    "annotationOperationId": "listAdminMerchantApplications"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "AdminMerchantApplicationController",
+    "handler": "get",
+    "loginDomain": "ADMIN",
+    "method": "GET",
+    "operationId": "AdminMerchantApplicationController_get",
+    "path": "/v1/admin/merchant-applications/{applicationId}",
+    "status": "未实现",
+    "summary": "查询商户申请审核详情",
+    "owner": "merchant",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 96,
+    "externalPath": "/api/v1/admin/merchant-applications/{applicationId}",
+    "annotationOperationId": "getAdminMerchantApplication"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "AdminMerchantApplicationController",
+    "handler": "approve",
+    "loginDomain": "ADMIN",
+    "method": "POST",
+    "operationId": "AdminMerchantApplicationController_approve",
+    "path": "/v1/admin/merchant-applications/{applicationId}/approval",
+    "status": "未实现",
+    "summary": "审核通过商户申请",
+    "owner": "merchant",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": true,
+    "routePriority": 95,
+    "externalPath": "/api/v1/admin/merchant-applications/{applicationId}/approval",
+    "annotationOperationId": "approveAdminMerchantApplication"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "AdminMerchantApplicationController",
+    "handler": "content",
+    "loginDomain": "ADMIN",
+    "method": "GET",
+    "operationId": "AdminMerchantApplicationController_content",
+    "path": "/v1/admin/merchant-applications/{applicationId}/media/{mediaId}/content",
+    "status": "未实现",
+    "summary": "读取申请私有经营图片",
+    "owner": "merchant",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "500",
+      "503"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 193,
+    "externalPath": "/api/v1/admin/merchant-applications/{applicationId}/media/{mediaId}/content",
+    "annotationOperationId": "getAdminMerchantApplicationMediaContent"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "AdminMerchantApplicationController",
+    "handler": "reject",
+    "loginDomain": "ADMIN",
+    "method": "POST",
+    "operationId": "AdminMerchantApplicationController_reject",
+    "path": "/v1/admin/merchant-applications/{applicationId}/rejection",
+    "status": "未实现",
+    "summary": "驳回商户申请",
+    "owner": "merchant",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": true,
+    "routePriority": 95,
+    "externalPath": "/api/v1/admin/merchant-applications/{applicationId}/rejection",
+    "annotationOperationId": "rejectAdminMerchantApplication"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "AdminOrderController",
+    "handler": "list",
+    "loginDomain": "ADMIN",
+    "method": "GET",
+    "operationId": "AdminOrderController_list",
+    "path": "/v1/admin/orders",
+    "status": "未实现",
+    "summary": "查询订单列表",
+    "owner": "trade",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -3,
+    "externalPath": "/api/v1/admin/orders",
+    "annotationOperationId": "listAdminOrders"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "AdminOrderController",
+    "handler": "get",
+    "loginDomain": "ADMIN",
+    "method": "GET",
+    "operationId": "AdminOrderController_get",
+    "path": "/v1/admin/orders/{id}",
+    "status": "未实现",
+    "summary": "查询订单详情",
+    "owner": "trade",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 96,
+    "externalPath": "/api/v1/admin/orders/{id}",
+    "annotationOperationId": "getAdminOrder"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "AdminRedemptionController",
+    "handler": "list",
+    "loginDomain": "ADMIN",
+    "method": "GET",
+    "operationId": "AdminRedemptionController_list",
+    "path": "/v1/admin/redemptions",
+    "status": "未实现",
+    "summary": "查询核销审计",
+    "owner": "trade",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -3,
+    "externalPath": "/api/v1/admin/redemptions",
+    "annotationOperationId": "listAdminRedemptions"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "AdminRedemptionController",
+    "handler": "get",
+    "loginDomain": "ADMIN",
+    "method": "GET",
+    "operationId": "AdminRedemptionController_get",
+    "path": "/v1/admin/redemptions/{id}",
+    "status": "未实现",
+    "summary": "核销审计详情",
+    "owner": "trade",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 96,
+    "externalPath": "/api/v1/admin/redemptions/{id}",
+    "annotationOperationId": "getAdminRedemption"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "AdminRefundController",
+    "handler": "list",
+    "loginDomain": "ADMIN",
+    "method": "GET",
+    "operationId": "AdminRefundController_list",
+    "path": "/v1/admin/refunds",
+    "status": "未实现",
+    "summary": "查询退款列表",
+    "owner": "finance",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -3,
+    "externalPath": "/api/v1/admin/refunds",
+    "annotationOperationId": "listAdminRefunds"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "AdminRefundController",
+    "handler": "create",
+    "loginDomain": "ADMIN",
+    "method": "POST",
+    "operationId": "AdminRefundController_create",
+    "path": "/v1/admin/refunds",
+    "status": "未实现",
+    "summary": "管理员发起退款",
+    "owner": "finance",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": true,
+    "routePriority": -3,
+    "externalPath": "/api/v1/admin/refunds",
+    "annotationOperationId": "createAdminRefund"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "AdminRefundController",
+    "handler": "get",
+    "loginDomain": "ADMIN",
+    "method": "GET",
+    "operationId": "AdminRefundController_get",
+    "path": "/v1/admin/refunds/{id}",
+    "status": "未实现",
+    "summary": "查询退款详情",
+    "owner": "finance",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 96,
+    "externalPath": "/api/v1/admin/refunds/{id}",
+    "annotationOperationId": "getAdminRefund"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "AdminRefundController",
+    "handler": "approve",
+    "loginDomain": "ADMIN",
+    "method": "POST",
+    "operationId": "AdminRefundController_approve",
+    "path": "/v1/admin/refunds/{id}/approval",
+    "status": "未实现",
+    "summary": "通过退款",
+    "owner": "finance",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": true,
+    "routePriority": 95,
+    "externalPath": "/api/v1/admin/refunds/{id}/approval",
+    "annotationOperationId": "approveAdminRefund"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "AdminRefundController",
+    "handler": "reject",
+    "loginDomain": "ADMIN",
+    "method": "POST",
+    "operationId": "AdminRefundController_reject",
+    "path": "/v1/admin/refunds/{id}/rejection",
+    "status": "未实现",
+    "summary": "驳回退款",
+    "owner": "finance",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": true,
+    "routePriority": 95,
+    "externalPath": "/api/v1/admin/refunds/{id}/rejection",
+    "annotationOperationId": "rejectAdminRefund"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "AdminRefundController",
+    "handler": "retry",
+    "loginDomain": "ADMIN",
+    "method": "POST",
+    "operationId": "AdminRefundController_retry",
+    "path": "/v1/admin/refunds/{id}/retry",
+    "status": "未实现",
+    "summary": "重试退款",
+    "owner": "finance",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": true,
+    "routePriority": 95,
+    "externalPath": "/api/v1/admin/refunds/{id}/retry",
+    "annotationOperationId": "retryAdminRefund"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "AdminRefundController",
+    "handler": "timeline",
+    "loginDomain": "ADMIN",
+    "method": "GET",
+    "operationId": "AdminRefundController_timeline",
+    "path": "/v1/admin/refunds/{id}/timeline",
+    "status": "未实现",
+    "summary": "查询退款时间线",
+    "owner": "finance",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 95,
+    "externalPath": "/api/v1/admin/refunds/{id}/timeline",
+    "annotationOperationId": "getAdminRefundTimeline"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "SettlementController",
+    "handler": "listAdmin",
+    "loginDomain": "ADMIN",
+    "method": "GET",
+    "operationId": "SettlementController_listAdmin",
+    "path": "/v1/admin/settlements",
+    "status": "未实现",
+    "summary": "查询结算批次",
+    "owner": "finance",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -3,
+    "externalPath": "/api/v1/admin/settlements",
+    "annotationOperationId": "listAdminSettlements"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "SettlementController",
+    "handler": "getAdmin",
+    "loginDomain": "ADMIN",
+    "method": "GET",
+    "operationId": "SettlementController_getAdmin",
+    "path": "/v1/admin/settlements/{id}",
+    "status": "未实现",
+    "summary": "结算详情",
+    "owner": "finance",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 96,
+    "externalPath": "/api/v1/admin/settlements/{id}",
+    "annotationOperationId": "getAdminSettlement"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "SettlementController",
+    "handler": "retry",
+    "loginDomain": "ADMIN",
+    "method": "POST",
+    "operationId": "SettlementController_retry",
+    "path": "/v1/admin/settlements/{id}/retry",
+    "status": "未实现",
+    "summary": "重试结算",
+    "owner": "finance",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": true,
+    "routePriority": 95,
+    "externalPath": "/api/v1/admin/settlements/{id}/retry",
+    "annotationOperationId": "retryAdminSettlement"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "AdminShopGovernanceController",
+    "handler": "list",
+    "loginDomain": "ADMIN",
+    "method": "GET",
+    "operationId": "AdminShopGovernanceController_list",
+    "path": "/v1/admin/shops",
+    "status": "未实现",
+    "summary": "分页查询治理门店",
+    "owner": "merchant",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -3,
+    "externalPath": "/api/v1/admin/shops",
+    "annotationOperationId": "listAdminShops"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "AdminShopGovernanceController",
+    "handler": "get",
+    "loginDomain": "ADMIN",
+    "method": "GET",
+    "operationId": "AdminShopGovernanceController_get",
+    "path": "/v1/admin/shops/{shopId}",
+    "status": "未实现",
+    "summary": "查询门店治理详情",
+    "owner": "merchant",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 96,
+    "externalPath": "/api/v1/admin/shops/{shopId}",
+    "annotationOperationId": "getAdminShop"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "AdminShopGovernanceController",
+    "handler": "activate",
+    "loginDomain": "ADMIN",
+    "method": "POST",
+    "operationId": "AdminShopGovernanceController_activate",
+    "path": "/v1/admin/shops/{shopId}/activation",
+    "status": "未实现",
+    "summary": "恢复门店营业",
+    "owner": "merchant",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": true,
+    "routePriority": 95,
+    "externalPath": "/api/v1/admin/shops/{shopId}/activation",
+    "annotationOperationId": "activateAdminShop"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "AdminShopGovernanceController",
+    "handler": "suspend",
+    "loginDomain": "ADMIN",
+    "method": "POST",
+    "operationId": "AdminShopGovernanceController_suspend",
+    "path": "/v1/admin/shops/{shopId}/suspension",
+    "status": "未实现",
+    "summary": "停用门店",
+    "owner": "merchant",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": true,
+    "routePriority": 95,
+    "externalPath": "/api/v1/admin/shops/{shopId}/suspension",
+    "annotationOperationId": "suspendAdminShop"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "AdminUserController",
+    "handler": "list",
+    "loginDomain": "ADMIN",
+    "method": "GET",
+    "operationId": "AdminUserController_list",
+    "path": "/v1/admin/users",
+    "status": "已实现",
+    "summary": "分页查询管理员",
+    "owner": "identity",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -3,
+    "externalPath": "/api/v1/admin/users",
+    "annotationOperationId": "listAdminUsers"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "AdminUserController",
+    "handler": "create",
+    "loginDomain": "ADMIN",
+    "method": "POST",
+    "operationId": "AdminUserController_create",
+    "path": "/v1/admin/users",
+    "status": "未实现",
+    "summary": "创建管理员",
+    "owner": "identity",
+    "responses": [
+      "201",
+      "400",
+      "401",
+      "403",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -3,
+    "externalPath": "/api/v1/admin/users",
+    "annotationOperationId": "createAdminUser"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "AdminUserController",
+    "handler": "get",
+    "loginDomain": "ADMIN",
+    "method": "GET",
+    "operationId": "AdminUserController_get",
+    "path": "/v1/admin/users/{adminUserId}",
+    "status": "已实现",
+    "summary": "查询管理员详情",
+    "owner": "identity",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 96,
+    "externalPath": "/api/v1/admin/users/{adminUserId}",
+    "annotationOperationId": "getAdminUser"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "AdminUserController",
+    "handler": "update",
+    "loginDomain": "ADMIN",
+    "method": "PUT",
+    "operationId": "AdminUserController_update",
+    "path": "/v1/admin/users/{adminUserId}",
+    "status": "未实现",
+    "summary": "编辑管理员",
+    "owner": "identity",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 96,
+    "externalPath": "/api/v1/admin/users/{adminUserId}",
+    "annotationOperationId": "updateAdminUser"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "AdminUserController",
+    "handler": "activate",
+    "loginDomain": "ADMIN",
+    "method": "POST",
+    "operationId": "AdminUserController_activate",
+    "path": "/v1/admin/users/{adminUserId}/activation",
+    "status": "未实现",
+    "summary": "启用管理员",
+    "owner": "identity",
+    "responses": [
+      "204",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 95,
+    "externalPath": "/api/v1/admin/users/{adminUserId}/activation",
+    "annotationOperationId": "activateAdminUser"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "AdminUserController",
+    "handler": "disable",
+    "loginDomain": "ADMIN",
+    "method": "POST",
+    "operationId": "AdminUserController_disable",
+    "path": "/v1/admin/users/{adminUserId}/disablement",
+    "status": "未实现",
+    "summary": "停用管理员",
+    "owner": "identity",
+    "responses": [
+      "204",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 95,
+    "externalPath": "/api/v1/admin/users/{adminUserId}/disablement",
+    "annotationOperationId": "disableAdminUser"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "AdminUserController",
+    "handler": "resetPassword",
+    "loginDomain": "ADMIN",
+    "method": "POST",
+    "operationId": "AdminUserController_resetPassword",
+    "path": "/v1/admin/users/{adminUserId}/password-reset",
+    "status": "未实现",
+    "summary": "重置管理员密码",
+    "owner": "identity",
+    "responses": [
+      "204",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 95,
+    "externalPath": "/api/v1/admin/users/{adminUserId}/password-reset",
+    "annotationOperationId": "resetAdminUserPassword"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "AdminVoucherReviewController",
+    "handler": "list",
+    "loginDomain": "ADMIN",
+    "method": "GET",
+    "operationId": "AdminVoucherReviewController_list",
+    "path": "/v1/admin/voucher-reviews",
+    "status": "未实现",
+    "summary": "分页查询团购券审核",
+    "owner": "product",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -3,
+    "externalPath": "/api/v1/admin/voucher-reviews",
+    "annotationOperationId": "listAdminVoucherReviews"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "AdminVoucherReviewController",
+    "handler": "get",
+    "loginDomain": "ADMIN",
+    "method": "GET",
+    "operationId": "AdminVoucherReviewController_get",
+    "path": "/v1/admin/voucher-reviews/{productId}",
+    "status": "未实现",
+    "summary": "查询团购券审核详情",
+    "owner": "product",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 96,
+    "externalPath": "/api/v1/admin/voucher-reviews/{productId}",
+    "annotationOperationId": "getAdminVoucherReview"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "AdminVoucherReviewController",
+    "handler": "approve",
+    "loginDomain": "ADMIN",
+    "method": "POST",
+    "operationId": "AdminVoucherReviewController_approve",
+    "path": "/v1/admin/voucher-reviews/{productId}/approval",
+    "status": "未实现",
+    "summary": "审核通过团购券",
+    "owner": "product",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": true,
+    "routePriority": 95,
+    "externalPath": "/api/v1/admin/voucher-reviews/{productId}/approval",
+    "annotationOperationId": "approveAdminVoucherReview"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "AdminVoucherReviewController",
+    "handler": "updatePlatformSubsidy",
+    "loginDomain": "ADMIN",
+    "method": "PUT",
+    "operationId": "AdminVoucherReviewController_updatePlatformSubsidy",
+    "path": "/v1/admin/voucher-reviews/{productId}/platform-subsidy",
+    "status": "未实现",
+    "summary": "设置单份券的平台补贴",
+    "owner": "product",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 95,
+    "externalPath": "/api/v1/admin/voucher-reviews/{productId}/platform-subsidy",
+    "annotationOperationId": "updateAdminVoucherPlatformSubsidy"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "AdminVoucherReviewController",
+    "handler": "reject",
+    "loginDomain": "ADMIN",
+    "method": "POST",
+    "operationId": "AdminVoucherReviewController_reject",
+    "path": "/v1/admin/voucher-reviews/{productId}/rejection",
+    "status": "未实现",
+    "summary": "驳回团购券",
+    "owner": "product",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": true,
+    "routePriority": 95,
+    "externalPath": "/api/v1/admin/voucher-reviews/{productId}/rejection",
+    "annotationOperationId": "rejectAdminVoucherReview"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "SettlementController",
+    "handler": "export",
+    "loginDomain": "ADMIN",
+    "method": "POST",
+    "operationId": "SettlementController_export",
+    "path": "/v1/admin/{resource}/export",
+    "status": "未实现",
+    "summary": "导出管理数据",
+    "owner": "platform",
+    "note": "兼容聚合入口；由各领域执行权限检查和白名单导出，保留资源别名、错误码及同步 XLSX 行为。",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 96,
+    "externalPath": "/api/v1/admin/{resource}/export",
+    "annotationOperationId": "exportAdminResource"
+  },
+  {
+    "authentication": "PUBLIC_OR_TICKET",
+    "controller": "AuthController",
+    "handler": "passwordLogin",
+    "loginDomain": "CONSUMER",
+    "method": "POST",
+    "operationId": "AuthController_passwordLogin",
+    "path": "/v1/auth/password-sessions",
+    "status": "已实现",
+    "summary": "消费者密码登录",
+    "owner": "identity",
+    "responses": [
+      "200",
+      "400",
+      "409",
+      "429",
+      "500"
+    ],
+    "security": [],
+    "idempotencyKeyRequired": false,
+    "routePriority": -3,
+    "externalPath": "/api/v1/auth/password-sessions",
+    "annotationOperationId": "createPasswordAuthSession"
+  },
+  {
+    "authentication": "PUBLIC_OR_TICKET",
+    "controller": "AuthController",
+    "handler": "register",
+    "loginDomain": "CONSUMER",
+    "method": "POST",
+    "operationId": "AuthController_register",
+    "path": "/v1/auth/registrations",
+    "status": "已实现",
+    "summary": "注册消费者并登录",
+    "owner": "identity",
+    "responses": [
+      "200",
+      "400",
+      "409",
+      "429",
+      "500"
+    ],
+    "security": [],
+    "idempotencyKeyRequired": false,
+    "routePriority": -3,
+    "externalPath": "/api/v1/auth/registrations",
+    "annotationOperationId": "registerConsumer"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "AuthController",
+    "handler": "logout",
+    "loginDomain": "CONSUMER",
+    "method": "DELETE",
+    "operationId": "AuthController_logout",
+    "path": "/v1/auth/session",
+    "status": "已实现",
+    "summary": "注销当前会话",
+    "owner": "identity",
+    "responses": [
+      "204",
+      "400",
+      "401",
+      "409",
+      "429",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -3,
+    "externalPath": "/api/v1/auth/session",
+    "annotationOperationId": "deleteAuthSession"
+  },
+  {
+    "authentication": "PUBLIC_OR_TICKET",
+    "controller": "AuthController",
+    "handler": "login",
+    "loginDomain": "CONSUMER",
+    "method": "POST",
+    "operationId": "AuthController_login",
+    "path": "/v1/auth/sessions",
+    "status": "已实现",
+    "summary": "短信验证码登录",
+    "owner": "identity",
+    "responses": [
+      "200",
+      "400",
+      "409",
+      "429",
+      "500"
+    ],
+    "security": [],
+    "idempotencyKeyRequired": false,
+    "routePriority": -3,
+    "externalPath": "/api/v1/auth/sessions",
+    "annotationOperationId": "createAuthSession"
+  },
+  {
+    "authentication": "PUBLIC_OR_TICKET",
+    "controller": "AuthController",
+    "handler": "sendCode",
+    "loginDomain": "CONSUMER",
+    "method": "POST",
+    "operationId": "AuthController_sendCode",
+    "path": "/v1/auth/sms-codes",
+    "status": "已实现",
+    "summary": "发送短信验证码",
+    "owner": "identity",
+    "responses": [
+      "204",
+      "400",
+      "409",
+      "429",
+      "500",
+      "503"
+    ],
+    "security": [],
+    "idempotencyKeyRequired": false,
+    "routePriority": -3,
+    "externalPath": "/api/v1/auth/sms-codes",
+    "annotationOperationId": "sendSmsCode"
+  },
+  {
+    "authentication": "PUBLIC_OR_TICKET",
+    "controller": "CityController",
+    "handler": "listCities",
+    "loginDomain": "CONSUMER",
+    "method": "GET",
+    "operationId": "CityController_listCities",
+    "path": "/v1/cities",
+    "status": "已实现",
+    "summary": "查询可用城市",
+    "owner": "merchant",
+    "responses": [
+      "200",
+      "400",
+      "500"
+    ],
+    "security": [],
+    "idempotencyKeyRequired": false,
+    "routePriority": -2,
+    "externalPath": "/api/v1/cities",
+    "annotationOperationId": "listCities"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "PostCommentController",
+    "handler": "delete",
+    "loginDomain": "CONSUMER",
+    "method": "DELETE",
+    "operationId": "PostCommentController_delete",
+    "path": "/v1/comments/{commentId}",
+    "status": "未实现",
+    "summary": "删除评论",
+    "owner": "content",
+    "responses": [
+      "204",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 97,
+    "externalPath": "/api/v1/comments/{commentId}",
+    "annotationOperationId": "deleteComment"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "PostCommentController",
+    "handler": "unlike",
+    "loginDomain": "CONSUMER",
+    "method": "DELETE",
+    "operationId": "PostCommentController_unlike",
+    "path": "/v1/comments/{commentId}/like",
+    "status": "未实现",
+    "summary": "取消评论点赞",
+    "owner": "content",
+    "responses": [
+      "204",
+      "400",
+      "401",
+      "404",
+      "409",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 96,
+    "externalPath": "/api/v1/comments/{commentId}/like",
+    "annotationOperationId": "unlikeComment"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "PostCommentController",
+    "handler": "like",
+    "loginDomain": "CONSUMER",
+    "method": "PUT",
+    "operationId": "PostCommentController_like",
+    "path": "/v1/comments/{commentId}/like",
+    "status": "未实现",
+    "summary": "点赞评论",
+    "owner": "content",
+    "responses": [
+      "204",
+      "400",
+      "401",
+      "404",
+      "409",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 96,
+    "externalPath": "/api/v1/comments/{commentId}/like",
+    "annotationOperationId": "likeComment"
+  },
+  {
+    "authentication": "OPTIONAL_VALID_TOKEN_IF_PRESENT",
+    "controller": "PostCommentController",
+    "handler": "listReplies",
+    "loginDomain": "CONSUMER",
+    "method": "GET",
+    "operationId": "PostCommentController_listReplies",
+    "path": "/v1/comments/{commentId}/replies",
+    "status": "未实现",
+    "summary": "查询评论回复",
+    "owner": "content",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "404",
+      "500"
+    ],
+    "security": [],
+    "idempotencyKeyRequired": false,
+    "routePriority": 96,
+    "externalPath": "/api/v1/comments/{commentId}/replies",
+    "annotationOperationId": "listCommentReplies"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "PostCommentController",
+    "handler": "createReply",
+    "loginDomain": "CONSUMER",
+    "method": "POST",
+    "operationId": "PostCommentController_createReply",
+    "path": "/v1/comments/{commentId}/replies",
+    "status": "未实现",
+    "summary": "回复评论",
+    "owner": "content",
+    "responses": [
+      "201",
+      "400",
+      "401",
+      "404",
+      "409",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 96,
+    "externalPath": "/api/v1/comments/{commentId}/replies",
+    "annotationOperationId": "createCommentReply"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "FeedController",
+    "handler": "listFollowingFeed",
+    "loginDomain": "CONSUMER",
+    "method": "GET",
+    "operationId": "FeedController_listFollowingFeed",
+    "path": "/v1/feeds/following",
+    "status": "未实现",
+    "summary": "查询关注动态",
+    "owner": "content",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -3,
+    "externalPath": "/api/v1/feeds/following",
+    "annotationOperationId": "listFollowingFeed"
+  },
+  {
+    "authentication": "OPTIONAL_VALID_TOKEN_IF_PRESENT",
+    "controller": "FeedController",
+    "handler": "listRecommendedFeed",
+    "loginDomain": "CONSUMER",
+    "method": "GET",
+    "operationId": "FeedController_listRecommendedFeed",
+    "path": "/v1/feeds/recommended",
+    "status": "未实现",
+    "summary": "查询推荐动态",
+    "owner": "content",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "404",
+      "500"
+    ],
+    "security": [],
+    "idempotencyKeyRequired": false,
+    "routePriority": -3,
+    "externalPath": "/api/v1/feeds/recommended",
+    "annotationOperationId": "listRecommendedFeed"
+  },
+  {
+    "authentication": "PUBLIC_OR_TICKET",
+    "controller": "LocationController",
+    "handler": "resolve",
+    "loginDomain": "CONSUMER",
+    "method": "POST",
+    "operationId": "LocationController_resolve",
+    "path": "/v1/location/context",
+    "status": "已实现",
+    "summary": "解析真实定位",
+    "owner": "merchant",
+    "responses": [
+      "200",
+      "400",
+      "500"
+    ],
+    "security": [],
+    "idempotencyKeyRequired": false,
+    "routePriority": -3,
+    "externalPath": "/api/v1/location/context",
+    "annotationOperationId": "resolveLocationContext"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "MediaAssetController",
+    "handler": "uploadImage",
+    "loginDomain": "CONSUMER",
+    "method": "POST",
+    "operationId": "MediaAssetController_uploadImage",
+    "path": "/v1/media/images",
+    "status": "未实现",
+    "summary": "上传临时图片",
+    "owner": "platform",
+    "responses": [
+      "201",
+      "400",
+      "401",
+      "413",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -3,
+    "externalPath": "/api/v1/media/images",
+    "annotationOperationId": "uploadImage"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "MediaAssetController",
+    "handler": "deleteTemporaryImage",
+    "loginDomain": "CONSUMER",
+    "method": "DELETE",
+    "operationId": "MediaAssetController_deleteTemporaryImage",
+    "path": "/v1/media/images/{mediaId}",
+    "status": "未实现",
+    "summary": "删除临时图片",
+    "owner": "platform",
+    "responses": [
+      "204",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 96,
+    "externalPath": "/api/v1/media/images/{mediaId}",
+    "annotationOperationId": "deleteTemporaryImage"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "MerchantAccountController",
+    "handler": "updateAvatar",
+    "loginDomain": "MERCHANT",
+    "method": "PUT",
+    "operationId": "MerchantAccountController_updateAvatar",
+    "path": "/v1/merchant/account/avatar",
+    "status": "未实现",
+    "summary": "修改商户本人头像",
+    "owner": "merchant",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -4,
+    "externalPath": "/api/v1/merchant/account/avatar",
+    "annotationOperationId": "updateCurrentMerchantAvatar"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "MerchantAccountController",
+    "handler": "updateNickname",
+    "loginDomain": "MERCHANT",
+    "method": "PUT",
+    "operationId": "MerchantAccountController_updateNickname",
+    "path": "/v1/merchant/account/nickname",
+    "status": "已实现",
+    "summary": "修改商户本人昵称",
+    "owner": "merchant",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -4,
+    "externalPath": "/api/v1/merchant/account/nickname",
+    "annotationOperationId": "updateCurrentMerchantNickname"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "MerchantAccountController",
+    "handler": "changePassword",
+    "loginDomain": "MERCHANT",
+    "method": "PUT",
+    "operationId": "MerchantAccountController_changePassword",
+    "path": "/v1/merchant/account/password",
+    "status": "已实现",
+    "summary": "修改商户本人密码",
+    "owner": "merchant",
+    "responses": [
+      "204",
+      "400",
+      "401",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -4,
+    "externalPath": "/api/v1/merchant/account/password",
+    "annotationOperationId": "changeCurrentMerchantPassword"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "MerchantAccountController",
+    "handler": "sendPasswordChangeCode",
+    "loginDomain": "MERCHANT",
+    "method": "POST",
+    "operationId": "MerchantAccountController_sendPasswordChangeCode",
+    "path": "/v1/merchant/account/password-change/sms-codes",
+    "status": "已实现",
+    "summary": "发送商户本人密码修改验证码",
+    "owner": "merchant",
+    "responses": [
+      "204",
+      "400",
+      "401",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -5,
+    "externalPath": "/api/v1/merchant/account/password-change/sms-codes",
+    "annotationOperationId": "sendCurrentMerchantPasswordChangeCode"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "MerchantAccountController",
+    "handler": "changePhone",
+    "loginDomain": "MERCHANT",
+    "method": "PUT",
+    "operationId": "MerchantAccountController_changePhone",
+    "path": "/v1/merchant/account/phone",
+    "status": "已实现",
+    "summary": "换绑商户本人手机号",
+    "owner": "merchant",
+    "responses": [
+      "204",
+      "400",
+      "401",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -4,
+    "externalPath": "/api/v1/merchant/account/phone",
+    "annotationOperationId": "changeCurrentMerchantPhone"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "MerchantAccountController",
+    "handler": "sendPhoneChangeCode",
+    "loginDomain": "MERCHANT",
+    "method": "POST",
+    "operationId": "MerchantAccountController_sendPhoneChangeCode",
+    "path": "/v1/merchant/account/phone-change/sms-codes",
+    "status": "已实现",
+    "summary": "发送商户新手机号换绑验证码",
+    "owner": "merchant",
+    "responses": [
+      "204",
+      "400",
+      "401",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -5,
+    "externalPath": "/api/v1/merchant/account/phone-change/sms-codes",
+    "annotationOperationId": "sendCurrentMerchantPhoneChangeCode"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "MerchantAccountController",
+    "handler": "profile",
+    "loginDomain": "MERCHANT",
+    "method": "GET",
+    "operationId": "MerchantAccountController_profile",
+    "path": "/v1/merchant/account/profile",
+    "status": "已实现",
+    "summary": "查询商户本人资料",
+    "owner": "merchant",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -4,
+    "externalPath": "/api/v1/merchant/account/profile",
+    "annotationOperationId": "getCurrentMerchantProfile"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "MerchantRefundController",
+    "handler": "list",
+    "loginDomain": "MERCHANT",
+    "method": "GET",
+    "operationId": "MerchantRefundController_list",
+    "path": "/v1/merchant/after-sales",
+    "status": "未实现",
+    "summary": "查询门店售后",
+    "owner": "finance",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -3,
+    "externalPath": "/api/v1/merchant/after-sales",
+    "annotationOperationId": "listMerchantAfterSales"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "MerchantRefundController",
+    "handler": "create",
+    "loginDomain": "MERCHANT",
+    "method": "POST",
+    "operationId": "MerchantRefundController_create",
+    "path": "/v1/merchant/after-sales",
+    "status": "未实现",
+    "summary": "发起门店退款申请",
+    "owner": "finance",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": true,
+    "routePriority": -3,
+    "externalPath": "/api/v1/merchant/after-sales",
+    "annotationOperationId": "createMerchantAfterSale"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "MerchantRefundController",
+    "handler": "candidate",
+    "loginDomain": "MERCHANT",
+    "method": "GET",
+    "operationId": "MerchantRefundController_candidate",
+    "path": "/v1/merchant/after-sales/candidate",
+    "status": "未实现",
+    "summary": "查询退款候选订单",
+    "owner": "finance",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -4,
+    "externalPath": "/api/v1/merchant/after-sales/candidate",
+    "annotationOperationId": "getMerchantRefundCandidate"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "MerchantRefundController",
+    "handler": "get",
+    "loginDomain": "MERCHANT",
+    "method": "GET",
+    "operationId": "MerchantRefundController_get",
+    "path": "/v1/merchant/after-sales/{id}",
+    "status": "未实现",
+    "summary": "查询售后详情",
+    "owner": "finance",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 96,
+    "externalPath": "/api/v1/merchant/after-sales/{id}",
+    "annotationOperationId": "getMerchantAfterSale"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "MerchantRefundController",
+    "handler": "timeline",
+    "loginDomain": "MERCHANT",
+    "method": "GET",
+    "operationId": "MerchantRefundController_timeline",
+    "path": "/v1/merchant/after-sales/{id}/timeline",
+    "status": "未实现",
+    "summary": "查询售后时间线",
+    "owner": "finance",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 95,
+    "externalPath": "/api/v1/merchant/after-sales/{id}/timeline",
+    "annotationOperationId": "getMerchantAfterSaleTimeline"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "MerchantApplicationController",
+    "handler": "current",
+    "loginDomain": "MERCHANT",
+    "method": "GET",
+    "operationId": "MerchantApplicationController_current",
+    "path": "/v1/merchant/application",
+    "status": "未实现",
+    "summary": "查询当前商户入驻申请",
+    "owner": "merchant",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -3,
+    "externalPath": "/api/v1/merchant/application",
+    "annotationOperationId": "getMerchantApplication"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "MerchantApplicationController",
+    "handler": "save",
+    "loginDomain": "MERCHANT",
+    "method": "PUT",
+    "operationId": "MerchantApplicationController_save",
+    "path": "/v1/merchant/application",
+    "status": "未实现",
+    "summary": "保存商户入驻草稿",
+    "owner": "merchant",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "409",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -3,
+    "externalPath": "/api/v1/merchant/application",
+    "annotationOperationId": "saveMerchantApplicationDraft"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "MerchantApplicationController",
+    "handler": "submit",
+    "loginDomain": "MERCHANT",
+    "method": "POST",
+    "operationId": "MerchantApplicationController_submit",
+    "path": "/v1/merchant/application/submission",
+    "status": "未实现",
+    "summary": "提交商户入驻申请",
+    "owner": "merchant",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "409",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": true,
+    "routePriority": -4,
+    "externalPath": "/api/v1/merchant/application/submission",
+    "annotationOperationId": "submitMerchantApplication"
+  },
+  {
+    "authentication": "PUBLIC_OR_TICKET",
+    "controller": "MerchantAuthController",
+    "handler": "login",
+    "loginDomain": "MERCHANT",
+    "method": "POST",
+    "operationId": "MerchantAuthController_login",
+    "path": "/v1/merchant/auth/login",
+    "status": "已实现",
+    "summary": "商户短信登录",
+    "owner": "merchant",
+    "responses": [
+      "200",
+      "400",
+      "500",
+      "503"
+    ],
+    "security": [],
+    "idempotencyKeyRequired": false,
+    "routePriority": -4,
+    "externalPath": "/api/v1/merchant/auth/login",
+    "annotationOperationId": "loginMerchant"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "MerchantAuthController",
+    "handler": "logout",
+    "loginDomain": "MERCHANT",
+    "method": "POST",
+    "operationId": "MerchantAuthController_logout",
+    "path": "/v1/merchant/auth/logout",
+    "status": "已实现",
+    "summary": "注销商户当前会话",
+    "owner": "merchant",
+    "responses": [
+      "204",
+      "400",
+      "401",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -4,
+    "externalPath": "/api/v1/merchant/auth/logout",
+    "annotationOperationId": "logoutMerchant"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "MerchantAuthController",
+    "handler": "me",
+    "loginDomain": "MERCHANT",
+    "method": "GET",
+    "operationId": "MerchantAuthController_me",
+    "path": "/v1/merchant/auth/me",
+    "status": "已实现",
+    "summary": "查询当前商户账号",
+    "owner": "merchant",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -4,
+    "externalPath": "/api/v1/merchant/auth/me",
+    "annotationOperationId": "getCurrentMerchant"
+  },
+  {
+    "authentication": "PUBLIC_OR_TICKET",
+    "controller": "MerchantAuthController",
+    "handler": "passwordLogin",
+    "loginDomain": "MERCHANT",
+    "method": "POST",
+    "operationId": "MerchantAuthController_passwordLogin",
+    "path": "/v1/merchant/auth/password-sessions",
+    "status": "已实现",
+    "summary": "商户密码登录",
+    "owner": "merchant",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "429",
+      "500"
+    ],
+    "security": [],
+    "idempotencyKeyRequired": false,
+    "routePriority": -4,
+    "externalPath": "/api/v1/merchant/auth/password-sessions",
+    "annotationOperationId": "createMerchantPasswordSession"
+  },
+  {
+    "authentication": "PUBLIC_OR_TICKET",
+    "controller": "MerchantAuthController",
+    "handler": "register",
+    "loginDomain": "MERCHANT",
+    "method": "POST",
+    "operationId": "MerchantAuthController_register",
+    "path": "/v1/merchant/auth/registrations",
+    "status": "已实现",
+    "summary": "注册商户并登录",
+    "owner": "merchant",
+    "responses": [
+      "200",
+      "400",
+      "500"
+    ],
+    "security": [],
+    "idempotencyKeyRequired": false,
+    "routePriority": -4,
+    "externalPath": "/api/v1/merchant/auth/registrations",
+    "annotationOperationId": "registerMerchant"
+  },
+  {
+    "authentication": "PUBLIC_OR_TICKET",
+    "controller": "MerchantAuthController",
+    "handler": "sendCode",
+    "loginDomain": "MERCHANT",
+    "method": "POST",
+    "operationId": "MerchantAuthController_sendCode",
+    "path": "/v1/merchant/auth/sms-codes",
+    "status": "已实现",
+    "summary": "发送商户短信验证码",
+    "owner": "merchant",
+    "responses": [
+      "204",
+      "400",
+      "429",
+      "500",
+      "503"
+    ],
+    "security": [],
+    "idempotencyKeyRequired": false,
+    "routePriority": -4,
+    "externalPath": "/api/v1/merchant/auth/sms-codes",
+    "annotationOperationId": "sendMerchantSmsCode"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "BusinessMediaController",
+    "handler": "upload",
+    "loginDomain": "MERCHANT",
+    "method": "POST",
+    "operationId": "BusinessMediaController_upload",
+    "path": "/v1/merchant/business-media/images",
+    "status": "未实现",
+    "summary": "上传临时经营图片",
+    "owner": "platform",
+    "responses": [
+      "201",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "500",
+      "503"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -4,
+    "externalPath": "/api/v1/merchant/business-media/images",
+    "annotationOperationId": "uploadMerchantBusinessImage"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "BusinessMediaController",
+    "handler": "delete",
+    "loginDomain": "MERCHANT",
+    "method": "DELETE",
+    "operationId": "BusinessMediaController_delete",
+    "path": "/v1/merchant/business-media/images/{mediaId}",
+    "status": "未实现",
+    "summary": "删除临时经营图片",
+    "owner": "platform",
+    "responses": [
+      "204",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 95,
+    "externalPath": "/api/v1/merchant/business-media/images/{mediaId}",
+    "annotationOperationId": "deleteMerchantBusinessImage"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "BusinessMediaController",
+    "handler": "content",
+    "loginDomain": "MERCHANT",
+    "method": "GET",
+    "operationId": "BusinessMediaController_content",
+    "path": "/v1/merchant/business-media/images/{mediaId}/content",
+    "status": "未实现",
+    "summary": "鉴权读取私有经营图片",
+    "owner": "platform",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "500",
+      "503"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 94,
+    "externalPath": "/api/v1/merchant/business-media/images/{mediaId}/content",
+    "annotationOperationId": "getMerchantBusinessImageContent"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "CustomerServiceController",
+    "handler": "merchantList",
+    "loginDomain": "MERCHANT",
+    "method": "GET",
+    "operationId": "CustomerServiceController_merchantList",
+    "path": "/v1/merchant/customer-service/tickets",
+    "status": "未实现",
+    "summary": "查询当前商户账号的客服工单",
+    "owner": "support",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -4,
+    "externalPath": "/api/v1/merchant/customer-service/tickets",
+    "annotationOperationId": "listMerchantCustomerServiceTickets"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "CustomerServiceController",
+    "handler": "merchantCreate",
+    "loginDomain": "MERCHANT",
+    "method": "POST",
+    "operationId": "CustomerServiceController_merchantCreate",
+    "path": "/v1/merchant/customer-service/tickets",
+    "status": "未实现",
+    "summary": "商户创建平台客服工单",
+    "owner": "support",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -4,
+    "externalPath": "/api/v1/merchant/customer-service/tickets",
+    "annotationOperationId": "createMerchantCustomerServiceTicket"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "CustomerServiceController",
+    "handler": "merchantGet",
+    "loginDomain": "MERCHANT",
+    "method": "GET",
+    "operationId": "CustomerServiceController_merchantGet",
+    "path": "/v1/merchant/customer-service/tickets/{id}",
+    "status": "未实现",
+    "summary": "查询商户客服工单详情",
+    "owner": "support",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 95,
+    "externalPath": "/api/v1/merchant/customer-service/tickets/{id}",
+    "annotationOperationId": "getMerchantCustomerServiceTicket"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "CustomerServiceController",
+    "handler": "merchantMessages",
+    "loginDomain": "MERCHANT",
+    "method": "GET",
+    "operationId": "CustomerServiceController_merchantMessages",
+    "path": "/v1/merchant/customer-service/tickets/{id}/messages",
+    "status": "未实现",
+    "summary": "游标查询商户客服消息",
+    "owner": "support",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 94,
+    "externalPath": "/api/v1/merchant/customer-service/tickets/{id}/messages",
+    "annotationOperationId": "listMerchantCustomerServiceMessages"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "CustomerServiceController",
+    "handler": "merchantReply",
+    "loginDomain": "MERCHANT",
+    "method": "POST",
+    "operationId": "CustomerServiceController_merchantReply",
+    "path": "/v1/merchant/customer-service/tickets/{id}/messages",
+    "status": "未实现",
+    "summary": "回复商户客服工单",
+    "owner": "support",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 94,
+    "externalPath": "/api/v1/merchant/customer-service/tickets/{id}/messages",
+    "annotationOperationId": "replyMerchantCustomerServiceTicket"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "CustomerServiceAttachmentController",
+    "handler": "merchantUpload",
+    "loginDomain": "MERCHANT",
+    "method": "POST",
+    "operationId": "CustomerServiceAttachmentController_merchantUpload",
+    "path": "/v1/merchant/customer-service/tickets/{ticketId}/attachments",
+    "status": "未实现",
+    "summary": "商户上传客服附件",
+    "owner": "support",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 94,
+    "externalPath": "/api/v1/merchant/customer-service/tickets/{ticketId}/attachments",
+    "annotationOperationId": "uploadMerchantCustomerServiceAttachment"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "CustomerServiceAttachmentController",
+    "handler": "merchantDelete",
+    "loginDomain": "MERCHANT",
+    "method": "DELETE",
+    "operationId": "CustomerServiceAttachmentController_merchantDelete",
+    "path": "/v1/merchant/customer-service/tickets/{ticketId}/attachments/{attachmentId}",
+    "status": "未实现",
+    "summary": "商户删除临时客服附件",
+    "owner": "support",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 193,
+    "externalPath": "/api/v1/merchant/customer-service/tickets/{ticketId}/attachments/{attachmentId}",
+    "annotationOperationId": "deleteMerchantCustomerServiceAttachment"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "CustomerServiceAttachmentController",
+    "handler": "merchantContent",
+    "loginDomain": "MERCHANT",
+    "method": "GET",
+    "operationId": "CustomerServiceAttachmentController_merchantContent",
+    "path": "/v1/merchant/customer-service/tickets/{ticketId}/attachments/{attachmentId}/content",
+    "status": "未实现",
+    "summary": "商户读取客服附件",
+    "owner": "support",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 192,
+    "externalPath": "/api/v1/merchant/customer-service/tickets/{ticketId}/attachments/{attachmentId}/content",
+    "annotationOperationId": "getMerchantCustomerServiceAttachmentContent"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "FinanceController",
+    "handler": "serviceFeePolicy",
+    "loginDomain": "MERCHANT",
+    "method": "GET",
+    "operationId": "FinanceController_serviceFeePolicy",
+    "path": "/v1/merchant/finance/service-fee-policy",
+    "status": "未实现",
+    "summary": "查询当前门店软件服务费规则",
+    "owner": "finance",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -4,
+    "externalPath": "/api/v1/merchant/finance/service-fee-policy",
+    "annotationOperationId": "getMerchantServiceFeePolicy"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "FinanceController",
+    "handler": "summary",
+    "loginDomain": "MERCHANT",
+    "method": "GET",
+    "operationId": "FinanceController_summary",
+    "path": "/v1/merchant/finance/summary",
+    "status": "未实现",
+    "summary": "查询商户财务摘要",
+    "owner": "finance",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -4,
+    "externalPath": "/api/v1/merchant/finance/summary",
+    "annotationOperationId": "getMerchantFinanceSummary"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "FinanceController",
+    "handler": "today",
+    "loginDomain": "MERCHANT",
+    "method": "GET",
+    "operationId": "FinanceController_today",
+    "path": "/v1/merchant/finance/today",
+    "status": "未实现",
+    "summary": "查询商户今日团购收银",
+    "owner": "finance",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -4,
+    "externalPath": "/api/v1/merchant/finance/today",
+    "annotationOperationId": "getMerchantTodayFinance"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "MerchantOrderController",
+    "handler": "list",
+    "loginDomain": "MERCHANT",
+    "method": "GET",
+    "operationId": "MerchantOrderController_list",
+    "path": "/v1/merchant/orders",
+    "status": "未实现",
+    "summary": "查询门店订单",
+    "owner": "trade",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -3,
+    "externalPath": "/api/v1/merchant/orders",
+    "annotationOperationId": "listMerchantOrders"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "MerchantRedemptionController",
+    "handler": "list",
+    "loginDomain": "MERCHANT",
+    "method": "GET",
+    "operationId": "MerchantRedemptionController_list",
+    "path": "/v1/merchant/redemptions",
+    "status": "未实现",
+    "summary": "按状态、关键词和日期查询门店核销",
+    "owner": "trade",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -3,
+    "externalPath": "/api/v1/merchant/redemptions",
+    "annotationOperationId": "listMerchantRedemptions"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "MerchantRedemptionController",
+    "handler": "confirm",
+    "loginDomain": "MERCHANT",
+    "method": "POST",
+    "operationId": "MerchantRedemptionController_confirm",
+    "path": "/v1/merchant/redemptions",
+    "status": "未实现",
+    "summary": "确认核销",
+    "owner": "trade",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": true,
+    "routePriority": -3,
+    "externalPath": "/api/v1/merchant/redemptions",
+    "annotationOperationId": "confirmMerchantRedemption"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "MerchantRedemptionController",
+    "handler": "preview",
+    "loginDomain": "MERCHANT",
+    "method": "POST",
+    "operationId": "MerchantRedemptionController_preview",
+    "path": "/v1/merchant/redemptions/previews/by-code",
+    "status": "未实现",
+    "summary": "券码核销预览",
+    "owner": "trade",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -5,
+    "externalPath": "/api/v1/merchant/redemptions/previews/by-code",
+    "annotationOperationId": "previewMerchantRedemptionByCode"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "MerchantRedemptionController",
+    "handler": "previewQr",
+    "loginDomain": "MERCHANT",
+    "method": "POST",
+    "operationId": "MerchantRedemptionController_previewQr",
+    "path": "/v1/merchant/redemptions/previews/by-qr-token",
+    "status": "未实现",
+    "summary": "固定二维码核销预览",
+    "owner": "trade",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -5,
+    "externalPath": "/api/v1/merchant/redemptions/previews/by-qr-token",
+    "annotationOperationId": "previewMerchantRedemptionByQrToken"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "MerchantRedemptionController",
+    "handler": "get",
+    "loginDomain": "MERCHANT",
+    "method": "GET",
+    "operationId": "MerchantRedemptionController_get",
+    "path": "/v1/merchant/redemptions/{id}",
+    "status": "未实现",
+    "summary": "查询门店核销详情",
+    "owner": "trade",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 96,
+    "externalPath": "/api/v1/merchant/redemptions/{id}",
+    "annotationOperationId": "getMerchantRedemption"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "MerchantRedemptionController",
+    "handler": "income",
+    "loginDomain": "MERCHANT",
+    "method": "GET",
+    "operationId": "MerchantRedemptionController_income",
+    "path": "/v1/merchant/redemptions/{id}/income-breakdown",
+    "status": "未实现",
+    "summary": "查询核销收入明细",
+    "owner": "trade",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 95,
+    "externalPath": "/api/v1/merchant/redemptions/{id}/income-breakdown",
+    "annotationOperationId": "getMerchantRedemptionIncomeBreakdown"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "MerchantRedemptionController",
+    "handler": "updateNote",
+    "loginDomain": "MERCHANT",
+    "method": "PUT",
+    "operationId": "MerchantRedemptionController_updateNote",
+    "path": "/v1/merchant/redemptions/{id}/note",
+    "status": "未实现",
+    "summary": "更新核销商家备注",
+    "owner": "trade",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 95,
+    "externalPath": "/api/v1/merchant/redemptions/{id}/note",
+    "annotationOperationId": "updateMerchantRedemptionNote"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "MerchantRedemptionController",
+    "handler": "reverse",
+    "loginDomain": "MERCHANT",
+    "method": "POST",
+    "operationId": "MerchantRedemptionController_reverse",
+    "path": "/v1/merchant/redemptions/{id}/reversal",
+    "status": "未实现",
+    "summary": "撤销核销",
+    "owner": "trade",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": true,
+    "routePriority": 95,
+    "externalPath": "/api/v1/merchant/redemptions/{id}/reversal",
+    "annotationOperationId": "reverseMerchantRedemption"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "MerchantReferenceController",
+    "handler": "cities",
+    "loginDomain": "MERCHANT",
+    "method": "GET",
+    "operationId": "MerchantReferenceController_cities",
+    "path": "/v1/merchant/reference/cities",
+    "status": "已实现",
+    "summary": "查询商户可选城市",
+    "owner": "merchant",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -4,
+    "externalPath": "/api/v1/merchant/reference/cities",
+    "annotationOperationId": "listMerchantReferenceCities"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "MerchantReferenceController",
+    "handler": "shopTypes",
+    "loginDomain": "MERCHANT",
+    "method": "GET",
+    "operationId": "MerchantReferenceController_shopTypes",
+    "path": "/v1/merchant/reference/shop-types",
+    "status": "已实现",
+    "summary": "查询商户可选门店类目",
+    "owner": "merchant",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -4,
+    "externalPath": "/api/v1/merchant/reference/shop-types",
+    "annotationOperationId": "listMerchantReferenceShopTypes"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "SettlementController",
+    "handler": "listMerchant",
+    "loginDomain": "MERCHANT",
+    "method": "GET",
+    "operationId": "SettlementController_listMerchant",
+    "path": "/v1/merchant/settlements",
+    "status": "未实现",
+    "summary": "查询商户结算",
+    "owner": "finance",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -3,
+    "externalPath": "/api/v1/merchant/settlements",
+    "annotationOperationId": "listMerchantSettlements"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "SettlementController",
+    "handler": "getMerchant",
+    "loginDomain": "MERCHANT",
+    "method": "GET",
+    "operationId": "SettlementController_getMerchant",
+    "path": "/v1/merchant/settlements/{id}",
+    "status": "未实现",
+    "summary": "商户结算详情",
+    "owner": "finance",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 96,
+    "externalPath": "/api/v1/merchant/settlements/{id}",
+    "annotationOperationId": "getMerchantSettlement"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "MerchantStaffController",
+    "handler": "list",
+    "loginDomain": "MERCHANT",
+    "method": "GET",
+    "operationId": "MerchantStaffController_list",
+    "path": "/v1/merchant/staff",
+    "status": "未实现",
+    "summary": "查询员工",
+    "owner": "merchant",
+    "responses": [
+      "400",
+      "401",
+      "403",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -3,
+    "externalPath": "/api/v1/merchant/staff",
+    "annotationOperationId": "listMerchantStaff"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "MerchantStaffController",
+    "handler": "invite",
+    "loginDomain": "MERCHANT",
+    "method": "POST",
+    "operationId": "MerchantStaffController_invite",
+    "path": "/v1/merchant/staff-invitations",
+    "status": "未实现",
+    "summary": "签发员工邀请凭证",
+    "owner": "merchant",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "500",
+      "503"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": true,
+    "routePriority": -3,
+    "externalPath": "/api/v1/merchant/staff-invitations",
+    "annotationOperationId": "createMerchantStaffInvitation"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "MerchantStaffController",
+    "handler": "accept",
+    "loginDomain": "MERCHANT",
+    "method": "POST",
+    "operationId": "MerchantStaffController_accept",
+    "path": "/v1/merchant/staff-invitations/acceptance",
+    "status": "未实现",
+    "summary": "接受员工邀请",
+    "owner": "merchant",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "409",
+      "429",
+      "500",
+      "503"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": true,
+    "routePriority": -4,
+    "externalPath": "/api/v1/merchant/staff-invitations/acceptance",
+    "annotationOperationId": "acceptMerchantStaffInvitation"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "MerchantStaffController",
+    "handler": "revoke",
+    "loginDomain": "MERCHANT",
+    "method": "POST",
+    "operationId": "MerchantStaffController_revoke",
+    "path": "/v1/merchant/staff-invitations/{id}/revocation",
+    "status": "未实现",
+    "summary": "撤销员工邀请",
+    "owner": "merchant",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": true,
+    "routePriority": 95,
+    "externalPath": "/api/v1/merchant/staff-invitations/{id}/revocation",
+    "annotationOperationId": "revokeMerchantStaffInvitation"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "MerchantStaffController",
+    "handler": "activate",
+    "loginDomain": "MERCHANT",
+    "method": "POST",
+    "operationId": "MerchantStaffController_activate",
+    "path": "/v1/merchant/staff/{id}/activation",
+    "status": "未实现",
+    "summary": "启用员工",
+    "owner": "merchant",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": true,
+    "routePriority": 95,
+    "externalPath": "/api/v1/merchant/staff/{id}/activation",
+    "annotationOperationId": "activateMerchantStaff"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "MerchantStaffController",
+    "handler": "disable",
+    "loginDomain": "MERCHANT",
+    "method": "POST",
+    "operationId": "MerchantStaffController_disable",
+    "path": "/v1/merchant/staff/{id}/disablement",
+    "status": "未实现",
+    "summary": "停用员工",
+    "owner": "merchant",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": true,
+    "routePriority": 95,
+    "externalPath": "/api/v1/merchant/staff/{id}/disablement",
+    "annotationOperationId": "disableMerchantStaff"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "MerchantVoucherProductController",
+    "handler": "list",
+    "loginDomain": "MERCHANT",
+    "method": "GET",
+    "operationId": "MerchantVoucherProductController_list",
+    "path": "/v1/merchant/voucher-products",
+    "status": "未实现",
+    "summary": "查询商户团购券",
+    "owner": "product",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -3,
+    "externalPath": "/api/v1/merchant/voucher-products",
+    "annotationOperationId": "listMerchantVoucherProducts"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "MerchantVoucherProductController",
+    "handler": "create",
+    "loginDomain": "MERCHANT",
+    "method": "POST",
+    "operationId": "MerchantVoucherProductController_create",
+    "path": "/v1/merchant/voucher-products",
+    "status": "未实现",
+    "summary": "创建团购券草稿",
+    "owner": "product",
+    "responses": [
+      "201",
+      "400",
+      "401",
+      "403",
+      "404",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -3,
+    "externalPath": "/api/v1/merchant/voucher-products",
+    "annotationOperationId": "createMerchantVoucherProduct"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "MerchantVoucherProductController",
+    "handler": "delete",
+    "loginDomain": "MERCHANT",
+    "method": "DELETE",
+    "operationId": "MerchantVoucherProductController_delete",
+    "path": "/v1/merchant/voucher-products/{productId}",
+    "status": "未实现",
+    "summary": "删除团购券草稿",
+    "owner": "product",
+    "responses": [
+      "204",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 96,
+    "externalPath": "/api/v1/merchant/voucher-products/{productId}",
+    "annotationOperationId": "deleteMerchantVoucherProduct"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "MerchantVoucherProductController",
+    "handler": "get",
+    "loginDomain": "MERCHANT",
+    "method": "GET",
+    "operationId": "MerchantVoucherProductController_get",
+    "path": "/v1/merchant/voucher-products/{productId}",
+    "status": "未实现",
+    "summary": "查询商户团购券详情",
+    "owner": "product",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 96,
+    "externalPath": "/api/v1/merchant/voucher-products/{productId}",
+    "annotationOperationId": "getMerchantVoucherProduct"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "MerchantVoucherProductController",
+    "handler": "update",
+    "loginDomain": "MERCHANT",
+    "method": "PUT",
+    "operationId": "MerchantVoucherProductController_update",
+    "path": "/v1/merchant/voucher-products/{productId}",
+    "status": "未实现",
+    "summary": "保存团购券草稿",
+    "owner": "product",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "500",
+      "503"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 96,
+    "externalPath": "/api/v1/merchant/voucher-products/{productId}",
+    "annotationOperationId": "updateMerchantVoucherProduct"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "MerchantVoucherProductController",
+    "handler": "copy",
+    "loginDomain": "MERCHANT",
+    "method": "POST",
+    "operationId": "MerchantVoucherProductController_copy",
+    "path": "/v1/merchant/voucher-products/{productId}/copies",
+    "status": "未实现",
+    "summary": "复制团购券草稿",
+    "owner": "product",
+    "responses": [
+      "201",
+      "400",
+      "401",
+      "403",
+      "404",
+      "500",
+      "503"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 95,
+    "externalPath": "/api/v1/merchant/voucher-products/{productId}/copies",
+    "annotationOperationId": "copyMerchantVoucherProduct"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "MerchantVoucherProductController",
+    "handler": "offSale",
+    "loginDomain": "MERCHANT",
+    "method": "POST",
+    "operationId": "MerchantVoucherProductController_offSale",
+    "path": "/v1/merchant/voucher-products/{productId}/off-sale",
+    "status": "未实现",
+    "summary": "下架团购券",
+    "owner": "product",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": true,
+    "routePriority": 95,
+    "externalPath": "/api/v1/merchant/voucher-products/{productId}/off-sale",
+    "annotationOperationId": "offSaleMerchantVoucherProduct"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "MerchantVoucherProductController",
+    "handler": "submit",
+    "loginDomain": "MERCHANT",
+    "method": "POST",
+    "operationId": "MerchantVoucherProductController_submit",
+    "path": "/v1/merchant/voucher-products/{productId}/submission",
+    "status": "未实现",
+    "summary": "提交团购券审核",
+    "owner": "product",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": true,
+    "routePriority": 95,
+    "externalPath": "/api/v1/merchant/voucher-products/{productId}/submission",
+    "annotationOperationId": "submitMerchantVoucherProduct"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "PostController",
+    "handler": "createPost",
+    "loginDomain": "CONSUMER",
+    "method": "POST",
+    "operationId": "PostController_createPost",
+    "path": "/v1/posts",
+    "status": "未实现",
+    "summary": "发布动态",
+    "owner": "content",
+    "responses": [
+      "201",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -2,
+    "externalPath": "/api/v1/posts",
+    "annotationOperationId": "createPost"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "PostController",
+    "handler": "deletePost",
+    "loginDomain": "CONSUMER",
+    "method": "DELETE",
+    "operationId": "PostController_deletePost",
+    "path": "/v1/posts/{postId}",
+    "status": "未实现",
+    "summary": "删除动态",
+    "owner": "content",
+    "responses": [
+      "204",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 97,
+    "externalPath": "/api/v1/posts/{postId}",
+    "annotationOperationId": "deletePost"
+  },
+  {
+    "authentication": "OPTIONAL_VALID_TOKEN_IF_PRESENT",
+    "controller": "PostController",
+    "handler": "getPost",
+    "loginDomain": "CONSUMER",
+    "method": "GET",
+    "operationId": "PostController_getPost",
+    "path": "/v1/posts/{postId}",
+    "status": "未实现",
+    "summary": "查询动态详情",
+    "owner": "content",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "404",
+      "500"
+    ],
+    "security": [],
+    "idempotencyKeyRequired": false,
+    "routePriority": 97,
+    "externalPath": "/api/v1/posts/{postId}",
+    "annotationOperationId": "getPost"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "PostController",
+    "handler": "updatePost",
+    "loginDomain": "CONSUMER",
+    "method": "PUT",
+    "operationId": "PostController_updatePost",
+    "path": "/v1/posts/{postId}",
+    "status": "未实现",
+    "summary": "更新动态",
+    "owner": "content",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 97,
+    "externalPath": "/api/v1/posts/{postId}",
+    "annotationOperationId": "updatePost"
+  },
+  {
+    "authentication": "OPTIONAL_VALID_TOKEN_IF_PRESENT",
+    "controller": "PostCommentController",
+    "handler": "listComments",
+    "loginDomain": "CONSUMER",
+    "method": "GET",
+    "operationId": "PostCommentController_listComments",
+    "path": "/v1/posts/{postId}/comments",
+    "status": "未实现",
+    "summary": "查询动态评论",
+    "owner": "content",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "404",
+      "500"
+    ],
+    "security": [],
+    "idempotencyKeyRequired": false,
+    "routePriority": 96,
+    "externalPath": "/api/v1/posts/{postId}/comments",
+    "annotationOperationId": "listPostComments"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "PostCommentController",
+    "handler": "createComment",
+    "loginDomain": "CONSUMER",
+    "method": "POST",
+    "operationId": "PostCommentController_createComment",
+    "path": "/v1/posts/{postId}/comments",
+    "status": "未实现",
+    "summary": "发布动态评论",
+    "owner": "content",
+    "responses": [
+      "201",
+      "400",
+      "401",
+      "404",
+      "409",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 96,
+    "externalPath": "/api/v1/posts/{postId}/comments",
+    "annotationOperationId": "createPostComment"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "PostController",
+    "handler": "unlikePost",
+    "loginDomain": "CONSUMER",
+    "method": "DELETE",
+    "operationId": "PostController_unlikePost",
+    "path": "/v1/posts/{postId}/like",
+    "status": "未实现",
+    "summary": "取消动态点赞",
+    "owner": "content",
+    "responses": [
+      "204",
+      "400",
+      "401",
+      "404",
+      "409",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 96,
+    "externalPath": "/api/v1/posts/{postId}/like",
+    "annotationOperationId": "unlikePost"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "PostController",
+    "handler": "likePost",
+    "loginDomain": "CONSUMER",
+    "method": "PUT",
+    "operationId": "PostController_likePost",
+    "path": "/v1/posts/{postId}/like",
+    "status": "未实现",
+    "summary": "点赞动态",
+    "owner": "content",
+    "responses": [
+      "204",
+      "400",
+      "401",
+      "404",
+      "409",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 96,
+    "externalPath": "/api/v1/posts/{postId}/like",
+    "annotationOperationId": "likePost"
+  },
+  {
+    "authentication": "OPTIONAL_VALID_TOKEN_IF_PRESENT",
+    "controller": "PostController",
+    "handler": "listPostLikes",
+    "loginDomain": "CONSUMER",
+    "method": "GET",
+    "operationId": "PostController_listPostLikes",
+    "path": "/v1/posts/{postId}/likes",
+    "status": "未实现",
+    "summary": "查询动态点赞用户",
+    "owner": "content",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "404",
+      "500"
+    ],
+    "security": [],
+    "idempotencyKeyRequired": false,
+    "routePriority": 96,
+    "externalPath": "/api/v1/posts/{postId}/likes",
+    "annotationOperationId": "listPostLikes"
+  },
+  {
+    "authentication": "OPTIONAL_VALID_TOKEN_IF_PRESENT",
+    "controller": "ContentSectionController",
+    "handler": "listSections",
+    "loginDomain": "CONSUMER",
+    "method": "GET",
+    "operationId": "ContentSectionController_listSections",
+    "path": "/v1/sections",
+    "status": "未实现",
+    "summary": "查询官方分区",
+    "owner": "content",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "500"
+    ],
+    "security": [],
+    "idempotencyKeyRequired": false,
+    "routePriority": -2,
+    "externalPath": "/api/v1/sections",
+    "annotationOperationId": "listSections"
+  },
+  {
+    "authentication": "OPTIONAL_VALID_TOKEN_IF_PRESENT",
+    "controller": "ContentSectionController",
+    "handler": "getSection",
+    "loginDomain": "CONSUMER",
+    "method": "GET",
+    "operationId": "ContentSectionController_getSection",
+    "path": "/v1/sections/{sectionId}",
+    "status": "未实现",
+    "summary": "查询分区详情",
+    "owner": "content",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "404",
+      "500"
+    ],
+    "security": [],
+    "idempotencyKeyRequired": false,
+    "routePriority": 97,
+    "externalPath": "/api/v1/sections/{sectionId}",
+    "annotationOperationId": "getSection"
+  },
+  {
+    "authentication": "OPTIONAL_VALID_TOKEN_IF_PRESENT",
+    "controller": "ContentSectionController",
+    "handler": "listSectionPosts",
+    "loginDomain": "CONSUMER",
+    "method": "GET",
+    "operationId": "ContentSectionController_listSectionPosts",
+    "path": "/v1/sections/{sectionId}/posts",
+    "status": "未实现",
+    "summary": "查询分区动态",
+    "owner": "content",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "404",
+      "500"
+    ],
+    "security": [],
+    "idempotencyKeyRequired": false,
+    "routePriority": 96,
+    "externalPath": "/api/v1/sections/{sectionId}/posts",
+    "annotationOperationId": "listSectionPosts"
+  },
+  {
+    "authentication": "PUBLIC_OR_TICKET",
+    "controller": "ShopTypeController",
+    "handler": "list",
+    "loginDomain": "CONSUMER",
+    "method": "GET",
+    "operationId": "ShopTypeController_list",
+    "path": "/v1/shop-types",
+    "status": "已实现",
+    "summary": "查询商户分类",
+    "owner": "merchant",
+    "responses": [
+      "200",
+      "400",
+      "500"
+    ],
+    "security": [],
+    "idempotencyKeyRequired": false,
+    "routePriority": -2,
+    "externalPath": "/api/v1/shop-types",
+    "annotationOperationId": "listShopTypes"
+  },
+  {
+    "authentication": "PUBLIC_OR_TICKET",
+    "controller": "ShopTypeController",
+    "handler": "tree",
+    "loginDomain": "CONSUMER",
+    "method": "GET",
+    "operationId": "ShopTypeController_tree",
+    "path": "/v1/shop-types/tree",
+    "status": "已实现",
+    "summary": "查询两级店铺分类树",
+    "owner": "merchant",
+    "responses": [
+      "200",
+      "400",
+      "500"
+    ],
+    "security": [],
+    "idempotencyKeyRequired": false,
+    "routePriority": -3,
+    "externalPath": "/api/v1/shop-types/tree",
+    "annotationOperationId": "listShopTypeTree"
+  },
+  {
+    "authentication": "PUBLIC_OR_TICKET",
+    "controller": "ShopController",
+    "handler": "list",
+    "loginDomain": "CONSUMER",
+    "method": "GET",
+    "operationId": "ShopController_list",
+    "path": "/v1/shops",
+    "status": "未实现",
+    "summary": "筛选商户",
+    "owner": "merchant",
+    "responses": [
+      "200",
+      "400",
+      "500"
+    ],
+    "security": [],
+    "idempotencyKeyRequired": false,
+    "routePriority": -2,
+    "externalPath": "/api/v1/shops",
+    "annotationOperationId": "listShops"
+  },
+  {
+    "authentication": "PUBLIC_OR_TICKET",
+    "controller": "ShopDiscoveryController",
+    "handler": "discover",
+    "loginDomain": "CONSUMER",
+    "method": "GET",
+    "operationId": "ShopDiscoveryController_discover",
+    "path": "/v1/shops/discovery",
+    "status": "未实现",
+    "summary": "按分类发现店铺与两张可售券",
+    "owner": "discovery",
+    "responses": [
+      "200",
+      "400",
+      "404",
+      "500"
+    ],
+    "security": [],
+    "idempotencyKeyRequired": false,
+    "routePriority": -3,
+    "externalPath": "/api/v1/shops/discovery",
+    "annotationOperationId": "discoverShops"
+  },
+  {
+    "authentication": "PUBLIC_OR_TICKET",
+    "controller": "ShopController",
+    "handler": "get",
+    "loginDomain": "CONSUMER",
+    "method": "GET",
+    "operationId": "ShopController_get",
+    "path": "/v1/shops/{shopId}",
+    "status": "未实现",
+    "summary": "查询商户详情",
+    "owner": "merchant",
+    "responses": [
+      "200",
+      "400",
+      "404",
+      "500"
+    ],
+    "security": [],
+    "idempotencyKeyRequired": false,
+    "routePriority": 97,
+    "externalPath": "/api/v1/shops/{shopId}",
+    "annotationOperationId": "getShop"
+  },
+  {
+    "authentication": "PUBLIC_OR_TICKET",
+    "controller": "ShopPostController",
+    "handler": "list",
+    "loginDomain": "CONSUMER",
+    "method": "GET",
+    "operationId": "ShopPostController_list",
+    "path": "/v1/shops/{shopId}/posts",
+    "status": "未实现",
+    "summary": "查询商户探店动态",
+    "owner": "content",
+    "responses": [
+      "200",
+      "400",
+      "404",
+      "500"
+    ],
+    "security": [],
+    "idempotencyKeyRequired": false,
+    "routePriority": 96,
+    "externalPath": "/api/v1/shops/{shopId}/posts",
+    "annotationOperationId": "listShopPosts"
+  },
+  {
+    "authentication": "PUBLIC_OR_TICKET",
+    "controller": "ShopReviewController",
+    "handler": "list",
+    "loginDomain": "CONSUMER",
+    "method": "GET",
+    "operationId": "ShopReviewController_list",
+    "path": "/v1/shops/{shopId}/reviews",
+    "status": "未实现",
+    "summary": "查询商户点评",
+    "owner": "merchant",
+    "responses": [
+      "200",
+      "400",
+      "404",
+      "500"
+    ],
+    "security": [],
+    "idempotencyKeyRequired": false,
+    "routePriority": 96,
+    "externalPath": "/api/v1/shops/{shopId}/reviews",
+    "annotationOperationId": "listShopReviews"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "ShopReviewController",
+    "handler": "create",
+    "loginDomain": "CONSUMER",
+    "method": "POST",
+    "operationId": "ShopReviewController_create",
+    "path": "/v1/shops/{shopId}/reviews",
+    "status": "未实现",
+    "summary": "发布商户点评",
+    "owner": "merchant",
+    "responses": [
+      "201",
+      "400",
+      "401",
+      "404",
+      "409",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 96,
+    "externalPath": "/api/v1/shops/{shopId}/reviews",
+    "annotationOperationId": "createShopReview"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "ShopReviewController",
+    "handler": "delete",
+    "loginDomain": "CONSUMER",
+    "method": "DELETE",
+    "operationId": "ShopReviewController_delete",
+    "path": "/v1/shops/{shopId}/reviews/me",
+    "status": "未实现",
+    "summary": "删除我的商户点评",
+    "owner": "merchant",
+    "responses": [
+      "204",
+      "400",
+      "401",
+      "404",
+      "409",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 95,
+    "externalPath": "/api/v1/shops/{shopId}/reviews/me",
+    "annotationOperationId": "deleteMyShopReview"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "ShopReviewController",
+    "handler": "update",
+    "loginDomain": "CONSUMER",
+    "method": "PUT",
+    "operationId": "ShopReviewController_update",
+    "path": "/v1/shops/{shopId}/reviews/me",
+    "status": "未实现",
+    "summary": "更新我的商户点评",
+    "owner": "merchant",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "404",
+      "409",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 95,
+    "externalPath": "/api/v1/shops/{shopId}/reviews/me",
+    "annotationOperationId": "updateMyShopReview"
+  },
+  {
+    "authentication": "PUBLIC_OR_TICKET",
+    "controller": "VoucherProductController",
+    "handler": "listByShop",
+    "loginDomain": "CONSUMER",
+    "method": "GET",
+    "operationId": "VoucherProductController_listByShop",
+    "path": "/v1/shops/{shopId}/voucher-products",
+    "status": "未实现",
+    "summary": "查询商户团购商品",
+    "owner": "product",
+    "responses": [
+      "200",
+      "400",
+      "404",
+      "500"
+    ],
+    "security": [],
+    "idempotencyKeyRequired": false,
+    "routePriority": 96,
+    "externalPath": "/api/v1/shops/{shopId}/voucher-products",
+    "annotationOperationId": "listShopVoucherProducts"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "UserController",
+    "handler": "me",
+    "loginDomain": "CONSUMER",
+    "method": "GET",
+    "operationId": "UserController_me",
+    "path": "/v1/users/me",
+    "status": "已实现",
+    "summary": "查询当前用户",
+    "owner": "identity",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -3,
+    "externalPath": "/api/v1/users/me",
+    "annotationOperationId": "getCurrentUser"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "UserController",
+    "handler": "updateAvatar",
+    "loginDomain": "CONSUMER",
+    "method": "PUT",
+    "operationId": "UserController_updateAvatar",
+    "path": "/v1/users/me/avatar",
+    "status": "未实现",
+    "summary": "更新本人头像",
+    "owner": "identity",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "409",
+      "429",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -4,
+    "externalPath": "/api/v1/users/me/avatar",
+    "annotationOperationId": "updateCurrentUserAvatar"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "UserController",
+    "handler": "streak",
+    "loginDomain": "CONSUMER",
+    "method": "GET",
+    "operationId": "UserController_streak",
+    "path": "/v1/users/me/check-ins/streak",
+    "status": "已实现",
+    "summary": "查询连续签到天数",
+    "owner": "identity",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "409",
+      "429",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -5,
+    "externalPath": "/api/v1/users/me/check-ins/streak",
+    "annotationOperationId": "getCheckInStreak"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "UserController",
+    "handler": "checkIn",
+    "loginDomain": "CONSUMER",
+    "method": "PUT",
+    "operationId": "UserController_checkIn",
+    "path": "/v1/users/me/check-ins/today",
+    "status": "已实现",
+    "summary": "今日签到",
+    "owner": "identity",
+    "responses": [
+      "204",
+      "400",
+      "401",
+      "409",
+      "429",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -5,
+    "externalPath": "/api/v1/users/me/check-ins/today",
+    "annotationOperationId": "checkInToday"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "UserController",
+    "handler": "updateCityPreference",
+    "loginDomain": "CONSUMER",
+    "method": "PUT",
+    "operationId": "UserController_updateCityPreference",
+    "path": "/v1/users/me/city-preference",
+    "status": "未实现",
+    "summary": "同步内部城市偏好",
+    "owner": "identity",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "409",
+      "429",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -4,
+    "externalPath": "/api/v1/users/me/city-preference",
+    "annotationOperationId": "updateCurrentUserCityPreference"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "CustomerServiceController",
+    "handler": "list",
+    "loginDomain": "CONSUMER",
+    "method": "GET",
+    "operationId": "CustomerServiceController_list",
+    "path": "/v1/users/me/customer-service/tickets",
+    "status": "未实现",
+    "summary": "查询我的消费者客服工单",
+    "owner": "support",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "409",
+      "429",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -5,
+    "externalPath": "/api/v1/users/me/customer-service/tickets",
+    "annotationOperationId": "listMyCustomerServiceTickets"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "CustomerServiceController",
+    "handler": "create",
+    "loginDomain": "CONSUMER",
+    "method": "POST",
+    "operationId": "CustomerServiceController_create",
+    "path": "/v1/users/me/customer-service/tickets",
+    "status": "未实现",
+    "summary": "创建消费者客服工单",
+    "owner": "support",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "409",
+      "429",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -5,
+    "externalPath": "/api/v1/users/me/customer-service/tickets",
+    "annotationOperationId": "createCustomerServiceTicket"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "CustomerServiceController",
+    "handler": "get",
+    "loginDomain": "CONSUMER",
+    "method": "GET",
+    "operationId": "CustomerServiceController_get",
+    "path": "/v1/users/me/customer-service/tickets/{id}",
+    "status": "未实现",
+    "summary": "查询消费者客服工单详情",
+    "owner": "support",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "409",
+      "429",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 94,
+    "externalPath": "/api/v1/users/me/customer-service/tickets/{id}",
+    "annotationOperationId": "getMyCustomerServiceTicket"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "CustomerServiceController",
+    "handler": "close",
+    "loginDomain": "CONSUMER",
+    "method": "POST",
+    "operationId": "CustomerServiceController_close",
+    "path": "/v1/users/me/customer-service/tickets/{id}/closure",
+    "status": "未实现",
+    "summary": "关闭消费者客服工单",
+    "owner": "support",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "409",
+      "429",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 93,
+    "externalPath": "/api/v1/users/me/customer-service/tickets/{id}/closure",
+    "annotationOperationId": "closeMyCustomerServiceTicket"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "CustomerServiceController",
+    "handler": "messages",
+    "loginDomain": "CONSUMER",
+    "method": "GET",
+    "operationId": "CustomerServiceController_messages",
+    "path": "/v1/users/me/customer-service/tickets/{id}/messages",
+    "status": "未实现",
+    "summary": "游标查询消费者客服消息",
+    "owner": "support",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "409",
+      "429",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 93,
+    "externalPath": "/api/v1/users/me/customer-service/tickets/{id}/messages",
+    "annotationOperationId": "listMyCustomerServiceMessages"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "CustomerServiceController",
+    "handler": "reply",
+    "loginDomain": "CONSUMER",
+    "method": "POST",
+    "operationId": "CustomerServiceController_reply",
+    "path": "/v1/users/me/customer-service/tickets/{id}/messages",
+    "status": "未实现",
+    "summary": "回复消费者客服工单",
+    "owner": "support",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "409",
+      "429",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 93,
+    "externalPath": "/api/v1/users/me/customer-service/tickets/{id}/messages",
+    "annotationOperationId": "replyMyCustomerServiceTicket"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "CustomerServiceController",
+    "handler": "reopen",
+    "loginDomain": "CONSUMER",
+    "method": "POST",
+    "operationId": "CustomerServiceController_reopen",
+    "path": "/v1/users/me/customer-service/tickets/{id}/reopening",
+    "status": "未实现",
+    "summary": "重新打开消费者客服工单",
+    "owner": "support",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "409",
+      "429",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 93,
+    "externalPath": "/api/v1/users/me/customer-service/tickets/{id}/reopening",
+    "annotationOperationId": "reopenMyCustomerServiceTicket"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "CustomerServiceAttachmentController",
+    "handler": "consumerUpload",
+    "loginDomain": "CONSUMER",
+    "method": "POST",
+    "operationId": "CustomerServiceAttachmentController_consumerUpload",
+    "path": "/v1/users/me/customer-service/tickets/{ticketId}/attachments",
+    "status": "未实现",
+    "summary": "消费者上传客服附件",
+    "owner": "support",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "409",
+      "429",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 93,
+    "externalPath": "/api/v1/users/me/customer-service/tickets/{ticketId}/attachments",
+    "annotationOperationId": "uploadMyCustomerServiceAttachment"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "CustomerServiceAttachmentController",
+    "handler": "consumerDelete",
+    "loginDomain": "CONSUMER",
+    "method": "DELETE",
+    "operationId": "CustomerServiceAttachmentController_consumerDelete",
+    "path": "/v1/users/me/customer-service/tickets/{ticketId}/attachments/{attachmentId}",
+    "status": "未实现",
+    "summary": "消费者删除临时客服附件",
+    "owner": "support",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "409",
+      "429",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 192,
+    "externalPath": "/api/v1/users/me/customer-service/tickets/{ticketId}/attachments/{attachmentId}",
+    "annotationOperationId": "deleteMyCustomerServiceAttachment"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "CustomerServiceAttachmentController",
+    "handler": "consumerContent",
+    "loginDomain": "CONSUMER",
+    "method": "GET",
+    "operationId": "CustomerServiceAttachmentController_consumerContent",
+    "path": "/v1/users/me/customer-service/tickets/{ticketId}/attachments/{attachmentId}/content",
+    "status": "未实现",
+    "summary": "消费者读取客服附件",
+    "owner": "support",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "409",
+      "429",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 191,
+    "externalPath": "/api/v1/users/me/customer-service/tickets/{ticketId}/attachments/{attachmentId}/content",
+    "annotationOperationId": "getMyCustomerServiceAttachmentContent"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "FollowController",
+    "handler": "unfollow",
+    "loginDomain": "CONSUMER",
+    "method": "DELETE",
+    "operationId": "FollowController_unfollow",
+    "path": "/v1/users/me/following/{userId}",
+    "status": "未实现",
+    "summary": "取消关注用户",
+    "owner": "content",
+    "responses": [
+      "204",
+      "400",
+      "401",
+      "409",
+      "429",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 95,
+    "externalPath": "/api/v1/users/me/following/{userId}",
+    "annotationOperationId": "unfollowUser"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "FollowController",
+    "handler": "status",
+    "loginDomain": "CONSUMER",
+    "method": "GET",
+    "operationId": "FollowController_status",
+    "path": "/v1/users/me/following/{userId}",
+    "status": "未实现",
+    "summary": "查询关注状态",
+    "owner": "content",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "409",
+      "429",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 95,
+    "externalPath": "/api/v1/users/me/following/{userId}",
+    "annotationOperationId": "getFollowStatus"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "FollowController",
+    "handler": "follow",
+    "loginDomain": "CONSUMER",
+    "method": "PUT",
+    "operationId": "FollowController_follow",
+    "path": "/v1/users/me/following/{userId}",
+    "status": "未实现",
+    "summary": "关注用户",
+    "owner": "content",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "409",
+      "429",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 95,
+    "externalPath": "/api/v1/users/me/following/{userId}",
+    "annotationOperationId": "followUser"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "UserController",
+    "handler": "updateNickname",
+    "loginDomain": "CONSUMER",
+    "method": "PUT",
+    "operationId": "UserController_updateNickname",
+    "path": "/v1/users/me/nickname",
+    "status": "已实现",
+    "summary": "更新本人昵称",
+    "owner": "identity",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "409",
+      "429",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -4,
+    "externalPath": "/api/v1/users/me/nickname",
+    "annotationOperationId": "updateCurrentUserNickname"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "VoucherTradeController",
+    "handler": "listOrders",
+    "loginDomain": "CONSUMER",
+    "method": "GET",
+    "operationId": "VoucherTradeController_listOrders",
+    "path": "/v1/users/me/orders",
+    "status": "未实现",
+    "summary": "查询我的团购订单",
+    "owner": "trade",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "409",
+      "429",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -4,
+    "externalPath": "/api/v1/users/me/orders",
+    "annotationOperationId": "listMyVoucherOrders"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "VoucherTradeController",
+    "handler": "cancel",
+    "loginDomain": "CONSUMER",
+    "method": "DELETE",
+    "operationId": "VoucherTradeController_cancel",
+    "path": "/v1/users/me/orders/{orderId}",
+    "status": "未实现",
+    "summary": "取消待支付订单",
+    "owner": "trade",
+    "responses": [
+      "204",
+      "400",
+      "401",
+      "404",
+      "409",
+      "429",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 95,
+    "externalPath": "/api/v1/users/me/orders/{orderId}",
+    "annotationOperationId": "cancelMyVoucherOrder"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "VoucherTradeController",
+    "handler": "getOrder",
+    "loginDomain": "CONSUMER",
+    "method": "GET",
+    "operationId": "VoucherTradeController_getOrder",
+    "path": "/v1/users/me/orders/{orderId}",
+    "status": "未实现",
+    "summary": "查询团购订单详情",
+    "owner": "trade",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "404",
+      "409",
+      "429",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 95,
+    "externalPath": "/api/v1/users/me/orders/{orderId}",
+    "annotationOperationId": "getMyVoucherOrder"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "VoucherTradeController",
+    "handler": "pay",
+    "loginDomain": "CONSUMER",
+    "method": "POST",
+    "operationId": "VoucherTradeController_pay",
+    "path": "/v1/users/me/orders/{orderId}/payments",
+    "status": "未实现",
+    "summary": "支付团购订单",
+    "owner": "trade",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "409",
+      "429",
+      "500",
+      "503"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": true,
+    "routePriority": 94,
+    "externalPath": "/api/v1/users/me/orders/{orderId}/payments",
+    "annotationOperationId": "payMyVoucherOrder"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "VoucherTradeController",
+    "handler": "prepare",
+    "loginDomain": "CONSUMER",
+    "method": "POST",
+    "operationId": "VoucherTradeController_prepare",
+    "path": "/v1/users/me/orders/{orderId}/payments/prepare",
+    "status": "未实现",
+    "summary": "准备团购订单支付",
+    "owner": "trade",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "409",
+      "429",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 93,
+    "externalPath": "/api/v1/users/me/orders/{orderId}/payments/prepare",
+    "annotationOperationId": "prepareMyVoucherPayment"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "UserController",
+    "handler": "changePassword",
+    "loginDomain": "CONSUMER",
+    "method": "PUT",
+    "operationId": "UserController_changePassword",
+    "path": "/v1/users/me/password",
+    "status": "已实现",
+    "summary": "修改本人密码",
+    "owner": "identity",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "409",
+      "429",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -4,
+    "externalPath": "/api/v1/users/me/password",
+    "annotationOperationId": "changeCurrentUserPassword"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "UserController",
+    "handler": "sendPasswordChangeCode",
+    "loginDomain": "CONSUMER",
+    "method": "POST",
+    "operationId": "UserController_sendPasswordChangeCode",
+    "path": "/v1/users/me/password-change/sms-codes",
+    "status": "已实现",
+    "summary": "发送本人密码修改验证码",
+    "owner": "identity",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "409",
+      "429",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -5,
+    "externalPath": "/api/v1/users/me/password-change/sms-codes",
+    "annotationOperationId": "sendCurrentUserPasswordChangeCode"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "UserController",
+    "handler": "changePhone",
+    "loginDomain": "CONSUMER",
+    "method": "PUT",
+    "operationId": "UserController_changePhone",
+    "path": "/v1/users/me/phone",
+    "status": "已实现",
+    "summary": "换绑本人手机号",
+    "owner": "identity",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "409",
+      "429",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -4,
+    "externalPath": "/api/v1/users/me/phone",
+    "annotationOperationId": "changeCurrentUserPhone"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "UserController",
+    "handler": "sendPhoneChangeCode",
+    "loginDomain": "CONSUMER",
+    "method": "POST",
+    "operationId": "UserController_sendPhoneChangeCode",
+    "path": "/v1/users/me/phone-change/sms-codes",
+    "status": "已实现",
+    "summary": "发送新手机号换绑验证码",
+    "owner": "identity",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "409",
+      "429",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -5,
+    "externalPath": "/api/v1/users/me/phone-change/sms-codes",
+    "annotationOperationId": "sendCurrentUserPhoneChangeCode"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "PostController",
+    "handler": "listMyPosts",
+    "loginDomain": "CONSUMER",
+    "method": "GET",
+    "operationId": "PostController_listMyPosts",
+    "path": "/v1/users/me/posts",
+    "status": "未实现",
+    "summary": "查询我的动态",
+    "owner": "content",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "409",
+      "429",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -4,
+    "externalPath": "/api/v1/users/me/posts",
+    "annotationOperationId": "listMyPosts"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "UserController",
+    "handler": "currentProfile",
+    "loginDomain": "CONSUMER",
+    "method": "GET",
+    "operationId": "UserController_currentProfile",
+    "path": "/v1/users/me/profile",
+    "status": "已实现",
+    "summary": "查询本人个人资料",
+    "owner": "identity",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "409",
+      "429",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -4,
+    "externalPath": "/api/v1/users/me/profile",
+    "annotationOperationId": "getCurrentUserProfile"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "UserController",
+    "handler": "updateProfile",
+    "loginDomain": "CONSUMER",
+    "method": "PUT",
+    "operationId": "UserController_updateProfile",
+    "path": "/v1/users/me/profile",
+    "status": "已实现",
+    "summary": "更新本人性别和生日",
+    "owner": "identity",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "409",
+      "429",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -4,
+    "externalPath": "/api/v1/users/me/profile",
+    "annotationOperationId": "updateCurrentUserProfile"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "VoucherRefundController",
+    "handler": "list",
+    "loginDomain": "CONSUMER",
+    "method": "GET",
+    "operationId": "VoucherRefundController_list",
+    "path": "/v1/users/me/refunds",
+    "status": "未实现",
+    "summary": "查询我的退款",
+    "owner": "finance",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "409",
+      "429",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -4,
+    "externalPath": "/api/v1/users/me/refunds",
+    "annotationOperationId": "listMyVoucherRefunds"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "VoucherRefundController",
+    "handler": "requestOrder",
+    "loginDomain": "CONSUMER",
+    "method": "POST",
+    "operationId": "VoucherRefundController_requestOrder",
+    "path": "/v1/users/me/refunds",
+    "status": "未实现",
+    "summary": "按订单申请退款",
+    "owner": "finance",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "409",
+      "429",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": true,
+    "routePriority": -4,
+    "externalPath": "/api/v1/users/me/refunds",
+    "annotationOperationId": "requestOrderRefund"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "VoucherRefundController",
+    "handler": "get",
+    "loginDomain": "CONSUMER",
+    "method": "GET",
+    "operationId": "VoucherRefundController_get",
+    "path": "/v1/users/me/refunds/{id}",
+    "status": "未实现",
+    "summary": "查询退款详情",
+    "owner": "finance",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "409",
+      "429",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 95,
+    "externalPath": "/api/v1/users/me/refunds/{id}",
+    "annotationOperationId": "getMyVoucherRefund"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "VoucherRefundController",
+    "handler": "timeline",
+    "loginDomain": "CONSUMER",
+    "method": "GET",
+    "operationId": "VoucherRefundController_timeline",
+    "path": "/v1/users/me/refunds/{id}/timeline",
+    "status": "未实现",
+    "summary": "查询退款时间线",
+    "owner": "finance",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "409",
+      "429",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 94,
+    "externalPath": "/api/v1/users/me/refunds/{id}/timeline",
+    "annotationOperationId": "getMyVoucherRefundTimeline"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "SectionFollowController",
+    "handler": "unfollowSection",
+    "loginDomain": "CONSUMER",
+    "method": "DELETE",
+    "operationId": "SectionFollowController_unfollowSection",
+    "path": "/v1/users/me/section-follows/{sectionId}",
+    "status": "未实现",
+    "summary": "取消关注官方分区",
+    "owner": "content",
+    "responses": [
+      "204",
+      "400",
+      "401",
+      "404",
+      "409",
+      "429",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 95,
+    "externalPath": "/api/v1/users/me/section-follows/{sectionId}",
+    "annotationOperationId": "unfollowSection"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "SectionFollowController",
+    "handler": "followSection",
+    "loginDomain": "CONSUMER",
+    "method": "PUT",
+    "operationId": "SectionFollowController_followSection",
+    "path": "/v1/users/me/section-follows/{sectionId}",
+    "status": "未实现",
+    "summary": "关注官方分区",
+    "owner": "content",
+    "responses": [
+      "204",
+      "400",
+      "401",
+      "404",
+      "409",
+      "429",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 95,
+    "externalPath": "/api/v1/users/me/section-follows/{sectionId}",
+    "annotationOperationId": "followSection"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "VoucherTradeController",
+    "handler": "listVouchers",
+    "loginDomain": "CONSUMER",
+    "method": "GET",
+    "operationId": "VoucherTradeController_listVouchers",
+    "path": "/v1/users/me/vouchers",
+    "status": "未实现",
+    "summary": "查询我的券包",
+    "owner": "trade",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "409",
+      "429",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": -4,
+    "externalPath": "/api/v1/users/me/vouchers",
+    "annotationOperationId": "listMyVouchers"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "VoucherTradeController",
+    "handler": "getVoucher",
+    "loginDomain": "CONSUMER",
+    "method": "GET",
+    "operationId": "VoucherTradeController_getVoucher",
+    "path": "/v1/users/me/vouchers/{userVoucherId}",
+    "status": "未实现",
+    "summary": "查询用户券详情",
+    "owner": "trade",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "404",
+      "409",
+      "429",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 95,
+    "externalPath": "/api/v1/users/me/vouchers/{userVoucherId}",
+    "annotationOperationId": "getMyVoucher"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "RealtimeEventController",
+    "handler": "qr",
+    "loginDomain": "CONSUMER",
+    "method": "POST",
+    "operationId": "RealtimeEventController_qr",
+    "path": "/v1/users/me/vouchers/{voucherId}/qr-tokens",
+    "status": "未实现",
+    "summary": "获取固定券二维码",
+    "owner": "trade",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "409",
+      "429",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 94,
+    "externalPath": "/api/v1/users/me/vouchers/{voucherId}/qr-tokens",
+    "annotationOperationId": "issueVoucherQrToken"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "VoucherRefundController",
+    "handler": "request",
+    "loginDomain": "CONSUMER",
+    "method": "POST",
+    "operationId": "VoucherRefundController_request",
+    "path": "/v1/users/me/vouchers/{voucherId}/refunds",
+    "status": "未实现",
+    "summary": "申请单券退款",
+    "owner": "finance",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "409",
+      "429",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": true,
+    "routePriority": 94,
+    "externalPath": "/api/v1/users/me/vouchers/{voucherId}/refunds",
+    "annotationOperationId": "requestVoucherRefund"
+  },
+  {
+    "authentication": "PUBLIC_OR_TICKET",
+    "controller": "UserController",
+    "handler": "user",
+    "loginDomain": "CONSUMER",
+    "method": "GET",
+    "operationId": "UserController_user",
+    "path": "/v1/users/{userId}",
+    "status": "已实现",
+    "summary": "查询用户摘要",
+    "owner": "identity",
+    "responses": [
+      "200",
+      "400",
+      "404",
+      "500"
+    ],
+    "security": [],
+    "idempotencyKeyRequired": false,
+    "routePriority": 97,
+    "externalPath": "/api/v1/users/{userId}",
+    "annotationOperationId": "getUser"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "FollowController",
+    "handler": "common",
+    "loginDomain": "CONSUMER",
+    "method": "GET",
+    "operationId": "FollowController_common",
+    "path": "/v1/users/{userId}/common-following",
+    "status": "未实现",
+    "summary": "查询共同关注",
+    "owner": "content",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 96,
+    "externalPath": "/api/v1/users/{userId}/common-following",
+    "annotationOperationId": "listCommonFollowing"
+  },
+  {
+    "authentication": "OPTIONAL_VALID_TOKEN_IF_PRESENT",
+    "controller": "PostController",
+    "handler": "listUserPosts",
+    "loginDomain": "CONSUMER",
+    "method": "GET",
+    "operationId": "PostController_listUserPosts",
+    "path": "/v1/users/{userId}/posts",
+    "status": "未实现",
+    "summary": "查询用户动态",
+    "owner": "content",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "404",
+      "500"
+    ],
+    "security": [],
+    "idempotencyKeyRequired": false,
+    "routePriority": 96,
+    "externalPath": "/api/v1/users/{userId}/posts",
+    "annotationOperationId": "listUserPosts"
+  },
+  {
+    "authentication": "PUBLIC_OR_TICKET",
+    "controller": "UserController",
+    "handler": "profile",
+    "loginDomain": "CONSUMER",
+    "method": "GET",
+    "operationId": "UserController_profile",
+    "path": "/v1/users/{userId}/profile",
+    "status": "未实现",
+    "summary": "查询用户资料",
+    "owner": "identity",
+    "responses": [
+      "200",
+      "400",
+      "404",
+      "500"
+    ],
+    "security": [],
+    "idempotencyKeyRequired": false,
+    "routePriority": 96,
+    "externalPath": "/api/v1/users/{userId}/profile",
+    "annotationOperationId": "getUserProfile"
+  },
+  {
+    "authentication": "PUBLIC_OR_TICKET",
+    "controller": "VoucherProductController",
+    "handler": "get",
+    "loginDomain": "CONSUMER",
+    "method": "GET",
+    "operationId": "VoucherProductController_get",
+    "path": "/v1/voucher-products/{productId}",
+    "status": "未实现",
+    "summary": "查询团购商品详情",
+    "owner": "product",
+    "responses": [
+      "200",
+      "400",
+      "404",
+      "500"
+    ],
+    "security": [],
+    "idempotencyKeyRequired": false,
+    "routePriority": 97,
+    "externalPath": "/api/v1/voucher-products/{productId}",
+    "annotationOperationId": "getVoucherProduct"
+  },
+  {
+    "authentication": "PUBLIC_OR_TICKET",
+    "controller": "VoucherProductController",
+    "handler": "content",
+    "loginDomain": "CONSUMER",
+    "method": "GET",
+    "operationId": "VoucherProductController_content",
+    "path": "/v1/voucher-products/{productId}/media/{mediaId}/content",
+    "status": "未实现",
+    "summary": "读取团购商品图片",
+    "owner": "product",
+    "responses": [
+      "200",
+      "400",
+      "404",
+      "500",
+      "503"
+    ],
+    "security": [],
+    "idempotencyKeyRequired": false,
+    "routePriority": 194,
+    "externalPath": "/api/v1/voucher-products/{productId}/media/{mediaId}/content",
+    "annotationOperationId": "getVoucherProductMediaContent"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "VoucherTradeController",
+    "handler": "confirm",
+    "loginDomain": "CONSUMER",
+    "method": "POST",
+    "operationId": "VoucherTradeController_confirm",
+    "path": "/v1/voucher-products/{productId}/order-confirmations",
+    "status": "未实现",
+    "summary": "确认团购订单",
+    "owner": "trade",
+    "responses": [
+      "200",
+      "400",
+      "401",
+      "500"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": false,
+    "routePriority": 96,
+    "externalPath": "/api/v1/voucher-products/{productId}/order-confirmations",
+    "annotationOperationId": "confirmVoucherProductOrder"
+  },
+  {
+    "authentication": "REQUIRED",
+    "controller": "VoucherTradeController",
+    "handler": "create",
+    "loginDomain": "CONSUMER",
+    "method": "POST",
+    "operationId": "VoucherTradeController_create",
+    "path": "/v1/voucher-products/{productId}/orders",
+    "status": "未实现",
+    "summary": "创建团购订单",
+    "owner": "trade",
+    "responses": [
+      "201",
+      "400",
+      "401",
+      "404",
+      "409",
+      "500",
+      "503"
+    ],
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "idempotencyKeyRequired": true,
+    "routePriority": 96,
+    "externalPath": "/api/v1/voucher-products/{productId}/orders",
+    "annotationOperationId": "createVoucherProductOrder"
+  }
+]

@@ -1,0 +1,176 @@
+{
+  "gitSha": "05938844266fe954c8fb28a55b88cf33dbf58e8c",
+  "imageId": "sha256:b62dafb28a493b43bbf6733b4fdc00dce2390a8e94cd8071dd1c26a502afa0bf",
+  "verifiedAt": "2026-10-21T15:09:46.957504+00:00",
+  "transport": "VM_GATEWAY_NACOS_OPENFEIGN",
+  "baselineSourceCommit": "61530c8a4d9f3557f0c91f51f0f092d8ddeb4e36",
+  "cases": [
+    {
+      "name": "invalid-shop-id",
+      "status": 400,
+      "code": "INVALID_ID"
+    },
+    {
+      "name": "missing-shop",
+      "status": 404,
+      "code": "SHOP_NOT_FOUND"
+    },
+    {
+      "name": "suspended-shop-hidden",
+      "status": 404,
+      "code": "SHOP_NOT_FOUND"
+    },
+    {
+      "name": "invalid-page",
+      "status": 400,
+      "code": "VALIDATION_FAILED"
+    },
+    {
+      "name": "invalid-sort",
+      "status": 400,
+      "code": "INVALID_ARGUMENT"
+    },
+    {
+      "name": "empty-public-list",
+      "status": 200,
+      "code": "OK"
+    },
+    {
+      "name": "unauthenticated-create",
+      "status": 401,
+      "code": "UNAUTHORIZED"
+    },
+    {
+      "name": "create-requires-redemption",
+      "status": 403,
+      "code": "REVIEW_REQUIRES_REDEEMED_VOUCHER"
+    },
+    {
+      "name": "invalid-score",
+      "status": 400,
+      "code": "VALIDATION_FAILED"
+    },
+    {
+      "name": "blank-content",
+      "status": 400,
+      "code": "VALIDATION_FAILED"
+    },
+    {
+      "name": "duplicate-media",
+      "status": 400,
+      "code": "INVALID_ARGUMENT"
+    },
+    {
+      "name": "create-first-review",
+      "status": 201,
+      "code": "OK",
+      "result": {
+        "stringIds": true,
+        "contentTrimmed": true,
+        "verifiedConsumption": true,
+        "editable": true,
+        "status": "NORMAL"
+      }
+    },
+    {
+      "name": "duplicate-review-conflict",
+      "status": 409,
+      "code": "REVIEW_ALREADY_EXISTS"
+    },
+    {
+      "name": "create-second-review",
+      "status": 201,
+      "code": "OK"
+    },
+    {
+      "name": "latest-list",
+      "status": 200,
+      "code": "OK",
+      "result": {
+        "order": [
+          "second",
+          "first"
+        ],
+        "publicEditableFalse": true
+      }
+    },
+    {
+      "name": "highest-score-list",
+      "status": 200,
+      "code": "OK",
+      "result": {
+        "order": [
+          "score5",
+          "score2"
+        ],
+        "ownerEditable": true
+      }
+    },
+    {
+      "name": "update-missing-review",
+      "status": 404,
+      "code": "REVIEW_NOT_FOUND"
+    },
+    {
+      "name": "update-review",
+      "status": 200,
+      "code": "OK",
+      "result": {
+        "sameId": true,
+        "contentTrimmed": true,
+        "score": 3
+      }
+    },
+    {
+      "name": "aggregate-after-update",
+      "status": 200,
+      "comments": 2,
+      "scoreTenths": 25
+    },
+    {
+      "name": "delete-missing-idempotent",
+      "status": 204
+    },
+    {
+      "name": "delete-review",
+      "status": 204
+    },
+    {
+      "name": "delete-review-replay",
+      "status": 204
+    },
+    {
+      "name": "deleted-review-cannot-recreate",
+      "status": 409,
+      "code": "REVIEW_ALREADY_EXISTS"
+    },
+    {
+      "name": "delete-database-facts",
+      "status": 200,
+      "logicalDelete": true,
+      "contentCleared": true,
+      "monolithNullUpdateDefect": false,
+      "comments": 1,
+      "scoreTenths": 20
+    }
+  ],
+  "matchedBusinessCases": 23,
+  "contentCleanupFixVerified": true,
+  "openApiOperations": [
+    "GET /v1/shops/{shopId}/reviews",
+    "POST /v1/shops/{shopId}/reviews",
+    "PUT /v1/shops/{shopId}/reviews/me",
+    "DELETE /v1/shops/{shopId}/reviews/me"
+  ],
+  "databaseMigration": "V4",
+  "identityAuthoritativeSessionAndSummary": true,
+  "tradeAuthoritativeEligibility": true,
+  "platformRecoverableMediaProtocol": true,
+  "backgroundAutomaticRecoveryImplemented": false,
+  "publishedPorts": [
+    18080
+  ],
+  "readOnlyRootFilesystem": true,
+  "boundedRecentLogsChecked": true,
+  "secretsStored": false
+}

@@ -1,0 +1,48 @@
+{
+  "gitSha": "b796a937a84c814d34c37436af1455a7f65a832b",
+  "imageId": "sha256:f14cbc75c153a06c420fe68136bbe4ceb272146c3933d1c11aeeb030f6fc0496",
+  "release": "/home/ub001/roamly-cloud/releases/b796a937a84c814d34c37436af1455a7f65a832b/support-attachments",
+  "verifiedAt": "2026-10-28T10:11:50.216289+00:00",
+  "checks": [
+    "consumer upload writes private object and 24h temporary metadata",
+    "private bytes headers and consumer ownership isolation verified",
+    "public bound attachment remains readable and cannot be deleted",
+    "temporary delete commits DELETED state and hides object content",
+    "merchant attachment works and INTERNAL binding stays hidden",
+    "platform outage returns stable 503 without metadata and recovers",
+    "invalid image leaves no metadata; V2 and cross-database denial hold",
+    "deployed OpenAPI six routes security errors and refs verified",
+    "previous support rollback and current support restore",
+    "restored support attachment verification rerun",
+    "read-only root bounded logs and only Gateway port published"
+  ],
+  "allPassed": true,
+  "databaseMigration": "V2",
+  "fixtureRows": {
+    "identityUsers": 0,
+    "merchantAccounts": 0,
+    "shops": 0,
+    "tickets": 0,
+    "messages": 0,
+    "attachments": 0
+  },
+  "consumerAttachmentImplemented": true,
+  "consumerAttachmentVerified": true,
+  "merchantAttachmentImplemented": true,
+  "merchantAttachmentVerified": true,
+  "objectCompensationCoveredLocally": true,
+  "platformOutageVerified": true,
+  "crossVersionRollbackVerified": true,
+  "credentialsExposed": false,
+  "publishedPorts": [
+    18080
+  ],
+  "notVerified": [
+    "database failure after successful object upload on VM",
+    "process kill",
+    "power failure",
+    "multi-instance contention",
+    "TLS",
+    "administrator attachment endpoints"
+  ]
+}

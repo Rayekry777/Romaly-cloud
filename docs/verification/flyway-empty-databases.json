@@ -1,0 +1,57 @@
+{
+  "verifiedAt": "2026-11-17T08:40:19.421410+00:00",
+  "status": "PASSED",
+  "databaseCount": 9,
+  "services": {
+    "identity": {
+      "migration": "V3",
+      "tableCountExcludingFlyway": 8,
+      "crossDatabaseReadDenied": true
+    },
+    "merchant": {
+      "migration": "V5",
+      "tableCountExcludingFlyway": 13,
+      "crossDatabaseReadDenied": true
+    },
+    "platform": {
+      "migration": "V7",
+      "tableCountExcludingFlyway": 11,
+      "crossDatabaseReadDenied": true
+    },
+    "content": {
+      "migration": "V3",
+      "tableCountExcludingFlyway": 12,
+      "crossDatabaseReadDenied": true
+    },
+    "product": {
+      "migration": "V2",
+      "tableCountExcludingFlyway": 11,
+      "crossDatabaseReadDenied": true
+    },
+    "trade": {
+      "migration": "V6",
+      "tableCountExcludingFlyway": 9,
+      "crossDatabaseReadDenied": true
+    },
+    "finance": {
+      "migration": "V9",
+      "tableCountExcludingFlyway": 14,
+      "crossDatabaseReadDenied": true
+    },
+    "support": {
+      "migration": "V2",
+      "tableCountExcludingFlyway": 12,
+      "crossDatabaseReadDenied": true
+    },
+    "discovery": {
+      "migration": "V4",
+      "tableCountExcludingFlyway": 7,
+      "crossDatabaseReadDenied": true
+    }
+  },
+  "allFreshMigrationsValidated": true,
+  "allDisposableDatabasesDropped": true,
+  "allDisposableAccountsDropped": true,
+  "existingBusinessDatabasesModified": false,
+  "credentialsExposed": false
+}

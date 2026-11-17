@@ -1,0 +1,137 @@
+{
+  "deployedSourceGitSha": "0e95a8f7d4573208c359663b1cb81dcda1edb9fb",
+  "suites": [
+    {
+      "module": "roamly-identity",
+      "name": "com.ray.customer.application.UserAccountSecurityServiceImplTest",
+      "tests": "5",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "module": "roamly-identity",
+      "name": "com.ray.service.impl.AdminAuthServiceImplTest",
+      "tests": "7",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "module": "roamly-identity",
+      "name": "com.ray.service.impl.ConsumerAuthServiceImplTest",
+      "tests": "7",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "module": "roamly-clients",
+      "name": "com.roamly.clients.IdentityClientRuntimeTest",
+      "tests": "4",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "module": "roamly-identity",
+      "name": "com.roamly.identity.GatewayAddressFilterTest",
+      "tests": "1",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "module": "roamly-identity",
+      "name": "com.roamly.identity.IdentityAdminInternalRuntimeTest",
+      "tests": "3",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "module": "roamly-identity",
+      "name": "com.roamly.identity.IdentityAdminQueryRuntimeTest",
+      "tests": "4",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "module": "roamly-identity",
+      "name": "com.roamly.identity.IdentityAuditPublisherTest",
+      "tests": "4",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "module": "roamly-identity",
+      "name": "com.roamly.identity.IdentityAuditRuntimeTest",
+      "tests": "3",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "module": "roamly-identity",
+      "name": "com.roamly.identity.IdentityInternalRuntimeTest",
+      "tests": "2",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "module": "roamly-identity",
+      "name": "com.roamly.identity.IdentityProductionRuntimeTest",
+      "tests": "1",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "module": "roamly-identity",
+      "name": "com.roamly.identity.IdentityRuntimeTest",
+      "tests": "8",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "module": "roamly-identity",
+      "name": "com.roamly.identity.InternalServiceFilterTest",
+      "tests": "1",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "module": "roamly-infrastructure",
+      "name": "com.roamly.infrastructure.event.EventStorageIntegrationTest",
+      "tests": "5",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "module": "roamly-infrastructure",
+      "name": "com.roamly.infrastructure.security.GatewayAddressProofTest",
+      "tests": "2",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "module": "roamly-infrastructure",
+      "name": "com.roamly.infrastructure.security.ServiceRequestProofTest",
+      "tests": "1",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    }
+  ],
+  "notes": [
+    "Final publisher test added and rerun separately; all listed suites executed.",
+    "Subsequent JdbcOutbox JavaDoc-only clarification compiled; no runtime change."
+  ]
+}

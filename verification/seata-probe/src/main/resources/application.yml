@@ -1,0 +1,45 @@
+spring:
+  application:
+    name: roamly-seata-probe
+  main:
+    web-application-type: none
+    banner-mode: off
+seata:
+  enabled: true
+  application-id: roamly-seata-probe
+  tx-service-group: roamly_probe_tx_group
+  enable-auto-data-source-proxy: false
+  registry:
+    type: nacos
+    nacos:
+      application: seata-server
+      server-addr: ${NACOS_SERVER_ADDR}
+      namespace: roamly-dev
+      group: SEATA_GROUP
+      cluster: default
+      username: ${NACOS_USERNAME}
+      password: ${NACOS_PASSWORD}
+  config:
+    type: file
+  service:
+    vgroup-mapping:
+      roamly_probe_tx_group: default
+    disable-global-transaction: false
+  client:
+    rm:
+      async-commit-buffer-limit: 1000
+    undo:
+      log-table: undo_log
+      data-validation: true
+      only-care-update-columns: true
+      log-serialization: jackson
+logging:
+  level:
+    root: WARN
+    org.apache.seata: INFO
+ray:
+  probe:
+    jdbc-a: jdbc:mysql://mysql:3306/roamly_seata_probe_a?useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
+    jdbc-b: jdbc:mysql://mysql:3306/roamly_seata_probe_b?useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
+    password-a: ${PROBE_A_DB_PASSWORD}
+    password-b: ${PROBE_B_DB_PASSWORD}

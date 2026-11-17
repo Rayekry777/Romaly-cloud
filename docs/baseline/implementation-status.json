@@ -1,0 +1,22 @@
+{
+  "defaultStatus": "已实现",
+  "defaultEvidence": [
+    "docs/DELIVERY_PROGRESS.md",
+    "docs/MIGRATION_GAP_AUDIT.md"
+  ],
+  "overrides": {
+    "GET /v1/shops/discovery": {
+      "status": "已实现",
+      "reason": "真实 Seata 提交、回滚与 UNKNOWN 恢复、完整查询对齐及 100 次 Gateway 性能门禁已通过。",
+      "evidence": [
+        "docs/DISCOVERY_ALIGNMENT.md",
+        "docs/verification/discovery-product-events.json",
+        "docs/verification/discovery-shop-events.json",
+        "docs/verification/discovery-final.json"
+      ]
+    }
+  },
+  "expectedCounts": {
+    "已实现": 214
+  }
+}

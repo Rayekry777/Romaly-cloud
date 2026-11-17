@@ -1,0 +1,154 @@
+{
+  "sourceCommit": "61530c8a4d9f3557f0c91f51f0f092d8ddeb4e36",
+  "kind": "REAL_MONOLITH_ISOLATED_MYSQL_REDIS",
+  "scheduledJobsEnabled": false,
+  "cases": [
+    {
+      "name": "invalid-sms-body",
+      "status": 400,
+      "code": "VALIDATION_FAILED"
+    },
+    {
+      "name": "login-code-requires-account",
+      "status": 404,
+      "code": "MERCHANT_ACCOUNT_NOT_REGISTERED"
+    },
+    {
+      "name": "registration-code",
+      "status": 204
+    },
+    {
+      "name": "registration-code-rate-limit",
+      "status": 429,
+      "code": "SMS_SEND_TOO_FREQUENT"
+    },
+    {
+      "name": "registration-wrong-code",
+      "status": 400,
+      "code": "INVALID_SMS_CODE"
+    },
+    {
+      "name": "registration-password-mismatch",
+      "status": 400,
+      "code": "PASSWORD_CONFIRMATION_MISMATCH"
+    },
+    {
+      "name": "registration-success",
+      "status": 200,
+      "code": "OK"
+    },
+    {
+      "name": "new-merchant-self",
+      "status": 200,
+      "code": "OK",
+      "merchant": {
+        "idIsString": true,
+        "maskedPhone": "<masked-phone>",
+        "role": "VISITOR",
+        "status": "NOT_APPLIED",
+        "permissions": [
+          "merchant:profile:read",
+          "merchant:onboarding:write"
+        ],
+        "shopAbsent": true
+      }
+    },
+    {
+      "name": "reference-requires-merchant",
+      "status": 401,
+      "code": "UNAUTHORIZED"
+    },
+    {
+      "name": "reference-cities",
+      "status": 200,
+      "code": "OK",
+      "count": 2
+    },
+    {
+      "name": "reference-shop-types",
+      "status": 200,
+      "code": "OK",
+      "count": 16
+    },
+    {
+      "name": "consumer-registration-code",
+      "status": 204
+    },
+    {
+      "name": "consumer-registration",
+      "status": 200,
+      "code": "OK"
+    },
+    {
+      "name": "consumer-token-rejected",
+      "status": 401,
+      "code": "UNAUTHORIZED"
+    },
+    {
+      "name": "password-wrong",
+      "status": 401,
+      "code": "AUTHENTICATION_FAILED"
+    },
+    {
+      "name": "password-success",
+      "status": 200,
+      "code": "OK"
+    },
+    {
+      "name": "password-limit-1",
+      "status": 401,
+      "code": "AUTHENTICATION_FAILED"
+    },
+    {
+      "name": "password-limit-2",
+      "status": 401,
+      "code": "AUTHENTICATION_FAILED"
+    },
+    {
+      "name": "password-limit-3",
+      "status": 401,
+      "code": "AUTHENTICATION_FAILED"
+    },
+    {
+      "name": "password-limit-4",
+      "status": 401,
+      "code": "AUTHENTICATION_FAILED"
+    },
+    {
+      "name": "password-limit-5",
+      "status": 429,
+      "code": "PASSWORD_LOGIN_LIMITED"
+    },
+    {
+      "name": "logout-password-session",
+      "status": 204
+    },
+    {
+      "name": "logout-revokes-current-token",
+      "status": 401,
+      "code": "UNAUTHORIZED"
+    },
+    {
+      "name": "login-code-send",
+      "status": 204
+    },
+    {
+      "name": "login-code-success",
+      "status": 200,
+      "code": "OK"
+    },
+    {
+      "name": "login-code-single-use",
+      "status": 400,
+      "code": "INVALID_SMS_CODE"
+    },
+    {
+      "name": "logout-sms-session",
+      "status": 204
+    },
+    {
+      "name": "logout-consumer-session",
+      "status": 204
+    }
+  ]
+}

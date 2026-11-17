@@ -1,0 +1,21 @@
+{
+  "platformGitSha": "9097818d3acb4e1ad1a6e0c81b1408492b3a1969",
+  "platformImageId": "sha256:a1b84b38e136db19348d0a979217a33e28bc44b3cc42a5f063d679e416a8d942",
+  "brokerGitSha": "1057f3454df8b28021d43bdafaf4f2fb5fbc1484",
+  "verifiedAt": "2026-10-14T07:56:22.070779+00:00",
+  "originalTopic": "roamly-domain-event",
+  "deadLetterTopic": "roamly-dead-letter",
+  "eventKey": "dead-letter-821189ec063441bebd6ba222ec6447dc",
+  "retryLimit": 3,
+  "originalSendAccepted": true,
+  "deadLetterRows": 1,
+  "inboxRows": 0,
+  "deadLetterRequiresBrokerAcceptance": true,
+  "publicBusinessLogicUnchanged": true,
+  "notVerified": [
+    "manual replay with original eventId",
+    "dead-letter retention and alerting",
+    "power failure during final retry",
+    "other business consumers"
+  ]
+}

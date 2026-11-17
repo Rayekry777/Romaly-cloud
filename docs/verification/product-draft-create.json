@@ -1,0 +1,45 @@
+{
+  "gitSha": "18890c67028e03bc3aede7edf6e8d6147970d7ec",
+  "verifiedAt": "2026-10-22T12:02:56.845054+00:00",
+  "checks": [
+    "401/403 merchant authorization and account state",
+    "missing and unknown product type validation",
+    "four immutable product types, exact defaults and non-idempotent repeated create",
+    "platform outage does not affect empty draft creation",
+    "product row and same-transaction audit Outbox persistence",
+    "Outbox to Broker to platform Inbox and audit fact",
+    "same eventId duplicate delivery is suppressed by platform Inbox",
+    "Broker outage retains business success and original event recovers once",
+    "deployed OpenAPI, Bearer security and Gateway internal isolation",
+    "product Flyway V1/V2 unchanged",
+    "merchant, product and platform fixtures cleaned",
+    "previous product/platform rollback and current restore",
+    "read-only roots, bounded logs and only Gateway port published"
+  ],
+  "allPassed": true,
+  "productImageId": "sha256:dbe8131e560957f4ac40785f47d419779ae0c64b75ca29f1db34a6669dc88478",
+  "platformImageId": "sha256:9c127be860c976d1464af98699245ab759f9617e9c8cb23c06ded9a86fb1c42a",
+  "productRelease": "/home/ub001/roamly-cloud/releases/18890c67028e03bc3aede7edf6e8d6147970d7ec/product",
+  "platformRelease": "/home/ub001/roamly-cloud/releases/18890c67028e03bc3aede7edf6e8d6147970d7ec/platform",
+  "databaseMigration": {
+    "product": "V2",
+    "platform": "V5"
+  },
+  "createdFixtureCount": 6,
+  "auditEventCount": 6,
+  "deployedOpenApiVerified": true,
+  "outboxAtomicityVerified": true,
+  "platformInboxDedupVerified": true,
+  "brokerOutageRecoveryVerified": true,
+  "platformOutageVerified": true,
+  "rollbackVerified": true,
+  "credentialsExposed": false,
+  "publishedPorts": [
+    18080
+  ],
+  "notVerified": [
+    "power failure",
+    "multi-broker failover",
+    "TLS"
+  ]
+}

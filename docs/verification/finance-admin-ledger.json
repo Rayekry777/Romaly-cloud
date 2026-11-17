@@ -1,0 +1,48 @@
+{
+  "gitSha": "7f43ff020ffea38a06e75ea0b900941ff7f516ea",
+  "verifiedAt": "2026-10-27T06:41:45.059707+00:00",
+  "checks": [
+    "admin authentication and COMMISSION_MANAGE permission enforced",
+    "default shop rule and string shop ID validation verified",
+    "same-key replay, fingerprint conflict and stale version verified",
+    "concurrent version update keeps one active rule and full history",
+    "ledger ordering, string IDs and all summary amount deltas verified",
+    "identity outage fails closed and finance query recovers",
+    "actual OpenAPI references, security and internal isolation verified",
+    "finance remains V5 and cross-database reads are denied",
+    "commission, ledger, command and administrator fixtures cleaned",
+    "previous finance rollback and current release restore",
+    "read-only root, bounded logs and only Gateway port published"
+  ],
+  "allPassed": true,
+  "financeImageId": "sha256:7996069015cf740949fa9707f78752cdfbd3db7742905d8651b59c6facdff475",
+  "release": "/home/ub001/roamly-cloud/releases/7f43ff020ffea38a06e75ea0b900941ff7f516ea/finance-admin-ledger",
+  "databaseMigration": "V5",
+  "fixtureRows": {
+    "identityAdmins": 0,
+    "ledger": 0,
+    "commissionRules": 0
+  },
+  "deployedOpenApiVerified": true,
+  "commissionManagePermissionVerified": true,
+  "commissionVersionConcurrencyVerified": true,
+  "commissionIdempotencyVerified": true,
+  "ledgerQueryVerified": true,
+  "adminFinanceSummaryVerified": true,
+  "identityOutageVerified": true,
+  "rollbackVerified": true,
+  "credentialsExposed": false,
+  "publishedPorts": [
+    18080
+  ],
+  "notVerified": [
+    "merchant finance summary and today query",
+    "merchant service fee policy",
+    "redemption income breakdown",
+    "settlement generation, query, retry and export",
+    "process kill",
+    "power failure",
+    "multi-instance contention beyond two requests",
+    "TLS"
+  ]
+}

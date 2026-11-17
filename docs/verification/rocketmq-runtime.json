@@ -1,0 +1,45 @@
+{
+  "gitSha": "bbe770c49e951f0d220ce9dc8512bb3fea254213",
+  "imageId": "sha256:5b3513cf6b89d7e7e63450166e6e08c4e834d41c26f0b6be4928ab596540ad9e",
+  "verifiedAt": "2026-10-23T11:03:02.450129+00:00",
+  "sendStatus": "SEND_OK",
+  "topic": "roamly-verification",
+  "testMessageKey": "verification-b4a99efbe8ff4ccfa42a24d8cf2c0cbc",
+  "queriedMessage": [
+    "AC1300090593639FEE487561A24A0000",
+    "0",
+    "1"
+  ],
+  "recreatedBothContainers": true,
+  "sameStoredMessageAfterRecreation": true,
+  "applicationContainersUnchanged": true,
+  "healthyServices": [
+    "mysql",
+    "redis",
+    "nacos",
+    "gateway",
+    "identity",
+    "platform",
+    "rocketmq-nameserver",
+    "rocketmq-broker"
+  ],
+  "gatewayChecks": {
+    "/actuator/health/readiness": 404,
+    "/api/v1/users/me": 401,
+    "/api/v1/admin/audit-logs": 401,
+    "/internal/v1/admins/session": 404
+  },
+  "publishedPorts": {
+    "gateway": [
+      18080
+    ]
+  },
+  "businessOutboxConsumed": false,
+  "notVerified": [
+    "ACL",
+    "business consumer deduplication",
+    "delay",
+    "DLQ",
+    "cross-version rollback"
+  ]
+}

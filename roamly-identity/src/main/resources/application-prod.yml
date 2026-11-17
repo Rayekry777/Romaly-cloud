@@ -1,0 +1,11 @@
+spring:
+  config:
+    activate:
+      on-profile: prod
+ray:
+  auth:
+    sms:
+      mode: DISABLED
+springdoc:
+  api-docs:
+    enabled: false

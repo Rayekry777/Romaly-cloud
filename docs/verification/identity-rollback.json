@@ -1,0 +1,9 @@
+{
+  "rolledBackFrom": "21f56d928c3b94af901af9d3cefdfe4ca317489f",
+  "rolledBackTo": "8ec8fc541a4c1ba9ad9d76577d919415f80cbb89",
+  "restoredTo": "21f56d928c3b94af901af9d3cefdfe4ca317489f",
+  "accountCreatedBeforeRollbackRemainsUsable": true,
+  "previousAndRestoredHealthVerified": true,
+  "databaseDowngradePerformed": false,
+  "dataVolumesRemoved": false
+}

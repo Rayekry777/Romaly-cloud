@@ -1,0 +1,127 @@
+server:
+  port: ${SERVER_PORT:8080}
+  forward-headers-strategy: none
+spring:
+  application:
+    name: roamly-platform
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+  web:
+    locale: zh_CN
+    locale-resolver: accept-header
+  cloud:
+    nacos:
+      discovery:
+        enabled: false
+    openfeign:
+      client:
+        config:
+          identityClient:
+            connectTimeout: 2000
+            readTimeout: 3000
+            loggerLevel: none
+          consumerIdentityClient:
+            connectTimeout: 2000
+            readTimeout: 3000
+            loggerLevel: none
+          merchantClient:
+            connectTimeout: 2000
+            readTimeout: 3000
+            loggerLevel: none
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 11MB
+  datasource:
+    url: jdbc:mysql://${DB_HOST}:${DB_PORT:3306}/roamly_platform?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai&characterEncoding=UTF-8
+    username: roamly_platform
+    password: ${PLATFORM_DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 5
+      minimum-idle: 1
+  data:
+    redis:
+      host: ${REDIS_HOST}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD}
+      database: 2
+      timeout: 3s
+  sql:
+    init:
+      mode: never
+  flyway:
+    clean-disabled: true
+    validate-on-migrate: true
+  jackson:
+    default-property-inclusion: non_null
+ray:
+  realtime:
+    redis-fanout-enabled: ${RAY_REALTIME_REDIS_FANOUT_ENABLED:false}
+    redis-fanout-secret: ${RAY_REALTIME_REDIS_FANOUT_SECRET:}
+  storage:
+    enabled: ${S3_ENABLED:false}
+    temporary-retention-hours: 24
+    cleanup-batch-size: 100
+    s3:
+      endpoint: ${S3_ENDPOINT}
+      region: ${S3_REGION}
+      bucket: ${S3_BUCKET}
+      access-key: ${S3_ACCESS_KEY}
+      secret-key: ${S3_SECRET_KEY}
+  job:
+    enabled: ${XXL_JOB_ENABLED:false}
+    admin-addresses: ${XXL_JOB_ADMIN_ADDRESSES:http://xxl-job-admin:8080/xxl-job-admin}
+    access-token: ${XXL_JOB_ACCESS_TOKEN:}
+    app-name: roamly-platform
+    address: ${XXL_JOB_EXECUTOR_ADDRESS:}
+    ip: ${XXL_JOB_EXECUTOR_IP:}
+    port: ${XXL_JOB_EXECUTOR_PORT:9999}
+    log-path: /tmp/xxl-job
+    log-retention-days: 30
+  rocketmq:
+    audit-consumer-enabled: ${RAY_ROCKETMQ_AUDIT_CONSUMER_ENABLED:false}
+    realtime-consumer-enabled: ${RAY_ROCKETMQ_REALTIME_CONSUMER_ENABLED:false}
+    namesrv-addr: ${RAY_ROCKETMQ_NAMESRV_ADDR:}
+    access-key: ${RAY_ROCKETMQ_ACCESS_KEY:}
+    secret-key: ${RAY_ROCKETMQ_SECRET_KEY:}
+    dead-letter-access-key: ${RAY_ROCKETMQ_DEAD_LETTER_ACCESS_KEY:}
+    dead-letter-secret-key: ${RAY_ROCKETMQ_DEAD_LETTER_SECRET_KEY:}
+    realtime-access-key: ${RAY_ROCKETMQ_REALTIME_ACCESS_KEY:}
+    realtime-secret-key: ${RAY_ROCKETMQ_REALTIME_SECRET_KEY:}
+  internal:
+    user-avatar-trusted-keys: ${RAY_INTERNAL_USER_AVATAR_TRUSTED_KEYS:{}}
+    audit-trusted-keys: ${AUDIT_TRUSTED_KEYS_JSON:{}}
+    media-trusted-keys: ${MEDIA_TRUSTED_KEYS_JSON:{}}
+    caller: roamly-platform
+    key-id: platform-v1
+    private-key: ${INTERNAL_PRIVATE_KEY}
+    consumer-identity:
+      caller: ${RAY_INTERNAL_CONSUMER_IDENTITY_CALLER:${ray.internal.caller}}
+      key-id: ${RAY_INTERNAL_CONSUMER_IDENTITY_KEY_ID:${ray.internal.key-id}}
+      private-key: ${RAY_INTERNAL_CONSUMER_IDENTITY_PRIVATE_KEY:${ray.internal.private-key}}
+springdoc:
+  swagger-ui:
+    enabled: false
+management:
+  logging:
+    export:
+      otlp:
+        enabled: false
+  otlp:
+    metrics:
+      export:
+        enabled: false
+  server:
+    port: ${MANAGEMENT_SERVER_PORT:9090}
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}

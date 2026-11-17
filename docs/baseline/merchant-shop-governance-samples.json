@@ -1,0 +1,182 @@
+{
+  "sourceCommit": "61530c8a4d9f3557f0c91f51f0f092d8ddeb4e36",
+  "kind": "REAL_MONOLITH_ISOLATED_MYSQL_REDIS",
+  "scheduledJobsEnabled": false,
+  "cases": [
+    {
+      "name": "unauthenticated-list",
+      "status": 401,
+      "code": "UNAUTHORIZED"
+    },
+    {
+      "name": "finance-forbidden",
+      "status": 403,
+      "code": "ADMIN_FORBIDDEN"
+    },
+    {
+      "name": "invalid-status",
+      "status": 400,
+      "code": "INVALID_PARAMETER"
+    },
+    {
+      "name": "invalid-page",
+      "status": 400,
+      "code": "VALIDATION_FAILED"
+    },
+    {
+      "name": "invalid-shop-type-id",
+      "status": 400,
+      "code": "INVALID_ID"
+    },
+    {
+      "name": "filtered-list",
+      "status": 200,
+      "code": "OK",
+      "result": {
+        "onlyFixture": true,
+        "stringIds": true,
+        "tenantPhoneMasked": true,
+        "categoryPath": true,
+        "accountCounts": [
+          5,
+          3,
+          2
+        ]
+      }
+    },
+    {
+      "name": "exact-tenant-phone-keyword",
+      "status": 200,
+      "code": "OK",
+      "matchedOnlyFixture": true
+    },
+    {
+      "name": "invalid-detail-id",
+      "status": 400,
+      "code": "INVALID_ID"
+    },
+    {
+      "name": "missing-detail",
+      "status": 404,
+      "code": "SHOP_NOT_FOUND"
+    },
+    {
+      "name": "detail",
+      "status": 200,
+      "code": "OK",
+      "result": {
+        "stringIds": true,
+        "businessDayCount": 7,
+        "tenantPhoneMasked": true,
+        "governanceInitiallyEmpty": true,
+        "accountCounts": [
+          5,
+          3,
+          2
+        ]
+      }
+    },
+    {
+      "name": "suspension-missing-key",
+      "status": 400,
+      "code": "INVALID_PARAMETER"
+    },
+    {
+      "name": "suspension-malformed-key",
+      "status": 400,
+      "code": "VALIDATION_FAILED"
+    },
+    {
+      "name": "suspension-blank-reason",
+      "status": 400,
+      "code": "VALIDATION_FAILED"
+    },
+    {
+      "name": "suspension-stale-version",
+      "status": 409,
+      "code": "SHOP_VERSION_CONFLICT"
+    },
+    {
+      "name": "suspension",
+      "status": 200,
+      "code": "OK",
+      "result": {
+        "status": "SUSPENDED",
+        "versionAdvanced": true,
+        "reasonTrimmed": true,
+        "affectedAccountCount": 3
+      }
+    },
+    {
+      "name": "suspension-invalidates-tenant-session",
+      "status": 401,
+      "code": "UNAUTHORIZED"
+    },
+    {
+      "name": "suspension-invalidates-manager-session",
+      "status": 401,
+      "code": "UNAUTHORIZED"
+    },
+    {
+      "name": "suspension-replay",
+      "status": 200,
+      "code": "OK",
+      "sameResult": true
+    },
+    {
+      "name": "suspension-same-key-changed-reason",
+      "status": 409,
+      "code": "SHOP_GOVERNANCE_IDEMPOTENCY_CONFLICT"
+    },
+    {
+      "name": "suspension-database-facts",
+      "status": 200,
+      "shopAndAccountsAtomic": true,
+      "selectiveDisablement": true
+    },
+    {
+      "name": "activation-stale-version",
+      "status": 409,
+      "code": "SHOP_VERSION_CONFLICT"
+    },
+    {
+      "name": "activation",
+      "status": 200,
+      "code": "OK",
+      "result": {
+        "status": "ACTIVE",
+        "versionAdvanced": true,
+        "reasonTrimmed": true,
+        "affectedAccountCount": 3
+      }
+    },
+    {
+      "name": "activation-replay",
+      "status": 200,
+      "code": "OK",
+      "sameResult": true
+    },
+    {
+      "name": "activation-key-reused-for-suspension",
+      "status": 409,
+      "code": "SHOP_GOVERNANCE_IDEMPOTENCY_CONFLICT"
+    },
+    {
+      "name": "activation-restores-tenant-access",
+      "status": 200,
+      "code": "OK"
+    },
+    {
+      "name": "activation-restores-manager-access",
+      "status": 200,
+      "code": "OK"
+    },
+    {
+      "name": "activation-database-facts",
+      "status": 200,
+      "shopAndAccountsAtomic": true,
+      "onlyShopSuspensionAccountsRestored": true,
+      "auditFacts": 2
+    }
+  ]
+}

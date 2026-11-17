@@ -1,0 +1,21 @@
+{
+  "applicationGitSha": "55d9c07726bf45cddbb38c18a8e0fc6a1741e648",
+  "verificationBaseGitSha": "55d9c07726bf45cddbb38c18a8e0fc6a1741e648",
+  "verifiedAt": "2026-10-25T07:56:36.517705+00:00",
+  "checks": [
+    "payment holds the order lock while delayed close waits, then PAID wins without stock restoration",
+    "delayed close holds the order lock while payment waits, then CANCELED wins without payment facts",
+    "both race outcomes keep vouchers, sales, ledger, Outbox, Inbox and product commands consistent",
+    "three business undo logs and Seata coordinator rows are clean after both races"
+  ],
+  "allPassed": true,
+  "fixtureRows": 0,
+  "delaySchedule": "0/5 * * * * ? *",
+  "credentialsExposed": false,
+  "notVerified": [
+    "process kill during race",
+    "power failure",
+    "multi-instance retry storm",
+    "TLS"
+  ]
+}

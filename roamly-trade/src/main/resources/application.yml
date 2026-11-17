@@ -1,0 +1,172 @@
+server:
+  port: ${SERVER_PORT:8080}
+  forward-headers-strategy: none
+ray:
+  qr:
+    hmac-secret: ${RAY_QR_HMAC_SECRET}
+  payment:
+    mode: ${RAY_PAYMENT_MODE:MOCK}
+  trade-audit:
+    transport: ${RAY_TRADE_AUDIT_TRANSPORT:disabled}
+    access-key: ${RAY_TRADE_AUDIT_ACCESS_KEY}
+    secret-key: ${RAY_TRADE_AUDIT_SECRET_KEY}
+  rocketmq:
+    order-delay-enabled: ${RAY_ROCKETMQ_ORDER_DELAY_ENABLED:false}
+    namesrv-addr: ${RAY_ROCKETMQ_NAMESRV_ADDR:}
+    order-delay-producer-access-key: ${RAY_ROCKETMQ_ORDER_DELAY_PRODUCER_ACCESS_KEY:}
+    order-delay-producer-secret-key: ${RAY_ROCKETMQ_ORDER_DELAY_PRODUCER_SECRET_KEY:}
+    order-delay-consumer-access-key: ${RAY_ROCKETMQ_ORDER_DELAY_CONSUMER_ACCESS_KEY:}
+    order-delay-consumer-secret-key: ${RAY_ROCKETMQ_ORDER_DELAY_CONSUMER_SECRET_KEY:}
+  job:
+    enabled: ${XXL_JOB_ENABLED:false}
+    admin-addresses: ${XXL_JOB_ADMIN_ADDRESSES:http://xxl-job-admin:8080/xxl-job-admin}
+    access-token: ${XXL_JOB_ACCESS_TOKEN:}
+    app-name: roamly-trade
+    address: ${XXL_JOB_EXECUTOR_ADDRESS:}
+    ip: ${XXL_JOB_EXECUTOR_IP:}
+    port: ${XXL_JOB_EXECUTOR_PORT:9996}
+    log-path: /tmp/xxl-job
+    log-retention-days: 30
+  internal:
+    trusted-keys: ${INTERNAL_TRUSTED_KEYS_JSON}
+    caller: ${RAY_INTERNAL_CALLER:roamly-trade}
+    key-id: ${RAY_INTERNAL_KEY_ID}
+    private-key: ${INTERNAL_PRIVATE_KEY}
+    consumer-identity:
+      caller: ${RAY_INTERNAL_CONSUMER_IDENTITY_CALLER:${RAY_INTERNAL_CALLER}}
+      key-id: ${RAY_INTERNAL_CONSUMER_IDENTITY_KEY_ID:${RAY_INTERNAL_KEY_ID}}
+      private-key: ${RAY_INTERNAL_CONSUMER_IDENTITY_PRIVATE_KEY:${INTERNAL_PRIVATE_KEY}}
+    identity:
+      caller: ${RAY_INTERNAL_IDENTITY_CALLER}
+      key-id: ${RAY_INTERNAL_IDENTITY_KEY_ID}
+      private-key: ${RAY_INTERNAL_IDENTITY_PRIVATE_KEY}
+    product-trade:
+      caller: ${RAY_INTERNAL_PRODUCT_TRADE_CALLER:${RAY_INTERNAL_CALLER}}
+      key-id: ${RAY_INTERNAL_PRODUCT_TRADE_KEY_ID:${RAY_INTERNAL_KEY_ID}}
+      private-key: ${RAY_INTERNAL_PRODUCT_TRADE_PRIVATE_KEY:${INTERNAL_PRIVATE_KEY}}
+    shop-trade:
+      caller: ${RAY_INTERNAL_SHOP_TRADE_CALLER:${RAY_INTERNAL_CALLER}}
+      key-id: ${RAY_INTERNAL_SHOP_TRADE_KEY_ID:${RAY_INTERNAL_KEY_ID}}
+      private-key: ${RAY_INTERNAL_SHOP_TRADE_PRIVATE_KEY:${INTERNAL_PRIVATE_KEY}}
+    finance-payment:
+      caller: ${RAY_INTERNAL_FINANCE_PAYMENT_CALLER:${RAY_INTERNAL_CALLER}}
+      key-id: ${RAY_INTERNAL_FINANCE_PAYMENT_KEY_ID:${RAY_INTERNAL_KEY_ID}}
+      private-key: ${RAY_INTERNAL_FINANCE_PAYMENT_PRIVATE_KEY:${INTERNAL_PRIVATE_KEY}}
+    finance-redemption:
+      caller: ${RAY_INTERNAL_FINANCE_REDEMPTION_CALLER}
+      key-id: ${RAY_INTERNAL_FINANCE_REDEMPTION_KEY_ID}
+      private-key: ${RAY_INTERNAL_FINANCE_REDEMPTION_PRIVATE_KEY}
+    finance-redemption-read:
+      caller: ${RAY_INTERNAL_FINANCE_REDEMPTION_READ_CALLER}
+      key-id: ${RAY_INTERNAL_FINANCE_REDEMPTION_READ_KEY_ID}
+      private-key: ${RAY_INTERNAL_FINANCE_REDEMPTION_READ_PRIVATE_KEY}
+    merchant-session:
+      caller: ${RAY_INTERNAL_MERCHANT_SESSION_CALLER:${RAY_INTERNAL_CALLER}}
+      key-id: ${RAY_INTERNAL_MERCHANT_SESSION_KEY_ID:${RAY_INTERNAL_KEY_ID}}
+      private-key: ${RAY_INTERNAL_MERCHANT_SESSION_PRIVATE_KEY:${INTERNAL_PRIVATE_KEY}}
+spring:
+  application:
+    name: roamly-trade
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+  cloud:
+    nacos:
+      discovery:
+        enabled: false
+    openfeign:
+      client:
+        config:
+          consumerIdentityClient:
+            connectTimeout: 2000
+            readTimeout: 3000
+            loggerLevel: none
+          identityClient:
+            connectTimeout: 2000
+            readTimeout: 3000
+            loggerLevel: none
+          productTradeClient:
+            connectTimeout: 2000
+            readTimeout: 3000
+            loggerLevel: none
+          shopTradeClient:
+            connectTimeout: 2000
+            readTimeout: 3000
+            loggerLevel: none
+          financePaymentClient:
+            connectTimeout: 2000
+            readTimeout: 3000
+            loggerLevel: none
+          financeRedemptionReadClient:
+            connectTimeout: 2000
+            readTimeout: 3000
+            loggerLevel: none
+          merchantClient:
+            connectTimeout: 2000
+            readTimeout: 3000
+            loggerLevel: none
+  datasource:
+    url: jdbc:mysql://${DB_HOST}:${DB_PORT:3306}/roamly_trade?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai&characterEncoding=UTF-8
+    username: roamly_trade
+    password: ${TRADE_DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 8
+      minimum-idle: 1
+  flyway:
+    clean-disabled: true
+    validate-on-migrate: true
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      database: 3
+      timeout: 3s
+seata:
+  enabled: ${SEATA_ENABLED:false}
+  application-id: roamly-trade
+  tx-service-group: roamly_trade_tx_group
+  enable-auto-data-source-proxy: true
+  data-source-proxy-mode: AT
+  registry:
+    type: nacos
+    nacos:
+      application: seata-server
+      server-addr: ${NACOS_SERVER_ADDR:}
+      namespace: roamly-dev
+      group: SEATA_GROUP
+      cluster: default
+      username: ${NACOS_USERNAME:}
+      password: ${NACOS_PASSWORD:}
+  config:
+    type: file
+  service:
+    vgroup-mapping:
+      roamly_trade_tx_group: default
+    disable-global-transaction: false
+  client:
+    undo:
+      log-table: undo_log
+      data-validation: true
+      only-care-update-columns: true
+      log-serialization: jackson
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+springdoc:
+  swagger-ui:
+    enabled: false
+management:
+  server:
+    port: ${MANAGEMENT_SERVER_PORT:9090}
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}

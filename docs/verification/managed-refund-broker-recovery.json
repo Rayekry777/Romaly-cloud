@@ -1,0 +1,12 @@
+{
+  "verifiedAt": "2026-11-05T09:15:11.160183+00:00",
+  "operation": "docker restart roamly-cloud-rocketmq-broker-1",
+  "containerId": "2bd0b6a5673ef8105cf89313fe224b5abf7a22c6b617d3f2316dfac1ed553a7b",
+  "imageId": "sha256:5b3513cf6b89d7e7e63450166e6e08c4e834d41c26f0b6be4928ab596540ad9e",
+  "mountsUnchanged": true,
+  "healthy": true,
+  "nameserverTouched": false,
+  "thresholdsChanged": false,
+  "configurationChanged": false,
+  "volumesDeleted": false
+}

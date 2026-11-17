@@ -1,0 +1,133 @@
+server:
+  port: ${SERVER_PORT:8080}
+  forward-headers-strategy: none
+ray:
+  audit:
+    delivery-enabled: true
+    delivery-delay-ms: 1000
+    transport: ${RAY_AUDIT_TRANSPORT:http}
+  job:
+    enabled: ${XXL_JOB_ENABLED:false}
+    admin-addresses: ${XXL_JOB_ADMIN_ADDRESSES:http://xxl-job-admin:8080/xxl-job-admin}
+    access-token: ${XXL_JOB_ACCESS_TOKEN:}
+    app-name: roamly-identity
+    address: ${XXL_JOB_EXECUTOR_ADDRESS:}
+    ip: ${XXL_JOB_EXECUTOR_IP:}
+    port: ${XXL_JOB_EXECUTOR_PORT:9998}
+    log-path: /tmp/xxl-job
+    log-retention-days: 30
+  internal:
+    user-avatar:
+      key-id: ${RAY_INTERNAL_USER_AVATAR_KEY_ID:}
+      private-key: ${RAY_INTERNAL_USER_AVATAR_PRIVATE_KEY:}
+    profile-counts:
+      caller: roamly-identity
+      key-id: ${RAY_INTERNAL_PROFILE_COUNTS_KEY_ID:}
+      private-key: ${RAY_INTERNAL_PROFILE_COUNTS_PRIVATE_KEY:}
+    profile-city:
+      caller: roamly-identity
+      key-id: ${RAY_INTERNAL_PROFILE_CITY_KEY_ID:}
+      private-key: ${RAY_INTERNAL_PROFILE_CITY_PRIVATE_KEY:}
+    caller: roamly-identity
+    key-id: identity-audit-v1
+    private-key: ${INTERNAL_PRIVATE_KEY}
+    trusted-keys: ${INTERNAL_TRUSTED_KEYS_JSON}
+  gateway:
+    forwarding-key: ${GATEWAY_FORWARDING_KEY}
+  rocketmq:
+    namesrv-addr: ${RAY_ROCKETMQ_NAMESRV_ADDR:rocketmq-nameserver:9876}
+    access-key: ${RAY_ROCKETMQ_ACCESS_KEY:}
+    secret-key: ${RAY_ROCKETMQ_SECRET_KEY:}
+spring:
+  application:
+    name: roamly-identity
+  cloud:
+    openfeign:
+      client:
+        config:
+          userAvatarMediaClient:
+            connectTimeout: 2000
+            readTimeout: 3000
+            loggerLevel: none
+          contentUserProfileClient:
+            connectTimeout: 2000
+            readTimeout: 3000
+            loggerLevel: none
+          merchantProfileCityClient:
+            connectTimeout: 2000
+            readTimeout: 3000
+            loggerLevel: none
+          platformAuditClient:
+            connectTimeout: 2000
+            readTimeout: 3000
+            loggerLevel: none
+    nacos:
+      discovery:
+        enabled: false
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+  datasource:
+    url: jdbc:mysql://${DB_HOST}:${DB_PORT:3306}/roamly_identity?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai&forceConnectionTimeZoneToSession=true&characterEncoding=UTF-8
+    username: roamly_identity
+    password: ${IDENTITY_DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 5
+      minimum-idle: 1
+  data:
+    redis:
+      host: ${REDIS_HOST}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD}
+      database: 0
+      timeout: 3s
+  sql:
+    init:
+      mode: never
+  flyway:
+    clean-disabled: true
+    validate-on-migrate: true
+  jackson:
+    default-property-inclusion: non_null
+sa-token:
+  token-name: Authorization
+  token-prefix: Bearer
+  token-style: uuid
+  timeout: 2592000
+  active-timeout: 604800
+  auto-renew: true
+  is-concurrent: true
+  is-share: false
+  is-read-header: true
+  is-read-cookie: false
+  is-read-body: false
+  logout-range: TOKEN
+  is-print: false
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+springdoc:
+  swagger-ui:
+    enabled: false
+management:
+  logging:
+    export:
+      otlp:
+        enabled: false
+  otlp:
+    metrics:
+      export:
+        enabled: false
+  server:
+    port: ${MANAGEMENT_SERVER_PORT:9090}
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}

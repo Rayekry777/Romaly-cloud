@@ -1,0 +1,184 @@
+{
+  "gitSha": "aa78d7ce41c2be2f8231608f3a60c4ea5ed0c07c",
+  "runtimeGitSha": "aa78d7ce41c2be2f8231608f3a60c4ea5ed0c07c",
+  "verificationToolGitSha": "3caba46a270860c2d5dc23842921e017579a7cef",
+  "buildResume": {
+    "requested": true,
+    "verified": true,
+    "attemptEvidence": "docs/verification/discovery-product-events-attempt-20261105T113646Z.json",
+    "provenanceMethod": "exact revision tag + imageId + three matching SHA256 digests",
+    "ociRevisionLabelVerified": false,
+    "services": {
+      "product": {
+        "tag": "roamly-product:aa78d7ce41c2be2f8231608f3a60c4ea5ed0c07c",
+        "imageId": "sha256:ec5d2c885d93b3586a4e810756e5d2d9b051a96e55b437233716aed3e28442f4",
+        "localJarSha256": "b901233a4b86b83e8389d14aa03f1d4d5459345c8cd614020b7f4efc428537b6",
+        "remoteJarSha256": "b901233a4b86b83e8389d14aa03f1d4d5459345c8cd614020b7f4efc428537b6",
+        "imageJarSha256": "b901233a4b86b83e8389d14aa03f1d4d5459345c8cd614020b7f4efc428537b6",
+        "offlineContainerNeverStarted": true,
+        "offlineContainerRemoved": true
+      },
+      "discovery": {
+        "tag": "roamly-discovery:aa78d7ce41c2be2f8231608f3a60c4ea5ed0c07c",
+        "imageId": "sha256:f5ce9d5bebca8c373785a27f69d5050221a26cb1d378f5e9d2f13338027f9f20",
+        "localJarSha256": "348684f442ab2947c565befafed1910c1eaa6903358d8c64a98f5f3eb090f769",
+        "remoteJarSha256": "348684f442ab2947c565befafed1910c1eaa6903358d8c64a98f5f3eb090f769",
+        "imageJarSha256": "348684f442ab2947c565befafed1910c1eaa6903358d8c64a98f5f3eb090f769",
+        "offlineContainerNeverStarted": true,
+        "offlineContainerRemoved": true
+      }
+    }
+  },
+  "verifiedAt": "2026-11-05T11:53:19.998318+00:00",
+  "allPassed": false,
+  "failureType": "RuntimeError",
+  "previousReleasesRestored": true,
+  "restoreFailures": [],
+  "cleanup": {
+    "cleanupObserved": true,
+    "cleanupComplete": true,
+    "restoreErrors": [],
+    "fixturesCreated": 0,
+    "ownedRowsRemaining": 0,
+    "reason": "Initial application health failed before fixture creation"
+  },
+  "diskPreflight": {
+    "rootUsedPercent": 90,
+    "rootAvailableKiB": 19796348,
+    "brokerHealthy": true
+  },
+  "diskPostBuild": {
+    "rootUsedPercent": 90,
+    "rootAvailableKiB": 19796392,
+    "brokerHealthy": true
+  },
+  "discoveryDeployment": {
+    "firstDeployment": true,
+    "previousAbsent": true
+  },
+  "volumesRemoved": false,
+  "credentialsExposed": false,
+  "failureStage": "INITIAL_APPLICATION_HEALTH",
+  "firstError": "DISCOVERY_CONTAINER_UNHEALTHY_DURING_INITIAL_COMPOSE_START",
+  "postFailureObservation": {
+    "observedAt": "2026-11-05T11:55:50.298142+00:00",
+    "readOnlyDiagnosis": true,
+    "product": {
+      "image": "sha256:817bf32760aee2ef0e44111cc0b502f400201e83ff8ced966af4f5f111365c5f",
+      "readOnlyRoot": true,
+      "health": "healthy",
+      "portBindings": {},
+      "composeProject": "roamly-cloud",
+      "composeService": "product"
+    },
+    "finance": {
+      "image": "sha256:0539347e2f49e912c568f862f7394d96b382d0866620d6b3fa0cbbcfed2e1ee4",
+      "readOnlyRoot": true,
+      "health": "healthy",
+      "portBindings": {},
+      "composeProject": "roamly-cloud",
+      "composeService": "finance"
+    },
+    "brokerHealthy": true,
+    "discoveryContainerAbsent": true,
+    "onlyGatewayBindings": [
+      {
+        "container": "roamly-cloud-gateway-1",
+        "hostPort": 18080,
+        "target": "8080/tcp"
+      },
+      {
+        "container": "roamly-cloud-gateway-1",
+        "hostPort": 18080,
+        "target": "8080/tcp"
+      }
+    ],
+    "unrelatedContainerIdsUnchanged": true,
+    "restoredProductContainerRecreated": true,
+    "imageIdSetUnchangedAfterResume": true,
+    "volumeSetUnchangedAfterResume": true,
+    "runningComponentCount": 23,
+    "discoveryVerifiedPointerAbsent": true,
+    "nacos": {
+      "product": {
+        "instances": 1,
+        "healthyInstances": 1
+      },
+      "discovery": {
+        "instances": 0,
+        "healthyInstances": 0
+      }
+    },
+    "sanitizedStartupDiagnosis": {
+      "source": "PRIVATE_LOKI",
+      "observedLineCount": 1028,
+      "exceptionClasses": [
+        "java.lang.NoSuchMethodException",
+        "org.springframework.beans.BeanInstantiationException",
+        "org.springframework.beans.factory.BeanCreationException",
+        "org.springframework.beans.factory.BeanCreationNotAllowedException",
+        "org.springframework.beans.factory.UnsatisfiedDependencyException"
+      ],
+      "missingBeanTypes": [],
+      "beanNames": [
+        "nacosGracefulShutdownDelegate",
+        "shopDiscoveryController",
+        "shopDiscoveryService"
+      ],
+      "unresolvedConfigurationKeys": [],
+      "errorCodes": [],
+      "sqlStates": [],
+      "migrationScripts": [],
+      "missingDefaultConstructor": true,
+      "missingMethodIdentifiers": [
+        "com.roamly.discovery.ShopDiscoveryService.<init>()"
+      ]
+    },
+    "discoveryFlyway": [
+      {
+        "version": "1",
+        "script": "V1__owned_business_baseline.sql",
+        "success": true
+      },
+      {
+        "version": "2",
+        "script": "V2__reliable_event_storage.sql",
+        "success": true
+      },
+      {
+        "version": "3",
+        "script": "V3__discovery_projections.sql",
+        "success": true
+      },
+      {
+        "version": "4",
+        "script": "V4__restartable_projection_bootstrap.sql",
+        "success": true
+      }
+    ],
+    "discoveryTables": [
+      "command_deduplication",
+      "discovery_projection_checkpoint",
+      "event_consumption",
+      "event_outbox",
+      "flyway_schema_history",
+      "product_discovery_projection",
+      "shop_discovery_projection",
+      "undo_log"
+    ],
+    "discoveryRows": {
+      "event_outbox": 0,
+      "event_consumption": 0,
+      "command_deduplication": 0,
+      "shop_discovery_projection": 0,
+      "product_discovery_projection": 0,
+      "discovery_projection_checkpoint": 0
+    },
+    "businessFixturesCreated": false,
+    "fixtureCount": 0,
+    "cleanupNotRequiredBeforeBusinessProbe": true,
+    "firstError": "DISCOVERY_CONTAINER_UNHEALTHY_DURING_INITIAL_COMPOSE_START",
+    "noMavenUploadOrBuildDuringResume": true,
+    "credentialsExposed": false
+  }
+}

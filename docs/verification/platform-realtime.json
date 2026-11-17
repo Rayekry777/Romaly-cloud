@@ -1,0 +1,39 @@
+{
+  "gitSha": "f9cfa09cd046bc2f91a712ee0f5574e54577b164",
+  "platformImageId": "sha256:f6cb26852431d86f420ee909c367fe491bd9912eb2f8f44533536aae565629ab",
+  "brokerGitSha": "bbe770c49e951f0d220ce9dc8512bb3fea254213",
+  "brokerImageId": "sha256:5b3513cf6b89d7e7e63450166e6e08c4e834d41c26f0b6be4928ab596540ad9e",
+  "gatewayGitSha": "dcf92a148331095f192059763dbf2268f4280ac4",
+  "gatewayImageId": "sha256:7dde99f5c0db1892a7adb92b5feefb92158657b1bc15d1479676c1a8e81aeae5",
+  "verifiedAt": "2026-11-16T08:43:27.686997+00:00",
+  "transport": "ROCKETMQ_INBOX_LOCAL_SSE",
+  "topic": "roamly-realtime-event",
+  "consumerGroup": "roamly-platform-realtime",
+  "cases": [
+    "dedicated realtime consumer enabled",
+    "administrator SSE connected",
+    "RocketMQ event delivered to SSE",
+    "monolith event shape preserved",
+    "Long identifiers remain exact",
+    "realtime Inbox committed before acknowledgement",
+    "duplicate eventId deduplicated",
+    "administrator fixture removed",
+    "platform and Broker healthy",
+    "only Gateway 18080 published"
+  ],
+  "allPassed": true,
+  "supportedEventTypes": [
+    "MERCHANT_REVIEWED",
+    "PAYMENT_UPDATED",
+    "VOUCHER_REDEEMED",
+    "REDEMPTION_REVERSED",
+    "REFUND_UPDATED",
+    "SETTLEMENT_UPDATED"
+  ],
+  "businessProducersImplemented": false,
+  "crossInstanceDeliveryImplemented": false,
+  "connectedSessionInvalidationImplemented": false,
+  "merchantWebSocketImplemented": true,
+  "merchantWebSocketVerifiedAt": "2026-11-16T08:44:10.113904+00:00",
+  "merchantWebSocketTransport": "SIGNED_FEIGN_SIGNED_REDIS_PUBSUB"
+}

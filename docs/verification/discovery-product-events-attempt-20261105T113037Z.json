@@ -1,0 +1,55 @@
+{
+  "gitSha": "aa78d7ce41c2be2f8231608f3a60c4ea5ed0c07c",
+  "release": "/home/ub001/roamly-cloud/releases/aa78d7ce41c2be2f8231608f3a60c4ea5ed0c07c/discovery-product-events",
+  "verifiedAt": "2026-11-05T11:30:37.880303+00:00",
+  "allPassed": false,
+  "failureStage": "POST_BUILD_RUNTIME_PREFLIGHT",
+  "failureType": "RuntimeError",
+  "firstError": "Root filesystem is too full for a safe immutable-image rollout",
+  "previousReleasesRestored": true,
+  "restoreFailures": [],
+  "diskPreflight": {
+    "rootUsedPercent": 90,
+    "rootAvailableKiB": 20012028,
+    "brokerHealthy": true
+  },
+  "applicationUpdateStarted": false,
+  "aclUpdateStarted": false,
+  "discoveryDeployment": {
+    "firstDeployment": true,
+    "previousAbsent": true
+  },
+  "cleanup": {
+    "cleanupObserved": true,
+    "cleanupComplete": true,
+    "ownedRowsRemaining": 0,
+    "fixturesCreated": 0
+  },
+  "cacheImagesOrVolumesRemoved": false,
+  "credentialsExposed": false,
+  "postFailureReadOnlyObservation": {
+    "verifiedAt": "2026-11-05T11:31:42.311371+00:00",
+    "rootUsedPercent": 91,
+    "rootAvailableKiB": 18252344,
+    "brokerHealth": "healthy",
+    "productMatchesVerifiedImage": true,
+    "productHealthy": true,
+    "discoveryContainerPresent": false,
+    "discoveryVerifiedPointerPresent": false,
+    "discoveryFlywayHistory": [
+      [
+        "1",
+        1
+      ],
+      [
+        "2",
+        1
+      ]
+    ],
+    "financeGitSha": "0841f65224a7a2f6ea32519bcffdd69dc82f613b",
+    "financeMatchesVerifiedImage": true,
+    "financeHealthy": true,
+    "runningComponents": 23,
+    "allExistingComponentsHealthy": true
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "probeGitSha": "56a77afb4b5a0f6e274205e3763c20142edb58f7",
+  "probeImageId": "sha256:d88b8ef8d8176138fb73e28f5a8f2c167de77b7797742bace65c31e4fbee1654",
+  "identityGitSha": "1a7844273191a9dd8e7d29beac89874740b33d07",
+  "identityImageId": "sha256:f1377ed9f55f986363a629f11916d904ce45ec9952c3cfe8bb2554727868cd64",
+  "verifiedAt": "2026-09-20T10:31:55.494149+00:00",
+  "transport": "BOOT4_OPENFEIGN_NACOS_VM_NETWORK",
+  "checks": [
+    "admin authority and string ID",
+    "finance denied AUDIT_READ",
+    "finance allowed TRADE_READ",
+    "forced password change denied",
+    "disabled after login denied",
+    "admin key denied consumer scope",
+    "gateway rejects direct internal",
+    "gateway rejects api/internal",
+    "logout immediately denied"
+  ],
+  "deployedOpenApiVerified": true,
+  "minimalFields": [
+    "id",
+    "role",
+    "permissions"
+  ],
+  "probeIsBusinessService": false,
+  "publishedProbePorts": [],
+  "temporaryCredentialsRemoved": true,
+  "sensitiveDataStored": false,
+  "existingAdministratorsModified": false,
+  "notVerified": [
+    "platform audit delivery",
+    "administrator write governance",
+    "business service integration"
+  ]
+}

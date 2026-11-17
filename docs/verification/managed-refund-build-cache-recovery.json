@@ -1,0 +1,17 @@
+{
+  "verifiedAt": "2026-11-05T09:10:27.670116+00:00",
+  "operation": "docker builder prune -f",
+  "before": {
+    "df": "文件系统        大小  已用  可用 已用% 挂载点\n/dev/sda2       197G  171G   18G   91% /\n/dev/sda2       197G  171G   18G   91% /",
+    "dockerSummary": "TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE\nImages          306       22        115.7GB   79.35GB (68%)\nContainers      25        23        270.3kB   24.58kB (9%)\nLocal Volumes   45        17        4.889GB   914.6MB (18%)\nBuild Cache     237       0         37.9GB    7.728GB"
+  },
+  "after": {
+    "df": "文件系统        大小  已用  可用 已用% 挂载点\n/dev/sda2       197G  167G   22G   89% /\n/dev/sda2       197G  167G   22G   89% /",
+    "dockerSummary": "TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE\nImages          306       22        111.1GB   79.35GB (71%)\nContainers      25        23        270.3kB   24.58kB (9%)\nLocal Volumes   45        17        4.889GB   914.6MB (18%)\nBuild Cache     178       0         30.18GB   0B"
+  },
+  "reclaimedSummary": "Total:\t7.728GB",
+  "imageInventoryUnchanged": true,
+  "containerInventoryUnchanged": true,
+  "volumesTouched": false,
+  "rollbackDirectoriesTouched": false
+}

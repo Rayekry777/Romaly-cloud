@@ -1,0 +1,85 @@
+{
+  "gitSha": "788b32dbb67ab7d750aae3a44ee675a07d143e97",
+  "version": "13.2.2",
+  "image": "grafana/grafana@sha256:ac461fb352abc50da10a51c7d02462e9c05488f11f53f14b3ad79a8145f638a0",
+  "imageUser": "472",
+  "runtimeUser": "472",
+  "release": "/home/ub001/roamly-cloud/releases/788b32dbb67ab7d750aae3a44ee675a07d143e97/grafana",
+  "verifiedAt": "2026-11-16T14:57:51.131375+00:00",
+  "health": {
+    "database": "ok",
+    "version": "13.2.2"
+  },
+  "datasource": {
+    "uid": "roamly-prometheus",
+    "type": "prometheus",
+    "url": "http://prometheus:9090",
+    "default": true,
+    "proxyQuery": "SUCCESS"
+  },
+  "lokiDatasource": {
+    "uid": "roamly-loki",
+    "type": "loki",
+    "url": "http://loki:3100",
+    "default": false,
+    "proxyQuery": "SUCCESS"
+  },
+  "tempoDatasource": {
+    "uid": "roamly-tempo",
+    "type": "tempo",
+    "url": "http://tempo:3200",
+    "default": false,
+    "proxySearch": "SUCCESS",
+    "currentSyntheticTraceSha256": "a90d5dc42703f4ceb51a27d760164be4fe71cbbed66989706f5c7e387bc959f4"
+  },
+  "dashboard": {
+    "uid": "roamly-runtime-overview",
+    "title": "Roamly Runtime Overview",
+    "panelTitles": [
+      "Firing Roamly alerts",
+      "HTTP 5xx ratio",
+      "HTTP p95 latency",
+      "HTTP request rate",
+      "Healthy services",
+      "JVM heap usage",
+      "Message delivery retry/backlog signals",
+      "Scrape duration",
+      "Seata transaction outcomes",
+      "Service target state",
+      "XXL-JOB task failure signals"
+    ],
+    "queryCount": 11,
+    "provisioned": true
+  },
+  "prometheusQueryHealthyServiceCount": 10,
+  "operationalPanels": {
+    "seataTransactionSeries": true,
+    "messageDeliverySignalQuery": true,
+    "xxlJobFailureSignalQuery": true,
+    "messagePanelIsExactQueueDepth": false
+  },
+  "prometheusTargets": {
+    "alertmanager": "up",
+    "roamly-content": "up",
+    "roamly-discovery": "up",
+    "roamly-finance": "up",
+    "roamly-gateway": "up",
+    "roamly-identity": "up",
+    "roamly-merchant": "up",
+    "roamly-platform": "up",
+    "roamly-product": "up",
+    "roamly-support": "up",
+    "roamly-trade": "up",
+    "seata-server": "up"
+  },
+  "sqlitePersistenceAfterRecreate": true,
+  "anonymousAccessEnabled": false,
+  "signUpEnabled": false,
+  "publishedPorts": [
+    18080
+  ],
+  "alertNotificationDeliveryImplemented": false,
+  "logAggregationImplemented": true,
+  "traceReceiverImplemented": true,
+  "distributedTracingImplemented": false
+}

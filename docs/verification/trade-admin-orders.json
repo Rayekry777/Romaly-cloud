@@ -1,0 +1,31 @@
+{
+  "gitSha": "745a46b5a3d8a767ee548e22ef7a8969b947f8a5",
+  "imageId": "sha256:e8c4b8eff3d8a8d87ee568374789a5a622db2be369245ebe53c3e7f9ae71c5cd",
+  "release": "/home/ub001/roamly-cloud/releases/745a46b5a3d8a767ee548e22ef7a8969b947f8a5/trade-admin-orders",
+  "verifiedAt": "2026-11-03T13:13:21.653943+00:00",
+  "allPassed": true,
+  "checks": [
+    "anonymous and unauthorized roles rejected",
+    "string IDs, exact snapshot amounts and original zero-subsidy summary",
+    "stable pages, six case-insensitive statuses, blank filter and long offset",
+    "invalid state and pagination fail without database writes",
+    "current account restrictions and identity outage/recovery",
+    "actual OpenAPI refs, operationId, security, errors and Knife4j",
+    "order facts unchanged, trade V5 and cross-database reads denied",
+    "only verification-owned order/admin fixtures cleaned",
+    "previous trade image rollback and full current verification repeated",
+    "current trade image, read-only root and Gateway-only port isolation"
+  ],
+  "fixtureRows": {
+    "orders": 0,
+    "admins": 0
+  },
+  "databaseMigration": "V5",
+  "notVerified": [
+    "full live-monolith parity",
+    "process kill",
+    "power loss",
+    "multi-instance contention",
+    "TLS"
+  ]
+}

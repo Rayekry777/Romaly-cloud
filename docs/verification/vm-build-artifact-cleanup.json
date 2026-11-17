@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "scope": "VM_TARGETED_BUILD_ARTIFACT_CLEANUP",
+  "verifiedAt": "2026-11-17T05:57:48Z",
+  "target": "192.168.126.129",
+  "reason": "Keep RocketMQ and immutable-image rollout below the 75 percent root-disk write gate",
+  "before": {
+    "rootUsedPercent": 78,
+    "rootAvailableKiB": 45282168,
+    "runningContainers": 24,
+    "uniqueImages": 304,
+    "volumes": 45
+  },
+  "actions": {
+    "sourceLocalCacheRecordsRemoved": 33,
+    "applicationLayerCacheRecordsRemoved": 2,
+    "exactUnreferencedImageTagsRemoved": 40,
+    "exactUnreferencedReleaseDirectoriesRemoved": 11,
+    "globalDockerPruneUsed": false,
+    "imagePruneUsed": false,
+    "volumePruneUsed": false,
+    "systemPruneUsed": false,
+    "recoveryArchiveRemoved": false
+  },
+  "retention": {
+    "runningImagesProtected": true,
+    "directRollbackImagesProtected": true,
+    "mountedReleaseDirectoriesProtected": true,
+    "currentDiscoveryRelease": "e70259d68384cda4f95131f802200dd7a29e957a",
+    "previousDiscoveryRelease": "5d15bca502481ee63dc03009982deaa3329c17f9"
+  },
+  "after": {
+    "rootUsedPercent": 73,
+    "rootAvailableKiB": 53673116,
+    "runningContainers": 24,
+    "uniqueImages": 269,
+    "volumes": 45,
+    "unhealthyContainers": 0,
+    "onlyGatewayHostPort": 18080
+  },
+  "allPassed": true
+}

@@ -1,0 +1,44 @@
+{
+  "gitSha": "0954537a01f48752c30444bc95b6508a255b4134",
+  "verifiedAt": "2026-10-27T07:50:10.154017+00:00",
+  "checks": [
+    "finance V8 and global settlement ledger unique guard active",
+    "02:00 serial settlement schedule registered",
+    "previous-day eligibility, amount direction and first Mock success",
+    "duplicate task keeps one batch, four items and one attempt",
+    "expired processing lease recovers with original idempotency key",
+    "Broker outage retains business result and original Outbox events recover",
+    "platform consumes one SETTLEMENT_UPDATED Inbox record",
+    "settlement fixtures and technical event records cleaned",
+    "previous finance release runs with V8 and current restored",
+    "deployed OpenAPI unchanged",
+    "read-only root, bounded logs and only Gateway port published"
+  ],
+  "allPassed": true,
+  "financeImageId": "sha256:88eebcbac1f55f6a27b3db8447b36ce71617bab365cddd36a255bcf576e2dd4f",
+  "release": "/home/ub001/roamly-cloud/releases/0954537a01f48752c30444bc95b6508a255b4134/finance-settlement-generation",
+  "databaseMigration": "V8",
+  "xxlJobGroupId": 7,
+  "xxlJobIds": {
+    "financeOutboxDelivery": 12,
+    "financeRefundExecution": 13,
+    "financeSettlementGeneration": 14
+  },
+  "fixtureRows": 0,
+  "settlementGenerationVerified": true,
+  "expiredLeaseRecoveryVerified": true,
+  "brokerRecoveryVerified": true,
+  "rollbackVerified": true,
+  "deployedOpenApiVerified": true,
+  "credentialsExposed": false,
+  "publishedPorts": [
+    18080
+  ],
+  "notVerified": [
+    "public settlement retry and export",
+    "process kill during external call",
+    "power failure",
+    "multi-instance lease contention",
+    "TLS"
+  ]
+}

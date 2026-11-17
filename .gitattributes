@@ -3,3 +3,6 @@
 *.md text working-tree-encoding=UTF-8
 *.yml text working-tree-encoding=UTF-8
 *.yaml text working-tree-encoding=UTF-8
+docs/baseline/*.md whitespace=-blank-at-eol
+# V1 was executed before review; retain its exact bytes, including the final separator line.
+**/V1__owned_business_baseline.sql whitespace=-blank-at-eof

@@ -1,0 +1,23 @@
+{
+  "identityGitSha": "1057f3454df8b28021d43bdafaf4f2fb5fbc1484",
+  "brokerGitSha": "1057f3454df8b28021d43bdafaf4f2fb5fbc1484",
+  "verifiedAt": "2026-09-26T11:45:24.297231+00:00",
+  "transport": "IDENTITY_OUTBOX_ROCKETMQ",
+  "firstEventId": "1b168432-3fc3-4f72-aeae-650af5794816",
+  "firstDeliveryState": "CONFIRMED",
+  "firstBrokerQuery": true,
+  "outageEventId": "8683f994-b1ac-4667-8afa-aad4d90472c3",
+  "outageAttemptsBeforeRecovery": 1,
+  "outageRecoveredAttempts": 2,
+  "retryBrokerQuery": true,
+  "businessAuditConsumerImplemented": false,
+  "platformFactWritten": false,
+  "applicationBusinessLogicUnchanged": true,
+  "notVerified": [
+    "platform RocketMQ consumer and Inbox deduplication",
+    "delay and DLQ",
+    "NameServer client authentication",
+    "TLS",
+    "power failure and cross-version rollback"
+  ]
+}

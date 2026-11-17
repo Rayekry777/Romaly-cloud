@@ -1,0 +1,124 @@
+{
+  "schemaVersion": 1,
+  "gitSha": "e70259d68384cda4f95131f802200dd7a29e957a",
+  "verifiedAt": "2026-11-16T16:04:48.367343+00:00",
+  "allPassed": true,
+  "scope": "DISCOVERY_FINAL_SINGLE_VM_ACCEPTANCE",
+  "target": {
+    "host": "192.168.126.129",
+    "gatewayPort": 18080
+  },
+  "diskPreflight": {
+    "rootUsedPercent": 73,
+    "rootAvailableKiB": 53705744,
+    "brokerHealthy": true
+  },
+  "runtimeBefore": {
+    "product": {
+      "imageId": "sha256:bd5c2fb701a856527de7aeeecf0514a47564a7d54829566acd1b398c2a1f344f",
+      "containerId": "9a0f5f7660e81e6d3a98c39d03a3835885a4c17ade9181d9937e0b7eac2865c3"
+    },
+    "trade": {
+      "imageId": "sha256:dcc72a82fc045920a37d4bcb5a96ba724aa7f79c1caa943c44aa3cb48c658f8e",
+      "containerId": "76954d42e97a89464b2d5b81ed01c80f2bb8d5fd70008c17c1f5c448c5fbf4ff"
+    },
+    "discovery": {
+      "imageId": "sha256:2031b71497d424c6bb79083411ebac3cbab7f8e0bb84f8bfbdd03ebf734a075b",
+      "containerId": "f116d206c4a032fe513fbce6fb50ae0d54ee053721ca7cbc0be51bf4424c97fc"
+    }
+  },
+  "publicApi": {
+    "method": "GET",
+    "path": "/v1/shops/discovery"
+  },
+  "credentialsExposed": false,
+  "notClaimed": [
+    "power-loss durability",
+    "multi-broker or multi-instance HA",
+    "TLS/mTLS",
+    "stage 21 full monolith parity"
+  ],
+  "transactionBranches": {
+    "commit": {
+      "xidPresent": true,
+      "outboxCommitted": true,
+      "inboxExactlyOnce": true,
+      "projection": [
+        9,
+        2
+      ]
+    },
+    "rollback": {
+      "productFactsRestored": true,
+      "outboxRolledBack": true
+    },
+    "unknown": {
+      "heldBeforeExplicitResolution": true,
+      "finishedAccepted": false,
+      "recovered": true
+    }
+  },
+  "queryParity": {
+    "sortOrders": {
+      "RECOMMENDED": [
+        9663111928,
+        9663111927,
+        9663111926,
+        9663111925,
+        9663111929,
+        9663111930
+      ],
+      "DISTANCE": [
+        9663111925,
+        9663111926,
+        9663111927,
+        9663111928,
+        9663111929,
+        9663111930
+      ],
+      "SALES": [
+        9663111928,
+        9663111927,
+        9663111926,
+        9663111925,
+        9663111929,
+        9663111930
+      ],
+      "SCORE": [
+        9663111930,
+        9663111929,
+        9663111928,
+        9663111927,
+        9663111926,
+        9663111925
+      ]
+    },
+    "performance": {
+      "count": 100,
+      "p50Ms": 48.91,
+      "p95Ms": 93.547,
+      "maxMs": 3639.899
+    }
+  },
+  "cleanup": {
+    "exactOwnedRowsRemaining": 0,
+    "temporaryTriggersRemaining": 0,
+    "inboxReplayGuardsRetained": true
+  },
+  "runtimeAfter": {
+    "product": {
+      "imageId": "sha256:bd5c2fb701a856527de7aeeecf0514a47564a7d54829566acd1b398c2a1f344f",
+      "containerId": "9a0f5f7660e81e6d3a98c39d03a3835885a4c17ade9181d9937e0b7eac2865c3"
+    },
+    "trade": {
+      "imageId": "sha256:dcc72a82fc045920a37d4bcb5a96ba724aa7f79c1caa943c44aa3cb48c658f8e",
+      "containerId": "76954d42e97a89464b2d5b81ed01c80f2bb8d5fd70008c17c1f5c448c5fbf4ff"
+    },
+    "discovery": {
+      "imageId": "sha256:2031b71497d424c6bb79083411ebac3cbab7f8e0bb84f8bfbdd03ebf734a075b",
+      "containerId": "f116d206c4a032fe513fbce6fb50ae0d54ee053721ca7cbc0be51bf4424c97fc"
+    }
+  },
+  "onlyGatewayPublished": true,
+  "runtimeUnchanged": true
+}

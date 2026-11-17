@@ -1,0 +1,44 @@
+{
+  "gitSha": "e278a40df435ae99c00a3994ddd119805900f832",
+  "verifiedAt": "2026-10-19T08:05:04.962405+00:00",
+  "route": "GET /api/v1/cities",
+  "businessResponseBaselineMatched": true,
+  "propagation": "W3C traceparent",
+  "samplingProbability": 1.0,
+  "export": "OTLP/HTTP -> Alloy -> OTLP/gRPC -> Tempo",
+  "traceIdPreserved": true,
+  "services": [
+    "roamly-gateway",
+    "roamly-merchant"
+  ],
+  "spanCount": 4,
+  "spanNames": [
+    "HTTP GET",
+    "http get",
+    "http get /v1/cities",
+    "set"
+  ],
+  "forbiddenAttributeKeys": [],
+  "businessResponseBodyCaptured": false,
+  "prometheusTargets": {
+    "alertmanager": "up",
+    "roamly-gateway": "up",
+    "roamly-identity": "up",
+    "roamly-merchant": "up",
+    "roamly-platform": "up",
+    "roamly-trade": "up"
+  },
+  "runtimeErrorCounts": {
+    "gateway": 0,
+    "merchant": 0,
+    "alloy": 0,
+    "tempo": 0
+  },
+  "publishedPorts": [
+    18080
+  ],
+  "identityPlatformTradeInstrumented": false,
+  "feignPropagationVerified": false,
+  "rocketMqPropagationVerified": false,
+  "xxlJobPropagationVerified": false
+}

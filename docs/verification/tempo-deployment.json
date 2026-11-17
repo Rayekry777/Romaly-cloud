@@ -1,0 +1,26 @@
+{
+  "gitSha": "5d0a0f61ddf74ad91fb4a3f48d95d35bcbbc0c05",
+  "version": "3.1.0",
+  "image": "grafana/tempo@sha256:3076b8dcdfb32fd6bc5ccef85e7b7313e6199b9cb84366257fc17ecb696db5fd",
+  "imageUser": "10001:10001",
+  "runtimeUser": "10001:10001",
+  "release": "/home/ub001/roamly-cloud/releases/5d0a0f61ddf74ad91fb4a3f48d95d35bcbbc0c05/tempo",
+  "verifiedAt": "2026-10-23T11:16:01.647843+00:00",
+  "mode": "monolithic",
+  "storage": "local-filesystem",
+  "alloyOtlpHttpReceiver": "4318/internal-only",
+  "alloyOtlpGrpcReceiver": "4317/internal-only",
+  "syntheticTraceStoredAndQueried": true,
+  "tracePersistenceAfterRecreate": true,
+  "crossVersionRollbackVerified": true,
+  "runtimeErrorCount": 0,
+  "gatewayPublicSmokeStatus": 200,
+  "gatewayInternalBoundaryStatus": 404,
+  "publishedPorts": [
+    18080
+  ],
+  "grafanaDatasourceVerified": true,
+  "applicationInstrumentationImplemented": false,
+  "productionHighAvailabilityImplemented": false,
+  "grafanaGitSha": "788b32dbb67ab7d750aae3a44ee675a07d143e97"
+}

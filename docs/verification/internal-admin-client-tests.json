@@ -1,0 +1,17 @@
+{
+  "sourceGitSha": "ff08b1037b54cd38d79d2cf7de730c583ed096d1",
+  "recordedAt": "2026-09-20T08:52:56.456297+00:00",
+  "command": "mvn -B -pl roamly-clients -am test",
+  "totals": {
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "checks": [
+    "consumer request signature and string ID",
+    "signed admin permission query and immutable DTO",
+    "admin 503 without retry or success fallback",
+    "consumer 503 and timeout without retry"
+  ]
+}

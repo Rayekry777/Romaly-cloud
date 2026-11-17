@@ -1,0 +1,42 @@
+{
+  "gitSha": "63ead07f84e6a8a0579e60a9feaf9b81f6f986fe",
+  "images": {
+    "merchant": "sha256:32ab3e7a0b98a2eb0fb6224a9d1203f6227591fd82e619e9145daf7316377fcd",
+    "trade": "sha256:6f707e670167e0ed0f25ec546d1462cc3ec16cfc544adebd5df80505c1cd2f1b"
+  },
+  "release": "/home/ub001/roamly-cloud/releases/63ead07f84e6a8a0579e60a9feaf9b81f6f986fe/merchant-redemption-income",
+  "verifiedAt": "2026-11-04T06:36:58.778677+00:00",
+  "allPassed": true,
+  "checks": [
+    "merchant domain, pre-ID activation gate and strict positive Long errors",
+    "tenant/manager/verifier read eight exact fields; reversed, zero and large snapshots; shop isolation and old ORDER_READ retained",
+    "live role and disable sources, suspended/missing shop and deleted account enforce original errors and token revocation",
+    "merchant outage fails closed without writes and recovers",
+    "actual OpenAPI/UI/eight-field schema, internal isolation, V4/V5 and cross-database denial",
+    "redemption/related trade facts, merchant scope and cross-domain fixtures cleaned",
+    "previous merchant/trade images restored and new operations absent",
+    "current merchant/trade images restored and full verification repeated",
+    "23 components ready; authoritative images, read-only roots and Gateway-only ports",
+    "unrelated application containers preserved and bounded logs checked"
+  ],
+  "fixtureRows": {
+    "trade.event_outbox": 0,
+    "trade.user_voucher": 0,
+    "trade.voucher_order": 0,
+    "trade.voucher_redemption": 0,
+    "merchant.merchant_account": 0,
+    "merchant.shop": 0,
+    "identity.user": 0
+  },
+  "databaseMigrations": {
+    "merchant": "V4",
+    "trade": "V5"
+  },
+  "notVerified": [
+    "full live-monolith parity",
+    "process kill",
+    "power loss",
+    "multi-instance contention",
+    "TLS"
+  ]
+}

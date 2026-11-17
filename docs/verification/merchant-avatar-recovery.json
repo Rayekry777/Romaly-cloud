@@ -1,0 +1,19 @@
+{
+  "gitSha": "ae07246818e5e365eaac606d265ee309d98452da",
+  "verifiedAt": "2026-10-15T06:49:00.394571+00:00",
+  "transport": "VM_GATEWAY_NACOS_OPENFEIGN",
+  "checks": [
+    "prepare committed before merchant reference and same-request recovery",
+    "merchant reference and Outbox committed before release and same-request recovery",
+    "release receipt persisted after idempotent platform acknowledgement",
+    "completed request preserves BUSINESS_MEDIA_EXPIRED replay result",
+    "two concurrent replacements serialize and converge",
+    "platform outage fails closed with 503 and the same media succeeds after recovery",
+    "old media metadata converges to DELETED and final media remains BOUND",
+    "only Gateway publishes host port 18080"
+  ],
+  "sameRequestForwardRecoveryVerified": true,
+  "backgroundRecoveryImplemented": false,
+  "concurrentReplacementVerified": true,
+  "secretsStored": false
+}

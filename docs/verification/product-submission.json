@@ -1,0 +1,44 @@
+{
+  "gitSha": "80282defd20605d8a3179eac6481a1ea3f8de3b2",
+  "verifiedAt": "2026-10-22T13:25:52.027977+00:00",
+  "checks": [
+    "incomplete draft rejected without state change",
+    "401/403 roles, account state, cross-shop 404 and header validation",
+    "stale version rejected without submission",
+    "same-key concurrency yields one PENDING fact and one audit Outbox event",
+    "same request replays and different key or fingerprint conflicts",
+    "committed submission survives response outage and same-key retry recovers",
+    "RocketMQ submission audit reaches platform Inbox exactly once",
+    "deployed submission OpenAPI and Gateway internal route isolation",
+    "product V1/V2 and platform V6 remain unchanged",
+    "merchant, product and platform fixtures cleaned",
+    "previous product/platform rollback and current restore",
+    "read-only roots, bounded logs and only Gateway port published"
+  ],
+  "allPassed": true,
+  "productImageId": "sha256:d97825177f116ff145e4e8120f73cfe6d293254b62a31518f2e07919de33b9d0",
+  "platformImageId": "sha256:82a40975e9f9b8f446458141d93b35ab38b4ef62a4eb7be3c653f83cd4eee7d0",
+  "productRelease": "/home/ub001/roamly-cloud/releases/80282defd20605d8a3179eac6481a1ea3f8de3b2/product",
+  "platformRelease": "/home/ub001/roamly-cloud/releases/80282defd20605d8a3179eac6481a1ea3f8de3b2/platform",
+  "databaseMigration": {
+    "product": "V2",
+    "platform": "V6"
+  },
+  "createdFixtureCount": 4,
+  "mediaFixtureCount": 4,
+  "auditEventCount": 9,
+  "deployedOpenApiVerified": true,
+  "sameKeyConcurrencyVerified": true,
+  "responseOutageRecoveryVerified": true,
+  "platformInboxVerified": true,
+  "rollbackVerified": true,
+  "credentialsExposed": false,
+  "publishedPorts": [
+    18080
+  ],
+  "notVerified": [
+    "power failure",
+    "multi-broker failover",
+    "TLS"
+  ]
+}

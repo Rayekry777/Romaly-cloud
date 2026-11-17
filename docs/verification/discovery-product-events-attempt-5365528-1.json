@@ -1,0 +1,94 @@
+{
+  "gitSha": "536552858d854894547e8fa3641618c3634ca808",
+  "verifiedAt": "2026-11-05T11:21:57.118383+00:00",
+  "allPassed": false,
+  "failureStage": "READ_PREVIOUS_VERIFIED_RELEASES",
+  "failureType": "FileNotFoundError",
+  "firstError": "Remote discovery-verified.json is absent; discovery container has never been deployed",
+  "remoteManifestExists": {
+    "product": true,
+    "discovery": false,
+    "finance": true
+  },
+  "discoveryContainerPresent": false,
+  "vmMutationStarted": false,
+  "imageBuildStarted": false,
+  "aclUpdateStarted": false,
+  "applicationUpdateStarted": false,
+  "previousReleasesRestored": true,
+  "restoreMode": "No mutation performed; existing services retained",
+  "cleanup": {
+    "fixturesCreated": 0,
+    "ownedRowsRemaining": 0,
+    "cleanupComplete": true
+  },
+  "diskPreflight": {
+    "rootUsedPercent": 90,
+    "rootAvailableKiB": 20031736,
+    "brokerHealthy": true
+  },
+  "runningCloudComponents": 23,
+  "finance": {
+    "gitSha": "0841f65224a7a2f6ea32519bcffdd69dc82f613b",
+    "imageId": "sha256:0539347e2f49e912c568f862f7394d96b382d0866620d6b3fa0cbbcfed2e1ee4",
+    "healthy": true,
+    "unchanged": true
+  },
+  "cacheImagesOrVolumesRemoved": false,
+  "credentialsExposed": false,
+  "notVerified": [
+    "all Product->Discovery VM business gates",
+    "Seata XID branch",
+    "Discovery old SHA baseline and rollback"
+  ],
+  "readOnlyFirstDeploymentFacts": {
+    "discoveryFlywayHistory": [
+      [
+        "1",
+        1
+      ],
+      [
+        "2",
+        1
+      ]
+    ],
+    "discoveryTables": [
+      "command_deduplication",
+      "event_consumption",
+      "event_outbox",
+      "flyway_schema_history",
+      "undo_log"
+    ],
+    "productComposeProject": "roamly-cloud",
+    "productComposeServices": [
+      "gateway",
+      "identity",
+      "platform",
+      "merchant",
+      "product",
+      "trade",
+      "finance",
+      "support"
+    ],
+    "productComposeVolumeNames": [],
+    "plannedDiscoveryVolumes": [],
+    "plannedDiscoveryTmpfs": [
+      "/tmp:rw,noexec,nosuid,size=64m"
+    ],
+    "existingProjectVolumeNames": [
+      "roamly-cloud_alertmanager-data",
+      "roamly-cloud_grafana-data",
+      "roamly-cloud_loki-data",
+      "roamly-cloud_mysql-data",
+      "roamly-cloud_nacos-data",
+      "roamly-cloud_nacos-logs",
+      "roamly-cloud_prometheus-data",
+      "roamly-cloud_redis-data",
+      "roamly-cloud_rocketmq-broker-logs",
+      "roamly-cloud_rocketmq-nameserver-logs",
+      "roamly-cloud_rocketmq-store",
+      "roamly-cloud_seata-logs",
+      "roamly-cloud_tempo-data"
+    ]
+  }
+}

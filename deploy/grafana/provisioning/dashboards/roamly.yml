@@ -1,0 +1,15 @@
+apiVersion: 1
+
+providers:
+  - name: Roamly runtime
+    orgId: 1
+    folder: Roamly
+    folderUid: roamly
+    type: file
+    disableDeletion: true
+    editable: false
+    updateIntervalSeconds: 30
+    options:
+      path: /etc/grafana/dashboards
+      foldersFromFilesStructure: false
+

@@ -1,0 +1,143 @@
+{
+  "verifiedAt": "2026-11-17T08:41:41.636054+00:00",
+  "gitSha": "45f2831d39619bdb9970e4b79960d2eac7e6d637",
+  "status": "PASSED",
+  "scope": "STAGE_22_SINGLE_VM_TEST_EDITION",
+  "backupRestoreEvidence": "docs/verification/backup-restore-final.json",
+  "vmRecoveryEvidence": "docs/verification/vm-reboot-recovery.json",
+  "postRollbackParityEvidence": "docs/verification/parity-final.json",
+  "rollbackEvidence": {
+    "gateway": "docs/verification/gateway-rollback.json",
+    "identity": "docs/verification/identity-rollback.json",
+    "merchant": "docs/verification/merchant-rollback.json",
+    "platform": "docs/verification/platform-rollback.json",
+    "content": "docs/verification/content-sections.json",
+    "product": "docs/verification/product-audit-job.json",
+    "trade": "docs/verification/trade-rollback.json",
+    "finance": "docs/verification/finance-fault-recovery.json",
+    "support": "docs/verification/support-multipart-parity.json",
+    "discovery": "docs/verification/discovery-bootstrap.json"
+  },
+  "currentContainers": {
+    "gateway": {
+      "imageId": "sha256:7dde99f5c0db1892a7adb92b5feefb92158657b1bc15d1479676c1a8e81aeae5",
+      "health": "healthy"
+    },
+    "identity": {
+      "imageId": "sha256:a7a559490aec56aa10052dbd5231dd85de2cc6aab688cda3f29c164029ac6971",
+      "health": "healthy"
+    },
+    "merchant": {
+      "imageId": "sha256:096aad75d6b574b8a3ab0ef9c06662524641caa80e93ec97ccceded433a6385f",
+      "health": "healthy"
+    },
+    "platform": {
+      "imageId": "sha256:f6cb26852431d86f420ee909c367fe491bd9912eb2f8f44533536aae565629ab",
+      "health": "healthy"
+    },
+    "content": {
+      "imageId": "sha256:feae347758859ede0e49969451ac50b883c0f92a320d3c96dad2c803aa66151d",
+      "health": "healthy"
+    },
+    "product": {
+      "imageId": "sha256:bd5c2fb701a856527de7aeeecf0514a47564a7d54829566acd1b398c2a1f344f",
+      "health": "healthy"
+    },
+    "trade": {
+      "imageId": "sha256:dcc72a82fc045920a37d4bcb5a96ba724aa7f79c1caa943c44aa3cb48c658f8e",
+      "health": "healthy"
+    },
+    "finance": {
+      "imageId": "sha256:4bf6e98f79d5dd7f564c2075e8b0fb2c2f1f57e21b58b46d64d3a4570b03a067",
+      "health": "healthy"
+    },
+    "support": {
+      "imageId": "sha256:7309405fecae83c4b77aad8d137e7f008887f6bebc0034039cffe7fbb061afb5",
+      "health": "healthy"
+    },
+    "discovery": {
+      "imageId": "sha256:2031b71497d424c6bb79083411ebac3cbab7f8e0bb84f8bfbdd03ebf734a075b",
+      "health": "healthy"
+    },
+    "mysql": {
+      "imageId": "sha256:0f51e63e537a1f176423fa03ef559aabe6fa4372a53160a44bc7e75da7d15364",
+      "health": "healthy"
+    },
+    "redis": {
+      "imageId": "sha256:44960b3100c48159a66d28c18b0588c193492e25f7551d60e51dd464fc3eca5b",
+      "health": "healthy"
+    },
+    "nacos": {
+      "imageId": "sha256:e80cfde6c93cda4f4a33c76a0f89e0a9e2dd67178073ec6d750a337a5be4c41a",
+      "health": "healthy"
+    },
+    "rocketmq-nameserver": {
+      "imageId": "sha256:5b3513cf6b89d7e7e63450166e6e08c4e834d41c26f0b6be4928ab596540ad9e",
+      "health": "healthy"
+    },
+    "rocketmq-broker": {
+      "imageId": "sha256:5b3513cf6b89d7e7e63450166e6e08c4e834d41c26f0b6be4928ab596540ad9e",
+      "health": "healthy"
+    },
+    "seata-server": {
+      "imageId": "sha256:0f7b5be51f8f4d7b01bfc78f0eeff17efdd2ae993bcd675350a0446cf216b14c",
+      "health": "healthy"
+    },
+    "seaweedfs": {
+      "imageId": "sha256:ce9e796f1fe6f06968f4c04bdaf8f678dad9c8acdfef3d244133d71bfa6bf882",
+      "health": "healthy"
+    },
+    "xxl-job-admin": {
+      "imageId": "sha256:c33773c5e80bb5d7151bd7e3a34f51eaca0a0b436e40e4269fe177be6a8fcd0a",
+      "health": "healthy"
+    },
+    "prometheus": {
+      "imageId": "sha256:5ce7540c3c00ef4ab0c9d2c995c6a5b9c421f44b4a115d97a2c7af3b1c21cbb0",
+      "health": "healthy"
+    },
+    "grafana": {
+      "imageId": "sha256:ac461fb352abc50da10a51c7d02462e9c05488f11f53f14b3ad79a8145f638a0",
+      "health": "healthy"
+    },
+    "alertmanager": {
+      "imageId": "sha256:e9733bafb1bdef9b00e25a21f8f99dc26a22224bf16641ad754d1649f4c3357a",
+      "health": "healthy"
+    },
+    "loki": {
+      "imageId": "sha256:1107dd5274e0ada47e42472b7a7e71f3b2a2fe878878108f3e2f9e51528f0193",
+      "health": "running"
+    },
+    "alloy": {
+      "imageId": "sha256:2aa2099af76c0098d4af7a4d6e48f86cb66dc1a000222ad927a1c67c6542d13f",
+      "health": "running"
+    },
+    "tempo": {
+      "imageId": "sha256:3076b8dcdfb32fd6bc5ccef85e7b7313e6199b9cb84366257fc17ecb696db5fd",
+      "health": "running"
+    }
+  },
+  "currentContainerCount": 24,
+  "onlyGateway18080Published": true,
+  "restoreProject": "roamly-restore-20261117t080308z",
+  "restoreNetworkInternal": true,
+  "restoreContainersStopped": true,
+  "restoreVolumeCount": 9,
+  "backupChecksumReverified": true,
+  "rootDiskUsedPercent": 82,
+  "dataVolumesDeleted": false,
+  "currentEnvironmentOverwritten": false,
+  "credentialsExposed": false,
+  "checks": [
+    "current and previous immutable Gateway images rolled back and restored on the final committed base",
+    "all ten application domains retain focused rollback and current-restore evidence",
+    "checksummed backup restored MySQL, Redis, RocketMQ, SeaweedFS, Nacos, XXL-JOB and Grafana",
+    "24 current containers are ready and ten application images match authoritative manifests",
+    "isolated restore project is stopped, its network is internal and nine new volumes are retained",
+    "post-rollback 214-operation parity passed and only Gateway publishes host port 18080"
+  ],
+  "limitations": [
+    "single-VM backup is not an encrypted off-host production backup",
+    "TLS, multi-instance services, multi-Broker HA and real financial channels remain follow-up work",
+    "power-cut and multi-host failover are outside the test-edition scope"
+  ]
+}

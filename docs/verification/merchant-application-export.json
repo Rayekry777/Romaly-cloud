@@ -1,0 +1,41 @@
+{
+  "gitSha": "1845289b63d9f817086a6c6bdcd2499ef32a62c2",
+  "verifiedAt": "2026-10-27T08:47:51.354380+00:00",
+  "checks": [
+    "authentication and MERCHANT_APPLICATION_REVIEW permission",
+    "three exact routes return valid XLSX with authoritative application",
+    "unmigrated order export remains on platform generic route",
+    "identity outage fails closed and application export recovers",
+    "real MySQL 10001-row dataset is rejected without partial XLSX",
+    "actual OpenAPI binary response, security, errors and internal isolation",
+    "merchant remains V4 and cross-database reads are denied",
+    "administrator, nonce and application export fixtures cleaned",
+    "previous merchant and gateway lack exact export, current restored",
+    "read-only roots, bounded logs and only Gateway port published"
+  ],
+  "allPassed": true,
+  "merchantImageId": "sha256:b94657b3e92558cc1f3158c25d3cb2ea4b31c3bd795c862c492e138717dee5bb",
+  "gatewayImageId": "sha256:80bc59a95c3b53815913ec63ff88580dc6b349b9a76d0ba0622fa9b9220ce5ee",
+  "release": "/home/ub001/roamly-cloud/releases/1845289b63d9f817086a6c6bdcd2499ef32a62c2/merchant-application-export",
+  "databaseMigration": "V4",
+  "fixtureRows": {
+    "applications": 0,
+    "identityAdmins": 0
+  },
+  "deployedOpenApiVerified": true,
+  "merchantApplicationExportVerified": true,
+  "rowLimitVerified": true,
+  "formulaGuardVerified": true,
+  "authorityOutageVerified": true,
+  "rollbackVerified": true,
+  "credentialsExposed": false,
+  "publishedPorts": [
+    18080
+  ],
+  "notVerified": [
+    "product and trade resource exports",
+    "process kill",
+    "power failure",
+    "TLS"
+  ]
+}

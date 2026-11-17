@@ -1,0 +1,76 @@
+{
+  "sourceGitSha": "0ac662a8f89fb0ee65508ba5119f3077e9b0152c",
+  "contentDeploymentGitSha": "810653bc6b6ec6272042b8918938616a50e02b88",
+  "verifiedAt": "2026-10-19T11:45:40.652115+00:00",
+  "businessTrigger": "GET /api/v1/posts/{postId}",
+  "businessResult": {
+    "status": 200,
+    "code": "OK"
+  },
+  "businessFactWritten": false,
+  "traceIdPreserved": true,
+  "services": [
+    "roamly-content",
+    "roamly-gateway",
+    "roamly-identity",
+    "roamly-merchant",
+    "roamly-platform"
+  ],
+  "spanCount": 11,
+  "spanNames": [
+    "HTTP GET",
+    "HTTP POST",
+    "http get",
+    "http get /internal/v1/consumers/{userId}",
+    "http get /internal/v1/shops/{shopId}/content-summary",
+    "http get /v1/posts/{postId}",
+    "http post /internal/v1/post-media/summaries",
+    "set"
+  ],
+  "serviceEdges": [
+    [
+      "roamly-content",
+      "roamly-identity"
+    ],
+    [
+      "roamly-content",
+      "roamly-merchant"
+    ],
+    [
+      "roamly-content",
+      "roamly-platform"
+    ],
+    [
+      "roamly-gateway",
+      "roamly-content"
+    ]
+  ],
+  "requiredServiceEdges": [
+    [
+      "roamly-content",
+      "roamly-identity"
+    ],
+    [
+      "roamly-content",
+      "roamly-merchant"
+    ],
+    [
+      "roamly-content",
+      "roamly-platform"
+    ],
+    [
+      "roamly-gateway",
+      "roamly-content"
+    ]
+  ],
+  "forbiddenAttributeKeys": [],
+  "credentialOrProfileCaptured": false,
+  "fixturesCleaned": true,
+  "serviceGitShas": {
+    "gateway": "e278a40df435ae99c00a3994ddd119805900f832",
+    "identity": "286c8b1891c454db0ee01305c758174658e7da76",
+    "content": "810653bc6b6ec6272042b8918938616a50e02b88",
+    "platform": "c66257280ff1682c58eb03457be8e3149a83fd8e",
+    "merchant": "23cc061f8e438bab5629d3ee66846d6a5c5403e8"
+  }
+}

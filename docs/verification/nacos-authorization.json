@@ -1,0 +1,17 @@
+{
+  "gitSha": "75ce55a0bf0480ffbda27dd990b49020253b1e7e",
+  "imageId": "sha256:cff2fbbb881a51ca417451035ef4cd9b0e31bd223d821b7cb2efc61abc010783",
+  "baseImage": "mcr.microsoft.com/openjdk/jdk@sha256:803c332e11faff2e697b5edd901488628c8ee6347f737d956ddfa1f7e17e7157",
+  "release": "/home/ub001/roamly-cloud/releases/75ce55a0bf0480ffbda27dd990b49020253b1e7e/nacos",
+  "version": "3.1.1",
+  "distributionUrl": "https://github.com/alibaba/nacos/releases/download/3.1.1/nacos-server-3.1.1.tar.gz",
+  "distributionSha256": "debde7ee40ecc1d88ee21f7aee87df18e3006cde07482fd81f6a6847f0375442",
+  "readiness": true,
+  "publishedPorts": [],
+  "serviceRegistrationVerified": false,
+  "namespace": "roamly-dev",
+  "restrictedClientUser": true,
+  "adminApiDenied": true,
+  "otherNamespaceDenied": true,
+  "anonymousDenied": true
+}

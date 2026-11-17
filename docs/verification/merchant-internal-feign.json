@@ -1,0 +1,32 @@
+{
+  "probeGitSha": "5a5c6edb57d8dc4d89c3accfc62d284824fbff3a",
+  "probeImageId": "sha256:75e15347ce2291f88151d6e0d6b93660befc3a7f038d564135665fa6fd169eb5",
+  "merchantGitSha": "1b8be14f1f1857f79801b851b27e2e273086ea16",
+  "merchantImageId": "sha256:5ba5e85d8fd1ad973a79fb6982dba6175fbf7b227ed4becd6afe06914d89937d",
+  "verifiedAt": "2026-10-14T10:42:16.209732+00:00",
+  "transport": "BOOT4_OPENFEIGN_NACOS_VM_NETWORK",
+  "serviceIdentity": "Ed25519",
+  "scope": "merchant.session.verify",
+  "minimalFields": [
+    "id",
+    "role",
+    "status",
+    "shopId",
+    "permissions"
+  ],
+  "checks": [
+    "real merchant session",
+    "minimal authority",
+    "visitor permissions",
+    "revocation immediate",
+    "gateway blocks internal",
+    "api/internal blocked"
+  ],
+  "publishedProbePorts": [],
+  "temporaryCredentialsStored": false,
+  "notVerified": [
+    "platform media integration",
+    "merchant media ownership",
+    "merchant onboarding"
+  ]
+}

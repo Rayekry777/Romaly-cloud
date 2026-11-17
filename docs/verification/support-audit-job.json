@@ -1,0 +1,50 @@
+{
+  "gitSha": "36c68d5c45174d4289cd2b7cfa4763fb38cd3939",
+  "imageId": "sha256:ac98fc134a1f546b8bc4156179f026871fd17cdc5d771b992f9d4e38a835a8bd",
+  "release": "/home/ub001/roamly-cloud/releases/36c68d5c45174d4289cd2b7cfa4763fb38cd3939/support-audit-job",
+  "verifiedAt": "2026-10-29T13:48:58.955141+00:00",
+  "checks": [
+    "five-second serial audit job definition verified",
+    "support remains V2 and cannot read platform database",
+    "disabled job leaves event pending with zero attempts",
+    "enabled job confirms original event and one platform audit fact",
+    "platform outage reports job failure and retains attempted event",
+    "platform recovery confirms same event exactly once",
+    "customer-service HTTP operation set matches 35-operation monolith baseline",
+    "previous image rejects the new handler and current image restores it",
+    "restored current image reruns audit outage recovery verification",
+    "read-only root bounded logs and only Gateway port published"
+  ],
+  "allPassed": true,
+  "databaseMigration": "V2",
+  "fixtureRows": 0,
+  "xxlJobGroupId": 8,
+  "xxlJobIds": {
+    "supportSlaRefresh": 15,
+    "supportIdleClose": 16,
+    "supportAuditDelivery": 17
+  },
+  "jobHandler": "supportAuditDelivery",
+  "schedule": "0/5 * * * * ? *",
+  "successLogId": 66374,
+  "failureLogId": 66392,
+  "recoveryLogId": 66416,
+  "previousImageFailureLogId": 66453,
+  "localSchedulerDisabledVerified": true,
+  "platformOutageRecoveryVerified": true,
+  "sameEventIdRecoveryVerified": true,
+  "crossVersionRollbackVerified": true,
+  "baselineCustomerServiceOperations": 35,
+  "deployedCustomerServiceOperations": 35,
+  "credentialsExposed": false,
+  "publishedPorts": [
+    18080
+  ],
+  "notVerified": [
+    "MySQL outage",
+    "process kill",
+    "power failure",
+    "multi-instance scheduling contention",
+    "TLS"
+  ]
+}

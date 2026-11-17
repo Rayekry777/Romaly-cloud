@@ -1,0 +1,42 @@
+{
+  "gitSha": "757a6bc7db81315ae3adc85e1353bae9b97a2cf3",
+  "verifiedAt": "2026-10-27T07:34:29.172253+00:00",
+  "checks": [
+    "authentication, SETTLEMENT_MANAGE, activation and parameters verified",
+    "administrator stable paging and seven-field detail verified",
+    "merchant shop isolation and cross-shop detail hiding verified",
+    "identity and merchant outages fail closed and recover",
+    "actual OpenAPI references, security and Gateway isolation verified",
+    "finance V7, cross-database denial and zero business writes verified",
+    "administrator, merchant, shop, settlement and nonce fixtures cleaned",
+    "previous finance rollback kept V7 and current release restored",
+    "read-only root, bounded logs and only Gateway port published"
+  ],
+  "allPassed": true,
+  "financeImageId": "sha256:80725353b5c1bb98a0527d0900181f3261235e5f01c95dc4df761853a34a2de1",
+  "release": "/home/ub001/roamly-cloud/releases/757a6bc7db81315ae3adc85e1353bae9b97a2cf3/finance-settlement-query",
+  "databaseMigration": "V7",
+  "fixtureRows": {
+    "identityAdmins": 0,
+    "merchantAccounts": 0,
+    "shops": 0,
+    "settlementBatches": 0
+  },
+  "deployedOpenApiVerified": true,
+  "settlementManagePermissionVerified": true,
+  "merchantShopIsolationVerified": true,
+  "settlementStablePagingVerified": true,
+  "settlementReadOnlyVerified": true,
+  "authorityOutageVerified": true,
+  "rollbackVerified": true,
+  "credentialsExposed": false,
+  "publishedPorts": [
+    18080
+  ],
+  "notVerified": [
+    "settlement generation, retry and export",
+    "process kill",
+    "power failure",
+    "TLS"
+  ]
+}

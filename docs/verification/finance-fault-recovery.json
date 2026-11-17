@@ -1,0 +1,63 @@
+{
+  "gitSha": "6f66f408163d75fd801343b0e9bdb3c47195724b",
+  "verifiedAt": "2026-11-16T10:06:36.188824+00:00",
+  "allPassed": true,
+  "release": "/home/ub001/roamly-cloud/releases/6f66f408163d75fd801343b0e9bdb3c47195724b/finance-fault-recovery",
+  "imageId": "sha256:4bf6e98f79d5dd7f564c2075e8b0fb2c2f1f57e21b58b46d64d3a4570b03a067",
+  "previousGitSha": "0841f65224a7a2f6ea32519bcffdd69dc82f613b",
+  "previousImageId": "sha256:0539347e2f49e912c568f862f7394d96b382d0866620d6b3fa0cbbcfed2e1ee4",
+  "databaseMigration": "V9",
+  "refund": {
+    "attempts": 2,
+    "ledgerRows": 3,
+    "sameIdempotencyKey": true,
+    "singleResult": true
+  },
+  "settlement": {
+    "attempts": 2,
+    "items": 1,
+    "outboxEvents": 2,
+    "sameIdempotencyKey": true,
+    "singleResult": true
+  },
+  "refundProcess": {
+    "exitCode": 137,
+    "pidChanged": true,
+    "firstLeaseRemainingSeconds": 29,
+    "expiredLeaseObservedSeconds": 0,
+    "recoveryTriggeredAfterExpiry": true
+  },
+  "settlementProcess": {
+    "exitCode": 137,
+    "pidChanged": true,
+    "firstLeaseRemainingSeconds": 29,
+    "expiredLeaseObservedSeconds": 0,
+    "recoveryTriggeredAfterExpiry": true
+  },
+  "realSigkillCount": 2,
+  "leaseSeconds": 30,
+  "fixturesRemaining": 0,
+  "rollbackVerified": true,
+  "deployedOpenApiVerified": true,
+  "publishedPorts": [
+    18080
+  ],
+  "readOnlyRootFilesystem": true,
+  "checks": [
+    "refund process received SIGKILL 137 during a transaction-free Mock call",
+    "expired refund lease recovered with the original channel idempotency key and one result",
+    "refund recovery produced one attempt row, three immutable ledger rows and no duplicate channel fact",
+    "settlement process received SIGKILL 137 during a transaction-free Mock call",
+    "expired settlement lease recovered with the original channel idempotency key and one result",
+    "settlement recovery kept one item and appended exactly two result events",
+    "all three finance schedule states and exact business/technical fixtures were restored",
+    "predecessor rollback, current restore, read-only root and only Gateway18080 passed"
+  ],
+  "notVerified": [
+    "real external channels",
+    "whole-VM power loss",
+    "multi-host workers",
+    "TLS",
+    "full stage-21 parity"
+  ]
+}

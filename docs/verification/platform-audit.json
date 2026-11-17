@@ -1,0 +1,318 @@
+{
+  "gitSha": "1ab903dd49237e49c9302b7bde0970023d1061f6",
+  "imageId": "sha256:97736f50f86800e60a574dc0bab06e86834eadcb3c510b4cfa93b1d779048284",
+  "identityGitSha": "21f56d928c3b94af901af9d3cefdfe4ca317489f",
+  "verifiedAt": "2026-10-15T07:13:24.871572+00:00",
+  "transport": "GATEWAY_NACOS_PLATFORM_FEIGN_IDENTITY",
+  "cases": [
+    {
+      "name": "anonymous",
+      "method": "GET",
+      "path": "/v1/admin/audit-logs",
+      "status": 401,
+      "errorCode": "UNAUTHORIZED",
+      "errorBody": {
+        "code": "UNAUTHORIZED",
+        "message": "登录已失效，请重新登录",
+        "fieldErrors": []
+      }
+    },
+    {
+      "name": "anonymous-invalid-page",
+      "method": "GET",
+      "path": "/v1/admin/audit-logs",
+      "status": 401,
+      "errorCode": "UNAUTHORIZED",
+      "errorBody": {
+        "code": "UNAUTHORIZED",
+        "message": "登录已失效，请重新登录",
+        "fieldErrors": []
+      }
+    },
+    {
+      "name": "finance-forbidden",
+      "method": "GET",
+      "path": "/v1/admin/audit-logs",
+      "status": 403,
+      "errorCode": "ADMIN_FORBIDDEN",
+      "errorBody": {
+        "code": "ADMIN_FORBIDDEN",
+        "message": "当前管理员无权执行该操作",
+        "fieldErrors": []
+      }
+    },
+    {
+      "name": "reviewer-forbidden",
+      "method": "GET",
+      "path": "/v1/admin/audit-logs",
+      "status": 403,
+      "errorCode": "ADMIN_FORBIDDEN",
+      "errorBody": {
+        "code": "ADMIN_FORBIDDEN",
+        "message": "当前管理员无权执行该操作",
+        "fieldErrors": []
+      }
+    },
+    {
+      "name": "support-forbidden",
+      "method": "GET",
+      "path": "/v1/admin/audit-logs",
+      "status": 403,
+      "errorCode": "ADMIN_FORBIDDEN",
+      "errorBody": {
+        "code": "ADMIN_FORBIDDEN",
+        "message": "当前管理员无权执行该操作",
+        "fieldErrors": []
+      }
+    },
+    {
+      "name": "forced-password",
+      "method": "GET",
+      "path": "/v1/admin/audit-logs",
+      "status": 403,
+      "errorCode": "PASSWORD_CHANGE_REQUIRED",
+      "errorBody": {
+        "code": "PASSWORD_CHANGE_REQUIRED",
+        "message": "请先修改初始或重置密码",
+        "fieldErrors": []
+      }
+    },
+    {
+      "name": "forced-password-before-validation",
+      "method": "GET",
+      "path": "/v1/admin/audit-logs",
+      "status": 403,
+      "errorCode": "PASSWORD_CHANGE_REQUIRED",
+      "errorBody": {
+        "code": "PASSWORD_CHANGE_REQUIRED",
+        "message": "请先修改初始或重置密码",
+        "fieldErrors": []
+      }
+    },
+    {
+      "name": "invalid-?page=0",
+      "method": "GET",
+      "path": "/v1/admin/audit-logs",
+      "status": 400,
+      "errorCode": "VALIDATION_FAILED",
+      "errorBody": {
+        "code": "VALIDATION_FAILED",
+        "message": "请求参数校验失败",
+        "fieldErrors": [
+          {
+            "field": "page",
+            "message": "最小不能小于1"
+          }
+        ]
+      }
+    },
+    {
+      "name": "invalid-?page=-1",
+      "method": "GET",
+      "path": "/v1/admin/audit-logs",
+      "status": 400,
+      "errorCode": "VALIDATION_FAILED",
+      "errorBody": {
+        "code": "VALIDATION_FAILED",
+        "message": "请求参数校验失败",
+        "fieldErrors": [
+          {
+            "field": "page",
+            "message": "最小不能小于1"
+          }
+        ]
+      }
+    },
+    {
+      "name": "invalid-?size=0",
+      "method": "GET",
+      "path": "/v1/admin/audit-logs",
+      "status": 400,
+      "errorCode": "VALIDATION_FAILED",
+      "errorBody": {
+        "code": "VALIDATION_FAILED",
+        "message": "请求参数校验失败",
+        "fieldErrors": [
+          {
+            "field": "size",
+            "message": "最小不能小于1"
+          }
+        ]
+      }
+    },
+    {
+      "name": "invalid-?size=101",
+      "method": "GET",
+      "path": "/v1/admin/audit-logs",
+      "status": 400,
+      "errorCode": "VALIDATION_FAILED",
+      "errorBody": {
+        "code": "VALIDATION_FAILED",
+        "message": "请求参数校验失败",
+        "fieldErrors": [
+          {
+            "field": "size",
+            "message": "最大不能超过100"
+          }
+        ]
+      }
+    },
+    {
+      "name": "invalid-?page=abc",
+      "method": "GET",
+      "path": "/v1/admin/audit-logs",
+      "status": 400,
+      "errorCode": "INVALID_PARAMETER",
+      "errorBody": {
+        "code": "INVALID_PARAMETER",
+        "message": "请求参数格式错误或缺失",
+        "fieldErrors": []
+      }
+    },
+    {
+      "name": "invalid-?page=2147483648",
+      "method": "GET",
+      "path": "/v1/admin/audit-logs",
+      "status": 400,
+      "errorCode": "INVALID_PARAMETER",
+      "errorBody": {
+        "code": "INVALID_PARAMETER",
+        "message": "请求参数格式错误或缺失",
+        "fieldErrors": []
+      }
+    },
+    {
+      "name": "validation-before-audit-permission",
+      "method": "GET",
+      "path": "/v1/admin/audit-logs",
+      "status": 400,
+      "errorCode": "VALIDATION_FAILED",
+      "errorBody": {
+        "code": "VALIDATION_FAILED",
+        "message": "请求参数校验失败",
+        "fieldErrors": [
+          {
+            "field": "page",
+            "message": "最小不能小于1"
+          }
+        ]
+      }
+    },
+    {
+      "name": "page-1-20",
+      "method": "GET",
+      "path": "/v1/admin/audit-logs",
+      "status": 200,
+      "errorCode": null,
+      "page": 1,
+      "size": 20,
+      "rowsMatchDatabase": true,
+      "nullFieldsOmitted": true,
+      "stringIdentifiers": true
+    },
+    {
+      "name": "page-1-2",
+      "method": "GET",
+      "path": "/v1/admin/audit-logs",
+      "status": 200,
+      "errorCode": null,
+      "page": 1,
+      "size": 2,
+      "rowsMatchDatabase": true,
+      "nullFieldsOmitted": true,
+      "stringIdentifiers": true
+    },
+    {
+      "name": "page-2-2",
+      "method": "GET",
+      "path": "/v1/admin/audit-logs",
+      "status": 200,
+      "errorCode": null,
+      "page": 2,
+      "size": 2,
+      "rowsMatchDatabase": true,
+      "nullFieldsOmitted": true,
+      "stringIdentifiers": true
+    },
+    {
+      "name": "page-1-100",
+      "method": "GET",
+      "path": "/v1/admin/audit-logs",
+      "status": 200,
+      "errorCode": null,
+      "page": 1,
+      "size": 100,
+      "rowsMatchDatabase": true,
+      "nullFieldsOmitted": true,
+      "stringIdentifiers": true
+    },
+    {
+      "name": "page-2147483647-100",
+      "method": "GET",
+      "path": "/v1/admin/audit-logs",
+      "status": 200,
+      "errorCode": null,
+      "page": 2147483647,
+      "size": 100,
+      "rowsMatchDatabase": true,
+      "nullFieldsOmitted": true,
+      "stringIdentifiers": true
+    },
+    {
+      "name": "role-change-immediate",
+      "method": "GET",
+      "path": "/v1/admin/audit-logs",
+      "status": 403,
+      "errorCode": "ADMIN_FORBIDDEN",
+      "errorBody": {
+        "code": "ADMIN_FORBIDDEN",
+        "message": "当前管理员无权执行该操作",
+        "fieldErrors": []
+      }
+    },
+    {
+      "name": "disabled-immediate",
+      "method": "GET",
+      "path": "/v1/admin/audit-logs",
+      "status": 401,
+      "errorCode": "UNAUTHORIZED",
+      "errorBody": {
+        "code": "UNAUTHORIZED",
+        "message": "登录已失效，请重新登录",
+        "fieldErrors": []
+      }
+    },
+    {
+      "name": "consumer-domain-denied",
+      "method": "GET",
+      "path": "/v1/admin/audit-logs",
+      "status": 401,
+      "errorCode": "UNAUTHORIZED",
+      "errorBody": {
+        "code": "UNAUTHORIZED",
+        "message": "登录已失效，请重新登录",
+        "fieldErrors": []
+      }
+    },
+    {
+      "name": "logout-immediate",
+      "method": "GET",
+      "path": "/v1/admin/audit-logs",
+      "status": 401,
+      "errorCode": "UNAUTHORIZED",
+      "errorBody": {
+        "code": "UNAUTHORIZED",
+        "message": "登录已失效，请重新登录",
+        "fieldErrors": []
+      }
+    }
+  ],
+  "allMatched": true,
+  "deployedOpenApiVerified": true,
+  "serviceOwnDatabaseAccounts": true,
+  "notImplemented": [
+    "other business-domain audit producers",
+    "full media lifecycle and cleanup scheduler",
+    "realtime"
+  ]
+}

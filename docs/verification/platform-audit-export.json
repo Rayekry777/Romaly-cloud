@@ -1,0 +1,39 @@
+{
+  "gitSha": "5ddfda76cb41109301fb7fe0e3be322bdf09e209",
+  "verifiedAt": "2026-10-27T08:36:07.265997+00:00",
+  "checks": [
+    "authentication, AUDIT_READ and pre-auth resource validation",
+    "three aliases return valid XLSX with authoritative audit fact",
+    "identity outage fails closed and audit export recovers",
+    "real MySQL 10001-row dataset is rejected without partial XLSX",
+    "actual OpenAPI binary response, security, errors and internal isolation",
+    "platform remains V6 and cross-database reads are denied",
+    "administrator, nonce and audit export fixtures cleaned",
+    "previous platform lacks audit export and current release restored",
+    "read-only root, bounded logs and only Gateway port published"
+  ],
+  "allPassed": true,
+  "platformImageId": "sha256:1b471f1eb0aa25bdbb83dcb63a0ddbbdb361f7b3e02284984c8dfdcd90eda87a",
+  "release": "/home/ub001/roamly-cloud/releases/5ddfda76cb41109301fb7fe0e3be322bdf09e209/platform-audit-export",
+  "databaseMigration": "V6",
+  "fixtureRows": {
+    "auditLogs": 0,
+    "identityAdmins": 0
+  },
+  "deployedOpenApiVerified": true,
+  "auditExportVerified": true,
+  "rowLimitVerified": true,
+  "formulaGuardVerified": true,
+  "authorityOutageVerified": true,
+  "rollbackVerified": true,
+  "credentialsExposed": false,
+  "publishedPorts": [
+    18080
+  ],
+  "notVerified": [
+    "merchant, product and trade resource exports",
+    "process kill",
+    "power failure",
+    "TLS"
+  ]
+}
