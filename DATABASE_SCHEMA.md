@@ -1,5 +1,7 @@
 # Roamly Cloud 数据库结构与服务归属
 
+2026-11-17阶段22备份恢复验收不新增DDL：当前MySQL逻辑备份在独立项目的新`mysql-data`卷恢复，九业务库Flyway仍为identity V3、merchant V5、platform V7、content V3、product V2、trade V6、finance V9、support V2、discovery V4，数据库、逐库表数与代表业务行数同备份源一致。XXL-JOB和Seata系统库一并恢复核对；当前业务卷未切换或删除。Redis、RocketMQ、SeaweedFS、Nacos和Grafana恢复卷均为独立新卷，不属于51张业务表，也不参与业务权威判断。证据见`docs/verification/backup-restore-final.json`与`operations-final.json`。
+
 2026-11-17阶段21最终数据库边界验收完成且不新增DDL：九个业务库共51张唯一归属业务表、97张非Flyway表与源码声明精确一致；运行Flyway分别为identity V3、merchant V5、platform V7、content V3、product V2、trade V6、finance V9、support V2、discovery V4。九个服务账号逐一尝试读取其他业务库均返回MySQL 1142，源码跨服务边界扫描为0；索引、唯一约束、账本与结算不变量由对应领域运行证据绑定。证据见`docs/verification/database-boundaries.json`和`parity-final.json`。
 
 2026-11-17客服附件缺失multipart字段的400对齐不新增或修改表、列、索引、外键、账号或Flyway；修复只发生在Support HTTP异常映射层。VM已对三登录域请求前后八张客服业务表逐表计数并确认零变化，回滚恢复也未执行结构降级或卷删除，证据见`docs/verification/support-multipart-parity.json`。

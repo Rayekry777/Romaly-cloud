@@ -1,5 +1,7 @@
 # 实施进度与Git提交总结
 
+2026-11-17阶段22最终通过：当前SHA全备带逐文件SHA-256，在独立internal网络和九个新卷中依次恢复MySQL/XXL-JOB、Redis、RocketMQ、SeaweedFS、Nacos和Grafana；九库Flyway/表数/代表行、Redis随机标记值、RocketMQ原key消息和SeaweedFS代表文件字节全部一致。恢复项目已停止，线上24容器ID在备份恢复期间保持且仅Gateway发布18080。随后Gateway上一不可变镜像回滚与当前恢复再次通过，214项对齐复跑为零无法解释差异；十应用回滚证据、当前镜像清单、根盘和备份校验和由`verification/operations-final.json`统一关闭。阶段22标记“已实现”，异机加密备份、断电和多节点HA后续。
+
 2026-11-17阶段22运维手册与隔离恢复工具已建立：备份按UTC与Git SHA创建受限目录和全文件SHA-256，恢复使用独立internal网络及九个新卷，按组件顺序运行以避免8GiB VM同时承载两套系统；明确禁止覆盖真实`.env`、删除卷、`down -v`和全局prune。Python语法及4项安全契约通过，真实VM演练前继续标记“开发中”。
 
 阶段22首次备份尝试在四类一致性归档和原服务恢复后，因临时容器创建的tar归root所有而无法由部署账户递归收紧权限，恢复项目尚未启动。当前24个容器全部运行、健康组件健康且仍只有Gateway发布18080；工具改为在临时容器内把归档和Redis快照原子归还部署账户并设0600。失败证据见`verification/backup-restore-attempt-20261117T072738Z.json`，未删除卷或覆盖当前环境。

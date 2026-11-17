@@ -1,0 +1,216 @@
+{
+  "verifiedAt": "2026-11-17T08:03:08.626099+00:00",
+  "gitSha": "231a61f65030f1be18d1b78c3dbd373e0a304f8b",
+  "status": "PASSED",
+  "backupDirectory": "/home/ub001/roamly-cloud/backups/20261117T080308Z-231a61f65030",
+  "restoreProject": "roamly-restore-20261117t080308z",
+  "currentEnvironmentOverwritten": false,
+  "dataVolumesDeleted": false,
+  "credentialsExposed": false,
+  "checks": [
+    "checksummed backup created under a new restricted SHA directory",
+    "nine MySQL business schemas and system schemas restored with Flyway and representative counts",
+    "Redis keyspace counts restored from an explicit SAVE snapshot",
+    "RocketMQ marker message and ACL configuration restored in an isolated broker pair",
+    "SeaweedFS representative object data file restored byte-for-byte",
+    "Nacos, XXL-JOB and Grafana restored data/configuration started successfully",
+    "active containers, volumes, verified manifests and Gateway-only exposure remained intact"
+  ],
+  "backupChecksums": {
+    "config/rocketmq/broker-auth.properties": "2653f9880465c70028937cad8bb7fd62e302501a990e342715452fcc74fd3292",
+    "config/rocketmq/tools.yml": "719be958d4105754ec2b9a74c990eca4523b9e91c6be0768f7c60e91cc1da102",
+    "config/seaweedfs/s3.json": "017f4413c48d716ac0aa48464e9a783821abf89983c354d4647983b65caefc42",
+    "grafana-data.tar": "c13d4aa2662a2e6f6209875dffcfee18e8b5020dd0f7b43a55d0a13d181bed27",
+    "manifests/alertmanager-verified.json": "7f882d377de079cb18d12bdb1dd8b247dd54b9e2a7aa2eac8182480a20e52ccc",
+    "manifests/content-verified.json": "cd3ee72b08d780fd71677b62fe3df485ce50cdd5d31484df6c4ff1df7d29c8df",
+    "manifests/discovery-verified.json": "5f905444592c988e6950a18d04080a9e0d06f888c9b0f20f0aea52416c409f96",
+    "manifests/finance-verified.json": "815db603592cb5fa826f522387662eaeb2254226ab9d7d7809dabcf2827b1f2b",
+    "manifests/gateway-verified.json": "53ec2f99e3d013e6e836d0730b3797de8cb351ca83e3151ef47060433c20fc62",
+    "manifests/grafana-verified.json": "a832e5780d513ee418aa6824274593ae628a1193e31574abd07d1b3fb6ff514d",
+    "manifests/identity-verified.json": "c055d0dbf78b72d73132ac741e076ea5d62b3cd7fd820d0149acfde17332e0d3",
+    "manifests/loki-verified.json": "936f526de5e738b6ff0f847b5a1d1dfb704008761ea93a07c8644d4d0a29877b",
+    "manifests/merchant-verified.json": "3990b1bea0a0dc14c6952981d91c38144d735a84d42ca152ed51158c49d78b51",
+    "manifests/nacos-verified.json": "24365d9cb8a42631487b23a4cc28dd0ada84b5d0c9039af7f6df165244ee657a",
+    "manifests/platform-verified.json": "2df3b356cd3dbb50a0699c96bdf6a975aadfedaf74cab9d3cf9f4c072fdfc091",
+    "manifests/product-verified.json": "c11d9de6e9709b59ae8bb08a04fb3f692f64076eb8e2e20be64d24a8411f9b3b",
+    "manifests/prometheus-verified.json": "cf5343805c74c3b058d17bb88924ec11190b8f7e359ea25170374f9b8d0a699c",
+    "manifests/rocketmq-verified.json": "2cecbc3b1e5068cdd5c69bb1a2aac6f0b9f3410e5f356a9c645038733c92c827",
+    "manifests/seata-verified.json": "288d820915e0f04a86ebbff9a36dbf4504509067376d2abf419795fb5473df3a",
+    "manifests/seaweedfs-verified.json": "1d14eeab099b17ca6cfdc807479b7179c68b9a8edc3201e75dcd9a5fcba50d51",
+    "manifests/support-verified.json": "964bcb3af6e49ddbe19edb696679c58ed777377b1088ef85c9918068108e84f1",
+    "manifests/tempo-verified.json": "5236f74428d196d34946b229b89c19d228466610172e6b484aba4f4d83ac2c2a",
+    "manifests/trade-verified.json": "f0269cb8079f81bda5109416fc9cbd77878534a8142b013b8b28fdf9116a3850",
+    "manifests/xxl-job-verified.json": "59a259c6975d59716dbec53608a72bb2477770d0e723f39f2b306baf3edf6360",
+    "mysql.sql": "24ca3f8ff0ff1cc9deed94e31c70db3a7ab546a95b9d6dc2d48e9a9387e2a6cb",
+    "nacos-data.tar": "31369ec5753236ffde03fcb20ca5ff604e3f239b1a6019e690d9526516495ee0",
+    "redis-data.tar": "e535bdc302c35ad2cc815617d627a4209ab03fe95cec7e1c717eb8c05a60014e",
+    "rocketmq-store.tar": "d94939ebcc603493700a96655acacea907f4882952532594f6e4c7f884335e5a",
+    "seaweedfs-data.tar": "6beb4b009e2cb631ecad8af4aeb7a44def3c6bcc1d70c400e9eae51e6db91181"
+  },
+  "backupChecksumVerified": true,
+  "sourceMySql": {
+    "databases": [
+      "roamly_content",
+      "roamly_discovery",
+      "roamly_finance",
+      "roamly_identity",
+      "roamly_merchant",
+      "roamly_platform",
+      "roamly_product",
+      "roamly_seata",
+      "roamly_seata_probe_a",
+      "roamly_seata_probe_b",
+      "roamly_support",
+      "roamly_trade",
+      "roamly_xxl_job"
+    ],
+    "tableCounts": {
+      "roamly_content": 13,
+      "roamly_discovery": 8,
+      "roamly_finance": 15,
+      "roamly_identity": 9,
+      "roamly_merchant": 14,
+      "roamly_platform": 12,
+      "roamly_product": 12,
+      "roamly_seata": 5,
+      "roamly_seata_probe_a": 2,
+      "roamly_seata_probe_b": 2,
+      "roamly_support": 13,
+      "roamly_trade": 10,
+      "roamly_xxl_job": 8
+    },
+    "flyway": {
+      "identity": "V3",
+      "merchant": "V5",
+      "platform": "V7",
+      "content": "V3",
+      "product": "V2",
+      "trade": "V6",
+      "finance": "V9",
+      "support": "V2",
+      "discovery": "V4"
+    },
+    "representativeRows": {
+      "roamly_identity.user": 633,
+      "roamly_merchant.merchant_account": 568,
+      "roamly_platform.media_asset": 193,
+      "roamly_content.content_section": 5,
+      "roamly_product.voucher_product": 0,
+      "roamly_trade.voucher_order": 0,
+      "roamly_finance.payment_transaction": 0,
+      "roamly_support.customer_service_ticket": 0,
+      "roamly_seata.__table_count__": 5
+    }
+  },
+  "restoredMySql": {
+    "databases": [
+      "roamly_content",
+      "roamly_discovery",
+      "roamly_finance",
+      "roamly_identity",
+      "roamly_merchant",
+      "roamly_platform",
+      "roamly_product",
+      "roamly_seata",
+      "roamly_seata_probe_a",
+      "roamly_seata_probe_b",
+      "roamly_support",
+      "roamly_trade",
+      "roamly_xxl_job"
+    ],
+    "tableCounts": {
+      "roamly_content": 13,
+      "roamly_discovery": 8,
+      "roamly_finance": 15,
+      "roamly_identity": 9,
+      "roamly_merchant": 14,
+      "roamly_platform": 12,
+      "roamly_product": 12,
+      "roamly_seata": 5,
+      "roamly_seata_probe_a": 2,
+      "roamly_seata_probe_b": 2,
+      "roamly_support": 13,
+      "roamly_trade": 10,
+      "roamly_xxl_job": 8
+    },
+    "flyway": {
+      "identity": "V3",
+      "merchant": "V5",
+      "platform": "V7",
+      "content": "V3",
+      "product": "V2",
+      "trade": "V6",
+      "finance": "V9",
+      "support": "V2",
+      "discovery": "V4"
+    },
+    "representativeRows": {
+      "roamly_identity.user": 633,
+      "roamly_merchant.merchant_account": 568,
+      "roamly_platform.media_asset": 193,
+      "roamly_content.content_section": 5,
+      "roamly_product.voucher_product": 0,
+      "roamly_trade.voucher_order": 0,
+      "roamly_finance.payment_transaction": 0,
+      "roamly_support.customer_service_ticket": 0,
+      "roamly_seata.__table_count__": 5
+    }
+  },
+  "sourceRedisKeyspace": {
+    "db0": 1079,
+    "db1": 756
+  },
+  "restoredRedisKeyspace": {
+    "db0": 1079,
+    "db1": 756,
+    "db15": 1
+  },
+  "redisMarker": {
+    "database": 15,
+    "key": "roamly:backup-restore:10127e13603a4cdbbb59d0e925acb033",
+    "valueSha256": "918d94f96514b45ff39f704df42bd93436ba5d1db28c4408fdc751f0c600999b",
+    "restoredMatched": true,
+    "keyspaceCountSemantics": "OBSERVATION_ONLY_BECAUSE_TTL_KEYS_EXPIRE"
+  },
+  "rocketMqMarker": {
+    "topic": "roamly-verification",
+    "key": "backup-restore-6d47cebdb3f34655a29491a16a57cc03",
+    "restoredMessageCount": 1
+  },
+  "seaweedFsByteCheck": {
+    "relativePath": "roamly-business_1.dat",
+    "sha256": "3cca9706d905ada95105f95d10b330c2a3d90508c885e0e3ea9a9d7109e309f1",
+    "size": 142024,
+    "restoredMatched": true
+  },
+  "restoredServices": [
+    "mysql",
+    "redis",
+    "rocketmq-nameserver",
+    "rocketmq-broker",
+    "seaweedfs",
+    "nacos",
+    "xxl-job-admin",
+    "grafana"
+  ],
+  "restoreNetwork": "roamly-restore-20261117t080308z_default",
+  "restoreVolumes": [
+    "roamly-restore-20261117t080308z_grafana-data",
+    "roamly-restore-20261117t080308z_mysql-data",
+    "roamly-restore-20261117t080308z_nacos-data",
+    "roamly-restore-20261117t080308z_nacos-logs",
+    "roamly-restore-20261117t080308z_redis-data",
+    "roamly-restore-20261117t080308z_rocketmq-broker-logs",
+    "roamly-restore-20261117t080308z_rocketmq-nameserver-logs",
+    "roamly-restore-20261117t080308z_rocketmq-store",
+    "roamly-restore-20261117t080308z_seaweedfs-data"
+  ],
+  "restoreContainersStoppedAfterVerification": true,
+  "activeContainerIdsPreserved": true,
+  "onlyGateway18080Published": true,
+  "limitations": [
+    "single-VM backup is not an off-host production backup",
+    "restore services were exercised sequentially because the test VM has 8GiB RAM",
+    "power-cut crash consistency and multi-node recovery remain out of scope"
+  ]
+}
