@@ -1,16 +1,16 @@
 {
   "schemaVersion": 1,
   "scope": "DISCOVERY_RESTARTABLE_FULL_BOOTSTRAP",
-  "gitSha": "ee8ceee1e57a83380e44ce6dc9f374e1d6276ca9",
-  "verifiedAt": "2026-11-10T14:18:48.691878+00:00",
+  "gitSha": "e70259d68384cda4f95131f802200dd7a29e957a",
+  "verifiedAt": "2026-11-16T16:04:42.001725+00:00",
   "target": {
     "host": "192.168.126.129",
     "gatewayPort": 18080,
     "service": "discovery"
   },
-  "release": "/home/ub001/roamly-cloud/releases/ee8ceee1e57a83380e44ce6dc9f374e1d6276ca9/discovery-bootstrap",
-  "previousRelease": "/home/ub001/roamly-cloud/releases/08ba94b67637293498b34bb579d99337bd577ae2/discovery-shop-events",
-  "imageId": "sha256:adfc9ac8dc068f6e23c31ba599664b6cd26a7c9577b1ac11deb8caa94d713dcb",
+  "release": "/home/ub001/roamly-cloud/releases/e70259d68384cda4f95131f802200dd7a29e957a/discovery-bootstrap",
+  "previousRelease": "/home/ub001/roamly-cloud/releases/5d15bca502481ee63dc03009982deaa3329c17f9/discovery-shop-events",
+  "imageId": "sha256:2031b71497d424c6bb79083411ebac3cbab7f8e0bb84f8bfbdd03ebf734a075b",
   "databaseMigration": "V4",
   "scheduling": {
     "handler": "discoveryProjectionBootstrap",
@@ -21,17 +21,17 @@
     "timeoutSeconds": 900,
     "retries": 1,
     "enabled": true,
-    "finalLogId": 162498
+    "finalLogId": 206152
   },
   "bootstrap": {
-    "shopPages": 55,
+    "shopPages": 52,
     "productPages": 2,
     "productRunIdRetained": true,
     "newerProjectionRetained": true,
     "concurrentMissingSourceRetained": true,
     "staleSourceRowsRemoved": true,
-    "failureLogId": 162346,
-    "successLogId": 162437,
+    "failureLogId": 205978,
+    "successLogId": 206078,
     "sourceOutageFailedClosed": true
   },
   "serviceIdentity": {
@@ -56,13 +56,13 @@
     "readOnlyRoot": true,
     "unrelatedContainersUnchanged": true,
     "diskPreflight": {
-      "rootUsedPercent": 74,
-      "rootAvailableKiB": 52537864,
+      "rootUsedPercent": 73,
+      "rootAvailableKiB": 54330460,
       "brokerHealthy": true
     },
     "diskPostBuild": {
-      "rootUsedPercent": 74,
-      "rootAvailableKiB": 51919836,
+      "rootUsedPercent": 73,
+      "rootAvailableKiB": 53712716,
       "brokerHealthy": true
     }
   },

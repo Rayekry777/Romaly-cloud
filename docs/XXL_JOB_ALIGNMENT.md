@@ -34,7 +34,7 @@ merchant新增`merchantApplicationSubmissionRecovery`，按错开点评任务的
 
 同一merchant执行器新增`merchantDiscoveryDelivery`，CRON固定`0/5 * * * * ? *`，首节点、串行、60秒超时和两次失败重试。任务只领取`producer_service=roamly-merchant`且`event_type=ShopDiscoveryChanged`的专属Outbox，不与实时通知或点评媒体恢复混领；发布账号只允许向`roamly-domain-event`写入。`08ba94b`的VM门禁验证任务注册并保持启用、正常事件确认、Discovery停机积压追平、Broker停机时同eventId保留且attempts增长/租约释放、恢复后确认，以及只读根、唯一Gateway端口和旧版本回退/当前恢复。本任务标记“已实现”，证据见`docs/verification/discovery-shop-events.json`。
 
-Discovery独立执行器与`discoveryProjectionBootstrap`已实现并通过VM：内网地址`http://discovery:9992`，每日`03:30`运行，首节点、串行、900秒超时和一次失败重试。两个接收端分别信任独立Ed25519公钥和精确`merchant.discovery.reference-read`、`product.discovery.snapshot-read`范围，Discovery仅持有对应私钥。`ee8ceee`真实完成55页门店与2页商品校准、Product中断失败关闭、原runId续跑、并发投影保护、旧源清理、旧Discovery回滚和当前恢复；最终任务保持启用且由CRON计算下次时间，没有额外一分钟运行。本任务标记“已实现”，证据见`docs/verification/discovery-bootstrap.json`。
+Discovery独立执行器与`discoveryProjectionBootstrap`已实现并通过VM：内网地址`http://discovery:9992`，每日`03:30`运行，首节点、串行、900秒超时和一次失败重试。两个接收端分别信任独立Ed25519公钥和精确`merchant.discovery.reference-read`、`product.discovery.snapshot-read`范围，Discovery仅持有对应私钥。当前`e70259d`真实完成52页门店与2页商品校准、Product中断失败关闭、原runId续跑、JVM DNS恢复窗口、并发投影保护、旧源清理、旧Discovery回滚和当前恢复；验收工具经认证内网管理接口手动触发且固定空地址覆盖，正式任务仍保持启用并由CRON计算下次时间。本任务标记“已实现”，证据见`docs/verification/discovery-bootstrap.json`。
 
 ## OpenTelemetry任务Trace（已实现）
 

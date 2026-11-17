@@ -8,6 +8,8 @@ scope: Roamly 单体到独立微服务的等价迁移
 reviewStatus: confirmed
 implementationStatus: 开发中
 
+2026-11-17 Discovery无关键词排序修复与Bootstrap恢复已完成VM闭环：`e70259d`先以认证XXL手动触发完成52页门店、2页商品校准，Product中断失败关闭、原runId续跑、JVM DNS窗口内受限重试、并发新事实保护、旧Discovery回滚和当前恢复均通过，10项检查且夹具0。随后最终门禁再次验证Seata提交/回滚/UNKNOWN恢复、Inbox恰好一次、四种排序、筛选与全候选分页、Long字符串化及100次Gateway性能，P50 48.910ms、P95 93.547ms，小于3秒目标；无关键词查询不再产生MySQL 8.4 `ORDER BY 0`错误。Product、Trade和Discovery运行实例在终验前后不变，仅Gateway发布18080。阶段13保持“已实现”，本轮修复标记“已实现”；断电、多Broker/多实例、TLS和阶段21全量单体对比仍按后续波次验收。
+
 2026-11-17 VM构建空间已按引用闭合定向整理：未执行system/image/volume全局prune，只删除33条`source.local`缓存、2条可回收应用层缓存、40个无容器引用且不属于当前/直接回滚的历史测试镜像标签，以及11个未挂载历史release目录。根盘从78%降至73%，24个运行容器和45个数据卷不变，0个不健康容器，当前/回滚Discovery及恢复档案均保留。证据见`docs/verification/vm-build-artifact-cleanup.json`。
 
 2026-11-16 Discovery认证手动触发已消除调度竞争，第三轮门禁的失败与恢复执行均真实入库；Product恢复健康后的前三次Bootstrap仍在15秒内命中JVM DNS正缓存的旧Docker端点，全部为受控网络不可达，业务异常未被吞掉。失败流程再次确认夹具0、上一Discovery恢复、数据库与卷不变。恢复门禁现以5秒间隔最多8次覆盖约35秒DNS缓存窗口，只要出现非网络类500即立即终止；22项离线测试待完整VM复验。该变化只调整故障验收等待窗口，不改变任务、投影或公开接口业务规则。

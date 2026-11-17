@@ -1,5 +1,7 @@
 # 实施进度与Git提交总结
 
+2026-11-17 Discovery无关键词修复和恢复门禁已完成VM终验：`e70259d`的Bootstrap 10项通过、夹具0，最终Seata/查询门禁再次通过；P95为93.547ms，Product/Trade/Discovery实例不变且仅Gateway发布18080。`discovery-bootstrap.json`和`discovery-final.json`已更新为当前SHA，本轮待复验状态改为“已实现”。
+
 2026-11-17 VM根盘通过定向、引用闭合的构建制品清理从78%降到73%；未执行全局prune，24个运行容器和45个数据卷保持，当前及直接回滚镜像、挂载release和恢复档案均保留。证据见`verification/vm-build-artifact-cleanup.json`。
 
 2026-11-16 Discovery第三轮Bootstrap已稳定使用认证手动触发，但Product重启后的三次恢复执行在15秒内均命中JVM DNS旧端点并返回网络不可达；脚本精确清理并恢复上一版本。门禁现把同类受控网络恢复扩展为5秒间隔、最多8次，任何业务类500仍立即失败。失败证据为`verification/discovery-bootstrap-attempt-20261116T155843Z.json`，数据库、卷、业务夹具和公开接口未改变。

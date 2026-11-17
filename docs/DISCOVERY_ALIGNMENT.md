@@ -1,5 +1,7 @@
 # 店铺发现投影与公开查询对齐
 
+2026-11-17 `e70259d`完成本轮最终VM复验。全量Bootstrap通过52页门店与2页商品、Product中断失败关闭、原runId续跑、DNS恢复窗口、并发投影保护、旧版本回滚和当前恢复；最终门禁通过真实Product Seata提交/回滚/UNKNOWN恢复、重复消费去重、完整筛选/四排序/全局分页、0至3张代表券选择和错误码。无关键词路径已实际返回正常结果，不再生成整数位置排序；100次Gateway请求P50 48.910ms、P95 93.547ms，夹具和临时触发器均为0，仅保留Inbox防重事实。证据见`verification/discovery-bootstrap.json`与`verification/discovery-final.json`，本轮“待VM复验”结论均由本段取代。
+
 2026-11-16 第三轮门禁证明认证手动触发可靠，但Product重启后Discovery连续15秒仍命中JVM DNS缓存的旧端点，三次终态均为网络不可达。验证器现以5秒间隔最多执行8次，覆盖约35秒缓存窗口；只有`Network is unreachable`或`Connection refused`可以继续，SQL、权限、投影或其他异常一次即失败。失败批次夹具精确清零并恢复上一Discovery，证据为`verification/discovery-bootstrap-attempt-20261116T155843Z.json`；完整复验前不更新最终通过证据。
 
 2026-11-16 第二轮Bootstrap复验没有产生新任务日志，根因是验证器直接写`trigger_next_time`与XXL调度预读存在竞争；任务元数据已推进但执行未入队。对日志频率的临时异常判断来自MySQL UTC与XXL本地时间混用，按`Asia/Shanghai`归一后确认业务任务仍按既定CRON运行。验证器现经内网SSH转发登录XXL管理端并调用官方手动触发入口，固定`executorParam`与`addressList`为空，再读取真实日志终态；既不改变CRON，也不允许测试工具指定任意执行地址。一次无夹具的真实手动Bootstrap返回200，完整故障门禁仍待提交后复验。
