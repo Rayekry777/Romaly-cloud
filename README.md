@@ -1,41 +1,131 @@
 # Roamly Cloud
 
-Roamly Cloud 是现有 Roamly 模块化单体的等价微服务实现。本期单虚拟机测试版已承接冻结基线的214/214个公开操作，接口路径、权限、业务状态机、金额口径和业务结果保持一致；支付、退款和结算继续使用Mock渠道。
+Roamly Cloud 是面向本地生活场景的 Java 微服务后端，连接消费者、商户与平台管理端。消费者可以发现门店、购买团购券、发布社区内容并发起售后；商户管理门店、员工、商品和核销；平台管理入驻审核、商品审核、资金结算与客服。
 
-- 单体行为基线：Roamly仓库提交`61530c8`
-- 测试入口：`http://192.168.126.129:18080/api/v1/**`
-- 虚拟机：`ub001@192.168.126.129`，目录`/home/ub001/roamly-cloud`
-- 运行结构：Gateway加九个业务服务、九个独立MySQL库、独立Redis、Nacos、RocketMQ、Seata、SeaweedFS、XXL-JOB及可观测组件
-- 数据边界：51张业务表唯一归属，禁止跨库写、共享Entity/Mapper和跨库Join
-- 主机暴露：仅Gateway `18080`，所有中间件与管理端口只在Compose网络内可见
+项目由 Roamly 单体等价拆分而来，保留既有接口、权限、交易状态机和金额规则。当前交付是**单机部署、Mock 支付／退款／结算渠道的测试版**，适合学习、演示和集成验证。
 
-权威文档为[后端开发契约](BACKEND_DEVELOPMENT.md)、[数据库结构与归属](DATABASE_SCHEMA.md)、[214项对齐验收](docs/PARITY_ACCEPTANCE.md)、[运行手册](docs/OPERATIONS_RUNBOOK.md)和[交付进度](docs/DELIVERY_PROGRESS.md)。机器证据集中在`docs/verification`，最终对齐与运维证据分别为`parity-final.json`和`operations-final.json`。
+## 功能概览
 
-## 技术栈
+| 领域 | 业务能力 |
+|---|---|
+| 身份 | 消费者与管理员登录、资料、头像、账号治理；商户身份由商户域管理 |
+| 商户门店 | 入驻审核、门店治理、员工邀请与停用、城市区县、消费认证点评 |
+| 社区 | 分区、动态、评论、点赞、关注和内容流 |
+| 商品 | 四类券型、套餐与使用规则、审核、补贴、上下架、库存和销量 |
+| 交易 | 订单确认、幂等下单、15 分钟关单、支付、发券、二维码、核销与撤销 |
+| 财务 | 退款审核与执行、重试恢复、服务费、追加式账本、T+1 结算和导出 |
+| 客服 | 工单、公开消息与内部备注、私有附件、转交、标签、快捷回复和 SLA |
+| 发现 | 门店与商品投影、筛选、评分排序、代表券和全候选排序后分页 |
 
-Java 21、Spring Boot 4.0.8、Spring Cloud 2025.1.3、Spring Cloud Alibaba 2025.1.0.0、MyBatis-Plus 3.5.17、Sa-Token 1.46.0、MySQL 8.4、Redis 7.4、Nacos 3.1.1、RocketMQ 5.3.1、Seata 2.5.0、XXL-JOB 3.4.2、SeaweedFS、OpenTelemetry、Prometheus、Grafana、Loki、Tempo和Alertmanager。
+## 系统架构
 
-## 开发与验收
-
-本地需要Java 21、Maven 3.9和Python 3，Python依赖见`scripts/requirements.txt`。真实配置只存在于忽略的`.runtime`与VM受限目录，仓库只提交模板。
-
-关键终验入口：
-
-```powershell
-.venv/Scripts/python.exe scripts/verify_database_boundaries_final.py
-.venv/Scripts/python.exe scripts/verify_flyway_empty_databases.py
-.venv/Scripts/python.exe scripts/verify_parity_final.py
-.venv/Scripts/python.exe scripts/verify_vm_recovery.py
-.venv/Scripts/python.exe scripts/verify_backup_restore.py
-.venv/Scripts/python.exe scripts/verify_operations_final.py
+```mermaid
+flowchart TB
+  Client["消费者 / 商户 / 管理端"] --> GW["Gateway：精确路由、CORS、限流"]
+  GW --> ID["identity"]
+  GW --> ME["merchant"]
+  GW --> PL["platform"]
+  GW --> CO["content"]
+  GW --> PR["product"]
+  GW --> TR["trade"]
+  GW --> FI["finance"]
+  GW --> SU["support"]
+  GW --> DI["discovery"]
+  TR -->|"签名内部 HTTP"| PR
+  TR -->|"短全局事务"| FI
+  SU -->|"权威上下文"| ID
+  ME -->|"消费资格"| TR
+  ID & ME & PL & CO & PR & TR & FI & SU & DI --> DB["MySQL：九个独立库、独立账号"]
+  ID & ME & PL & CO & PR & TR & FI & SU & DI --> NC["Nacos：服务发现"]
+  PR & ME & TR & FI --> MQ["RocketMQ + 本地 Outbox"]
+  MQ --> DI
+  MQ --> PL
+  TR & PR & FI --> TC["Seata：AT 协调"]
+  GW & ID & ME & PL & TR --> RD["Redis：会话、锁、限流、实时扇出"]
+  PL --> S3["SeaweedFS：私有 S3 对象"]
+  JOB["XXL-JOB"] -->|"内网执行器"| PL & TR & FI & DI
+  GW & ID & ME & PL & CO & PR & TR & FI & SU & DI --> OBS["OpenTelemetry / Prometheus / Loki / Tempo"]
+  OBS --> GF["Grafana + Alertmanager"]
 ```
 
-Java改动必须运行相关模块测试与编译；Controller、DTO和权限变化还需验证实际`/v3/api-docs`、`/doc.html`以及400/401/403/404/409/429/503。Flyway只能追加版本，并完成空库迁移、正式库升级、索引和唯一约束检查。
+图中展示主要关系；完整权限与数据边界见[服务边界与安全](docs/solutions/SERVICE_BOUNDARIES.md)。外部统一使用 `/api/v1/**`，Gateway 不开放 `/internal/**`。服务间通过 OpenFeign 与签名请求交换最小 DTO，各服务独占写入自己的数据。
 
-## 部署、回滚与恢复
+## 服务与模块
 
-应用按已提交Git SHA构建不可变镜像，由对应`scripts/deploy_*.py`执行预检、定向更新、健康等待、实际接口和受限日志检查。远端`<service>-verified.json`是当前运行版本真源。回滚只使用已验证SHA和镜像，不回退Flyway或替换当前数据卷。
+| 模块 | 职责与数据边界 |
+|---|---|
+| roamly-gateway | 214 项基线的“HTTP 方法 + 路径”路由、导出别名、请求头清理、限流和测试文档聚合；无业务数据库 |
+| roamly-identity | 消费者、资料和管理员 |
+| roamly-merchant | 商户身份、入驻、员工、门店、地域、分类与点评 |
+| roamly-platform | 媒体元数据、对象访问、操作审计和实时连接 |
+| roamly-content | 社区内容与互动关系 |
+| roamly-product | 商品主数据、规则、库存和销量 |
+| roamly-trade | 订单、用户券、二维码和核销 |
+| roamly-finance | 支付、退款、资金账本、服务费和结算 |
+| roamly-support | 工单、消息、附件元数据及客服工作台 |
+| roamly-discovery | 展示查询投影；不能作为库存、资金、履约或权限判断依据 |
+| roamly-api | 通用结果、约束和共享协议；不共享业务 Entity |
+| roamly-clients | 最小内部 DTO、Feign 客户端、身份与追踪传播 |
+| roamly-infrastructure | Outbox、Inbox、命令去重、签名、消息和事务基础组件 |
+| verification/* | 兼容、内部调用、消息和事务探针，不是业务服务 |
 
-当前备份恢复流程见[单机备份与独立恢复](docs/BACKUP_RESTORE.md)：备份带SHA-256校验和，恢复使用独立Compose项目、internal网络和九个新卷，不覆盖当前测试环境。禁止执行`docker compose down -v`、删除业务卷、全局Docker prune、覆盖真实`.env`、输出密钥或公开中间件端口。
+## 技术栈与选型
 
-本期不阻塞项为TLS/mTLS、多实例服务、多Broker高可用、跨主机灾备、真实金融渠道和生产在线迁移/双写/切换。
+下表是本仓库锁定和验收过的版本，不表示持续追随最新版。Java 依赖以根 POM/BOM 为准，服务端镜像以 Compose、构建脚本和发布清单为准。
+
+| 分类 | 组件与版本 | 在项目中的作用 |
+|---|---|---|
+| 基础框架 | Java 21；Spring Boot 4.0.8；Cloud 2025.1.3；Alibaba 2025.1.0.0 | 统一运行基线、网关、服务发现和内部调用 |
+| 数据访问 | MySQL 8.4；MyBatis-Plus 3.5.17；Flyway 11.14.1 | 独立库事务、条件更新和追加式迁移；部分能力使用 JDBC |
+| 会话与并发 | Sa-Token 1.46.0；Redis 7.4；Redisson 3.52.0 | 三登录域隔离、即时禁用、用户商品锁和分布式协调 |
+| 注册与调用 | Nacos 3.1.1；OpenFeign | 服务发现和最小权限内部 HTTP |
+| 消息与事务 | RocketMQ 5.3.1；Seata 2.5.0 | 至少一次投递、可靠恢复及短数据库全局事务 |
+| 存储与调度 | SeaweedFS 4.47；AWS S3 SDK 2.55.14；XXL-JOB 3.4.2 | 私有文件、可恢复任务与补偿扫描 |
+| 接口文档 | Springdoc 3.0.3；Knife4j UI 5.2.1 | OpenAPI 与唯一 `/doc.html` 入口；使用纯 UI 资源适配 Boot 4 |
+| 运行观测 | Boot OpenTelemetry；Prometheus 3.14.0；Grafana 13.2.2 | 指标、面板与统一追踪 |
+| 日志与告警 | Loki 3.7.8；Alloy 1.20.1；Tempo 3.1.0；Alertmanager 0.34.1 | 集中日志、OTLP、Trace 查询和内网告警路由 |
+
+## 核心问题与解决方案
+
+| 问题 | 实现方式 | 保证的结果 |
+|---|---|---|
+| 拆库后一次支付涉及订单、券、销量、支付和账本 | trade 编排短 Seata 全局事务，金额与规则保留历史快照 | 成功返回前相关事实完成提交；失败整体回滚 |
+| 数据库提交后发送消息失败，或发送后进程退出 | 本地 Outbox、Broker 确认、消费者 Inbox 同事务去重 | 允许重发，避免重复业务效果 |
+| TC 结果未知、提交回调暂时不可达 | 保持 UNKNOWN，Trade 持久化明确提交回调并按原 XID 恢复 | 不把模糊状态当作提交，不发布回滚事实 |
+| 退款渠道成功但 Worker 崩溃 | 事务外调用、固定渠道幂等键、数据库时钟租约和结果围栏 | 原尝试可重领，避免重复退款与资金冲回 |
+| 交易实时性与发现页查询复杂度冲突 | 展示投影、版本／时间栅栏、可续跑全量校准 | 查询可以异步更新，交易仍使用权威状态 |
+| 文件调用不能参与数据库事务 | 私有 S3、准备／提交／回滚协议和恢复状态 | 绑定失败可补偿，保留资源权限边界 |
+| 多实例实时连接与消息竞争消费冲突 | Inbox 去重 + 签名 Redis 扇出 + 会话权威检查 | 同范围连接可刷新，异店和无权限会话隔离 |
+
+详细说明：[服务与安全](docs/solutions/SERVICE_BOUNDARIES.md) · [交易与资金](docs/solutions/TRANSACTION_CONSISTENCY.md) · [消息与投影](docs/solutions/RELIABLE_EVENTS.md) · [媒体、实时与观测](docs/solutions/PLATFORM_RUNTIME.md)。
+
+## 快速开始
+
+在仓库根目录执行，先准备 JDK 21、Maven 3.9 与 Python 3：
+
+```powershell
+java -version
+mvn -version
+python --version
+python -m venv .venv
+.venv/Scripts/python.exe -m pip install -r scripts/requirements.txt
+mvn -B --no-transfer-progress test
+.venv/Scripts/python.exe -m unittest discover -s scripts -p "test_*.py"
+```
+
+Windows 使用上面的虚拟环境路径；Linux/macOS 改为 `.venv/bin/python`。测试不等同于启动整套系统；部分集成测试需要显式提供外部环境。
+
+- [文档导航](docs/README.md)：按阅读、开发、部署和运维查找。
+- [本地开发](docs/LOCAL_DEVELOPMENT.md)：IDEA、隧道和接口联调。
+- [配置参考](docs/CONFIGURATION.md)：变量、Profile 和配置真源。
+- [部署指南](docs/DEPLOYMENT.md)：首次搭建与已有环境更新。
+- [日常运维](docs/OPERATIONS_RUNBOOK.md)：状态、日志、任务与排障。
+- [备份恢复与回滚](docs/BACKUP_RESTORE.md)：影响范围和操作步骤。
+
+测试环境启用文档时，访问 `http://<SERVER_HOST>:18080/doc.html`；`/v3/api-docs/{service}` 提供九服务契约。真实密码、Token、私钥及 `.env` 不进入仓库。
+
+## 验证范围
+
+冻结基线 214 项公开操作已承接，业务验收中无法解释的差异为零；九库 51 张业务表保持唯一归属。[验证数据入口](docs/README.md#验证数据)提供原始结果。上述结论属于单机 Mock 测试环境，不代表生产吞吐或高可用能力。
+
+生产化后续包括 TLS/mTLS、多实例与多 Broker、异机加密灾备、真实金融渠道，以及生产数据库在线迁移和切换。
