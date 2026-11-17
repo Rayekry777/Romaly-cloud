@@ -44,6 +44,8 @@ class BackupRestoreContractTest(unittest.TestCase):
         self.assertIn('value.replace("$", "$$")', source)
         self.assertIn('redis_marker_hash = hashlib.sha256', source)
         self.assertIn('OBSERVATION_ONLY_BECAUSE_TTL_KEYS_EXPIRE', source)
+        self.assertIn('archive_volume(ssh, "roamly-cloud_redis-data", backup, "redis-data.tar")', source)
+        self.assertIn('restore_volume(ssh, project + "_redis-data", backup, "redis-data.tar")', source)
 
     def test_restore_volumes_are_project_scoped(self):
         source = (ROOT / "scripts/verify_backup_restore.py").read_text(encoding="utf-8")

@@ -10,6 +10,8 @@
 
 阶段22第四次尝试中隔离Redis启动命令已正确保留密码，但复制的健康检查仍含单美元并被Compose提前展开，健康门禁在数据校验前失败。现对Redis命令和健康检查同时执行双美元容器展开；当前业务Redis未重建，备份标记已按finally删除。失败证据见`verification/backup-restore-attempt-20261117T074441Z.json`。
 
+阶段22第五次尝试确认Redis 7.4在`appendonly yes`的全新卷启动时先创建空多段AOF，不会把单独复制的`dump.rdb`当作权威恢复源；实例健康但标记缺失，门禁正确失败。工具改为显式SAVE后短停Redis并归档完整RDB/AOF卷，恢复时整体解包到新卷，继续用标记SHA-256验证。失败证据见`verification/backup-restore-attempt-20261117T075238Z.json`，当前业务Redis已恢复且标记清理。
+
 2026-11-17阶段21最终对齐门禁通过：冻结单体214项、九服务运行OpenAPI和Gateway对外操作集合为214/214，安全声明214/214一致；181条必需认证与33条公开/可选认证路由按OpenAPI内容类型完成无副作用探测，未出现认证绕过或5xx。九服务聚焦证据、四类并发证据、六类资金证据以及九库51业务表/97非Flyway表/九账号跨库1142完成绑定，无法解释的业务差异为0。128项operationId和177项响应声明差异作为已解释文档漂移继续显式保留；通用导出模板的领域重复声明按Gateway权威owner解析并单独记录。证据见`verification/parity-final.json`与`database-boundaries.json`，阶段21标记“已实现”。
 
 2026-11-17阶段21权限探针发现客服附件上传缺少multipart `file`字段时返回500；单体已通过通用请求绑定异常返回400，因此只修复微服务专用异常处理器为相同`INVALID_PARAMETER`语义。`85abceb`镜像完成三条真实Gateway 400、八表零写入、35项实际公开操作、旧镜像回滚与当前恢复、只读根及唯一18080端口复验。首次门禁把共享路径数误当操作数并自动恢复旧镜像，修正后4项部署契约通过；证据见`verification/support-multipart-parity.json`，本缺陷标记“已实现”。

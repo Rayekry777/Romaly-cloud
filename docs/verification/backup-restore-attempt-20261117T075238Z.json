@@ -1,0 +1,15 @@
+{
+  "verifiedAt": "2026-11-17T07:52:38.467907+00:00",
+  "gitSha": "5f319beda8e9dabf9bcd455365ee9b3f92166298",
+  "status": "FAILED",
+  "backupDirectory": "/home/ub001/roamly-cloud/backups/20261117T075238Z-5f319beda8e9",
+  "restoreProject": "roamly-restore-20261117t075238z",
+  "currentEnvironmentOverwritten": false,
+  "dataVolumesDeleted": false,
+  "credentialsExposed": false,
+  "checks": [],
+  "failureType": "AssertionError",
+  "failureClassification": "REDIS_AOF_PRECEDENCE_OVER_STANDALONE_RDB",
+  "redisRestoreServiceHealthy": true,
+  "activeEnvironmentRecovered": true
+}

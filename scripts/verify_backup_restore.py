@@ -382,12 +382,11 @@ def main() -> None:
             try:
                 capture(ssh, "docker exec roamly-cloud-redis-1 sh -c "
                     + shlex.quote('REDISCLI_AUTH="$REDIS_PASSWORD" redis-cli SAVE | grep -q OK'))
-                capture(ssh, f"docker cp roamly-cloud-redis-1:/data/dump.rdb {shlex.quote(backup + '/redis-dump.rdb')}")
-                capture(ssh,
-                    f"docker run --rm --network none -v {shlex.quote(backup)}:/backup "
-                    f"{HELPER_IMAGE} sh -c "
-                    + shlex.quote("chown 1000:1000 /backup/redis-dump.rdb && chmod 600 /backup/redis-dump.rdb"))
+                capture(ssh, "docker stop -t 90 roamly-cloud-redis-1 >/dev/null")
+                archive_volume(ssh, "roamly-cloud_redis-data", backup, "redis-data.tar")
             finally:
+                capture(ssh, "docker start roamly-cloud-redis-1 >/dev/null")
+                wait_health(ssh, "roamly-cloud-redis-1")
                 capture(ssh, "docker exec roamly-cloud-redis-1 sh -c "
                     + shlex.quote(
                         'REDISCLI_AUTH="$REDIS_PASSWORD" redis-cli --raw -n 15 DEL '
@@ -478,11 +477,7 @@ def main() -> None:
             restore_volume(ssh, project + "_seaweedfs-data", backup, "seaweedfs-data.tar")
             restore_volume(ssh, project + "_nacos-data", backup, "nacos-data.tar")
             restore_volume(ssh, project + "_grafana-data", backup, "grafana-data.tar")
-            capture(ssh,
-                "docker run --rm --network none "
-                f"-v {shlex.quote(project + '_redis-data')}:/target "
-                f"-v {shlex.quote(backup)}:/backup:ro {HELPER_IMAGE} sh -c "
-                + shlex.quote("cp /backup/redis-dump.rdb /target/dump.rdb && chmod 644 /target/dump.rdb"))
+            restore_volume(ssh, project + "_redis-data", backup, "redis-data.tar")
 
             compose(ssh, restore, project, "config --quiet")
             compose(ssh, restore, project, "up -d mysql")
