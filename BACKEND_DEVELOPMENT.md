@@ -8,6 +8,8 @@ scope: Roamly 单体到独立微服务的等价迁移
 reviewStatus: confirmed
 implementationStatus: 开发中
 
+2026-11-17 阶段21无凭据探针发现三类客服附件上传在缺少multipart `file`字段时被兜底为500，而单体的`ServletRequestBindingException`分支返回400 `INVALID_PARAMETER`。微服务现显式处理`MissingServletRequestPartException`并复用相同错误码与文案；三个登录域的正常上传、权限、大小限制和对象存储逻辑不变。2项异常处理测试及Support聚合compile通过，VM部署复验前标记“开发中”。
+
 2026-11-17 阶段20在本期单VM测试版范围内已实现。统一终验以源码和真实运行态双向核对20个XXL-JOB处理器（19个源码文件全部接入`XxlJobTrace`）、6个与XXL互斥的业务本地回退以及1个无业务写入的SSE心跳例外；20个任务均启用、采用串行有界执行并至少存在一次成功记录。十个应用均具备Boot OpenTelemetry与Prometheus依赖，Prometheus 12/12目标`UP`，Tempo返回十个应用服务，Loki覆盖22个要求标签且本轮近30分钟2536行应用日志未命中已知密钥、Bearer或原始密码赋值。Grafana保持3个数据源和11个面板，24个容器运行且0不健康，仍只有Gateway发布18080；公开Actuator和`/internal/**`均返回404。证据见`docs/verification/observability-final.json`。外部告警接收器、TLS、多实例与多Broker高可用属于非阻塞生产化清单；此前“阶段20开发中”的过程结论均被本段取代。
 
 2026-11-17 Discovery无关键词排序修复与Bootstrap恢复已完成VM闭环：`e70259d`先以认证XXL手动触发完成52页门店、2页商品校准，Product中断失败关闭、原runId续跑、JVM DNS窗口内受限重试、并发新事实保护、旧Discovery回滚和当前恢复均通过，10项检查且夹具0。随后最终门禁再次验证Seata提交/回滚/UNKNOWN恢复、Inbox恰好一次、四种排序、筛选与全候选分页、Long字符串化及100次Gateway性能，P50 48.910ms、P95 93.547ms，小于3秒目标；无关键词查询不再产生MySQL 8.4 `ORDER BY 0`错误。Product、Trade和Discovery运行实例在终验前后不变，仅Gateway发布18080。阶段13保持“已实现”，本轮修复标记“已实现”；断电、多Broker/多实例、TLS和阶段21全量单体对比仍按后续波次验收。

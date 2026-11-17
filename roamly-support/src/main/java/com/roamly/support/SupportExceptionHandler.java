@@ -11,6 +11,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
@@ -74,6 +75,14 @@ public class SupportExceptionHandler {
         return ResponseEntity.badRequest().body(new SupportErrorResult(
                 "VALIDATION_FAILED", "请求参数校验失败",
                 List.of(new SupportFieldError(exception.getName(), "参数格式错误"))));
+    }
+
+    /** multipart请求缺少文件字段时保持单体的公开400语义。 */
+    @ExceptionHandler(MissingServletRequestPartException.class)
+    public ResponseEntity<SupportErrorResult> missingRequestPart(
+            MissingServletRequestPartException exception) {
+        return ResponseEntity.badRequest().body(
+                SupportErrorResult.of("INVALID_PARAMETER", "请求参数格式错误或缺失"));
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
