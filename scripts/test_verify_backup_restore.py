@@ -1,0 +1,51 @@
+"""Offline safety gates for the isolated backup/restore verifier."""
+from pathlib import Path
+import sys
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import verify_backup_restore as verifier
+
+
+class BackupRestoreContractTest(unittest.TestCase):
+    def test_restore_project_has_internal_network_and_no_ports(self):
+        info = {name: {
+            "Image": "sha256:" + name,
+            "Config": {"Image": "image:" + name, "Cmd": [], "Env": [], "Healthcheck": None},
+        } for name in (
+            "mysql", "redis", "nacos", "xxl-job-admin", "grafana",
+            "rocketmq-nameserver", "rocketmq-broker", "seaweedfs",
+        )}
+        document = verifier.compose_document("roamly-restore-test", info, {
+            "restore_env": "/x/restore.env", "nacos_env": "/x/nacos.env",
+            "xxl_env": "/x/xxl.env", "grafana_env": "/x/grafana.env",
+            "rocket_auth": "/x/auth", "rocket_tools": "/x/tools", "s3_config": "/x/s3",
+        })
+        self.assertTrue(document["networks"]["default"]["internal"])
+        self.assertTrue(all("ports" not in service for service in document["services"].values()))
+        self.assertTrue(all(service["restart"] == "no" for service in document["services"].values()))
+
+    def test_restore_volumes_are_project_scoped(self):
+        source = (ROOT / "scripts/verify_backup_restore.py").read_text(encoding="utf-8")
+        self.assertIn('f"{project}_{key}"', source)
+        self.assertNotIn("docker compose down -v", source)
+        self.assertNotIn("docker volume rm", source)
+        self.assertNotIn("docker system prune", source)
+
+    def test_evidence_never_contains_runtime_environment(self):
+        source = (ROOT / "scripts/verify_backup_restore.py").read_text(encoding="utf-8")
+        self.assertNotIn('evidence["environment"]', source)
+        self.assertIn('"credentialsExposed": False', source)
+
+    def test_all_required_data_products_are_restored(self):
+        source = (ROOT / "scripts/verify_backup_restore.py").read_text(encoding="utf-8")
+        for value in ("mysql", "redis", "rocketmq-store", "seaweedfs-data",
+                      "nacos-data", "xxl-job-admin", "grafana-data"):
+            self.assertIn(value, source)
+
+
+if __name__ == "__main__":
+    unittest.main()

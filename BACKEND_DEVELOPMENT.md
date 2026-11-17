@@ -8,6 +8,8 @@ scope: Roamly 单体到独立微服务的等价迁移
 reviewStatus: confirmed
 implementationStatus: 开发中
 
+2026-11-17 阶段22运维与灾备工具已建立但运行演练尚未完成。`docs/OPERATIONS_RUNBOOK.md`固定定向部署、前向兼容回滚、故障处置和禁止项；`docs/BACKUP_RESTORE.md`固定当前SHA校验和备份及独立Compose项目/内部网络/新卷恢复。工具按8GiB VM容量顺序恢复MySQL/XXL-JOB、Redis、RocketMQ、SeaweedFS、Nacos和Grafana，不映射恢复端口、不覆盖现有`.env`、不删除任何卷。4项离线安全契约和Python语法通过；只有真实备份、恢复、版本回滚与当前环境复核全部完成后才关闭阶段22。
+
 2026-11-17 阶段21在本期单VM测试版范围内已实现。最终门禁从冻结单体基线、九份当前Gateway聚合OpenAPI和214条逐操作运行证据三向核对：214/214方法与路径、214/214安全声明、九份运行文档与已提交部署文档逐字节规范化一致；181条必需认证路由使用唯一无效Bearer按OpenAPI内容类型探测，33条公开/可选认证路由执行无副作用非法参数探测，均无成功绕过或5xx。并发下单/支付关单/核销撤销/退款租约、金额账本与结算、51表唯一归属和九账号跨库拒绝均绑定现有VM证据，未发现无法解释的业务差异。128项运行导出operationId差异全部等于单体显式注解ID，177项响应声明差异继续保留在`contract-drift.json`，分类为已解释文档漂移而非业务结果差异；五个领域声明的通用导出模板由Gateway权威owner唯一对外，遮蔽声明单独列证。证据见`docs/verification/parity-final.json`与`database-boundaries.json`。Mock渠道、TLS、多实例、多Broker和生产切换按范围进入后续清单。
 
 2026-11-17 阶段21无凭据探针发现三类客服附件上传在缺少multipart `file`字段时被兜底为500，而单体的`ServletRequestBindingException`分支返回400 `INVALID_PARAMETER`。微服务现显式处理`MissingServletRequestPartException`并复用相同错误码与文案；三个登录域的正常上传、权限、大小限制和对象存储逻辑不变。`85abceb`镜像已完成三路径真实Gateway 400、八张客服表逐表零变化、35项实际公开OpenAPI、上一不可变镜像回滚和当前恢复、只读根及唯一Gateway 18080复验；2项Java和4项部署契约通过。本缺陷标记“已实现”，证据见`docs/verification/support-multipart-parity.json`。
