@@ -20,6 +20,10 @@ class BackupRestoreContractTest(unittest.TestCase):
             "mysql", "redis", "nacos", "xxl-job-admin", "grafana",
             "rocketmq-nameserver", "rocketmq-broker", "seaweedfs",
         )}
+        info["redis"]["Config"]["Healthcheck"] = {
+            "Test": ["CMD-SHELL", 'REDISCLI_AUTH=$REDIS_PASSWORD redis-cli ping'],
+            "Interval": 5_000_000_000, "Timeout": 3_000_000_000, "Retries": 3,
+        }
         document = verifier.compose_document("roamly-restore-test", info, {
             "restore_env": "/x/restore.env", "nacos_env": "/x/nacos.env",
             "xxl_env": "/x/xxl.env", "grafana_env": "/x/grafana.env",
@@ -28,6 +32,7 @@ class BackupRestoreContractTest(unittest.TestCase):
         self.assertTrue(document["networks"]["default"]["internal"])
         self.assertTrue(all("ports" not in service for service in document["services"].values()))
         self.assertTrue(all(service["restart"] == "no" for service in document["services"].values()))
+        self.assertIn("$$REDIS_PASSWORD", document["services"]["redis"]["healthcheck"]["test"][1])
 
     def test_read_only_job_restore_preserves_runtime_tmpfs(self):
         source = (ROOT / "scripts/verify_backup_restore.py").read_text(encoding="utf-8")

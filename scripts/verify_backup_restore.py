@@ -228,6 +228,10 @@ def rocketmq_query(ssh, container_name: str, key: str) -> int:
 
 def compose_document(project: str, infos: dict[str, dict], paths: dict[str, str]) -> dict:
     """Build an isolated, no-host-port restore project with explicit new volumes."""
+    redis_health = image_healthcheck(infos["redis"])
+    if redis_health:
+        redis_health["test"] = [value.replace("$", "$$")
+                                for value in redis_health["test"]]
     volumes = {
         key: {"name": f"{project}_{key}"}
         for key in (
@@ -249,7 +253,7 @@ def compose_document(project: str, infos: dict[str, dict], paths: dict[str, str]
             # the container-side expansion used by the active deployment.
             "command": [value.replace("$", "$$") for value in infos["redis"]["Config"]["Cmd"]],
             "volumes": ["redis-data:/data"],
-            "healthcheck": image_healthcheck(infos["redis"]),
+            "healthcheck": redis_health,
         },
         "rocketmq-nameserver": {
             "image": infos["rocketmq-nameserver"]["Image"], "command": ["nameserver"],
