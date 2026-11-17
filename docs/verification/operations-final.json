@@ -1,6 +1,6 @@
 {
-  "verifiedAt": "2026-11-17T08:17:29.996561+00:00",
-  "gitSha": "231a61f65030f1be18d1b78c3dbd373e0a304f8b",
+  "verifiedAt": "2026-11-17T08:41:41.636054+00:00",
+  "gitSha": "45f2831d39619bdb9970e4b79960d2eac7e6d637",
   "status": "PASSED",
   "scope": "STAGE_22_SINGLE_VM_TEST_EDITION",
   "backupRestoreEvidence": "docs/verification/backup-restore-final.json",

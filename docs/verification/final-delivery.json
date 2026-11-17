@@ -1,0 +1,72 @@
+{
+  "verifiedAt": "2026-11-17T08:51:53.7513554Z",
+  "verifiedGitSha": "45f2831d39619bdb9970e4b79960d2eac7e6d637",
+  "status": "PASSED",
+  "scope": "SINGLE_VM_TEST_EDITION",
+  "publicOperations": {
+    "baseline": 214,
+    "implemented": 214,
+    "securityMatched": 214,
+    "unexplainedBusinessDifferences": 0
+  },
+  "javaVerification": {
+    "reactorModules": 18,
+    "successfulModules": 18,
+    "testReports": 392,
+    "tests": 1382,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 50,
+    "dependencyTreeExitCode": 0,
+    "mediatedConflictLines": 63,
+    "dependencyWarning": "upstream org.javassist:javassist:3.21.0-GA effective-model warning",
+    "unexplainedDependencyConflicts": 0
+  },
+  "pythonVerification": {
+    "tests": 197,
+    "failures": 0,
+    "syntaxCompilationPassed": true
+  },
+  "databaseVerification": {
+    "databases": 9,
+    "businessTables": 51,
+    "nonFlywayTables": 97,
+    "crossDatabaseReadDenials": 9,
+    "freshDatabaseMigrations": 9,
+    "disposableDatabasesDropped": true,
+    "disposableAccountsDropped": true
+  },
+  "runtimeVerification": {
+    "containersReady": 24,
+    "onlyGateway18080Published": true,
+    "rootDiskUsedPercent": 82,
+    "backupDirectory": "/home/ub001/roamly-cloud/backups/20261117T080308Z-231a61f65030",
+    "restoreProject": "roamly-restore-20261117t080308z",
+    "restoreNetworkInternal": true,
+    "restoreVolumesRetained": 9,
+    "rollbackVerifiedGitSha": "231a61f65030f1be18d1b78c3dbd373e0a304f8b"
+  },
+  "httpVerification": {
+    "/v3/api-docs": 200,
+    "/v3/api-docs/identity": 200,
+    "/doc.html": 200,
+    "/internal/v1/users/1": 404
+  },
+  "evidence": [
+    "docs/verification/parity-final.json",
+    "docs/verification/database-boundaries.json",
+    "docs/verification/flyway-empty-databases.json",
+    "docs/verification/operations-final.json",
+    "docs/verification/backup-restore-final.json"
+  ],
+  "excludedUserChanges": [
+    "scripts/deploy_product_delete.py"
+  ],
+  "nonBlockingFollowUps": [
+    "TLS and mTLS",
+    "multi-instance services and multi-Broker high availability",
+    "encrypted off-host backup",
+    "real payment, refund and settlement channels",
+    "production online migration, dual-write and cutover"
+  ]
+}

@@ -6,7 +6,9 @@ version: 1
 updatedAt: 2026-11-17
 scope: Roamly 单体到独立微服务的等价迁移
 reviewStatus: confirmed
-implementationStatus: 开发中
+implementationStatus: 已实现（本期单VM测试版）
+
+2026-11-17 本期微服务迁移测试版完成最终交付门禁。冻结单体基线的214个公开操作全部由Gateway与九个业务服务承接，214/214方法路径、权限声明、运行OpenAPI、并发与资金证据通过，无法解释的业务差异为0。Maven Reactor 18/18模块成功，392份报告共1382项测试、0失败、0错误、50项按外部环境条件跳过；Python 197项测试和全部脚本语法通过。九个服务均以最小权限临时账号从空MySQL数据库执行真实Flyway迁移、校验完整表集与跨库1142拒绝，临时库和账号已定向删除。当前VM保持24个容器就绪、仅Gateway发布18080，校验和备份、独立internal网络/九新卷恢复、上一镜像回滚及当前恢复均已验收。证据见`docs/verification/final-delivery.json`、`flyway-empty-databases.json`、`parity-final.json`和`operations-final.json`；TLS/mTLS、多实例、多Broker、异机灾备、真实金融渠道与生产在线切换不属于本期完成口径。
 
 2026-11-17 阶段22在本期单VM测试版范围内已实现。当前SHA创建受限校验和备份，并在独立`roamly-restore-*` Compose项目、internal网络和九个新卷中顺序恢复：九业务库及系统库、Flyway与代表行数一致；Redis完整RDB/AOF卷中的DB15随机标记按值SHA-256一致；RocketMQ `roamly-verification`标记消息按原key恰好一条；SeaweedFS代表数据文件逐字节一致；Nacos、XXL-JOB和Grafana均从恢复数据启动。恢复项目最终停止，当前24容器ID在备份恢复过程中不变、仅Gateway发布18080。随后在同一提交基点真实回退Gateway上一不可变镜像并恢复当前镜像，公开路由、文档与内部隔离复验；十个应用的领域回滚证据完成汇总，回滚后214项对齐再次通过。证据见`docs/verification/backup-restore-final.json`、`gateway-rollback.json`、`vm-reboot-recovery.json`和`operations-final.json`。单机备份不是异机生产灾备，断电、多主机和TLS仍属后续清单。
 
@@ -226,15 +228,15 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 阶段 | 交付内容 | 状态 |
 |---|---|---|
 | 1 | Git 仓库、开发契约、数据库归属文档 | 已实现 |
-| 2 | 单体 OpenAPI、接口与样例基线 | 开发中 |
-| 3 | Boot 4 依赖与最小应用验证 | 开发中 |
-| 4 | 中间件 Compose、数据库与账号 | 开发中（MySQL、Redis、Nacos、RocketMQ、Seata、SeaweedFS S3、XXL-JOB Admin、Prometheus、Grafana、Alertmanager、Loki/Alloy及Tempo/OTLP基础运行已实现） |
+| 2 | 单体 OpenAPI、接口与样例基线 | 已实现（冻结单体214项、九服务运行OpenAPI、实施矩阵和已解释契约漂移完成最终绑定） |
+| 3 | Boot 4 依赖与最小应用验证 | 已实现（Java 21、Boot 4.0.8、Cloud 2025.1.3、Alibaba 2025.1.0.0；18模块测试、依赖树、实际OpenAPI与鉴权通过） |
+| 4 | 中间件 Compose、数据库与账号 | 已实现（MySQL、Redis、Nacos、RocketMQ、Seata、SeaweedFS、XXL-JOB及Prometheus/Grafana/Alertmanager/Loki/Alloy/Tempo健康、持久化与内网隔离通过） |
 | 5 | 虚拟机预检、公钥与部署基线 | 已实现 |
-| 6 | 事务、身份、事件与去重组件 | 开发中（本地Outbox、RocketMQ传输、identity审计发布/platform Inbox去重、固定死信及受限重放、Seata 2.5.0协调器、双资源AT探针和trade/product真实下单提交、回滚与结果协调已实现；进程强杀恢复和完整调度接入未实现） |
+| 6 | 事务、身份、事件与去重组件 | 已实现（本期单VM测试版：Outbox/Inbox/命令去重、RocketMQ ACL/重试/DLQ/原eventId重放、Seata提交/回滚/UNKNOWN恢复及受控强杀恢复完成） |
 | 7 | 精确路由网关与安全过滤 | 已实现（本期测试版；TLS、多副本与跨主机高可用后续） |
-| 8 | 消费者与管理员身份域 | 开发中（消费者、管理员认证/治理、identity审计生产及UserRegistered可靠发布子项已实现；阶段21完整身份行为复验前不提前关闭） |
+| 8 | 消费者与管理员身份域 | 已实现（三登录域隔离、账号即时禁用、消费者/管理员治理、审计可靠发布与214项最终权限复验通过） |
 | 9 | 商户、门店、地域与点评 | 已实现（公开字典、真实定位、认证、账号安全、内部权威会话、公开入驻、批准/驳回、头像公开编排、员工域、门店治理及消费认证点评均已完成VM验收） |
-| 10 | 媒体、审计与实时连接 | 开发中（既有审计和媒体子项、两类媒体XXL-JOB清理、管理端票据/SSE建连、merchant WebSocket、RocketMQ实时消费、签名Redis跨实例权限投递、merchant审核/治理生产及管理员跨实例连接失效已完成VM验收；其他业务生产与恢复仍未完成） |
+| 10 | 媒体、审计与实时连接 | 已实现（私有媒体、绑定/清理、审计MQ与Inbox、SSE/WebSocket鉴权、跨实例投递、会话失效和敏感信息保护完成VM验收） |
 | 11 | 内容与互动 | 已实现（28项实际OpenAPI、八张业务表、跨服务摘要、故障恢复及跨版本回滚通过） |
 | 12 | 商品、审核、库存与销量 | 已实现（公开与商户接口、审核补贴、主动下架、库存销量及交易权威能力均完成VM验收） |
 | 13 | 店铺发现投影 | 已实现（本期测试版：V3/V4投影、全量bootstrap、商品/门店增量、Seata提交/回滚/UNKNOWN恢复、重复乱序、固定DLQ/受限重放、完整查询与P95均完成VM验收；断电、多Broker/多实例HA、TLS及阶段21不在本阶段完成口径） |

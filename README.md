@@ -23,6 +23,7 @@ Java 21、Spring Boot 4.0.8、Spring Cloud 2025.1.3、Spring Cloud Alibaba 2025.
 
 ```powershell
 .venv/Scripts/python.exe scripts/verify_database_boundaries_final.py
+.venv/Scripts/python.exe scripts/verify_flyway_empty_databases.py
 .venv/Scripts/python.exe scripts/verify_parity_final.py
 .venv/Scripts/python.exe scripts/verify_vm_recovery.py
 .venv/Scripts/python.exe scripts/verify_backup_restore.py
