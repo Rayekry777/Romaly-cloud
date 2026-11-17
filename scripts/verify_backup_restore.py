@@ -244,6 +244,9 @@ def compose_document(project: str, infos: dict[str, dict], paths: dict[str, str]
             "volumes": ["rocketmq-nameserver-logs:/home/rocketmq/logs"],
             "healthcheck": image_healthcheck(infos["rocketmq-nameserver"]),
             "read_only": True,
+            "user": infos["rocketmq-nameserver"]["Config"].get("User") or None,
+            "tmpfs": [f"{path}:{options}" for path, options in
+                      (infos["rocketmq-nameserver"]["HostConfig"].get("Tmpfs") or {}).items()],
         },
         "rocketmq-broker": {
             "image": infos["rocketmq-broker"]["Image"], "command": ["broker"],
@@ -256,6 +259,9 @@ def compose_document(project: str, infos: dict[str, dict], paths: dict[str, str]
             "depends_on": {"rocketmq-nameserver": {"condition": "service_healthy"}},
             "healthcheck": image_healthcheck(infos["rocketmq-broker"]),
             "read_only": True,
+            "user": infos["rocketmq-broker"]["Config"].get("User") or None,
+            "tmpfs": [f"{path}:{options}" for path, options in
+                      (infos["rocketmq-broker"]["HostConfig"].get("Tmpfs") or {}).items()],
         },
         "seaweedfs": {
             "image": infos["seaweedfs"]["Config"]["Image"],
@@ -263,6 +269,8 @@ def compose_document(project: str, infos: dict[str, dict], paths: dict[str, str]
             "command": infos["seaweedfs"]["Config"]["Cmd"],
             "volumes": ["seaweedfs-data:/data", f"{paths['s3_config']}:/run/roamly/s3.json:ro"],
             "healthcheck": image_healthcheck(infos["seaweedfs"]), "read_only": True,
+            "tmpfs": [f"{path}:{options}" for path, options in
+                      (infos["seaweedfs"]["HostConfig"].get("Tmpfs") or {}).items()],
         },
         "nacos": {
             "image": infos["nacos"]["Image"], "env_file": [paths["nacos_env"]],
@@ -273,6 +281,9 @@ def compose_document(project: str, infos: dict[str, dict], paths: dict[str, str]
             "image": infos["xxl-job-admin"]["Image"], "env_file": [paths["xxl_env"]],
             "depends_on": {"mysql": {"condition": "service_healthy"}},
             "healthcheck": image_healthcheck(infos["xxl-job-admin"]), "read_only": True,
+            "user": infos["xxl-job-admin"]["Config"].get("User") or None,
+            "tmpfs": [f"{path}:{options}" for path, options in
+                      (infos["xxl-job-admin"]["HostConfig"].get("Tmpfs") or {}).items()],
         },
         "grafana": {
             "image": infos["grafana"]["Config"]["Image"], "env_file": [paths["grafana_env"]],
@@ -281,6 +292,10 @@ def compose_document(project: str, infos: dict[str, dict], paths: dict[str, str]
         },
     }
     for service in services.values():
+        if service.get("user") is None:
+            service.pop("user", None)
+        if not service.get("tmpfs"):
+            service.pop("tmpfs", None)
         service["restart"] = "no"
         service["networks"] = ["default"]
     return {

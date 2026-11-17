@@ -15,6 +15,7 @@ class BackupRestoreContractTest(unittest.TestCase):
         info = {name: {
             "Image": "sha256:" + name,
             "Config": {"Image": "image:" + name, "Cmd": [], "Env": [], "Healthcheck": None},
+            "HostConfig": {"Tmpfs": {}},
         } for name in (
             "mysql", "redis", "nacos", "xxl-job-admin", "grafana",
             "rocketmq-nameserver", "rocketmq-broker", "seaweedfs",
@@ -27,6 +28,11 @@ class BackupRestoreContractTest(unittest.TestCase):
         self.assertTrue(document["networks"]["default"]["internal"])
         self.assertTrue(all("ports" not in service for service in document["services"].values()))
         self.assertTrue(all(service["restart"] == "no" for service in document["services"].values()))
+
+    def test_read_only_job_restore_preserves_runtime_tmpfs(self):
+        source = (ROOT / "scripts/verify_backup_restore.py").read_text(encoding="utf-8")
+        self.assertIn('infos["xxl-job-admin"]["HostConfig"].get("Tmpfs")', source)
+        self.assertIn('infos["rocketmq-broker"]["HostConfig"].get("Tmpfs")', source)
 
     def test_restore_volumes_are_project_scoped(self):
         source = (ROOT / "scripts/verify_backup_restore.py").read_text(encoding="utf-8")

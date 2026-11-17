@@ -1,0 +1,15 @@
+{
+  "verifiedAt": "2026-11-17T07:32:39.721279+00:00",
+  "gitSha": "d9290e5044cc4be28a7f29b30eb770f94b21e168",
+  "status": "FAILED",
+  "backupDirectory": "/home/ub001/roamly-cloud/backups/20261117T073239Z-d9290e5044cc",
+  "restoreProject": "roamly-restore-20261117t073239z",
+  "currentEnvironmentOverwritten": false,
+  "dataVolumesDeleted": false,
+  "credentialsExposed": false,
+  "checks": [],
+  "failureType": "RuntimeError",
+  "failureClassification": "RESTORE_READ_ONLY_TMPFS_NOT_REPLAYED",
+  "backupChecksumAndMySqlRestoreCompleted": true,
+  "activeEnvironmentRecovered": true
+}

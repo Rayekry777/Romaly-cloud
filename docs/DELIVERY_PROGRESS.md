@@ -4,6 +4,8 @@
 
 阶段22首次备份尝试在四类一致性归档和原服务恢复后，因临时容器创建的tar归root所有而无法由部署账户递归收紧权限，恢复项目尚未启动。当前24个容器全部运行、健康组件健康且仍只有Gateway发布18080；工具改为在临时容器内把归档和Redis快照原子归还部署账户并设0600。失败证据见`verification/backup-restore-attempt-20261117T072738Z.json`，未删除卷或覆盖当前环境。
 
+阶段22第二次尝试已通过全备校验和、新卷装载、MySQL逻辑导入及九库/Flyway对比，隔离XXL-JOB因恢复Compose遗漏原只读容器的`/tmp` tmpfs而在日志初始化时失败，后续组件未启动。恢复模型现从当前容器复制非敏感user/tmpfs运行约束到XXL-JOB、RocketMQ和SeaweedFS；当前环境未重建或切卷。失败证据见`verification/backup-restore-attempt-20261117T073239Z.json`。
+
 2026-11-17阶段21最终对齐门禁通过：冻结单体214项、九服务运行OpenAPI和Gateway对外操作集合为214/214，安全声明214/214一致；181条必需认证与33条公开/可选认证路由按OpenAPI内容类型完成无副作用探测，未出现认证绕过或5xx。九服务聚焦证据、四类并发证据、六类资金证据以及九库51业务表/97非Flyway表/九账号跨库1142完成绑定，无法解释的业务差异为0。128项operationId和177项响应声明差异作为已解释文档漂移继续显式保留；通用导出模板的领域重复声明按Gateway权威owner解析并单独记录。证据见`verification/parity-final.json`与`database-boundaries.json`，阶段21标记“已实现”。
 
 2026-11-17阶段21权限探针发现客服附件上传缺少multipart `file`字段时返回500；单体已通过通用请求绑定异常返回400，因此只修复微服务专用异常处理器为相同`INVALID_PARAMETER`语义。`85abceb`镜像完成三条真实Gateway 400、八表零写入、35项实际公开操作、旧镜像回滚与当前恢复、只读根及唯一18080端口复验。首次门禁把共享路径数误当操作数并自动恢复旧镜像，修正后4项部署契约通过；证据见`verification/support-multipart-parity.json`，本缺陷标记“已实现”。
