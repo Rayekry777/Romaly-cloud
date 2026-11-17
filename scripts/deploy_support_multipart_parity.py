@@ -33,6 +33,7 @@ PATHS = (
     "/api/v1/merchant/customer-service/tickets/1/attachments",
     "/api/v1/admin/customer-service/tickets/1/attachments",
 )
+HTTP_METHODS = {"get", "post", "put", "patch", "delete"}
 
 
 def parse_env(path: Path) -> dict[str, str]:
@@ -92,6 +93,15 @@ def assert_current_contract(results: dict[str, dict[str, object]]) -> None:
     for path, result in results.items():
         if result != {"status": 400, "code": "INVALID_PARAMETER"}:
             raise AssertionError(f"Multipart parity differs at {path}: {result}")
+
+
+def public_operation_count(document: dict) -> int:
+    """Count public HTTP operations instead of collapsing shared path items."""
+    return sum(
+        method in HTTP_METHODS and not path.startswith("/internal/")
+        for path, item in document.get("paths", {}).items()
+        for method in item
+    )
 
 
 def main() -> None:
@@ -159,7 +169,7 @@ def main() -> None:
             target(ssh, release, "support")
             wait_for_discovery(ssh, ("support",))
             current_document = actual_openapi(ssh, "support")
-            if len(current_document.get("paths", {})) < 35:
+            if public_operation_count(current_document) != 35:
                 raise RuntimeError("Support OpenAPI surface is incomplete")
             first = malformed_uploads()
             assert_current_contract(first)

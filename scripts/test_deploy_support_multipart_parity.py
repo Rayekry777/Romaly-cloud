@@ -35,6 +35,14 @@ class SupportMultipartParityDeploymentTest(unittest.TestCase):
         self.assertNotIn("volume prune", source)
         self.assertIn("previous_release", source)
 
+    def test_openapi_gate_counts_methods_on_shared_paths(self):
+        self.assertEqual(2, deployment.public_operation_count({
+            "paths": {
+                "/v1/example": {"get": {}, "post": {}, "parameters": []},
+                "/internal/v1/example": {"get": {}},
+            }
+        }))
+
 
 if __name__ == "__main__":
     unittest.main()
