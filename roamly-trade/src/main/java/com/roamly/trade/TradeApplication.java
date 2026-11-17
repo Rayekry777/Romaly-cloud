@@ -1,13 +1,13 @@
 package com.roamly.trade;
 
-import com.roamly.clients.ConsumerIdentityClient;
-import com.roamly.clients.ProductTradeClient;
-import com.roamly.clients.ShopTradeClient;
-import com.roamly.clients.FinancePaymentClient;
-import com.roamly.clients.FinanceRedemptionClient;
-import com.roamly.clients.FinanceRedemptionReadClient;
-import com.roamly.clients.MerchantClient;
-import com.roamly.clients.IdentityClient;
+import com.roamly.clients.identity.ConsumerIdentityClient;
+import com.roamly.clients.product.ProductTradeClient;
+import com.roamly.clients.merchant.ShopTradeClient;
+import com.roamly.clients.finance.FinancePaymentClient;
+import com.roamly.clients.finance.FinanceRedemptionClient;
+import com.roamly.clients.finance.FinanceRedemptionReadClient;
+import com.roamly.clients.merchant.MerchantClient;
+import com.roamly.clients.identity.IdentityClient;
 import java.time.Clock;
 import java.time.ZoneId;
 import org.mybatis.spring.annotation.MapperScan;
@@ -17,8 +17,8 @@ import org.springframework.cloud.openfeign.EnableFeignClients;
 import org.springframework.context.annotation.Bean;
 
 /** 拥有订单、用户券与核销事实的交易服务。 */
-@SpringBootApplication(scanBasePackages = {"com.roamly.trade", "com.ray"})
-@MapperScan("com.roamly.trade")
+@SpringBootApplication(scanBasePackages = "com.roamly.trade")
+@MapperScan("com.roamly.trade.mapper")
 @EnableFeignClients(clients = {ConsumerIdentityClient.class, ProductTradeClient.class,
         ShopTradeClient.class, FinancePaymentClient.class, FinanceRedemptionClient.class,
         MerchantClient.class, IdentityClient.class, FinanceRedemptionReadClient.class})

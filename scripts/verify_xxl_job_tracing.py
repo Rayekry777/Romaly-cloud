@@ -21,11 +21,11 @@ from vm_tunnel import container_ip, forward
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE_PATHS = [
     'roamly-infrastructure/src/main/java/com/roamly/infrastructure/observability/XxlJobTrace.java',
-    'roamly-identity/src/main/java/com/roamly/identity/IdentityAuditDeliveryJob.java',
-    'roamly-platform/src/main/java/com/roamly/platform/PlatformMediaCleanupJob.java',
-    'roamly-merchant/src/main/java/com/roamly/merchant/MerchantRealtimeDeliveryJob.java',
-    'roamly-merchant/src/main/java/com/roamly/merchant/MerchantReviewMediaRecoveryJob.java',
-    'roamly-merchant/src/main/java/com/roamly/merchant/MerchantApplicationSubmissionRecoveryJob.java'
+    'roamly-identity/src/main/java/com/roamly/identity/job/IdentityAuditDeliveryJob.java',
+    'roamly-platform/src/main/java/com/roamly/platform/job/PlatformMediaCleanupJob.java',
+    'roamly-merchant/src/main/java/com/roamly/merchant/job/MerchantRealtimeDeliveryJob.java',
+    'roamly-merchant/src/main/java/com/roamly/merchant/job/MerchantReviewMediaRecoveryJob.java',
+    'roamly-merchant/src/main/java/com/roamly/merchant/job/MerchantApplicationSubmissionRecoveryJob.java'
 ]
 JOBS = {
     'identityAuditDelivery': ('roamly-identity', 'http://identity:9998'),

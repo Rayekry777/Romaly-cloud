@@ -69,6 +69,41 @@ flowchart TB
 | roamly-infrastructure | Outbox、Inbox、命令去重、签名、消息和事务基础组件 |
 | verification/* | 兼容、内部调用、消息和事务探针，不是业务服务 |
 
+## 源码目录
+
+业务代码统一使用 `com.roamly.<服务名>`，每个服务先按职责分目录，再在需要时细分。以交易服务为例：
+
+```text
+roamly-trade/
+  src/main/java/com/roamly/trade/
+    TradeApplication.java   # 启动入口，根包只保留 Application
+    controller/             # HTTP 接口与请求校验
+      internal/             # 仅服务间访问的接口
+    service/                # 业务能力、编排
+      impl/                 # Service 实现与内部规则辅助类
+    repository/             # 本服务的数据访问
+    mapper/                 # MyBatis 映射接口
+    dto/                    # 请求与命令模型
+    vo/                     # 返回模型
+    security/               # 身份、权限与签名校验
+    client/                 # 本服务调用其他服务的适配层
+    transaction/            # 短事务处理
+    event/                  # 事件发布、消费与处理
+    job/                    # 调度、恢复与补偿任务
+    config/                 # Spring 配置
+  src/test/java/com/roamly/trade/
+    ...                     # 与主要被测类对应的职责目录
+  src/main/resources/
+    application.yml
+    db/migration/           # 本服务有序 Flyway 迁移
+```
+
+各服务按实际能力拥有 `entity`、`enums`、`exception`、`result`、`utils` 等目录；platform 另外按 `storage`、`realtime` 组织对象存储与实时连接，finance 按 `channel` 组织渠道适配。没有对应代码时不建空目录。
+
+公共模块遵守另一层边界：`roamly-api` 按领域保存共享协议；`roamly-clients` 按**调用目标**分为 identity、merchant、platform 等包；`roamly-infrastructure` 按 event、security、observability 分组。公共模块不放业务 Entity、Mapper 或业务实现。
+
+`scripts` 为本地检查、运维与历史验收工具，`verification` 为独立探针；二者不作为业务服务启动。完整约定与本地结构检查命令见[开发契约](BACKEND_DEVELOPMENT.md#java包结构整理)。
+
 ## 技术栈与选型
 
 下表是本仓库锁定和验收过的版本，不表示持续追随最新版。Java 依赖以根 POM/BOM 为准，服务端镜像以 Compose、构建脚本和发布清单为准。

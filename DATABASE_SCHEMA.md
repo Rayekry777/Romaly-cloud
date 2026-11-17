@@ -20,6 +20,8 @@
 
 ## 隔离、逻辑关系与初始化
 
+源码中的持久化访问按所属服务归入entity、mapper或repository目录；共享模块不承载业务Entity/Mapper。Java包名调整不改变本页表清单、迁移版本或已执行SQL校验和。
+
 - 每库独立账号，仅所属服务可写；九账号跨库读取均已验证1142拒绝。禁止跨库Join、共享Entity/Mapper或跨库事务SQL。
 - 当前表没有物理外键。下述order_id、user_id、shop_id、product_id、media_id等关系由应用与内部接口维护，不代表数据库级外键。
 - identity用户关联merchant点评、content动态、trade订单和support申请人；merchant门店关联product商品、trade订单和finance账本；引用方只保存所需ID与历史快照。

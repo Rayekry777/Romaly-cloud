@@ -1,12 +1,12 @@
 package com.roamly.support;
 
-import com.roamly.clients.ConsumerIdentityClient;
-import com.roamly.clients.IdentityClient;
-import com.roamly.clients.MerchantClient;
-import com.roamly.clients.PlatformAuditClient;
-import com.roamly.clients.SupportRefundContextClient;
-import com.roamly.clients.SupportTradeContextClient;
-import com.roamly.clients.SupportMediaClient;
+import com.roamly.clients.identity.ConsumerIdentityClient;
+import com.roamly.clients.identity.IdentityClient;
+import com.roamly.clients.merchant.MerchantClient;
+import com.roamly.clients.platform.PlatformAuditClient;
+import com.roamly.clients.trade.SupportRefundContextClient;
+import com.roamly.clients.trade.SupportTradeContextClient;
+import com.roamly.clients.platform.SupportMediaClient;
 import java.time.Clock;
 import java.time.ZoneId;
 import org.springframework.boot.SpringApplication;

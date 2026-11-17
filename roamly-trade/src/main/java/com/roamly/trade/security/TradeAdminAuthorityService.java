@@ -1,0 +1,85 @@
+package com.roamly.trade.security;
+
+import com.roamly.trade.exception.BusinessException;
+import com.roamly.api.identity.AdminAuthority;
+import com.roamly.clients.identity.IdentityClient;
+import feign.FeignException;
+import jakarta.servlet.http.HttpServletRequest;
+import java.util.Collections;
+import java.util.UUID;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import tools.jackson.databind.json.JsonMapper;
+
+/** 每个交易管理请求都向identity实时校验管理员会话与交易只读权限。 */
+@Slf4j
+@Service
+public class TradeAdminAuthorityService {
+    private static final String PERMISSION = "TRADE_READ";
+    private final IdentityClient identity;
+    private final HttpServletRequest request;
+    private final JsonMapper json = JsonMapper.builder().build();
+
+    public TradeAdminAuthorityService(IdentityClient identity, HttpServletRequest request) {
+        this.identity = identity;
+        this.request = request;
+    }
+
+    /** 返回当前具备交易只读权限的有效管理员；认证依赖失败时关闭入口。 */
+    public AdminAuthority current() {
+        var values = Collections.list(request.getHeaders("Authorization"));
+        if (values.size() != 1 || !values.getFirst().startsWith("Bearer ")
+                || values.getFirst().length() <= 7) {
+            throw new BusinessException(401, "UNAUTHORIZED", "登录已失效，请重新登录");
+        }
+        String requestId = requestId();
+        String traceparent = traceparent();
+        try {
+            AdminAuthority authority = identity.adminSession(
+                    values.getFirst(), PERMISSION, requestId, traceparent);
+            if (authority == null || authority.permissions() == null
+                    || !authority.permissions().contains(PERMISSION)) {
+                throw new BusinessException(
+                        403, "ADMIN_FORBIDDEN", "当前管理员无权执行该操作");
+            }
+            return authority;
+        } catch (FeignException exception) {
+            String code = downstreamCode(exception);
+            if (exception.status() == 401 && "UNAUTHORIZED".equals(code)) {
+                throw new BusinessException(401, code, "登录已失效，请重新登录");
+            }
+            if (exception.status() == 403 && "PASSWORD_CHANGE_REQUIRED".equals(code)) {
+                throw new BusinessException(403, code, "请先修改初始或重置密码");
+            }
+            if (exception.status() == 403 && "ADMIN_FORBIDDEN".equals(code)) {
+                throw new BusinessException(403, code, "当前管理员无权执行该操作");
+            }
+            log.warn("[交易管理授权] identity调用失败，status={}", exception.status());
+            throw new BusinessException(
+                    503, "ADMIN_AUTH_SERVICE_UNAVAILABLE", "管理员认证服务暂不可用");
+        }
+    }
+
+    /** 返回入口请求ID，供内部身份校验使用。 */
+    public String requestId() {
+        String value = request.getHeader("X-Roamly-Request-Id");
+        return value != null && value.matches("[A-Za-z0-9._:-]{1,128}")
+                ? value : UUID.randomUUID().toString();
+    }
+
+    private String traceparent() {
+        String value = request.getHeader("traceparent");
+        return value != null && value.matches(
+                "00-(?!0{32}-)[a-f0-9]{32}-(?!0{16}-)[a-f0-9]{16}-0[01]")
+                ? value : "00-" + UUID.randomUUID().toString().replace("-", "")
+                        + "-1234567890123456-01";
+    }
+
+    private String downstreamCode(FeignException exception) {
+        try {
+            return json.readTree(exception.contentUTF8()).path("code").asString();
+        } catch (RuntimeException ignored) {
+            return "";
+        }
+    }
+}

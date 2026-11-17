@@ -1,5 +1,8 @@
 package com.roamly.merchant;
 
+import com.roamly.merchant.job.MerchantApplicationSubmissionRecoveryJob;
+import com.roamly.merchant.service.MerchantApplicationSubmissionRecoveryService;
+
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 

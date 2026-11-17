@@ -1,8 +1,8 @@
 package com.roamly.platform;
 
-import com.roamly.clients.IdentityClient;
-import com.roamly.clients.ConsumerIdentityClient;
-import com.roamly.clients.MerchantClient;
+import com.roamly.clients.identity.IdentityClient;
+import com.roamly.clients.identity.ConsumerIdentityClient;
+import com.roamly.clients.merchant.MerchantClient;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.cloud.openfeign.EnableFeignClients;

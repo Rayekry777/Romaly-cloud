@@ -24,8 +24,8 @@ SOURCES = [
     'roamly-infrastructure/pom.xml',
     'roamly-infrastructure/src/main/java/com/roamly/infrastructure/event/RocketMqEventTransport.java',
     'roamly-infrastructure/src/main/java/com/roamly/infrastructure/event/RocketMqTraceContext.java',
-    'roamly-identity/src/main/java/com/roamly/identity/IdentityAuditPublisher.java',
-    'roamly-platform/src/main/java/com/roamly/platform/PlatformAuditEventConsumer.java',
+    'roamly-identity/src/main/java/com/roamly/identity/event/IdentityAuditPublisher.java',
+    'roamly-platform/src/main/java/com/roamly/platform/event/PlatformAuditEventConsumer.java',
     'scripts/deploy_identity_auth.py',
     'scripts/deploy_platform.py',
     'scripts/verify_rocketmq_tracing.py'

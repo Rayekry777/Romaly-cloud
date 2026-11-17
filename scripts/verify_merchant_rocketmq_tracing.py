@@ -22,8 +22,8 @@ PASSWORD_HASH = '$2a$10$G6hLqHvzx2zpA.jIIqth4eDd.A3zafy5cFx8SflOvSl4vRKcaktxO'
 SOURCES = [
     'roamly-infrastructure/src/main/java/com/roamly/infrastructure/event/RocketMqEventTransport.java',
     'roamly-infrastructure/src/main/java/com/roamly/infrastructure/event/RocketMqTraceContext.java',
-    'roamly-merchant/src/main/java/com/roamly/merchant/MerchantRealtimePublisher.java',
-    'roamly-platform/src/main/java/com/roamly/platform/PlatformRealtimeEventConsumer.java',
+    'roamly-merchant/src/main/java/com/roamly/merchant/event/MerchantRealtimePublisher.java',
+    'roamly-platform/src/main/java/com/roamly/platform/event/PlatformRealtimeEventConsumer.java',
     'scripts/deploy_merchant_reference.py', 'scripts/deploy_platform.py',
     'scripts/verify_merchant_rocketmq_tracing.py'
 ]
@@ -31,12 +31,12 @@ SERVICE_RUNTIME_SOURCES = {
     'merchant': [
         'roamly-infrastructure/src/main/java/com/roamly/infrastructure/event/RocketMqEventTransport.java',
         'roamly-infrastructure/src/main/java/com/roamly/infrastructure/event/RocketMqTraceContext.java',
-        'roamly-merchant/src/main/java/com/roamly/merchant/MerchantRealtimePublisher.java',
+        'roamly-merchant/src/main/java/com/roamly/merchant/event/MerchantRealtimePublisher.java',
     ],
     'platform': [
         'roamly-infrastructure/src/main/java/com/roamly/infrastructure/event/RocketMqEventTransport.java',
         'roamly-infrastructure/src/main/java/com/roamly/infrastructure/event/RocketMqTraceContext.java',
-        'roamly-platform/src/main/java/com/roamly/platform/PlatformRealtimeEventConsumer.java',
+        'roamly-platform/src/main/java/com/roamly/platform/event/PlatformRealtimeEventConsumer.java',
     ],
 }
 FORBIDDEN_ATTRIBUTE_PARTS = {

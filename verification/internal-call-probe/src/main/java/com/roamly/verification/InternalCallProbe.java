@@ -1,8 +1,8 @@
 package com.roamly.verification;
 
-import com.roamly.clients.IdentityClient;
-import com.roamly.clients.PlatformAuditClient;
-import com.roamly.clients.MerchantClient;
+import com.roamly.clients.identity.IdentityClient;
+import com.roamly.clients.platform.PlatformAuditClient;
+import com.roamly.clients.merchant.MerchantClient;
 import com.roamly.api.platform.AuditAppendCommand;
 import feign.FeignException;
 import java.net.URI;

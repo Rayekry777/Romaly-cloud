@@ -1,13 +1,13 @@
 package com.roamly.finance;
 
-import com.roamly.clients.ConsumerIdentityClient;
-import com.roamly.clients.IdentityClient;
-import com.roamly.clients.MerchantClient;
-import com.roamly.clients.MerchantAfterSalesClient;
-import com.roamly.clients.TradeRefundClient;
-import com.roamly.clients.TradeRefundReadClient;
-import com.roamly.clients.TradeManagedRefundClient;
-import com.roamly.clients.TradeFinanceClient;
+import com.roamly.clients.identity.ConsumerIdentityClient;
+import com.roamly.clients.identity.IdentityClient;
+import com.roamly.clients.merchant.MerchantClient;
+import com.roamly.clients.merchant.MerchantAfterSalesClient;
+import com.roamly.clients.trade.TradeRefundClient;
+import com.roamly.clients.trade.TradeRefundReadClient;
+import com.roamly.clients.trade.TradeManagedRefundClient;
+import com.roamly.clients.trade.TradeFinanceClient;
 import java.time.Clock;
 import java.time.ZoneId;
 import org.springframework.boot.SpringApplication;

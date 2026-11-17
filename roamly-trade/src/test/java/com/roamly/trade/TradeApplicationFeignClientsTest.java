@@ -2,8 +2,8 @@ package com.roamly.trade;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.roamly.clients.FinanceRedemptionClient;
-import com.roamly.clients.IdentityClient;
+import com.roamly.clients.finance.FinanceRedemptionClient;
+import com.roamly.clients.identity.IdentityClient;
 import org.junit.jupiter.api.Test;
 import org.springframework.cloud.openfeign.EnableFeignClients;
 

@@ -5,6 +5,8 @@ from pathlib import Path
 import re
 ROOT=Path(__file__).resolve().parents[1]
 SOURCE=ROOT.parent/'Roamly'
+if (ROOT/'roamly-identity/src/main/java/com/roamly/identity/controller/AuthController.java').exists():
+    raise SystemExit('Historical import is retired after adaptation; refusing to recreate com.ray packages.')
 index={}
 for module in ['ray-server','ray-common','ray-pojo']:
     for path in (SOURCE/module/'src/main/java').rglob('*.java'):

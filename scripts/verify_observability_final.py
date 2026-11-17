@@ -43,15 +43,15 @@ EXPECTED_PROMETHEUS_JOBS = {f"roamly-{service}" for service in SERVICES} | {
     "alertmanager", "seata-server",
 }
 LOCAL_FALLBACK_SCHEDULES = {
-    "roamly-identity/src/main/java/com/roamly/identity/IdentityAuditSchedule.java",
-    "roamly-merchant/src/main/java/com/roamly/merchant/MerchantDiscoverySchedule.java",
-    "roamly-merchant/src/main/java/com/roamly/merchant/MerchantRealtimeSchedule.java",
-    "roamly-product/src/main/java/com/roamly/product/ProductAuditSchedule.java",
-    "roamly-product/src/main/java/com/roamly/product/ProductOutboxGlobalOutcomeSchedule.java",
-    "roamly-support/src/main/java/com/roamly/support/SupportAuditSchedule.java",
+    "roamly-identity/src/main/java/com/roamly/identity/job/IdentityAuditSchedule.java",
+    "roamly-merchant/src/main/java/com/roamly/merchant/job/MerchantDiscoverySchedule.java",
+    "roamly-merchant/src/main/java/com/roamly/merchant/job/MerchantRealtimeSchedule.java",
+    "roamly-product/src/main/java/com/roamly/product/job/ProductAuditSchedule.java",
+    "roamly-product/src/main/java/com/roamly/product/job/ProductOutboxGlobalOutcomeSchedule.java",
+    "roamly-support/src/main/java/com/roamly/support/job/SupportAuditSchedule.java",
 }
 SSE_HEARTBEAT = (
-    "roamly-platform/src/main/java/com/roamly/platform/AdminSseSessionRegistry.java"
+    "roamly-platform/src/main/java/com/roamly/platform/realtime/AdminSseSessionRegistry.java"
 )
 REQUIRED_EVIDENCE = (
     "prometheus-deployment.json", "tempo-deployment.json", "loki-deployment.json",

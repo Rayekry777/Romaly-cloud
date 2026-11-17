@@ -13,6 +13,7 @@ python -m venv .venv
 mvn -B --no-transfer-progress test
 .venv/Scripts/python.exe -m unittest discover -s scripts -p "test_*.py"
 .venv/Scripts/python.exe scripts/verify_service_boundaries.py
+.venv/Scripts/python.exe scripts/verify_java_layout.py
 ```
 
 期望Java与Maven使用同一JDK21。Linux/macOS虚拟环境路径为.venv/bin/python。数据库环境条件未提供时，部分Java集成测试会跳过；构建通过不能替代外部集成验证。
@@ -36,6 +37,14 @@ mvn -B --no-transfer-progress -pl roamly-product -am dependency:tree
 6. 本地实例注册到远端Nacos必须公布远端容器可达的开发机地址，不能公布127.0.0.1；不要让本地调试实例接管共享环境的真实任务或消费组。
 
 临时调试关闭XXL与MQ消费者时，会失去对应异步能力；不要把“HTTP进程启动”当作完整业务链路可用。
+
+## 包结构与重命名
+
+IDEA在每个模块的`src/main/java`下只需查看`com.roamly.<服务名>`。Controller、Service、数据访问、权限、事件和任务分别归类，测试按主要被测类同步分包；共享模块按领域或基础设施职责组织，见[源码目录](../README.md#源码目录)。
+
+使用IDEA的Refactor → Move／Rename移动Java类，随后运行`verify_java_layout.py`和受影响模块测试。结构检查会验证包名与目录、根包混放、角色目录、旧包引用、扫描边界和测试读取的源码路径。`ray.*`、`RAY_*`仍是现有配置协议，不能随Java包名一起替换；表名、事件名、Topic和接口路径也保持原契约。
+
+如果旧检出在移动类后报重复Bean或加载旧类，先停止本地相关进程，核对错误中完整类名与`target/classes`、`target/test-classes`。只移走已经没有对应源码的旧类及其内部类，保留备份，再重新编译；不要清理数据库或远程容器。新检出的空构建目录没有这类残留。历史OpenAPI、验证JSON与针对旧SHA的探针保留当时类名，不用于判断当前源码分包。
 
 ## SSH隧道
 

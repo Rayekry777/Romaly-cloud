@@ -12,6 +12,16 @@ Gateway 加九个业务服务，identity、merchant、platform、content、produ
 
 每表只有一个服务可写，禁止跨库SQL、共享Entity/Mapper、业务模块互相Maven依赖。跨域使用最小DTO、签名内部HTTP与已提交事件，共享模块仅提供协议、客户端和基础设施。静态边界门禁与真实账号隔离共同验证。
 
+## Java包结构整理
+
+implementationStatus: 已实现
+
+微服务已消除com.ray与服务根包混放。业务代码统一为com.roamly.<service>，Application保留服务根包；按controller、service、repository、mapper、entity、dto、vo、config、security、client、event、job、transaction、storage等职责组织，测试与主要被测类的包对应。公共API保留现有领域分组，基础设施保留event/security/observability，Feign客户端按目标领域分组。Service实现放service.impl，内部Controller放controller.internal，不为未使用的职责创建空目录。
+
+包重构只调整源码位置、包名、导入、必要可见性、扫描与配套工具引用；不修改公开HTTP、业务规则、依赖版本、数据库或已执行迁移。单体和历史机器证据保留原命名；ray.*配置键与RAY_*变量保留。历史源导入脚本在现有identity实现存在时拒绝运行，避免重建旧包；固定旧SHA的验收探针保留历史类名。
+
+结构门禁为scripts/verify_java_layout.py，与verify_service_boundaries.py共同检查目录、扫描与数据边界。源码保持1070个主Java文件、389个测试Java文件，1332个路径完成迁移。18模块Maven test通过：1379项中1329通过、50项外部集成测试因环境条件跳过，零失败；Python 211项通过。1470个Java文件完成重构前后token对比，差异限定为命名空间、导入、必要可见性、扫描范围及测试源码路径。当前运行VM未重新部署，远程集成与镜像验证不属于本次本地整理结果。
+
 ## HTTP 与权限
 
 - 外部保持 `/api/v1/**`，精确方法路径路由与已审查导出别名不能用宽前缀替代。
@@ -65,6 +75,7 @@ Inbox与效果同本地事务提交后ACK；重放沿用原eventId；投影按�
 mvn -B --no-transfer-progress test
 .venv/Scripts/python.exe -m unittest discover -s scripts -p "test_*.py"
 .venv/Scripts/python.exe scripts/verify_service_boundaries.py
+.venv/Scripts/python.exe scripts/verify_java_layout.py
 ```
 
 VM脚本可能修改夹具、任务、容器及证据，不能把所有verify命令当成只读检查。
