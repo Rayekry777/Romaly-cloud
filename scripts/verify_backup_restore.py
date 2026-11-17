@@ -183,7 +183,9 @@ def archive_volume(ssh, volume: str, backup: str, archive: str) -> None:
     capture(ssh,
         "docker run --rm --network none "
         f"-v {shlex.quote(volume)}:/source:ro -v {shlex.quote(backup)}:/backup "
-        f"{HELPER_IMAGE} sh -c " + shlex.quote(f"tar -C /source -cpf /backup/{archive} ."))
+        f"{HELPER_IMAGE} sh -c " + shlex.quote(
+            f"tar -C /source -cpf /backup/{archive} . && "
+            f"chown 1000:1000 /backup/{archive} && chmod 600 /backup/{archive}"))
 
 
 def restore_volume(ssh, volume: str, backup: str, archive: str) -> None:
@@ -338,6 +340,10 @@ def main() -> None:
             capture(ssh, "docker exec roamly-cloud-redis-1 sh -c "
                 + shlex.quote('REDISCLI_AUTH="$REDIS_PASSWORD" redis-cli SAVE | grep -q OK'))
             capture(ssh, f"docker cp roamly-cloud-redis-1:/data/dump.rdb {shlex.quote(backup + '/redis-dump.rdb')}")
+            capture(ssh,
+                f"docker run --rm --network none -v {shlex.quote(backup)}:/backup "
+                f"{HELPER_IMAGE} sh -c "
+                + shlex.quote("chown 1000:1000 /backup/redis-dump.rdb && chmod 600 /backup/redis-dump.rdb"))
             message_key = "backup-restore-" + uuid.uuid4().hex
             sent = active_rocketmq_admin(ssh, [
                 "sendMessage", "-n", "rocketmq-nameserver:9876",

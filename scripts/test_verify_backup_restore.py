@@ -34,6 +34,7 @@ class BackupRestoreContractTest(unittest.TestCase):
         self.assertNotIn("docker compose down -v", source)
         self.assertNotIn("docker volume rm", source)
         self.assertNotIn("docker system prune", source)
+        self.assertIn("chown 1000:1000 /backup/{archive}", source)
 
     def test_evidence_never_contains_runtime_environment(self):
         source = (ROOT / "scripts/verify_backup_restore.py").read_text(encoding="utf-8")
