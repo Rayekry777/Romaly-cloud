@@ -8,7 +8,7 @@ scope: Roamly 单体到独立微服务的等价迁移
 reviewStatus: confirmed
 implementationStatus: 开发中
 
-2026-11-17 阶段21无凭据探针发现三类客服附件上传在缺少multipart `file`字段时被兜底为500，而单体的`ServletRequestBindingException`分支返回400 `INVALID_PARAMETER`。微服务现显式处理`MissingServletRequestPartException`并复用相同错误码与文案；三个登录域的正常上传、权限、大小限制和对象存储逻辑不变。2项异常处理测试及Support聚合compile通过，VM部署复验前标记“开发中”。
+2026-11-17 阶段21无凭据探针发现三类客服附件上传在缺少multipart `file`字段时被兜底为500，而单体的`ServletRequestBindingException`分支返回400 `INVALID_PARAMETER`。微服务现显式处理`MissingServletRequestPartException`并复用相同错误码与文案；三个登录域的正常上传、权限、大小限制和对象存储逻辑不变。`85abceb`镜像已完成三路径真实Gateway 400、八张客服表逐表零变化、35项实际公开OpenAPI、上一不可变镜像回滚和当前恢复、只读根及唯一Gateway 18080复验；2项Java和4项部署契约通过。本缺陷标记“已实现”，证据见`docs/verification/support-multipart-parity.json`。
 
 2026-11-17 阶段20在本期单VM测试版范围内已实现。统一终验以源码和真实运行态双向核对20个XXL-JOB处理器（19个源码文件全部接入`XxlJobTrace`）、6个与XXL互斥的业务本地回退以及1个无业务写入的SSE心跳例外；20个任务均启用、采用串行有界执行并至少存在一次成功记录。十个应用均具备Boot OpenTelemetry与Prometheus依赖，Prometheus 12/12目标`UP`，Tempo返回十个应用服务，Loki覆盖22个要求标签且本轮近30分钟2536行应用日志未命中已知密钥、Bearer或原始密码赋值。Grafana保持3个数据源和11个面板，24个容器运行且0不健康，仍只有Gateway发布18080；公开Actuator和`/internal/**`均返回404。证据见`docs/verification/observability-final.json`。外部告警接收器、TLS、多实例与多Broker高可用属于非阻塞生产化清单；此前“阶段20开发中”的过程结论均被本段取代。
 

@@ -1,6 +1,6 @@
 # 实施进度与Git提交总结
 
-2026-11-17阶段21权限探针发现客服附件上传缺少multipart `file`字段时返回500；单体已通过通用请求绑定异常返回400，因此只修复微服务专用异常处理器为相同`INVALID_PARAMETER`语义。2项聚焦测试和Support聚合compile通过，三条公开路径、实际OpenAPI及VM返回码待定向部署复验，当前标记“开发中”。
+2026-11-17阶段21权限探针发现客服附件上传缺少multipart `file`字段时返回500；单体已通过通用请求绑定异常返回400，因此只修复微服务专用异常处理器为相同`INVALID_PARAMETER`语义。`85abceb`镜像完成三条真实Gateway 400、八表零写入、35项实际公开操作、旧镜像回滚与当前恢复、只读根及唯一18080端口复验。首次门禁把共享路径数误当操作数并自动恢复旧镜像，修正后4项部署契约通过；证据见`verification/support-multipart-parity.json`，本缺陷标记“已实现”。
 
 2026-11-17阶段20终验完成：源码门禁确认20个XXL-JOB处理器/19个文件全部使用`XxlJobTrace`，6个业务`@Scheduled`仅在XXL关闭时回退，SSE心跳作为唯一无业务写入例外；运行库20个Roamly任务全部启用、串行有界且存在成功记录。VM上24容器运行、0不健康、仅Gateway 18080公开；Prometheus 12/12目标`UP`，Tempo覆盖十应用，Loki覆盖22个要求标签，本轮近30分钟2536行应用日志对已知密钥、Bearer和原始密码赋值扫描均为0，Grafana保持3数据源11面板。公开Actuator和内部路径均为404。本期阶段20标记“已实现”，外部告警通知、TLS和多节点HA转入生产化清单，证据见`verification/observability-final.json`。
 

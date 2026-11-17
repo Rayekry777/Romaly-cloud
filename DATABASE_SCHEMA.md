@@ -1,6 +1,6 @@
 # Roamly Cloud 数据库结构与服务归属
 
-2026-11-17客服附件缺失multipart字段的400对齐不新增或修改表、列、索引、外键、账号或Flyway；修复只发生在Support HTTP异常映射层，不读取或写入任何业务事实。
+2026-11-17客服附件缺失multipart字段的400对齐不新增或修改表、列、索引、外键、账号或Flyway；修复只发生在Support HTTP异常映射层。VM已对三登录域请求前后八张客服业务表逐表计数并确认零变化，回滚恢复也未执行结构降级或卷删除，证据见`docs/verification/support-multipart-parity.json`。
 
 2026-11-17 Discovery最终复验仍不新增DDL：正式库继续为V4，Bootstrap来源中断保留并续用既有检查点runId，最终查询/Seata夹具和临时触发器均为0，仅保留Inbox防重事实。修复只改变只读代表券窗口排序表达式与部署门禁触发方式，不改变51表归属、跨库权限、索引或Flyway历史。
 

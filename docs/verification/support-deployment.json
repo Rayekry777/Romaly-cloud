@@ -1,8 +1,8 @@
 {
-  "gitSha": "36c68d5c45174d4289cd2b7cfa4763fb38cd3939",
-  "imageId": "sha256:ac98fc134a1f546b8bc4156179f026871fd17cdc5d771b992f9d4e38a835a8bd",
-  "release": "/home/ub001/roamly-cloud/releases/36c68d5c45174d4289cd2b7cfa4763fb38cd3939/support-audit-job",
-  "verifiedAt": "2026-10-29T13:48:58.955141+00:00",
+  "gitSha": "85abceb98a26b15a8597749fa1be87b22c596f8d",
+  "imageId": "sha256:7309405fecae83c4b77aad8d137e7f008887f6bebc0034039cffe7fbb061afb5",
+  "release": "/home/ub001/roamly-cloud/releases/85abceb98a26b15a8597749fa1be87b22c596f8d/support-multipart-parity",
+  "verifiedAt": "2026-11-17T06:54:05.234031+00:00",
   "checks": [
     "five-second serial audit job definition verified",
     "support remains V2 and cannot read platform database",
@@ -51,7 +51,7 @@
   ],
   "consumerTicketReadImplemented": true,
   "consumerTicketReadVerified": true,
-  "latestVerificationEvidence": "docs/verification/support-audit-job.json",
+  "latestVerificationEvidence": "docs/verification/support-multipart-parity.json",
   "consumerMessageCursorImplemented": true,
   "consumerMessageCursorVerified": true,
   "consumerTicketLifecycleImplemented": true,
@@ -110,5 +110,12 @@
   "supportAuditXxlJobImplemented": true,
   "supportAuditXxlJobVerified": true,
   "supportAuditLocalFallbackDisabled": true,
-  "supportAuditPlatformOutageRecoveryVerified": true
+  "supportAuditPlatformOutageRecoveryVerified": true,
+  "multipartMissingFileParityVerified": true,
+  "latestChecks": [
+    "three login domains return 400 INVALID_PARAMETER for missing multipart file",
+    "all Support business table counts remain unchanged",
+    "previous immutable image rollback and current image restore",
+    "actual OpenAPI, read-only root and only Gateway 18080"
+  ]
 }
