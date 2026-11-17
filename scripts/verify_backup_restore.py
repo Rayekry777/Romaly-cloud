@@ -429,7 +429,9 @@ def main() -> None:
                 f"cp {shlex.quote(REMOTE_ROOT + '/seaweedfs/s3.json')} "
                 f"{shlex.quote(backup + '/config/seaweedfs/s3.json')} && "
                 f"cp {shlex.quote(REMOTE_ROOT)}/*-verified.json {shlex.quote(backup + '/manifests/')} && "
-                f"chmod -R go-rwx {shlex.quote(backup)}")
+                f"chmod -R go-rwx {shlex.quote(backup)} && "
+                f"chmod 444 {shlex.quote(backup + '/config/rocketmq/broker-auth.properties')} "
+                f"{shlex.quote(backup + '/config/rocketmq/tools.yml')}")
             capture(ssh,
                 f"cd {shlex.quote(backup)} && find . -type f ! -name SHA256SUMS -print0 "
                 "| sort -z | xargs -0 sha256sum > SHA256SUMS && sha256sum -c SHA256SUMS >/dev/null")

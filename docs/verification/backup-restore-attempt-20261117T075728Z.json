@@ -1,0 +1,15 @@
+{
+  "verifiedAt": "2026-11-17T07:57:28.036901+00:00",
+  "gitSha": "b9c0e50616a8f206354284323cf576fbeccdad3f",
+  "status": "FAILED",
+  "backupDirectory": "/home/ub001/roamly-cloud/backups/20261117T075728Z-b9c0e50616a8",
+  "restoreProject": "roamly-restore-20261117t075728z",
+  "currentEnvironmentOverwritten": false,
+  "dataVolumesDeleted": false,
+  "credentialsExposed": false,
+  "checks": [],
+  "failureType": "RuntimeError",
+  "failureClassification": "ROCKETMQ_RESTORE_ACL_FILE_MODE",
+  "redisVolumeAndMarkerRestoreCompleted": true,
+  "activeEnvironmentRecovered": true
+}

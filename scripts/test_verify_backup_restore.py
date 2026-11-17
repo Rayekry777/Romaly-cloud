@@ -65,6 +65,7 @@ class BackupRestoreContractTest(unittest.TestCase):
         for value in ("mysql", "redis", "rocketmq-store", "seaweedfs-data",
                       "nacos-data", "xxl-job-admin", "grafana-data"):
             self.assertIn(value, source)
+        self.assertIn("chmod 444", source)
 
 
 if __name__ == "__main__":
