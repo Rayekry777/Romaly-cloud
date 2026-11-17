@@ -1,39 +1,80 @@
 {
+  "verifiedAt": "2026-11-17T07:00:15.610331+00:00",
   "mysqlVersion": "8.4",
-  "flywayVersion": "11.14.1",
-  "databases": 9,
-  "businessTables": 51,
-  "commonTechnicalTables": 36,
-  "serviceTechnicalTables": 4,
-  "totalTablesExcludingFlywayHistory": 91,
-  "migrationVersions": {
-    "identity": "V2",
-    "merchant": "V4",
-    "platform": "V6",
-    "content": "V3",
-    "product": "V2",
-    "trade": "V5",
-    "finance": "V8",
-    "support": "V2",
-    "discovery": "V2"
+  "databaseCount": 9,
+  "businessTableCount": 51,
+  "commonTechnicalTableCount": 36,
+  "serviceTechnicalTableCount": 7,
+  "discoveryProjectionTableCount": 3,
+  "totalTablesExcludingFlyway": 97,
+  "schemas": {
+    "identity": {
+      "migration": "V3",
+      "businessTableCount": 3,
+      "technicalTableCount": 5,
+      "tableCountExcludingFlyway": 8,
+      "secondaryIndexColumnCount": 24
+    },
+    "merchant": {
+      "migration": "V5",
+      "businessTableCount": 9,
+      "technicalTableCount": 4,
+      "tableCountExcludingFlyway": 13,
+      "secondaryIndexColumnCount": 67
+    },
+    "platform": {
+      "migration": "V7",
+      "businessTableCount": 3,
+      "technicalTableCount": 8,
+      "tableCountExcludingFlyway": 11,
+      "secondaryIndexColumnCount": 52
+    },
+    "content": {
+      "migration": "V3",
+      "businessTableCount": 8,
+      "technicalTableCount": 4,
+      "tableCountExcludingFlyway": 12,
+      "secondaryIndexColumnCount": 76
+    },
+    "product": {
+      "migration": "V2",
+      "businessTableCount": 7,
+      "technicalTableCount": 4,
+      "tableCountExcludingFlyway": 11,
+      "secondaryIndexColumnCount": 35
+    },
+    "trade": {
+      "migration": "V6",
+      "businessTableCount": 4,
+      "technicalTableCount": 5,
+      "tableCountExcludingFlyway": 9,
+      "secondaryIndexColumnCount": 55
+    },
+    "finance": {
+      "migration": "V9",
+      "businessTableCount": 9,
+      "technicalTableCount": 5,
+      "tableCountExcludingFlyway": 14,
+      "secondaryIndexColumnCount": 73
+    },
+    "support": {
+      "migration": "V2",
+      "businessTableCount": 8,
+      "technicalTableCount": 4,
+      "tableCountExcludingFlyway": 12,
+      "secondaryIndexColumnCount": 69
+    },
+    "discovery": {
+      "migration": "V4",
+      "businessTableCount": 0,
+      "technicalTableCount": 7,
+      "tableCountExcludingFlyway": 7,
+      "secondaryIndexColumnCount": 38
+    }
   },
-  "baselineStructurePreservedWithApprovedEvolutions": true,
-  "approvedServiceTechnicalTables": {
-    "platform": [
-      "media_review_binding_state",
-      "media_post_binding_state",
-      "business_media_voucher_binding_state"
-    ],
-    "finance": [
-      "refund_order_decision_guard"
-    ]
-  },
-  "tradeExpiryScanIndexAdded": true,
-  "crossDatabaseReadDeniedForAllAccounts": true,
-  "seataUndoTableCreated": true,
-  "seataRuntimeVerified": false,
-  "warnings": [
-    "Flyway reports latest verified MySQL version 8.1; MySQL 8.4 migrations and validation passed",
-    "Original integer display widths are deprecated; preserved for baseline fidelity"
-  ]
+  "sourceBoundaryViolations": 0,
+  "crossDatabaseReadDeniedAccounts": 9,
+  "allFlywayMigrationsSuccessful": true,
+  "seataUndoTablePresentInEveryBusinessDatabase": true,
+  "status": "PASSED"
 }

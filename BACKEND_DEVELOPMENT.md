@@ -3,10 +3,12 @@
 本文档约束 Roamly-cloud 的架构、接口状态、数据演进和阶段验收。运行时 OpenAPI 是 HTTP 契约真源；各服务 Flyway 历史是数据库结构真源。
 
 version: 1
-updatedAt: 2026-11-16
+updatedAt: 2026-11-17
 scope: Roamly 单体到独立微服务的等价迁移
 reviewStatus: confirmed
 implementationStatus: 开发中
+
+2026-11-17 阶段21在本期单VM测试版范围内已实现。最终门禁从冻结单体基线、九份当前Gateway聚合OpenAPI和214条逐操作运行证据三向核对：214/214方法与路径、214/214安全声明、九份运行文档与已提交部署文档逐字节规范化一致；181条必需认证路由使用唯一无效Bearer按OpenAPI内容类型探测，33条公开/可选认证路由执行无副作用非法参数探测，均无成功绕过或5xx。并发下单/支付关单/核销撤销/退款租约、金额账本与结算、51表唯一归属和九账号跨库拒绝均绑定现有VM证据，未发现无法解释的业务差异。128项运行导出operationId差异全部等于单体显式注解ID，177项响应声明差异继续保留在`contract-drift.json`，分类为已解释文档漂移而非业务结果差异；五个领域声明的通用导出模板由Gateway权威owner唯一对外，遮蔽声明单独列证。证据见`docs/verification/parity-final.json`与`database-boundaries.json`。Mock渠道、TLS、多实例、多Broker和生产切换按范围进入后续清单。
 
 2026-11-17 阶段21无凭据探针发现三类客服附件上传在缺少multipart `file`字段时被兜底为500，而单体的`ServletRequestBindingException`分支返回400 `INVALID_PARAMETER`。微服务现显式处理`MissingServletRequestPartException`并复用相同错误码与文案；三个登录域的正常上传、权限、大小限制和对象存储逻辑不变。`85abceb`镜像已完成三路径真实Gateway 400、八张客服表逐表零变化、35项实际公开OpenAPI、上一不可变镜像回滚和当前恢复、只读根及唯一Gateway 18080复验；2项Java和4项部署契约通过。本缺陷标记“已实现”，证据见`docs/verification/support-multipart-parity.json`。
 
@@ -239,7 +241,7 @@ RocketMQ实测取舍：原计划含句点的Topic名称被5.3.1客户端拒绝�
 | 18 | 账本、结算与导出 | 已实现（本期Mock渠道测试版：服务费、账本、商户资金、T+1结算、失败重试、强杀恢复与各域导出均完成VM） |
 | 19 | 客服与服务等级 | 已实现（单体35项客服HTTP操作集合、八表数据边界、审计恢复、SLA刷新与空闲关闭均已完成VM验收） |
 | 20 | 任务与观测 | 已实现（本期单VM测试版：20个XXL-JOB处理器、业务本地调度互斥、十应用指标与Trace覆盖、Prometheus 12目标、Grafana 11面板、Loki日志脱敏、Alertmanager内网路由及唯一Gateway端口均完成终验；外部通知、TLS与多节点HA后续） |
-| 21 | 单体与微服务全量对齐验收 | 未实现 |
+| 21 | 单体与微服务全量对齐验收 | 已实现（本期单VM测试版：214/214公开操作、权限、运行OpenAPI、领域证据、并发、金额及51表边界通过，无法解释的业务差异为0；已解释文档漂移单独保留） |
 | 22 | 部署、回滚、恢复与运维文档 | 开发中（正常重启恢复门禁已实现；完整备份、恢复与运维交付未完成） |
 
 ## 8. 验收条件

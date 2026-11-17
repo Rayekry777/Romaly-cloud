@@ -4,6 +4,8 @@
 
 > Gateway 覆盖 214 项基线路由，并保留 14 项已审查导出别名；214/214 项安全声明与单体一致。
 
+> 2026-11-17阶段21最终运行门禁已通过：九份实际OpenAPI、214项逐操作证据、181条必需认证与33条公开/可选认证探测均无无法解释的业务差异。128项operationId和177项响应声明漂移继续由`contract-drift.json`解释并保留；详见`../verification/parity-final.json`。
+
 | Method | Path | Owner | 单体 operationId | 微服务 operationId | 状态 |
 |---|---|---|---|---|---|
 | GET | `/v1/admin/audit-logs` | platform | `AdminAuditController_list` | `AdminAuditController_list` | 已实现 |

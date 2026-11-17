@@ -1,5 +1,7 @@
 # Roamly Cloud 数据库结构与服务归属
 
+2026-11-17阶段21最终数据库边界验收完成且不新增DDL：九个业务库共51张唯一归属业务表、97张非Flyway表与源码声明精确一致；运行Flyway分别为identity V3、merchant V5、platform V7、content V3、product V2、trade V6、finance V9、support V2、discovery V4。九个服务账号逐一尝试读取其他业务库均返回MySQL 1142，源码跨服务边界扫描为0；索引、唯一约束、账本与结算不变量由对应领域运行证据绑定。证据见`docs/verification/database-boundaries.json`和`parity-final.json`。
+
 2026-11-17客服附件缺失multipart字段的400对齐不新增或修改表、列、索引、外键、账号或Flyway；修复只发生在Support HTTP异常映射层。VM已对三登录域请求前后八张客服业务表逐表计数并确认零变化，回滚恢复也未执行结构降级或卷删除，证据见`docs/verification/support-multipart-parity.json`。
 
 2026-11-17 Discovery最终复验仍不新增DDL：正式库继续为V4，Bootstrap来源中断保留并续用既有检查点runId，最终查询/Seata夹具和临时触发器均为0，仅保留Inbox防重事实。修复只改变只读代表券窗口排序表达式与部署门禁触发方式，不改变51表归属、跨库权限、索引或Flyway历史。
@@ -138,8 +140,8 @@ finance自V5起另有`refund_order_decision_guard`，只用于同订单退款审
 | 1 | 完成单体 51 表归属；未创建任何服务数据库 | 已实现 |
 | 4 | 独立 MySQL/Redis、9 库9账号、51表 V1 与索引 | 已实现 |
 | 6 | Seata undo与事件技术表V2迁移；全局事务与Broker适配另验收 | 已实现 |
-| 8-19 | 服务数据演进及独立开发种子 | 开发中（阶段9 merchant的V3/V4及点评业务已在VM验收；其他领域演进未完成） |
-| 21 | 结构、索引、逻辑关系和资金不变量全量对齐 | 未实现 |
+| 8-19 | 服务数据演进及独立开发种子 | 已实现（本期测试版；九库当前Flyway与51表唯一归属完成运行核对） |
+| 21 | 结构、索引、逻辑关系和资金不变量全量对齐 | 已实现（九库97张非Flyway表、九账号跨库1142、并发与资金证据完成最终绑定） |
 
 2026-10-27阶段19首个support运行基线不新增DDL：服务仍只拥有V1的八张`customer_service_*`业务表和V2四张通用技术表，Flyway启用`clean-disabled`和迁移校验。VM已核对八张业务表均为零行、V1/V2历史成功、support账号读取identity库返回1142，并完成首次部署停止回滚与当前恢复。当前服务只建立独立数据源、健康、OpenAPI/Knife4j与Nacos运行入口，不读写任何客服事实；公开客服接口仍为“未实现”，待按内部最小DTO逐项迁移。
 
