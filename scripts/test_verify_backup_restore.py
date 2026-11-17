@@ -34,6 +34,12 @@ class BackupRestoreContractTest(unittest.TestCase):
         self.assertIn('infos["xxl-job-admin"]["HostConfig"].get("Tmpfs")', source)
         self.assertIn('infos["rocketmq-broker"]["HostConfig"].get("Tmpfs")', source)
 
+    def test_redis_restore_uses_container_expansion_and_byte_marker(self):
+        source = (ROOT / "scripts/verify_backup_restore.py").read_text(encoding="utf-8")
+        self.assertIn('value.replace("$", "$$")', source)
+        self.assertIn('redis_marker_hash = hashlib.sha256', source)
+        self.assertIn('OBSERVATION_ONLY_BECAUSE_TTL_KEYS_EXPIRE', source)
+
     def test_restore_volumes_are_project_scoped(self):
         source = (ROOT / "scripts/verify_backup_restore.py").read_text(encoding="utf-8")
         self.assertIn('f"{project}_{key}"', source)

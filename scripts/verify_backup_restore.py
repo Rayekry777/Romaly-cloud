@@ -179,6 +179,16 @@ def redis_keyspace(ssh, name: str) -> dict[str, int]:
     return result
 
 
+def redis_value(ssh, name: str, database: int, key: str) -> str | None:
+    command = (
+        f"docker exec {shlex.quote(name)} sh -c "
+        + shlex.quote(
+            f'REDISCLI_AUTH="$REDIS_PASSWORD" redis-cli --raw -n {database} GET {shlex.quote(key)}')
+    )
+    value = capture(ssh, command)
+    return None if value == "" else value
+
+
 def archive_volume(ssh, volume: str, backup: str, archive: str) -> None:
     capture(ssh,
         "docker run --rm --network none "
@@ -235,7 +245,9 @@ def compose_document(project: str, infos: dict[str, dict], paths: dict[str, str]
         },
         "redis": {
             "image": infos["redis"]["Config"]["Image"], "env_file": [paths["restore_env"]],
-            "command": infos["redis"]["Config"]["Cmd"],
+            # Compose interpolation happens before env_file injection.  Preserve
+            # the container-side expansion used by the active deployment.
+            "command": [value.replace("$", "$$") for value in infos["redis"]["Config"]["Cmd"]],
             "volumes": ["redis-data:/data"],
             "healthcheck": image_healthcheck(infos["redis"]),
         },
@@ -352,13 +364,30 @@ def main() -> None:
             )
             capture(ssh, dump_command, timeout=1200)
             source_redis = redis_keyspace(ssh, "roamly-cloud-redis-1")
-            capture(ssh, "docker exec roamly-cloud-redis-1 sh -c "
-                + shlex.quote('REDISCLI_AUTH="$REDIS_PASSWORD" redis-cli SAVE | grep -q OK'))
-            capture(ssh, f"docker cp roamly-cloud-redis-1:/data/dump.rdb {shlex.quote(backup + '/redis-dump.rdb')}")
-            capture(ssh,
-                f"docker run --rm --network none -v {shlex.quote(backup)}:/backup "
-                f"{HELPER_IMAGE} sh -c "
-                + shlex.quote("chown 1000:1000 /backup/redis-dump.rdb && chmod 600 /backup/redis-dump.rdb"))
+            redis_marker_key = "roamly:backup-restore:" + uuid.uuid4().hex
+            redis_marker_value = secrets.token_hex(32)
+            redis_marker_hash = hashlib.sha256(redis_marker_value.encode()).hexdigest()
+            marker_command = (
+                "docker exec roamly-cloud-redis-1 sh -c "
+                + shlex.quote(
+                    'REDISCLI_AUTH="$REDIS_PASSWORD" redis-cli --raw -n 15 SET '
+                    + shlex.quote(redis_marker_key) + " " + shlex.quote(redis_marker_value)
+                    + " | grep -q OK")
+            )
+            capture(ssh, marker_command)
+            try:
+                capture(ssh, "docker exec roamly-cloud-redis-1 sh -c "
+                    + shlex.quote('REDISCLI_AUTH="$REDIS_PASSWORD" redis-cli SAVE | grep -q OK'))
+                capture(ssh, f"docker cp roamly-cloud-redis-1:/data/dump.rdb {shlex.quote(backup + '/redis-dump.rdb')}")
+                capture(ssh,
+                    f"docker run --rm --network none -v {shlex.quote(backup)}:/backup "
+                    f"{HELPER_IMAGE} sh -c "
+                    + shlex.quote("chown 1000:1000 /backup/redis-dump.rdb && chmod 600 /backup/redis-dump.rdb"))
+            finally:
+                capture(ssh, "docker exec roamly-cloud-redis-1 sh -c "
+                    + shlex.quote(
+                        'REDISCLI_AUTH="$REDIS_PASSWORD" redis-cli --raw -n 15 DEL '
+                        + shlex.quote(redis_marker_key) + " >/dev/null"))
             message_key = "backup-restore-" + uuid.uuid4().hex
             sent = active_rocketmq_admin(ssh, [
                 "sendMessage", "-n", "rocketmq-nameserver:9876",
@@ -468,8 +497,11 @@ def main() -> None:
             compose(ssh, restore, project, "up -d redis")
             wait_health(ssh, project + "-redis-1")
             restored_redis = redis_keyspace(ssh, project + "-redis-1")
-            if restored_redis != source_redis:
-                raise AssertionError("Restored Redis keyspace counts differ")
+            restored_marker = redis_value(
+                ssh, project + "-redis-1", 15, redis_marker_key)
+            if restored_marker is None or hashlib.sha256(restored_marker.encode()).hexdigest() \
+                    != redis_marker_hash:
+                raise AssertionError("Restored Redis marker bytes differ")
             compose(ssh, restore, project, "stop redis")
 
             compose(ssh, restore, project, "up -d rocketmq-nameserver rocketmq-broker")
@@ -527,6 +559,9 @@ def main() -> None:
                 "backupChecksumVerified": True, "sourceMySql": source_mysql,
                 "restoredMySql": restored_mysql, "sourceRedisKeyspace": source_redis,
                 "restoredRedisKeyspace": restored_redis,
+                "redisMarker": {"database": 15, "key": redis_marker_key,
+                    "valueSha256": redis_marker_hash, "restoredMatched": True,
+                    "keyspaceCountSemantics": "OBSERVATION_ONLY_BECAUSE_TTL_KEYS_EXPIRE"},
                 "rocketMqMarker": {"topic": "roamly-verification", "key": message_key,
                                    "restoredMessageCount": restored_messages},
                 "seaweedFsByteCheck": {"relativePath": object_relative,

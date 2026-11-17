@@ -1,0 +1,15 @@
+{
+  "verifiedAt": "2026-11-17T07:38:40.571784+00:00",
+  "gitSha": "dbd87d3d30a31333bd1b91145caaf5e2a81ae64a",
+  "status": "FAILED",
+  "backupDirectory": "/home/ub001/roamly-cloud/backups/20261117T073840Z-dbd87d3d30a3",
+  "restoreProject": "roamly-restore-20261117t073840z",
+  "currentEnvironmentOverwritten": false,
+  "dataVolumesDeleted": false,
+  "credentialsExposed": false,
+  "checks": [],
+  "failureType": "AssertionError",
+  "failureClassification": "REDIS_COMPOSE_ENV_EXPANSION_AND_TTL_COUNT_ASSUMPTION",
+  "mysqlAndXxlJobRestoreCompleted": true,
+  "activeEnvironmentRecovered": true
+}
