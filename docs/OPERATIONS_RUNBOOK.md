@@ -34,7 +34,7 @@ preflight读取Docker/Compose、磁盘和内存；status读取项目容器状态
 .venv/Scripts/python.exe scripts/cloud_ops.py @CloudTarget status
 ```
 
-生命周期命令仅允许十个应用，执行前校验容器的项目与服务标签。基础设施不允许通过该入口停机；restart是重启现有容器，不是发布。命令返回不代表健康等待已完成，需查看status及实际接口，再检查恢复日志。
+生命周期命令允许包括 `voice` 在内的 11 个应用，执行前校验容器的项目与服务标签。基础设施不允许通过该入口停机；restart是重启现有容器，不是发布。命令返回不代表健康等待已完成，需查看status及实际接口，再检查恢复日志。
 
 涉及finance升级先停领取新任务并排空租约/渠道调用，保留现有attempt与渠道键；不能随意重启旧Worker处理新结构。基础设施维护按对应备份恢复流程，禁止换成空卷“修复”。
 
@@ -48,7 +48,7 @@ docker stats --no-stream --format '{{.Name}} {{.MemUsage}} {{.CPUPerc}}'
 df -h <DEPLOY_ROOT>
 ```
 
-目标结构为10个应用加14个基础设施组件。无healthcheck的组件需额外检查其内部端点，不能只看Running。只有Gateway对外18080；EXPOSE显示8080/tcp不等于发布了宿主机端口。
+当前开发机运行 11 个应用、8 个基础组件和 6 个监控组件，共 25 个容器。无healthcheck的组件需额外检查其内部端点，不能只看Running。只有Gateway对外18080；EXPOSE显示8080/tcp不等于发布了宿主机端口。
 
 磁盘升高时先审计release、镜像和卷引用，不直接prune。RocketMQ有磁盘保护，发布与恢复操作需按工具各自阈值预留空间；根盘仍能写入不等于Broker允许发送。
 
@@ -68,6 +68,9 @@ Nacos、XXL-JOB、Grafana、Prometheus等只在内网。服务器查询目标容
 
 | 现象 | 先检查 | 恢复原则 |
 |---|---|---|
+| 助手能查价格却无法出卡 | trade 的 `VOICE_ACTIONS_ENABLED`、身份签名、V7 迁移 | 按[助手指南](VOICE_ASSISTANT.md)核对交易权限和目标账号 |
+| 确认卡立即过期或提交结果不明 | `expiresAt`、JDBC 与 MySQL 会话时区、原 `actionId` | 先回查同一操作，避免重复提交。见[开发机验收](DEV_VM_129.md) |
+| 文字正常但无音频 | `audio`、票据有效期、WS 升级头、来源和权限 | 保留文字入口，重连时申请新票据 |
 | Gateway 503 | Nacos注册、目标健康、Redis限流存储、内部依赖 | 修复依赖后重试原请求，不改成成功降级 |
 | 401/403 | Token登录域、即时禁用、角色、门店/资源归属、签名scope | 修正确认的身份/配置，不放宽权限 |
 | Outbox积压 | Broker磁盘、ACL、原eventId、XXL执行结果 | 恢复后原事件补发，不生成替代事件 |

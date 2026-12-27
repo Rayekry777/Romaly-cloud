@@ -111,9 +111,12 @@ Nacos与观测组件的Compose模型当前位于对应deploy_*.py中：按其服
 | 3 | RocketMQ、ACL、Topic/Group | 授权发送/消费可用，匿名/跨Topic拒绝 |
 | 4 | Seata、SeaweedFS、XXL-JOB | 独立系统库、S3私有读写和调度认证可用 |
 | 5 | identity、merchant、platform、content、product、trade、finance、support、discovery | 本域Flyway按序迁移、健康、Nacos注册和内部身份互通 |
-| 6 | Gateway | 仅18080公开、精确路由、CORS与文档策略正确 |
-| 7 | 任务注册与观测 | 启用20个已有处理器，串行有界；Prometheus抓取、Grafana数据源和日志Trace可见 |
-| 8 | 管理员与演示链路 | 登录、商户审核、商品、Mock交易可按公开API完成 |
+| 6 | roamly-voice | 准备 Redis、Nacos、到 identity 和 trade 的独立签名，检查服务注册。该服务不创建业务库 |
+| 7 | Gateway | 仅18080公开、精确路由、CORS与文档策略正确 |
+| 8 | 任务注册与观测 | 启用20个已有处理器，串行有界；Prometheus抓取、Grafana数据源和日志Trace可见 |
+| 9 | 管理员与演示链路 | 登录、商户审核、商品、Mock交易可按公开API完成 |
+
+**助手发布顺序**　先部署持有 V7 迁移的 trade，保持 `VOICE_ACTIONS_ENABLED=false`。再发布 voice 和网关，确认 `/api/v1/voice/sessions` 可用且内部提议接口未对外开放。音频需额外验证 WSS 升级和票据。交易开关最后在 trade 上启用，使用测试账号核对卡片的 120 秒有效期和撤回。配置或回退见[助手指南](VOICE_ASSISTANT.md)。
 
 应用可从不同发布Compose启动，但须使用同项目同网络、唯一服务名。数据库结构由各自应用Flyway执行，不能把单体schema-init.sql灌入各库。先关闭尚未配置好的任务与消费者，连通依赖后显式启用；启用XXL后保持本地调度互斥。
 
