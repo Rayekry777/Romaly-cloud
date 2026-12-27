@@ -58,6 +58,8 @@ public class PostFeedServiceImpl implements PostFeedService {
     private static final ZoneId ZONE = ZoneId.of("Asia/Shanghai");
     private static final String DEFAULT_SECTION_CODE = "ROAM_DAILY";
     private static final int CONTENT_PREVIEW_LIMIT = 240;
+    // PostMediaQuery 每次最多允许 9 项，一页可包含多篇动态。
+    private static final int MEDIA_BATCH_SIZE = 9;
     private final ContentPostMapper posts;
     private final ContentSectionMapper sections;
     private final PostMediaMapper media;
@@ -302,8 +304,12 @@ public class PostFeedServiceImpl implements PostFeedService {
         if (!mediaIds.isEmpty()) {
             Context call = context();
             try {
-                platform.summaries(new PostMediaQuery(mediaIds), call.requestId(), call.traceparent())
-                        .forEach(value -> summaries.put(value.id(), value));
+                for (int start = 0; start < mediaIds.size(); start += MEDIA_BATCH_SIZE) {
+                    int end = Math.min(start + MEDIA_BATCH_SIZE, mediaIds.size());
+                    PostMediaQuery query = new PostMediaQuery(mediaIds.subList(start, end));
+                    platform.summaries(query, call.requestId(), call.traceparent())
+                            .forEach(value -> summaries.put(value.id(), value));
+                }
             } catch (FeignException exception) {
                 log.warn("[分区动态] platform媒体摘要调用失败，status={}", exception.status());
                 throw new BusinessException(503, "POST_MEDIA_SERVICE_UNAVAILABLE", "动态媒体服务暂不可用");

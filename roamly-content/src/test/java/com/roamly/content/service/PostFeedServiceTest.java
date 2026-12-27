@@ -14,6 +14,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.roamly.content.entity.ContentPost;
+import com.roamly.content.entity.PostMedia;
+import com.roamly.api.platform.PostMediaQuery;
+import com.roamly.api.platform.PostMediaSummary;
 import com.roamly.content.entity.ContentSection;
 import com.roamly.content.enums.PostFeedSort;
 import com.roamly.content.exception.BusinessException;
@@ -91,6 +94,32 @@ class PostFeedServiceTest {
         assertEquals("ROAM_DAILY", page.items().getFirst().section().code());
         assertFalse(page.items().getFirst().likedByMe());
         verify(platform, never()).summaries(any(), anyString(), anyString());
+    }
+
+    @Test
+    void batchesMediaAcrossPostsAndKeepsPhotoOrder() {
+        var time = LocalDateTime.of(2026, 10, 21, 12, 0);
+        when(posts.selectCount(any())).thenReturn(2L);
+        when(posts.selectUserPage(7L, 0L, 10)).thenReturn(List.of(post(11L, 7L, time), post(12L, 7L, time)));
+        when(sections.selectList(any())).thenReturn(List.of(section(1L, "ROAM_DAILY")));
+        when(media.selectList(any())).thenReturn(java.util.stream.LongStream.rangeClosed(1, 10)
+                .mapToObj(id -> {
+                    PostMedia relation = new PostMedia();
+                    relation.setPostId(id <= 5 ? 11L : 12L);
+                    relation.setMediaAssetId(id);
+                    return relation;
+                }).toList());
+        var batches = new java.util.ArrayList<Integer>();
+        when(platform.summaries(any(), anyString(), anyString())).thenAnswer(invocation -> {
+            PostMediaQuery query = invocation.getArgument(0);
+            batches.add(query.mediaIds().size());
+            return query.mediaIds().reversed().stream()
+                    .map(id -> new PostMediaSummary(id, "/" + id, "image/jpeg", 100, 100)).toList();
+        });
+        var page = service.listUserPosts(7L, 1, 10);
+        assertEquals(List.of(9, 1), batches);
+        assertEquals(List.of("6", "7", "8", "9", "10"),
+                page.items().getLast().media().stream().map(item -> item.id()).toList());
     }
 
     @Test
