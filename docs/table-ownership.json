@@ -4,7 +4,7 @@
   "platform": ["media_asset", "business_media_asset", "operation_audit_log"],
   "content": ["content_section", "section_follow", "post", "post_media", "post_like", "post_comment", "post_comment_like", "follow"],
   "product": ["voucher_product", "voucher_package_item", "voucher_product_detail", "voucher_product_tag", "voucher_product_cash_rule", "voucher_product_discount_rule", "voucher_product_multi_use_rule"],
-  "trade": ["voucher_order", "user_voucher", "user_voucher_qr_code", "voucher_redemption"],
+  "trade": ["voice_trade_action", "voucher_order", "user_voucher", "user_voucher_qr_code", "voucher_redemption"],
   "finance": ["payment_transaction", "voucher_refund", "voucher_refund_item", "voucher_refund_attempt", "commission_rule", "fund_ledger_entry", "settlement_batch", "settlement_item", "settlement_attempt"],
   "support": ["customer_service_ticket", "customer_service_message", "customer_service_attachment", "customer_service_read_cursor", "customer_service_tag", "customer_service_ticket_tag", "customer_service_transfer", "customer_service_quick_reply"],
   "discovery": []

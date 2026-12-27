@@ -12,7 +12,7 @@ import paramiko
 
 
 APPLICATIONS = ("gateway", "identity", "merchant", "platform", "content",
-                "product", "trade", "finance", "support", "discovery")
+                "product", "trade", "finance", "support", "discovery", "voice")
 INFRASTRUCTURE = ("mysql", "redis", "nacos", "rocketmq-nameserver",
                   "rocketmq-broker", "seata-server", "seaweedfs", "xxl-job-admin",
                   "prometheus", "grafana", "alertmanager", "loki", "alloy", "tempo")

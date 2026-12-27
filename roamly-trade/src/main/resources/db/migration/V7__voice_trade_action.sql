@@ -1,0 +1,22 @@
+CREATE TABLE `voice_trade_action` (
+  action_id char(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  user_id bigint unsigned NOT NULL,
+  session_id char(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  turn_id varchar(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  context_version bigint NOT NULL,
+  action_type varchar(12) NOT NULL,
+  target_id bigint NOT NULL,
+  shop_id bigint NOT NULL,
+  title varchar(160) NOT NULL,
+  quantity int NOT NULL,
+  pay_amount bigint NOT NULL,
+  status varchar(16) NOT NULL DEFAULT 'PENDING',
+  result_order_id bigint DEFAULT NULL,
+  expires_at timestamp NOT NULL,
+  created_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (action_id),
+  UNIQUE KEY uk_voice_turn (user_id,session_id,turn_id),
+  UNIQUE KEY uk_voice_version (user_id,session_id,context_version),
+  KEY idx_voice_expiry (status,expires_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

@@ -50,7 +50,8 @@ def canonical(value: Any) -> str:
 def deployed_operations() -> dict[tuple[str, str], list[dict[str, Any]]]:
     """Index every saved deployed operation without hiding multi-service aliases."""
     indexed: dict[tuple[str, str], list[dict[str, Any]]] = {}
-    for service in SERVICES:
+    services = SERVICES + (("voice",) if (ROOT / "docs/openapi/voice-deployed.json").exists() else ())
+    for service in services:
         path = ROOT / "docs" / "openapi" / f"{service}-deployed.json"
         document = load_json(path)
         for route, path_item in document.get("paths", {}).items():
@@ -88,7 +89,13 @@ def build_inventory() -> tuple[dict[str, Any], dict[str, Any]]:
 
     current = deployed_operations()
     missing = sorted(baseline_keys - set(current))
-    extras = sorted(set(current) - baseline_keys)
+    voice = {(row["method"],row["path"]): row["owner"]
+             for row in load_json(BASELINE_DIR / "voice-operations.json")}
+    if (ROOT / "docs/openapi/voice-deployed.json").exists():
+        for key, owner in voice.items():
+            if not any(item["service"] == owner for item in current.get(key, [])):
+                raise AssertionError(f"Missing deployed voice operation {key}")
+    extras = sorted(set(current) - baseline_keys - set(voice))
     non_internal_extras = [key for key in extras if not key[1].startswith("/internal/")]
     if missing or non_internal_extras:
         raise AssertionError(
@@ -101,7 +108,9 @@ def build_inventory() -> tuple[dict[str, Any], dict[str, Any]]:
         raise AssertionError("Gateway route inventory contains duplicate method/path pairs")
     if not baseline_keys.issubset(gateway_keys):
         raise AssertionError("Gateway does not cover the complete frozen public baseline")
-    aliases = gateway_keys - baseline_keys
+    if not set(voice.items()).issubset({((r["method"],r["path"]),r["owner"]) for r in routes}):
+        raise AssertionError("Voice gateway route ownership drift")
+    aliases = gateway_keys - baseline_keys - set(voice)
     if aliases != ALLOWED_GATEWAY_ALIASES:
         raise AssertionError("Gateway aliases differ from the reviewed 14-route allowlist")
 

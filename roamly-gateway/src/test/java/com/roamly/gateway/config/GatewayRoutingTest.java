@@ -34,7 +34,7 @@ class GatewayRoutingTest {
         new com.roamly.infrastructure.security.GatewayAddressProof(KEY,java.time.Clock.systemUTC());
     static {
         try {
-            for(String owner:Set.of("identity","merchant","platform","content","product","trade","finance","support","discovery")) {
+            for(String owner:Set.of("identity","merchant","platform","content","product","trade","finance","support","discovery","voice")) {
             var upstream=HttpServer.create(new InetSocketAddress("127.0.0.1",0),0);
             upstream.createContext("/", exchange -> {
                 var headers=exchange.getRequestHeaders();
@@ -61,7 +61,7 @@ class GatewayRoutingTest {
         registry.add("ray.gateway.docs.enabled", () -> "true");
         registry.add("springdoc.api-docs.enabled", () -> "true");
         registry.add("ray.gateway.cors.allowed-origins", () -> "https://allowed.example");
-        for(String owner:Set.of("identity","merchant","platform","content","product","trade","finance","support","discovery"))
+        for(String owner:Set.of("identity","merchant","platform","content","product","trade","finance","support","discovery","voice"))
             registry.add("ray.gateway.services."+owner,()->"http://127.0.0.1:"+UPSTREAMS.get(owner).getAddress().getPort());
     }
     @AfterAll static void stopUpstream() { UPSTREAMS.values().forEach(upstream->upstream.stop(0)); }
@@ -150,6 +150,23 @@ class GatewayRoutingTest {
         assertEquals(404, request("POST", path).statusCode());
     }
 
+    @Test void voiceRoutesUseReviewedOwnersAndUpgradeOnly() throws Exception {
+        var route=routes.getRoutes().filter(candidate -> candidate.getId().equals("voice-websocket")).blockFirst();
+        assertNotNull(route);
+        assertTrue(matches(route,"GET","/api/v1/voice/ws",true));
+        assertTrue(matches(route,"GET","/v1/voice/ws",true));
+        assertFalse(matches(route,"GET","/v1/voice/ws",false));
+        assertFalse(matches(route,"POST","/v1/voice/ws",true));
+        var ops=JSON.readTree(Files.readString(Path.of("../docs/baseline/voice-operations.json")));
+        assertEquals(5,ops.size());
+        for (var op:ops) {
+            String path=op.path("path").asString().replaceAll("\\{[^}]+}","123");
+            var response=request(op.path("method").asString(),"/api"+path);
+            assertEquals(200,response.statusCode());
+            assertEquals(op.path("owner").asString(),JSON.readTree(response.body()).path("owner").asString());
+        }
+    }
+
     @Test void merchantWebSocketUsesOnlyReviewedUpgradePaths() {
         var route=routes.getRoutes().filter(candidate -> candidate.getId().equals("merchant-websocket"))
             .blockFirst();
@@ -190,7 +207,7 @@ class GatewayRoutingTest {
         var config = request("GET", "/v3/api-docs/swagger-config");
         assertEquals(200, config.statusCode());
         var urls = JSON.readTree(config.body()).path("urls");
-        assertEquals(9, urls.size());
+        assertEquals(10, urls.size());
         assertTrue(java.util.stream.StreamSupport.stream(urls.spliterator(), false)
                 .anyMatch(item -> item.path("url").asString().equals("/v3/api-docs/discovery")));
 

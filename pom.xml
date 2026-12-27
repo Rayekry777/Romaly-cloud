@@ -63,6 +63,7 @@
     <module>roamly-finance</module>
     <module>roamly-support</module>
     <module>roamly-discovery</module>
+    <module>roamly-voice</module>
     <module>verification/boot4-probe</module>
     <module>verification/internal-call-probe</module>
     <module>verification/rocketmq-probe</module>

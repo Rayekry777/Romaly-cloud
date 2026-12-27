@@ -1,0 +1,32 @@
+[
+  {
+    "method": "POST",
+    "path": "/v1/voice/sessions",
+    "operationId": "openVoiceSession",
+    "owner": "voice"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/voice/sessions/{sessionId}/turns",
+    "operationId": "sendVoiceTurn",
+    "owner": "voice"
+  },
+  {
+    "method": "DELETE",
+    "path": "/v1/voice/sessions/{sessionId}",
+    "operationId": "closeVoiceSession",
+    "owner": "voice"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/voice/actions/{actionId}/confirm",
+    "operationId": "confirmVoiceAction",
+    "owner": "trade"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/voice/actions/{actionId}",
+    "operationId": "getVoiceAction",
+    "owner": "trade"
+  }
+]

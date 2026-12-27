@@ -23,7 +23,7 @@ import tools.jackson.databind.json.JsonMapper;
 @Configuration
 public class ExactRoutes {
     private static final Set<String> OWNERS = Set.of("identity", "merchant", "platform", "content", "product",
-            "trade", "finance", "support", "discovery");
+            "trade", "finance", "support", "discovery", "voice");
 
     public record Operation(String method, String path, String operationId, String owner) {}
 
@@ -54,6 +54,13 @@ public class ExactRoutes {
                         .filter(trafficPolicy.forRoute(operation.operationId())))
                 .uri(uri));
         }
+        String voice = environment.getProperty("ray.gateway.services.voice", "lb://roamly-voice");
+        routes.route("voice-websocket", route -> route.method(HttpMethod.GET)
+                .and().header(HttpHeaders.UPGRADE, "(?i)websocket")
+                .and().path(false, "/api/v1/voice/ws", "/v1/voice/ws")
+                .filters(filters -> filters.rewritePath("^/api(?<segment>/.*)", "${segment}")
+                        .filter(trafficPolicy.forRoute("voice-websocket")))
+                .uri(websocketUri(voice)));
         String platform = environment.getProperty("ray.gateway.services.platform", "lb://roamly-platform");
         String websocketPlatform = websocketUri(platform);
         routes.route("merchant-websocket", route -> route.method(HttpMethod.GET)

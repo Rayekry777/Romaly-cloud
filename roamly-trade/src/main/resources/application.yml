@@ -170,3 +170,7 @@ management:
   metrics:
     tags:
       application: ${spring.application.name}
+
+voice:
+  actions:
+    enabled: ${VOICE_ACTIONS_ENABLED:false}

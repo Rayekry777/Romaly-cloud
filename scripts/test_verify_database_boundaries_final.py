@@ -14,7 +14,7 @@ class DatabaseBoundaryFinalTest(unittest.TestCase):
     def test_source_versions_follow_immutable_migrations(self):
         expected = {
             "identity": "V3", "merchant": "V6", "platform": "V7",
-            "content": "V3", "product": "V2", "trade": "V6",
+            "content": "V3", "product": "V2", "trade": "V7",
             "finance": "V9", "support": "V2", "discovery": "V4",
         }
         self.assertEqual(expected, {
@@ -26,8 +26,10 @@ class DatabaseBoundaryFinalTest(unittest.TestCase):
             (ROOT / "docs/table-ownership.json").read_text(encoding="utf-8"))
         service_technical = json.loads(
             (ROOT / "docs/service-technical-tables.json").read_text(encoding="utf-8"))
-        self.assertEqual(51, sum(len(value) for value in ownership.values()))
-        self.assertEqual(97, sum(len(boundary.expected_tables(
+        self.assertEqual(["voice_trade_action"], [t for t in ownership["trade"] if t.startswith("voice_")])
+        self.assertNotIn("voice", ownership)
+        self.assertEqual(52, sum(len(value) for value in ownership.values()))
+        self.assertEqual(98, sum(len(boundary.expected_tables(
             owner, ownership, service_technical)) for owner in ownership))
 
 

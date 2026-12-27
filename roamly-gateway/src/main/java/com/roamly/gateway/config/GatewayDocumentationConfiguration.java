@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 @ConditionalOnProperty(name = "ray.gateway.docs.enabled", havingValue = "true")
 public class GatewayDocumentationConfiguration {
     static final List<String> SERVICES = List.of("identity", "merchant", "platform", "content",
-            "product", "trade", "finance", "support", "discovery");
+            "product", "trade", "finance", "support", "discovery", "voice");
 
     /** Supplies Knife4j with fixed service documents instead of discovery-generated URLs. */
     @RestController

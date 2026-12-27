@@ -25,6 +25,39 @@ class InternalServiceFilterTest {
     private static final String TRACE = "00-12345678901234567890123456789012-1234567890123456-01";
 
     @Test
+    void voiceProposalRequiresBothServiceAndUserAndCannotBeReplayed() throws Exception {
+        var pair = keys();
+        var trust = JsonMapper.builder().build().createObjectNode();
+        trust.putObject("voice-test").put("caller", "roamly-voice")
+                .put("publicKey", encoded(pair.getPublic().getEncoded()))
+                .putArray("scopes").add("trade.voice.propose");
+        StringRedisTemplate redis = mock(StringRedisTemplate.class);
+        @SuppressWarnings("unchecked")
+        ValueOperations<String, String> values = mock(ValueOperations.class);
+        when(redis.opsForValue()).thenReturn(values);
+        when(values.setIfAbsent(anyString(), anyString(), any())).thenReturn(true, false);
+        var filter = new InternalServiceFilter(trust.toString(), redis);
+        String path = "/internal/v1/voice/proposals";
+        var template = new feign.RequestTemplate().method("POST").uri(path)
+                .header(ServiceRequestProof.REQUEST_ID, "voice-request").header("traceparent", TRACE)
+                .header("Authorization", "Bearer test-user").body("{}");
+        new com.roamly.clients.trade.VoiceProposalConfiguration()
+                .voiceSigner("voice-test", encoded(pair.getPrivate().getEncoded())).apply(template);
+        for (int expected : new int[]{200, 401, 403}) {
+            var request = new MockHttpServletRequest("POST", path);
+            template.headers().forEach((name, valuesList) ->
+                    valuesList.forEach(value -> request.addHeader(name, value)));
+            if (expected == 403) request.removeHeader("Authorization");
+            request.setContent(template.body());
+            var response = new MockHttpServletResponse();
+            var chain = new MockFilterChain();
+            filter.doFilter(request, response, chain);
+            assertEquals(expected, response.getStatus());
+            if (expected == 200) assertNotNull(chain.getRequest());
+        }
+    }
+
+    @Test
     void isolatesMerchantEligibilityAndProductOrderScopes() throws Exception {
         KeyPair merchant = keys();
         KeyPair product = keys();

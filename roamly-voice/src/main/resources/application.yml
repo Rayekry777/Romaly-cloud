@@ -1,0 +1,47 @@
+server:
+  port: ${SERVER_PORT:8080}
+spring:
+  application:
+    name: roamly-voice
+  data:
+    redis:
+      host: ${REDIS_HOST}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+  cloud:
+    nacos:
+      discovery:
+        enabled: false
+    openfeign:
+      client:
+        config:
+          default:
+            connectTimeout: 1800
+            readTimeout: 5000
+            loggerLevel: none
+ray:
+  internal:
+    caller: roamly-voice
+    key-id: ${RAY_INTERNAL_KEY_ID:}
+    private-key: ${RAY_INTERNAL_PRIVATE_KEY:}
+    trade:
+      key-id: ${VOICE_TRADE_KEY_ID:}
+      private-key: ${VOICE_TRADE_PRIVATE_KEY:}
+springdoc:
+  swagger-ui:
+    enabled: false
+  api-docs:
+    enabled: ${VOICE_DOCS_ENABLED:false}
+voice:
+  enabled: ${VOICE_ENABLED:false}
+  namespace: roamly-cloud
+  actions:
+    enabled: ${VOICE_ACTIONS_ENABLED:false}
+  audio:
+    enabled: ${VOICE_AUDIO_ENABLED:false}
+  api-key: ${DASHSCOPE_API_KEY:}
+  model: ${VOICE_MODEL:qwen-plus}
+  asr: ${VOICE_ASR_MODEL:paraformer-realtime-v2}
+  tts: ${VOICE_TTS_MODEL:cosyvoice-v2}
+  speaker: ${VOICE_SPEAKER:longwan_v2}
+  origin: ${VOICE_ORIGIN:https://servicewechat.com}

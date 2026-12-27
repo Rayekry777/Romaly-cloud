@@ -61,8 +61,8 @@ def verify() -> dict:
     ownership = json.loads((ROOT / "docs/table-ownership.json").read_text(encoding="utf-8"))
     service_technical = json.loads(
         (ROOT / "docs/service-technical-tables.json").read_text(encoding="utf-8"))
-    if sum(len(tables) for tables in ownership.values()) != 51:
-        raise AssertionError("Business table ownership no longer totals 51")
+    if sum(len(tables) for tables in ownership.values()) != 52:
+        raise AssertionError("Business table ownership no longer totals 52")
     values = runtime_values()
     schemas = {}
     cross_database_denials = 0
@@ -132,7 +132,7 @@ def verify() -> dict:
         "verifiedAt": datetime.now(timezone.utc).isoformat(),
         "mysqlVersion": "8.4",
         "databaseCount": 9,
-        "businessTableCount": 51,
+        "businessTableCount": 52,
         "commonTechnicalTableCount": len(COMMON_TECHNICAL) * 9,
         "serviceTechnicalTableCount": sum(len(value) for value in service_technical.values()),
         "discoveryProjectionTableCount": len(DISCOVERY_PROJECTIONS),
@@ -154,7 +154,7 @@ def main() -> None:
     evidence = verify()
     output = ROOT / "docs/verification/database-boundaries.json"
     output.write_text(json.dumps(evidence, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print("PASS: 9 databases, 51 business tables, 97 non-Flyway tables and 9 account denials match source ownership.")
+    print("PASS: 9 databases, 52 business tables, 98 non-Flyway tables and 9 account denials match source ownership.")
 
 
 if __name__ == "__main__":

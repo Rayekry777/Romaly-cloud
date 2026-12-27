@@ -36,6 +36,7 @@ import tools.jackson.databind.json.JsonMapper;
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE + 10)
 public class InternalServiceFilter extends OncePerRequestFilter {
+    static final String VOICE_SCOPE = "trade.voice.propose";
     static final String ELIGIBILITY_SCOPE = "trade.consumption-eligibility.read";
     static final String PRODUCT_ORDER_SCOPE = "trade.product-order.read";
     static final String REFUND_WRITE_SCOPE = "trade.refund.write";
@@ -87,10 +88,11 @@ public class InternalServiceFilter extends OncePerRequestFilter {
                     || scopes.equals(Set.of(MANAGED_REFUND_WRITE_SCOPE))
                     || scopes.equals(Set.of(REFUND_READ_SCOPE))
                     || scopes.equals(Set.of(FINANCE_SUMMARY_SCOPE)));
+            boolean voice = caller.equals("roamly-voice") && scopes.equals(Set.of(VOICE_SCOPE));
             boolean support = caller.equals("roamly-support")
                     && scopes.equals(Set.of(SUPPORT_CONTEXT_SCOPE));
             if (!entry.getKey().matches("[A-Za-z0-9_-]{1,48}")
-                    || !merchant && !product && !finance && !support) {
+                    || !merchant && !product && !finance && !support && !voice) {
                 throw new IllegalArgumentException("Invalid trade service identity");
             }
             map.put(entry.getKey(), new Trust(caller,
@@ -114,6 +116,7 @@ public class InternalServiceFilter extends OncePerRequestFilter {
                 || REFUND_REFERENCE_PATH.matcher(path).matches()
                 || REFUND_CODE_PATH.matcher(path).matches()
                 || CONSUMER_REFUND_ORDER_PATH.matcher(path).matches();
+        boolean voice = "/internal/v1/voice/proposals".equals(path);
         boolean supportContext = SUPPORT_CONTEXT_PATHS.contains(path);
         for (String name : List.of(ServiceRequestProof.TOKEN, ServiceRequestProof.CALLER,
                 ServiceRequestProof.REQUEST_ID, "traceparent")) {
@@ -126,12 +129,14 @@ public class InternalServiceFilter extends OncePerRequestFilter {
         response.setHeader("traceparent", request.getHeader("traceparent"));
         int idempotencyHeaders = Collections.list(request.getHeaders("Idempotency-Key")).size();
         int xidHeaders = Collections.list(request.getHeaders("TX_XID")).size();
-        if (request.getQueryString() != null || hasAny(request, "Authorization")
+        if (request.getQueryString() != null || (!voice && hasAny(request, "Authorization"))
+                || voice && (Collections.list(request.getHeaders("Authorization")).size() != 1
+                    || !request.getHeader("Authorization").startsWith("Bearer "))
                 || refundCommand && (!"POST".equals(request.getMethod())
                     || idempotencyHeaders != 1 || xidHeaders != 1)
-                || supportContext && (!"POST".equals(request.getMethod())
+                || (supportContext || voice) && (!"POST".equals(request.getMethod())
                     || idempotencyHeaders != 0 || xidHeaders != 0)
-                || !refundCommand && !supportContext && (!"GET".equals(request.getMethod())
+                || !refundCommand && !supportContext && !voice && (!"GET".equals(request.getMethod())
                     || idempotencyHeaders != 0 || xidHeaders != 0)) {
             reject(response, 403, "SERVICE_SCOPE_DENIED"); return;
         }
@@ -148,7 +153,7 @@ public class InternalServiceFilter extends OncePerRequestFilter {
         if (trust == null || !trust.caller().equals(request.getHeader(ServiceRequestProof.CALLER))) {
             reject(response, 401, "INVALID_SERVICE_IDENTITY"); return;
         }
-        boolean bodyRequest = refundCommand || supportContext;
+        boolean bodyRequest = refundCommand || supportContext || voice;
         byte[] body = request.getInputStream().readNBytes(bodyRequest ? MAX_REFUND_BODY + 1 : 1);
         if ((!bodyRequest && body.length != 0) || body.length > MAX_REFUND_BODY) {
             reject(response, bodyRequest ? 413 : 403,
@@ -156,7 +161,7 @@ public class InternalServiceFilter extends OncePerRequestFilter {
         }
         var signed = new ServiceRequestProof.Request("roamly-trade", trust.caller(),
                 request.getMethod(), path, null, request.getHeader(ServiceRequestProof.REQUEST_ID),
-                request.getHeader("traceparent"), null, xid, idempotencyKey, body);
+                request.getHeader("traceparent"), voice ? request.getHeader("Authorization") : null, xid, idempotencyKey, body);
         String nonce = ServiceRequestProof.verify(token, trust.key(), signed, Clock.systemUTC());
         if (nonce == null) { reject(response, 401, "INVALID_SERVICE_IDENTITY"); return; }
 
@@ -180,7 +185,8 @@ public class InternalServiceFilter extends OncePerRequestFilter {
         boolean supportRead = supportContext && trust.caller().equals("roamly-support")
                 && trust.scopes().contains(SUPPORT_CONTEXT_SCOPE);
         if (!eligibility && !productOrder && !refundWrite && !managedRefundWrite && !refundReader
-                && !financeSummary && !supportRead) {
+                && !financeSummary && !supportRead
+                && !(voice && trust.caller().equals("roamly-voice") && trust.scopes().contains(VOICE_SCOPE))) {
             reject(response, 403, "SERVICE_SCOPE_DENIED"); return;
         }
         try {

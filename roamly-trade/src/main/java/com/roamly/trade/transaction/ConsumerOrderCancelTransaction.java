@@ -30,6 +30,14 @@ public class ConsumerOrderCancelTransaction {
     @Transactional
     @GlobalTransactional(name = "roamly-cancel-voucher-order", timeoutMills = 10_000, rollbackFor = Exception.class)
     public String cancel(Long orderId, Long userId, String requestId) {
+        return cancelConfirmed(orderId, userId, requestId, null);
+    }
+
+    /** 确认卡消费与库存、订单和事件处于同一事务。 */
+    @Transactional
+    @GlobalTransactional(name = "roamly-cancel-voucher-order", timeoutMills = 10_000, rollbackFor = Exception.class)
+    public String cancelConfirmed(Long orderId, Long userId, String requestId, com.roamly.trade.service.VoiceCommit action) {
+        if (action != null) action.complete(orderId);
         var order = orders.findOwnedForUpdate(orderId, userId);
         if (order == null) throw BusinessException.notFound("ORDER_NOT_FOUND", "订单不存在");
         if (!"PENDING_PAYMENT".equals(order.status())) {

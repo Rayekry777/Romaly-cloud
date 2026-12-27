@@ -34,14 +34,19 @@ public class VoucherOrderService {
     }
 
     public VoucherOrderVO create(Long productId, int quantity, String idempotencyKey) {
+        return create(productId, quantity, idempotencyKey, null);
+    }
+
+    /** 语音与普通下单共用用户商品锁和成功回放。 */
+    public VoucherOrderVO create(Long productId, int quantity, String idempotencyKey, VoiceCommit action) {
         Long userId = parseUserId(authorities.requireConsumer().id());
         String fingerprint = VoucherOrderTransaction.fingerprint(productId, quantity);
         return lock.execute(userId, productId,
-                () -> createLocked(userId, productId, quantity, idempotencyKey, fingerprint));
+                () -> createLocked(userId, productId, quantity, idempotencyKey, fingerprint, action));
     }
 
     private VoucherOrderVO createLocked(Long userId, Long productId, int quantity,
-            String key, String fingerprint) {
+            String key, String fingerprint, VoiceCommit action) {
         VoucherOrderSnapshot existing = orders.findByUserAndIdempotencyKey(userId, key);
         if (existing != null) return toVo(enrich(replay(existing, fingerprint)));
 
@@ -49,7 +54,8 @@ public class VoucherOrderService {
         authorities.requireActiveShopForOrder(product.shopId());
         VoucherOrderTransaction.Created created;
         try {
-            created = transaction.create(userId, productId, product, quantity, key, fingerprint);
+            created = action == null ? transaction.create(userId, productId, product, quantity, key, fingerprint)
+                    : transaction.createConfirmed(userId, productId, product, quantity, key, fingerprint, action);
         } catch (DuplicateKeyException exception) {
             VoucherOrderSnapshot concurrent = orders.findByUserAndIdempotencyKey(userId, key);
             if (concurrent == null) throw exception;

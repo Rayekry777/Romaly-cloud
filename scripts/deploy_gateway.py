@@ -20,7 +20,7 @@ from remote import HOST, REMOTE_ROOT, connect, execute
 
 ROOT = Path(__file__).resolve().parents[1]
 SERVICES = ("identity", "merchant", "platform", "content", "product",
-            "trade", "finance", "support", "discovery")
+            "trade", "finance", "support", "discovery", "voice")
 ALLOWED_ORIGIN = "http://192.168.126.1:5173"
 CORE_ENV = REMOTE_ROOT + "/core/.env"
 REDIS_CONTAINER = "roamly-cloud-redis-1"

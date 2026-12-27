@@ -21,8 +21,14 @@ public class ConsumerOrderCancelService {
 
     /** 只有全局事务成功返回才确认事件；确认故障不能把已提交取消伪装成失败。 */
     public void cancel(Long orderId) {
+        cancel(orderId, null);
+    }
+
+    /** 将卡片交给订单事务，沿用原有事件确认。 */
+    public void cancel(Long orderId, VoiceCommit action) {
         Long userId = Long.valueOf(authority.requireConsumer().id());
-        String xid = transaction.cancel(orderId, userId, authority.requestId());
+        String xid = action == null ? transaction.cancel(orderId, userId, authority.requestId())
+                : transaction.cancelConfirmed(orderId, userId, authority.requestId(), action);
         try { events.markGlobalCommitted(xid); }
         catch (RuntimeException exception) {
             log.warn("[主动取消] 全局提交后的Outbox待恢复，orderId={}，failureType={}",

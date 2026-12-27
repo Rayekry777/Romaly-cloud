@@ -1,0 +1,10 @@
+{
+  "protocol": "v1",
+  "version": "1.0.0",
+  "source": "working-tree",
+  "sha256": {
+    "main/resources/voice/intent.txt": "257604e2711a551eb19366e265b90fd14ee27db94e4bb7cca3161fe4cee26efd",
+    "main/java/com/roamly/voice/service/dialogue/Dialogue.java": "6084e1e735228a25974a361fd2ebdae20dfb0b2ae9f50210a7ae62f6ab907a61",
+    "test/java/com/roamly/voice/service/dialogue/DialogueTest.java": "dbbfbcdb072fb84edd37f64cca10df4e738f60f1e03df67f6904249f2eaa31ef"
+  }
+}

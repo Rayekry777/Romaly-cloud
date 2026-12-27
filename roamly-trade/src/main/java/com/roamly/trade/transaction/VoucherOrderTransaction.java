@@ -44,6 +44,15 @@ public class VoucherOrderTransaction {
             rollbackFor = Exception.class)
     public Created create(Long userId, Long productId, ProductPurchaseSnapshot product,
             int quantity, String idempotencyKey, String fingerprint) {
+        return createConfirmed(userId, productId, product, quantity, idempotencyKey, fingerprint, null);
+    }
+
+    /** 确认卡消费与库存、订单和事件处于同一事务。 */
+    @Transactional
+    @GlobalTransactional(name = "roamly-create-voucher-order", timeoutMills = 10_000,
+            rollbackFor = Exception.class)
+    public Created createConfirmed(Long userId, Long productId, ProductPurchaseSnapshot product,
+            int quantity, String idempotencyKey, String fingerprint, com.roamly.trade.service.VoiceCommit action) {
         VoucherOrderSnapshot existing = orders.findByUserAndIdempotencyKey(userId, idempotencyKey);
         if (existing != null) return replay(existing, fingerprint);
 
@@ -66,9 +75,11 @@ public class VoucherOrderTransaction {
         long merchantSubsidy = amount(orZero(product.merchantSubsidyAmount()), quantity);
         long platformDiscount = amount(orZero(product.platformDiscountAmount()), quantity);
         long payAmount = payable(total, merchantSubsidy, platformDiscount);
+        if (action != null) action.check(payAmount, parseId(product.shopId()), product.title());
         authorities.reserveStock(productId, quantity, product.version(), reserveKey(userId, idempotencyKey));
 
         long orderId = identifiers.nextId(this).longValue();
+        if (action != null) action.complete(orderId);
         VoucherOrderSnapshot order = new VoucherOrderSnapshot(orderId, userId, productId,
                 parseId(product.shopId()), product.title(), quantity, product.priceAmount(), total,
                 merchantSubsidy, platformDiscount, payAmount, "ROAMLY", "DIRECT",

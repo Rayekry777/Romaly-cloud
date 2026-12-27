@@ -20,10 +20,15 @@ def violations(root):
     business={table for tables in ownership.values() for table in tables}
     errors=[]
     namespaces={'m':'http://maven.apache.org/POM/4.0.0'}
-    for owner,tables in ownership.items():
+    # Voice is stateless with respect to SQL. Enforce module boundaries without creating a database.
+    for owner,tables in {**ownership,'voice':[]}.items():
         allowed=(set(tables)|TECHNICAL|service_technical.get(owner,set())
                  |(PROJECTIONS if owner=='discovery' else set()))
+        if owner=='voice':
+            allowed=set()
         directory=root/f'roamly-{owner}'
+        if owner=='voice' and not directory.exists():
+            continue
         pom=ET.parse(directory/'pom.xml')
         for dependency in pom.findall('.//m:dependencies/m:dependency',namespaces):
             group=dependency.findtext('m:groupId',namespaces=namespaces)

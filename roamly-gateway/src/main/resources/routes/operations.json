@@ -1,5 +1,11 @@
 [
   {
+    "method": "POST",
+    "path": "/v1/admin/applications/export",
+    "operationId": "MerchantApplicationExport_applications",
+    "owner": "merchant"
+  },
+  {
     "method": "GET",
     "path": "/v1/admin/audit-logs",
     "operationId": "AdminAuditController_list",
@@ -168,9 +174,33 @@
     "owner": "finance"
   },
   {
+    "method": "POST",
+    "path": "/v1/admin/ledger-entries/export",
+    "operationId": "FinanceExport_ledgerEntries",
+    "owner": "finance"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/ledger/export",
+    "operationId": "FinanceExport_ledger",
+    "owner": "finance"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/ledger_entries/export",
+    "operationId": "FinanceExport_ledgerEntriesLegacy",
+    "owner": "finance"
+  },
+  {
     "method": "GET",
     "path": "/v1/admin/merchant-applications",
     "operationId": "AdminMerchantApplicationController_list",
+    "owner": "merchant"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/merchant-applications/export",
+    "operationId": "MerchantApplicationExport_merchantApplications",
     "owner": "merchant"
   },
   {
@@ -198,9 +228,21 @@
     "owner": "merchant"
   },
   {
+    "method": "POST",
+    "path": "/v1/admin/merchant_applications/export",
+    "operationId": "MerchantApplicationExport_merchantApplicationsLegacy",
+    "owner": "merchant"
+  },
+  {
     "method": "GET",
     "path": "/v1/admin/orders",
     "operationId": "AdminOrderController_list",
+    "owner": "trade"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/orders/export",
+    "operationId": "TradeExport_orders",
     "owner": "trade"
   },
   {
@@ -213,6 +255,12 @@
     "method": "GET",
     "path": "/v1/admin/redemptions",
     "operationId": "AdminRedemptionController_list",
+    "owner": "trade"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/redemptions/export",
+    "operationId": "TradeExport_redemptions",
     "owner": "trade"
   },
   {
@@ -231,6 +279,12 @@
     "method": "POST",
     "path": "/v1/admin/refunds",
     "operationId": "AdminRefundController_create",
+    "owner": "finance"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/refunds/export",
+    "operationId": "FinanceExport_refunds",
     "owner": "finance"
   },
   {
@@ -264,9 +318,21 @@
     "owner": "finance"
   },
   {
+    "method": "POST",
+    "path": "/v1/admin/settlement/export",
+    "operationId": "FinanceExport_settlement",
+    "owner": "finance"
+  },
+  {
     "method": "GET",
     "path": "/v1/admin/settlements",
     "operationId": "SettlementController_listAdmin",
+    "owner": "finance"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/settlements/export",
+    "operationId": "FinanceExport_settlements",
     "owner": "finance"
   },
   {
@@ -348,6 +414,12 @@
     "owner": "identity"
   },
   {
+    "method": "POST",
+    "path": "/v1/admin/voucher-products/export",
+    "operationId": "ProductExport_voucherProducts",
+    "owner": "product"
+  },
+  {
     "method": "GET",
     "path": "/v1/admin/voucher-reviews",
     "operationId": "AdminVoucherReviewController_list",
@@ -379,87 +451,15 @@
   },
   {
     "method": "POST",
-    "path": "/v1/admin/refunds/export",
-    "operationId": "FinanceExport_refunds",
-    "owner": "finance"
-  },
-  {
-    "method": "POST",
-    "path": "/v1/admin/ledger/export",
-    "operationId": "FinanceExport_ledger",
-    "owner": "finance"
-  },
-  {
-    "method": "POST",
-    "path": "/v1/admin/ledger-entries/export",
-    "operationId": "FinanceExport_ledgerEntries",
-    "owner": "finance"
-  },
-  {
-    "method": "POST",
-    "path": "/v1/admin/ledger_entries/export",
-    "operationId": "FinanceExport_ledgerEntriesLegacy",
-    "owner": "finance"
-  },
-  {
-    "method": "POST",
-    "path": "/v1/admin/settlements/export",
-    "operationId": "FinanceExport_settlements",
-    "owner": "finance"
-  },
-  {
-    "method": "POST",
-    "path": "/v1/admin/settlement/export",
-    "operationId": "FinanceExport_settlement",
-    "owner": "finance"
-  },
-  {
-    "method": "POST",
-    "path": "/v1/admin/merchant-applications/export",
-    "operationId": "MerchantApplicationExport_merchantApplications",
-    "owner": "merchant"
-  },
-  {
-    "method": "POST",
-    "path": "/v1/admin/merchant_applications/export",
-    "operationId": "MerchantApplicationExport_merchantApplicationsLegacy",
-    "owner": "merchant"
-  },
-  {
-    "method": "POST",
-    "path": "/v1/admin/applications/export",
-    "operationId": "MerchantApplicationExport_applications",
-    "owner": "merchant"
-  },
-  {
-    "method": "POST",
-    "path": "/v1/admin/vouchers/export",
-    "operationId": "ProductExport_vouchers",
-    "owner": "product"
-  },
-  {
-    "method": "POST",
-    "path": "/v1/admin/voucher-products/export",
-    "operationId": "ProductExport_voucherProducts",
-    "owner": "product"
-  },
-  {
-    "method": "POST",
     "path": "/v1/admin/voucher_products/export",
     "operationId": "ProductExport_voucherProductsLegacy",
     "owner": "product"
   },
   {
     "method": "POST",
-    "path": "/v1/admin/orders/export",
-    "operationId": "TradeExport_orders",
-    "owner": "trade"
-  },
-  {
-    "method": "POST",
-    "path": "/v1/admin/redemptions/export",
-    "operationId": "TradeExport_redemptions",
-    "owner": "trade"
+    "path": "/v1/admin/vouchers/export",
+    "operationId": "ProductExport_vouchers",
+    "owner": "product"
   },
   {
     "method": "POST",
@@ -1342,6 +1342,36 @@
     "path": "/v1/users/{userId}/profile",
     "operationId": "UserController_profile",
     "owner": "identity"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/voice/actions/{actionId}",
+    "operationId": "getVoiceAction",
+    "owner": "trade"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/voice/actions/{actionId}/confirm",
+    "operationId": "confirmVoiceAction",
+    "owner": "trade"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/voice/sessions",
+    "operationId": "openVoiceSession",
+    "owner": "voice"
+  },
+  {
+    "method": "DELETE",
+    "path": "/v1/voice/sessions/{sessionId}",
+    "operationId": "closeVoiceSession",
+    "owner": "voice"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/voice/sessions/{sessionId}/turns",
+    "operationId": "sendVoiceTurn",
+    "owner": "voice"
   },
   {
     "method": "GET",

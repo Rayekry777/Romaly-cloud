@@ -6,7 +6,7 @@ import re
 ROOT = Path(__file__).resolve().parents[1]
 DOMAINS = {
     'identity', 'merchant', 'platform', 'content', 'product',
-    'trade', 'finance', 'support', 'discovery',
+    'trade', 'finance', 'support', 'discovery', 'voice',
 }
 ROLES = {
     'controller', 'service', 'repository', 'mapper', 'entity', 'dto', 'vo',
