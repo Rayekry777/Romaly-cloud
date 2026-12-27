@@ -13,7 +13,7 @@ import verify_database_boundaries_final as boundary
 class DatabaseBoundaryFinalTest(unittest.TestCase):
     def test_source_versions_follow_immutable_migrations(self):
         expected = {
-            "identity": "V3", "merchant": "V5", "platform": "V7",
+            "identity": "V3", "merchant": "V6", "platform": "V7",
             "content": "V3", "product": "V2", "trade": "V6",
             "finance": "V9", "support": "V2", "discovery": "V4",
         }
