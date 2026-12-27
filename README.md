@@ -4,6 +4,16 @@ Roamly Cloud 是面向本地生活场景的 Java 微服务后端，连接消费�
 
 项目由 Roamly 单体等价拆分而来，保留既有接口、权限、交易状态机和金额规则。当前交付是**单机部署、Mock 支付／退款／结算渠道的测试版**，适合学习、演示和集成验证。
 
+## AI 语音助手
+
+消费者可以从小程序进入“问问 Roamly”，通过文字或语音找店、看点评、比较套餐、查订单和券包。例如在套餐页问“这个套餐多少钱”，接着说“买第一个”，页面会展示门店、数量和实付金额。确认卡有效期为 120 秒，可以说“算了”撤回。
+
+`roamly-voice` 用 Redis 保存对话上下文，调用已有服务获取业务数据。只有点击确认卡才会向 `roamly-trade` 提交下单或取消请求。交易服务校验归属和报价，按原订单流程执行。付款仍需用户在订单页发起。
+
+**当前开发机**已通过微信开发者工具验证文字找店、套餐查价、购买预览和撤回。问答使用本地规则，未启用外部模型和音频。微服务端点击提交、真实麦克风和播放仍待端到端验证。
+
+[启动与接口协议](docs/VOICE_ASSISTANT.md) · [配置清单](docs/CONFIGURATION.md#roamly-voice) · [开发机验收](docs/DEV_VM_129.md)
+
 ## 功能概览
 
 | 领域 | 业务能力 |
@@ -16,6 +26,7 @@ Roamly Cloud 是面向本地生活场景的 Java 微服务后端，连接消费�
 | 财务 | 退款审核与执行、重试恢复、服务费、追加式账本、T+1 结算和导出 |
 | 客服 | 工单、公开消息与内部备注、私有附件、转交、标签、快捷回复和 SLA |
 | 发现 | 门店与商品投影、筛选、评分排序、代表券和全候选排序后分页 |
+| AI 助手 | 带页面上下文的多轮问答、语音转写与播报、购买和取消预览、操作结果回查 |
 
 ## 系统架构
 
@@ -27,7 +38,12 @@ flowchart TB
   GW --> PL["platform"]
   GW --> CO["content"]
   GW --> PR["product"]
-  GW --> TR["trade"]
+  GW -->|"订单与确认卡提交、回查"| TR["trade"]
+  GW -->|"会话、轮次与音频"| VO["voice"]
+  VO -->|"校验消费者"| ID
+  VO -->|"只读查询"| DI & ME & CO & PR
+  VO -->|"本人摘要、提议与撤回"| TR
+  VO -.->|"按配置启用"| AI["DashScope 意图识别与语音服务"]
   GW --> FI["finance"]
   GW --> SU["support"]
   GW --> DI["discovery"]
@@ -36,15 +52,15 @@ flowchart TB
   SU -->|"权威上下文"| ID
   ME -->|"消费资格"| TR
   ID & ME & PL & CO & PR & TR & FI & SU & DI --> DB["MySQL：九个独立库、独立账号"]
-  ID & ME & PL & CO & PR & TR & FI & SU & DI --> NC["Nacos：服务发现"]
+  ID & ME & PL & CO & PR & TR & FI & SU & DI & VO --> NC["Nacos：服务发现"]
   PR & ME & TR & FI --> MQ["RocketMQ + 本地 Outbox"]
   MQ --> DI
   MQ --> PL
   TR & PR & FI --> TC["Seata：AT 协调"]
-  GW & ID & ME & PL & TR --> RD["Redis：会话、锁、限流、实时扇出"]
+  GW & ID & ME & PL & TR & VO --> RD["Redis：会话、锁、限流、实时扇出"]
   PL --> S3["SeaweedFS：私有 S3 对象"]
   JOB["XXL-JOB"] -->|"内网执行器"| PL & TR & FI & DI
-  GW & ID & ME & PL & CO & PR & TR & FI & SU & DI --> OBS["OpenTelemetry / Prometheus / Loki / Tempo"]
+  GW & ID & ME & PL & CO & PR & TR & FI & SU & DI & VO --> OBS["OpenTelemetry / Prometheus / Loki / Tempo"]
   OBS --> GF["Grafana + Alertmanager"]
 ```
 
@@ -54,13 +70,14 @@ flowchart TB
 
 | 模块 | 职责与数据边界 |
 |---|---|
-| roamly-gateway | 214 项基线的“HTTP 方法 + 路径”路由、导出别名、请求头清理、限流和测试文档聚合；无业务数据库 |
+| roamly-gateway | 214 项基线、14 项别名、5 项助手 HTTP 操作及独立的 WebSocket 升级路由，负责请求头清理、限流和测试文档聚合 |
 | roamly-identity | 消费者、资料和管理员 |
 | roamly-merchant | 商户身份、入驻、员工、门店、地域、分类与点评 |
 | roamly-platform | 媒体元数据、对象访问、操作审计和实时连接 |
 | roamly-content | 社区内容与互动关系 |
 | roamly-product | 商品主数据、规则、库存和销量 |
-| roamly-trade | 订单、用户券、二维码和核销 |
+| roamly-trade | 订单、用户券、二维码、核销及确认卡的生成、确认和回查。V7 建立 `voice_trade_action` |
+| roamly-voice | 消费者对话、工具调用和音频通道。使用 Redis，无独立 MySQL 库 |
 | roamly-finance | 支付、退款、资金账本、服务费和结算 |
 | roamly-support | 工单、消息、附件元数据及客服工作台 |
 | roamly-discovery | 展示查询投影；不能作为库存、资金、履约或权限判断依据 |
@@ -120,6 +137,8 @@ roamly-trade/
 | 运行观测 | Boot OpenTelemetry；Prometheus 3.14.0；Grafana 13.2.2 | 指标、面板与统一追踪 |
 | 日志与告警 | Loki 3.7.8；Alloy 1.20.1；Tempo 3.1.0；Alertmanager 0.34.1 | 集中日志、OTLP、Trace 查询和内网告警路由 |
 
+AI 助手使用 DashScope Java SDK 2.22.4。默认意图模型为 `qwen-plus`，语音识别为 `paraformer-realtime-v2`，语音合成为 `cosyvoice-v2`。模型不可用时 Java 规则仍可处理支持的文字指令。
+
 ## 核心问题与解决方案
 
 | 问题 | 实现方式 | 保证的结果 |
@@ -157,10 +176,10 @@ Windows 使用上面的虚拟环境路径；Linux/macOS 改为 `.venv/bin/python
 - [日常运维](docs/OPERATIONS_RUNBOOK.md)：状态、日志、任务与排障。
 - [备份恢复与回滚](docs/BACKUP_RESTORE.md)：影响范围和操作步骤。
 
-测试环境启用文档时，访问 `http://<SERVER_HOST>:18080/doc.html`；`/v3/api-docs/{service}` 提供九服务契约。真实密码、Token、私钥及 `.env` 不进入仓库。
+测试环境启用文档时，访问 `http://<SERVER_HOST>:18080/doc.html`；`/v3/api-docs/{service}` 按配置聚合九个业务域和语音服务的契约。语音服务还需打开 `VOICE_DOCS_ENABLED`。真实密码、Token、私钥及 `.env` 不进入仓库。
 
 ## 验证范围
 
-冻结基线 214 项公开操作已承接，业务验收中无法解释的差异为零；九库 51 张业务表保持唯一归属。[验证数据入口](docs/README.md#验证数据)提供原始结果。上述结论属于单机 Mock 测试环境，不代表生产吞吐或高可用能力。
+冻结基线 214 项公开操作已承接，业务验收中无法解释的差异为零；新增的 5 项助手 HTTP 操作与 WebSocket 路由单独维护。交易域增加确认卡表后，九库共 52 张业务表，每张表归属唯一。[验证数据入口](docs/README.md#验证数据)提供原始结果。上述结论属于单机 Mock 测试环境，不代表生产吞吐或高可用能力。
 
 生产化后续包括 TLS/mTLS、多实例与多 Broker、异机加密灾备、真实金融渠道，以及生产数据库在线迁移和切换。

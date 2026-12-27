@@ -21,7 +21,37 @@ sequenceDiagram
   S-->>C: 原业务结果或明确失败
 ```
 
-Gateway匹配214项基线和14项已审查导出别名，字面路径优先，未知路径无发现式兜底。`/api`兼容由网关处理，内部与歧义路径被拒绝。清理外部注入的内部身份、XID和转发上下文头，用户Bearer交由业务服务校验。
+Gateway 匹配 214 项基线、14 项已审查导出别名和 5 项助手 HTTP 操作，字面路径优先，未知路径无发现式兜底。`/api`兼容由网关处理，内部与歧义路径被拒绝。清理外部注入的内部身份、XID和转发上下文头，用户Bearer交由业务服务校验。
+
+## AI 助手的权限与数据流
+
+`roamly-voice` 没有业务库账号。网关将会话、轮次、关闭会话及独立的 WebSocket 升级交给 voice，将确认和结果查询直接交给 trade。入口归属见[助手 HTTP 操作清单](../baseline/voice-operations.json)。
+
+```mermaid
+sequenceDiagram
+  participant U as 用户小程序
+  participant G as Gateway
+  participant V as voice
+  participant T as trade
+  U->>G: 输入文字或最终转写
+  G->>V: 提交带上下文版本的轮次
+  V->>T: 签名请求购买或取消预览
+  T-->>V: 待确认提议与有效期
+  V-->>G: 回复和确认卡
+  G-->>U: 展示内容与金额
+  alt 用户点击确认
+    U->>G: actionId 和 sessionId
+    G->>T: 校验本人、时效和业务状态
+    T-->>G: 原操作的执行结果
+    G-->>U: 展示结果或进入订单页
+  else 用户撤回
+    U->>G: 输入算了
+    G->>V: 提交下一轮
+    V->>T: 作废未执行的提议
+  end
+```
+
+voice 分别使用 `identity.consumer.verify` 和 `trade.voice.propose`。后者仅供读取本人摘要、生成提议及撤回。`POST /internal/v1/voice/proposals` 不经网关公开。音频票据不能代替消费者登录，模型返回的信息也不能授予交易权限。支付由用户在原订单页发起。
 
 ## 内部身份与重放保护
 
@@ -41,7 +71,7 @@ SSE/WebSocket在连接时校验权威会话，管理员失效事件与签名Redi
 
 CORS接受显式Origin白名单。Redis DB4按路由与身份/地址摘要维护令牌桶，当前默认每秒20、突发40，不保存Bearer原文。耗尽429，限流存储不可用503；需识别Cloud Gateway连接失败的允许哨兵值，不能仅以未抛异常判断成功。
 
-测试环境聚合九服务OpenAPI，Knife4j为唯一/doc.html入口。Gateway默认关闭文档，prod显式关闭；其他服务的Profile逐项配置。Actuator和中间件只在内网，管理界面通过SSH隧道访问。
+测试网关可聚合九个业务域及 voice 的 OpenAPI，Knife4j 入口为 `/doc.html`。Gateway 基础配置默认关闭文档，discovery 配置默认启用，prod 显式关闭。语音契约还须启用 `VOICE_DOCS_ENABLED`。Actuator和中间件只在内网，管理界面通过SSH隧道访问。
 
 ## 业务范围内的隔离规则
 

@@ -9,12 +9,14 @@
 | [开发契约](../BACKEND_DEVELOPMENT.md) | 服务边界、接口、编码、事务和验证规范 |
 | [数据库结构](../DATABASE_SCHEMA.md) | 当前九库表、字段类型、主键、唯一约束和索引 |
 | [本地开发](LOCAL_DEVELOPMENT.md) | 构建测试、IDEA、配置与SSH隧道 |
+| [AI 语音助手](VOICE_ASSISTANT.md) | 文字查询、音频票据、内部签名、确认卡与故障排查 |
 | [配置参考](CONFIGURATION.md) | 应用变量、默认值、敏感性与Profile |
 
 ## 部署与运维
 
 | 文档 | 用途 |
 |---|---|
+| [开发机验收](DEV_VM_129.md) | 现有开发网关、微信开发者工具联调结果与时区设置 |
 | [部署指南](DEPLOYMENT.md) | 通用首次搭建流程、组件装配、初始化与版本更新 |
 | [日常运维与排障](OPERATIONS_RUNBOOK.md) | 目标参数、状态、日志、应用启停与常见故障 |
 | [备份恢复与回滚](BACKUP_RESTORE.md) | 维护窗口、校验、隔离恢复和前向兼容回滚 |
@@ -34,6 +36,7 @@
 |---|---|
 | 公开操作与归属 | [implementation-matrix.json](baseline/implementation-matrix.json)、[operations.json](baseline/operations.json) |
 | 已解释契约差异 | [contract-drift.json](baseline/contract-drift.json) |
+| 语音接口和对话核心 | [助手 HTTP 操作归属](baseline/voice-operations.json)、[对话核心校验清单](voice-core.json) |
 | 运行OpenAPI快照 | [openapi目录](openapi)，当前接口仍以实际端点为准 |
 | 表归属与技术表 | [table-ownership.json](table-ownership.json)、[service-technical-tables.json](service-technical-tables.json) |
 | 最终业务验收 | [parity-final.json](verification/parity-final.json)、[final-delivery.json](verification/final-delivery.json) |
