@@ -48,6 +48,25 @@ public class AdminAuthServiceImpl implements AdminAuthService {
         this.mapper = mapper; this.redis = redis; this.adminStpLogic = adminStpLogic;
     }
 
+    /** 使用已验证的本地绑定，禁用账号不发放会话，强制改密仍受原有拦截器约束。 */
+    @Override
+    public AdminAuthTokenVO exchangeVerifiedTicket(long adminId) {
+        AdminUser admin = mapper.selectById(adminId);
+        if (admin == null || !AdminStatus.ACTIVE.name().equals(admin.getStatus())) {
+            throw new BusinessException(403, "ADMIN_BINDING_DENIED", "该环境管理员不可用");
+        }
+        adminStpLogic.login(admin.getId(), 1800L);
+        SaTokenInfo token = adminStpLogic.getTokenInfo();
+        try {
+            audit.record(adminId, "ADMIN_SSO_LOGIN", "ADMIN_USER", Long.toString(adminId), "SUCCEEDED", null);
+        } catch (RuntimeException ex) {
+            adminStpLogic.logout();
+            throw ex;
+        }
+        return new AdminAuthTokenVO(token.getTokenValue(), token.getTokenTimeout(),
+                Boolean.TRUE.equals(admin.getForcePasswordChange()));
+    }
+
     /** 校验登录并签发只属于 ADMIN 域的令牌。 */
     @Override
     public AdminAuthTokenVO login(AdminLoginDTO request, String clientAddress) {
@@ -207,7 +226,8 @@ public class AdminAuthServiceImpl implements AdminAuthService {
         return new BusinessException(503, "ADMIN_AUTH_SERVICE_UNAVAILABLE", "管理员认证服务暂不可用", exception);
     }
     private List<String> permissions(AdminRole role) { return switch (role) {
-        case PLATFORM_ADMIN -> List.of("DASHBOARD_READ", "ADMIN_USER_MANAGE", "MERCHANT_APPLICATION_REVIEW", "SHOP_GOVERN", "VOUCHER_REVIEW", "TRADE_READ", "REFUND_MANAGE", "COMMISSION_MANAGE", "SETTLEMENT_MANAGE", "AUDIT_READ", "CUSTOMER_SERVICE_READ", "CUSTOMER_SERVICE_MANAGE");
+        case PLATFORM_ADMIN -> List.of("DASHBOARD_READ", "ADMIN_USER_MANAGE", "MERCHANT_APPLICATION_REVIEW", "SHOP_GOVERN", "VOUCHER_REVIEW", "TRADE_READ", "REFUND_MANAGE", "COMMISSION_MANAGE", "SETTLEMENT_MANAGE", "AUDIT_READ", "CUSTOMER_SERVICE_READ", "CUSTOMER_SERVICE_MANAGE",
+            "AI_READ", "AI_EDIT", "AI_PUBLISH", "AI_ROLLBACK", "MONITOR_READ", "DIAGNOSTIC_READ", "ALERT_ACK", "ALERT_MANAGE");
         case MERCHANT_REVIEWER -> List.of("DASHBOARD_READ", "MERCHANT_APPLICATION_REVIEW", "SHOP_GOVERN", "VOUCHER_REVIEW");
         case FINANCE -> List.of("DASHBOARD_READ", "TRADE_READ", "REFUND_MANAGE", "COMMISSION_MANAGE", "SETTLEMENT_MANAGE");
         case CUSTOMER_SERVICE -> List.of("DASHBOARD_READ", "TRADE_READ", "REFUND_MANAGE", "CUSTOMER_SERVICE_READ", "CUSTOMER_SERVICE_MANAGE");

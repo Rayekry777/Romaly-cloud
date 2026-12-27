@@ -7,6 +7,9 @@ import com.roamly.identity.vo.CurrentAdminVO;
 
 /** 管理员登录域服务。 */
 public interface AdminAuthService {
+    /** 仅在服务端消费受信换票记录后创建本环境的管理会话。 */
+    AdminAuthTokenVO exchangeVerifiedTicket(long adminId);
+
     /** 校验用户名密码并创建独立管理员会话。 */
     AdminAuthTokenVO login(AdminLoginDTO request, String clientAddress);
     /** 返回当前启用管理员摘要。 */

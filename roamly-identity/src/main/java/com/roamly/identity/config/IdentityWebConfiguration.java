@@ -30,7 +30,9 @@ public class IdentityWebConfiguration implements WebMvcConfigurer {
     }
     @Bean public org.springdoc.core.customizers.OperationCustomizer stableRuntimeOperationIds() {
         // The monolith's enabled Knife4j extension publishes Controller_method, overriding annotation IDs.
-        return (operation,handler)->operation.operationId(handler.getBeanType().getSimpleName()+"_"+handler.getMethod().getName());
+        return (operation,handler)->handler.getBeanType() == com.roamly.identity.controller.AgentMemoryController.class
+                || handler.getBeanType() == com.roamly.identity.controller.AgentHistoryController.class
+                ? operation : operation.operationId(handler.getBeanType().getSimpleName()+"_"+handler.getMethod().getName());
     }
     @Override public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(new SaInterceptor(handler->StpUtil.checkLogin())).addPathPatterns("/v1/**")
