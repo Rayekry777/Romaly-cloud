@@ -30,7 +30,7 @@ mvn -B --no-transfer-progress -pl roamly-product -am dependency:tree
 ## IDEA Run/Debug
 
 1. 以根pom.xml导入Maven聚合工程，Project SDK与Maven Runner均选择21。
-2. 选择目标模块的Spring Boot Application主类；每个服务独立运行配置，不把十个Application误当一个应用。
+2. 为每个 Spring Boot 入口单独配置运行参数。完整环境有 Gateway、九个持有业务库的服务和 `roamly-voice`，共 11 个应用。
 3. 在运行配置设置目标服务实际必需环境变量，来源为[配置参考](CONFIGURATION.md)；IDEA不会默认自动加载.env文件。
 4. 独立调试时可保持Nacos关闭，并设置该模块已有的内部客户端URL配置；需要跨服务调用时先准备签名私钥、接收方公钥scope与对应依赖。
 5. 使用discovery Profile时提供Nacos地址、用户和密码；命名空间roamly-dev、组ROAMLY是当前源码约定。
@@ -65,6 +65,12 @@ ssh -i <SSH_KEY_PATH> -N -L 127.0.0.1:13306:<MYSQL_CONTAINER_IP>:3306 <SSH_USER>
 IDEA配置DB_HOST=127.0.0.1、DB_PORT=13306；服务器容器中的DB_HOST仍应是mysql。Redis类似转发6379，账号密码使用受限配置。容器重建可能换IP，连接拒绝时重新查询并重建隧道。隧道终端关闭即停止转发，不修改Docker端口。
 
 需要连接多种服务时使用多个127.0.0.1绑定隧道。不要通过临时公开MySQL/Redis管理端口解决联调问题。
+
+## 本地调试 AI 助手
+
+用 `com.roamly.voice.VoiceApplication` 启动助手。先配置 Redis、服务发现和两组内部调用签名，再设 `VOICE_ENABLED=true`。默认可以只验证文字查询，不需要麦克风或外部模型。网关通过 `lb://roamly-voice` 寻址。先在 `trade` 应用 V7，需测试购买预览时再开启交易开关。
+
+从小程序套餐页问“这个套餐多少钱”，先检查 `/api/v1/voice/sessions` 和后续轮次是否返回 200。语音服务的契约可在开启对应文档开关后通过 `/v3/api-docs/voice` 查看，交易确认和回查则查看 `/v3/api-docs/trade`。详见[助手联调指南](VOICE_ASSISTANT.md)。
 
 ## 接口联调
 

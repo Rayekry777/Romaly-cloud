@@ -27,6 +27,7 @@
 | 调度 | XXL_JOB_ENABLED、ADMIN_ADDRESSES、ACCESS_TOKEN、EXECUTOR_* | 任务存在且启用；本地兼容调度互斥 |
 | 渠道 | RAY_PAYMENT_MODE、RAY_REFUND_MOCK_OUTCOME、RAY_SETTLEMENT_MOCK_OUTCOME | 当前Mock测试，异常outcome只用于受控演练 |
 | 租约 | RAY_REFUND_LEASE_SECONDS、RAY_SETTLEMENT_LEASE_SECONDS | 默认30秒，数据库时钟裁决，配置有源码范围限制 |
+| AI 语音助手 | `VOICE_ENABLED`、`VOICE_AUDIO_ENABLED`、`VOICE_ACTIONS_ENABLED` | 前两项由 voice 控制，交易开关以 trade 的设置为准。详见[助手指南](VOICE_ASSISTANT.md) |
 | 观测 | OTEL_*、MANAGEMENT_* | 发布Compose还注入OTLP与采样参数，以有效运行配置为准 |
 
 密码、PRIVATE_KEY、SECRET、TOKEN及信任身份配置均不得提交真实值。公钥非私密，但信任scope也是授权配置，修改需审查。不要把默认空字符串当作合法生产配置。
@@ -497,6 +498,30 @@
 | `NACOS_USERNAME` | 空值 | 普通参数 | [YAML](../roamly-trade/src/main/resources/application.yml) |
 | `NACOS_PASSWORD` | 空值 | 敏感/授权配置 | [YAML](../roamly-trade/src/main/resources/application.yml) |
 | `MANAGEMENT_SERVER_PORT` | 9090 | 普通参数 | [YAML](../roamly-trade/src/main/resources/application.yml) |
+| `VOICE_ACTIONS_ENABLED` | false | 控制助手购买和取消提议及确认，关闭后仍可查询本人结果和撤回提议 | [YAML](../roamly-trade/src/main/resources/application.yml) |
+
+## roamly-voice
+
+[基础配置](../roamly-voice/src/main/resources/application.yml) 与 [discovery 配置](../roamly-voice/src/main/resources/application-discovery.yml) 分开加载。服务使用 Redis 保存短期会话，无独立 MySQL 数据源。下表中的空值只表示未配置。
+
+| 变量 | 默认值 | 用途 |
+|---|---|---|
+| `SERVER_PORT` | `8080` | 容器内服务端口，本机运行多个服务时分配不同端口 |
+| `REDIS_HOST`、`REDIS_PORT`、`REDIS_PASSWORD` | 主机必填，端口 `6379`，密码默认空 | 读取会话、单次票据、响应和锁，密码按部署环境注入 |
+| `NACOS_SERVER_ADDR`、`NACOS_USERNAME`、`NACOS_PASSWORD` | 启用 `discovery` 时必填 | 命名空间 `roamly-dev`，分组 `ROAMLY` |
+| `RAY_INTERNAL_KEY_ID`、`RAY_INTERNAL_PRIVATE_KEY` | 空 | 给 identity 的请求签名，权限 `identity.consumer.verify` |
+| `VOICE_TRADE_KEY_ID`、`VOICE_TRADE_PRIVATE_KEY` | 空 | 给 trade 的请求单独签名，权限 `trade.voice.propose` |
+| `VOICE_ENABLED` | `false` | 开启登录后的会话和文字轮次 |
+| `VOICE_AUDIO_ENABLED` | `false` | 同时配置模型密钥后才签发音频票据 |
+| `DASHSCOPE_API_KEY` | 空 | 仅注入 voice 进程。无密钥时用本地规则处理文字 |
+| `VOICE_MODEL` | `qwen-plus` | 意图及参数提取 |
+| `VOICE_ASR_MODEL` | `paraformer-realtime-v2` | 语音识别 |
+| `VOICE_TTS_MODEL`、`VOICE_SPEAKER` | `cosyvoice-v2`、`longwan_v2` | 语音合成和音色 |
+| `VOICE_ORIGIN` | `https://servicewechat.com` | 允许的音频 WebSocket 来源 |
+| `VOICE_DOCS_ENABLED` | `false` | 语音服务 OpenAPI。网关聚合还需启用 `GATEWAY_DOCS_ENABLED` |
+| `VOICE_ACTIONS_ENABLED` | `false` | voice 配置也声明了此变量，实际出卡与确认权限由交易进程校验 |
+
+在 identity 和 trade 各自的 `INTERNAL_TRUSTED_KEYS_JSON` 中追加对应公钥与最小权限，保留已有调用方。签名、HTTP 追踪头和数据库时区的联调配置见[开发机验收](DEV_VM_129.md)。修改环境变量后需让目标进程加载新环境，单纯重启旧容器不会更新其创建时的变量。
 
 ## Compose与服务端配置
 
