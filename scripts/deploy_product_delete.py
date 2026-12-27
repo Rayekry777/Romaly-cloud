@@ -11,7 +11,6 @@ import yaml
 
 from artifact_integrity import require_embedded_dependencies
 from product_merchant_env import ensure_product_merchant_env
-from product_media_write_env import ensure_product_media_write_env
 from product_trade_env import ensure_product_trade_env
 from remote import connect, execute, REMOTE_ROOT
 from rocketmq_security import ensure_security, SECURITY
@@ -27,7 +26,6 @@ SOURCES = ['roamly-product', 'roamly-platform', 'roamly-clients', 'roamly-api',
            'roamly-infrastructure', 'pom.xml', 'deploy/Dockerfile.runtime', 'deploy/Healthcheck.java',
            'scripts/deploy_product_delete.py', 'scripts/verify_product_delete.py',
            'scripts/product_trade_env.py', 'scripts/merchant_trade_env.py',
-           'scripts/product_media_write_env.py', 'scripts/product_media_env.py',
            'scripts/product_merchant_env.py', 'scripts/product_shop_env.py',
            'scripts/content_shop_env.py', 'scripts/service_identity_keys.py',
            'scripts/rocketmq_security.py', 'scripts/artifact_integrity.py', 'scripts/vm_tunnel.py']
@@ -68,7 +66,6 @@ def main():
     with connect() as ssh:
         merchant_receiver, merchant_caller, shop_caller, merchant_credentials = \
             ensure_product_merchant_env(ssh)
-        media_receiver, media_caller, media_credentials, _ = ensure_product_media_write_env(ssh)
         trade_receiver, product_trade_caller, _, trade_credentials = ensure_product_trade_env(ssh)
         ensure_security(ssh)
         with ssh.open_sftp() as sftp:
@@ -118,9 +115,8 @@ def main():
                        and '/product-merchant/product-merchant-' not in value
                        and value != SECURITY + '/product-audit.env']
         product_env.extend([shop_caller, merchant_caller, SECURITY + '/product-audit.env'])
-        product_env = [value for value in product_env if '/product-trade/product-' not in value
-                       and '/product-media/product-media-' not in value]
-        product_env.extend([product_trade_caller, media_caller])
+        product_env = [value for value in product_env if '/product-trade/product-' not in value]
+        product_env.append(product_trade_caller)
         compose['services']['product']['env_file'] = product_env
         merchant_env = [value for value in compose['services']['merchant']['env_file']
                         if '/product-shop/merchant-' not in value
@@ -130,10 +126,8 @@ def main():
         compose['services']['platform']['image'] = images['platform']
         platform_env = [value for value in compose['services']['platform']['env_file']
                         if value not in {SECURITY + '/platform-audit.env',
-                                         SECURITY + '/platform-dead-letter.env'}
-                        and '/product-media/platform-' not in value]
-        platform_env.extend([SECURITY + '/platform-audit.env', SECURITY + '/platform-dead-letter.env',
-                             media_receiver])
+                                         SECURITY + '/platform-dead-letter.env'}]
+        platform_env.extend([SECURITY + '/platform-audit.env', SECURITY + '/platform-dead-letter.env'])
         compose['services']['platform']['env_file'] = platform_env
         compose['services']['trade']['image'] = images['trade']
         trade_env = [value for value in compose['services']['trade']['env_file']
@@ -210,7 +204,6 @@ def main():
             'productRelease': product_release, 'platformRelease': platform_release,
             'merchantRelease': merchant_release, 'credentialPath': merchant_credentials,
             'tradeRelease': trade_release, 'tradeCredentialPath': trade_credentials,
-            'mediaCredentialPath': media_credentials,
             'databaseMigration': {'merchant': 'V4', 'product': 'V2', 'trade': 'V2', 'platform': 'V6'},
             'createdFixtureCount': result['productCount'], 'createdOrderCount': result['orderCount'],
             'auditEventCount': result['eventCount'], 'deployedOpenApiVerified': True,
