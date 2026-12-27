@@ -3,7 +3,7 @@
     "frozenBaselineOperations": 214,
     "deployedPublicOperationsCovered": 214,
     "missingPublicOperations": 0,
-    "extraInternalOperations": 86,
+    "extraInternalOperations": 87,
     "gatewayBaselineRoutes": 214,
     "gatewayReviewedAliases": 14,
     "securityMatchedOperations": 214,

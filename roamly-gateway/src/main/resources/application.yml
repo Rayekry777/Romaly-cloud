@@ -31,6 +31,14 @@ spring:
     gateway:
       server:
         webflux:
+          # 显式配置列表会替换框架默认值。保留已有流类型，按块刷新助手 NDJSON。
+          streaming-media-types:
+            - text/event-stream
+            - application/stream+json
+            - application/grpc
+            - application/grpc+protobuf
+            - application/grpc+json
+            - application/x-ndjson
           httpclient:
             connect-timeout: 3000
           filter:

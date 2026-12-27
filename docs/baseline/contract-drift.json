@@ -3,7 +3,7 @@
     "operationIdDrift": 128,
     "responseDeclarationDrift": 177,
     "missingResponseDeclarationOperations": 61,
-    "extraInternalOperations": 86,
+    "extraInternalOperations": 87,
     "gatewayReviewedAliases": 14
   },
   "operationIdDifferences": [
@@ -7574,6 +7574,25 @@
             }
           ],
           "openApiEvidence": "docs/openapi/platform-deployed.json"
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/internal/v1/voice/proposals",
+      "services": [
+        {
+          "service": "trade",
+          "operationId": "propose",
+          "responses": [
+            "200"
+          ],
+          "security": [
+            {
+              "ServiceIdentity": []
+            }
+          ],
+          "openApiEvidence": "docs/openapi/trade-deployed.json"
         }
       ]
     },

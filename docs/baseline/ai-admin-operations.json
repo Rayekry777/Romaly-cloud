@@ -1,0 +1,80 @@
+[
+  {
+    "method": "GET",
+    "path": "/v1/admin/ai/config",
+    "operationId": "getAdminAiConfig",
+    "owner": "platform"
+  },
+  {
+    "method": "PUT",
+    "path": "/v1/admin/ai/draft",
+    "operationId": "putAdminAiDraft",
+    "owner": "platform"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/ai/draft/validate",
+    "operationId": "postAdminAiDraftValidate",
+    "owner": "platform"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/ai/probes",
+    "operationId": "postAdminAiProbes",
+    "owner": "platform"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/ai/confirmations",
+    "operationId": "postAdminAiConfirmations",
+    "owner": "platform"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/ai/releases",
+    "operationId": "postAdminAiReleases",
+    "owner": "platform"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/ai/releases/{id}",
+    "operationId": "getAdminAiReleasesId",
+    "owner": "platform"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/ai/releases/by-request/{key}",
+    "operationId": "getAdminAiReleasesByRequestKey",
+    "owner": "platform"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/ai/rollbacks",
+    "operationId": "postAdminAiRollbacks",
+    "owner": "platform"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/ai/revisions",
+    "operationId": "getAdminAiRevisions",
+    "owner": "platform"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/ai/revisions/{id}",
+    "operationId": "getAdminAiRevisionsId",
+    "owner": "platform"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/ai/capabilities",
+    "operationId": "getAdminAiCapabilities",
+    "owner": "platform"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/ai/usage",
+    "operationId": "getAdminAiUsage",
+    "owner": "platform"
+  }
+]

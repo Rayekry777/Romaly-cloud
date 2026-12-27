@@ -350,6 +350,112 @@
         ]
       }
     },
+    "/v1/voice/actions/{actionId}/confirm": {
+      "post": {
+        "tags": [
+          "语音助手交易"
+        ],
+        "summary": "点击确认当前交易卡片",
+        "operationId": "confirmVoiceAction",
+        "parameters": [
+          {
+            "name": "actionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Confirm"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "操作成功",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultOutcome"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求不合法",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultOutcome"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "登录已失效",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultOutcome"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "资源不存在",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultOutcome"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "状态或报价已变化",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultOutcome"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "功能关闭或依赖不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultOutcome"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
     "/v1/users/me/vouchers/{voucherId}/qr-tokens": {
       "post": {
         "tags": [
@@ -1356,6 +1462,44 @@
         ]
       }
     },
+    "/internal/v1/voice/proposals": {
+      "post": {
+        "tags": [
+          "voice-proposal-controller"
+        ],
+        "operationId": "propose",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TradeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Card"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ServiceIdentity": []
+          }
+        ]
+      }
+    },
     "/internal/v1/support/merchant-trade-context": {
       "post": {
         "tags": [
@@ -1832,6 +1976,102 @@
         "security": [
           {
             "ServiceIdentity": []
+          }
+        ]
+      }
+    },
+    "/v1/voice/actions/{actionId}": {
+      "get": {
+        "tags": [
+          "语音助手交易"
+        ],
+        "summary": "核对个人操作结果",
+        "operationId": "getVoiceAction",
+        "parameters": [
+          {
+            "name": "actionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "操作成功",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultOutcome"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求不合法",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultOutcome"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "登录已失效",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultOutcome"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "资源不存在",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultOutcome"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "状态或报价已变化",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultOutcome"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "功能关闭或依赖不可用",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultOutcome"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务器内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
           }
         ]
       }
@@ -3889,6 +4129,51 @@
           }
         }
       },
+      "Confirm": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "maxLength": 36,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "sessionId"
+        ]
+      },
+      "Outcome": {
+        "type": "object",
+        "properties": {
+          "actionId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "orderId": {
+            "type": "string"
+          },
+          "orderStatus": {
+            "type": "string"
+          }
+        }
+      },
+      "ResultOutcome": {
+        "type": "object",
+        "description": "统一成功响应",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/Outcome"
+          }
+        }
+      },
       "ResultVoucherQrTokenVO": {
         "type": "object",
         "description": "统一成功响应",
@@ -4120,6 +4405,67 @@
         "required": [
           "code"
         ]
+      },
+      "TradeRequest": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          },
+          "turnId": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "op": {
+            "type": "string"
+          },
+          "shopId": {
+            "type": "string"
+          },
+          "targetId": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "filter": {
+            "type": "string"
+          }
+        }
+      },
+      "Card": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "shopId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "payAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "actionId": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string"
+          }
+        }
       },
       "MerchantSupportTradeContextQuery": {
         "description": "客服商户建单所需的交易关联资源查询",

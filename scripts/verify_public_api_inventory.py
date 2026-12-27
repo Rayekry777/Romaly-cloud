@@ -95,7 +95,13 @@ def build_inventory() -> tuple[dict[str, Any], dict[str, Any]]:
         for key, owner in voice.items():
             if not any(item["service"] == owner for item in current.get(key, [])):
                 raise AssertionError(f"Missing deployed voice operation {key}")
-    extras = sorted(set(current) - baseline_keys - set(voice))
+    ai = {(row["method"],row["path"]): row["owner"]
+          for row in load_json(BASELINE_DIR / "ai-admin-operations.json")}
+    if len(ai) != 13 or set(ai.values()) != {"platform"}:
+        raise AssertionError("AI administration must be owned by platform")
+    if set(ai) & set(current) and any(not any(v["service"] == "platform" for v in current.get(k, [])) for k in ai):
+        raise AssertionError("Incomplete AI administration deployment")
+    extras = sorted(set(current) - baseline_keys - set(voice) - set(ai))
     non_internal_extras = [key for key in extras if not key[1].startswith("/internal/")]
     if missing or non_internal_extras:
         raise AssertionError(
@@ -110,7 +116,9 @@ def build_inventory() -> tuple[dict[str, Any], dict[str, Any]]:
         raise AssertionError("Gateway does not cover the complete frozen public baseline")
     if not set(voice.items()).issubset({((r["method"],r["path"]),r["owner"]) for r in routes}):
         raise AssertionError("Voice gateway route ownership drift")
-    aliases = gateway_keys - baseline_keys - set(voice)
+    if not set(ai.items()).issubset({((r["method"],r["path"]),r["owner"]) for r in routes}):
+        raise AssertionError("AI gateway route ownership drift")
+    aliases = gateway_keys - baseline_keys - set(voice) - set(ai)
     if aliases != ALLOWED_GATEWAY_ALIASES:
         raise AssertionError("Gateway aliases differ from the reviewed 14-route allowlist")
 

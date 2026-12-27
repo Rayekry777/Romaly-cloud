@@ -12,6 +12,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Value;
@@ -150,6 +153,40 @@ class GatewayRoutingTest {
         assertEquals(404, request("POST", path).statusCode());
     }
 
+    @Test void forwardsTheFirstAssistantCardBeforeUpstreamFinishes() throws Exception {
+        String path = "/v1/voice/sessions/test-session/turns/test-stream/events";
+        var release = new CountDownLatch(1);
+        var upstream = UPSTREAMS.get("voice");
+        var context = upstream.createContext(path, exchange -> {
+            try (exchange) {
+                exchange.getResponseHeaders().set("Content-Type", "application/x-ndjson;charset=UTF-8");
+                exchange.sendResponseHeaders(200, 0);
+                var out = exchange.getResponseBody();
+                out.write("{\"type\":\"card\"}\n".getBytes(StandardCharsets.UTF_8));
+                out.flush();
+                if (!release.await(12, TimeUnit.SECONDS)) return;
+                out.write("{\"type\":\"done\"}\n".getBytes(StandardCharsets.UTF_8));
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+            }
+        });
+        try {
+            var request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/api" + path + "?afterSeq=0"))
+                    .header("Accept", "application/x-ndjson").GET().build();
+            var response = client.sendAsync(request, HttpResponse.BodyHandlers.ofLines()).get(6, TimeUnit.SECONDS);
+            assertEquals(200, response.statusCode());
+            try (var lines = response.body()) {
+                var iterator = lines.iterator();
+                assertEquals("{\"type\":\"card\"}", CompletableFuture.supplyAsync(iterator::next).get(3, TimeUnit.SECONDS));
+                release.countDown();
+                assertEquals("{\"type\":\"done\"}", CompletableFuture.supplyAsync(iterator::next).get(3, TimeUnit.SECONDS));
+            }
+        } finally {
+            release.countDown();
+            upstream.removeContext(context);
+        }
+    }
+
     @Test void voiceRoutesUseReviewedOwnersAndUpgradeOnly() throws Exception {
         var route=routes.getRoutes().filter(candidate -> candidate.getId().equals("voice-websocket")).blockFirst();
         assertNotNull(route);
@@ -158,13 +195,25 @@ class GatewayRoutingTest {
         assertFalse(matches(route,"GET","/v1/voice/ws",false));
         assertFalse(matches(route,"POST","/v1/voice/ws",true));
         var ops=JSON.readTree(Files.readString(Path.of("../docs/baseline/voice-operations.json")));
-        assertEquals(5,ops.size());
+        assertEquals(23,ops.size());
         for (var op:ops) {
             String path=op.path("path").asString().replaceAll("\\{[^}]+}","123");
             var response=request(op.path("method").asString(),"/api"+path);
             assertEquals(200,response.statusCode());
             assertEquals(op.path("owner").asString(),JSON.readTree(response.body()).path("owner").asString());
         }
+    }
+
+    @Test void aiOperationsBelongOnlyToPlatform() throws Exception {
+        var ops=JSON.readTree(Files.readString(Path.of("../docs/baseline/ai-admin-operations.json")));
+        assertEquals(13,ops.size());
+        for (var op:ops) {
+            String path=op.path("path").asString().replace("{id}","123").replace("{key}","test-1234");
+            var response=request(op.path("method").asString(),"/api"+path);
+            assertEquals(200,response.statusCode(),path);
+            assertEquals("platform",JSON.readTree(response.body()).path("owner").asString());
+        }
+        assertEquals(404, request("POST","/api/internal/v1/ai/sync").statusCode());
     }
 
     @Test void merchantWebSocketUsesOnlyReviewedUpgradePaths() {

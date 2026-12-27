@@ -33,10 +33,28 @@ class PublicApiInventoryTest(unittest.TestCase):
                          self.matrix["summary"]["implementationStatusCounts"])
 
     def test_extra_routes_are_explicitly_bounded(self):
-        self.assertEqual(86, self.matrix["summary"]["extraInternalOperations"])
+        self.assertEqual(87, self.matrix["summary"]["extraInternalOperations"])
+        proposal, = [row for row in self.drift["extraInternalOperations"]
+                     if row["path"] == "/internal/v1/voice/proposals"]
+        self.assertEqual("POST", proposal["method"])
+        owner, = proposal["services"]
+        self.assertEqual("trade", owner["service"])
+        self.assertEqual([{"ServiceIdentity": []}], owner["security"])
         self.assertEqual(14, self.matrix["summary"]["gatewayReviewedAliases"])
         self.assertTrue(all(row["path"].startswith("/internal/")
                             for row in self.drift["extraInternalOperations"]))
+
+    def test_assistant_extensions_match_the_deployed_service_and_operation_id(self):
+        deployed = inventory.deployed_operations()
+        for name, expected_count in (("voice", 23), ("ai-admin", 13)):
+            ops = inventory.load_json(inventory.BASELINE_DIR / f"{name}-operations.json")
+            self.assertEqual(expected_count, len(ops))
+            self.assertEqual(expected_count, len({(op["method"], op["path"]) for op in ops}))
+            for op in ops:
+                route = (op["method"], op["path"])
+                with self.subTest(route=route):
+                    self.assertEqual([(op["owner"], op["operationId"])],
+                                     [(v["service"], v["operationId"]) for v in deployed.get(route, [])])
 
     def test_contract_drift_is_reported_instead_of_hidden(self):
         self.assertGreater(self.drift["summary"]["operationIdDrift"], 0)
