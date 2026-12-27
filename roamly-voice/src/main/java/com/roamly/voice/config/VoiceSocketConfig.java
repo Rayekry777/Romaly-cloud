@@ -35,12 +35,14 @@ public class VoiceSocketConfig implements WebSocketConfigurer, HandshakeIntercep
             ServerHttpResponse res,
             WebSocketHandler handler,
             Map<String, Object> attrs) {
+        var policy = sessions.audioPolicy().stamp();
         String sid = sessions.consume(req.getHeaders().getFirst("X-Voice-Ticket"));
-        if (sid == null) {
+        if (sid == null || !policy.equals(sessions.audioPolicy().stamp())) {
             res.setStatusCode(HttpStatus.UNAUTHORIZED);
             return false;
         }
         attrs.put("voice.sid", sid);
+        attrs.put("voice.policy", policy);
         return true;
     }
 

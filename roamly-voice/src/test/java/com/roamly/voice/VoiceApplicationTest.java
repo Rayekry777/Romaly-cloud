@@ -46,6 +46,9 @@ class VoiceApplicationTest {
                         HttpRequest.newBuilder(URI.create(base + "/v3/api-docs")).build(),
                         HttpResponse.BodyHandlers.ofString());
         assertEquals(200, docs.statusCode());
+        assertTrue(docs.body().contains("listVoiceHomePicks"));
+        assertTrue(docs.body().contains("streamVoiceTurn"));
+        assertTrue(docs.body().contains("cancelVoiceTurn"));
         var contract =
                 tools.jackson.databind.json.JsonMapper.builder().build().readTree(docs.body());
         assertEquals(
@@ -55,8 +58,10 @@ class VoiceApplicationTest {
                         .path("BearerAuth")
                         .path("scheme")
                         .asString());
-        for (String op : new String[] {"openVoiceSession", "sendVoiceTurn", "closeVoiceSession"})
-            assertTrue(docs.body().contains(op));
+        for (String op :
+                new String[] {
+                    "openVoiceSession", "sendVoiceTurn", "getVoiceTurn", "closeVoiceSession"
+                }) assertTrue(docs.body().contains(op));
         var reply =
                 client.send(
                         HttpRequest.newBuilder(URI.create(base + "/v1/voice/sessions"))

@@ -18,10 +18,22 @@ public final class Catalog {
     public record Page<T>(List<T> items) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record Shop(String id, String name, Integer score, Long avgPrice, Double distance) {}
+    public record Shop(
+            String id,
+            String name,
+            Integer score,
+            Long avgPrice,
+            Double distance,
+            Double longitude,
+            Double latitude,
+            String openHours,
+            String images) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record Found(Shop shop) {}
+    public record Found(Shop shop, String typeName, String categoryName, List<Offer> vouchers) {}
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record Offer(String id, String title, Long payAmount) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Review(String id, int score, String content) {}
@@ -36,7 +48,44 @@ public final class Catalog {
             String title,
             Long payAmount,
             String validityText,
-            String usageRules) {}
+            String usageRules,
+            Integer stock,
+            String status,
+            Boolean reservationRequired,
+            List<Item> packageItems,
+            DiningFact diningFact) {
+        public Product(
+                String id,
+                String shopId,
+                String title,
+                Long payAmount,
+                String validityText,
+                String usageRules) {
+            this(
+                    id,
+                    shopId,
+                    title,
+                    payAmount,
+                    validityText,
+                    usageRules,
+                    null,
+                    null,
+                    null,
+                    List.of(),
+                    null);
+        }
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record Item(String name, Integer quantity) {}
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record DiningFact(
+            Integer minPeople,
+            Integer maxPeople,
+            String spiceLevel,
+            String servingTemperature,
+            String source) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Detail(Product product) {}

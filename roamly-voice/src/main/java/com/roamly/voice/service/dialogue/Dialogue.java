@@ -16,7 +16,76 @@ public final class Dialogue {
             String detail,
             Long payAmount,
             String actionId,
-            String expiresAt) {
+            String expiresAt,
+            Double longitude,
+            Double latitude,
+            Long routeMeters,
+            Long routeSeconds,
+            String travelMode,
+            String originLabel,
+            Integer minPeople,
+            Integer maxPeople,
+            String spiceLevel,
+            String servingTemperature) {
+        public Card(
+                String kind,
+                String id,
+                String shopId,
+                String title,
+                String detail,
+                Long payAmount,
+                String actionId,
+                String expiresAt) {
+            this(
+                    kind, id, shopId, title, detail, payAmount, actionId, expiresAt, null, null,
+                    null, null, null, null, null, null, null, null);
+        }
+
+        public Card dining(Integer min, Integer max, String spice, String temperature) {
+            return new Card(
+                    kind,
+                    id,
+                    shopId,
+                    title,
+                    detail,
+                    payAmount,
+                    actionId,
+                    expiresAt,
+                    longitude,
+                    latitude,
+                    routeMeters,
+                    routeSeconds,
+                    travelMode,
+                    originLabel,
+                    min,
+                    max,
+                    spice,
+                    temperature);
+        }
+
+        public Card location(
+                Double lon, Double lat, Long meters, Long seconds, String mode, String origin) {
+            return new Card(
+                    kind,
+                    id,
+                    shopId,
+                    title,
+                    detail,
+                    payAmount,
+                    actionId,
+                    expiresAt,
+                    lon,
+                    lat,
+                    meters,
+                    seconds,
+                    mode,
+                    origin,
+                    minPeople,
+                    maxPeople,
+                    spiceLevel,
+                    servingTemperature);
+        }
+
         public static Card item(
                 String kind, String id, String shop, String title, String detail, Long cents) {
             return new Card(kind, id, shop, title, detail, cents, null, null);
@@ -24,7 +93,71 @@ public final class Dialogue {
     }
 
     public record Reply(
-            String caption, List<Card> cards, long contextVersion, String activeActionId) {
+            String caption,
+            List<Card> cards,
+            long contextVersion,
+            String activeActionId,
+            String turnId,
+            String status,
+            String mode,
+            String stage,
+            Integer pollAfterMs,
+            List<String> warnings,
+            List<String> followUps,
+            List<String> evidence,
+            boolean canTrade,
+            String generation,
+            long seq,
+            String conversationId,
+            Long revision) {
+        public Reply(String caption, List<Card> cards, long contextVersion, String activeActionId,
+                String turnId, String status, String mode, String stage, Integer pollAfterMs,
+                List<String> warnings, List<String> followUps, List<String> evidence, boolean canTrade) {
+            this(caption, cards, contextVersion, activeActionId, turnId, status, mode, stage,
+                    pollAfterMs, warnings, followUps, evidence, canTrade, null, 0, null, null);
+        }
+
+        /** 绑定轮次代次和云端会话版本，旧客户端仍读取原有结果。 */
+        public Reply tracked(State state, String generation, long seq) {
+            return new Reply(caption, cards, contextVersion, activeActionId, turnId, status,
+                    mode, stage, pollAfterMs, warnings, followUps, evidence, canTrade,
+                    generation, seq, state.conversationId,
+                    state.conversationId == null ? null : state.historyRevision);
+        }
+        public Reply(String caption, List<Card> cards, long version, String action) {
+            this(
+                    caption,
+                    cards,
+                    version,
+                    action,
+                    null,
+                    "COMPLETED",
+                    "BASIC",
+                    null,
+                    null,
+                    List.of(),
+                    List.of(),
+                    List.of(),
+                    false);
+        }
+
+        public Reply finish(String turn, boolean ai, boolean trade) {
+            return new Reply(
+                    caption,
+                    cards,
+                    contextVersion,
+                    trade ? activeActionId : null,
+                    turn,
+                    "COMPLETED",
+                    ai ? "AI" : "BASIC",
+                    null,
+                    null,
+                    warnings,
+                    followUps,
+                    evidence,
+                    trade);
+        }
+
         public Reply {
             cards = List.copyOf(cards);
         }
@@ -70,11 +203,29 @@ public final class Dialogue {
     }
 
     public static final class State {
+        public String conversationId;
+        public long historyRevision, historyGeneration;
+        public boolean turnEvents, interruptible, cloudHistory;
         public String sessionId, owner, cityCode, shopId, productId, orderId, voucherId, pending;
         public Double longitude, latitude;
         public long version;
+        public String policyStamp;
         public int page, category = 1, budget, people;
-        public boolean clarifyBudget;
+        public boolean clarifyBudget, perHead, mildOnly, negotiated, memoryEnabled;
+        public String originLabel, travelMode;
+        public int walkMinutes;
+        public List<Card> remaining = List.of();
+        public String goal;
+
+        public long totalBudgetCents() {
+            return budget * 100L * (perHead ? Math.max(1, people) : 1);
+        }
+
+        public void resetSelection() {
+            last = shops = products = orders = remaining = List.of();
+            shopId = productId = orderId = voucherId = null;
+        }
+
         public String keyword, sort = "RECOMMENDED";
         public List<Card> last = List.of(),
                 shops = List.of(),
@@ -121,12 +272,12 @@ public final class Dialogue {
     /** 未配置模型或模型超时时，明确指令仍可使用。 */
     public static Intent fallback(String s) {
         String name;
-        if (has(s, "取消.*单|退订")) name = "CANCEL";
+        if (has(s, "取消.*单|退订|取消第[一二两三四五六七八九十0-9]+个")) name = "CANCEL";
         else if (has(s, "订单|待付款|待支付|买过")) name = "ORDERS";
         else if (has(s, "券包|我的.*券|快过期|到期|我有.*券|未使用|可用.*券")) name = "WALLET";
         else if (has(s, "评价|点评|差评|口碑")) name = "REVIEWS";
         else if (has(s, "笔记|探店|动态")) name = "POSTS";
-        else if (has(s, "下单|买|改成|来[一二两三四五六七八九十0-9]+份")) name = "BUY";
+        else if (has(s, "下单|买|(?:改成|来)[一二两三四五六七八九十0-9]+[份张]")) name = "BUY";
         else if (has(s, "对比|比较|哪个好")) name = "COMPARE";
         else if (has(s, "套餐|优惠券|团购|有什么券|双人券|这张券|商品")) name = "PRODUCTS";
         else if (has(s, "换一批|换一家|下一页")) name = "MORE";
@@ -141,7 +292,9 @@ public final class Dialogue {
                 has(s, "玩|休闲|娱乐|按摩|KTV|桌游|密室|电影") ? 2 : 1,
                 number(s, "(?:预算|人均|合计|总共|不超过|最多)\\s*([0-9]{1,6})"),
                 number(s, "([一二两三四五六七八九十]|[0-9]{1,2})个?人"),
-                has(s, "评分|高分") ? "SCORE" : has(s, "最近|距离|近一点") ? "DISTANCE" : "RECOMMENDED");
+                has(s, "评分|高分")
+                        ? "SCORE"
+                        : has(s, "离我最近|最近的店|距离|近一点|最近一家") ? "DISTANCE" : "RECOMMENDED");
     }
 
     /** 先固定指代，再调用受限工具，最后更新实际显示的顺序。 */
@@ -200,6 +353,8 @@ public final class Dialogue {
         String caption;
         switch (op) {
             case "SHOPS", "MORE" -> {
+                if (s.remaining.stream().anyMatch(c -> !"SHOP".equals(c.kind())))
+                    s.remaining = List.of();
                 boolean clarify = s.clarifyBudget && has(text, "合计|总共|总计|总预算|人均");
                 if (s.cityCode == null || s.cityCode.isBlank()) return s.say("请先在首页选择城市。");
                 if ("SHOPS".equals(op) && !clarify) {
@@ -213,11 +368,12 @@ public final class Dialogue {
                                     : "RECOMMENDED";
                     s.budget = i.budgetYuan();
                     s.people = i.people();
+                    s.resetSelection();
                     s.clarifyBudget =
                             s.budget > 0 && s.people > 1 && !has(text, "人均|合计|总共|总计|总预算|一共");
                     if (s.clarifyBudget) return s.say(s.budget + "元是合计预算，还是人均预算？");
-                } else if (!clarify) s.page = Math.max(1, s.page + 1);
-                if (has(text, "人均")) s.people = 1;
+                } else if (!clarify && s.remaining.isEmpty()) s.page = Math.max(1, s.page + 1);
+                if (clarify || "SHOPS".equals(op)) s.perHead = has(text, "人均");
                 s.clarifyBudget = false;
                 if (s.longitude == null && "DISTANCE".equals(s.sort)) s.sort = "RECOMMENDED";
                 s.selectShop(null);
@@ -227,31 +383,34 @@ public final class Dialogue {
                 s.products = List.of();
                 s.orders = List.of();
                 var results =
-                        tools.shops(
-                                new Query(
-                                        s.cityCode,
-                                        s.longitude,
-                                        s.latitude,
-                                        s.category,
-                                        s.keyword,
-                                        s.sort,
-                                        s.page));
-                int cap = s.budget / Math.max(1, s.people);
+                        !s.remaining.isEmpty()
+                                ? s.remaining
+                                : tools.shops(
+                                        new Query(
+                                                s.cityCode,
+                                                s.longitude,
+                                                s.latitude,
+                                                s.category,
+                                                s.keyword,
+                                                s.sort,
+                                                s.page));
+                long cap = s.totalBudgetCents() / Math.max(1, s.people);
                 list =
                         results.stream()
                                 .filter(
                                         c ->
                                                 s.budget <= 0
                                                         || (c.payAmount() != null
-                                                                && c.payAmount() <= cap * 100L))
-                                .limit(6)
+                                                                && c.payAmount() <= cap))
                                 .toList();
+                s.remaining = list.stream().skip(6).toList();
+                list = list.stream().limit(6).toList();
                 s.shops = list;
                 if (list.size() == 1) s.selectShop(list.getFirst().id());
                 caption =
                         (s.budget > 0 ? "本页匹配结果。" : "")
-                                + (s.longitude == null ? "按当前城市推荐。" : "")
-                                + (s.budget > 0 ? "按人均不超过" + cap + "元估算。" : "")
+                                + (s.longitude == null ? "按所选城市查询。" : "")
+                                + (s.budget > 0 ? "按人均不超过" + money(cap) + "估算。" : "")
                                 + "可以继续问店铺评价或套餐。";
             }
             case "REVIEWS", "POSTS" -> {

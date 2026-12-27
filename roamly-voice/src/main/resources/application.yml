@@ -33,6 +33,13 @@ springdoc:
   api-docs:
     enabled: ${VOICE_DOCS_ENABLED:false}
 voice:
+  agent:
+    # 只有逐项确认用完即停，设置未来 UTC 截止时间以及每日请求上限才允许外呼。
+    free-only: ${VOICE_VERIFIED_FREE_FEATURES:}
+    valid-until: ${VOICE_FREE_UNTIL:}
+    daily-limit: ${VOICE_FREE_DAILY_REQUESTS:0}
+    map-key: ${AMAP_WEB_KEY:}
+    endpoint: ${VOICE_MODEL_ENDPOINT:}
   enabled: ${VOICE_ENABLED:false}
   namespace: roamly-cloud
   actions:
@@ -40,8 +47,4 @@ voice:
   audio:
     enabled: ${VOICE_AUDIO_ENABLED:false}
   api-key: ${DASHSCOPE_API_KEY:}
-  model: ${VOICE_MODEL:qwen-plus}
-  asr: ${VOICE_ASR_MODEL:paraformer-realtime-v2}
-  tts: ${VOICE_TTS_MODEL:cosyvoice-v2}
-  speaker: ${VOICE_SPEAKER:longwan_v2}
   origin: ${VOICE_ORIGIN:https://servicewechat.com}

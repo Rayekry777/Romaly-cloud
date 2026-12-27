@@ -10,10 +10,11 @@ def inventory(root):
     source = root / module / "src"
     paths = [source / "main/resources/voice/intent.txt"]
     for scope in ("main", "test"):
-        package = source / scope / "java/com/roamly/voice/service/dialogue"
-        if not package.is_dir():
-            raise SystemExit(f"Missing source: {package}")
-        paths.extend(sorted(package.rglob("*.java")))
+        for name in ("dialogue", "agent"):
+            package = source / scope / "java/com/roamly/voice/service" / name
+            if not package.is_dir():
+                raise SystemExit(f"Missing source: {package}")
+            paths.extend(sorted(package.rglob("*.java")))
     return {
         path.relative_to(source).as_posix(): hashlib.sha256(
             path.read_text(encoding="utf-8").encode("utf-8")

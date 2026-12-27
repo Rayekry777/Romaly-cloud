@@ -27,6 +27,9 @@ import org.springframework.cloud.openfeign.EnableFeignClients;
 @EnableFeignClients(
         clients = {
             ConsumerIdentityClient.class,
+            com.roamly.voice.client.AiSyncClient.class,
+            com.roamly.voice.client.AgentMemoryClient.Endpoint.class,
+            com.roamly.voice.client.ConversationClient.class,
             VoiceProposalClient.class,
             Catalog.Search.class,
             Catalog.Products.class,

@@ -31,19 +31,12 @@ public class AudioSocket extends AbstractWebSocketHandler {
     @Value("${voice.api-key:}")
     private String key;
 
-    @Value("${voice.asr:paraformer-realtime-v2}")
-    private String asr;
-
-    @Value("${voice.tts:cosyvoice-v2}")
-    private String tts;
-
-    @Value("${voice.speaker:longwan_v2}")
-    private String speaker;
-
     record Control(String type, String turnId) {}
 
     static final class Stream {
         final String turn;
+        final com.roamly.voice.service.agent.AgentPolicy.Audio profile;
+        volatile boolean done;
         final FlowableProcessor<ByteBuffer> frames =
                 PublishProcessor.<ByteBuffer>create().toSerialized();
         final StringBuilder words = new StringBuilder();
@@ -51,16 +44,26 @@ public class AudioSocket extends AbstractWebSocketHandler {
         Disposable input;
         SpeechSynthesizer output;
 
-        Stream(String turn) {
+        Stream(String turn, com.roamly.voice.service.agent.AgentPolicy.Audio profile) {
             this.turn = turn;
+            this.profile = profile;
         }
     }
 
     @Override
     public void afterConnectionEstablished(WebSocketSession ws) throws IOException {
+        if (!permitted(ws)) {
+            ws.close(CloseStatus.POLICY_VIOLATION);
+            return;
+        }
         ws.setBinaryMessageSizeLimit(65536);
         ws.setTextMessageSizeLimit(512);
         ws.sendMessage(new TextMessage("{\"type\":\"ready\"}"));
+    }
+
+    private boolean permitted(WebSocketSession ws) {
+        var policy = sessions.audioPolicy();
+        return policy.config().enabled() && policy.stamp().equals(ws.getAttributes().get("voice.policy"));
     }
 
     private Stream current(WebSocketSession ws) {
@@ -69,7 +72,7 @@ public class AudioSocket extends AbstractWebSocketHandler {
 
     private void send(WebSocketSession ws, Stream s, String type, String text) {
         synchronized (ws) {
-            if (current(ws) != s || !ws.isOpen()) return;
+            if (current(ws) != s || !ws.isOpen() || !permitted(ws)) return;
             try {
                 ws.sendMessage(
                         new TextMessage(
@@ -119,11 +122,31 @@ public class AudioSocket extends AbstractWebSocketHandler {
             return;
         }
         stop(ws);
-        Stream s = new Stream(c.turnId());
+        var policy = sessions.audioPolicy();
+        if (!policy.stamp().equals(ws.getAttributes().get("voice.policy"))
+                || !policy.config().enabled()) {
+            ws.close(CloseStatus.POLICY_VIOLATION);
+            return;
+        }
+        Stream s = new Stream(c.turnId(), policy.config().audio());
         ws.getAttributes().put("voice.stream", s);
         String sid = (String) ws.getAttributes().get("voice.sid");
         try {
-            sessions.audioLimit(sid);
+            if (!"speak".equals(c.type()) && !"turn.start".equals(c.type())) {
+                ws.close(CloseStatus.BAD_DATA);
+                return;
+            }
+            sessions.audioLimit(sid, "speak".equals(c.type()));
+            if (!permitted(ws)) throw new IllegalStateException("audio changed");
+            java.util.concurrent.CompletableFuture.delayedExecutor(s.profile.timeoutMs(), TimeUnit.MILLISECONDS)
+                    .execute(() -> {
+                        synchronized (ws) {
+                            if (current(ws) == s && !s.done) {
+                                send(ws, s, "error", "音频超时，请使用文字");
+                                stop(ws);
+                            }
+                        }
+                    });
             if ("turn.start".equals(c.type())) recognize(ws, s);
             else if ("speak".equals(c.type())) speak(ws, s, sessions.speech(sid, s.turn));
             else ws.close(CloseStatus.BAD_DATA);
@@ -137,6 +160,11 @@ public class AudioSocket extends AbstractWebSocketHandler {
     @Override
     protected void handleBinaryMessage(WebSocketSession ws, BinaryMessage msg) throws IOException {
         var s = current(ws);
+        if (!sessions.audioPolicy().stamp().equals(ws.getAttributes().get("voice.policy"))) {
+            stop(ws);
+            ws.close(CloseStatus.POLICY_VIOLATION);
+            return;
+        }
         if (s == null
                 || s.input == null
                 || (s.size += msg.getPayloadLength()) > 960000
@@ -153,13 +181,13 @@ public class AudioSocket extends AbstractWebSocketHandler {
         var param =
                 RecognitionParam.builder()
                         .apiKey(key)
-                        .model(asr)
+                        .model(s.profile.asrModel())
                         .format("pcm")
                         .sampleRate(16000)
                         .build();
         var stream = new Recognition().streamCall(param, s.frames);
         s.input =
-                stream.timeout(35, TimeUnit.SECONDS)
+                stream.timeout(s.profile.timeoutMs(), TimeUnit.MILLISECONDS)
                         .subscribe(
                                 result -> {
                                     if (result.getSentence() == null
@@ -169,15 +197,15 @@ public class AudioSocket extends AbstractWebSocketHandler {
                                     if (result.isSentenceEnd()) s.words.append(text);
                                 },
                                 e -> send(ws, s, "error", "识别失败，请重试或输入文字"),
-                                () -> send(ws, s, "asr.final", s.words.toString()));
+                                () -> { s.done = true; send(ws, s, "asr.final", s.words.toString()); });
     }
 
     private void speak(WebSocketSession ws, Stream s, String message) throws Exception {
         var param =
                 SpeechSynthesisParam.builder()
                         .apiKey(key)
-                        .model(tts)
-                        .voice(speaker)
+                        .model(s.profile.ttsModel())
+                        .voice(s.profile.speaker())
                         .format(SpeechSynthesisAudioFormat.PCM_16000HZ_MONO_16BIT)
                         .build();
         var callback =
@@ -187,7 +215,7 @@ public class AudioSocket extends AbstractWebSocketHandler {
                         var audio = event.getAudioFrame();
                         if (audio == null || !audio.hasRemaining()) return;
                         synchronized (ws) {
-                            if (current(ws) != s || !ws.isOpen()) return;
+                            if (current(ws) != s || !ws.isOpen() || !permitted(ws)) return;
                             try {
                                 ws.sendMessage(new BinaryMessage(audio));
                             } catch (IOException e) {
@@ -198,17 +226,23 @@ public class AudioSocket extends AbstractWebSocketHandler {
 
                     @Override
                     public void onComplete() {
+                        s.done = true;
                         s.output = null;
                         send(ws, s, "audio.end", "");
                     }
 
                     @Override
                     public void onError(Exception e) {
+                        s.done = true;
                         send(ws, s, "error", "播报失败，可查看文字");
                     }
                 };
         s.output = new SpeechSynthesizer(param, callback);
         send(ws, s, "audio.start", "");
+        if (!permitted(ws)) {
+            stop(ws);
+            return;
+        }
         s.output.streamingCall(message);
         s.output.asyncStreamingComplete();
     }

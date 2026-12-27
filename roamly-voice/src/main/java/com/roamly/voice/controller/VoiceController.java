@@ -2,6 +2,9 @@ package com.roamly.voice.controller;
 
 import com.roamly.voice.result.Result;
 import com.roamly.voice.service.VoiceSessions;
+import com.roamly.voice.service.TurnEventStore;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
 import com.roamly.voice.service.dialogue.Dialogue.Reply;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -12,7 +15,7 @@ import jakarta.validation.Valid;
 
 import org.springframework.web.bind.annotation.*;
 
-/** 消费者助手的三个会话操作。 */
+/** 消费者助手的会话操作。 */
 @RestController
 @RequestMapping("/v1/voice/sessions")
 @Tag(name = "消费者语音助手")
@@ -53,6 +56,50 @@ public class VoiceController {
     public Result<Reply> send(
             @PathVariable String sessionId, @Valid @RequestBody VoiceSessions.Input body) {
         return Result.ok(sessions.turn(sessionId, body));
+    }
+
+    @GetMapping("/{sessionId}/turns/{turnId}")
+    @Operation(operationId = "getVoiceTurn", summary = "只读查询当前轮次进度与答复")
+    public Result<Reply> progress(
+            @io.swagger.v3.oas.annotations.Parameter(description = "消费者本人的会话编号") @PathVariable
+                    String sessionId,
+            @io.swagger.v3.oas.annotations.Parameter(description = "原轮次编号") @PathVariable
+                    String turnId) {
+        return Result.ok(sessions.progress(sessionId, turnId));
+    }
+
+    /** 流式响应直接写 UTF-8 NDJSON，无业务响应外壳。 */
+    @GetMapping(value="/{sessionId}/turns/{turnId}/events", produces="application/x-ndjson")
+    @Operation(operationId="streamVoiceTurn", summary="续读已授权问答的流式片段，每行一个 UTF-8 事件")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode="200",description="逐行返回事件",
+            content=@io.swagger.v3.oas.annotations.media.Content(mediaType="application/x-ndjson",
+                    schema=@io.swagger.v3.oas.annotations.media.Schema(implementation=TurnEventStore.Event.class)))
+    public ResponseEntity<StreamingResponseBody> events(@PathVariable String sessionId,
+            @PathVariable String turnId, @RequestParam(defaultValue="0") long afterSeq,
+            jakarta.servlet.http.HttpServletResponse response) {
+        // 鉴权、归属与游标检查必须在异步写出之前完成。
+        var stream = sessions.stream(sessionId, turnId, afterSeq);
+        return ResponseEntity.ok().header("Cache-Control","no-store, no-transform")
+                .header("X-Accel-Buffering","no")
+                .contentType(org.springframework.http.MediaType.parseMediaType("application/x-ndjson"))
+                .body(output -> stream.writeTo(new java.io.FilterOutputStream(output) {
+                    @Override public void write(byte[] bytes, int offset, int length) throws java.io.IOException {
+                        out.write(bytes, offset, length);
+                    }
+
+                    // Spring MVC 7 默认屏蔽 body.flush()，每条 NDJSON 写完要刷新 Servlet 响应。
+                    @Override public void flush() throws java.io.IOException {
+                        response.flushBuffer();
+                    }
+                }));
+    }
+
+    /** 结束当前生成，保留已显示的选择。 */
+    @PostMapping("/{sessionId}/turns/{turnId}/cancel")
+    @Operation(operationId="cancelVoiceTurn", summary="按代次停止回答并保留可见选择")
+    public Result<Reply> cancel(@PathVariable String sessionId, @PathVariable String turnId,
+            @Valid @RequestBody VoiceSessions.Cancel body) {
+        return Result.ok(sessions.cancel(sessionId,turnId,body));
     }
 
     @DeleteMapping("/{sessionId}")
