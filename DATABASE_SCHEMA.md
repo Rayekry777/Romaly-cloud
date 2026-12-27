@@ -2,18 +2,18 @@
 
 ## 结构真源与数量
 
-各服务 `src/main/resources/db/migration` 下的有序 Flyway SQL 是结构真源。本摘要按当前迁移后的 MySQL 元数据核对，运行版本与源码一致；不复制完整DDL。基线与结构机器数据位于 [数据入口](docs/README.md#验证数据)。
+各服务 `src/main/resources/db/migration` 下的有序 Flyway SQL 是结构真源。当前数量按源码迁移统计。trade V7 尚未在运行库执行，既有环境证据对应升级前基线。基线与结构机器数据位于 [数据入口](docs/README.md#验证数据)。
 
-九库合计51张业务事实表、36张通用技术表、7张服务专用技术表和3张展示投影，共97张非Flyway表；另有每库自己的flyway_schema_history。本文明确区分业务事实和可恢复技术状态，Discovery投影不属于原51张业务表。
+九库合计52张业务事实表、36张通用技术表、7张服务专用技术表和3张展示投影，共98张非Flyway表；另有每库自己的flyway_schema_history。本文明确区分业务事实和可恢复技术状态，Discovery投影不属于原51张业务表。
 
 | 服务数据库 | 当前迁移 | 业务事实表 | 技术/投影表 | 非Flyway合计 |
 |---|---|---:|---:|---:|
 | roamly_identity | V3 | 3 | 5 | 8 |
-| roamly_merchant | V5 | 9 | 4 | 13 |
+| roamly_merchant | V6 | 9 | 4 | 13 |
 | roamly_platform | V7 | 3 | 8 | 11 |
 | roamly_content | V3 | 8 | 4 | 12 |
 | roamly_product | V2 | 7 | 4 | 11 |
-| roamly_trade | V6 | 4 | 5 | 9 |
+| roamly_trade | V7 | 5 | 5 | 10 |
 | roamly_finance | V9 | 9 | 5 | 14 |
 | roamly_support | V2 | 8 | 4 | 12 |
 | roamly_discovery | V4 | 0 | 7 | 7 |
@@ -142,7 +142,7 @@ CHECK：`chk_user_avatar_change_stage`。
 
 CHECK：`chk_user_profile_gender`。
 
-### merchant（V5）
+### merchant（V6）
 
 迁移目录：[roamly-merchant](roamly-merchant/src/main/resources/db/migration)。
 
@@ -737,7 +737,11 @@ Seata AT回滚；技术状态；隔离范围为所属服务数据库。账号/�
 | `PRIMARY` | `id` | 主键 |
 | `uk_voucher_product_tag_order` | `product_id`、`sort_order` | 唯一 |
 
-### trade（V6）
+### trade（V7）
+
+#### voice_trade_action
+
+确认卡由交易域管理。表 `voice_trade_action` 以 action_id 为主键，按 user_id、session_id 分别对 turn_id 和 context_version 建唯一约束。记录操作类型、目标、门店、商品名、数量、实付分、到期时间与结果订单 ID。提议有效期为 120 秒，提交时在原订单事务内条件更新。PENDING 可变为 SUCCEEDED、SUPERSEDED 或 REJECTED，过期的 PENDING 查询时返回 EXPIRED。表内不保存音频、转写、券码和登录令牌。 变更见 [V7](roamly-trade/src/main/resources/db/migration/V7__voice_trade_action.sql)。语音服务只维护 Redis 会话，无需授予数据库账号。
 
 迁移目录：[roamly-trade](roamly-trade/src/main/resources/db/migration)。
 
@@ -1286,3 +1290,9 @@ Seata AT回滚；技术状态；隔离范围为所属服务数据库。账号/�
 | 头像恢复活动操作生成列唯一 | 同用户多个活动变更 |
 
 本次文档核对只读取结构元数据，不执行DDL或读取业务行。空库迁移与资金行为证据保留原路径，见[验证数据](docs/README.md#验证数据)。
+
+## 三城精品开发数据
+
+商户库新增 V6__curated_city_catalog.sql。新增西安 610100、碑林 610103、莲湖 610104、雁塔 610113 和西宁城西 630104。无新增业务字段。测试业务数据不进入 Flyway。
+
+开发验收使用 [curated_snapshot.py](scripts/curated_snapshot.py) 创建 identity、merchant、product、content、platform、trade、finance、support 和 discovery 九个独立库。全量基线应有 57 家门店、108 个在售商品、60 条动态、240 条点评和 52 笔订单。对比商户、商品、媒体归属、内容正文、订单金额与附近页两份投影。运行中实例仍需独立核查事件消费和引导任务。

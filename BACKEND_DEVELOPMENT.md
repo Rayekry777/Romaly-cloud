@@ -8,7 +8,7 @@ implementationStatus: 已实现
 
 ## 模块与数据边界
 
-Gateway 加九个业务服务，identity、merchant、platform、content、product、trade、finance、support、discovery 分别使用独立库与账号。51张业务事实表、36张通用技术表、7张服务专用技术表和3张发现投影，共97张非Flyway表；Gateway无业务数据库。
+Gateway、无独立业务库的 roamly-voice 和九个有库服务共同组成当前源码。identity、merchant、platform、content、product、trade、finance、support、discovery 分别使用独立库与账号。计入 trade V7 后有 52 张业务事实表、36 张通用技术表、7 张服务专用技术表和 3 张发现投影，共 98 张非 Flyway 表。已部署基线另计。
 
 每表只有一个服务可写，禁止跨库SQL、共享Entity/Mapper、业务模块互相Maven依赖。跨域使用最小DTO、签名内部HTTP与已提交事件，共享模块仅提供协议、客户端和基础设施。静态边界门禁与真实账号隔离共同验证。
 
@@ -89,3 +89,25 @@ README介绍项目；本契约维护开发规则；数据库文档描述当前�
 ## 当前边界
 
 单VM Mock测试版，214项公开操作完成最终验收。TLS、真实渠道、多节点HA和生产切换另建。现有deploy_product_delete.py用户未提交修改移除了媒体写身份注入，未纳入交付，日常操作不使用该脏脚本。
+
+## 消费者语音助手（已实现，待环境联调）
+
+roamly-voice 独立启动，负责身份校验、只读 Feign 适配和语音处理。trade 持有 V7 表和操作确认接口，签名内部端点仅有本人摘要、试算和撤回权限。网关保留 214 项基线和 14 项别名，增补 5 项助手 HTTP 操作和独立 WS 路由。
+
+语音和文字共用 HTTP 轮次，WebSocket 只转写与合成。DashScope SDK 负责模型适配，Java 规则限制可调用的工具，未引入源工程的 AgentScope Starter、用户表或订单表。Redis 保存临时上下文，确认卡点击才允许建待支付订单或取消本人待支付订单。支付由原订单页处理。
+
+本地校验覆盖共同对话样例、票据重放、SDK 装载、并发消费与回滚。H2 验证条件更新，不能替代 MySQL 和 Seata 联调。详见 [启动、开关、协议和验收](docs/VOICE_ASSISTANT.md)。
+
+## 三城精品测试数据
+
+商户服务 V6 仅写城市和区县。单体清单生成的独立样本库用作跨域验收输入。使用与单体相同的 DB_HOST、DB_PORT、DB_USERNAME、DB_PASSWORD 进程变量，在微服务仓库执行以下命令，$source 是单体 pilot.py 输出的纯样本库名。
+
+```powershell
+python scripts/curated_snapshot.py --source $source --batch curated57
+```
+
+脚本只创建 roamly_test_<批次>_<领域> 独立库。九个领域按归属加载，店铺和商品附近页投影在验收库单独构建。重复运行仅校验，发现差异即停止。若导入中断，请核对已创建的数据库，使用新批次演练。快照按版本读取 SQL，不写 Flyway 历史，禁止设置为运行中服务的数据源。开发服务上线还需通过 Flyway、对象存储与服务正式引导流程核验网关结果。
+
+## 新微服务开发机
+
+新机使用独立的运行库和对象存储。参见[部署与验收记录](docs/DEV_VM_129.md)，其中列出了网关入口、启停命令、语音跨服务调用配置、备份和磁盘扩容步骤。
