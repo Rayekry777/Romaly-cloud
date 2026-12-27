@@ -35,7 +35,13 @@ public class InternalServiceFilter extends OncePerRequestFilter {
                 throw new IllegalArgumentException("Invalid trusted service identity");
             var scopes=new HashSet<String>();value.path("scopes").forEach(scope->scopes.add(scope.asString()));
             if(scopes.isEmpty() || !Set.of("identity.consumer.verify","identity.consumer.summary",
-                    "identity.consumer.content-profile","identity.admin.verify","identity.admin.summary").containsAll(scopes))
+                    "identity.consumer.content-profile","identity.admin.verify","identity.admin.summary",
+                    "identity.history.read","identity.history.write",
+                    "identity.memory.read","identity.memory.express","identity.retention.preview").containsAll(scopes)
+                    || (scopes.contains("identity.retention.preview")
+                        && (!"roamly-platform".equals(caller) || scopes.size()!=1))
+                    || (scopes.stream().anyMatch(scope -> scope.startsWith("identity.memory.") || scope.startsWith("identity.history."))
+                        && !"roamly-voice".equals(caller)))
                 throw new IllegalArgumentException("Invalid internal scope");
             map.put(entry.getKey(),new Trust(caller,ServiceRequestProof.publicKey(value.path("publicKey").asString()),Set.copyOf(scopes)));
         }
@@ -60,17 +66,36 @@ public class InternalServiceFilter extends OncePerRequestFilter {
         if(trust==null || !trust.caller().equals(request.getHeader(ServiceRequestProof.CALLER))) {
             reject(response,401,"INVALID_SERVICE_IDENTITY");return;
         }
-        // These initial capabilities are GET-only queries. Commands require a separate body/idempotency contract.
-        if(!request.getMethod().equals("GET") || request.getInputStream().read()!=-1) {
+        boolean expression = "/internal/v1/memory/expressions".equals(request.getRequestURI());
+        boolean memory = expression || "/internal/v1/memory".equals(request.getRequestURI());
+        boolean lookup = "/internal/v1/agent-history/lookup".equals(request.getRequestURI());
+        boolean history = lookup || "/internal/v1/agent-history/begin".equals(request.getRequestURI())
+                || "/internal/v1/agent-history/save".equals(request.getRequestURI());
+        boolean hasBody = history || expression;
+        int maximum = history ? 65_536 : expression ? 2048 : 0;
+        byte[] body = request.getInputStream().readNBytes(maximum + 1);
+        String query = request.getQueryString();
+        boolean invalidQuery = query != null && (expression || !"GET".equals(request.getMethod())
+                || !query.matches("retentionDays=([1-9]|[1-9][0-9]|[12][0-9]{2}|3[0-5][0-9]|36[0-5])"));
+        if ((memory || history) && (invalidQuery || request.getHeader("Authorization")==null
+                || !request.getHeader("Authorization").startsWith("Bearer ")
+                || request.getHeader("TX_XID")!=null || request.getHeader("Idempotency-Key")!=null)
+                || (hasBody ? !"POST".equals(request.getMethod()) || body.length==0 || body.length>maximum
+                        : !"GET".equals(request.getMethod()) || body.length!=0)) {
             reject(response,403,"SERVICE_SCOPE_DENIED");return;
         }
         var signed=new ServiceRequestProof.Request("roamly-identity",trust.caller(),request.getMethod(),request.getRequestURI(),
             request.getQueryString(),request.getHeader(ServiceRequestProof.REQUEST_ID),request.getHeader("traceparent"),
-            request.getHeader("Authorization"),request.getHeader("TX_XID"),request.getHeader("Idempotency-Key"),null);
+            request.getHeader("Authorization"),request.getHeader("TX_XID"),request.getHeader("Idempotency-Key"),hasBody ? body : null);
         String nonce=ServiceRequestProof.verify(token,trust.key(),signed,Clock.systemUTC());
         if(nonce==null) { reject(response,401,"INVALID_SERVICE_IDENTITY");return; }
         String path=request.getRequestURI();
-        String scope=path.equals("/internal/v1/consumers/session") ? "identity.consumer.verify":
+        String scope=lookup ? "identity.history.read" : history ? "identity.history.write" :
+            expression ? "identity.memory.express" : memory ? "identity.memory.read" :
+            path.matches("/internal/v1/agent-retention/[1-9][0-9]{0,2}/[1-9][0-9]{0,2}")
+                    && query==null && request.getHeader("Authorization")==null && request.getHeader("TX_XID")==null
+                    && request.getHeader("Idempotency-Key")==null ? "identity.retention.preview":
+            path.equals("/internal/v1/consumers/session") ? "identity.consumer.verify":
             path.equals("/internal/v1/admins/session") ? "identity.admin.verify":
             path.matches("/internal/v1/admins/[1-9][0-9]*/authority") ? "identity.admin.verify":
             path.matches("/internal/v1/admins/[1-9][0-9]*") ? "identity.admin.summary":
@@ -90,6 +115,8 @@ public class InternalServiceFilter extends OncePerRequestFilter {
         response.setHeader(ServiceRequestProof.REQUEST_ID,signed.requestId());
         response.setHeader("traceparent",signed.traceparent());
         request.setAttribute("roamly.service.caller",trust.caller());
+        if (expression) request.setAttribute("roamly.memory.body",body);
+        if (history) request.setAttribute("roamly.history.body",body);
         chain.doFilter(request,response);
     }
 

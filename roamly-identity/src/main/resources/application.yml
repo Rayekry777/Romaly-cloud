@@ -2,6 +2,8 @@ server:
   port: ${SERVER_PORT:8080}
   forward-headers-strategy: none
 ray:
+  agent:
+    history-retention-days: ${RAY_AGENT_HISTORY_RETENTION_DAYS:30}
   audit:
     delivery-enabled: true
     delivery-delay-ms: 1000
@@ -17,6 +19,9 @@ ray:
     log-path: /tmp/xxl-job
     log-retention-days: 30
   internal:
+    learning:
+      key-id: ${RAY_INTERNAL_LEARNING_KEY_ID:}
+      private-key: ${RAY_INTERNAL_LEARNING_PRIVATE_KEY:}
     user-avatar:
       key-id: ${RAY_INTERNAL_USER_AVATAR_KEY_ID:}
       private-key: ${RAY_INTERNAL_USER_AVATAR_PRIVATE_KEY:}
@@ -45,6 +50,18 @@ spring:
     openfeign:
       client:
         config:
+          learningHistory:
+            connectTimeout: 700
+            readTimeout: 1200
+            loggerLevel: none
+          learningShops:
+            connectTimeout: 1500
+            readTimeout: 2000
+            loggerLevel: none
+          learningProducts:
+            connectTimeout: 1500
+            readTimeout: 2000
+            loggerLevel: none
           userAvatarMediaClient:
             connectTimeout: 2000
             readTimeout: 3000

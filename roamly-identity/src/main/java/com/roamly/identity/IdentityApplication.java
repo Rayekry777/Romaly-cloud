@@ -8,7 +8,9 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 /** Owns consumers, their profiles and administrators; no foreign mappers are scanned. */
 @SpringBootApplication(scanBasePackages = "com.roamly.identity")
-@EnableFeignClients(clients={PlatformAuditClient.class,com.roamly.clients.content.ContentUserProfileClient.class,com.roamly.clients.merchant.MerchantProfileCityClient.class,com.roamly.clients.platform.UserAvatarMediaClient.class})
+@EnableFeignClients(clients={com.roamly.identity.client.LearningCatalog.Shops.class,
+        com.roamly.identity.client.LearningCatalog.Products.class, com.roamly.identity.client.LearningCatalog.History.class,
+        PlatformAuditClient.class,com.roamly.clients.content.ContentUserProfileClient.class,com.roamly.clients.merchant.MerchantProfileCityClient.class,com.roamly.clients.platform.UserAvatarMediaClient.class})
 @MapperScan("com.roamly.identity.mapper")
 public class IdentityApplication {
     public static void main(String[] args) { SpringApplication.run(IdentityApplication.class,args); }
