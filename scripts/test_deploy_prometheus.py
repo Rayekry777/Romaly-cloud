@@ -25,7 +25,7 @@ class PrometheusDeploymentContractTest(unittest.TestCase):
         self.assertEqual(
             {
                 "gateway", "identity", "merchant", "platform", "content",
-                "product", "trade", "finance", "support", "discovery",
+                "product", "trade", "finance", "support", "discovery", "voice",
             },
             set(configured_services()),
         )

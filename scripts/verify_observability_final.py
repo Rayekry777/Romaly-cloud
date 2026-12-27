@@ -28,7 +28,7 @@ from xxl_job_env import parse
 ROOT = Path(__file__).resolve().parents[1]
 SERVICES = (
     "gateway", "identity", "merchant", "platform", "content",
-    "product", "trade", "finance", "support", "discovery",
+    "product", "trade", "finance", "support", "discovery", "voice",
 )
 JOB_SERVICES = (
     "identity", "merchant", "platform", "product", "trade",
@@ -127,7 +127,12 @@ def collect_static_contract() -> tuple[dict, set[str]]:
     if len(handlers) != 20 or len(xxl_files) != 19:
         raise AssertionError(
             f"Expected 20 handlers in 19 files, got {len(handlers)} in {len(xxl_files)}")
-    expected_schedules = LOCAL_FALLBACK_SCHEDULES | {SSE_HEARTBEAT}
+    # The platform owns the check of outstanding AI publication receipts, independent of XXL jobs.
+    reconcile = "roamly-platform/src/main/java/com/roamly/platform/service/AiReleaseService.java"
+    expected_schedules = LOCAL_FALLBACK_SCHEDULES | {SSE_HEARTBEAT, reconcile}
+    reconciliation_source = (ROOT / reconcile).read_text(encoding="utf-8")
+    if reconciliation_source.count("@Scheduled") != 1 or "void reconcile()" not in reconciliation_source:
+        raise AssertionError("Expected only the AI receipt reconciliation task")
     if scheduled_files != expected_schedules:
         raise AssertionError(f"Unexpected @Scheduled set: {sorted(scheduled_files)}")
     for relative in LOCAL_FALLBACK_SCHEDULES:
@@ -294,7 +299,7 @@ def collect_runtime(handlers: set[str]) -> dict:
         end_ns = time.time_ns()
         start_ns = end_ns - int(timedelta(minutes=30).total_seconds() * 1_000_000_000)
         query = urllib.parse.urlencode({
-            "query": '{service_name=~"gateway|identity|merchant|platform|content|product|trade|finance|support|discovery"}',
+            "query": '{service_name=~"gateway|identity|merchant|platform|content|product|trade|finance|support|discovery|voice"}',
             "start": str(start_ns), "end": str(end_ns), "limit": "5000", "direction": "backward",
         })
         log_payload = remote_json(

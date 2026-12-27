@@ -51,6 +51,10 @@ scrape_configs:
     metrics_path: /actuator/prometheus
     static_configs:
       - targets: [discovery:9090]
+  - job_name: roamly-voice
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: [voice:9090]
   - job_name: seata-server
     metrics_path: /metrics
     static_configs:

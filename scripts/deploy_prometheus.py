@@ -19,7 +19,7 @@ VERSION = '3.14.0'
 IMAGE_TAG = f'prom/prometheus:v{VERSION}'
 SERVICES = (
     'gateway', 'identity', 'merchant', 'platform', 'content',
-    'product', 'trade', 'finance', 'support', 'discovery',
+    'product', 'trade', 'finance', 'support', 'discovery', 'voice',
 )
 INFRASTRUCTURE_JOBS = ('alertmanager', 'seata-server')
 SOURCES = ['deploy/prometheus', 'scripts/deploy_prometheus.py']
