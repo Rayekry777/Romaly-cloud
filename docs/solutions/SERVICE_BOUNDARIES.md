@@ -21,11 +21,11 @@ sequenceDiagram
   S-->>C: 原业务结果或明确失败
 ```
 
-Gateway 匹配 214 项基线、14 项已审查导出别名和 5 项助手 HTTP 操作，字面路径优先，未知路径无发现式兜底。`/api`兼容由网关处理，内部与歧义路径被拒绝。清理外部注入的内部身份、XID和转发上下文头，用户Bearer交由业务服务校验。
+Gateway 匹配 214 项基线、14 项已审查导出别名、23 项助手 HTTP 操作和 13 项 AI 管理操作，字面路径优先，未知路径无发现式兜底。`/api`兼容由网关处理，内部与歧义路径被拒绝。清理外部注入的内部身份、XID和转发上下文头，用户Bearer交由业务服务校验。
 
 ## AI 助手的权限与数据流
 
-`roamly-voice` 没有业务库账号。网关将会话、轮次、关闭会话及独立的 WebSocket 升级交给 voice，将确认和结果查询直接交给 trade。入口归属见[助手 HTTP 操作清单](../baseline/voice-operations.json)。
+`roamly-voice` 没有业务库账号。网关将会话、轮次、分块事件、停止、首页精选和 WebSocket 升级交给 voice，将记忆、信号、收藏与对话历史交给 identity，将确认和结果查询交给 trade。platform 负责 AI 配置、发布回执和回滚。参见[助手接口](../baseline/voice-operations.json)和[管理接口](../baseline/ai-admin-operations.json)。
 
 ```mermaid
 sequenceDiagram
@@ -51,7 +51,7 @@ sequenceDiagram
   end
 ```
 
-voice 分别使用 `identity.consumer.verify` 和 `trade.voice.propose`。后者仅供读取本人摘要、生成提议及撤回。`POST /internal/v1/voice/proposals` 不经网关公开。音频票据不能代替消费者登录，模型返回的信息也不能授予交易权限。支付由用户在原订单页发起。
+voice 使用独立授权校验身份、读写记忆与会话历史，通过 `platform.ai.sync` 同步已发布策略。`trade.voice.propose` 仅供读取本人摘要、生成提议及撤回。`POST /internal/v1/voice/proposals` 不经网关公开。音频票据不能代替消费者登录，模型返回的信息也不能授予交易权限。支付由用户在原订单页发起。
 
 ## 内部身份与重放保护
 

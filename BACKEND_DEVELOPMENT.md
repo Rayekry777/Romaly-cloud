@@ -8,7 +8,7 @@ implementationStatus: 已实现
 
 ## 模块与数据边界
 
-Gateway、无独立业务库的 roamly-voice 和九个有库服务共同组成当前源码。identity、merchant、platform、content、product、trade、finance、support、discovery 分别使用独立库与账号。计入 trade V7 后有 52 张业务事实表、36 张通用技术表、7 张服务专用技术表和 3 张发现投影，共 98 张非 Flyway 表。已部署基线另计。
+Gateway、无独立业务库的 roamly-voice 和九个有库服务共同组成当前源码。identity、merchant、platform、content、product、trade、finance、support、discovery 分别使用独立库与账号。计入 identity V5 后有 61 张业务事实表、36 张通用技术表、7 张服务专用技术表和 3 张发现投影，共 107 张非 Flyway 表。已部署基线另计。
 
 每表只有一个服务可写，禁止跨库SQL、共享Entity/Mapper、业务模块互相Maven依赖。跨域使用最小DTO、签名内部HTTP与已提交事件，共享模块仅提供协议、客户端和基础设施。静态边界门禁与真实账号隔离共同验证。
 
@@ -88,15 +88,21 @@ README介绍项目；本契约维护开发规则；数据库文档描述当前�
 
 ## 当前边界
 
-单VM Mock测试版，214项公开操作完成最终验收。TLS、真实渠道、多节点HA和生产切换另建。现有deploy_product_delete.py用户未提交修改移除了媒体写身份注入，未纳入交付，日常操作不使用该脏脚本。
+早期单 VM Mock 基线已验收 214 项公开操作。TLS、真实渠道、多节点HA和生产切换另建。现有deploy_product_delete.py用户未提交修改移除了媒体写身份注入，未纳入交付，日常操作不使用该脏脚本。
+
+## 用户端小程序与助手交互升级（已实现）
+
+首页精选只读平台门店。保留旧版轮询，按客户端能力开放逐店事件流、断线续读、主动打断与跨设备历史。临时轮次使用 `contextVersion`，本人历史用 `revision` 校验并发更新。偏好和历史独立，回看记录不能执行交易。协议、迁移与回退见[助手指南](docs/VOICE_ASSISTANT.md)。
+
+此处记录源码实现。联调记录单独维护，真实模型额度、真机交互和实际部署状态以对应环境的验证记录为准。
 
 ## 消费者 AI 语音助手（已实现）
 
-roamly-voice 独立启动，负责身份校验、只读 Feign 适配和语音处理。trade 持有 V7 表和操作确认接口，签名内部端点仅有本人摘要、试算和撤回权限。网关保留 214 项基线和 14 项别名，增补 5 项助手 HTTP 操作和独立 WS 路由。
+roamly-voice 负责身份校验、首页精选、对话、事件流和语音处理，由 identity 持久化本人会话。trade 持有确认卡和操作确认接口，voice 仅能通过签名内部接口读取本人摘要、试算和撤回提议。网关在 214 项冻结基线和 14 项别名外提供 23 项助手 HTTP 操作、13 项 AI 管理操作和独立音频 WebSocket。
 
-语音和文字共用 HTTP 轮次，WebSocket 只转写与合成。DashScope SDK 负责模型适配，Java 规则限制可调用的工具，未引入源工程的 AgentScope Starter、用户表或订单表。Redis 保存临时上下文，确认卡点击才允许建待支付订单或取消本人待支付订单。支付由原订单页处理。
+语音和文字共用 HTTP 轮次，WebSocket 只转写与合成。语音识别、合成沿用 DashScope SDK，文本推理使用配置允许的百炼 HTTPS 兼容入口。Java 限制工具、参数与候选引用。Redis 保存临时上下文，确认卡点击才允许建待支付订单或取消本人待支付订单。支付由原订单页处理。
 
-开发机已通过微信开发者工具验证文字找店、套餐查询、购买预览与撤回。未验证微服务实际提交、Seata 故障回滚或真机音频。参见[开发机验收](docs/DEV_VM_129.md)。 接口、开关、故障排查及验证边界见[助手联调指南](docs/VOICE_ASSISTANT.md)。
+旧版开发机已通过微信开发者工具验证文字找店、套餐查询、购买预览与撤回。未验证微服务实际提交、Seata 故障回滚或真机音频。参见[开发机验收](docs/DEV_VM_129.md)。 接口、开关、故障排查及验证边界见[助手联调指南](docs/VOICE_ASSISTANT.md)。
 
 ## 三城精品测试数据
 
@@ -111,3 +117,19 @@ python scripts/curated_snapshot.py --source $source --batch curated57
 ## 新微服务开发机
 
 新机使用独立的运行库和对象存储。参见[部署与验收记录](docs/DEV_VM_129.md)，其中列出了网关入口、启停命令、语音跨服务调用配置、备份和磁盘扩容步骤。
+
+## 个性化消费智能体（已实现）
+
+主角色与轻量角色均使用 `deepseek-v4.1-flash-1017`，支持角色分工、事实查询、本人记忆、收藏、路线和天气。新客户端通过 `clientCapabilities` 协商异步进度，旧客户端沿用同步请求。一次对话最多 4 次前台模型请求、8 次工具调用。模型和高德默认无可用配额，共享快照不可用时仅允许基础查询。敏感操作需要可用的主角色、交易开关和本人点击。支付仍由订单页完成。
+
+identity V4 管理记忆和收藏，V5 管理历史会话和消息，product V3 管理套餐事实，trade V8 为确认卡补充授权版本。内部调用分别校验记忆读写、历史读写及有效消费记录范围。先升级接收方并同步信任配置，再升级 voice 和 gateway。
+本仓独立维护 `docs/voice-core.json` 2.2.2。修改 `agent`、`dialogue`、共同用例或提示词后双端复测并比对清单。运行配置、实测范围及回退步骤见[助手指南](docs/VOICE_ASSISTANT.md)。真实供应商、部署和真机验收需单独记录。
+
+## 统一管理端与智能助手发布（开发中）
+独立认证、环境隔离、配置版本、额度与运行监测使用独立权限和审计。双端保留各自会话，初次开启必须显式绑定。数据库变更仅走增量迁移，外部能力与通知默认关闭。
+
+`roamly-identity` 的 `POST /control-bridge/admin/exchange` 仅在 `ROAMLY_CONTROL_BRIDGE_ENABLED=true` 时注册。配置 `ROAMLY_CONTROL_URL` 及独立 `ROAMLY_BRIDGE_TOKEN`，通过服务端回调原子消费本环境的短期票据。保留强制改密和账号状态校验。仅允许独立管理服务通过受信网络访问换票，禁止从公共路由直接调用。管理业务流量经网关，换票私网入口直达 identity。
+
+`roamly-platform` 的 `/v1/admin/ai` 下提供 13 项管理操作。确认发布与回滚前重新检查超级管理员、环境、版本及短期确认凭据。`ROAMLY_AI_EXPECTED_INSTANCES` 与实际的 `ROAMLY_AI_INSTANCE_ID` 必须相符。`roamly.voice.release.unconfirmed` 暴露收敛状态。参见[增量迁移](DATABASE_SCHEMA.md)、[助手运行说明](docs/VOICE_ASSISTANT.md)。
+
+2026-12-27 本地定向测试覆盖换票、权限、配置版本、发布回执和保留期。开发机已验证独立额度进程、配置 v6 回执、真实模型逐店输出与打断续问。完整统一认证和外部通知仍待联调。见[开发机记录](docs/DEV_VM_129.md#2026-12-27-真实模型流式联调)。

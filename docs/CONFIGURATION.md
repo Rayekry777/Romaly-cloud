@@ -210,6 +210,8 @@
 | `RAY_INTERNAL_PROFILE_COUNTS_PRIVATE_KEY` | 空值 | 敏感/授权配置 | [YAML](../roamly-identity/src/main/resources/application.yml) |
 | `RAY_INTERNAL_PROFILE_CITY_KEY_ID` | 空值 | 普通参数 | [YAML](../roamly-identity/src/main/resources/application.yml) |
 | `RAY_INTERNAL_PROFILE_CITY_PRIVATE_KEY` | 空值 | 敏感/授权配置 | [YAML](../roamly-identity/src/main/resources/application.yml) |
+| `RAY_INTERNAL_LEARNING_KEY_ID` | 空值 | identity 调用 trade 读取有效消费摘要，限 `trade.learning.read` | [YAML](../roamly-identity/src/main/resources/application.yml) |
+| `RAY_INTERNAL_LEARNING_PRIVATE_KEY` | 空值 | 对应私钥，仅注入 identity 进程 | [YAML](../roamly-identity/src/main/resources/application.yml) |
 | `INTERNAL_PRIVATE_KEY` | 无默认，解析必需 | 敏感/授权配置 | [YAML](../roamly-identity/src/main/resources/application.yml) |
 | `INTERNAL_TRUSTED_KEYS_JSON` | 无默认，解析必需 | 敏感/授权配置 | [YAML](../roamly-identity/src/main/resources/application.yml) |
 | `GATEWAY_FORWARDING_KEY` | 无默认，解析必需 | 敏感/授权配置 | [YAML](../roamly-identity/src/main/resources/application.yml) |
@@ -498,7 +500,7 @@
 | `NACOS_USERNAME` | 空值 | 普通参数 | [YAML](../roamly-trade/src/main/resources/application.yml) |
 | `NACOS_PASSWORD` | 空值 | 敏感/授权配置 | [YAML](../roamly-trade/src/main/resources/application.yml) |
 | `MANAGEMENT_SERVER_PORT` | 9090 | 普通参数 | [YAML](../roamly-trade/src/main/resources/application.yml) |
-| `VOICE_ACTIONS_ENABLED` | false | 控制助手购买和取消提议及确认，关闭后仍可查询本人结果和撤回提议 | [YAML](../roamly-trade/src/main/resources/application.yml) |
+| `VOICE_ACTIONS_ENABLED` | false | trade 控制助手出卡和提交。须有主角色有效预览、Redis 授权版本与 V8 迁移。关闭时保留回查和撤回 | [YAML](../roamly-trade/src/main/resources/application.yml) |
 
 ## roamly-voice
 
@@ -509,19 +511,32 @@
 | `SERVER_PORT` | `8080` | 容器内服务端口，本机运行多个服务时分配不同端口 |
 | `REDIS_HOST`、`REDIS_PORT`、`REDIS_PASSWORD` | 主机必填，端口 `6379`，密码默认空 | 读取会话、单次票据、响应和锁，密码按部署环境注入 |
 | `NACOS_SERVER_ADDR`、`NACOS_USERNAME`、`NACOS_PASSWORD` | 启用 `discovery` 时必填 | 命名空间 `roamly-dev`，分组 `ROAMLY` |
-| `RAY_INTERNAL_KEY_ID`、`RAY_INTERNAL_PRIVATE_KEY` | 空 | 给 identity 的请求签名，权限 `identity.consumer.verify` |
+| `RAY_INTERNAL_KEY_ID`、`RAY_INTERNAL_PRIVATE_KEY` | 空 | voice 调用 identity，限 `identity.consumer.verify`、`identity.memory.read`、`identity.memory.express`、`identity.history.read`、`identity.history.write`。使用 `voice-identity-v3`，升级时先在接收方登记新范围 |
 | `VOICE_TRADE_KEY_ID`、`VOICE_TRADE_PRIVATE_KEY` | 空 | 给 trade 的请求单独签名，权限 `trade.voice.propose` |
 | `VOICE_ENABLED` | `false` | 开启登录后的会话和文字轮次 |
-| `VOICE_AUDIO_ENABLED` | `false` | 同时配置模型密钥后才签发音频票据 |
-| `DASHSCOPE_API_KEY` | 空 | 仅注入 voice 进程。无密钥时用本地规则处理文字 |
-| `VOICE_MODEL` | `qwen-plus` | 意图及参数提取 |
-| `VOICE_ASR_MODEL` | `paraformer-realtime-v2` | 语音识别 |
-| `VOICE_TTS_MODEL`、`VOICE_SPEAKER` | `cosyvoice-v2`、`longwan_v2` | 语音合成和音色 |
+| `VOICE_AUDIO_ENABLED` | `false` | 新版按 ASR 与 TTS 各自的可用状态协商，旧版须两项可用 |
+| `RAY_INTERNAL_AI_KEY_ID`、`RAY_INTERNAL_AI_PRIVATE_KEY` | 空 | 仅向 platform 的 `POST /internal/v1/ai/sync` 发送 `platform.ai.sync` 签名请求，缺失时保持基础查询 |
+| `ROAMLY_AI_INSTANCE_ID` | `default` | 与本环境发布清单对齐，多副本时分别配置 |
+| `DASHSCOPE_API_KEY` | 空 | 仅由 voice 使用，供 DeepSeek、ASR 和 TTS 调用 |
+| `AMAP_WEB_KEY` | 空 | 高德 Web 服务凭据，天气与路线分别授权 |
+| `VOICE_DEV_OPEN_METEO_ENABLED` | `false` | 仅供个人非商业开发测试。显式 `true` 且 profile 为 `dev` 或 `dev,discovery` 时用 [Open-Meteo 市中心估算](VOICE_ASSISTANT.md#个人开发环境的三城天气估算)替代高德天气。仍需启用助手及 `getWeather`，不启用路线或其他外呼 |
+| `VOICE_VERIFIED_FREE_FEATURES` | 空 | 仅填已核实的 `WEATHER`、`ROUTE`、`ASR`、`TTS`，用逗号分隔。旧 `PLUS`、`FLASH` 授权不启用文本推理 |
+| `VOICE_FREE_DAILY_REQUESTS` | `0` | 地图和音频各自的每日请求上限，按 UTC+8 分日计数。非正值禁用 |
+| `VOICE_FREE_UNTIL` | 空 | 地图和音频的免费期截止时间，ISO 8601 UTC，末尾用 `Z`。不足 60 秒时停止启用 |
+| `ROAMLY_DEEPSEEK_FREE_ONLY`、`ROAMLY_DEEPSEEK_VERIFIED_UNTIL` | 空 | 核对北京业务空间、用完即停与赠额后填写 `deepseek-v4.1-flash-1017` 及 UTC 截止时刻，两角色共用额度 |
+| `ROAMLY_CONTROL_URL`、`ROAMLY_QUOTA_TOKEN` | 空 | 内部额度服务地址与本环境授权。只有校验通过且成功预留才会发起模型请求 |
+| `VOICE_MODEL_ENDPOINT` | 空 | 推荐北京业务空间专属 `https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/chat/completions`。联调可手工指定 `https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions` 或 `https://trial.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/chat/completions`。仅精确地址生效，禁止自动切换，详见[临时使用北京兼容入口](VOICE_ASSISTANT.md#临时使用北京兼容入口) |
 | `VOICE_ORIGIN` | `https://servicewechat.com` | 允许的音频 WebSocket 来源 |
 | `VOICE_DOCS_ENABLED` | `false` | 语音服务 OpenAPI。网关聚合还需启用 `GATEWAY_DOCS_ENABLED` |
 | `VOICE_ACTIONS_ENABLED` | `false` | voice 配置也声明了此变量，实际出卡与确认权限由交易进程校验 |
 
-在 identity 和 trade 各自的 `INTERNAL_TRUSTED_KEYS_JSON` 中追加对应公钥与最小权限，保留已有调用方。签名、HTTP 追踪头和数据库时区的联调配置见[开发机验收](DEV_VM_129.md)。修改环境变量后需让目标进程加载新环境，单纯重启旧容器不会更新其创建时的变量。
+**文本模型次数限制**　应用版本的 `quota.dailyLimit=-1` 和独立[额度服务](https://github.com/Rayekry777/Roamly-control/tree/main/quota-server)的 `daily_unlimited=TRUE` 分别解除环境和共享池的次数上限。前者为 `0` 时停用文本模型。次数开关不改变 Token 预留、免费期或地图与音频额度。
+
+**配置迁移**　旧 `VOICE_MODEL`、`VOICE_FLASH_MODEL`、`VOICE_ASR_MODEL`、`VOICE_TTS_MODEL`、`VOICE_SPEAKER` 不再参与选择。迁移后通过后台发布[语音助手配置](VOICE_ASSISTANT.md#双角色运行时与发布)，音频支持 `paraformer-realtime-v2` 识别及 `cosyvoice-v2` 的 `longwan_v2` 音色。未发布时保留基础查询。
+
+**免费额度边界**　上述配置只约束应用请求。请求数与供应商按 token、音频时长或调用次数计算的用量不能直接换算。未确认服务商免费期、免费余量和超额停用措施时，保持能力列表为空、日上限为 0。设备端不持有任何供应商凭据。
+
+**服务间调用**　voice 与 trade 的助手授权校验须指向同一 Redis 实例及相同逻辑库。identity 的消费摘要调用单独使用 `RAY_INTERNAL_LEARNING_KEY_ID` 与 `RAY_INTERNAL_LEARNING_PRIVATE_KEY`，trade 给该调用方授权 `trade.learning.read`。在 identity 和 trade 各自的 `INTERNAL_TRUSTED_KEYS_JSON` 中追加对应公钥与最小权限，保留已有调用方。签名、HTTP 追踪头和数据库时区的联调配置见[开发机验收](DEV_VM_129.md)。修改环境变量后需让目标进程加载新环境，单纯重启旧容器不会更新其创建时的变量。
 
 ## Compose与服务端配置
 

@@ -1,18 +1,22 @@
 # Roamly Cloud
 
+**统一管理端与 AI 配置中心**　微服务已提供受信换票、草稿校验、二次确认、热加载、版本回滚与审计。两个角色共享 `deepseek-v4.1-flash-1017` 的免费预算，未核验时仅提供基础查询。复用现有 Prometheus、Alertmanager、Grafana、Loki、Tempo 和 Alloy。 接入步骤见[后端开发契约](BACKEND_DEVELOPMENT.md#统一管理端与智能助手发布开发中)、[语音助手](docs/VOICE_ASSISTANT.md)和[数据库迁移](DATABASE_SCHEMA.md)。
+
 Roamly Cloud 是面向本地生活场景的 Java 微服务后端，连接消费者、商户与平台管理端。消费者可以发现门店、购买团购券、发布社区内容并发起售后；商户管理门店、员工、商品和核销；平台管理入驻审核、商品审核、资金结算与客服。
 
 项目由 Roamly 单体等价拆分而来，保留既有接口、权限、交易状态机和金额规则。当前交付是**单机部署、Mock 支付／退款／结算渠道的测试版**，适合学习、演示和集成验证。
 
 ## AI 语音助手
 
-消费者可以从小程序进入“问问 Roamly”，通过文字或语音找店、看点评、比较套餐、查订单和券包。例如在套餐页问“这个套餐多少钱”，接着说“买第一个”，页面会展示门店、数量和实付金额。确认卡有效期为 120 秒，可以说“算了”撤回。
+首页精选按城市、时段和已授权偏好从平台门店中最多选两家，不调用大模型。新版小程序可在门店、套餐、订单和券页继续对话，按店接收文字和卡片，随时打断或断线续读。同一环境、同一账号可在另一台设备打开历史会话。历史卡片只供回看，购买与取消仍须本人点击本轮有效确认卡。详见[逐店输出与跨设备续聊](docs/VOICE_ASSISTANT.md#逐店输出与跨设备续聊)。
 
-`roamly-voice` 用 Redis 保存对话上下文，调用已有服务获取业务数据。只有点击确认卡才会向 `roamly-trade` 提交下单或取消请求。交易服务校验归属和报价，按原订单流程执行。付款仍需用户在订单页发起。
+在消费者小程序里问“最近天气推荐吃什么”，再补充“两人共 100 元，不吃辣”。`roamly-voice` 根据已发布的策略选择 DeepSeek 主角色或轻量角色，结合会话条件、个人偏好与平台数据回答。查到天气或路线时附依据。记忆和门店收藏由 `roamly-identity` 管理。
 
-**当前开发机**已通过微信开发者工具验证文字找店、套餐查价、购买预览和撤回。问答使用本地规则，未启用外部模型和音频。微服务端点击提交、真实麦克风和播放仍待端到端验证。
+**默认不发起外部调用。** 开启助手但未核实免费额度时，仅提供基础查询。模型和地图、语音能力需分别核实。基础模式暂停助手交易，仍可查看本人订单、券包及原操作结果。
 
-[启动与接口协议](docs/VOICE_ASSISTANT.md) · [配置清单](docs/CONFIGURATION.md#roamly-voice) · [开发机验收](docs/DEV_VM_129.md)
+主角色可用且交易权限开启时，明确购买或取消请求先生成有效期 120 秒的预览。用户点击当前确认卡后，`roamly-trade` 重新核验身份、报价和助手授权版本。说“算了”可撤回提议，支付仍在订单页手动发起。
+
+[启动与接口协议](docs/VOICE_ASSISTANT.md) · [配置清单](docs/CONFIGURATION.md#roamly-voice) · [开发机验收](docs/DEV_VM_129.md) · [独立额度服务](https://github.com/Rayekry777/Roamly-control/tree/main/quota-server)
 
 ## 功能概览
 
@@ -26,7 +30,7 @@ Roamly Cloud 是面向本地生活场景的 Java 微服务后端，连接消费�
 | 财务 | 退款审核与执行、重试恢复、服务费、追加式账本、T+1 结算和导出 |
 | 客服 | 工单、公开消息与内部备注、私有附件、转交、标签、快捷回复和 SLA |
 | 发现 | 门店与商品投影、筛选、评分排序、代表券和全候选排序后分页 |
-| AI 助手 | 带页面上下文的多轮问答、语音转写与播报、购买和取消预览、操作结果回查 |
+| AI 助手 | 首页精选、跨页问答、逐店流式推荐、打断与续读、跨设备历史、语音转写与播报、交易预览与回查 |
 
 ## 系统架构
 
@@ -40,10 +44,11 @@ flowchart TB
   GW --> PR["product"]
   GW -->|"订单与确认卡提交、回查"| TR["trade"]
   GW -->|"会话、轮次与音频"| VO["voice"]
-  VO -->|"校验消费者"| ID
+  VO -->|"校验消费者、读写偏好"| ID
+  ID -->|"有效核销摘要"| TR
   VO -->|"只读查询"| DI & ME & CO & PR
   VO -->|"本人摘要、提议与撤回"| TR
-  VO -.->|"按配置启用"| AI["DashScope 意图识别与语音服务"]
+  VO -.->|"已核实免费能力"| AI["DeepSeek 与语音、高德天气与路线"]
   GW --> FI["finance"]
   GW --> SU["support"]
   GW --> DI["discovery"]
@@ -70,14 +75,14 @@ flowchart TB
 
 | 模块 | 职责与数据边界 |
 |---|---|
-| roamly-gateway | 214 项基线、14 项别名、5 项助手 HTTP 操作及独立的 WebSocket 升级路由，负责请求头清理、限流和测试文档聚合 |
-| roamly-identity | 消费者、资料和管理员 |
+| roamly-gateway | 214 项基线、14 项别名、23 项助手 HTTP 操作、13 项 AI 管理操作及独立的 WebSocket 升级路由，负责请求头清理、限流和测试文档聚合 |
+| roamly-identity | 消费者、资料、助手记忆与收藏、本人会话历史、管理员 |
 | roamly-merchant | 商户身份、入驻、员工、门店、地域、分类与点评 |
 | roamly-platform | 媒体元数据、对象访问、操作审计和实时连接 |
 | roamly-content | 社区内容与互动关系 |
-| roamly-product | 商品主数据、规则、库存和销量 |
-| roamly-trade | 订单、用户券、二维码、核销及确认卡的生成、确认和回查。V7 建立 `voice_trade_action` |
-| roamly-voice | 消费者对话、工具调用和音频通道。使用 Redis，无独立 MySQL 库 |
+| roamly-product | 商品主数据、套餐适用人数与口味、规则、库存和销量 |
+| roamly-trade | 订单、用户券、二维码、核销和确认卡。V7 建表，V8 增加助手授权版本 |
+| roamly-voice | 首页精选、对话、事件流、工具调用和音频通道。使用 Redis，无独立 MySQL 库 |
 | roamly-finance | 支付、退款、资金账本、服务费和结算 |
 | roamly-support | 工单、消息、附件元数据及客服工作台 |
 | roamly-discovery | 展示查询投影；不能作为库存、资金、履约或权限判断依据 |
@@ -137,7 +142,7 @@ roamly-trade/
 | 运行观测 | Boot OpenTelemetry；Prometheus 3.14.0；Grafana 13.2.2 | 指标、面板与统一追踪 |
 | 日志与告警 | Loki 3.7.8；Alloy 1.20.1；Tempo 3.1.0；Alertmanager 0.34.1 | 集中日志、OTLP、Trace 查询和内网告警路由 |
 
-AI 助手使用 DashScope Java SDK 2.22.4。默认意图模型为 `qwen-plus`，语音识别为 `paraformer-realtime-v2`，语音合成为 `cosyvoice-v2`。模型不可用时 Java 规则仍可处理支持的文字指令。
+AI 助手使用 Java HTTP Client 对接百炼兼容接口。主角色负责多步工具调用，轻量角色处理简单问答和偏好提取。两者使用 `deepseek-v4.1-flash-1017`，共享额度。DashScope Java SDK 2.22.4 提供 `paraformer-realtime-v2` 识别和 `cosyvoice-v2` 播报。高德天气、路线与音频均可独立关闭。
 
 ## 核心问题与解决方案
 
@@ -180,6 +185,6 @@ Windows 使用上面的虚拟环境路径；Linux/macOS 改为 `.venv/bin/python
 
 ## 验证范围
 
-冻结基线 214 项公开操作已承接，业务验收中无法解释的差异为零；新增的 5 项助手 HTTP 操作与 WebSocket 路由单独维护。交易域增加确认卡表后，九库共 52 张业务表，每张表归属唯一。[验证数据入口](docs/README.md#验证数据)提供原始结果。上述结论属于单机 Mock 测试环境，不代表生产吞吐或高可用能力。
+[原验证数据](docs/README.md#验证数据)记录了冻结的 214 项公开操作与早期九库清单，适用于当时的单机 Mock 环境。新增的 23 项助手 HTTP 操作、13 项 AI 管理操作和 WebSocket 升级路由单独维护，记忆、历史会话（identity V5）、套餐属性与交易授权字段按[助手迁移与验收说明](docs/VOICE_ASSISTANT.md)核对。
 
 生产化后续包括 TLS/mTLS、多实例与多 Broker、异机加密灾备、真实金融渠道，以及生产数据库在线迁移和切换。

@@ -68,7 +68,7 @@ IDEA配置DB_HOST=127.0.0.1、DB_PORT=13306；服务器容器中的DB_HOST仍应
 
 ## 本地调试 AI 助手
 
-用 `com.roamly.voice.VoiceApplication` 启动助手。先配置 Redis、服务发现和两组内部调用签名，再设 `VOICE_ENABLED=true`。默认可以只验证文字查询，不需要麦克风或外部模型。网关通过 `lb://roamly-voice` 寻址。先在 `trade` 应用 V7，需测试购买预览时再开启交易开关。
+用 `com.roamly.voice.VoiceApplication` 启动助手。先配置 Redis、服务发现和访问 identity、platform、trade 的内部签名，再设 `VOICE_ENABLED=true`。默认可以只验证文字查询，不需要麦克风或外部模型。网关通过 `lb://roamly-voice` 寻址。按[部署指南](DEPLOYMENT.md)完成配套迁移，核对 `trade` V8 与确认卡权限，需测试购买预览时再开启交易开关。
 
 从小程序套餐页问“这个套餐多少钱”，先检查 `/api/v1/voice/sessions` 和后续轮次是否返回 200。语音服务的契约可在开启对应文档开关后通过 `/v3/api-docs/voice` 查看，交易确认和回查则查看 `/v3/api-docs/trade`。详见[助手联调指南](VOICE_ASSISTANT.md)。
 

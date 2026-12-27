@@ -1,6 +1,83 @@
 # 消费者语音助手联调指南
 
-微服务开发机已通过网关与微信开发者工具联调。当前环境使用本地规则，未注入模型密钥或开启音频。代码默认关闭助手、音频和交易三个开关，部署时分别启用。
+微服务通过网关接入消费者小程序。默认关闭助手、音频和交易。未核实免费额度时可先联调平台只读查询，两个角色不可用时助手不出交易卡，也不接受原卡提交。
+
+## 逐店输出与跨设备续聊
+
+### 首页精选与页面上下文
+
+首页用登录态请求 `GET /v1/voice/home-picks?cityCode=610100`，传六位城市编码。服务按当前时段、可用的天气缓存及用户授权偏好筛选平台门店，最多返回两家不同门店，不触发模型推理或额外天气请求。`mode` 为 `CITY` 或 `PERSONALIZED`，`items` 包含 `shopId`、`name`、`cover`、`category`、`score`、`avgPriceCents`、`voucherTitle`、`voucherPriceCents` 和 `reason`。游客走公开门店列表。精选失败不影响社区内容加载。
+
+半屏和全屏助手复用同一个 `sessionId`。每次提问可附 `pageContext`，例如 `{"sourceType":"SHOP","sourceId":"123"}`。支持 `SHOP`、`PRODUCT`、`ORDER` 和 `VOUCHER`，业务数据仍按本人权限查询。通过 `removedConditions` 指定要移除的条件，可选 `budget`、`people`、`mildOnly`、`origin`、`source`、`keyword`、`sort`。
+
+### 小程序接收事件
+
+1. 创建会话时在 `clientCapabilities` 中声明 `turnEventsV1`、`interruptV1`、`historyV1`，逐项检查返回的 `capabilities`。打断和历史依赖事件能力。缺少事件能力时使用原同步回复或 `turnProgress` 轮询。
+2. 向 `/v1/voice/sessions/{sessionId}/turns` 提交 `turnId`、`text` 和 `contextVersion`。收到运行中回执后，用微信 `wx.request` 开启 `enableChunked`，GET 本轮 `/events?afterSeq=0`。流为 `application/x-ndjson`，每行一个 UTF-8 JSON 对象。网络分块可能截断汉字或合并多行，需要增量解码，保留未结束的一行。代理应关闭缓冲和转换。
+3. 每行包含 `turnId`、`generation`、`seq`、`type`、`payload`。只渲染当前轮及当前代次，从 1 起连续消费。`stage` 更新进度，逐店推荐用 `blockId`、`ordinal` 将 `text` 与 `card` 配对，`followUps` 展示追问，`warning` 展示限制。服务校验候选和文案后输出，部分回答只在结束时补齐整段文字和卡片。
+4. 断开时以最后连续展示的 `seq` 作为 `afterSeq` 重连，忽略重复事件，发现空缺时从缺口前重读。每轮最多 128 条事件，Redis 中事件和完整回复保留约 10 分钟，临时会话约 30 分钟。流结束但没有终态时先查原轮次，不重复提交问题。
+5. 终态为 `done`、`cancelled` 或 `failed`。同步 `payload` 中的 `status`、`mode`、`contextVersion` 和已绑定的 `conversationId`、`revision`，按原轮次 GET 完整回复。流内不下发可执行交易卡。只有完整回复允许交易、操作编号与当前有效卡匹配且本人点击后才能发起确认。
+
+生成中直接追问时，用新 `turnId` 提交新问题，同时携带 `supersedesTurnId` 和 `seenSeq`。`seenSeq` 表示旧轮已连续展示的最大序号，尚未展示时为 0。新轮只继承可见前缀中的选择，迟到旧事件不追加。单独停止用旧轮 `/cancel` 传 `generation` 和 `seenSeq`。停止回答不撤销已提交的交易。
+
+### 同一账号跨设备继续
+
+首次提问时创建历史记录，重试沿用同一 `createRequestId`。空记录不会进入列表。创建临时会话或绑定首轮时传 `conversationId`、`expectedRevision`，以后使用服务返回的新版本。临时上下文用 `contextVersion`，历史用 `revision`。接受问题和改名会推进历史版本，接收事件不会推进版本。
+
+另一台设备在同一环境登录后，从列表选择会话，读取消息及最新版本，用原城市与会话编号新建临时会话。恢复经清洗的文本、公开卡片引用和筛选条件。确认凭证、精确位置、原始音频及私有订单操作不随历史恢复。单体与微服务之间不复制聊天记录。
+
+删除临时会话只结束当前对话并撤回未提交的提议。删除历史会清除对应消息和标题，旧会话不能继续写入。历史、助手偏好与订单分别管理，删除聊天不会撤销订单或清空记忆。历史过期后立即不可读，后台按批次清理，去重标记保留一天。
+
+## 双角色运行时与发布
+
+部署只负责提供可信凭据、服务地址和能力上限。后台把模型、推理参数、模板、工具、记忆、音频与额度限制保存为一份完整配置，通过版本页发布、查看回执和回滚。会话服务每隔约 2 秒读取本环境快照，核对版本、代次、摘要及参数范围，再替换只读策略。读取失败、摘要不符或 7 秒未刷新时停止签发交易许可。发布成功和真实模型健康分开显示。回滚必须生成更高版本。
+
+主角色 `PLUS` 处理复杂问题、受限工具和交易预览。轻量角色 `FLASH` 仅处理简单对话与偏好提取。两个角色固定使用 [百炼 DeepSeek 快照](https://help.aliyun.com/zh/model-studio/deepseek-v4-1-flash) `deepseek-v4.1-flash-1017`。两者共享故障状态与文本预算。无日期别名和其他日期快照均不能复用此模型的赠额。模型使用兼容的 Chat Completions 接口。流式路径发送 `stream=true`、`stream_options.include_usage=true`，关闭思考输出，按授权选择 `auto` 或 `none`。服务解析供应商 SSE，保留代码内的安全校验，小程序只接收校验后的业务事件。模板可引用 `{{city}}`、`{{people}}`、`{{budget}}`、`{{taste}}`。推理超过本轮时间、结果截断或工具参数不符合协议时回到基础查询。
+
+[百炼公告](https://help.aliyun.com/zh/model-studio/removed-free-quotas)记载该快照于 2026 年 11 月 15 日停止向新人发放额度，已领取的额度在有效期内仍可使用。上线前逐项核对主账号、北京地域、工作空间、精确模型、实际余量、过期时刻与[用完即停](https://help.aliyun.com/zh/model-studio/new-free-quota)生效状态。只有日期时把该日北京时间零点作为保守停止时刻。无法核实时保留基础查询。
+
+每次实际推理前以独立请求号向内部额度服务预留，按 UTF-8 字节数、模板开销与最大输出估算上限。收到有效 `usage.total_tokens` 后结算。超时、缺少用量或结算不明时保留预留。控制端的记录无法反映其他应用消耗。用量页面及本地诊断不会触发真实模型试调。
+
+**每日请求次数与免费预算**　助手配置中的 `quota.dailyLimit=-1` 代表不设日次数限制，`0` 继续停用文本推理，正整数允许 1 至 100000。共享池独立管理，只有显式设置 `daily_unlimited=TRUE` 才取消共享日上限，此时 `remainingCalls=-1`。任意一层仍设置正数时，仍执行该层限制。两个角色共用同一模型账户的账本。修改次数限制不会清空用量或续期，仍须核实仅免费调用、有效期、Token 总预算和 `reserveTokens` 安全余量。音频、地图与其他接口的独立限流保持原样。
+
+升级时先部署共享额度服务及增量迁移，再更新发布端和语音实例，最后通过管理端发布并核对实例回执。回退到只接受非负数的旧服务前，先恢复兼容配置及共享池原日上限。
+
+只改提示词或推理参数时，新轮次使用新值，进行中的轮次保留原快照。变更角色、工具、音频、记忆、交易权限或额度，以及执行回滚时，进行中的任务复查授权，旧音频票据和旧确认卡失效。确认时交易域检查 Redis 服务心跳、策略代次、本人和会话，在订单事务内再核验库存、金额和状态。成功结果可重复查询。管理端禁用学习或用户本人暂停后，禁止写入助手提取的偏好。缩短偏好保留时间只缩小偏好读取范围，聊天历史按独立规则清理。
+
+监控通过内部 Micrometer 采集。整体 `roamly.voice.model.status` 为 -1 表示当前策略尚未成功探测，0 表示调用失败或已降级，1 表示最近一次真实调用成功。另有 `roamly.voice.policy.revision`、`roamly.voice.policy.reload`、`roamly.voice.policy.ack.errors`、`roamly.voice.requests`、`roamly.voice.tokens` 与 `roamly.voice.request.duration`。标签只包含角色及结果类别，不记录提交文字、身份、位置或密钥。验证时比较两端版本、回执及角色用量，再用西安两人预算 100 元、不辣的多轮问题观察工具和模板。失联时验证旧卡拒绝、语音降级与原订单结果仍能查询。
+
+**旧环境迁移**　移除 `VOICE_MODEL`、`VOICE_FLASH_MODEL`、`VOICE_ASR_MODEL`、`VOICE_TTS_MODEL`、`VOICE_SPEAKER`。模型和语音参数改为后台发布。不要把旧模型的授权、有效期和日上限抄给新模型。先在基础模式核实实例与版本回执，再逐项核实授权。
+
+## 2.1.0 版历史验证记录
+
+微服务定向测试共 80 项通过，包含 identity 6 项、platform 12 项、trade 13 项和 voice 49 项。 两版 `voice-core` 清单比对通过，小程序 `npm run verify` 的 45 个文件共 195 项用例通过。覆盖提示词更新保持本轮快照、权限回滚拒绝旧票、握手中途换版、模型停用与共享额度耗尽。外部服务由测试替身模拟，未连接真实模型、远程业务库或微信真机。
+
+## 2.0 版历史验证记录
+
+| 范围 | 环境、版本与结果 |
+|---|---|
+| 离线替身、接口与交易边界 | 本地工作树 2.0.0，Java 21，网关 8、身份 9、商品 9、交易 19、语音 33 项，共 78 项通过。网关校验 15 个助手操作的归属和兼容前缀。共享协议与另一后端清单比对一致 |
+| 隔离环境数据库迁移 | 本地 MySQL 8.0.45 临时库，按序执行 identity V1–V4、trade V1–V8、product V1–V3 的 SQL。未在目标机运行 Flyway。连续执行两次套餐演示脚本，最终 31 条，未覆盖现有开发库 |
+| 小程序与运行环境 | 本地 `npm run verify` 45 个文件共 194 项通过。开发网关仍是旧版，新记忆接口返回 404。发布和端到端复测待完成 |
+| 已核实免费能力后的真实模型、天气、路线与真机语音 | 待验证，逐项记录，未核实不调用 |
+
+### 2.0 版验收范围
+
+网关 15 项操作、内部签名和 57 张业务表归属已单独校验。`scripts/test_configure_agent129.py` 验证空白配置、信任范围和额度限制。服务间真实调用、故障恢复及交易库存闭环须在隔离部署后验证。离线模型和高德用例输入固定，测试结果不代表线上回答质量。
+
+| 方案场景 | 自动化证据 | 还需实测 |
+|---|---|---|
+| A01–A02 天气、偏好 | `ShoppingAgentTest` 验证西安天气依据、天气失败提示、偏好重排与指令隔离 | 真实天气变化、冷启动及不同偏好下的建议质量 |
+| A03–A05 人数、金额、路线与指代 | 总额与人均、未知辣度排除、第二家路线、起点不符、评价追问、城市切换 | 高德实测步行与驾车，多页实际目录重复情况 |
+| A06–A08 个人范围与记忆 | `VoiceTradeServiceTest`、`AgentMemoryServiceTest` 验证本人券包、冲正、手动优先、删除后迟到事件和暂停。模型工具拒绝未知参数与操作 | 真实核销和退款全流程，模型提取准确性 |
+| A09–A10 确认及回滚 | 交易单测覆盖版本、改价、旧表、并发、过期与撤销。小程序对未决操作只回查 | 目标环境网络中断、订单与库存最终一致性 |
+| A11–A12 模型与弱网 | `AgentProtocolTest` 校验配额、轻量角色不可用时简单对话、两个角色关闭、同轮回放、异步轮询，重复查询不调用模型 | 真实供应商拒绝、端到端耗时和熔断恢复 |
+| A13–A14 音频与兼容 | 客户端用例覆盖能力协商、转写去重和拒绝操作处理，服务端校验票据与会话归属 | 微信开发者工具、真机和新旧版本组合 |
+| A15 休闲娱乐 | 多轮测试切换意图、重置用餐约束与人数，商品卡显示已有预约信息 | 实际娱乐套餐和预约规则，不能凭在售状态推断余位 |
+
+### 旧版验证记录
+
+下表保留升级前的联调结果。新版助手交易须通过下文的模型可用性及授权校验。
 
 | 已验证 | 仍待验证 |
 |---|---|
@@ -12,57 +89,122 @@
 
 使用 JDK 21，按根 pom 导入 Maven，使用项目现有本地配置。不要在仓库提交密钥。
 
-沿用现有服务环境。trade 先在隔离库验证并应用 [Flyway V7](../roamly-trade/src/main/resources/db/migration/V7__voice_trade_action.sql)，负责卡片、本人查询和确认。新增的 roamly-voice 使用 com.roamly.voice.VoiceApplication，无独立 MySQL。保持 identity、merchant、content、discovery、product、trade 及原交易依赖可用，最后通过 Gateway 接入小程序。
+使用 `com.roamly.voice.VoiceApplication` 启动助手，无独立 MySQL 库。依次核对各服务迁移、Redis、签名信任、服务发现和网关路由。先在隔离环境升级，保留现有数据及迁移历史。
 
-- 语音服务设置 SERVER_PORT、REDIS_HOST、REDIS_PORT、REDIS_PASSWORD。启用 discovery profile，设置 NACOS_SERVER_ADDR、NACOS_USERNAME、NACOS_PASSWORD，默认命名空间 roamly-dev，分组 ROAMLY。默认不开服务发现，仅适合测试或自行提供 Feign 目标。网关按 lb://roamly-voice 寻址，也可覆盖 ray.gateway.services.voice。
-- roamly-voice 调用 identity 使用 RAY_INTERNAL_KEY_ID 和 RAY_INTERNAL_PRIVATE_KEY。调用 trade 使用另一组 VOICE_TRADE_KEY_ID 和 VOICE_TRADE_PRIVATE_KEY。分别将对应公钥追加到目标的 INTERNAL_TRUSTED_KEYS_JSON，保留所有现有信任项。caller 固定为 roamly-voice，identity 仅授予 identity.consumer.verify，trade 仅授予 trade.voice.propose。内部 POST /internal/v1/voice/proposals 不发布到网关。
-- 公开门店、商品、笔记和点评由只读 Feign 查询。用户凭证只转交身份与交易所需接口。交易确认和结果查询由网关直接交给 trade。VOICE_ACTIONS_ENABLED 在 trade 设置，其余语音配置在 voice 设置。需要聚合调试文档时同时开启 VOICE_DOCS_ENABLED 和原网关文档开关。
-- 网关支持下表原路径和 /api 前缀。HTTP 操作清单保留冻结的 214 项、14 项别名，另增加 5 项助手操作。WS 独立匹配 Upgrade。反向代理需透传两个握手请求头和 Upgrade。网关聚合语音契约时需设置 `GATEWAY_DOCS_ENABLED=true` 和 `VOICE_DOCS_ENABLED=true`。
+| 所属服务 | 数据迁移及用途 |
+|---|---|
+| platform | [V8](../roamly-platform/src/main/resources/db/migration/V8__ai_config.sql) 建立助手配置版本、发布与回执记录 |
+| identity | [V4](../roamly-identity/src/main/resources/db/migration/V4__private_agent_memory.sql) 建立本人设置、记忆、学习信号和门店收藏 |
+| identity | [V5](../roamly-identity/src/main/resources/db/migration/V5__agent_conversation_history.sql) 新增本人会话和消息表。voice 只存临时状态，不直接读写 identity 库 |
+| product | [V3](../roamly-product/src/main/resources/db/migration/V3__product_dining_fact.sql) 建立套餐属性表。仅三城演示库在原种子导入后可选用 [agent-product-demo.sql](agent-product-demo.sql)，只在 product 库执行 |
+| trade | [V7](../roamly-trade/src/main/resources/db/migration/V7__voice_trade_action.sql) 建立确认卡表，再由 [V8](../roamly-trade/src/main/resources/db/migration/V8__voice_assistant_lease.sql) 增加 `assistant_epoch`。缺少有效授权版本的历史卡不能提交 |
+
+- voice 设置 `SERVER_PORT`、`REDIS_HOST`、`REDIS_PORT`、`REDIS_PASSWORD`。voice 与 trade 须能访问同一 Redis 的助手授权数据。启用 `discovery` profile 时沿用 Nacos 连接参数、`roamly-dev` 命名空间及 `ROAMLY` 分组。网关默认按 `lb://roamly-voice` 寻址。
+- voice 同步配置使用独立的 `RAY_INTERNAL_AI_KEY_ID`、`RAY_INTERNAL_AI_PRIVATE_KEY`，仅授权 `platform.ai.sync`。将公钥和调用范围加入 platform 的 `ROAMLY_AI_TRUSTED_KEYS`。以下其余签名配置对应的公钥和权限追加到目标服务的 `INTERNAL_TRUSTED_KEYS_JSON`。保留既有信任项。私钥只注入调用方。内部接口不向小程序或网关暴露。
+
+| 调用关系 | 调用方配置 | 目标端允许的范围 |
+|---|---|---|
+| roamly-voice → identity | `RAY_INTERNAL_KEY_ID`、`RAY_INTERNAL_PRIVATE_KEY` | `identity.consumer.verify`、`identity.memory.read`、`identity.memory.express`、`identity.history.read`、`identity.history.write` |
+| roamly-voice → trade | `VOICE_TRADE_KEY_ID`、`VOICE_TRADE_PRIVATE_KEY` | `trade.voice.propose` |
+| roamly-identity → trade | `RAY_INTERNAL_LEARNING_KEY_ID`、`RAY_INTERNAL_LEARNING_PRIVATE_KEY` | `trade.learning.read`，仅获取有效消费摘要 |
+
+网关支持原路径与 `/api` 前缀。保留 214 项冻结基线和 14 项别名。另在 [voice-operations.json](baseline/voice-operations.json) 注册 23 项助手 HTTP 操作，其中首页精选、会话和轮次 7 项归 voice，确认与回查 2 项归 trade，记忆、收藏、信号和历史 14 项归 identity。变更后用 `scripts/generate_gateway_routes.py` 生成路由。音频 WS 独立匹配 Upgrade，代理需透传握手头。测试文档聚合须开启 `GATEWAY_DOCS_ENABLED` 与 `VOICE_DOCS_ENABLED`。
+
+### .129 开发机部署准备
+
+本机 `.runtime/apps129.py` 在 Git 忽略目录中，单独交付。目标机须同步 [configure_agent129.py](../scripts/configure_agent129.py) 到其 `build/scripts` 目录，并在签名对准备好之后、序列化信任表之前调用 `configure(E, pair, overrides)`。生成器从受限配置目录读取可选的 `voice-agent.env`，参考[空白模板](../deploy/voice-agent129.env.example)。不要提交实际凭据。先备份数据库并在隔离环境试迁移。保留旧版信任项，先发布 platform、identity、product、trade，再发布 voice、gateway。核对 trade 的 `VOICE_LEASE_DATABASE` 指向 voice 所用 Redis 库，独立于交易主库。
+
+`voice-identity-v3` 在消费者校验和记忆授权之外增加 `identity.history.read` 与 `identity.history.write`。滚动升级期间保留 v2 原有权限。先确认 identity 与 voice 连接相同 Redis 实例和逻辑库，开发机生成脚本使用库 0。trade 业务 Redis 仍独立。`POST /internal/v1/agent-history/lookup`、`/begin`、`/save` 只允许内部签名调用，校验当前消费者与对应读写权限，禁止通过网关暴露。
 
 ### 从文字查询开始
 
 1. 在 `roamly-voice` 设置 `VOICE_ENABLED=true`，保持 `VOICE_AUDIO_ENABLED=false`，暂不注入模型密钥。在 `roamly-trade` 保持 `VOICE_ACTIONS_ENABLED=false`。即使仅做查询，也要按上文配置内部身份。
 2. 小程序开发版使用 `http://192.168.126.129:18080/api`，媒体根地址为 `http://192.168.126.129:18080`。登录消费者账号，在西安首页问“附近有什么好吃的”。检查门店卡，进入套餐页再问“这个套餐多少钱”。
-3. 仅在隔离环境打开交易开关并重启 trade。输入“买第一个”，核对数量、报价与有效期，再输入“算了”。预览和撤回均不应改变订单与库存。
+3. 此时输入“买第一个”应得到只读提示。仅在隔离环境用健康的测试替身或已核实免费且可用的主角色，开启 trade 交易开关后再测预览、撤回与点击。预览和撤回不改变库存。
 
 ## 配置和启用顺序
 
-| 变量 | 作用 |
-|---|---|
-| `VOICE_ENABLED=true` | 开启登录后的会话和文字问答。无模型密钥时使用中文规则解析 |
-| `DASHSCOPE_API_KEY` | 只注入助手所在进程。提供意图模型、语音识别和合成所需凭据 |
-| `VOICE_AUDIO_ENABLED=true` | 配合有效密钥签发音频票据。默认识别 paraformer-realtime-v2，合成 cosyvoice-v2 / longwan_v2 |
-| `VOICE_MODEL`、`VOICE_ASR_MODEL`、`VOICE_TTS_MODEL`、`VOICE_SPEAKER` | 覆盖默认模型和音色，需实际账号有权调用，意图默认 qwen-plus |
-| `VOICE_ORIGIN` | WS 允许的来源，默认 https://servicewechat.com |
-| `VOICE_ACTIONS_ENABLED=true` | 由交易所在进程控制出卡与提交。完成数据库、计价、回滚及并发验证后再打开 |
+助手、模型、地图与音频由 `roamly-voice` 配置，交易开关在 `roamly-trade` 生效。完整清单见[配置参考](CONFIGURATION.md#roamly-voice)。更新运行环境后让相应进程重新加载配置。
 
-先做文字只读联调，再接通 HTTPS/WSS 与模型，最后开放交易。开关由启动配置读取，修改后重启对应实例。小程序通过 `config/env.ts` 选择 API 根地址，WS 跟随相同主机和路径前缀。真机需要实际可访问的合法域名、麦克风授权和隐私说明。客户端不会获取模型密钥。
+**开发环境只使用已核实的免费额度。** 在供应商侧逐项核对账号、地域、模型、免费剩余额度、有效期及超额停用条件。不能排除额外付费时保持该能力关闭，改用测试替身。应用不会代查供应商余额，也无法通过本地请求计数保证账单为零。
+
+| 变量 | 生效条件与默认行为 |
+|---|---|
+| `RAY_AGENT_HISTORY_RETENTION_DAYS` | 在 identity 配置，默认 30 天，可设 1 至 365。每次接受新问题时重算，独立于偏好保留期 |
+| `ROAMLY_AI_INSTANCE_ID` | 默认 `default`，多副本时逐个配置，与后台预期实例清单保持一致 |
+| `VOICE_ENABLED` | 默认 `false`。开启消费者助手会话后可先用文字做基础查询 |
+| `VOICE_VERIFIED_FREE_FEATURES` | 仅可单独授权 `WEATHER`、`ROUTE`、`ASR`、`TTS`。旧的 `PLUS` 与 `FLASH` 授权不会开启 DeepSeek |
+| `VOICE_FREE_DAILY_REQUESTS` | 仅适用于地图和音频，默认 `0`，必须为正数。Redis 按能力分别计数，以 UTC+8 的自然日为界。一次对话可能发起多次请求 |
+| `VOICE_FREE_UNTIL` | 仅适用于地图和音频，默认空，填 ISO 8601 UTC 截止时刻，末尾用 `Z`。服务端要求剩余时间超过 60 秒 |
+| `DASHSCOPE_API_KEY` | 服务端百炼凭据，适用于主角色、轻量角色、识别及合成。只有凭据不能启用外部调用 |
+| `ROAMLY_DEEPSEEK_FREE_ONLY` | 默认空，人工核验后须精确填写 `deepseek-v4.1-flash-1017`。旧文本模型变量不再决定模型选择 |
+| `ROAMLY_DEEPSEEK_VERIFIED_UNTIL` | 默认空，UTC 核验有效截止时刻，距到期不足 60 秒即拒绝 |
+| `ROAMLY_CONTROL_URL`、`ROAMLY_QUOTA_TOKEN` | 独立控制服务根地址与本环境专属凭据，仅服务端可信通道使用 |
+| `VOICE_MODEL_ENDPOINT` | 默认空。推荐使用 `https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/chat/completions`。北京公共兼容和试用入口的手工设置见下方 |
+| `AMAP_WEB_KEY` | 高德 Web 服务凭据，天气与步行、驾车路线分别由 `WEATHER`、`ROUTE` 授权 |
+| `VOICE_DEV_OPEN_METEO_ENABLED` | 默认关闭。仅在个人非商业开发环境显式设为 `true` 时启用[三城天气估算](#个人开发环境的三城天气估算)，不改变路线、模型及其他外呼开关 |
+| `VOICE_AUDIO_ENABLED`、`VOICE_ORIGIN` | 音频默认关闭。开启后按能力签发票据，默认 WS 来源为 `https://servicewechat.com` |
+| 后台音频参数 | 当前通过白名单的组合为 `paraformer-realtime-v2`、`cosyvoice-v2`、`longwan_v2`。启停和超时由已发布版本控制 |
+| `VOICE_ACTIONS_ENABLED` | 默认 `false`。控制交易预览及确认，不能替代模型可用性、本人权限和动态授权校验 |
+
+每项外呼须同时满足能力已登记、当天尚有可用请求数、免费期限有效、对应凭据存在等条件。语音还依赖音频开关。多个环境共用一个供应商账号时，分别部署的本地计数不能反映共享余额。默认只读配置下，缺失或未核实的能力保持关闭。
+
+### 个人开发环境的三城天气估算
+
+仅在符合 [Open-Meteo 免费服务条款](https://open-meteo.com/en/terms)的个人非商业测试中使用。显式设置 `VOICE_DEV_OPEN_METEO_ENABLED=true`，激活 `dev` 或 `dev,discovery` 并重新加载服务。其他 profile 组合忽略此选项，继续使用原有高德授权规则。必须同时开启 `VOICE_ENABLED`、发布启用的助手策略并允许 `getWeather`。没有高德授权时保持 `VOICE_VERIFIED_FREE_FEATURES` 中的 `WEATHER` 关闭，不填写高德凭据。此选项不授予模型、路线或语音调用权限。
+
+开发天气源使用固定的西安、杭州、西宁市中心坐标请求 [Open-Meteo 天气 API](https://open-meteo.com/en/docs)，不传用户坐标、原话、账号或凭据。按北京时间展示当前模型估算与含今日在内的四天预报。时间指模型数据对应的时刻。天气码按 WMO 表中文转述，数据来自 [Open-Meteo](https://open-meteo.com/)，采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。展示天气时保留来源和许可链接。
+
+请求固定 HTTPS 地址，禁止重定向，超时取剩余轮次时间与 2.5 秒的较小值。每个进程每城最多五分钟请求一次，首次成功后缓存十分钟，命中缓存仍检查新鲜度。数据超过三十分钟、比当前时间晚两分钟以上、城市或日期不符时不采用。失败时提示天气不可用，保留平台查询，不再请求高德。运行 `DevWeatherTest` 可离线检查开关、权限、缓存、新鲜度和超时。
+
+### 临时使用北京兼容入口
+
+尚未启用业务空间专属域名时，可以将 `VOICE_MODEL_ENDPOINT` 手工设为 `https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions`。若需单独验证试用入口，可改为 `https://trial.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/chat/completions`。两者均须精确匹配完整地址，包括大小写，不得添加端口、查询参数、片段或末尾斜杠。修改环境变量后重新加载进程。程序只调用配置的地址，失败不会换域名重试。
+
+[百炼地域说明](https://help.aliyun.com/zh/model-studio/regions)将公共域名列为存量兼容入口，自 2026 年 9 月 30 日起不再支持新特性。使用前逐一核对该入口的快照访问权限、免费余额、有效期及用完即停。允许使用域名不会开启助手、发布模型策略或跳过配额预留。未授权的试调只检查本地配置。
 
 ## 对话和交易如何衔接
 
-1. 客户端发送当前城市和可选来源。后续提问如“第二家评价怎么样”由会话保存的候选顺序定位，客户端不需要拼接业务指令。
-2. `IntentModel` 用上一列表类型和本轮文本抽取意图与参数，连续六位及以上数字会被替换。缺少密钥、模型超时或输出不合法时使用本地规则。替换数字无法覆盖姓名、地址等全部个人信息。
-3. `Dialogue` 按允许的操作选择查询。业务服务返回门店、套餐、订单或券摘要，模型不接触数据库凭据，也不能调用确认接口。
-4. 购买或取消时生成 `PENDING` 卡片。改量或撤回将旧卡置为 `SUPERSEDED`。服务端按数据库时钟判断 120 秒有效期。提交结果不明时按原 `actionId` 回查，避免新建重复操作。
+1. **先建议再追问**　在西安问“最近天气推荐吃什么”。主角色可请求城市天气、平台门店、评价和套餐工具，获得执行结果后再决定下一步。先给有依据的建议，人数、预算等信息有价值时再追问。天气查询使用城市编码，路线需要合法起点与门店坐标。天气或路线不可用时保留平台查询，不编造实时信息。
+2. **延续条件**　补充“两人共 100 元，不吃辣”。人均只是估算，套餐价和交易报价以平台数据为准。人数、辣度和冷热仅使用有依据的商品属性。用“买第二个”时必须能定位到本次已展示的套餐，门店序号不能代替商品编号。
+3. **管理记忆**　轻量角色负责简单问答和受限偏好提取。本人稳定表达、收藏、浏览与有效消费可用于个性化。临时预算和同行者要求只留在本次任务。支持查看来源、修改、删除、清空或暂停学习。删除记忆保留原始订单和收藏，旧信号不得重新填回。
+4. **按轮次区分模式**　`AI` 表示智能回答，`BASIC` 表示规则与平台查询。缺少主角色时不允许助手交易，短对话可以由仍可用的轻量角色处理。两个角色不可用时只读。天气、路线、识别、播报的故障分别处理。
+5. **点击确认**　明确的购买或取消请求由主角色选择预览工具，服务端解析本人已展示的目标和数量并重新报价。只有有效的 `ORDER_PREVIEW` 或 `CANCEL_PREVIEW` 卡、`canTrade=true` 且 `activeActionId` 匹配时才开放点击。数据库时钟判定 120 秒有效期。改量、撤回、模型降级或授权版本失效后不得重新启用旧卡。口头确认不会提交，支付仍需前往订单页手动发起。
 
 ## v1 协议
 
-请求沿用消费者 Bearer 和统一结果信封，ID 均为字符串。只在用户同意真实定位时上传坐标。临时转写不调用业务。文字与最终转写共用一个带身份的 HTTP 入口，完整卡片随响应返回。音频通道只负责识别和播报。
+以下 HTTP 操作沿用消费者 Bearer，ID 使用字符串，金额使用分。除成功的事件流按行返回 JSON 外，普通接口沿用统一结果信封。原有 `turnProgress`、`evidenceCards`、`memory`、`audioCapabilities` 可与 `turnEventsV1`、`interruptV1`、`historyV1` 一起协商。只使用服务返回的能力，旧客户端可保留同步回复结构。
 
-| 方法与路径 | 调用约定 |
+| 方法与路径 | 数据及行为 |
 |---|---|
-| POST /v1/voice/sessions | 首次传 cityCode、可选 longitude/latitude 及 sourceType + sourceId。来源为 SHOP、PRODUCT、ORDER、VOUCHER。重连传 sessionId，取最新 contextVersion 与新票据 |
-| POST /v1/voice/sessions/{sessionId}/turns | 传 turnId、text、contextVersion。读取 caption、cards、activeActionId 与下一版本。同一轮重试复用原 turnId，不能换正文 |
-| DELETE /v1/voice/sessions/{sessionId} | 主动退出，撤回未提交提议 |
-| POST /v1/voice/actions/{actionId}/confirm | 仅由点击确认触发，正文只传 sessionId。报价、用户、数量、标的均由服务端确定 |
-| GET /v1/voice/actions/{actionId} | 核对本人提交结果，超时先查原操作。只有 SUCCEEDED 并返回 orderId 才按成功展示 |
-| WS /v1/voice/ws | 发送 Authorization 和 X-Voice-Ticket 请求头，30 秒内使用一次。ready 后发 turn.start、16 kHz 单声道 16 位 PCM 二进制、turn.end。接收 asr.partial 与 asr.final。speak 只能引用服务端留存的 turnId，audio.start 与 audio.end 间传 PCM。新轮次或 interrupt 停止旧轮次 |
+| GET /v1/voice/home-picks | `cityCode` 指定城市，返回精选模式、生成时间和门店列表 |
+| POST /v1/voice/conversations | `createRequestId` 与 `cityCode` 幂等创建本人历史 |
+| GET /v1/voice/conversations | 默认 `limit=20`，下一页传 `cursor`，返回 `items` 与 `nextCursor` |
+| GET /v1/voice/conversations/{conversationId}/messages | 默认 `limit=30`，往前翻传 `before`，返回 `conversation`、按序排列的 `items` 与 `nextBefore`。两处 `limit` 均为 1 至 50 |
+| PUT /v1/voice/conversations/{conversationId} | 用 `title`（1 至 60 字）和 `expectedRevision` 改名 |
+| DELETE /v1/voice/conversations/{conversationId} | 查询参数 `expectedRevision` 校验后删除本人历史 |
+| GET /v1/voice/sessions/{sessionId}/turns/{turnId}/events | `afterSeq` 为已显示游标，按行读取后续事件，首次传 0 |
+| POST /v1/voice/sessions/{sessionId}/turns/{turnId}/cancel | 传 `generation`、`seenSeq` 停止本轮生成 |
+| POST /v1/voice/sessions | 传 `cityCode`、可选真实定位和 `sourceType`、`sourceId`。来源为 SHOP、PRODUCT、ORDER、VOUCHER。重连传原 `sessionId`。返回上下文版本、协商能力、`mode`、`audio`、`asr`、`tts` 和可选票据 |
+| POST /v1/voice/sessions/{sessionId}/turns | 传 `turnId`、`text` 和 `contextVersion`。可附自选起点 `originLongitude`、`originLatitude` 与 `originLabel`，或用 `clearOrigin=true` 清除。一次提问使用同一编号，禁止变更内容后复用 |
+| GET /v1/voice/sessions/{sessionId}/turns/{turnId} | 只读查询原轮次。收到 `RUNNING` 后按 `pollAfterMs` 继续查询，用 `stage` 更新进度。完成后才更新版本，失败或取消时停止。断网不重复启动模型或工具 |
+| DELETE /v1/voice/sessions/{sessionId} | 结束会话并撤回未提交提议 |
+| POST /v1/voice/actions/{actionId}/confirm | 点击后仅传 `sessionId`。服务端重新校验归属、金额、授权版本和操作状态 |
+| GET /v1/voice/actions/{actionId} | 只读回查本人结果。提交结果未知或 `PENDING` 时只查询原操作。仅 `SUCCEEDED` 且返回 `orderId` 才显示成功 |
+| GET /v1/voice/memories | 获取本人记忆、可编辑选项、来源、更新时间、学习开关及顶层版本号 |
+| PUT /v1/voice/memories/{id}、DELETE /v1/voice/memories/{id} | 修改传 `version`、`value`，删除用查询参数 `version`。使用顶层版本，冲突后重新读取 |
+| PUT /v1/voice/memory-settings、DELETE /v1/voice/memories | 设置传 `version` 与 `learningEnabled`。清空使用查询参数 `version`，界面先确认 |
+| GET /v1/voice/favorites、PUT /v1/voice/favorites/{shopId}、DELETE /v1/voice/favorites/{shopId} | 查看、收藏或取消收藏，返回 `shopIds` |
+| POST /v1/voice/signals | 主动浏览的稳定 `eventId`、`targetType`（SHOP 或 PRODUCT）和 `targetId`。客户端不提供偏好分值 |
+| WS /v1/voice/ws | 握手携带 `Authorization` 与 30 秒有效的一次性 `X-Voice-Ticket`。收到 `ready` 后发送 `turn.start`、16 kHz 单声道 16 位 PCM、`turn.end`。只有 `asr.final` 触发 HTTP 提问。`speak` 引用已完成轮次，`interrupt` 打断播报 |
 
-会话空闲约 30 分钟过期，轮次响应缓存 10 分钟，只有上下文版本仍匹配时才能重放，更新通过 Redis 锁和 Lua 完成。登录凭证不放进 URL 和会话缓存。模型仅接收替换长数字后的本轮文字和上一列表类型，不传业务卡片原文。语音会发送给配置的识别服务，播报内容会发送给合成服务。上线前审查数据处理范围和用户授权。
+完成时读取 `status=COMPLETED`、`mode`、`caption`、`cards`、`warnings`、`evidence`、`followUps` 及交易许可。会话空闲约 30 分钟过期，回复缓存 10 分钟，重放要求上下文版本仍匹配。同一操作超时后使用原编号查结果。
+
+**数据范围**　不要把登录凭据放进 URL、模型消息或日志。模型可能收到处理后的用户文字、偏好维度与候选摘要。仅按授权向高德发送天气城市或路线起终点。启用音频后录音会发给识别服务，播报文本会发给合成服务。上线前检查 HTTPS/WSS、合法域名、麦克风与位置信息授权。
 
 ### 最小文字查询示例
 
-在受信任的开发网络中使用独立的演示账号。将以下代码保存为 Python 3 脚本，安装 `requests` 后从终端运行。账号和密码交互输入。脚本只查询西安的门店，完成后关闭助手会话并退出本次登录。
+在受信任的开发网络中使用独立的演示账号。将以下代码保存为 Python 3 脚本，安装 `requests` 后从终端运行。账号和密码交互输入。脚本只查询西安的门店，完成后关闭助手会话并退出本次登录。此例不声明新能力，用于验证兼容旧版的同步回复。测试前检查外部能力保持关闭。
 
 ```python
 import getpass
@@ -109,21 +251,34 @@ finally:
 
 | 现象 | 检查项 |
 |---|---|
-| `VOICE_DISABLED` | 创建会话失败时核对 `VOICE_ENABLED`。查询正常但无法出卡时核对交易进程的 `VOICE_ACTIONS_ENABLED` |
+| `VOICE_DISABLED` 或无法出卡 | 检查助手与交易开关、主角色可用性、迁移和 Redis 授权版本。基础查询模式下拒绝助手交易是预期行为 |
 | `VOICE_STALE` | 同步会话的 `contextVersion`。会话已关闭或过期时新建会话，交易结果未明时先按原操作编号回查 |
+| `CONVERSATION_CONFLICT`（409） | 保留未发草稿，重读列表与最新消息后用新版本继续，不自动覆盖另一台设备的更新 |
+| `CONVERSATION_NOT_FOUND`（404）或 `CONVERSATION_CITY_CHANGED` | 已删除、已过期或无权访问时退出历史。城市不匹配时切回会话城市或新开对话 |
+| `HISTORY_UNAVAILABLE` | 核对历史迁移、Redis 和服务授权，重读历史确认写入状态。需要临时对话时明确提示用户 |
+| 回答一次性出现或缺块 | 运行 VoiceStreamHttpTest 核对每行刷新 Servlet 响应，运行 GatewayRoutingTest 验证网关转发 NDJSON。再核对能力协商、分块解码和已显示游标，并与整轮回复对照 |
 | 可以打字，无法录音 | 确认会话响应的 `audio` 和 `ticket`。有票据时检查握手请求头、来源、代理升级配置和麦克风权限。重连要换新票据 |
 | `VOICE_QUOTE_CHANGED` | 重新查看当前套餐和应付金额，请用户核对新卡，不自动提交 |
 | 卡片刚生成就过期 | 对比设备时间、响应的 `expiresAt` 和数据库会话时区。数据库判定是最终依据 |
-| 签名校验失败或查询套餐报错 | 核对两个目标的签名权限、请求编号与 `traceparent`。开发机只在 voice 关闭 Feign 的自动 Micrometer 注入，详见[验收记录](DEV_VM_129.md) |
+| 签名校验失败或查询套餐报错 | 核对上文三条服务调用关系的签名权限、请求编号与 `traceparent`。开发机只在 voice 关闭 Feign 的自动 Micrometer 注入，详见[验收记录](DEV_VM_129.md) |
+
+## 离线回归和上线复测
+
+1. 运行 `mvn -o -ntp -pl roamly-identity,roamly-platform,roamly-product,roamly-trade,roamly-voice,roamly-gateway -am test "-Dtest=AgentProtocolTest,AgentHistoryServiceTest,HomePicksServiceTest,ModelStreamTest,AgentHistoryContractTest,ConversationHistoryTest,VoiceRuntimeTest,TextQuotaTest,AgentPolicyTest,AudioSocketTest,AiReleaseServiceTest,AiReleaseMonitorTest,AdminAiConfigControllerTest,AiSyncControllerTest,ShoppingAgentTest,DialogueTest,VoiceSessionsTest,VoiceTradeServiceTest,AgentMemoryServiceTest,LearningHistoryRepositoryTest,AssistantLeaseTest,BusinessToolsTest,VoiceApplicationTest,GatewayRoutingTest,VoucherProductServiceImplTest,VoucherProductMapperSqlTest,VoucherProductServiceWiringTest,VoiceActionOpenApiTest,VoucherOrderTransactionTest,AgentMemoryContractTest,AgentMemoryScopeTest" "-Dsurefire.failIfNoSpecifiedTests=false"`。离线运行需要本地 Maven 已缓存依赖。对模型、高德请求使用测试替身。
+2. 运行 `python scripts/verify_voice_core.py --compare ../Roamly`。跨仓共享清单覆盖行为核心，不校验独立的鉴权、存储和部署适配。
+3. 真机联调时记录实际环境、模型、外呼次数、首个进度与最终答复耗时、失败原因和降级次数。禁止记录令牌、券码或精确起点。
 
 ## 待复测场景与回退
 
-1. 从首页问“两个人，预算200元吃火锅”，选择合计或人均。按本页实际记录筛选，翻页用“换一批”。门店人均由元转换为分，券价和订单金额已经是分。
-2. 问“第二家评价怎么样”“看看套餐”“对比套餐”“买第一个”“改成两份”。旧卡应失效。试说“确认下单”，再说“算了”，均不得生成订单。重新发起并点击卡片，订单应为待支付，支付必须到原订单页手动发起。
+新版联调单独记录环境、模型可用性、首段文字和首卡耗时，以及微信开发者工具与真机的差异。依次覆盖精选空结果、页面切换、断开续读、生成中追问、显式停止、双设备改名冲突、删除后旧会话写入和历史卡片只读。回退客户端可停报新增能力，恢复轮询，保留历史表。下文及旧版验收记录不代表本轮联调结果。
+
+1. 先在基础模式查询西安门店和本人订单，验证“买第一个”不能出卡。再使用离线替身或已核实免费的能力，连续问“最近天气推荐吃什么”“两个人共 100 元，不吃辣”“第二家步行多久”。核对天气依据、预算口径、口味和实际起点。再试“换一批”。门店人均由元转换为分，券价和订单金额已经是分。
+2. 在已授权交易的隔离环境问“第二家评价怎么样”“看看套餐”“对比套餐”“买第一个”“改成两份”。旧卡应失效。试说“确认下单”，再说“算了”，均不得生成订单。重新发起并点击卡片，订单应为待支付，支付必须到原订单页手动发起。
 3. 改价、售罄、限购、切换用户、过期、并发点击以及断线时核对订单和库存。测试“查待支付订单”“取消第一单”，只允许取消本人待支付订单。在测试环境核对取消与支付竞争时的最终库存和状态。
 4. 券包仅显示摘要，快过期为未来七天内。用多门店、已退款、过期和其他账号的券验证过滤。没有定位或麦克风权限时核对城市推荐和文字兜底。
-5. 紧急停用先关闭所有交易实例的 VOICE_ACTIONS_ENABLED，保留结果查询和常规订单功能。隐藏入口，再停音频与会话，等旧卡两分钟有效期结束再回退接口。保留表和订单，核对结果未明的操作。仅关闭 VOICE_ENABLED 不会撤销已出卡的提交权限。
+5. 在助手记忆中测试修改、删除、清空、暂停与恢复，检查同一用户删除前的行为不会重新生成旧偏好。切换账号时应隔离对话、记忆和收藏。
+6. 紧急停用先关闭所有交易实例的 VOICE_ACTIONS_ENABLED，保留结果查询和常规订单功能。隐藏入口，再停音频与会话，等旧卡两分钟有效期结束再回退接口。保留表和订单，核对结果未明的操作。紧急停用同时关闭交易总开关，并核对旧卡已被拒绝。
 
 ## 独立构建和同步
 
-本仓可单独运行 `mvn -B -ntp test` 和 `python scripts/verify_voice_core.py`。对照版本时加 `--compare 另一后端根路径`。清单只涵盖对话源码、共同用例和提示词。审查变更后用 `--refresh 版本号 --source 来源提交号` 更新清单。初次本地实现无提交号，标记为 working-tree。框架、鉴权、交易适配与部署配置分别维护。
+本仓可单独运行 `mvn -B -ntp test` 和 `python scripts/verify_voice_core.py`。对照版本时加 `--compare 另一后端根路径`。清单涵盖 `dialogue`、`agent` 两个包、共同用例和提示词。审查变更后用 `--refresh 版本号 --source 来源提交号` 更新清单。初次本地实现无提交号，标记为 working-tree。框架、鉴权、交易适配与部署配置分别维护。

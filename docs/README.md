@@ -9,7 +9,7 @@
 | [开发契约](../BACKEND_DEVELOPMENT.md) | 服务边界、接口、编码、事务和验证规范 |
 | [数据库结构](../DATABASE_SCHEMA.md) | 当前九库表、字段类型、主键、唯一约束和索引 |
 | [本地开发](LOCAL_DEVELOPMENT.md) | 构建测试、IDEA、配置与SSH隧道 |
-| [AI 语音助手](VOICE_ASSISTANT.md) | 文字查询、音频票据、内部签名、确认卡与故障排查 |
+| [AI 语音助手](VOICE_ASSISTANT.md) | 真实模型与额度、逐店输出、记忆与会话历史、音频票据、确认卡和故障排查 |
 | [配置参考](CONFIGURATION.md) | 应用变量、默认值、敏感性与Profile |
 
 ## 部署与运维
@@ -36,7 +36,7 @@
 |---|---|
 | 公开操作与归属 | [implementation-matrix.json](baseline/implementation-matrix.json)、[operations.json](baseline/operations.json) |
 | 已解释契约差异 | [contract-drift.json](baseline/contract-drift.json) |
-| 语音接口和对话核心 | [助手 HTTP 操作归属](baseline/voice-operations.json)、[对话核心校验清单](voice-core.json) |
+| 语音接口和对话核心 | [助手 HTTP 操作归属](baseline/voice-operations.json)、[AI 管理操作归属](baseline/ai-admin-operations.json)、[对话核心校验清单](voice-core.json) |
 | 运行OpenAPI快照 | [openapi目录](openapi)，当前接口仍以实际端点为准 |
 | 表归属与技术表 | [table-ownership.json](table-ownership.json)、[service-technical-tables.json](service-technical-tables.json) |
 | 最终业务验收 | [parity-final.json](verification/parity-final.json)、[final-delivery.json](verification/final-delivery.json) |

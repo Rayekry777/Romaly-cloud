@@ -2,18 +2,18 @@
 
 ## 结构真源与数量
 
-各服务 `src/main/resources/db/migration` 下的有序 Flyway SQL 是结构真源。当前数量按源码迁移统计。trade V7 尚未在运行库执行，既有环境证据对应升级前基线。基线与结构机器数据位于 [数据入口](docs/README.md#验证数据)。
+各服务 `src/main/resources/db/migration` 下的有序 Flyway SQL 是结构真源。当前数量按源码迁移统计。identity V5、platform V8、product V3 和 trade V8 为源码版本，既有环境的实际执行状态另行核对。基线与结构机器数据位于 [数据入口](docs/README.md#验证数据)。
 
-九库合计52张业务事实表、36张通用技术表、7张服务专用技术表和3张展示投影，共98张非Flyway表；另有每库自己的flyway_schema_history。本文明确区分业务事实和可恢复技术状态，Discovery投影不属于原51张业务表。
+九库合计 61 张业务事实表、36 张通用技术表、7 张服务专用技术表和 3 张展示投影，共 107 张非 Flyway 表。每个库另有自己的 `flyway_schema_history`。本文明确区分业务事实和可恢复技术状态，Discovery投影不属于原51张业务表。
 
 | 服务数据库 | 当前迁移 | 业务事实表 | 技术/投影表 | 非Flyway合计 |
 |---|---|---:|---:|---:|
-| roamly_identity | V3 | 3 | 5 | 8 |
+| roamly_identity | V5 | 9 | 5 | 14 |
 | roamly_merchant | V6 | 9 | 4 | 13 |
-| roamly_platform | V7 | 3 | 8 | 11 |
+| roamly_platform | V8 | 5 | 8 | 13 |
 | roamly_content | V3 | 8 | 4 | 12 |
-| roamly_product | V2 | 7 | 4 | 11 |
-| roamly_trade | V7 | 5 | 5 | 10 |
+| roamly_product | V3 | 8 | 4 | 12 |
+| roamly_trade | V8 | 5 | 5 | 10 |
 | roamly_finance | V9 | 9 | 5 | 14 |
 | roamly_support | V2 | 8 | 4 | 12 |
 | roamly_discovery | V4 | 0 | 7 | 7 |
@@ -42,7 +42,39 @@ ID为全局Long，对外字符串；金额以分，费率以基点。订单、�
 
 每表列出实际字段名、类型与可空性，以及主键、唯一约束、二级索引和CHECK名称；字段默认值、完整CHECK表达式、生成列和DDL以相应Flyway文件为准。通用表虽同名，仍在九个独立数据库中各自维护。
 
-### identity（V3）
+### identity（V5）
+
+V4 新增四张私有表，初始为空。voice 经签名接口读取必要偏好和提交本人长期表达。消费者会话仍由 identity 校验。identity 通过单独的 `trade.learning.read` 服务权限读取本人近 180 天最多 100 笔独立有效核销的类别及时间，按当前状态排除撤销、退款和取消，未保存订单明细。调用失败仅略过该推测依据。
+
+[V5 对话历史](roamly-identity/src/main/resources/db/migration/V5__agent_conversation_history.sql) 新增两张空表。仅 identity 访问 SQL。voice 按独立的 `identity.history.read`、`identity.history.write` 权限和本人登录凭据调用签名接口。部署时先升级 identity 和服务信任，再切换 voice。两者使用同一助手 Redis 库（开发配置为 DB 0）撤销关联临时会话和未提交确认权限。
+
+#### agent_conversation
+
+当前账号的聊天记录独立于偏好、订单与临时授权。主键 `conversation_id` 为 UUID，`user_id` 归属本人，`create_request_id` 与用户联合唯一。城市和标题存 `city_code`、`title`。每次接收问题或改名推进 `revision`，轮次另以 `active_turn_id` 和 `generation` 隔离迟到回答。时间为 UTC 毫秒，包含 `created_at`、`updated_at`、`expires_at`、`deleted_at`。列表按用户、删除状态、更新时间和 UUID 建索引，过期索引用于批量清理。
+
+#### agent_conversation_message
+
+主键 `message_id` 为 UUID，按 `conversation_id` 逻辑关联本人会话。唯一键分别为 `(conversation_id,turn_id,role)` 与 `(conversation_id,ordinal)`。每轮只写一条问题、一条助手消息。按 `generation`、`last_seq` 与 `status` 校验写入，`content_json` 仅保留清洗后的文字、可回看的公开门店、套餐、笔记与评价引用和筛选条件。时间字段为 `created_at`、`updated_at`。不保存原始语音、精确定位、确认凭证或令牌。
+
+`revision` 用于跨设备续聊、改名和删除的并发校验。它与 Redis 短期会话的 `contextVersion`、事件游标 `seq` 分开维护。恢复对话时只读本人同城历史，不恢复下单授权或可执行卡片。详见[续聊协议](docs/VOICE_ASSISTANT.md#逐店输出与跨设备续聊)。
+
+每次接受新问题重算有效期，`RAY_AGENT_HISTORY_RETENTION_DAYS` 默认 30 天，范围 1 至 365。删除或过期后不可读写，清空消息和标题，保留一天的去重标记。后台每分钟最多清理 50 条过期会话或标记。历史删除不删除偏好和交易。
+
+#### user_agent_settings
+
+仅限当前用户。主键 `user_id` 逻辑关联用户。首次访问默认启用学习，记忆版本从 0 开始。事务先锁定设置行，校验客户端读取的 `memory_version`，再更新偏好和版本。清空、暂停、恢复时推进 `cleared_at`，拒收该毫秒及以前的历史依据。暂停期间保留本人设置和明确表达，不采集新行为。
+
+#### user_agent_preference
+
+主键为 `user_id,preference_key`。按白名单存本人设置或本人长期表达的值、来源、版本和更新时间。单项删除将值清空并以 `forget_before` 阻止历史回填。推测项读取时计算，不保存成确定事实。清空删除偏好行，保留购物和收藏记录。
+
+#### user_agent_signal
+
+主键为 `user_id,source,event_id`，按用户、特征和发生时间索引，另有过期索引。主动浏览按会话编号去重，收藏按门店去重，表达只记去重标识。浏览证据有效 30 天、收藏 90 天、表达去重 1 天，过期后不计入推荐，下次记录时回收本人过期行。删除偏好清除特征，保留短期防重放标识。不保存音频、原始对话、精确坐标、券码或支付信息。
+
+#### user_shop_favorite
+
+主键为 `user_id,shop_id`。两字段逻辑关联用户和门店，按用户、收藏时间索引。首次收藏前校验公开门店，取消时撤回该门店的学习依据。学习开关不影响独立的收藏功能。四表时间字段使用 Unix 毫秒。
 
 迁移目录：[roamly-identity](roamly-identity/src/main/resources/db/migration)。
 
@@ -314,7 +346,17 @@ Seata AT回滚；技术状态；隔离范围为所属服务数据库。账号/�
 |---|---|---|
 | `ux_undo_log` | `xid`、`branch_id` | 唯一 |
 
-### platform（V7）
+### platform（V8）
+
+[V8 配置增量](roamly-platform/src/main/resources/db/migration/V8__ai_config.sql) 仅新增两张表，环境固定为 `cloud`。先备份并在副本验证恢复，通过 Flyway 顺序迁移。保留现有业务数据，禁止使用空库脚本覆盖现有库。语音服务无需数据库权限。平台只通过签名验证的 `POST /internal/v1/ai/sync` 分发配置。部署脚本生成单独的 `platform.ai.sync` 服务身份，平台以 `ROAMLY_AI_TRUSTED_KEYS` 受信映射核验调用方、作用域、签名与防重放标识。
+
+`ai_config_head` 按服务端固定的 `env_code` 保存当前版本、草稿、乐观锁和策略代次。读取空库时返回未启用的版本 0，首次保存时才创建指针行。`ai_config_revision` 以环境与版本 ID 为联合主键，环境内版本号与幂等键摘要分别唯一，按环境和创建时间索引。每次保存、发布、回滚只追加新版本。配置只存部署别名，摘要为 UTF-8 原文的 SHA-256。历史回滚同样增加策略代次，不恢复旧凭据和旧交易许可。版本、指针与 `operation_audit_log` 的变更摘要在同一事务内写入。
+
+实例由 `ROAMLY_AI_INSTANCE_ID` 标识，发布前用 `ROAMLY_AI_EXPECTED_INSTANCES` 设置逗号分隔的完整清单，单实例默认均为 `default`。发布时清单固化在版本记录中。Redis 保存本环境 120 秒确认记录和 20 秒实例心跳，每次约 2 秒拉取更新并续报加载结果。回执缺失不会减少目标数量。配置本身和管理员身份不进入通知通道。保留期只限制助手可读事实，不删除原始记忆。
+
+缩短保留期时，校验与二次确认返回 `retentionImpact`，只统计新退出读取窗口的长期表达和未过期的浏览、收藏学习证据，并去重统计用户。平台使用专用的 `RAY_INTERNAL_RETENTION_KEY_ID`、`RAY_INTERNAL_RETENTION_PRIVATE_KEY` 签名，身份服务只给 `roamly-platform` 签发的 `identity.retention.preview` 作用域开放聚合值。无法得到数量时标为不可用，禁止提交缩短操作。本人手工设置、收藏关系、消费订单和个人身份信息不计入清理。
+
+如需独立维护，先备份并验证恢复，在隔离副本核对生效窗口。仅身份服务的专用维护进程可运行 `AgentRetentionMaintenance`，不开放清理 API。必须额外激活 `memory-maintenance` profile，开启 `roamly.memory.maintenance.enabled=true`，并指定启动参数 `--memory-as-of=<已核对的 UTC 截点>`、`--memory-from-days=<原天数>`、`--memory-to-days=<新天数>`。默认仅输出预览。单独授权后，再用相同截点和窗口追加 `--memory-confirm-count=<已核对的证据总条数>` 才执行一批。条数变化时拒绝执行。每批至多 100 名用户，按人加锁重验范围、清空相关特征值并留下最小防回填和去重标记。后续批次重新预览，不将上述开关与参数保留在常驻进程。
 
 迁移目录：[roamly-platform](roamly-platform/src/main/resources/db/migration)。
 
@@ -609,7 +651,11 @@ Seata AT回滚；技术状态；隔离范围为所属服务数据库。账号/�
 |---|---|---|
 | `ux_undo_log` | `xid`、`branch_id` | 唯一 |
 
-### product（V2）
+### product（V3）
+
+#### product_dining_fact
+
+主键 `product_id` 逻辑关联商品。记录已核对的人数上下限、辣度、冷热、依据来源及核验时间。未知值允许为空，不把缺失信息推断成满足硬性条件。无物理外键。三城开发种子导入后可选用 [演示补充脚本](docs/agent-product-demo.sql) 为匹配的 31 个餐饮套餐补充模拟信息，保留已有记录，模拟资料的 `verified_at` 为空。
 
 迁移目录：[roamly-product](roamly-product/src/main/resources/db/migration)。
 
@@ -737,7 +783,9 @@ Seata AT回滚；技术状态；隔离范围为所属服务数据库。账号/�
 | `PRIMARY` | `id` | 主键 |
 | `uk_voucher_product_tag_order` | `product_id`、`sort_order` | 唯一 |
 
-### trade（V7）
+### trade（V8）
+
+V8 增加可空 `voice_trade_action.assistant_epoch`，用于确认时校验服务和会话版本。不回填历史确认卡。
 
 #### voice_trade_action
 
