@@ -47,7 +47,38 @@ public record VoucherProductVO(
         VoucherProductCashRuleVO cashRule,
         VoucherProductDiscountRuleVO discountRule,
         VoucherProductMultiUseRuleVO multiUseRule,
-        String voucherLabel) {
+        String voucherLabel,
+        DiningFact diningFact) {
+
+    /** 餐饮属性缺失表示未知，测试样本的来源会明确标注为演示。 */
+    public record DiningFact(Integer minPeople, Integer maxPeople, String spiceLevel,
+            String servingTemperature, String source) {}
+
+    /** 保留既有展示和订单快照构造入口，不能根据商品名称补填口味。 */
+    public VoucherProductVO(
+            String id, String shopId, String title, String subtitle, String cover,
+            Long payAmount, Long originalAmount, Integer stock, Integer soldCount,
+            Integer perUserLimit, String productType, String status,
+            LocalDateTime saleStartTime, LocalDateTime saleEndTime, String validityText,
+            String usageRules, String productTypeLabel, String saleStatusLabel,
+            Long faceValueAmount, Long minimumSpendAmount, Integer totalUseCount,
+            String validityTypeLabel, LocalDateTime validBeginTime, LocalDateTime validEndTime,
+            Integer validDays, List<BusinessDayHoursDTO> usageRuleRows,
+            List<LocalDate> excludedDates, Boolean reservationRequired, String reservationNotice,
+            Boolean stackable, Boolean refundAnytime, Boolean refundExpired,
+            List<VoucherPackageItemVO> packageItems, List<VoucherProductSectionVO> details,
+            List<VoucherProductTagVO> tags, VoucherProductCashRuleVO cashRule,
+            VoucherProductDiscountRuleVO discountRule, VoucherProductMultiUseRuleVO multiUseRule,
+            String voucherLabel) {
+        this(id, shopId, title, subtitle, cover, payAmount, originalAmount, stock, soldCount,
+                perUserLimit, productType, status, saleStartTime, saleEndTime, validityText,
+                usageRules, productTypeLabel, saleStatusLabel, faceValueAmount, minimumSpendAmount,
+                totalUseCount, validityTypeLabel, validBeginTime, validEndTime, validDays,
+                usageRuleRows, excludedDates, reservationRequired, reservationNotice, stackable,
+                refundAnytime, refundExpired, packageItems, details, tags, cashRule, discountRule,
+                multiUseRule, voucherLabel, null);
+    }
+
     public VoucherProductVO {
         usageRuleRows = usageRuleRows == null ? List.of() : List.copyOf(usageRuleRows);
         excludedDates = excludedDates == null ? List.of() : List.copyOf(excludedDates);

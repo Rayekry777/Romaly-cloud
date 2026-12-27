@@ -3,12 +3,31 @@ package com.roamly.product.mapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.roamly.product.entity.VoucherProduct;
 import org.apache.ibatis.annotations.Mapper;
+import java.util.Map;
+import java.util.List;
+import org.apache.ibatis.annotations.MapKey;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 import org.apache.ibatis.annotations.Update;
 
 @Mapper
 public interface VoucherProductMapper extends BaseMapper<VoucherProduct> {
+    /** 一次取得本次展示的所有套餐属性，未维护的商品不生成推断值。 */
+    @MapKey("productId")
+    @Select("""
+            <script>
+            SELECT product_id AS productId, min_people AS minPeople, max_people AS maxPeople,
+                   spice_level AS spiceLevel, serving_temperature AS servingTemperature, source
+            FROM product_dining_fact WHERE product_id IN
+            <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+            </script>
+            """)
+    Map<Long, DiningRow> diningFacts(@Param("ids") List<Long> ids);
+
+    /** 商品餐饮事实投影，不包含商户私有资料。 */
+    record DiningRow(Long productId, Integer minPeople, Integer maxPeople, String spiceLevel,
+            String servingTemperature, String source) {}
+
     @Select("SELECT * FROM voucher_product WHERE id=#{productId}")
     VoucherProduct findTradeSnapshot(@Param("productId") Long productId);
 

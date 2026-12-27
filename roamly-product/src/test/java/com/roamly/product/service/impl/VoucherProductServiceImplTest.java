@@ -54,6 +54,46 @@ class VoucherProductServiceImplTest {
     }
 
     @Test
+    void missingOptionalTableKeepsOriginalProductButOtherSqlErrorsAreReported() {
+        when(shops.snapshot(4L)).thenReturn(shop("ACTIVE"));
+        when(products.selectById(57190L)).thenReturn(product(57190L, "PACKAGE"));
+        when(products.diningFacts(List.of(57190L)))
+                .thenThrow(new org.springframework.jdbc.BadSqlGrammarException(
+                        "dining", "SELECT", new java.sql.SQLException("missing table", "42S02")))
+                .thenThrow(new org.springframework.jdbc.BadSqlGrammarException(
+                        "dining", "SELECT", new java.sql.SQLException("syntax", "42000")));
+        org.junit.jupiter.api.Assertions.assertNull(service.getDetail(57190L).product().diningFact());
+        assertThrows(org.springframework.jdbc.BadSqlGrammarException.class, () -> service.getDetail(57190L));
+    }
+
+    @Test
+    void diningFactsAreLoadedOnceForVisiblePackagesAndMissingValuesRemainUnknown() {
+        when(shops.snapshot(4L)).thenReturn(shop("ACTIVE"));
+        var hot = product(57190L, "PACKAGE");
+        var other = product(57195L, "PACKAGE");
+        var soldOut = product(57200L, "PACKAGE").setAvailableStock(0);
+        var cash = product(57201L, "CASH").setFaceValueAmount(2000L);
+        when(products.selectList(any())).thenReturn(List.of(hot, other, soldOut, cash));
+        var row = new VoucherProductMapper.DiningRow(57190L, 2, 2, "NONE", "HOT", "演示");
+        var both = List.of(57190L, 57195L);
+        when(products.diningFacts(both)).thenReturn(java.util.Map.of(57190L, row));
+        var result = service.listByShop(4L, null);
+        assertEquals(3, result.size());
+        org.mockito.Mockito.verify(products).diningFacts(both);
+        var fact = result.getFirst().diningFact();
+        assertEquals(2, fact.minPeople());
+        assertEquals(2, fact.maxPeople());
+        assertEquals("NONE", fact.spiceLevel());
+        assertEquals("HOT", fact.servingTemperature());
+        assertEquals("演示", fact.source());
+        org.junit.jupiter.api.Assertions.assertNull(result.get(1).diningFact());
+        org.junit.jupiter.api.Assertions.assertNull(result.get(2).diningFact());
+        when(products.selectById(57190L)).thenReturn(hot);
+        when(products.diningFacts(List.of(57190L))).thenReturn(java.util.Map.of(57190L, row));
+        assertEquals(fact, service.getDetail(57190L).product().diningFact());
+    }
+
+    @Test
     void publicListKeepsOnlyApprovedCurrentlyAvailableProducts() {
         when(shops.snapshot(4L)).thenReturn(shop("ACTIVE"));
         VoucherProduct valid = product(3001L, "CASH").setFaceValueAmount(5000L)

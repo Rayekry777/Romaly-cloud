@@ -95,12 +95,15 @@ public class VoucherProductServiceImpl implements VoucherProductService {
         }
         if (!"ACTIVE".equals(shop.status())) return List.of();
         LocalDateTime now = LocalDateTime.now(clock);
-        return products.selectList(new LambdaQueryWrapper<VoucherProduct>()
+        var visible = products.selectList(new LambdaQueryWrapper<VoucherProduct>()
                         .eq(VoucherProduct::getShopId, shopId)
                         .eq(VoucherProduct::getReviewStatus, VoucherReviewStatus.APPROVED.name())
                         .orderByAsc(VoucherProduct::getId)).stream()
                 .filter(product -> isOnSale(product, shop, now))
-                .map(product -> toVO(product, shop, VoucherSaleStatus.ON_SALE)).toList();
+                .toList();
+        var facts = diningFacts(visible);
+        return visible.stream().map(product ->
+                toVO(product, shop, VoucherSaleStatus.ON_SALE, facts.get(product.getId()))).toList();
     }
 
     @Override
@@ -115,10 +118,28 @@ public class VoucherProductServiceImpl implements VoucherProductService {
             throw exception;
         }
         if (!isOnSale(product, shop, LocalDateTime.now(clock))) throw productNotFound();
-        return new VoucherProductDetailVO(toVO(product, shop, VoucherSaleStatus.ON_SALE), shopSummary(shop));
+        var fact = diningFacts(List.of(product)).get(productId);
+        return new VoucherProductDetailVO(toVO(product, shop, VoucherSaleStatus.ON_SALE, fact), shopSummary(shop));
     }
 
-    private VoucherProductVO toVO(VoucherProduct product, ShopProductSnapshot shop, VoucherSaleStatus sale) {
+    private java.util.Map<Long, VoucherProductVO.DiningFact> diningFacts(List<VoucherProduct> visible) {
+        var ids = visible.stream().filter(p -> "PACKAGE".equals(p.getProductType()))
+                .map(VoucherProduct::getId).toList();
+        if (ids.isEmpty()) return java.util.Map.of();
+        var result = new java.util.HashMap<Long, VoucherProductVO.DiningFact>();
+        try {
+            products.diningFacts(ids).forEach((id, row) -> result.put(id, new VoucherProductVO.DiningFact(
+                    row.minPeople(), row.maxPeople(), row.spiceLevel(), row.servingTemperature(), row.source())));
+        } catch (org.springframework.jdbc.BadSqlGrammarException schema) {
+            // 旧库未增加餐饮信息表时仍能浏览商品，餐饮属性按未知处理。
+            String state = schema.getSQLException().getSQLState();
+            if (!"42S02".equals(state) && !"42102".equals(state)) throw schema;
+        }
+        return result;
+    }
+
+    private VoucherProductVO toVO(VoucherProduct product, ShopProductSnapshot shop, VoucherSaleStatus sale,
+            VoucherProductVO.DiningFact fact) {
         VoucherProductType type = VoucherProductType.valueOf(product.getProductType());
         VoucherValidityType validity = product.getValidityType() == null
                 ? null : VoucherValidityType.valueOf(product.getValidityType());
@@ -159,7 +180,7 @@ public class VoucherProductServiceImpl implements VoucherProductService {
                 discount == null ? null : new VoucherProductDiscountRuleVO(discount.getDiscountText(),
                         discount.getApplicableScope(), discount.getUsagePeriodText(), discount.getDescription()),
                 multi == null ? null : new VoucherProductMultiUseRuleVO(multi.getTotalUseCount(),
-                        multi.getUseUnit(), multi.getDescription()), voucherLabel(type, product, discount));
+                        multi.getUseUnit(), multi.getDescription()), voucherLabel(type, product, discount), fact);
     }
 
     private boolean isOnSale(VoucherProduct product, ShopProductSnapshot shop, LocalDateTime now) {
