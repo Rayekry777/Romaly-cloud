@@ -27,6 +27,8 @@ class VoiceTradeServiceTest {
     private final TransactionTemplate tx =
             new TransactionTemplate(new DataSourceTransactionManager(source));
     private VoiceTradeService service;
+    private final AssistantLease lease = mock(AssistantLease.class);
+    private final String epoch = UUID.randomUUID() + ":" + UUID.randomUUID();
     private final VoucherOrderConfirmationService pricing =
             mock(VoucherOrderConfirmationService.class);
     private long user = 7;
@@ -39,11 +41,15 @@ class VoiceTradeServiceTest {
         db.execute(
                 sql.replace(" CHARACTER SET ascii COLLATE ascii_bin", "")
                         .replace(" ENGINE=InnoDB DEFAULT CHARSET=utf8mb4", ""));
+        db.execute(Files.readString(Path.of("src/main/resources/db/migration/V8__voice_assistant_lease.sql")));
+        when(lease.current(anyLong(), anyString(), anyLong())).thenReturn(epoch);
         db.execute(
                 "CREATE TABLE voucher_order(id bigint primary key,user_id bigint,status"
                         + " varchar(20),shop_id bigint,product_title varchar(80),quantity"
-                        + " int,pay_amount bigint)");
-        db.update("INSERT INTO voucher_order VALUES (88,7,'PENDING_PAYMENT',21,'套餐',1,12800)");
+                        + " int,pay_amount bigint,after_sale_status varchar(24) default 'NONE',"
+                        + " payment_expire_time timestamp,create_time timestamp default CURRENT_TIMESTAMP)");
+        db.update("INSERT INTO voucher_order(id,user_id,status,shop_id,product_title,quantity,pay_amount)"
+                + " VALUES (88,7,'PENDING_PAYMENT',21,'套餐',1,12800)");
         var auth = mock(com.roamly.trade.security.TradeAuthorityGateway.class);
         when(auth.requireConsumer())
                 .thenAnswer(
@@ -53,6 +59,7 @@ class VoiceTradeServiceTest {
         service =
                 new VoiceTradeService(
                         db,
+                        lease,
                         auth,
                         pricing,
                         mock(VoucherOrderService.class),
@@ -77,14 +84,17 @@ class VoiceTradeServiceTest {
     }
 
     private VoiceCommit action(String id) {
-        return new VoiceCommit(db, id, user, 12800, 21, "套餐");
+        return new VoiceCommit(db, id, user, 12800, 21, "套餐", 1, lease, session, 1, epoch);
     }
 
     @Test
     void ownerAndQuoteAreChecked() {
         var id = proposal(1);
         assertEquals(id, proposal(1));
-        assertThrows(BusinessException.class, () -> action(id).check(12801, 21, "套餐"));
+        assertThrows(BusinessException.class, () -> action(id).check(12801L, 21L, "套餐", 1));
+        assertThrows(BusinessException.class, () -> action(id).check(12800L, 21L, "套餐", 2));
+        assertThrows(BusinessException.class, () -> action(id).check(12800L, 21L, "改名", 1));
+        assertThrows(BusinessException.class, () -> action(id).check(12800L, 22L, "套餐", 1));
         assertThrows(
                 BusinessException.class, () -> service.confirm(id, UUID.randomUUID().toString()));
         user = 19;
@@ -179,9 +189,100 @@ class VoiceTradeServiceTest {
         var cards = service.handle(q);
         assertEquals(1, cards.size());
         assertEquals("11", cards.getFirst().id());
+        assertTrue(cards.getFirst().detail().contains("剩余 1 次"));
+        assertTrue(cards.getFirst().detail().contains("到期"));
+        var past = service.handle(new TradeRequest(session, "w2", 1, "WALLET", "21", "12", 0, null));
+        assertTrue(past.getFirst().detail().contains("已过期"));
         assertFalse(cards.toString().contains("private-code"));
         user = 19;
         assertTrue(service.handle(q).isEmpty());
+    }
+
+    @Test
+    void absentLeaseRejectsDirectConfirmAndNewPreviewButAllowsDismissAndOrderQueries() {
+        String id = proposal(1);
+        when(lease.current(anyLong(), anyString(), anyLong())).thenReturn(null);
+        assertEquals(503, assertThrows(BusinessException.class, () -> service.confirm(id, session)).status());
+        assertEquals("REJECTED", service.outcome(id).status());
+        assertEquals(503, assertThrows(BusinessException.class, () -> proposal(2)).status());
+        assertTrue(service.handle(new TradeRequest(session, "close", 3, "DISMISS", null, null, 0, null)).isEmpty());
+        db.update("UPDATE voucher_order SET payment_expire_time=TIMESTAMPADD(MINUTE,3,NOW())");
+        var q = new TradeRequest(session, "read", 4, "ORDERS", null, null, 0, null);
+        String detail = service.handle(q).getFirst().detail();
+        assertTrue(detail.contains("待支付"));
+        assertTrue(detail.contains("支付截止"));
+        db.update("UPDATE voucher_order SET status='PAID',after_sale_status='REFUNDING'");
+        assertTrue(service.handle(q).getFirst().detail().contains("售后：退款中"));
+        user = 19;
+        assertTrue(service.handle(q).isEmpty());
+    }
+
+    @Test
+    void missingRedisOrDisabledAssistantDoesNotInitializeExtraConnections() {
+        var connection = mock(org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory.class);
+        var disabled = new AssistantLease(connection, 0, true, false);
+        var noActions = new AssistantLease(connection, 0, false, true);
+        var missing = new AssistantLease(null, 0, true, true);
+        var deferred = new AssistantLease(connection, 0, true, true);
+        assertNull(disabled.current(user, session, 1));
+        assertNull(noActions.current(user, session, 1));
+        assertNull(missing.current(user, session, 1));
+        verifyNoInteractions(connection);
+        when(connection.getStandaloneConfiguration())
+                .thenThrow(new IllegalStateException("Redis unavailable"));
+        assertNull(deferred.current(user, session, 1));
+        deferred.destroy();
+    }
+
+    @Test
+    void previousSchemaStillAllowsResultsAndDismissButNoTrading() {
+        var id = proposal(1);
+        tx.executeWithoutResult(t -> action(id).complete(88));
+        var pending = proposal(2);
+        // 仅在本用例专有的内存 H2 中还原上一版表结构。
+        db.execute("ALTER TABLE voice_trade_action DROP COLUMN assistant_epoch");
+        assertEquals("88", service.outcome(id).orderId());
+        assertEquals("88", service.confirm(id, session).orderId());
+        assertEquals("VOICE_STALE", assertThrows(BusinessException.class,
+                () -> service.confirm(pending, session)).code());
+        assertEquals(503, assertThrows(BusinessException.class, () -> proposal(3)).status());
+        assertTrue(service.handle(new TradeRequest(session, "close", 4, "DISMISS", null, null, 0, null)).isEmpty());
+    }
+
+    @Test
+    void previousEpochAndLegacyRowsCannotBeRevived() {
+        var id = proposal(1);
+        when(lease.current(anyLong(), anyString(), anyLong())).thenReturn("new-epoch");
+        assertThrows(BusinessException.class, () -> proposal(1));
+        assertThrows(BusinessException.class, () -> service.confirm(id, session));
+        assertEquals("REJECTED", service.outcome(id).status());
+        var next = proposal(2);
+        db.update("UPDATE voice_trade_action SET assistant_epoch=NULL WHERE action_id=?", next);
+        assertThrows(BusinessException.class, () -> service.confirm(next, session));
+        assertEquals("REJECTED", service.outcome(next).status());
+    }
+
+    @Test
+    void leaseLossDuringQuotationOrWhileWaitingForOrderLockRollsBackTheTransaction() {
+        when(lease.current(user, session, 1)).thenReturn(epoch, null);
+        assertThrows(BusinessException.class, () -> proposal(1));
+        assertEquals(0, db.queryForObject("SELECT COUNT(*) FROM voice_trade_action", Integer.class));
+        when(lease.current(user, session, 1)).thenReturn(epoch);
+        var id = proposal(1);
+        when(lease.current(user, session, 1)).thenReturn(null);
+        assertThrows(BusinessException.class, () -> tx.executeWithoutResult(t -> action(id).complete(88)));
+        assertEquals("PENDING", service.outcome(id).status());
+        assertNull(service.outcome(id).orderId());
+    }
+
+    @Test
+    void alreadySucceededCanBeReadAndReplayedEvenWhenOffline() {
+        String id = proposal(1);
+        tx.executeWithoutResult(t -> action(id).complete(88));
+        when(lease.current(anyLong(), anyString(), anyLong())).thenReturn(null);
+        ReflectionTestUtils.setField(service, "enabled", false);
+        assertEquals("88", service.confirm(id, session).orderId());
+        assertEquals("SUCCEEDED", service.outcome(id).status());
     }
 
     @Test

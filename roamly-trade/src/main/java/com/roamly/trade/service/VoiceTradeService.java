@@ -17,6 +17,7 @@ import java.util.*;
 @lombok.RequiredArgsConstructor
 public class VoiceTradeService {
     private final JdbcTemplate db;
+    private final AssistantLease lease;
     private final com.roamly.trade.security.TradeAuthorityGateway authority;
     private final VoucherOrderConfirmationService pricing;
     private final VoucherOrderService orders;
@@ -30,6 +31,8 @@ public class VoiceTradeService {
     private record Action(
             String id,
             String session,
+            long version,
+            String epoch,
             String type,
             long target,
             long shop,
@@ -57,6 +60,8 @@ public class VoiceTradeService {
             throw BusinessException.badRequest("INVALID_ACTION", "无效的会话或轮次");
         if (!Set.of("BUY", "CANCEL", "DISMISS").contains(q.op()) || q.version() < 0)
             throw BusinessException.badRequest("INVALID_ACTION", "不支持该操作");
+        boolean dismiss = "DISMISS".equals(q.op());
+        String epoch = dismiss ? null : requireEpoch(user, q.sessionId(), q.version());
         var existing =
                 db.query(
                         """
@@ -73,7 +78,8 @@ WHERE user_id=? AND session_id=? ORDER BY context_version DESC LIMIT 1 FOR UPDAT
             var prev = existing.getFirst();
             if (prev[1].equals(q.turnId()) && !"DISMISS".equals(q.op())) {
                 Action same = (Action) prev[2];
-                if (!same.type().equals(q.op())
+                if (same.version() != q.version() || !epoch.equals(same.epoch())
+                        || !same.type().equals(q.op())
                         || !Long.toString(same.target()).equals(q.targetId())
                         || "BUY".equals(q.op()) && same.qty() != q.quantity()) throw stale();
                 return List.of(card(same));
@@ -88,7 +94,7 @@ WHERE user_id=? AND session_id=? ORDER BY context_version DESC LIMIT 1 FOR UPDAT
                 user,
                 q.sessionId());
         if ("DISMISS".equals(q.op())) return List.of();
-        long target = Long.parseLong(q.targetId());
+        long target = parseId(q.targetId());
         String title;
         long shop, amount;
         int qty;
@@ -121,25 +127,41 @@ WHERE user_id=? AND session_id=? ORDER BY context_version DESC LIMIT 1 FOR UPDAT
             amount = (long) o[2];
             qty = (int) o[3];
         }
+        // 远端询价期间可能发生服务降级、会话退出或改量。
+        if (!epoch.equals(requireEpoch(user, q.sessionId(), q.version()))) throw stale();
         String id = UUID.randomUUID().toString();
-        db.update(
-                """
+        try {
+            db.update(
+                    """
 INSERT INTO voice_trade_action
-(action_id,user_id,session_id,turn_id,context_version,action_type,target_id,shop_id,title,quantity,pay_amount,expires_at)
-VALUES(?,?,?,?,?,?,?,?,?,?,?,TIMESTAMPADD(SECOND,120,CURRENT_TIMESTAMP))
+(action_id,user_id,session_id,turn_id,context_version,assistant_epoch,action_type,target_id,shop_id,title,quantity,pay_amount,expires_at)
+VALUES(?,?,?,?,?,?,?,?,?,?,?,?,TIMESTAMPADD(SECOND,120,CURRENT_TIMESTAMP))
 """,
-                id,
-                user,
-                q.sessionId(),
-                q.turnId(),
-                q.version(),
-                q.op(),
-                target,
-                shop,
-                title,
-                qty,
-                amount);
+                    id, user, q.sessionId(), q.turnId(), q.version(), epoch, q.op(), target,
+                    shop, title, qty, amount);
+        } catch (org.springframework.jdbc.BadSqlGrammarException schema) {
+            // 滚动部署期间旧表尚未增加可用版本列，只允许查询与撤回。
+            String state = schema.getSQLException().getSQLState();
+            if ("42S22".equals(state) || "42122".equals(state)) throw disabled();
+            throw schema;
+        }
         return List.of(card(load(user, id)));
+    }
+
+    private long parseId(String value) {
+        try {
+            long id = Long.parseLong(value);
+            if (id > 0) return id;
+        } catch (NumberFormatException ignored) {
+            // 与越界编号统一返回请求错误，不返回内部解析异常。
+        }
+        throw BusinessException.badRequest("INVALID_ACTION", "无效的目标编号");
+    }
+
+    private String requireEpoch(long user, String session, long version) {
+        String epoch = lease.current(user, session, version);
+        if (epoch == null) throw disabled();
+        return epoch;
     }
 
     private List<Card> summaries(long user, TradeRequest q) {
@@ -147,22 +169,26 @@ VALUES(?,?,?,?,?,?,?,?,?,?,?,TIMESTAMPADD(SECOND,120,CURRENT_TIMESTAMP))
         String sql =
                 wallet
                         ? """
-SELECT v.id,v.shop_id,o.product_title,v.status,v.expire_time,v.remaining_use_count FROM user_voucher v
+SELECT v.id,v.shop_id,o.product_title,
+CASE WHEN v.status IN ('UNUSED','PARTIALLY_USED') AND v.expire_time<=NOW() THEN 'EXPIRED'
+     WHEN v.status IN ('UNUSED','PARTIALLY_USED') AND v.valid_begin_time>NOW() THEN 'NOT_STARTED'
+     ELSE v.status END AS status,v.expire_time,v.remaining_use_count FROM user_voucher v
 JOIN voucher_order o ON o.id=v.order_id AND o.user_id=v.user_id WHERE v.user_id=?
 """
                         : """
-SELECT v.id,v.shop_id,v.product_title,v.status,v.pay_amount,v.after_sale_status FROM voucher_order v
+SELECT v.id,v.shop_id,v.product_title,v.status,v.pay_amount,v.after_sale_status,
+       v.quantity,v.payment_expire_time FROM voucher_order v
 WHERE v.user_id=?
 """;
         var args = new ArrayList<Object>();
         args.add(user);
         if (q.shopId() != null) {
             sql += " AND v.shop_id=?";
-            args.add(Long.valueOf(q.shopId()));
+            args.add(parseId(q.shopId()));
         }
         if (q.targetId() != null) {
             sql += " AND v.id=?";
-            args.add(Long.valueOf(q.targetId()));
+            args.add(parseId(q.targetId()));
         }
         if (wallet) {
             if (q.targetId() == null)
@@ -190,20 +216,30 @@ WHERE v.user_id=?
                                 rs.getString(1),
                                 rs.getString(2),
                                 rs.getString(3),
-                                wallet
-                                        ? label(rs.getString(4))
-                                                + " · "
-                                                + (rs.getDate(5) == null
-                                                        ? "长期有效"
-                                                        : rs.getDate(5) + " 到期")
-                                        : label(rs.getString(4))
-                                                + ("NONE".equals(rs.getString(6))
-                                                        ? ""
-                                                        : " · " + label(rs.getString(6))),
-                                wallet ? null : rs.getLong(5),
+                                wallet ? voucherDetail(rs) : orderDetail(rs),
+                                wallet ? null : rs.getObject("pay_amount", Long.class),
                                 null,
                                 null),
                 args.toArray());
+    }
+
+    private String voucherDetail(ResultSet rs) throws SQLException {
+        var expiry = rs.getTimestamp("expire_time");
+        return label(rs.getString("status")) + " · 剩余 " + rs.getInt("remaining_use_count") + " 次 · "
+                + (expiry == null ? "长期有效" : displayTime(expiry) + " 到期");
+    }
+
+    private String orderDetail(ResultSet rs) throws SQLException {
+        String status = rs.getString("status");
+        String afterSale = rs.getString("after_sale_status");
+        var deadline = rs.getTimestamp("payment_expire_time");
+        return label(status) + " · " + rs.getInt("quantity") + " 份"
+                + ("PENDING_PAYMENT".equals(status) && deadline != null ? " · 支付截止 " + displayTime(deadline) : "")
+                + ("NONE".equals(afterSale) ? "" : " · 售后：" + label(afterSale));
+    }
+
+    private String displayTime(java.sql.Timestamp timestamp) {
+        return timestamp.toLocalDateTime().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
     }
 
     private String label(String s) {
@@ -214,6 +250,14 @@ WHERE v.user_id=?
             case "COMPLETED" -> "已完成";
             case "REFUNDED" -> "已退款";
             case "PARTIALLY_REFUNDED" -> "部分已退";
+            case "APPLYING" -> "申请中";
+            case "UNDER_REVIEW" -> "审核中";
+            case "APPROVED" -> "已通过";
+            case "REJECTED" -> "已拒绝";
+            case "REFUNDING" -> "退款中";
+            case "REFUND_FAILED" -> "退款失败";
+            case "CLOSED" -> "已关闭";
+            case "NOT_STARTED" -> "未生效";
             case "UNUSED" -> "未使用";
             case "PARTIALLY_USED" -> "部分使用";
             case "USED" -> "已使用";
@@ -222,11 +266,22 @@ WHERE v.user_id=?
         };
     }
 
+    private String storedEpoch(ResultSet row) throws SQLException {
+        var metadata = row.getMetaData();
+        for (int i = 1; i <= metadata.getColumnCount(); i++) {
+            if ("assistant_epoch".equalsIgnoreCase(metadata.getColumnLabel(i))) return row.getString(i);
+        }
+        // 原表的成功记录必须可查，缺列的待确认记录不得执行。
+        return null;
+    }
+
     private Action row(ResultSet r) throws SQLException {
         String status = r.getString("status");
         return new Action(
                 r.getString("action_id"),
                 r.getString("session_id"),
+                r.getLong("context_version"),
+                storedEpoch(r),
                 r.getString("action_type"),
                 r.getLong("target_id"),
                 r.getLong("shop_id"),
@@ -288,13 +343,17 @@ WHERE v.user_id=?
         if (!enabled) throw disabled();
         if (!"BUY".equals(a.type()) && !"CANCEL".equals(a.type())) throw stale();
         if (!"PENDING".equals(a.status())) throw stale();
-        var action = new VoiceCommit(db, id, user, a.amount(), a.shop(), a.title());
         try {
+            if (a.epoch() == null || !a.epoch().equals(requireEpoch(user, session, a.version()))) throw stale();
+            var action = new VoiceCommit(db, id, user, a.amount(), a.shop(), a.title(), a.qty(),
+                    lease, session, a.version(), a.epoch());
             if ("BUY".equals(a.type())) orders.create(a.target(), a.qty(), "voice-" + id, action);
             else cancel.cancel(a.target(), action);
         } catch (BusinessException e) {
             if ("SUCCEEDED".equals(load(user, id).status())) return outcome(id);
             if (Set.of(
+                            "VOICE_STALE",
+                            "VOICE_DISABLED",
                             "VOICE_QUOTE_CHANGED",
                             "ORDER_STATUS_CONFLICT",
                             "VOUCHER_PRICE_CHANGED",

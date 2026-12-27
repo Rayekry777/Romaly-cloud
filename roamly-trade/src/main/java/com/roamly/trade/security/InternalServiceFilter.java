@@ -36,6 +36,7 @@ import tools.jackson.databind.json.JsonMapper;
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE + 10)
 public class InternalServiceFilter extends OncePerRequestFilter {
+    static final String LEARNING_SCOPE = "trade.learning.read";
     static final String VOICE_SCOPE = "trade.voice.propose";
     static final String ELIGIBILITY_SCOPE = "trade.consumption-eligibility.read";
     static final String PRODUCT_ORDER_SCOPE = "trade.product-order.read";
@@ -92,7 +93,8 @@ public class InternalServiceFilter extends OncePerRequestFilter {
             boolean support = caller.equals("roamly-support")
                     && scopes.equals(Set.of(SUPPORT_CONTEXT_SCOPE));
             if (!entry.getKey().matches("[A-Za-z0-9_-]{1,48}")
-                    || !merchant && !product && !finance && !support && !voice) {
+                    || !merchant && !product && !finance && !support && !voice
+                        && !(caller.equals("roamly-identity") && scopes.equals(Set.of(LEARNING_SCOPE)))) {
                 throw new IllegalArgumentException("Invalid trade service identity");
             }
             map.put(entry.getKey(), new Trust(caller,
@@ -186,6 +188,8 @@ public class InternalServiceFilter extends OncePerRequestFilter {
                 && trust.scopes().contains(SUPPORT_CONTEXT_SCOPE);
         if (!eligibility && !productOrder && !refundWrite && !managedRefundWrite && !refundReader
                 && !financeSummary && !supportRead
+                && !(path.matches("/internal/v1/learning/users/[1-9][0-9]{0,18}/usage")
+                    && trust.caller().equals("roamly-identity") && trust.scopes().contains(LEARNING_SCOPE))
                 && !(voice && trust.caller().equals("roamly-voice") && trust.scopes().contains(VOICE_SCOPE))) {
             reject(response, 403, "SERVICE_SCOPE_DENIED"); return;
         }

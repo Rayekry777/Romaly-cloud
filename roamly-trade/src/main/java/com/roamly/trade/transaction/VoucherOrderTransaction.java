@@ -75,7 +75,7 @@ public class VoucherOrderTransaction {
         long merchantSubsidy = amount(orZero(product.merchantSubsidyAmount()), quantity);
         long platformDiscount = amount(orZero(product.platformDiscountAmount()), quantity);
         long payAmount = payable(total, merchantSubsidy, platformDiscount);
-        if (action != null) action.check(payAmount, parseId(product.shopId()), product.title());
+        if (action != null) action.check(payAmount, parseId(product.shopId()), product.title(), quantity);
         authorities.reserveStock(productId, quantity, product.version(), reserveKey(userId, idempotencyKey));
 
         long orderId = identifiers.nextId(this).longValue();
