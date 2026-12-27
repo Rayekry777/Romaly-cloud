@@ -5,6 +5,7 @@ import pymysql
 from pathlib import Path
 import subprocess
 from remote import connect
+from verify_database_boundaries_final import expected_tables as owned_tables, latest_source_version
 from vm_tunnel import container_ip,forward
 ROOT=Path(__file__).resolve().parents[1]
 values=dict(line.split('=',1) for line in (ROOT/'.runtime/cloud.env').read_text().splitlines())
@@ -12,9 +13,7 @@ classpath=(ROOT/'verification/boot4-probe/target/infrastructure-classpath.txt').
 owners=json.loads((ROOT/'docs/table-ownership.json').read_text())
 service_technical=json.loads((ROOT/'docs/service-technical-tables.json').read_text())
 common_technical={'undo_log','event_outbox','event_consumption','command_deduplication'}
-expected_total=sum(len(tables) for tables in owners.values()) \
-    + len(common_technical)*len(owners) \
-    + sum(len(tables) for tables in service_technical.values())
+expected_total = sum(len(owned_tables(owner, owners, service_technical)) for owner in owners)
 args=ROOT/'.runtime/flyway-java.args'
 args.write_text('-cp\n"'+classpath.replace('\\','/')+'"\n"'
     +(ROOT/'scripts/VerifyServiceMigrations.java').as_posix()+'"\n"'
@@ -34,8 +33,7 @@ with connect() as ssh,forward(ssh,container_ip(ssh,'roamly-cloud-mysql-1'),3306)
                 with pymysql.connect(host='127.0.0.1',port=port,user='roamly_'+owner,password=values[owner.upper()+'_DB_PASSWORD'],database='roamly_'+owner) as domain:
                     with domain.cursor() as cur:
                         cur.execute("SELECT table_name FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name<>'flyway_schema_history'")
-                        expected_tables=set(tables)|common_technical \
-                            |set(service_technical.get(owner,[]))
+                        expected_tables=owned_tables(owner,owners,service_technical)
                         assert {r[0] for r in cur.fetchall()}==expected_tables,owner
                     for table in tables:
                         actual_columns,actual_indexes=structure(domain,table)
@@ -92,11 +90,10 @@ with connect() as ssh,forward(ssh,container_ip(ssh,'roamly-cloud-mysql-1'),3306)
     (ROOT/'docs/verification').mkdir(exist_ok=True)
     (ROOT/'docs/verification/database-boundaries.json').write_text(json.dumps({
         'mysqlVersion':'8.4','flywayVersion':'11.14.1','databases':9,
-        'businessTables':51,'commonTechnicalTables':36,'serviceTechnicalTables':4,
+        'businessTables':sum(map(len,owners.values())), 'commonTechnicalTables':len(common_technical)*len(owners),
+        'serviceTechnicalTables':sum(map(len,service_technical.values())), 'discoveryProjections':3,
         'totalTablesExcludingFlywayHistory':expected_total,
-        'migrationVersions':{'identity':'V2','merchant':'V4','platform':'V6',
-            'content':'V3','product':'V2','trade':'V5','finance':'V8',
-            'support':'V2','discovery':'V2'},
+        'migrationVersions':{owner: latest_source_version(owner) for owner in owners},
         'baselineStructurePreservedWithApprovedEvolutions':True,
         'approvedServiceTechnicalTables':service_technical,
         'tradeExpiryScanIndexAdded':True,

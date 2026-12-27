@@ -18,7 +18,7 @@ approved_technical = {table for tables in technical.values() for table in tables
 monolith_technical = {'command_deduplication'}
 actual_business = [table for table in actual
                    if table not in approved_technical | monolith_technical]
-assert len(actual_business) == 51, f'Baseline business set changed: {len(actual_business)} tables'
+assert len(actual_business) == 61, f'Baseline business set changed: {len(actual_business)} tables'
 assert len(owned) == len(set(owned)), 'A table has multiple writer services'
 assert set(actual_business) == set(owned), \
     f'Missing/extra business ownership: {set(actual_business) ^ set(owned)}'
@@ -27,5 +27,5 @@ unclassified = (set(actual) - set(actual_business) - approved_technical
 assert not unclassified, f'Unclassified monolith tables: {unclassified}'
 for service, tables in ownership.items():
     print(f'{service}: {len(tables)} source tables')
-print('PASS: all 51 business tables have exactly one owner; approved coordination tables '
+print('PASS: all 61 business tables have exactly one owner; approved coordination tables '
       'remain technical; discovery has no source business tables.')

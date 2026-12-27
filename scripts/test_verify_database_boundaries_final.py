@@ -13,8 +13,8 @@ import verify_database_boundaries_final as boundary
 class DatabaseBoundaryFinalTest(unittest.TestCase):
     def test_source_versions_follow_immutable_migrations(self):
         expected = {
-            "identity": "V3", "merchant": "V6", "platform": "V7",
-            "content": "V3", "product": "V2", "trade": "V7",
+            "identity": "V5", "merchant": "V6", "platform": "V8",
+            "content": "V3", "product": "V3", "trade": "V8",
             "finance": "V9", "support": "V2", "discovery": "V4",
         }
         self.assertEqual(expected, {
@@ -28,8 +28,8 @@ class DatabaseBoundaryFinalTest(unittest.TestCase):
             (ROOT / "docs/service-technical-tables.json").read_text(encoding="utf-8"))
         self.assertEqual(["voice_trade_action"], [t for t in ownership["trade"] if t.startswith("voice_")])
         self.assertNotIn("voice", ownership)
-        self.assertEqual(52, sum(len(value) for value in ownership.values()))
-        self.assertEqual(98, sum(len(boundary.expected_tables(
+        self.assertEqual(61, sum(len(value) for value in ownership.values()))
+        self.assertEqual(107, sum(len(boundary.expected_tables(
             owner, ownership, service_technical)) for owner in ownership))
 
 
