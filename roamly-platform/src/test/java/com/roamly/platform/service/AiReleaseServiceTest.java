@@ -50,7 +50,7 @@ class AiReleaseServiceTest {
                 cache.putIfAbsent(call.getArgument(0), call.getArgument(1)) == null);
         doAnswer(call -> cache.put(call.getArgument(0), call.getArgument(1)))
                 .when(values).set(anyString(), anyString(), any(Duration.class));
-        service = new AiReleaseService(store, new AiRuntimeRegistry(redis, store, "a,b", "", ""),
+        service = new AiReleaseService(store, new AiRuntimeRegistry(redis, store, "a,b", mock(AiUsageRepository.class)),
                 new TransactionTemplate(new DataSourceTransactionManager(source)), retention, new AiReleaseMonitor());
     }
 
@@ -69,6 +69,16 @@ class AiReleaseServiceTest {
         assertEquals(false, service.draft(1, "draft-bad", new Draft("0", 0L, data, null), true).get("valid"));
         assertEquals(0L, service.history(1, 20).get("total"));
         assertEquals("FREE_QUOTA_UNAVAILABLE", service.probe(1, "probe-live", new Probe("LIVE")).get("code"));
+    }
+
+    @Test
+    void disablingTextDoesNotRequireCredentialsOrFreeQuota() {
+        var data = decode(encode(BASIC));
+        data.put("enabled", true);
+        data.put("main", Map.of("enabled", true, "model", MODEL));
+        data.put("quota", Map.of("dailyLimit", 0, "reserveTokens", 0));
+        service.draft(1, "draft-off", new Draft("0", 0L, data, "停用文本"), true);
+        assertNotNull(confirmed("PUBLISH", "1", null, 0, 1));
     }
 
     private Command confirmed(String action, String draft, String rollback, long active, long version) {
@@ -207,7 +217,7 @@ class AiReleaseServiceTest {
         assertTrue(validate(data).isEmpty());
         service.draft(1, "draft-unlimited", new Draft("0", 0L, data, "不限日次数"), true);
         for (String instance : List.of("a", "b"))
-            service.sync(Map.of("instanceId", instance, "credentialConfigured", true, "quotaVerified", true));
+            service.sync(Map.of("instanceId", instance, "credentialConfigured", true, "quotaVerified", false));
         var denied = assertThrows(BusinessException.class, () -> confirmed("PUBLISH", "1", null, 0, 1));
         assertEquals("AI_QUOTA_UNVERIFIED", denied.code());
         assertEquals("0", service.current().get("activeRevision"));
@@ -223,7 +233,7 @@ class AiReleaseServiceTest {
         var denied = assertThrows(BusinessException.class, () -> confirmed("PUBLISH", "1", null, 0, 1));
         assertEquals("AI_CREDENTIAL_UNAVAILABLE", denied.code());
         for (String instance : List.of("a", "b"))
-            service.sync(Map.of("instanceId", instance, "credentialConfigured", true, "quotaVerified", true));
+            service.sync(Map.of("instanceId", instance, "credentialConfigured", true, "quotaVerified", false));
         denied = assertThrows(BusinessException.class, () -> confirmed("PUBLISH", "1", null, 0, 1));
         assertEquals("AI_QUOTA_UNVERIFIED", denied.code());
         assertEquals("0", service.current().get("activeRevision"));

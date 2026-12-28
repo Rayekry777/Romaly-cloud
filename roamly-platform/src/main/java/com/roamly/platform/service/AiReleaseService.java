@@ -190,19 +190,13 @@ public class AiReleaseService {
     private void preflight(Revision source) {
         var config = checked(source);
         if (!Boolean.TRUE.equals(config.get("enabled"))) return;
-        boolean text = enabled(config, "main", "enabled") || enabled(config, "light", "enabled");
+        boolean text = (enabled(config, "main", "enabled") || enabled(config, "light", "enabled"))
+                && callsAvailable(value(config, "quota", "dailyLimit"));
         boolean audio = enabled(config, "audio", "asrEnabled") || enabled(config, "audio", "ttsEnabled");
         if ((text || audio) && !registry.credentials())
             throw BusinessException.conflict("AI_CREDENTIAL_UNAVAILABLE", "存在未就绪实例或未配置凭据");
-        if (text) {
-            var usage = registry.usage();
-            int limit = ((Number) value(config, "quota", "dailyLimit")).intValue();
-            int reserve = ((Number) value(config, "quota", "reserveTokens")).intValue();
-            if (!callsAvailable(limit) || !Boolean.TRUE.equals(usage.get("quotaVerified"))
-                    || !(usage.get("remainingTokens") instanceof Number remaining) || remaining.longValue() <= reserve
-                    || !callsAvailable(usage.get("remainingCalls")))
-                throw BusinessException.conflict("AI_QUOTA_UNVERIFIED", "免费额度或有效期未核实，或已无可用额度");
-        }
+        if (text && !registry.verified())
+            throw BusinessException.conflict("AI_QUOTA_UNVERIFIED", "文本调用关闭或免费资格未核实");
     }
 
     /** 短时确认绑定操作、角色、操作者、当前版本、目标摘要、变更理由和部署清单。 */
@@ -317,7 +311,7 @@ public class AiReleaseService {
                 enabled(config(h.active()), "main", "enabled") ? "PLUS" : "FLASH");
     }
 
-    /** 实例本地统计与共享配额池分开展示。 */
+    /** 当前环境的真实调用统计与实例心跳。 */
     public Map<String, Object> usage() { return registry.usage(); }
 
     /** 经服务认证的内部完整快照与回执交换。 */
@@ -327,7 +321,8 @@ public class AiReleaseService {
         if (r != null) checked(r);
         String json = r == null ? encode(BASIC) : r.json();
         return Map.of("revision", h.active(), "policyEpoch", h.epoch(), "configJson", json,
-                "checksum", hash(json), "command", registry.heartbeat(heartbeat, h.active()));
+                "checksum", hash(json), "command", registry.heartbeat(heartbeat, h.active()),
+                "usageAck", registry.ingest(heartbeat));
     }
 
     /** 即使管理员关闭页面，也独立审计发布最终结果。 */

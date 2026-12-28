@@ -90,17 +90,17 @@ class ConfigureAgent129Test(unittest.TestCase):
             self.apply(**values, VOICE_ENABLED="true")
         text = dict(ROAMLY_DEEPSEEK_FREE_ONLY="deepseek-v4.1-flash-1017",
                     ROAMLY_DEEPSEEK_VERIFIED_UNTIL="2026-01-02T00:00:00Z",
-                    ROAMLY_CONTROL_URL="http://control", ROAMLY_QUOTA_TOKEN="test-only",
+
                     VOICE_MODEL_ENDPOINT="https://workspace.example.invalid/generation",
                     DASHSCOPE_API_KEY="test-only", VOICE_ACTIONS_ENABLED="true")
-        for changed in ({"ROAMLY_DEEPSEEK_FREE_ONLY": "alias"}, {"ROAMLY_QUOTA_TOKEN": ""},
+        for changed in ({"ROAMLY_DEEPSEEK_FREE_ONLY": "alias"}, {"DASHSCOPE_API_KEY": ""},
                         {"ROAMLY_DEEPSEEK_VERIFIED_UNTIL": "2026-01-01T00:00:30Z"}):
             with self.subTest(changed=changed), self.assertRaises(ValueError):
                 self.apply(**(text | changed))
         self.apply(**text, VOICE_ENABLED="true")
         self.assertNotIn("DASHSCOPE_API_KEY", self.env["platform"])
         self.assertNotIn("ROAMLY_QUOTA_TOKEN", self.env["trade"])
-        self.assertIn("ROAMLY_QUOTA_TOKEN", self.env["platform"])
+        self.assertNotIn("ROAMLY_QUOTA_TOKEN", self.env["platform"])
         self.assertIn("ROAMLY_DEEPSEEK_FREE_ONLY", self.env["voice"])
         self.assertEqual("true", self.env["trade"]["VOICE_ACTIONS_ENABLED"])
         self.assertNotIn("DASHSCOPE_API_KEY", self.env["trade"])

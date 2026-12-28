@@ -9,7 +9,7 @@ public interface ModelProbe {
     /** live=false 只做部署与策略核验。 */
     ProbeResult probe(long revision, String role, boolean live);
 
-    /** 额度余量为本地控制服务最近一次预留快照，不表示供应商实时余额。 */
+    /** 仅上报本环境的免费资格声明和待写入的调用事件，不推算供应商余额。 */
     Map<String, Object> usage();
 
     /** 仅返回实例本地状态，续报时不向模型或配额服务发探测请求。 */

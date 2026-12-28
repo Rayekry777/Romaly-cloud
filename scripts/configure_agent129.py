@@ -12,8 +12,8 @@ VOICE_OPTIONS = frozenset({
     "VOICE_ASR_MODEL", "VOICE_TTS_MODEL", "VOICE_SPEAKER",
     "VOICE_VERIFIED_FREE_FEATURES", "VOICE_FREE_UNTIL", "VOICE_FREE_DAILY_REQUESTS",
     "DASHSCOPE_API_KEY", "AMAP_WEB_KEY", "ROAMLY_AI_INSTANCE_ID",
-    "ROAMLY_CONTROL_URL", "ROAMLY_QUOTA_TOKEN", "ROAMLY_DEEPSEEK_FREE_ONLY",
-    "ROAMLY_DEEPSEEK_VERIFIED_UNTIL",
+    "ROAMLY_DEEPSEEK_FREE_ONLY",
+    "ROAMLY_DEEPSEEK_VERIFIED_UNTIL", "ROAMLY_MONITOR_CLOUD",
 })
 FEATURES = {"PLUS", "FLASH", "ASR", "TTS", "WEATHER", "ROUTE"}
 SWITCHES = {"VOICE_ENABLED", "VOICE_AUDIO_ENABLED", "VOICE_ACTIONS_ENABLED", "VOICE_DOCS_ENABLED",
@@ -31,7 +31,7 @@ def configure(env, pair, overrides, *, now=None):
     for name, value in overrides.items():
         if not isinstance(value, str) or any(ch in value for ch in ("\r", "\n", "\x00")):
             raise ValueError("Invalid single-line value for " + name)
-        if name in SWITCHES and value not in ("true", "false"):
+        if (name in SWITCHES or name == "ROAMLY_MONITOR_CLOUD") and value not in ("true", "false"):
             raise ValueError("Expected true or false for " + name)
 
     allowed = {v.strip() for v in overrides.get("VOICE_VERIFIED_FREE_FEATURES", "").split(",") if v.strip()}
@@ -62,21 +62,20 @@ def configure(env, pair, overrides, *, now=None):
         except (ValueError, TypeError):
             valid = False
         if (overrides["ROAMLY_DEEPSEEK_FREE_ONLY"] != "deepseek-v4.1-flash-1017" or not valid
-                or any(not overrides.get(k, "").strip() for k in ("ROAMLY_CONTROL_URL",
-                    "ROAMLY_QUOTA_TOKEN", "VOICE_MODEL_ENDPOINT", "DASHSCOPE_API_KEY"))):
+                or any(not overrides.get(k, "").strip() for k in ("VOICE_MODEL_ENDPOINT", "DASHSCOPE_API_KEY"))):
             raise ValueError("Verify the exact text snapshot, endpoint, free pool and expiry")
 
     voice, trade, platform = env["voice"], env["trade"], env["platform"]
     platform["ROAMLY_AI_EXPECTED_INSTANCES"] = overrides.get("ROAMLY_AI_EXPECTED_INSTANCES", "default")
+    platform["ROAMLY_MONITOR_CLOUD"] = overrides.get("ROAMLY_MONITOR_CLOUD", "false")
     for name in ("ROAMLY_CONTROL_URL", "ROAMLY_QUOTA_TOKEN"):
         platform.pop(name, None)
-        if name in overrides:
-            platform[name] = overrides[name]
+        voice.pop(name, None)
     for name in VOICE_OPTIONS:
         if name.startswith("ROAMLY_"):
             voice.pop(name, None)
     for name in VOICE_OPTIONS:
-        if name in overrides:
+        if name != "ROAMLY_MONITOR_CLOUD" and name in overrides:
             voice[name] = overrides[name]
     voice.pop("VOICE_MODEL", None)
     voice.pop("VOICE_FLASH_MODEL", None)

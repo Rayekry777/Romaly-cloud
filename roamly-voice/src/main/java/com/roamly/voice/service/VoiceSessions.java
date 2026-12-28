@@ -869,7 +869,7 @@ return 1
         if (!proposal)
             return new Reply("尚未提交，请明确要买的套餐或取消的待支付订单。", List.of(), ++s.version, null)
                     .finish(input.turnId(), true, false);
-        // 本轮模型请求可能用尽最后一次预算，出卡前再次核对共享池与发布上限。
+        // 出卡前再次核对当前角色、模型资格和运行策略。
         if (!model.mayRenew()) {
             lease.offline();
             return basic(s, input, tools);

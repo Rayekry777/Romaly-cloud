@@ -95,7 +95,7 @@ public class IntentModel implements AgentPort, ModelProbe {
         }
     }
 
-    /** 密钥本身不代表获准外呼。确认免费且未到期的服务还须逐次预留用量。 */
+    /** 密钥本身不代表获准外呼。文本模型校验免费资格，其他能力继续执行独立限额。 */
     public boolean available(Feature f) {
         if (blocked.getOrDefault(f, 0L) > System.currentTimeMillis()) return false;
         var snapshot = policy();
@@ -164,7 +164,7 @@ public class IntentModel implements AgentPort, ModelProbe {
             if (failed instanceof InterruptedException) Thread.currentThread().interrupt();
             if (Thread.currentThread().isInterrupted() || failed instanceof CancellationException)
                 throw new CancellationException("turn interrupted");
-            if (blocked.getOrDefault(feature, 0L) <= System.currentTimeMillis())
+            if (!text(feature) && blocked.getOrDefault(feature, 0L) <= System.currentTimeMillis())
                 block(feature, System.currentTimeMillis() + 60000, "UNAVAILABLE");
             log.warn("[助手] 暂停调用 {}，原因={}", feature, failed.getClass().getSimpleName());
             throw new IllegalStateException("service unavailable");
@@ -175,7 +175,7 @@ public class IntentModel implements AgentPort, ModelProbe {
         return CLIENT.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
     }
 
-    /** 过期、耗尽和控制服务失联时均不得续签未确认卡。 */
+    /** 免费资格过期或模型不可用时均不得续签未确认卡。 */
     public boolean mayRenew() {
         return available(Feature.PLUS) && quota.mayRenew(policy().config().quota());
     }
@@ -304,7 +304,7 @@ public class IntentModel implements AgentPort, ModelProbe {
         } catch (RuntimeException invalid) { return false; }
     }
 
-    /** 聊天、交易预览和偏好提取均使用固定快照，每次真实请求单独预留。 */
+    /** 聊天、交易预览和偏好提取均使用固定快照，每次真实请求单独统计。 */
     @Override
     public Step complete(boolean light, List<Message> messages, Set<String> tools, long deadline) {
         return invoke(light, messages, tools, deadline, UUID.randomUUID().toString()).step();
@@ -316,7 +316,7 @@ public class IntentModel implements AgentPort, ModelProbe {
         return invoke(light, messages, tools, deadline, id, null);
     }
 
-    /** 只有证据已齐备的最终回答走流式读取，复用原有额度预扣与用量结算。 */
+    /** 只有证据已齐备的最终回答走流式读取，仅统计实际返回的用量。 */
     @Override
     public Step summarize(boolean light, List<Message> messages, long deadline, Consumer<String> delta) {
         return invoke(light, messages, Set.of(), deadline, UUID.randomUUID().toString(), delta).step();
@@ -338,36 +338,26 @@ public class IntentModel implements AgentPort, ModelProbe {
             streaming.add("stream_options", options);
             body = JSON.toJson(streaming);
         }
-        long units = TextQuota.estimate(body, messages.size(), params.maxTokens());
-        long start = System.nanoTime();
+        long start = System.nanoTime(), startedAt = System.currentTimeMillis();
         long finish = Math.min(deadline, start + params.timeoutMs() * 1_000_000L);
+        long actual = -1;
+        boolean sent = false;
+        String status = "FAILED";
         try {
-            try {
-                quota.reserve(id, selected.config().quota(), feature.name(), units, finish);
-            } catch (RuntimeException denied) {
-                block(feature, System.currentTimeMillis() + 60000, "QUOTA_UNAVAILABLE");
-                throw denied;
-            }
-            if (policy() != selected || !available(feature))
-                throw new IllegalStateException("configuration changed");
+            if (policy() != selected || !available(feature) || Thread.currentThread().isInterrupted()
+                    || finish - start < 100_000_000L) throw new CancellationException("turn expired");
             var request = HttpRequest.newBuilder(URI.create(endpoint))
                     .header("Authorization", "Bearer " + modelKey)
                     .header("Content-Type", "application/json")
                     .POST(HttpRequest.BodyPublishers.ofString(body));
+            sent = true;
             var json = delta == null ? send(feature, request, finish)
                     : stream(feature, request, finish, part -> {
                         if (selected != policy()) throw new CancellationException("configuration changed");
                         delta.accept(part);
                     });
-            long actual = actualTokens(json);
-            if (actual > 0) {
-                quota.settle(id, actual);
-                runtime.metrics.counter("roamly.voice.tokens", "role", feature.name()).increment(actual);
-            }
-            if (actual > units) {
-                block(feature, Long.MAX_VALUE, "QUOTA_ESTIMATE_EXCEEDED");
-                throw new IllegalStateException("quota estimate exceeded");
-            }
+            actual = actualTokens(json);
+            if (actual > 0) runtime.metrics.counter("roamly.voice.tokens", "role", feature.name()).increment(actual);
             if (selected != policy()) throw new IllegalStateException("configuration changed");
             var result = parse(json);
             if (result.calls().stream().anyMatch(call -> !tools.contains(call.name())))
@@ -375,16 +365,21 @@ public class IntentModel implements AgentPort, ModelProbe {
             runtime.metrics.counter("roamly.voice.requests", "role", feature.name(), "result", "ok").increment();
             runtime.modelResult(true);
             lastFailure = "OK";
+            status = "OK";
             return new Invocation(result, actual);
         } catch (CancellationException stopped) {
+            status = "CANCELLED";
             runtime.metrics.counter("roamly.voice.requests", "role", feature.name(), "result", "cancelled").increment();
             throw stopped;
         } catch (RuntimeException failure) {
             if (Thread.currentThread().isInterrupted()) throw new CancellationException("turn interrupted");
-            if (available(feature)) block(feature, System.currentTimeMillis() + 60000, "INVALID_RESPONSE");
+            if (available(feature)) lastFailure = "INVALID_RESPONSE";
             runtime.metrics.counter("roamly.voice.requests", "role", feature.name(), "result", "failed").increment();
             throw failure;
         } finally {
+            if (sent) quota.record(id, feature.name(), selected.revision(), startedAt,
+                    (System.nanoTime() - start) / 1_000_000L, actual,
+                    Thread.currentThread().isInterrupted() ? "CANCELLED" : status);
             runtime.metrics.timer("roamly.voice.request.duration", "role", feature.name())
                     .record(System.nanoTime() - start, java.util.concurrent.TimeUnit.NANOSECONDS);
         }
@@ -445,7 +440,7 @@ public class IntentModel implements AgentPort, ModelProbe {
             var value = response.getAsJsonObject("usage").getAsJsonPrimitive("total_tokens");
             if (value.isNumber()) return Math.max(-1, value.getAsBigDecimal().longValueExact());
         } catch (RuntimeException unavailable) {
-            // 未报告或无法可靠解析时保留全额预留。
+            // 未报告或无法可靠解析时返回未知，不能按零用量入账。
         }
         return -1;
     }

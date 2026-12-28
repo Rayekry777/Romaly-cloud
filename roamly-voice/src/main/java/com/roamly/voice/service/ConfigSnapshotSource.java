@@ -16,6 +16,7 @@ import java.util.concurrent.CompletableFuture;
 public class ConfigSnapshotSource implements VoiceRuntimeSource {
     private final AiSyncClient source;
     private final ObjectProvider<ModelProbe> probes;
+    @org.springframework.beans.factory.annotation.Autowired private TextQuota usage;
     private final String instance;
     private volatile Map<String, Object> ack = Map.of();
     private CompletableFuture<Map<String, Object>> pending;
@@ -35,6 +36,8 @@ public class ConfigSnapshotSource implements VoiceRuntimeSource {
         boolean completed = pending != null && pending.isDone();
         if (completed) body.put("result", pending.join());
         var response = source.sync(body);
+        if (response.get("usageAck") instanceof Number ackCount && body.get("events") instanceof List<?> events
+                && ackCount.intValue() == events.size() && usage != null) usage.acknowledge(events.size());
         if (completed) pending = null;
         var snapshot = new Snapshot(((Number)response.get("revision")).longValue(),
                 ((Number)response.get("policyEpoch")).longValue(), (String)response.get("checksum"),

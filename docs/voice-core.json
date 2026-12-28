@@ -1,14 +1,14 @@
 {
   "protocol": "v1",
-  "version": "2.2.2",
+  "version": "2.3.0",
   "source": "working-tree",
   "sha256": {
     "main/resources/voice/intent.txt": "397d4455b9f2fe81ef1efec202b728072fd3618d066a3bbd8d9846b7b892086e",
     "main/java/com/roamly/voice/service/dialogue/Dialogue.java": "ab2ec3581e2083547c3d412e646d0dbcd05b514b25358e4268f6c7251299f0de",
-    "main/java/com/roamly/voice/service/agent/AgentPolicy.java": "7ec50ffa9a6f5203cc14cdf1ff2767c2bb39c1279b10c3740ae1a8b413416a8a",
+    "main/java/com/roamly/voice/service/agent/AgentPolicy.java": "fa000c4ae9c231e7a158f13146a2704e8ddaab54c9e9cb658d0216535706abfa",
     "main/java/com/roamly/voice/service/agent/AgentPort.java": "c949ffd6946488c0e9fec0fc3a89ec4aba12a114e8d172e2d8fd04dba4ac1c83",
     "main/java/com/roamly/voice/service/agent/Constraints.java": "1743ce9be2a13b8177be49783e86f3944010ddd2dd4ff1173975b99a578b20f2",
-    "main/java/com/roamly/voice/service/agent/ModelProbe.java": "31a239034ef2cd6017b334333de1330711a94c8ae2406f9ef54d17f5d12b5bda",
+    "main/java/com/roamly/voice/service/agent/ModelProbe.java": "e1486f0f431e43d3c99f888f7cae67a839b90bf9794187b0a41a9acb213f4df5",
     "main/java/com/roamly/voice/service/agent/ShoppingAgent.java": "5d1f6850c6bca008f9bfbcb5ae7ffd885e9a2f4e52f69deb9aa29a2dd381d88f",
     "main/java/com/roamly/voice/service/agent/VoiceRuntimeSource.java": "7ade5d06ef2deabd93312665616469f795f512d1643ac21c8f65d85e71d934a3",
     "test/java/com/roamly/voice/service/dialogue/DialogueTest.java": "dbbfbcdb072fb84edd37f64cca10df4e738f60f1e03df67f6904249f2eaa31ef",

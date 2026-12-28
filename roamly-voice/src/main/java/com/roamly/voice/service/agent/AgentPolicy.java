@@ -17,7 +17,7 @@ public record AgentPolicy(long revision, long epoch, String checksum, Config con
     public record Memory(boolean readEnabled, boolean learningEnabled, int retentionDays) {}
     public record Audio(boolean asrEnabled, boolean ttsEnabled, String asrModel, String ttsModel,
                         String speaker, int timeoutMs) {}
-    /** -1 只取消本环境的每日次数限制，0 停用文本推理。免费令牌保护始终生效。 */
+    /** 兼容旧快照，0 停用文本推理，-1 和有效正数均启用。免费额度由百炼控制。 */
     public record Quota(int dailyLimit, int reserveTokens) {
         public boolean textEnabled() {
             return dailyLimit == -1 || dailyLimit > 0 && dailyLimit <= 100000;

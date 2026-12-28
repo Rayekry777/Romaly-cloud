@@ -9,8 +9,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
-import java.net.URI;
-import java.net.http.*;
 import java.time.*;
 import java.util.*;
 
@@ -25,21 +23,18 @@ public class AiRuntimeRegistry {
     private final StringRedisTemplate redis;
     private final AiConfigRepository store;
     private final List<String> instances;
-    private final String quotaUrl;
-    private final String quotaToken;
-    private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(1)).build();
+    private final AiUsageRepository stats;
 
     public AiRuntimeRegistry(StringRedisTemplate redis, AiConfigRepository store,
             @Value("${ROAMLY_AI_EXPECTED_INSTANCES:default}") String targets,
-            @Value("${ROAMLY_CONTROL_URL:}") String control, @Value("${ROAMLY_QUOTA_TOKEN:}") String token) {
+            AiUsageRepository stats) {
+        this.stats = stats;
         this.redis = redis;
         this.store = store;
         instances = Arrays.stream(targets.split(",", -1)).map(String::strip).distinct().sorted().toList();
         if (targets.length() > 2048 || instances.size() > 64
                 || instances.stream().anyMatch(id -> !id.matches("[A-Za-z0-9_.-]{1,64}")))
             throw new IllegalArgumentException("Invalid AI deployment inventory");
-        quotaUrl = control.replaceFirst("/+$", "");
-        quotaToken = token;
     }
 
     String targets() { return String.join(",", instances); }
@@ -65,8 +60,9 @@ public class AiRuntimeRegistry {
         usage.put("credentialConfigured", Boolean.TRUE.equals(request.get("credentialConfigured")));
         usage.put("quotaVerified", Boolean.TRUE.equals(request.get("quotaVerified")));
         usage.put("reason", code(request.get("reason")));
-        for (String field : List.of("requests", "tokens", "dailyLimit"))
+        for (String field : List.of("pending", "lost"))
             if (request.get(field) instanceof Number value) usage.put(field, value.longValue());
+        if (request.get("validUntil") instanceof String until) usage.put("validUntil", until);
         save("heartbeat:" + id, usage, TTL);
 
         if (request.get("revision") instanceof Number version && version.longValue() > 0
@@ -105,74 +101,43 @@ public class AiRuntimeRegistry {
         return instances.stream().allMatch(id -> Boolean.TRUE.equals(lookup("heartbeat:" + id).get("credentialConfigured")));
     }
 
+    boolean verified() {
+        return instances.stream().allMatch(id -> Boolean.TRUE.equals(lookup("heartbeat:" + id).get("quotaVerified")));
+    }
+
     Map<String, Object> usage() {
         var result = new LinkedHashMap<String, Object>();
         var items = new ArrayList<Map<String, Object>>();
-        long calls = 0, tokens = 0;
         boolean ready = true;
         for (String id : instances) {
             var item = new HashMap<>(lookup("heartbeat:" + id));
             ready &= Boolean.TRUE.equals(item.get("quotaVerified"));
-            calls += number(item.get("requests"));
-            tokens += number(item.get("tokens"));
             item.put("instanceId", id);
             item.put("envCode", ENV);
             item.put("model", MODEL);
             items.add(item);
         }
-        result.put("items", items);
         result.put("instances", items);
         result.put("credentialConfigured", credentials());
-        result.put("requests", calls);
-        result.put("tokens", tokens);
-        result.put("quotaVerified", false);
-        result.put("remainingTokens", null);
-        result.put("remainingCalls", null);
-        result.put("validUntil", null);
-        result.put("source", "INSTANCE");
-        if (quotaUrl.isBlank() || quotaToken.isBlank()) return result;
+        result.put("quotaVerified", ready);
+        result.put("source", "LOCAL");
+        result.put("complete", items.stream().allMatch(i -> i.containsKey("pending")
+                && number(i.get("pending")) == 0 && number(i.get("lost")) == 0));
         try {
-            var base = URI.create(quotaUrl);
-            if (base.getHost() == null || base.getUserInfo() != null || base.getRawQuery() != null
-                    || base.getFragment() != null || !base.getPath().isEmpty()
-                    || !("https".equals(base.getScheme()) || ("http".equals(base.getScheme())
-                    && base.getHost().matches("[a-zA-Z0-9-]+|(127|10)([.][0-9]{1,3}){3}|(192[.]168|172[.](1[6-9]|2[0-9]|3[01]))([.][0-9]{1,3}){2}"))))
-                return result;
-            var request = HttpRequest.newBuilder(URI.create(quotaUrl + "/internal/quota/usage?env=" + ENV + "&model=" + MODEL))
-                    .timeout(Duration.ofMillis(1500)).header("Authorization", "Bearer " + quotaToken).GET().build();
-            var response = http.send(request, HttpResponse.BodyHandlers.ofString());
-            if (response.statusCode() != 200) return result;
-            var pool = decode(response.body());
-            if (pool.get("validUntil") instanceof String expiry) {
-                var until = Instant.parse(expiry);
-                result.put("validUntil", expiry);
-                result.put("quotaVerified", ready && Boolean.TRUE.equals(pool.get("verified")) && until.isAfter(Instant.now()));
-                result.put("remainingTokens", number(pool.get("remainingUnits")));
-                Object remainingCalls = pool.get("remainingCalls");
-                result.put("remainingCalls", callsAvailable(remainingCalls) ? number(remainingCalls) : 0L);
-                result.put("source", "CONTROL_POOL");
-                result.put("poolTokens", number(pool.get("usedUnits")));
-                result.put("poolRequests", number(pool.get("usedCalls")));
-                if (pool.get("items") instanceof List<?> rows) {
-                    var aggregate = new ArrayList<Map<String, Object>>();
-                    for (Object row : rows) {
-                        if (!(row instanceof Map<?, ?> entry) || !ENV.equals(entry.get("envCode"))
-                                || !MODEL.equals(entry.get("model"))
-                                || !List.of("FLASH", "PLUS").contains(String.valueOf(entry.get("role")))) continue;
-                        aggregate.add(Map.of("envCode", ENV, "model", MODEL, "role", entry.get("role"),
-                                "requests", number(entry.get("requests")), "tokens", number(entry.get("tokens"))));
-                    }
-                    result.put("items", aggregate);
-                    result.put("requests", aggregate.stream().mapToLong(item -> number(item.get("requests"))).sum());
-                    result.put("tokens", aggregate.stream().mapToLong(item -> number(item.get("tokens"))).sum());
-                }
-            }
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        } catch (Exception unavailable) {
+            stats.summary(result);
+        } catch (RuntimeException unavailable) {
+            result.put("complete", false);
             result.put("source", "UNAVAILABLE");
         }
         return result;
+    }
+
+    int ingest(Map<String,Object> heartbeat) {
+        try {
+            return stats.save(heartbeat.get("events"));
+        } catch (RuntimeException unavailable) {
+            return 0; // 统计故障不能阻断策略同步，下一次心跳重发。
+        }
     }
 
     Map<String, Object> confirm(String key, String binding) {
@@ -260,8 +225,7 @@ public class AiRuntimeRegistry {
         boolean configured = Boolean.TRUE.equals(usage.get("credentialConfigured"));
         String id = UUID.randomUUID().toString();
         Map<String, Object> answer = Map.of("ok", false, "code", "INSTANCE_TIMEOUT");
-        if (live && (!configured || !Boolean.TRUE.equals(usage.get("quotaVerified"))
-                || number(usage.get("remainingTokens")) <= 0 || !callsAvailable(usage.get("remainingCalls")))) {
+        if (live && (!configured || !Boolean.TRUE.equals(usage.get("quotaVerified")))) {
             answer = Map.of("ok", false, "code", "FREE_QUOTA_UNAVAILABLE");
         } else if (live && !claim("live-rate", id, Duration.ofMinutes(1))) {
             answer = Map.of("ok", false, "code", "RATE_LIMITED");
