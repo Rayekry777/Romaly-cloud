@@ -51,6 +51,20 @@ public class S3ObjectStorageAdapter implements ObjectStoragePort {
     }
 
     @Override
+    public java.util.List<String> inventory(int limit) {
+        var result=new java.util.ArrayList<String>();
+        var request=software.amazon.awssdk.services.s3.model.ListObjectsV2Request.builder()
+                .bucket(bucket).maxKeys(Math.min(1000,limit)).build();
+        for(var page:client.listObjectsV2Paginator(request)) {
+            for(var object:page.contents()) {
+                result.add(object.key());
+                if(result.size()>=limit) return result;
+            }
+        }
+        return result;
+    }
+
+    @Override
     public String bucketName() {
         return bucket;
     }

@@ -139,6 +139,11 @@ def main():
         s["discovery_version"] = s["version"]
     for r in data["voucher_refund"]:
         r["product_title"] = orders[r["order_id"]]["product_title"]
+    for attachment in data["customer_service_attachment"]:
+        if (attachment["ticket_id"], attachment["message_id"], attachment["id"]) != (150001, 151001, 152001):
+            raise ValueError("Unexpected support attachment")
+        attachment.update(object_key="customer-service/150001/152001.png", bucket_name="roamly-business",
+                          byte_size=(ROOT / "scripts/fixtures/refund-demo.png").stat().st_size)
     for domain in DOMAINS:
         target = "roamly_test_" + args.batch + "_" + domain
         c.execute(
@@ -171,6 +176,7 @@ def main():
                 "shop": "city_code district_code type_id name address images x y status",
                 "media_asset": "storage_path bound_id",
                 "business_media_asset": "object_key owner_id",
+                "customer_service_attachment": "object_key bucket_name byte_size ticket_id message_id",
                 "city": "name status",
                 "district": "name city_code status",
             }

@@ -53,7 +53,7 @@ public class PlatformWebConfiguration implements WebMvcConfigurer {
                 request.setAttribute(AdminAuthorityService.ATTRIBUTE, authority.getObject().current(request));
                 return true;
             }
-        }).addPathPatterns("/v1/admin/audit-logs", "/v1/admin/event-tickets", "/v1/admin/ai/**");
+        }).addPathPatterns("/v1/admin/audit-logs", "/v1/admin/event-tickets", "/v1/admin/ai/**", "/v1/admin/storage/**");
         registry.addInterceptor(new HandlerInterceptor() {
             @Override public boolean preHandle(jakarta.servlet.http.HttpServletRequest request,
                     jakarta.servlet.http.HttpServletResponse response, Object handler) {

@@ -184,9 +184,8 @@ class SupportAttachmentServiceImplTest {
 
         service.deleteTemporary(71L, 19L, SupportAttachmentService.Actor.MERCHANT);
 
-        verify(media).delete(eq("support-delete-19"),
-                eq(new SupportMediaObjectCommand("customer-service/71/19.png")),
-                anyString(), anyString());
+        verify(repository).markTemporaryAttachmentDeleted(71L, 19L, "MERCHANT", 17L);
+        verify(media,never()).delete(anyString(),any(),anyString(),anyString());
     }
 
     @Test

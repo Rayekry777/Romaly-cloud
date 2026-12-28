@@ -519,6 +519,7 @@ public class ConsumerMediaService {
     }
 
     private void deleteObjectQuietly(String objectKey, Long mediaId) {
+        if (objectKey.contains("/curated-")) return; // 导入的门店也可能引用该文件
         try {
             storage.delete(objectKey);
             if (mediaId != null) repository.confirmObjectDeleted(mediaId);

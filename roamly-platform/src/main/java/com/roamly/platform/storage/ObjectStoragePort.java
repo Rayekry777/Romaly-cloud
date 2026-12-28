@@ -4,6 +4,9 @@ package com.roamly.platform.storage;
 public interface ObjectStoragePort {
     String bucketName();
 
+    /** 仅读取对象键用于内部对账。未提供枚举能力时必须明确报告不可用。 */
+    default java.util.List<String> inventory(int limit) { throw new UnsupportedOperationException(); }
+
     void put(String objectKey, String contentType, byte[] content);
 
     StoredObject get(String objectKey);

@@ -528,8 +528,10 @@ public class SupportTicketRepository {
                        a.object_key,a.bucket_name,a.original_filename,a.mime_type,a.byte_size,
                        m.visibility AS message_visibility
                 FROM customer_service_attachment a
-                LEFT JOIN customer_service_message m ON m.id=a.message_id
-                WHERE a.id=? AND a.ticket_id=? LIMIT 1
+                LEFT JOIN customer_service_message m ON m.id=a.message_id AND m.ticket_id=a.ticket_id
+                WHERE a.id=? AND a.ticket_id=?
+                  AND ((a.status='TEMPORARY' AND a.expires_at>CURRENT_TIMESTAMP AND a.message_id IS NULL)
+                       OR (a.status='BOUND' AND m.id IS NOT NULL)) LIMIT 1
                 """, (row, index) -> new AttachmentRow(
                         row.getLong("id"), row.getLong("ticket_id"),
                         nullableLong(row, "message_id"), row.getString("status"),
@@ -546,8 +548,8 @@ public class SupportTicketRepository {
             String uploaderType, long uploaderId) {
         return jdbc.update("""
                 UPDATE customer_service_attachment
-                SET status='DELETED',deleted_at=CURRENT_TIMESTAMP
-                WHERE id=? AND ticket_id=? AND status='TEMPORARY'
+                SET status='DELETED',deleted_at=CURRENT_TIMESTAMP,cleanup_after=CURRENT_TIMESTAMP
+                WHERE id=? AND ticket_id=? AND status='TEMPORARY' AND message_id IS NULL AND bound_at IS NULL
                   AND uploader_type=? AND uploader_id=?
                 """, attachmentId, ticketId, uploaderType, uploaderId) == 1;
     }

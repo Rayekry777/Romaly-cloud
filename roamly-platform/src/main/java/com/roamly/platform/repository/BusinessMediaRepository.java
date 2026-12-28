@@ -311,7 +311,7 @@ public class BusinessMediaRepository {
                 SELECT id,uploader_merchant_account_id,purpose,status,bucket_name,object_key,original_filename,
                        mime_type,byte_size,width,height,owner_type,owner_id,sort_order,expires_at
                 FROM business_media_asset
-                WHERE status='TEMPORARY' AND expires_at<=?
+                WHERE status='TEMPORARY' AND expires_at<=? AND purpose NOT IN ('LICENSE','GALLERY')
                 ORDER BY expires_at,id LIMIT ?
                 """, (rs, row) -> map(rs), Timestamp.valueOf(now), limit);
     }
@@ -321,6 +321,7 @@ public class BusinessMediaRepository {
         return jdbc.update("""
                 UPDATE business_media_asset SET status='DELETED',deleted_at=?
                 WHERE id=? AND status='TEMPORARY' AND owner_type IS NULL AND owner_id IS NULL AND expires_at<=?
+                  AND purpose NOT IN ('LICENSE','GALLERY')
                 """, Timestamp.valueOf(now), mediaId, Timestamp.valueOf(now)) == 1;
     }
 

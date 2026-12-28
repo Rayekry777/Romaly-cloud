@@ -83,12 +83,14 @@ class SupportRuntimeContractTest {
     }
 
     @Test
-    void v1AndV2MigrationsRemainTheOnlyRuntimeSchema() throws Exception {
+    void runtimeSchemaIncludesAttachmentCleanupAndSubscriptionNonce() throws Exception {
         Path migration = Path.of("src/main/resources/db/migration");
         try (var files = Files.list(migration)) {
             assertEquals(java.util.Set.of(
                     "V1__owned_business_baseline.sql",
-                    "V2__reliable_event_storage.sql"),
+                    "V2__reliable_event_storage.sql",
+                    "V3__attachment_cleanup.sql",
+                    "V4__subscription_nonce.sql"),
                     files.map(path -> path.getFileName().toString())
                             .collect(java.util.stream.Collectors.toSet()));
         }

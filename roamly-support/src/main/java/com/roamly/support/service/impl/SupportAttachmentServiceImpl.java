@@ -114,12 +114,15 @@ public class SupportAttachmentServiceImpl implements SupportAttachmentService {
                 && !"PUBLIC".equals(attachment.messageVisibility())) {
             throw notFound();
         }
+        if (!expectedObjectKey(ticketId, attachmentId, attachment.objectKey())) {
+            throw new SupportBusinessException(409, "ATTACHMENT_METADATA_INVALID", "附件记录异常，请联系管理员核对");
+        }
         Context context = context();
         try {
             var object = media.content(new SupportMediaObjectCommand(attachment.objectKey()),
                     context.requestId(), context.traceparent());
             byte[] content = Base64.getDecoder().decode(object.contentBase64());
-            if (!attachment.mimeType().equals(object.contentType())) {
+            if (content.length != attachment.byteSize() || !attachment.mimeType().equals(object.contentType())) {
                 throw unavailable();
             }
             return new AttachmentContent(
@@ -141,7 +144,7 @@ public class SupportAttachmentServiceImpl implements SupportAttachmentService {
             throw SupportBusinessException.conflict(
                     "ATTACHMENT_NOT_TEMPORARY", "附件已绑定或无权删除");
         }
-        deleteQuietly(attachment.objectKey(), "support-delete-" + attachmentId, context());
+        // 持久化回收资格后由 AttachmentRecovery 领取，避免重启丢失删除任务。
         log.info("[客服附件] 已删除临时附件，ticketId={}，attachmentId={}，actor={}",
                 ticketId, attachmentId, actor);
     }
@@ -216,8 +219,7 @@ public class SupportAttachmentServiceImpl implements SupportAttachmentService {
             media.delete(idempotencyKey, new SupportMediaObjectCommand(objectKey),
                     context.requestId(), context.traceparent());
         } catch (RuntimeException exception) {
-            log.warn("[客服附件] 私有对象删除失败，等待后续清理，objectKey={}，failureType={}",
-                    objectKey, exception.getClass().getSimpleName());
+            log.warn("[客服附件] 私有对象删除失败，等待后续清理，failureType={}", exception.getClass().getSimpleName());
         }
     }
 

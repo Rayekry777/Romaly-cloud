@@ -67,6 +67,7 @@ public class PlatformMediaCleanupService {
         int failedConsumer = 0;
         for (ConsumerMediaAsset asset : consumerMedia.findPendingObjectCleanup(batchSize)) {
             try {
+                if (consumerObjectKey(asset).contains("/curated-")) continue;
                 storage.delete(consumerObjectKey(asset));
                 consumerMedia.confirmObjectDeleted(asset.id());
                 deletedConsumer++;
