@@ -3,13 +3,13 @@ import argparse
 import sys
 import time
 from pathlib import Path
-import paramiko
 
 HOST = '192.168.126.129'
 USER = 'ub001'
 REMOTE_ROOT = '/home/ub001/roamly-cloud'
 
 def connect():
+    import paramiko
     client = paramiko.SSHClient()
     client.load_host_keys(str(Path.home() / '.ssh/known_hosts'))
     client.connect(HOST, username=USER, key_filename=str(Path.home() / '.ssh/roamly_cloud_ed25519'),

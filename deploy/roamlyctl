@@ -1,0 +1,432 @@
+#!/usr/bin/env python3
+"""Roamly 开发虚拟机安装器。只消费已发布镜像，不构建应用。"""
+import argparse
+import hashlib
+import ipaddress
+import json
+import os
+from pathlib import Path
+import platform
+import re
+import secrets
+import shutil
+import socket
+import subprocess as sp
+import sys
+import time
+import urllib.request
+import yaml
+
+os.umask(0o077)
+HERE = Path(__file__).resolve().parent
+PACKAGE = HERE.parent
+ROOT = Path.home() / "roamly-cloud"
+GROUPS = json.loads((HERE / "inventory.json").read_text())
+IMAGES = json.loads((HERE / "images.lock").read_text())
+FIXTURES = json.loads((HERE / "fixtures.lock").read_text())
+PROJECT = "roamly-cloud"
+ENV_LABEL = "io.roamly.environment"
+LABEL = "com.docker.compose.project=" + PROJECT
+COMPOSE = ["docker", "compose", "-p", PROJECT, "--env-file", str(ROOT/"core/.env"),
+           "-f", str(ROOT/"compose.yaml")]
+
+
+def check(ok, message):
+    if not ok:
+        raise SystemExit(message)
+
+
+def command(*args, **opts):
+    return sp.check_output(args, text=True, **opts).strip()
+
+
+def digest(path):
+    with path.open("rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
+
+
+def dump(path, data):
+    tmp = path.with_suffix(".new")
+    tmp.write_text(json.dumps(data, indent=2, sort_keys=True)+"\n", encoding="utf8")
+    tmp.replace(path)
+
+
+def config(path):
+    cfg = yaml.safe_load(path.read_text(encoding="utf8"))
+    check(set(cfg) == set(yaml.safe_load((HERE/"env.example.yaml").read_text(encoding="utf8"))),
+          "请按 env.example.yaml 提供全部配置项")
+    check(cfg["profile"] == "cloud" and cfg["project"] == PROJECT and
+          cfg["nacosNamespace"] == "roamly-dev" and cfg["dataMode"] == "curated"
+          and cfg["externalDelivery"] is False, "当前发布包仅支持隔离开发环境")
+    check(re.fullmatch("[a-z][a-z0-9-]{1,38}", cfg["environment"])
+          and re.fullmatch("[a-z_][a-z0-9_-]{0,30}", cfg["sshUser"]), "环境名或用户不合法")
+    ip = ipaddress.IPv4Address(cfg["host"])
+    check(any(ip in ipaddress.ip_network(net) for net in ("10.0.0.0/8",
+          "172.16.0.0/12", "192.168.0.0/16")) and 1024 <= cfg["gatewayPort"] <= 65535,
+          "要求私网 IPv4 和非特权端口")
+    services = sum(GROUPS.values(), [])
+    check(len(services) == len(IMAGES) == 25 and set(services) == set(IMAGES)
+          and all(re.fullmatch("sha256:[0-9a-f]{64}", x) for x in IMAGES.values()),
+          "服务清单与镜像锁不一致")
+    return cfg
+
+
+def clients(cfg, workspace):
+    admin = workspace/"Roamly-admin-web"
+    mini = workspace/"Roamly-miniapp/miniprogram/config"
+    check((admin/"scripts/dev-cloud.mjs").is_file() and (mini/"env.ts").is_file(),
+          "请提供五项目的父目录")
+    target = {k: cfg[k] for k in ("environment", "host", "sshUser", "gatewayPort", "sshKey")}
+    settings = admin/".roamly-local.json"
+    profiles = {"cloud": target, "inventory": GROUPS}
+    if settings.exists():
+        previous = json.loads(settings.read_text(encoding="utf-8-sig"))
+        if "mono" in previous:
+            profiles["mono"] = previous["mono"]
+    dump(settings, profiles)
+    url = "http://%s:%s" % (cfg["host"], cfg["gatewayPort"])
+    (mini/"dev-target.ts").write_text('export const developGateway = "' + url + '";\n',
+                                     encoding="utf8")
+    merchant = workspace/"Roamly-merchant-miniapp/miniprogram/config"
+    if (merchant/"env.ts").is_file():
+        (merchant/"dev-target.ts").write_text('export const developGateway: string = "' + url + '/api";\n',
+                                             encoding="utf8")
+    print("已生成管理端本机配置与小程序开发地址", url)
+
+
+def release_files():
+    for name in ["roamlyctl", "install.sh", "env.example.yaml", "images.lock", "fixtures.lock",
+                 "inventory.json", "compose.core.yaml", "seata/mysql.sql",
+                 "seata/lock-key-compatibility.sql", "xxl-job/tables_xxl_job.sql"]:
+        yield HERE/name
+    for name in ["rocketmq","seata","xxl-job","seaweedfs"]:
+        yield HERE/name/"compose.yaml"
+    for folder in ["bootstrap", *GROUPS["monitor"]]:
+        for path in (HERE/folder).rglob("*"):
+            if path.is_file() and path.suffix in {".py",".java",".yml",".alloy",".json"}:
+                yield path
+    for name in ["service_identity_keys.py","configure_agent129.py","curated_snapshot.py"]:
+        yield PACKAGE/"scripts"/name
+    for service in GROUPS["apps"]:
+        if service not in ("voice","gateway"):
+            yield PACKAGE/("roamly-"+service)/"src/main/resources/db/migration/V1__owned_business_baseline.sql"
+
+
+def verify_images():
+    ids = sorted(set(IMAGES.values()))
+    result = command("docker","image","inspect","--format","{{.Id}} {{.Os}}/{{.Architecture}}",*ids)
+    check(set(result.splitlines()) == {x+" linux/amd64" for x in ids}, "镜像 ID 或架构不匹配")
+
+
+def pack(out, source):
+    check(not out.exists(), "输出目录已存在，请指定新版本目录")
+    verify_images()
+    for path in release_files():
+        check(path.is_file() and not path.is_symlink(), "缺失 "+str(path))
+    for name, expected in FIXTURES.items():
+        path = source/name
+        check(path.resolve().is_relative_to(source) and digest(path)==expected, "样本不匹配 "+name)
+    out.mkdir(parents=True)
+    for path in release_files():
+        dst = out/path.relative_to(PACKAGE)
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(path,dst)
+    for name in FIXTURES:
+        dst = out/"assets"/name
+        dst.parent.mkdir(parents=True,exist_ok=True)
+        shutil.copyfile(source/name,dst)
+    sp.run(["docker","image","save","-o",out/"images.tar",*sorted(set(IMAGES.values()))],check=True)
+    git="exported"
+    if (PACKAGE/".git").exists():
+        git=command("git","-C",PACKAGE,"rev-parse","HEAD")
+        if command("git","-C",PACKAGE,"status","--porcelain"):git+="-dirty"
+    dump(out/"release.json",{"version":out.name,"installerGit":git,"platform":"linux/amd64","files":{
+        p.relative_to(out).as_posix():digest(p) for p in out.rglob("*") if p.is_file()}})
+    print("发布包清单 SHA256",digest(out/"release.json"))
+
+
+def validate_release():
+    release = json.loads((PACKAGE/"release.json").read_text())
+    files = release["files"]
+    required = {p.relative_to(PACKAGE).as_posix() for p in release_files()}
+    check(set(files)==required|{"images.tar"}|{"assets/"+x for x in FIXTURES}, "发布包文件不完整")
+    for name,sha in files.items():
+        path = PACKAGE/name
+        check(path.resolve().is_relative_to(PACKAGE) and path.is_file() and digest(path)==sha,
+              "校验失败 "+name)
+
+
+def preflight(cfg):
+    check(platform.machine()=="x86_64" and platform.system()=="Linux", "要求 Linux amd64")
+    check(command("id","-un")==cfg["sshUser"] and os.getuid()!=0, "请使用配置中的普通部署用户")
+    version = command("docker","compose","version","--short").lstrip("v")
+    check(tuple(map(int,version.split(".")[:2])) >= (2,30), "需要 Docker Compose 2.30+")
+    check(os.cpu_count()>=4 and int(Path("/proc/meminfo").read_text().split()[1])>=14000000,
+          "建议 8 核 16 GiB")
+    check(shutil.disk_usage(ROOT.parent).free >= 30*2**30, "工作盘至少保留 30 GiB")
+    check(shutil.which("curl") and Path("/var/run/docker.sock").is_socket(), "缺少 curl 或 Docker")
+    check(any(addr["local"]==cfg["host"] for dev in json.loads(command("ip","-j","-4","addr"))
+              for addr in dev["addr_info"]), "目标 IP 不在本机")
+    check(not ROOT.is_symlink(), "拒绝符号链接部署目录")
+    fresh = not ROOT.exists()
+    identity = {k:cfg[k] for k in ("environment","host","project","gatewayPort")}
+    if not fresh:
+        marker = ROOT/".roamly.json"
+        check(marker.is_file() and json.loads(marker.read_text())==identity,
+              "已有非托管目录或环境不匹配，拒绝接管")
+    ids = command("docker","ps","-aq","--filter","label="+LABEL).split()
+    if ids:
+        labels = command("docker","inspect","--type=container","-f",
+                         '{{index .Config.Labels "io.roamly.environment"}}', *ids)
+        check(not fresh and labels.splitlines()==[cfg["environment"]]*len(ids),"存在同名外部容器")
+    for kind in ("volume","network"):
+        existing=command("docker",kind,"ls","--format","{{.Name}}").split()
+        for name in existing:
+            if name.startswith(PROJECT+"_"):
+                owner=command("docker",kind,"inspect","-f",'{{index .Labels "io.roamly.environment"}}',name)
+                check(not fresh and owner==cfg["environment"], "存在同名前缀的外部资源 "+name)
+    if fresh:
+        with socket.socket() as sock:
+            sock.bind((cfg["host"],cfg["gatewayPort"]))
+    validate_release()
+    return identity
+
+
+def stage(name,*args):
+    print("阶段",name,flush=True)
+    sp.run([sys.executable,"-B",ROOT/"build/deploy/bootstrap"/(name+".py"),*args],
+           cwd=ROOT,check=True,timeout=480)
+
+
+def render(root,cfg,gid):
+    build=root/"build"
+    for path in release_files():
+        rel=path.relative_to(PACKAGE)
+        dst=build/rel if rel.parts[0] in ("scripts","deploy") else build/"samples"/rel
+        dst.parent.mkdir(parents=True,exist_ok=True)
+        shutil.copyfile(path,dst)
+        if path.suffix==".java":dst.chmod(0o644)
+    shutil.copyfile(build/"scripts/curated_snapshot.py",build/"samples/curated_snapshot.py")
+    (root/"credentials").mkdir(exist_ok=True)
+    (root/"core").mkdir(exist_ok=True)
+    os.environ.update(ROAMLY_ROOT=str(root),ROAMLY_BIND="%s:%s"%(cfg["host"],cfg["gatewayPort"]),
+                      ROAMLY_DOCKER_GID=str(gid))
+    for name,args in [("infra",["prep","middle"]),("mq",[]),("projection",[]),("apps",[]),("observe",[])]:
+        sp.run([sys.executable,"-B",build/"deploy/bootstrap"/(name+".py"),*args],cwd=root,check=True)
+    spec={"name":PROJECT,"services":{},"volumes":{},"networks":{"default":{}}}
+    labels={ENV_LABEL:cfg["environment"],"io.roamly.project":"roamly"}
+    spec["networks"]["default"]["labels"]=labels
+    for group,names in GROUPS.items():
+        path=root/("core/compose.yaml" if group=="core" else group+".yaml")
+        part=yaml.safe_load(path.read_text())
+        check(set(part["services"])==set(names), "服务定义不一致 "+group)
+        for name,item in part["services"].items():
+            item.update(image=IMAGES[name],pull_policy="never",labels={
+                **labels,"io.roamly.group":group,"io.roamly.service":name,"io.roamly.required":"true"})
+            check(name=="gateway" or not item.get("ports"),"拒绝额外端口 "+name)
+            if name=="seaweedfs":item["user"]=str(os.getuid() if hasattr(os,"getuid") else 1000)+":1000"
+            spec["services"][name]=item
+        for name in part.get("volumes",{}):
+            spec["volumes"][name]={"labels":labels}
+    alloy=build/"deploy/alloy/config.alloy"
+    text=alloy.read_text()
+    rule='\n\trule {\n\t\tsource_labels = ["__meta_docker_container_label_io_roamly_environment"]\n\t\tregex = "'+cfg["environment"]+'"\n\t\taction = "keep"\n\t}\n'
+    alloy.write_text(text.replace("// Do not ingest",rule+"\n\t// Do not ingest"))
+    dump(root/"compose.yaml",spec)
+    return spec
+
+def query(text):
+    return command("docker","exec","-i","roamly-cloud-mysql-1","sh","-c",
+                   'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysql -uroot -NB --default-character-set=utf8mb4',
+                   input=text,timeout=90,stderr=sp.DEVNULL)
+
+
+def once(name,action):
+    marker=ROOT/(".done-"+name)
+    if not marker.exists():
+        action()
+        marker.touch()
+
+
+def bootstrap_mq():
+    # Never pass credentials through argv or logs.
+    sp.run(["docker","run","--rm","--network","roamly-cloud_default","--memory","512m",
+            "--read-only","--tmpfs","/tmp:rw,nosuid,size=96m","--cap-drop","ALL",
+            "-v",str(ROOT/"credentials/bootstrap.json")+":/run/roamly/credentials.json:ro",
+            "-v",str(ROOT/"build/mq.jar")+":/work/mq.jar:ro","--entrypoint","java",
+            IMAGES["gateway"],"-Xmx256m","-jar","/work/mq.jar","bootstrap"],
+           stdout=sp.DEVNULL,stderr=sp.DEVNULL,timeout=150,check=True)
+    stage("discovery")
+
+
+def populate():
+    samples=ROOT/"build/samples"
+    if query("SELECT COUNT(*) FROM roamly_merchant.shop")=="0":
+        # Only clean up a scratch database successfully created by this invocation.
+        scratch = "roamly_seed_" + secrets.token_hex(12)
+        query(f"CREATE DATABASE {scratch} CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;")
+        try:
+            for path in ("schema-init.sql","seed-dev.sql"):
+                query(f"USE {scratch};\n"+(samples/path).read_text(encoding="utf-8-sig"))
+            stage("sample",scratch,"--upload","--commit")
+        finally:
+            query(f"DROP DATABASE {scratch};")
+    check(query("SELECT COUNT(*) FROM roamly_merchant.shop")=="57","已有非预期数据，拒绝覆盖")
+    stage("bindings")
+
+
+def wait_for(name,test,timeout=120):
+    until=time.monotonic()+timeout
+    while time.monotonic()<until:
+        try:
+            if test():return
+        except (OSError,ValueError,sp.SubprocessError):
+            pass
+        time.sleep(4)
+    raise SystemExit("等待超时 "+name)
+
+
+def verify(cfg):
+    fmt='{{index .Config.Labels "com.docker.compose.service"}} {{.Image}} {{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}'
+    ids=command("docker","ps","-aq","--filter","label="+LABEL,"--filter",
+                "label="+ENV_LABEL+"="+cfg["environment"]).split()
+    check(len(ids)==len(IMAGES),"容器数量与清单不一致")
+    rows=command("docker","inspect","--type=container","-f",fmt,*ids).splitlines()
+    check({r.split()[0] for r in rows}==set(IMAGES),"服务缺失")
+    for line in rows:
+        name,image,state,health=line.split()
+        check(image==IMAGES[name] and state=="running" and health in ("none","healthy"),"检查失败 "+name)
+    for name in GROUPS["apps"]:
+        if name not in ("gateway","voice"):
+            check(query("SELECT MIN(success) FROM roamly_"+name+".flyway_schema_history")=="1",
+                  "迁移未完成 "+name)
+    check(int(query("SELECT COUNT(*) FROM roamly_xxl_job.xxl_job_info WHERE trigger_status=1"))>=20,
+          "调度任务未就绪")
+    check(int(query("SELECT COUNT(*) FROM roamly_merchant.shop"))>=57,"样本不足")
+    http=urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    def ready():
+        url="http://%s:%s/api/v1/cities"%(cfg["host"],cfg["gatewayPort"])
+        with http.open(url,timeout=5) as r:
+            return json.load(r).get("code")=="OK"
+    wait_for("gateway",ready)
+    ip=command("docker","inspect","-f",'{{(index .NetworkSettings.Networks "roamly-cloud_default").IPAddress}}',
+               "roamly-cloud-prometheus-1")
+    def targets():
+        with http.open("http://"+ip+":9090/api/v1/targets",timeout=5) as r:
+            rows=json.load(r)["data"]["activeTargets"]
+            return len(rows)>=13 and all(x["health"]=="up" for x in rows)
+    wait_for("Prometheus",targets)
+    nacos=command("docker","inspect","-f",'{{(index .NetworkSettings.Networks "roamly-cloud_default").IPAddress}}',
+                  "roamly-cloud-nacos-1")
+    import urllib.parse as params
+    def registry():
+        base="http://"+nacos+":8848/nacos/v3/"
+        form=params.urlencode({"username":"roamly-discovery",
+                               "password":(ROOT/"credentials/nacos-client").read_text().strip()})
+        with http.open(base+"auth/user/login",form.encode(),timeout=4) as r:
+            token=json.load(r)["accessToken"]
+        req=urllib.request.Request(base+"admin/ns/service/list?namespaceId=roamly-dev&pageNo=1&pageSize=100",
+                                   headers={"Authorization":"Bearer "+token})
+        with http.open(req,timeout=4) as r:
+            rows=json.load(r)["data"]["pageItems"]
+            return len(rows)>=12 and all(x["healthyInstanceCount"]>0 for x in rows)
+    wait_for("Nacos",registry)
+    print("25 个容器、9 个业务库、网关、调度、门店、Nacos 和 Prometheus 校验通过")
+
+
+def apply(cfg,identity):
+    ROOT.mkdir(exist_ok=True)
+    dump(ROOT/".roamly.json",identity)
+    stamp=digest(PACKAGE/"release.json")
+    pin=ROOT/".release"
+    if (ROOT/".credentials.lock").exists():
+        stored=json.loads((ROOT/".credentials.lock").read_text())
+        for path,sha in stored.items():
+            check((ROOT/path).is_file() and digest(ROOT/path)==sha,"内部身份已更改或丢失，拒绝重新生成 "+path)
+    if pin.exists():
+        check(pin.read_text()==stamp,"这是首装工具，拒绝跨版本覆盖已有数据")
+    else:
+        pin.write_text(stamp)
+    try:
+        verify_images()
+    except sp.CalledProcessError:
+        sp.run(["docker","image","load","-i",PACKAGE/"images.tar"],check=True)
+        verify_images()
+    build=ROOT/"build"
+    for name in FIXTURES:
+        dst=build/name
+        dst.parent.mkdir(parents=True,exist_ok=True)
+        shutil.copyfile(PACKAGE/"assets"/name,dst)
+    (build/"mq.jar").chmod(0o644)
+    spec=render(ROOT,cfg,Path("/var/run/docker.sock").stat().st_gid)
+    sp.run([*COMPOSE,"config","-q"],check=True)
+    if not (ROOT/".credentials.lock").exists():
+        secret_files=[ROOT/"core/.env",*(p for p in (ROOT/"credentials").iterdir()
+                  if p.suffix in ("",".json") or p.name=="nacos.env")]
+        dump(ROOT/".credentials.lock",{p.relative_to(ROOT).as_posix():digest(p) for p in secret_files})
+    def up(*names):
+        print("启动",*names,flush=True)
+        sp.run([*COMPOSE,"up","-d","--no-build","--pull","never","--wait",
+                "--wait-timeout","360",*names],check=True)
+    up(*GROUPS["core"])
+    stage("infra","dbinit")
+    # Initialise the named data directory without granting the service extra capabilities.
+    def init_storage():
+        sp.run([*COMPOSE,"create","--no-build","--pull","never","seaweedfs"],check=True)
+        volume=PROJECT+"_seaweedfs-data"
+        owner=command("docker","volume","inspect","-f",'{{index .Labels "io.roamly.environment"}}',volume)
+        check(owner==cfg["environment"],"拒绝更改外部存储卷")
+        sp.run(["docker","run","--rm","--network","none","--user","0","--entrypoint","chown",
+                "-v",volume+":/data",IMAGES["mysql"],str(os.getuid())+":1000","/data"],check=True)
+    once("storage",init_storage)
+    up("nacos","rocketmq-nameserver","rocketmq-broker","seaweedfs","xxl-job-admin")
+    once("nacos",lambda:stage("nacos"))
+    up("seata-server")
+    once("mq",bootstrap_mq)
+    up(*GROUPS["apps"])
+    once("samples",populate)
+    wait_for("XXL-JOB",lambda:query("SELECT COUNT(DISTINCT registry_key) FROM roamly_xxl_job.xxl_job_registry WHERE registry_key LIKE 'roamly-%'")=="8")
+    once("jobs",lambda:stage("jobs"))
+    sp.run([*COMPOSE,"create","--no-build","--pull","never",*GROUPS["monitor"]],check=True)
+    for service,uid in (("alloy","473:473"),("tempo","10001:10001"),("loki","10001:10001")):
+        volume=PROJECT+"_"+service+"-data"
+        check(service+"-data" in spec["volumes"],"无效监控卷")
+        owner=command("docker","volume","inspect","-f",'{{index .Labels "io.roamly.environment"}}',volume)
+        check(owner==cfg["environment"],"拒绝更改外部卷")
+        sp.run(["docker","run","--rm","--network","none","--user","0","--entrypoint","chown",
+                "-v",volume+":/data",IMAGES["mysql"],uid,"/data"],check=True)
+    up(*GROUPS["monitor"])
+    verify(cfg)
+
+
+def main():
+    check(sys.flags.optimize==0,"请勿使用 -O 跳过校验")
+    parser=argparse.ArgumentParser()
+    parser.add_argument("action",choices=["plan","pack","preflight","apply","verify","clients"])
+    parser.add_argument("--env",type=Path,default=HERE/"env.example.yaml")
+    parser.add_argument("--source",type=Path,default=ROOT/"build")
+    parser.add_argument("--out",type=Path)
+    parser.add_argument("--workspace",type=Path,default=PACKAGE.parent)
+    args=parser.parse_args()
+    cfg=config(args.env)
+    if args.action=="clients":return clients(cfg,args.workspace)
+    if args.action=="pack":
+        check(args.out,"请指定 --out")
+        return pack(args.out.resolve(),args.source.resolve())
+    print(cfg["environment"],cfg["host"],"网关",cfg["gatewayPort"])
+    for k,services in GROUPS.items():print(k,len(services),*services)
+    if args.action=="plan":return
+    check(args.env.resolve()!=(HERE/"env.example.yaml").resolve(),"请明确指定自己的 --env 文件")
+    if args.action=="verify":return verify(cfg)
+    if args.action=="preflight":
+        preflight(cfg)
+        print("预检通过")
+        return
+    import fcntl
+    with (ROOT.parent/".roamly-install.lock").open("a") as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        apply(cfg,preflight(cfg))
+
+
+if __name__=="__main__":
+    main()

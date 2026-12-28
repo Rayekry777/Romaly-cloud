@@ -19,3 +19,7 @@ __pycache__/
 .runtime/
 *.pem
 *.key
+
+/deploy/*.local.yaml
+/release-*/
+/deploy/__pycache__/

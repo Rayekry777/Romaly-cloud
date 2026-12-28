@@ -17,6 +17,17 @@ class ConfigureAgent129Test(unittest.TestCase):
     def apply(self, **overrides):
         configure(self.env, lambda *args: self.pairs.append(args), overrides, now=self.now)
 
+    def test_candidate_requires_manifest_and_reset_is_explicit(self):
+        with self.assertRaises(ValueError):
+            self.apply(VOICE_AGENT_V2_ENABLED="true")
+        self.apply(VOICE_AGENT_V2_ENABLED="true", VOICE_QUALITY_MANIFEST="e" * 64)
+        self.assertEqual("true", self.env["voice"]["VOICE_AGENT_V2_ENABLED"])
+        self.assertNotIn("VOICE_QUALITY_MANIFEST", self.env["voice"])
+        self.assertEqual("e"*64, self.env["platform"]["VOICE_QUALITY_MANIFEST"])
+        self.apply()
+        self.assertEqual("", self.env["platform"]["VOICE_QUALITY_MANIFEST"])
+        self.assertEqual("false", self.env["voice"]["VOICE_AGENT_V2_ENABLED"])
+
     def test_noncommercial_weather_requires_explicit_switch_and_clears_stale_values(self):
         self.apply(VOICE_DEV_OPEN_METEO_ENABLED="true")
         self.assertEqual("true", self.env["voice"]["VOICE_DEV_OPEN_METEO_ENABLED"])
@@ -88,7 +99,7 @@ class ConfigureAgent129Test(unittest.TestCase):
         # The old provider window does not authorize the new text model.
         with self.assertRaises(ValueError):
             self.apply(**values, VOICE_ENABLED="true")
-        text = dict(ROAMLY_DEEPSEEK_FREE_ONLY="deepseek-v4.1-flash-1017",
+        text = dict(ROAMLY_DEEPSEEK_FREE_ONLY="deepseek-v4.1-flash-1214",
                     ROAMLY_DEEPSEEK_VERIFIED_UNTIL="2026-01-02T00:00:00Z",
 
                     VOICE_MODEL_ENDPOINT="https://workspace.example.invalid/generation",

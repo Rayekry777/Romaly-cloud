@@ -5,9 +5,10 @@ before serialising trusted-key maps. No connection or file I/O on import.
 """
 
 from datetime import datetime, timedelta, timezone
+import re
 
 VOICE_OPTIONS = frozenset({
-    "VOICE_ENABLED", "VOICE_AUDIO_ENABLED", "VOICE_DOCS_ENABLED", "VOICE_ORIGIN",
+    "VOICE_ENABLED", "VOICE_AGENT_V2_ENABLED", "VOICE_AUDIO_ENABLED", "VOICE_DOCS_ENABLED", "VOICE_ORIGIN",
     "VOICE_MODEL_ENDPOINT", "VOICE_DEV_OPEN_METEO_ENABLED",
     "VOICE_ASR_MODEL", "VOICE_TTS_MODEL", "VOICE_SPEAKER",
     "VOICE_VERIFIED_FREE_FEATURES", "VOICE_FREE_UNTIL", "VOICE_FREE_DAILY_REQUESTS",
@@ -16,7 +17,7 @@ VOICE_OPTIONS = frozenset({
     "ROAMLY_DEEPSEEK_VERIFIED_UNTIL", "ROAMLY_MONITOR_CLOUD",
 })
 FEATURES = {"PLUS", "FLASH", "ASR", "TTS", "WEATHER", "ROUTE"}
-SWITCHES = {"VOICE_ENABLED", "VOICE_AUDIO_ENABLED", "VOICE_ACTIONS_ENABLED", "VOICE_DOCS_ENABLED",
+SWITCHES = {"VOICE_ENABLED", "VOICE_AGENT_V2_ENABLED", "VOICE_AUDIO_ENABLED", "VOICE_ACTIONS_ENABLED", "VOICE_DOCS_ENABLED",
             "VOICE_DEV_OPEN_METEO_ENABLED"}
 
 
@@ -25,7 +26,7 @@ def configure(env, pair, overrides, *, now=None):
     # Deleting a conversation invalidates its active voice sessions and transaction leases.
     if env["identity"].get("SPRING_DATA_REDIS_DATABASE", "0") != env["voice"].get("SPRING_DATA_REDIS_DATABASE", "0"):
         raise ValueError("Identity and voice require the same assistant Redis database")
-    unknown = set(overrides) - VOICE_OPTIONS - {"VOICE_ACTIONS_ENABLED", "ROAMLY_AI_EXPECTED_INSTANCES"}
+    unknown = set(overrides) - VOICE_OPTIONS - {"VOICE_ACTIONS_ENABLED", "ROAMLY_AI_EXPECTED_INSTANCES", "VOICE_QUALITY_MANIFEST"}
     if unknown:
         raise ValueError("Unsupported assistant override name")
     for name, value in overrides.items():
@@ -33,6 +34,12 @@ def configure(env, pair, overrides, *, now=None):
             raise ValueError("Invalid single-line value for " + name)
         if (name in SWITCHES or name == "ROAMLY_MONITOR_CLOUD") and value not in ("true", "false"):
             raise ValueError("Expected true or false for " + name)
+
+    manifest = overrides.get("VOICE_QUALITY_MANIFEST", "")
+    if manifest and not re.fullmatch("[a-f0-9]{64}", manifest):
+        raise ValueError("Invalid candidate manifest digest")
+    if overrides.get("VOICE_AGENT_V2_ENABLED") == "true" and not manifest:
+        raise ValueError("Agent V2 requires a candidate manifest")
 
     allowed = {v.strip() for v in overrides.get("VOICE_VERIFIED_FREE_FEATURES", "").split(",") if v.strip()}
     if not allowed <= FEATURES:
@@ -61,11 +68,14 @@ def configure(env, pair, overrides, *, now=None):
                 now or datetime.now(timezone.utc)) + timedelta(seconds=60)
         except (ValueError, TypeError):
             valid = False
-        if (overrides["ROAMLY_DEEPSEEK_FREE_ONLY"] != "deepseek-v4.1-flash-1017" or not valid
+        if (overrides["ROAMLY_DEEPSEEK_FREE_ONLY"] != "deepseek-v4.1-flash-1214" or not valid
                 or any(not overrides.get(k, "").strip() for k in ("VOICE_MODEL_ENDPOINT", "DASHSCOPE_API_KEY"))):
             raise ValueError("Verify the exact text snapshot, endpoint, free pool and expiry")
 
     voice, trade, platform = env["voice"], env["trade"], env["platform"]
+    voice["VOICE_AGENT_V2_ENABLED"] = overrides.get("VOICE_AGENT_V2_ENABLED", "false")
+    platform["VOICE_QUALITY_MANIFEST"] = manifest
+    platform["VOICE_QUALITY_REPORT"] = "/run/roamly/assistant-quality.json" if manifest else ""
     platform["ROAMLY_AI_EXPECTED_INSTANCES"] = overrides.get("ROAMLY_AI_EXPECTED_INSTANCES", "default")
     platform["ROAMLY_MONITOR_CLOUD"] = overrides.get("ROAMLY_MONITOR_CLOUD", "false")
     for name in ("ROAMLY_CONTROL_URL", "ROAMLY_QUOTA_TOKEN"):
