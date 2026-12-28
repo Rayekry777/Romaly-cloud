@@ -523,13 +523,13 @@
 | `VOICE_VERIFIED_FREE_FEATURES` | 空 | 仅填已核实的 `WEATHER`、`ROUTE`、`ASR`、`TTS`，用逗号分隔。旧 `PLUS`、`FLASH` 授权不启用文本推理 |
 | `VOICE_FREE_DAILY_REQUESTS` | `0` | 地图和音频各自的每日请求上限，按 UTC+8 分日计数。非正值禁用 |
 | `VOICE_FREE_UNTIL` | 空 | 地图和音频的免费期截止时间，ISO 8601 UTC，末尾用 `Z`。不足 60 秒时停止启用 |
-| `ROAMLY_DEEPSEEK_FREE_ONLY`、`ROAMLY_DEEPSEEK_VERIFIED_UNTIL` | 空 | 核对北京业务空间、用完即停与赠额后填写 `deepseek-v4.1-flash-1017` 及 UTC 截止时刻，两角色共用额度 |
+| `ROAMLY_DEEPSEEK_FREE_ONLY`、`ROAMLY_DEEPSEEK_VERIFIED_UNTIL` | 空 | 核对北京业务空间、用完即停与赠额后填写 `deepseek-v4.1-flash-1214` 及 UTC 截止时刻，两角色共用额度 |
 | `VOICE_MODEL_ENDPOINT` | 空 | 推荐北京业务空间专属 `https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/chat/completions`。联调可手工指定 `https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions` 或 `https://trial.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/chat/completions`。仅精确地址生效，禁止自动切换，详见[临时使用北京兼容入口](VOICE_ASSISTANT.md#临时使用北京兼容入口) |
 | `VOICE_ORIGIN` | `https://servicewechat.com` | 允许的音频 WebSocket 来源 |
 | `VOICE_DOCS_ENABLED` | `false` | 语音服务 OpenAPI。网关聚合还需启用 `GATEWAY_DOCS_ENABLED` |
 | `VOICE_ACTIONS_ENABLED` | `false` | voice 配置也声明了此变量，实际出卡与确认权限由交易进程校验 |
 
-**文本推理与费用**　主、轻角色均使用百炼的 `deepseek-v4.1-flash-1017`。必须先在百炼核对这把 Key 所属账号的免费额度、有效期和用完即停。将 `ROAMLY_DEEPSEEK_FREE_ONLY` 设为精确模型名，`ROAMLY_DEEPSEEK_VERIFIED_UNTIL` 设为 UTC 截止时间。应用校验部署声明，无法读取百炼余额。模型资格过期、密钥缺失、供应商拒绝时回到基础查询并禁用交易。音频和地图仍有各自的资格与请求数限制。
+**文本推理与费用**　主、轻角色均使用百炼的 `deepseek-v4.1-flash-1214`。必须先在百炼核对这把 Key 所属账号的免费额度、有效期和用完即停。将 `ROAMLY_DEEPSEEK_FREE_ONLY` 设为精确模型名，`ROAMLY_DEEPSEEK_VERIFIED_UNTIL` 设为 UTC 截止时间。应用校验部署声明，无法读取百炼余额。模型资格过期、密钥缺失、供应商拒绝时回到基础查询并禁用交易。音频和地图仍有各自的资格与请求数限制。
 
 **兼容与停用**　不改写历史快照。`quota.dailyLimit` 为 0 时关闭文本，-1 和原有效正数表示启用，`reserveTokens` 仅用于兼容。管理端只写 0 或 -1。文本停用无需文本凭据，仍启用的音频要独立检查。发布、回滚要求有相应权限的平台管理员核对差异并二次确认。
 

@@ -1,5 +1,15 @@
 # 数据库结构与服务归属
 
+> 2026-12-28 · [助手 V2 候选](docs/ASSISTANT_V2.md)已完成本地定向验证，尚未发布。沿用现有交易、操作审计与评测表，无新增 SQL 迁移。匿名诊断写入环境隔离的 Redis 列表，最多 100 条，一天未写入自动过期。
+
+## AgentScope 评测归档
+
+平台库由 Flyway 执行 `V12__ai_evaluation_report.sql`，先升级 platform，再更新 voice、identity 和 gateway。
+
+`ai_evaluation_report` 以环境和任务 ID 为主键。按操作者和时间查最近报告，按 gate_key 和开始时间核对最新评测结论，按 expires_ms 清理。时间为毫秒，保留 30 天，每小时清理过期项。报告保留检查项、结果与用量，排除原始测试问题、登录票据和密钥。旧应用回退保留此表，不改写已执行的迁移。可恢复比较任务只写当前环境 Redis，无需业务库新表。
+
+[微信登录、助手核验与存储管理](docs/AGENT_STORAGE.md) · 消费者仅使用微信登录。升级已有开发库前请先阅读增量迁移步骤。
+
 ## 结构真源与数量
 
 各服务 `src/main/resources/db/migration` 下的有序 Flyway SQL 是结构真源。当前数量按源码迁移统计。identity V5、platform V10、product V3 和 trade V8 为源码版本，既有环境的实际执行状态另行核对。基线与结构机器数据位于 [数据入口](docs/README.md#验证数据)。
@@ -1349,3 +1359,8 @@ Seata AT回滚；技术状态；隔离范围为所属服务数据库。账号/�
 ## 环境独立迁移（2026-12-28）
 
 按顺序部署 platform Flyway V9、V10，再升级 voice 与网关。ai_usage_event 以环境和调用 ID 去重。ops_alert 以环境、来源和活动指纹去重，恢复后再次发生将生成新记录。ops_alert_read 以告警和管理员区分已读。应用回退保留新增表与历史记录。
+
+
+## 微信订阅
+
+identity V7、V8 增加 subscription_channel（应用、场景、私有模板和启用状态）、subscription_grant（用户单次意愿）和 subscription_log（配置审计与投递幂等）。发送记录按应用、场景、用户、业务事件唯一。trade V9、finance V10、support V4 各自增加 subscription_nonce，通过主键约束拒绝签名重放。业务服务不保存 OpenID。回退应用时保留新增表与事件记录，避免重复推送。

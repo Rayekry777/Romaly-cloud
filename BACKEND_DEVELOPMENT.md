@@ -1,5 +1,15 @@
 # 后端开发与设计契约
 
+> 2026-12-28 · [助手 V2 候选](docs/ASSISTANT_V2.md)已完成本地定向验证，尚未发布。交易使用登录态快照异步报价。管理端诊断需发布权限。当前候选未满足真实联合验收条件。
+
+## AgentScope 运行契约
+
+平台库由 Flyway 执行 `V12__ai_evaluation_report.sql`，先升级 platform，再更新 voice、identity 和 gateway。 运行 `AiReleaseServiceTest` 验证确认和提交时的双重校验，`EvaluationWorkerTest` 验证交易隔离，`DurableComparisonTest` 验证独立 JVM 恢复。两端比较任务使用相同 SDK 版本和协议，各自保存执行状态。更改角色版本、计价含义或评测规则时同步调整检查点版本或评测标识。详见[小程序与管理端验收步骤](docs/VOICE_ASSISTANT.md#agentscope)。
+
+[微信登录、助手核验与存储管理](docs/AGENT_STORAGE.md) · 消费者仅使用微信登录。升级已有开发库前请先阅读增量迁移步骤。
+
+[AgentScope Java 迁移方案](docs/AGENTSCOPE_MIGRATION.md)覆盖 2.1.0-beta2 兼容性验证、双端编排、工具与交易授权、管理端和小程序联调。当前运行方式仍见[助手指南](docs/VOICE_ASSISTANT.md)。
+
 scope: Roamly Cloud 当前实现与维护
 reviewStatus: confirmed
 implementationStatus: 已实现
@@ -88,7 +98,7 @@ README介绍项目；本契约维护开发规则；数据库文档描述当前�
 
 ## 当前边界
 
-早期单 VM Mock 基线已验收 214 项公开操作。TLS、真实渠道、多节点HA和生产切换另建。现有deploy_product_delete.py用户未提交修改移除了媒体写身份注入，未纳入交付，日常操作不使用该脏脚本。
+早期单 VM Mock 基线已验收 214 项公开操作。TLS、真实渠道、多节点HA和生产切换另建。新环境请使用 [首装指南](docs/FRESH_VM.md) 和受版本控制的部署清单。
 
 ## 用户端小程序与助手交互升级（已实现）
 
@@ -98,7 +108,7 @@ README介绍项目；本契约维护开发规则；数据库文档描述当前�
 
 ## 消费者 AI 语音助手（已实现）
 
-roamly-voice 负责身份校验、首页精选、对话、事件流和语音处理，由 identity 持久化本人会话。trade 持有确认卡和操作确认接口，voice 仅能通过签名内部接口读取本人摘要、试算和撤回提议。网关在 214 项冻结基线和 14 项别名外提供 23 项助手 HTTP 操作、13 项 AI 管理操作、3 项告警操作和独立音频 WebSocket。
+roamly-voice 负责身份校验、首页精选、对话、事件流和语音处理，由 identity 持久化本人会话。trade 持有确认卡和操作确认接口，voice 仅能通过签名内部接口读取本人摘要、试算和撤回提议。网关在 206 项保留基线、17 项微信与存储操作和 14 项别名外提供 26 项助手 HTTP 操作、19 项 AI 管理操作、3 项告警操作和独立音频 WebSocket。
 
 语音和文字共用 HTTP 轮次，WebSocket 只转写与合成。语音识别、合成沿用 DashScope SDK，文本推理使用配置允许的百炼 HTTPS 兼容入口。Java 限制工具、参数与候选引用。Redis 保存临时上下文，确认卡点击才允许建待支付订单或取消本人待支付订单。支付由原订单页处理。
 
@@ -120,7 +130,7 @@ python scripts/curated_snapshot.py --source $source --batch curated57
 
 ## 个性化消费智能体（已实现）
 
-主角色与轻量角色均使用 `deepseek-v4.1-flash-1017`，支持角色分工、事实查询、本人记忆、收藏、路线和天气。新客户端通过 `clientCapabilities` 协商异步进度，旧客户端沿用同步请求。一次对话最多 4 次前台模型请求、8 次工具调用。模型和高德默认无可用配额，共享快照不可用时仅允许基础查询。敏感操作需要可用的主角色、交易开关和本人点击。支付仍由订单页完成。
+主角色与轻量角色均使用 `deepseek-v4.1-flash-1214`，支持角色分工、事实查询、本人记忆、收藏、路线和天气。新客户端通过 `clientCapabilities` 协商异步进度，旧客户端沿用同步请求。一次对话最多 4 次前台模型请求、8 次工具调用。模型和高德默认无可用配额，共享快照不可用时仅允许基础查询。敏感操作需要可用的主角色、交易开关和本人点击。支付仍由订单页完成。
 
 identity V4 管理记忆和收藏，V5 管理历史会话和消息，product V3 管理套餐事实，trade V8 为确认卡补充授权版本。内部调用分别校验记忆读写、历史读写及有效消费记录范围。先升级接收方并同步信任配置，再升级 voice 和 gateway。
 本仓独立维护 `docs/voice-core.json` 2.2.2。修改 `agent`、`dialogue`、共同用例或提示词后双端复测并比对清单。运行配置、实测范围及回退步骤见[助手指南](docs/VOICE_ASSISTANT.md)。真实供应商、部署和真机验收需单独记录。
@@ -131,7 +141,7 @@ identity V4 管理记忆和收藏，V5 管理历史会话和消息，product V3 
 
 每 30 秒采样 JVM 堆、磁盘和 Redis。`GET /v1/admin/ai/ops/alerts` 展示本环境告警，`POST /v1/admin/ai/ops/alerts/{id}/read` 标记本人已读，`POST /v1/admin/ai/ops/alerts/{id}/ack` 需要告警确认权限及原因。告警已恢复或已确认会返回冲突。健康检查不能替代实际业务连通性测试。
 
-**文本推理与费用**　主、轻角色均使用百炼的 `deepseek-v4.1-flash-1017`。必须先在百炼核对这把 Key 所属账号的免费额度、有效期和用完即停。将 `ROAMLY_DEEPSEEK_FREE_ONLY` 设为精确模型名，`ROAMLY_DEEPSEEK_VERIFIED_UNTIL` 设为 UTC 截止时间。应用校验部署声明，无法读取百炼余额。模型资格过期、密钥缺失、供应商拒绝时回到基础查询并禁用交易。音频和地图仍有各自的资格与请求数限制。
+**文本推理与费用**　主、轻角色均使用百炼的 `deepseek-v4.1-flash-1214`。必须先在百炼核对这把 Key 所属账号的免费额度、有效期和用完即停。将 `ROAMLY_DEEPSEEK_FREE_ONLY` 设为精确模型名，`ROAMLY_DEEPSEEK_VERIFIED_UNTIL` 设为 UTC 截止时间。应用校验部署声明，无法读取百炼余额。模型资格过期、密钥缺失、供应商拒绝时回到基础查询并禁用交易。音频和地图仍有各自的资格与请求数限制。
 
 **兼容与停用**　不改写历史快照。`quota.dailyLimit` 为 0 时关闭文本，-1 和原有效正数表示启用，`reserveTokens` 仅用于兼容。管理端只写 0 或 -1。文本停用无需文本凭据，仍启用的音频要独立检查。发布、回滚要求有相应权限的平台管理员核对差异并二次确认。
 
@@ -141,3 +151,8 @@ identity V4 管理记忆和收藏，V5 管理历史会话和消息，product V3 
 ### 管理端环境隔离与授权（2026-12-28）
 
 已实现。管理员在目标环境独立登录。旧换票接口与告警渠道管理权限已废弃。监控读取、诊断和站内告警确认分别授权，确认时记录操作原因。
+
+
+## 微信一次性订阅
+
+参见 [接口、密钥分配和诊断](docs/WECHAT_SUBSCRIPTIONS.md)。新增 7 个公开操作，归属 identity。业务查询限定在 trade、finance、support 的验签端点。运行 GatewayRoutingTest、SubscriptionTopicTest 和 scripts 下的 test_verify_public_api_inventory、test_verify_parity_final。真实投递验收还需要本人在微信内同意指定主题，并触发相应业务事件。

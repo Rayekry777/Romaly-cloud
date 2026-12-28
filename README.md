@@ -1,5 +1,27 @@
 # Roamly Cloud
 
+微服务通过网关为三个客户端提供业务接口，支持独立部署、服务观测和故障定位。
+
+[单体后端](https://github.com/Rayekry777/Roamly) · [消费者小程序](https://github.com/Rayekry777/Roamly-miniapp) · [商户小程序](https://github.com/Rayekry777/Roamly-merchant-miniapp) · [管理端](https://github.com/Rayekry777/Roamly-admin-web)
+
+## 功能演示
+
+网关接入管理端后，可查看主机负载、容器状态、模型用量和告警。容器与配置入口仅关联 Roamly。
+
+<img src="docs/screenshots/cloud.png" alt="微服务运行健康" width="1080">
+
+截图采自管理端连接微服务开发环境时的实际页面。统计值随时间变化。
+
+## 联调基线
+
+消费者采用微信登录。单体和微服务各自内置 AgentScope Java，语音核心清单为 [2026.12.28.13](docs/voice-core.json)。主角色与轻量角色使用 `deepseek-v4.1-flash-1214`，免费资格需按环境单独核实。
+
+两套后端此前分别完成 [120 组开发场景](docs/assistant-cases.json)的分批验证。更换模型后定向复测了下单追问、预览和轻量问答。正式发布仍受[质量门禁](docs/ASSISTANT_V2.md)约束。
+
+**新虚拟机部署**　[Ubuntu 首装与验收](docs/FRESH_VM.md)提供离线制包、安装、环境切换和验证命令。用已锁定的 25 个 Roamly 服务镜像和开发样本，在新机执行 `bash deploy/install.sh "$PWD/dev.local.yaml"`。已通过隔离渲染及现有环境只读核对，尚未在空白机执行首装。
+
+[微信订阅配置与联调](docs/WECHAT_SUBSCRIPTIONS.md) · [微信登录、助手核验与存储管理](docs/AGENT_STORAGE.md) · 消费者仅使用微信登录。升级已有开发库前请先阅读增量迁移步骤。
+
 **独立管理与 AI 配置**　使用本环境管理员账号。文本模型由百炼控制免费额度，本地只记录调用与返回的 Token。微服务复用 Prometheus、Alertmanager、Grafana、Loki、Tempo 与 Alloy。参见[开发契约](BACKEND_DEVELOPMENT.md)、[助手部署](docs/VOICE_ASSISTANT.md)和[数据库迁移](DATABASE_SCHEMA.md)。
 
 Roamly Cloud 是面向本地生活场景的 Java 微服务后端，连接消费者、商户与平台管理端。消费者可以发现门店、购买团购券、发布社区内容并发起售后；商户管理门店、员工、商品和核销；平台管理入驻审核、商品审核、资金结算与客服。
@@ -75,7 +97,7 @@ flowchart TB
 
 | 模块 | 职责与数据边界 |
 |---|---|
-| roamly-gateway | 214 项基线、14 项别名、23 项助手 HTTP 操作、13 项 AI 管理操作、3 项告警操作及独立的 WebSocket 升级路由，负责请求头清理、限流和测试文档聚合 |
+| roamly-gateway | 206 项保留基线、17 项微信与存储操作、14 项别名、26 项助手 HTTP 操作、19 项 AI 管理操作、3 项告警操作及独立的 WebSocket 升级路由，负责请求头清理、限流和测试文档聚合 |
 | roamly-identity | 消费者、资料、助手记忆与收藏、本人会话历史、管理员 |
 | roamly-merchant | 商户身份、入驻、员工、门店、地域、分类与点评 |
 | roamly-platform | 媒体元数据、对象访问、操作审计和实时连接 |
@@ -142,7 +164,7 @@ roamly-trade/
 | 运行观测 | Boot OpenTelemetry；Prometheus 3.14.0；Grafana 13.2.2 | 指标、面板与统一追踪 |
 | 日志与告警 | Loki 3.7.8；Alloy 1.20.1；Tempo 3.1.0；Alertmanager 0.34.1 | 集中日志、OTLP、Trace 查询和内网告警路由 |
 
-AI 助手使用 Java HTTP Client 对接百炼兼容接口。主角色负责多步工具调用，轻量角色处理简单问答和偏好提取。两者使用 `deepseek-v4.1-flash-1017`，按本环境统计用量。DashScope Java SDK 2.22.4 提供 `paraformer-realtime-v2` 识别和 `cosyvoice-v2` 播报。高德天气、路线与音频均可独立关闭。
+AI 助手使用 Java HTTP Client 对接百炼兼容接口。主角色负责多步工具调用，轻量角色处理简单问答和偏好提取。两者使用 `deepseek-v4.1-flash-1214`，按本环境统计用量。DashScope Java SDK 2.22.4 提供 `paraformer-realtime-v2` 识别和 `cosyvoice-v2` 播报。高德天气、路线与音频均可独立关闭。
 
 ## 核心问题与解决方案
 
@@ -185,6 +207,8 @@ Windows 使用上面的虚拟环境路径；Linux/macOS 改为 `.venv/bin/python
 
 ## 验证范围
 
-[原验证数据](docs/README.md#验证数据)记录了冻结的 214 项公开操作与早期九库清单，适用于当时的单机 Mock 环境。新增的 23 项助手 HTTP 操作、13 项 AI 管理操作、3 项告警操作和 WebSocket 升级路由单独维护，记忆、历史会话（identity V5）、套餐属性与交易授权字段按[助手迁移与验收说明](docs/VOICE_ASSISTANT.md)核对。
+五个项目位于同一父目录时，在微服务仓库运行 `python scripts/verify_workspace.py`。它会核对 271 项公开操作、14 项网关别名、语音核心、模型、120 组场景、服务清单及截图引用。此检查无需密钥或网络，不能代替运行时验收。
+
+[原验证数据](docs/README.md#验证数据)记录了冻结的 214 项公开操作与早期九库清单，适用于当时的单机 Mock 环境。现已退役 8 项消费者操作。新增的 17 项微信与存储操作、26 项助手 HTTP 操作、19 项 AI 管理操作、3 项告警操作和 WebSocket 升级路由单独维护，记忆、历史会话（identity V5）、套餐属性与交易授权字段按[助手迁移与验收说明](docs/VOICE_ASSISTANT.md)核对。
 
 生产化后续包括 TLS/mTLS、多实例与多 Broker、异机加密灾备、真实金融渠道，以及生产数据库在线迁移和切换。
