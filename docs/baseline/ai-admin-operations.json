@@ -76,5 +76,23 @@
     "path": "/v1/admin/ai/usage",
     "operationId": "getAdminAiUsage",
     "owner": "platform"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/ai/ops/alerts",
+    "operationId": "getOpsAlerts",
+    "owner": "platform"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/ai/ops/alerts/{id}/read",
+    "operationId": "readOpsAlert",
+    "owner": "platform"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/ai/ops/alerts/{id}/ack",
+    "operationId": "ackOpsAlert",
+    "owner": "platform"
   }
 ]

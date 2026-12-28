@@ -46,7 +46,7 @@ class PublicApiInventoryTest(unittest.TestCase):
 
     def test_assistant_extensions_match_the_deployed_service_and_operation_id(self):
         deployed = inventory.deployed_operations()
-        for name, expected_count in (("voice", 23), ("ai-admin", 13)):
+        for name, expected_count in (("voice", 23), ("ai-admin", 16)):
             ops = inventory.load_json(inventory.BASELINE_DIR / f"{name}-operations.json")
             self.assertEqual(expected_count, len(ops))
             self.assertEqual(expected_count, len({(op["method"], op["path"]) for op in ops}))

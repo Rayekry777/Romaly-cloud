@@ -206,7 +206,7 @@ class GatewayRoutingTest {
 
     @Test void aiOperationsBelongOnlyToPlatform() throws Exception {
         var ops=JSON.readTree(Files.readString(Path.of("../docs/baseline/ai-admin-operations.json")));
-        assertEquals(13,ops.size());
+        assertEquals(16,ops.size());
         for (var op:ops) {
             String path=op.path("path").asString().replace("{id}","123").replace("{key}","test-1234");
             var response=request(op.path("method").asString(),"/api"+path);

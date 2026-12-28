@@ -97,7 +97,7 @@ def build_inventory() -> tuple[dict[str, Any], dict[str, Any]]:
                 raise AssertionError(f"Missing deployed voice operation {key}")
     ai = {(row["method"],row["path"]): row["owner"]
           for row in load_json(BASELINE_DIR / "ai-admin-operations.json")}
-    if len(ai) != 13 or set(ai.values()) != {"platform"}:
+    if len(ai) != 16 or set(ai.values()) != {"platform"}:
         raise AssertionError("AI administration must be owned by platform")
     if set(ai) & set(current) and any(not any(v["service"] == "platform" for v in current.get(k, [])) for k in ai):
         raise AssertionError("Incomplete AI administration deployment")
