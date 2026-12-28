@@ -13,7 +13,7 @@ public class AdminSaTokenConfiguration {
     @Bean("consumerStpLogic")
     @Primary
     public StpLogic consumerStpLogic() {
-        return new StpLogic(StpUtil.TYPE);
+        return new StpLogic("consumer-wx-v1");
     }
 
     /** 提供管理员独立会话逻辑，避免管理员令牌被消费者接口接受。 */

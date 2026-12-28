@@ -20,12 +20,11 @@ class IdentityProductionRuntimeTest {
             var response=client.send(HttpRequest.newBuilder(URI.create(base+path)).build(),HttpResponse.BodyHandlers.discarding());
             assertEquals(404,response.statusCode(),path);
         }
-        String phone="136"+String.format("%08d",new java.security.SecureRandom().nextInt(100_000_000));
-        var response=client.send(HttpRequest.newBuilder(URI.create(base+"/v1/auth/sms-codes"))
+        var response=client.send(HttpRequest.newBuilder(URI.create(base+"/v1/auth/wechat-sessions"))
                 .header("Content-Type","application/json")
-                .POST(HttpRequest.BodyPublishers.ofString("{\"phone\":\""+phone+"\",\"scene\":\"REGISTRATION\"}"))
+                .POST(HttpRequest.BodyPublishers.ofString("{\"code\":\"bad\"}"))
                 .build(),HttpResponse.BodyHandlers.ofString());
-        assertEquals(503,response.statusCode());
-        assertTrue(response.body().contains("SMS_SERVICE_UNAVAILABLE"));
+        assertEquals(400,response.statusCode());
+        assertTrue(response.body().contains("WECHAT_CODE_INVALID"));
     }
 }

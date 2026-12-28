@@ -1,13 +1,9 @@
 package com.roamly.identity.controller;
 
-import com.roamly.identity.dto.PasswordChangeDTO;
-import com.roamly.identity.dto.PhoneChangeDTO;
-import com.roamly.identity.dto.PhoneSmsCodeDTO;
 import com.roamly.identity.dto.NicknameUpdateDTO;
 import com.roamly.identity.dto.UserProfileUpdateDTO;
 import com.roamly.identity.result.ErrorResult;
 import com.roamly.identity.result.Result;
-import com.roamly.identity.service.UserAccountSecurityService;
 import com.roamly.identity.service.UserProfileService;
 import com.roamly.identity.service.UserService;
 import com.roamly.identity.vo.SignStreakVO;
@@ -36,17 +32,15 @@ import org.springframework.web.bind.annotation.*;
         content = @Content(schema = @Schema(implementation = ErrorResult.class)))
 })
 public class UserController {
-    private final UserAccountSecurityService securityService;
     private final UserService userService;
     private final UserProfileService userServiceProfile;
     private final com.roamly.identity.service.IdentityPublicProfileQueryService publicProfiles;
     private final com.roamly.identity.service.IdentityCityPreferenceService cityPreferences;
     private final com.roamly.identity.service.IdentityAvatarService avatars;
 
-    public UserController(UserAccountSecurityService securityService, UserService userService,
+    public UserController(UserService userService,
             UserProfileService userServiceProfile, com.roamly.identity.service.IdentityPublicProfileQueryService publicProfiles,
             com.roamly.identity.service.IdentityCityPreferenceService cityPreferences, com.roamly.identity.service.IdentityAvatarService avatars) {
-        this.securityService = securityService;
         this.userService = userService;
         this.userServiceProfile = userServiceProfile;
         this.publicProfiles = publicProfiles; this.cityPreferences = cityPreferences;
@@ -152,46 +146,5 @@ public class UserController {
     }
 
     /** 向未占用的新手机号发送专用于换绑的验证码。 */
-    @PostMapping("/me/phone-change/sms-codes")
-    @Operation(summary = "发送新手机号换绑验证码", operationId = "sendCurrentUserPhoneChangeCode")
-    @ApiResponse(responseCode = "204", description = "操作成功，无响应体")
-    @ApiResponse(responseCode = "503", description = "当前环境未配置短信供应商",
-        content = @Content(schema = @Schema(implementation = ErrorResult.class)))
-    public ResponseEntity<Void> sendPhoneChangeCode(@Valid @RequestBody PhoneSmsCodeDTO request) {
-        log.debug("[消费者账号] 请求换绑验证码");
-        securityService.sendPhoneChangeCode(request);
-        return ResponseEntity.noContent().build();
-    }
 
-    /** 校验旧密码与新号验证码，提交成功后使全部旧会话失效。 */
-    @PutMapping("/me/phone")
-    @Operation(summary = "换绑本人手机号", operationId = "changeCurrentUserPhone")
-    @ApiResponse(responseCode = "204", description = "操作成功，无响应体")
-    public ResponseEntity<Void> changePhone(@Valid @RequestBody PhoneChangeDTO request) {
-        log.info("[消费者账号] 请求换绑手机号");
-        securityService.changePhone(request);
-        return ResponseEntity.noContent().build();
-    }
-
-    /** 向当前手机号发送专用于改密的验证码。 */
-    @PostMapping("/me/password-change/sms-codes")
-    @Operation(summary = "发送本人密码修改验证码", operationId = "sendCurrentUserPasswordChangeCode")
-    @ApiResponse(responseCode = "204", description = "操作成功，无响应体")
-    @ApiResponse(responseCode = "503", description = "当前环境未配置短信供应商",
-        content = @Content(schema = @Schema(implementation = ErrorResult.class)))
-    public ResponseEntity<Void> sendPasswordChangeCode() {
-        log.debug("[消费者账号] 请求改密验证码");
-        securityService.sendPasswordChangeCode();
-        return ResponseEntity.noContent().build();
-    }
-
-    /** 修改密码摘要，提交成功后使全部旧会话失效。 */
-    @PutMapping("/me/password")
-    @Operation(summary = "修改本人密码", operationId = "changeCurrentUserPassword")
-    @ApiResponse(responseCode = "204", description = "操作成功，无响应体")
-    public ResponseEntity<Void> changePassword(@Valid @RequestBody PasswordChangeDTO request) {
-        log.info("[消费者账号] 请求修改密码");
-        securityService.changePassword(request);
-        return ResponseEntity.noContent().build();
-    }
 }

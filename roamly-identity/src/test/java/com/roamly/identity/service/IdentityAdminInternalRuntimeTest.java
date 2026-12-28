@@ -21,7 +21,7 @@ import tools.jackson.databind.json.JsonMapper;
 /** 真实数据库与HTTP验证服务范围、管理员会话及查询串签名，所有状态变更限新建测试账号。 */
 @EnabledIfEnvironmentVariable(named="RUN_IDENTITY_INTEGRATION",matches="true")
 @SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT)
-class IdentityAdminInternalRuntimeTest {
+class IdentityAdminInternalRuntimeTest extends WechatLoginFixture {
     static final JsonMapper JSON = JsonMapper.builder().build();
     static final KeyPair PAIR = pair();
     static final String KEY = Base64.getEncoder().encodeToString(PAIR.getPrivate().getEncoded());
@@ -82,10 +82,7 @@ class IdentityAdminInternalRuntimeTest {
     }
 
     @Test void consumerTokenCannotAuthorizeAdminAndOpenApiRequiresBothCredentials() throws Exception {
-        String phone="130"+String.format("%08d",new SecureRandom().nextInt(100_000_000));
-        publicCall("POST","/v1/auth/sms-codes",Map.of("phone",phone,"scene","REGISTRATION"),null,204);
-        String token=publicCall("POST","/v1/auth/registrations",Map.of("phone",phone,"code","123456",
-            "password","Internal123","confirmPassword","Internal123"),null,200).at("/data/accessToken").asString();
+        String token=publicCall("POST","/v1/auth/wechat-sessions",Map.of("code","testCode1234"),null,200).at("/data/accessToken").asString();
         assertCode(call(signed("permission=AUDIT_READ",token),401), "UNAUTHORIZED");
         var doc=publicCall("GET","/v3/api-docs",null,null,200);
         var op=doc.path("paths").path(PATH).path("get");

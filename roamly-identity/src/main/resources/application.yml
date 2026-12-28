@@ -50,6 +50,24 @@ spring:
     openfeign:
       client:
         config:
+          factstrade:
+            connectTimeout: 1200
+            readTimeout: 2000
+            loggerLevel: none
+            micrometer:
+              enabled: false
+          factssupport:
+            connectTimeout: 1200
+            readTimeout: 2000
+            loggerLevel: none
+            micrometer:
+              enabled: false
+          factsfinance:
+            connectTimeout: 1200
+            readTimeout: 2000
+            loggerLevel: none
+            micrometer:
+              enabled: false
           learningHistory:
             connectTimeout: 700
             readTimeout: 1200

@@ -36,7 +36,7 @@ public class IdentityWebConfiguration implements WebMvcConfigurer {
     }
     @Override public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(new SaInterceptor(handler->StpUtil.checkLogin())).addPathPatterns("/v1/**")
-            .excludePathPatterns("/v1/auth/sms-codes","/v1/auth/sessions","/v1/auth/registrations","/v1/auth/password-sessions",
+            .excludePathPatterns("/v1/auth/wechat-sessions",
                 "/v1/users/{userId}","/v1/users/{userId}/profile","/v1/admin/**");
         registry.addInterceptor(new SaInterceptor(handler -> adminAuthService.assertRequestAllowed(
                 SaHolder.getRequest().getMethod(), SaHolder.getRequest().getRequestPath())))

@@ -10,7 +10,6 @@ import static org.mockito.Mockito.*;
 import com.roamly.identity.enums.UserGender;
 import com.roamly.identity.exception.GlobalExceptionHandler;
 import com.roamly.identity.service.AdminAuthService;
-import com.roamly.identity.service.UserAccountSecurityService;
 import com.roamly.identity.service.UserProfileService;
 import com.roamly.identity.service.UserService;
 import com.roamly.identity.vo.PublicUserProfileVO;
@@ -29,7 +28,6 @@ class IdentityProfileOpenApiRuntimeTest {
     @Configuration @EnableAutoConfiguration(exclude=org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration.class)
     @Import({UserController.class,IdentityWebConfiguration.class,GlobalExceptionHandler.class})
     static class Config {
-        @Bean UserAccountSecurityService security() { return mock(UserAccountSecurityService.class); }
         @Bean UserService users() { return mock(UserService.class); }
         @Bean UserProfileService profiles() { return mock(UserProfileService.class); }
         @Bean AdminAuthService admins() { return mock(AdminAuthService.class); }

@@ -15,7 +15,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 class IdentityAvatarControllerTest {
     @Test void dtoPreservesOriginalPositiveStringIdAndEightPrivateResponseFields() throws Exception {
         var avatars=mock(IdentityAvatarService.class);
-        var controller=new UserController(mock(UserAccountSecurityService.class),mock(UserService.class),mock(UserProfileService.class),
+        var controller=new UserController(mock(UserService.class),mock(UserProfileService.class),
                 mock(IdentityPublicProfileQueryService.class),mock(IdentityCityPreferenceService.class),avatars);
         var mvc=MockMvcBuilders.standaloneSetup(controller).setControllerAdvice(new GlobalExceptionHandler()).build();
         for(String body:java.util.List.of("{}","{\"mediaId\":\"\"}","{\"mediaId\":\"01\"}","{\"mediaId\":\"0\"}","{\"mediaId\":\"-1\"}"))

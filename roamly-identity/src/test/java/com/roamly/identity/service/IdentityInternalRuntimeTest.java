@@ -19,7 +19,7 @@ import tools.jackson.databind.json.JsonMapper;
 /** 服务身份与真实会话分离验证，数据库和Redis使用专属VM环境。 */
 @EnabledIfEnvironmentVariable(named="RUN_IDENTITY_INTEGRATION",matches="true")
 @SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT)
-class IdentityInternalRuntimeTest {
+class IdentityInternalRuntimeTest extends WechatLoginFixture {
     static final JsonMapper JSON=JsonMapper.builder().build();
     static final KeyPair PAIR=pair();
     static final String PRIVATE=Base64.getEncoder().encodeToString(PAIR.getPrivate().getEncoded());
@@ -53,10 +53,7 @@ class IdentityInternalRuntimeTest {
         return call(builder.method(method,body==null ? HttpRequest.BodyPublishers.noBody():HttpRequest.BodyPublishers.ofString(JSON.writeValueAsString(body))).build(),status);
     }
     @Test void onlyTrustedScopedServiceCanReadSessionAndRevocationIsImmediate() throws Exception {
-        String phone="130"+String.format("%08d",new SecureRandom().nextInt(100_000_000));
-        publicCall("POST","/v1/auth/sms-codes",Map.of("phone",phone,"scene","REGISTRATION"),null,204);
-        String token=JSON.readTree(publicCall("POST","/v1/auth/registrations",Map.of("phone",phone,"code","123456",
-            "password","Internal123","confirmPassword","Internal123"),null,200).body()).at("/data/accessToken").asString();
+        String token=JSON.readTree(publicCall("POST","/v1/auth/wechat-sessions",Map.of("code","testCode1234"),null,200).body()).at("/data/accessToken").asString();
         String path="/internal/v1/consumers/session";
         publicCall("GET",path,null,token,401);
         call(signed(path,token,"full","roamly-impostor",Clock.systemUTC()),401);
