@@ -79,7 +79,7 @@ def deployment_evidence(service: str) -> list[str]:
 
 
 def build_inventory() -> tuple[dict[str, Any], dict[str, Any]]:
-    """Build and validate the 214-row implementation matrix and drift report."""
+    """Build and validate the active implementation matrix and drift report."""
     baseline = load_json(BASELINE_DIR / "operations.json")
     if len(baseline) != 214:
         raise AssertionError("Frozen public baseline must contain exactly 214 operations")
@@ -87,7 +87,16 @@ def build_inventory() -> tuple[dict[str, Any], dict[str, Any]]:
     if len(baseline_keys) != 214:
         raise AssertionError("Frozen public baseline contains duplicate method/path pairs")
 
+    retired = {(r["method"],r["path"]) for r in load_json(BASELINE_DIR / "retired-consumer-operations.json")}
+    if len(retired)!=8 or not retired.issubset(baseline_keys):
+        raise AssertionError("Unexpected retired operations")
+    baseline = [r for r in baseline if (r["method"], r["path"]) not in retired]
+    baseline_keys = baseline_keys - retired
+    extension = {(r["method"],r["path"]):r["owner"] for r in load_json(BASELINE_DIR / "storage-wechat-operations.json")}
     current = deployed_operations()
+    if set(current) & retired or any(not any(item["service"]==svc for item in current.get(k, []))
+                                       for k,svc in extension.items()):
+        raise AssertionError("Unexpected WeChat or storage deployment")
     missing = sorted(baseline_keys - set(current))
     voice = {(row["method"],row["path"]): row["owner"]
              for row in load_json(BASELINE_DIR / "voice-operations.json")}
@@ -97,11 +106,12 @@ def build_inventory() -> tuple[dict[str, Any], dict[str, Any]]:
                 raise AssertionError(f"Missing deployed voice operation {key}")
     ai = {(row["method"],row["path"]): row["owner"]
           for row in load_json(BASELINE_DIR / "ai-admin-operations.json")}
-    if len(ai) != 16 or set(ai.values()) != {"platform"}:
+    if len(ai) != 22 or set(ai.values()) != {"platform"}:
         raise AssertionError("AI administration must be owned by platform")
-    if set(ai) & set(current) and any(not any(v["service"] == "platform" for v in current.get(k, [])) for k in ai):
-        raise AssertionError("Incomplete AI administration deployment")
-    extras = sorted(set(current) - baseline_keys - set(voice) - set(ai))
+    missing_ai = {k for k in ai if not any(v["service"] == "platform" for v in current.get(k, []))}
+    if missing_ai:
+        raise AssertionError(f"Incomplete AI administration deployment: {sorted(missing_ai)}")
+    extras = sorted(set(current) - baseline_keys - set(voice) - set(ai) - set(extension))
     non_internal_extras = [key for key in extras if not key[1].startswith("/internal/")]
     if missing or non_internal_extras:
         raise AssertionError(
@@ -112,13 +122,13 @@ def build_inventory() -> tuple[dict[str, Any], dict[str, Any]]:
     gateway_keys = {(row["method"], row["path"]) for row in routes}
     if len(gateway_keys) != len(routes):
         raise AssertionError("Gateway route inventory contains duplicate method/path pairs")
-    if not baseline_keys.issubset(gateway_keys):
+    if retired & gateway_keys or not (baseline_keys | set(extension)).issubset(gateway_keys):
         raise AssertionError("Gateway does not cover the complete frozen public baseline")
     if not set(voice.items()).issubset({((r["method"],r["path"]),r["owner"]) for r in routes}):
         raise AssertionError("Voice gateway route ownership drift")
     if not set(ai.items()).issubset({((r["method"],r["path"]),r["owner"]) for r in routes}):
         raise AssertionError("AI gateway route ownership drift")
-    aliases = gateway_keys - baseline_keys - set(voice) - set(ai)
+    aliases = gateway_keys - baseline_keys - set(voice) - set(ai) - set(extension)
     if aliases != ALLOWED_GATEWAY_ALIASES:
         raise AssertionError("Gateway aliases differ from the reviewed 14-route allowlist")
 
@@ -165,7 +175,10 @@ def build_inventory() -> tuple[dict[str, Any], dict[str, Any]]:
         rows.append(row)
 
     status_counts = Counter(row["implementationStatus"] for row in rows)
-    expected_counts = status_policy.get("expectedCounts", {})
+    expected_counts = dict(status_policy.get("expectedCounts", {}))
+    for method,path in retired:
+        prior = overrides.get(f"{method} {path}", {}).get("status", status_policy["defaultStatus"])
+        expected_counts[prior] -= 1
     if dict(status_counts) != expected_counts:
         raise AssertionError(
             f"Implementation status count mismatch: actual={dict(status_counts)}, expected={expected_counts}")
@@ -173,7 +186,10 @@ def build_inventory() -> tuple[dict[str, Any], dict[str, Any]]:
         raise AssertionError("Deployed security declarations differ from the frozen baseline")
 
     summary = {
-        "frozenBaselineOperations": len(baseline),
+        "frozenBaselineOperations": len(baseline)+len(retired),
+        "retiredOperations": len(retired),
+        "activeBaselineOperations": len(baseline),
+        "storageWechatExtensions": len(extension),
         "deployedPublicOperationsCovered": len(baseline_keys & set(current)),
         "missingPublicOperations": len(missing),
         "extraInternalOperations": len(extras),

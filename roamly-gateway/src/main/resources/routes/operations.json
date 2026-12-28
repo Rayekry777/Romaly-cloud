@@ -18,6 +18,12 @@
     "owner": "platform"
   },
   {
+    "method": "GET",
+    "path": "/v1/admin/ai/diagnostics",
+    "operationId": "getAiDiagnostics",
+    "owner": "platform"
+  },
+  {
     "method": "PUT",
     "path": "/v1/admin/ai/draft",
     "operationId": "putAdminAiDraft",
@@ -27,6 +33,36 @@
     "method": "POST",
     "path": "/v1/admin/ai/draft/validate",
     "operationId": "postAdminAiDraftValidate",
+    "owner": "platform"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/ai/evaluations",
+    "operationId": "listAiEvaluations",
+    "owner": "platform"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/ai/evaluations",
+    "operationId": "startAiEvaluation",
+    "owner": "platform"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/ai/evaluations/preview",
+    "operationId": "previewAiEvaluation",
+    "owner": "platform"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/ai/evaluations/{id}",
+    "operationId": "getAiEvaluation",
+    "owner": "platform"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/ai/evaluations/{id}/cancel",
+    "operationId": "cancelAiEvaluation",
     "owner": "platform"
   },
   {
@@ -468,6 +504,84 @@
     "owner": "merchant"
   },
   {
+    "method": "POST",
+    "path": "/v1/admin/storage/actions/confirm",
+    "operationId": "storageActionsConfirm",
+    "owner": "platform"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/storage/actions/preview",
+    "operationId": "storageActionsPreview",
+    "owner": "platform"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/storage/attachments",
+    "operationId": "storageAttachments",
+    "owner": "support"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/storage/files",
+    "operationId": "storageFiles",
+    "owner": "platform"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/storage/findings",
+    "operationId": "storageFindings",
+    "owner": "platform"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/storage/inventory",
+    "operationId": "storageInventory",
+    "owner": "platform"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/storage/jobs",
+    "operationId": "storageJobs",
+    "owner": "platform"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/storage/scans",
+    "operationId": "storageScans",
+    "owner": "platform"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/storage/summary",
+    "operationId": "storageSummary",
+    "owner": "platform"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/subscriptions",
+    "operationId": "SubscriptionController_board",
+    "owner": "identity"
+  },
+  {
+    "method": "PUT",
+    "path": "/v1/admin/subscriptions",
+    "operationId": "SubscriptionController_change",
+    "owner": "identity"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/subscriptions/check",
+    "operationId": "SubscriptionController_check",
+    "owner": "identity"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/subscriptions/sync",
+    "operationId": "SubscriptionController_sync",
+    "owner": "identity"
+  },
+  {
     "method": "GET",
     "path": "/v1/admin/users",
     "operationId": "AdminUserController_list",
@@ -564,18 +678,6 @@
     "owner": "platform"
   },
   {
-    "method": "POST",
-    "path": "/v1/auth/password-sessions",
-    "operationId": "AuthController_passwordLogin",
-    "owner": "identity"
-  },
-  {
-    "method": "POST",
-    "path": "/v1/auth/registrations",
-    "operationId": "AuthController_register",
-    "owner": "identity"
-  },
-  {
     "method": "DELETE",
     "path": "/v1/auth/session",
     "operationId": "AuthController_logout",
@@ -583,14 +685,8 @@
   },
   {
     "method": "POST",
-    "path": "/v1/auth/sessions",
-    "operationId": "AuthController_login",
-    "owner": "identity"
-  },
-  {
-    "method": "POST",
-    "path": "/v1/auth/sms-codes",
-    "operationId": "AuthController_sendCode",
+    "path": "/v1/auth/wechat-sessions",
+    "operationId": "createWechatSession",
     "owner": "identity"
   },
   {
@@ -1314,30 +1410,6 @@
     "owner": "trade"
   },
   {
-    "method": "PUT",
-    "path": "/v1/users/me/password",
-    "operationId": "UserController_changePassword",
-    "owner": "identity"
-  },
-  {
-    "method": "POST",
-    "path": "/v1/users/me/password-change/sms-codes",
-    "operationId": "UserController_sendPasswordChangeCode",
-    "owner": "identity"
-  },
-  {
-    "method": "PUT",
-    "path": "/v1/users/me/phone",
-    "operationId": "UserController_changePhone",
-    "owner": "identity"
-  },
-  {
-    "method": "POST",
-    "path": "/v1/users/me/phone-change/sms-codes",
-    "operationId": "UserController_sendPhoneChangeCode",
-    "owner": "identity"
-  },
-  {
     "method": "GET",
     "path": "/v1/users/me/posts",
     "operationId": "PostController_listMyPosts",
@@ -1390,6 +1462,24 @@
     "path": "/v1/users/me/section-follows/{sectionId}",
     "operationId": "SectionFollowController_followSection",
     "owner": "content"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/users/me/subscriptions",
+    "operationId": "SubscriptionController_options",
+    "owner": "identity"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/users/me/subscriptions",
+    "operationId": "SubscriptionController_record",
+    "owner": "identity"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/users/me/subscriptions/open",
+    "operationId": "SubscriptionController_open",
+    "owner": "identity"
   },
   {
     "method": "GET",
@@ -1545,6 +1635,24 @@
     "method": "DELETE",
     "path": "/v1/voice/sessions/{sessionId}",
     "operationId": "closeVoiceSession",
+    "owner": "voice"
+  },
+  {
+    "method": "DELETE",
+    "path": "/v1/voice/sessions/{sessionId}/comparisons/{turnId}",
+    "operationId": "cancelVoiceComparison",
+    "owner": "voice"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/voice/sessions/{sessionId}/comparisons/{turnId}",
+    "operationId": "readVoiceComparison",
+    "owner": "voice"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/voice/sessions/{sessionId}/comparisons/{turnId}",
+    "operationId": "startVoiceComparison",
     "owner": "voice"
   },
   {

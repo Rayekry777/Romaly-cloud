@@ -4253,6 +4253,27 @@
           }
         }
       },
+      "DiningFact": {
+        "properties": {
+          "minPeople": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxPeople": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "spiceLevel": {
+            "type": "string"
+          },
+          "servingTemperature": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          }
+        }
+      },
       "VoucherPackageItemVO": {
         "description": "团购商品套餐明细",
         "properties": {
@@ -4429,6 +4450,9 @@
           },
           "voucherLabel": {
             "type": "string"
+          },
+          "diningFact": {
+            "$ref": "#/components/schemas/DiningFact"
           }
         }
       },

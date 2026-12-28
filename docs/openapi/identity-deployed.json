@@ -1053,184 +1053,6 @@
         ]
       }
     },
-    "/v1/users/me/phone": {
-      "put": {
-        "tags": [
-          "用户"
-        ],
-        "summary": "换绑本人手机号",
-        "operationId": "UserController_changePhone",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PhoneChangeDTO"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "404": {
-            "description": "账号不存在",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResult"
-                }
-              }
-            }
-          },
-          "204": {
-            "description": "操作成功，无响应体"
-          },
-          "400": {
-            "description": "请求或账号状态错误",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResult"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "请求或账号状态错误",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResult"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "请求或账号状态错误",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResult"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "请求或账号状态错误",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResult"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "登录无效或已过期",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResult"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "BearerAuth": []
-          }
-        ]
-      }
-    },
-    "/v1/users/me/password": {
-      "put": {
-        "tags": [
-          "用户"
-        ],
-        "summary": "修改本人密码",
-        "operationId": "UserController_changePassword",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PasswordChangeDTO"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "404": {
-            "description": "账号不存在",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResult"
-                }
-              }
-            }
-          },
-          "204": {
-            "description": "操作成功，无响应体"
-          },
-          "400": {
-            "description": "请求或账号状态错误",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResult"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "请求或账号状态错误",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResult"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "请求或账号状态错误",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResult"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "请求或账号状态错误",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResult"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "登录无效或已过期",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResult"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "BearerAuth": []
-          }
-        ]
-      }
-    },
     "/v1/users/me/nickname": {
       "put": {
         "tags": [
@@ -1853,6 +1675,186 @@
         ]
       }
     },
+    "/v1/admin/subscriptions": {
+      "get": {
+        "tags": [
+          "subscription-controller"
+        ],
+        "summary": "微信订阅看板",
+        "operationId": "SubscriptionController_board",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "管理员无权执行此操作",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求或账号状态错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "请求或账号状态错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "请求或账号状态错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "请求或账号状态错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "登录无效或已过期",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "subscription-controller"
+        ],
+        "summary": "启停订阅主题",
+        "operationId": "SubscriptionController_change",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Change"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "管理员无权执行此操作",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求或账号状态错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "请求或账号状态错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "请求或账号状态错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "请求或账号状态错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "登录无效或已过期",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
     "/v1/admin/auth/password": {
       "put": {
         "tags": [
@@ -2301,43 +2303,104 @@
         ]
       }
     },
-    "/v1/users/me/phone-change/sms-codes": {
-      "post": {
+    "/v1/users/me/subscriptions": {
+      "get": {
         "tags": [
-          "用户"
+          "subscription-controller"
         ],
-        "summary": "发送新手机号换绑验证码",
-        "operationId": "UserController_sendPhoneChangeCode",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PhoneSmsCodeDTO"
+        "summary": "用户微信提醒",
+        "operationId": "SubscriptionController_options",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
               }
             }
           },
-          "required": true
-        },
-        "responses": {
-          "204": {
-            "description": "操作成功，无响应体"
-          },
-          "503": {
-            "description": "当前环境未配置短信供应商",
+          "400": {
+            "description": "请求或账号状态错误",
             "content": {
-              "*/*": {
+              "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResult"
                 }
               }
             }
           },
-          "404": {
-            "description": "账号不存在",
+          "409": {
+            "description": "请求或账号状态错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "请求或账号状态错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "请求或账号状态错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "登录无效或已过期",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "subscription-controller"
+        ],
+        "summary": "记录微信授权结果或撤销等待",
+        "operationId": "SubscriptionController_record",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Choice"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
             "content": {
               "*/*": {
                 "schema": {
-                  "$ref": "#/components/schemas/ErrorResult"
+                  "$ref": "#/components/schemas/Result"
                 }
               }
             }
@@ -2400,33 +2463,33 @@
         ]
       }
     },
-    "/v1/users/me/password-change/sms-codes": {
+    "/v1/users/me/subscriptions/open": {
       "post": {
         "tags": [
-          "用户"
+          "subscription-controller"
         ],
-        "summary": "发送本人密码修改验证码",
-        "operationId": "UserController_sendPasswordChangeCode",
-        "responses": {
-          "204": {
-            "description": "操作成功，无响应体"
-          },
-          "503": {
-            "description": "当前环境未配置短信供应商",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResult"
+        "summary": "解析本人微信通知落地页",
+        "operationId": "SubscriptionController_open",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
                 }
               }
             }
           },
-          "404": {
-            "description": "账号不存在",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
             "content": {
               "*/*": {
                 "schema": {
-                  "$ref": "#/components/schemas/ErrorResult"
+                  "$ref": "#/components/schemas/Result"
                 }
               }
             }
@@ -2489,93 +2552,18 @@
         ]
       }
     },
-    "/v1/auth/sms-codes": {
+    "/v1/auth/wechat-sessions": {
       "post": {
         "tags": [
           "认证"
         ],
-        "summary": "发送短信验证码",
-        "operationId": "AuthController_sendCode",
+        "summary": "微信小程序登录",
+        "operationId": "AuthController_wechat",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SmsCodeDTO"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "204": {
-            "description": "验证码已发送"
-          },
-          "503": {
-            "description": "当前环境未配置短信供应商",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResult"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "请求或账号状态错误",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResult"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "请求或账号状态错误",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResult"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "请求或账号状态错误",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResult"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "请求或账号状态错误",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResult"
-                }
-              }
-            }
-          }
-        },
-        "security": []
-      }
-    },
-    "/v1/auth/sessions": {
-      "post": {
-        "tags": [
-          "认证"
-        ],
-        "summary": "短信验证码登录",
-        "operationId": "AuthController_login",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/LoginDTO"
+                "$ref": "#/components/schemas/WechatLogin"
               }
             }
           },
@@ -2583,151 +2571,7 @@
         },
         "responses": {
           "200": {
-            "description": "登录成功",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/Result"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "请求或账号状态错误",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResult"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "请求或账号状态错误",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResult"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "请求或账号状态错误",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResult"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "请求或账号状态错误",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResult"
-                }
-              }
-            }
-          }
-        },
-        "security": []
-      }
-    },
-    "/v1/auth/registrations": {
-      "post": {
-        "tags": [
-          "认证"
-        ],
-        "summary": "注册消费者并登录",
-        "operationId": "AuthController_register",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RegistrationDTO"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "注册并登录成功",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/Result"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "请求或账号状态错误",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResult"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "请求或账号状态错误",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResult"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "请求或账号状态错误",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResult"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "请求或账号状态错误",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResult"
-                }
-              }
-            }
-          }
-        },
-        "security": []
-      }
-    },
-    "/v1/auth/password-sessions": {
-      "post": {
-        "tags": [
-          "认证"
-        ],
-        "summary": "消费者密码登录",
-        "operationId": "AuthController_passwordLogin",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PasswordLoginDTO"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "登录成功",
+            "description": "OK",
             "content": {
               "*/*": {
                 "schema": {
@@ -3333,6 +3177,178 @@
           },
           "429": {
             "description": "请求或账号状态错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/admin/subscriptions/sync": {
+      "post": {
+        "tags": [
+          "subscription-controller"
+        ],
+        "summary": "从微信同步一次性模板",
+        "operationId": "SubscriptionController_sync",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "管理员无权执行此操作",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求或账号状态错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "请求或账号状态错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "请求或账号状态错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "请求或账号状态错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "登录无效或已过期",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/admin/subscriptions/check": {
+      "post": {
+        "tags": [
+          "subscription-controller"
+        ],
+        "summary": "只读验证五类订阅链路",
+        "operationId": "SubscriptionController_check",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "管理员无权执行此操作",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求或账号状态错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "请求或账号状态错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "请求或账号状态错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "请求或账号状态错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "登录无效或已过期",
             "content": {
               "application/json": {
                 "schema": {
@@ -5421,67 +5437,6 @@
           "gender"
         ]
       },
-      "PhoneChangeDTO": {
-        "type": "object",
-        "description": "手机号换绑请求",
-        "properties": {
-          "currentPassword": {
-            "type": "string",
-            "maxLength": 64,
-            "minLength": 0,
-            "writeOnly": true
-          },
-          "newPhone": {
-            "type": "string",
-            "minLength": 1,
-            "pattern": "^1[3-9]\\d{9}$"
-          },
-          "code": {
-            "type": "string",
-            "minLength": 1,
-            "pattern": "^\\d{6}$"
-          }
-        },
-        "required": [
-          "code",
-          "currentPassword",
-          "newPhone"
-        ]
-      },
-      "PasswordChangeDTO": {
-        "type": "object",
-        "description": "消费者密码修改请求",
-        "properties": {
-          "currentPassword": {
-            "type": "string",
-            "maxLength": 64,
-            "minLength": 0,
-            "writeOnly": true
-          },
-          "newPassword": {
-            "type": "string",
-            "minLength": 1,
-            "pattern": "^(?=.*[A-Za-z])(?=.*\\d).{8,64}$",
-            "writeOnly": true
-          },
-          "confirmPassword": {
-            "type": "string",
-            "minLength": 1,
-            "writeOnly": true
-          },
-          "code": {
-            "type": "string",
-            "minLength": 1,
-            "pattern": "^\\d{6}$"
-          }
-        },
-        "required": [
-          "code",
-          "confirmPassword",
-          "currentPassword",
-          "newPassword"
-        ]
-      },
       "NicknameUpdateDTO": {
         "type": "object",
         "description": "昵称更新请求",
@@ -5556,6 +5511,27 @@
           "version"
         ]
       },
+      "Change": {
+        "type": "object",
+        "properties": {
+          "topic": {
+            "type": "string",
+            "enum": [
+              "PAY",
+              "VOUCHER",
+              "ORDER",
+              "REFUND",
+              "SUPPORT"
+            ]
+          },
+          "template": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        }
+      },
       "AdminPasswordChangeDTO": {
         "type": "object",
         "description": "管理员修改本人密码请求",
@@ -5619,120 +5595,34 @@
           "createRequestId"
         ]
       },
-      "PhoneSmsCodeDTO": {
+      "Choice": {
         "type": "object",
-        "description": "新手机号验证码请求",
         "properties": {
-          "newPhone": {
+          "topic": {
             "type": "string",
-            "minLength": 1,
-            "pattern": "^1[3-9]\\d{9}$"
-          }
-        },
-        "required": [
-          "newPhone"
-        ]
-      },
-      "SmsCodeDTO": {
-        "type": "object",
-        "description": "短信验证码请求",
-        "properties": {
-          "phone": {
-            "type": "string",
-            "description": "中国大陆手机号",
-            "example": "13800138000",
-            "minLength": 1,
-            "pattern": "^1[3-9]\\d{9}$"
-          },
-          "scene": {
-            "type": "string",
-            "description": "验证码场景",
             "enum": [
-              "LOGIN",
-              "REGISTRATION"
+              "PAY",
+              "VOUCHER",
+              "ORDER",
+              "REFUND",
+              "SUPPORT"
             ]
-          }
-        },
-        "required": [
-          "phone",
-          "scene"
-        ]
-      },
-      "LoginDTO": {
-        "type": "object",
-        "description": "短信验证码登录请求",
-        "properties": {
-          "phone": {
-            "type": "string",
-            "example": "13800138000",
-            "minLength": 1,
-            "pattern": "^1[3-9]\\d{9}$"
           },
+          "template": {
+            "type": "string"
+          },
+          "result": {
+            "type": "string"
+          }
+        }
+      },
+      "WechatLogin": {
+        "type": "object",
+        "properties": {
           "code": {
-            "type": "string",
-            "example": "123456",
-            "minLength": 1,
-            "pattern": "^\\d{6}$"
+            "type": "string"
           }
-        },
-        "required": [
-          "code",
-          "phone"
-        ]
-      },
-      "RegistrationDTO": {
-        "type": "object",
-        "description": "消费者注册请求",
-        "properties": {
-          "phone": {
-            "type": "string",
-            "minLength": 1,
-            "pattern": "^1[3-9]\\d{9}$"
-          },
-          "code": {
-            "type": "string",
-            "minLength": 1,
-            "pattern": "^\\d{6}$"
-          },
-          "password": {
-            "type": "string",
-            "minLength": 1,
-            "pattern": "^(?=.*[A-Za-z])(?=.*\\d).{8,64}$",
-            "writeOnly": true
-          },
-          "confirmPassword": {
-            "type": "string",
-            "minLength": 1,
-            "writeOnly": true
-          }
-        },
-        "required": [
-          "code",
-          "confirmPassword",
-          "password",
-          "phone"
-        ]
-      },
-      "PasswordLoginDTO": {
-        "type": "object",
-        "description": "消费者密码登录请求",
-        "properties": {
-          "phone": {
-            "type": "string",
-            "minLength": 1,
-            "pattern": "^1[3-9]\\d{9}$"
-          },
-          "password": {
-            "type": "string",
-            "maxLength": 64,
-            "minLength": 0,
-            "writeOnly": true
-          }
-        },
-        "required": [
-          "password",
-          "phone"
-        ]
+        }
       },
       "AdminUserCreateDTO": {
         "type": "object",

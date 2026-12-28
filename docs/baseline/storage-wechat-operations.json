@@ -1,0 +1,104 @@
+[
+  {
+    "method": "POST",
+    "path": "/v1/admin/storage/actions/confirm",
+    "operationId": "storageActionsConfirm",
+    "owner": "platform"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/storage/actions/preview",
+    "operationId": "storageActionsPreview",
+    "owner": "platform"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/storage/attachments",
+    "operationId": "storageAttachments",
+    "owner": "support"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/storage/files",
+    "operationId": "storageFiles",
+    "owner": "platform"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/storage/findings",
+    "operationId": "storageFindings",
+    "owner": "platform"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/storage/inventory",
+    "operationId": "storageInventory",
+    "owner": "platform"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/storage/jobs",
+    "operationId": "storageJobs",
+    "owner": "platform"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/storage/scans",
+    "operationId": "storageScans",
+    "owner": "platform"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/storage/summary",
+    "operationId": "storageSummary",
+    "owner": "platform"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/subscriptions",
+    "operationId": "SubscriptionController_board",
+    "owner": "identity"
+  },
+  {
+    "method": "PUT",
+    "path": "/v1/admin/subscriptions",
+    "operationId": "SubscriptionController_change",
+    "owner": "identity"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/subscriptions/check",
+    "operationId": "SubscriptionController_check",
+    "owner": "identity"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/subscriptions/sync",
+    "operationId": "SubscriptionController_sync",
+    "owner": "identity"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/auth/wechat-sessions",
+    "operationId": "createWechatSession",
+    "owner": "identity"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/users/me/subscriptions",
+    "operationId": "SubscriptionController_options",
+    "owner": "identity"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/users/me/subscriptions",
+    "operationId": "SubscriptionController_record",
+    "owner": "identity"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/users/me/subscriptions/open",
+    "operationId": "SubscriptionController_open",
+    "owner": "identity"
+  }
+]

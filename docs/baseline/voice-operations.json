@@ -136,5 +136,23 @@
     "path": "/v1/voice/conversations/{id}",
     "operationId": "deleteAgentConversation",
     "owner": "identity"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/voice/sessions/{sessionId}/comparisons/{turnId}",
+    "operationId": "startVoiceComparison",
+    "owner": "voice"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/voice/sessions/{sessionId}/comparisons/{turnId}",
+    "operationId": "readVoiceComparison",
+    "owner": "voice"
+  },
+  {
+    "method": "DELETE",
+    "path": "/v1/voice/sessions/{sessionId}/comparisons/{turnId}",
+    "operationId": "cancelVoiceComparison",
+    "owner": "voice"
   }
 ]

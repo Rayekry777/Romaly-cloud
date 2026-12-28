@@ -1,8 +1,8 @@
 {
   "summary": {
     "operationIdDrift": 128,
-    "responseDeclarationDrift": 177,
-    "missingResponseDeclarationOperations": 61,
+    "responseDeclarationDrift": 173,
+    "missingResponseDeclarationOperations": 57,
     "extraInternalOperations": 87,
     "gatewayReviewedAliases": 14
   },
@@ -4883,122 +4883,6 @@
         "429"
       ],
       "additionalResponseDeclarations": [
-        "404",
-        "503"
-      ]
-    },
-    {
-      "method": "PUT",
-      "path": "/v1/users/me/password",
-      "monolithResponses": [
-        "200",
-        "400",
-        "401",
-        "409",
-        "429",
-        "500"
-      ],
-      "deployedResponses": [
-        "204",
-        "400",
-        "401",
-        "404",
-        "409",
-        "429",
-        "500"
-      ],
-      "missingResponseDeclarations": [
-        "200"
-      ],
-      "additionalResponseDeclarations": [
-        "204",
-        "404"
-      ]
-    },
-    {
-      "method": "POST",
-      "path": "/v1/users/me/password-change/sms-codes",
-      "monolithResponses": [
-        "200",
-        "400",
-        "401",
-        "409",
-        "429",
-        "500"
-      ],
-      "deployedResponses": [
-        "204",
-        "400",
-        "401",
-        "404",
-        "409",
-        "429",
-        "500",
-        "503"
-      ],
-      "missingResponseDeclarations": [
-        "200"
-      ],
-      "additionalResponseDeclarations": [
-        "204",
-        "404",
-        "503"
-      ]
-    },
-    {
-      "method": "PUT",
-      "path": "/v1/users/me/phone",
-      "monolithResponses": [
-        "200",
-        "400",
-        "401",
-        "409",
-        "429",
-        "500"
-      ],
-      "deployedResponses": [
-        "204",
-        "400",
-        "401",
-        "404",
-        "409",
-        "429",
-        "500"
-      ],
-      "missingResponseDeclarations": [
-        "200"
-      ],
-      "additionalResponseDeclarations": [
-        "204",
-        "404"
-      ]
-    },
-    {
-      "method": "POST",
-      "path": "/v1/users/me/phone-change/sms-codes",
-      "monolithResponses": [
-        "200",
-        "400",
-        "401",
-        "409",
-        "429",
-        "500"
-      ],
-      "deployedResponses": [
-        "204",
-        "400",
-        "401",
-        "404",
-        "409",
-        "429",
-        "500",
-        "503"
-      ],
-      "missingResponseDeclarations": [
-        "200"
-      ],
-      "additionalResponseDeclarations": [
-        "204",
         "404",
         "503"
       ]

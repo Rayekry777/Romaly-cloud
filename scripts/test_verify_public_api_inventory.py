@@ -21,15 +21,18 @@ class PublicApiInventoryTest(unittest.TestCase):
     def test_all_frozen_public_operations_are_owned_and_deployed(self):
         summary = self.matrix["summary"]
         self.assertEqual(214, summary["frozenBaselineOperations"])
-        self.assertEqual(214, summary["deployedPublicOperationsCovered"])
+        self.assertEqual(8, summary["retiredOperations"])
+        self.assertEqual(17, summary["storageWechatExtensions"])
+        self.assertEqual(206, summary["activeBaselineOperations"])
+        self.assertEqual(206, summary["deployedPublicOperationsCovered"])
         self.assertEqual(0, summary["missingPublicOperations"])
-        self.assertEqual(214, summary["securityMatchedOperations"])
+        self.assertEqual(206, summary["securityMatchedOperations"])
 
     def test_all_public_operations_are_implemented(self):
         development = [row for row in self.matrix["operations"]
                        if row["implementationStatus"] == "开发中"]
         self.assertEqual([], development)
-        self.assertEqual({"已实现": 214},
+        self.assertEqual({"已实现": 206},
                          self.matrix["summary"]["implementationStatusCounts"])
 
     def test_extra_routes_are_explicitly_bounded(self):
@@ -46,14 +49,15 @@ class PublicApiInventoryTest(unittest.TestCase):
 
     def test_assistant_extensions_match_the_deployed_service_and_operation_id(self):
         deployed = inventory.deployed_operations()
-        for name, expected_count in (("voice", 23), ("ai-admin", 16)):
+        for name, expected_count in (("voice", 26), ("ai-admin", 22), ("storage-wechat",17)):
             ops = inventory.load_json(inventory.BASELINE_DIR / f"{name}-operations.json")
             self.assertEqual(expected_count, len(ops))
             self.assertEqual(expected_count, len({(op["method"], op["path"]) for op in ops}))
             for op in ops:
                 route = (op["method"], op["path"])
                 with self.subTest(route=route):
-                    self.assertEqual([(op["owner"], op["operationId"])],
+                    expected = "AuthController_wechat" if route==("POST","/v1/auth/wechat-sessions") else op["operationId"]
+                    self.assertEqual([(op["owner"], expected)],
                                      [(v["service"], v["operationId"]) for v in deployed.get(route, [])])
 
     def test_contract_drift_is_reported_instead_of_hidden(self):

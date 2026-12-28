@@ -83,7 +83,12 @@ class GatewayRoutingTest {
     @Test void everyMonolithOperationIsForwardedWithoutPathOrMethodDrift() throws Exception {
         var operations=JSON.readTree(Files.readString(Path.of("../docs/baseline/operations.json")));
         assertEquals(214,operations.size());
+        var retired=JSON.readTree(Files.readString(Path.of("../docs/baseline/retired-consumer-operations.json")));
+        var removed=new java.util.HashSet<String>();
+        for(var row:retired) removed.add(row.path("method").asString()+" "+row.path("path").asString());
+        assertEquals(8,removed.size());
         for(var operation:operations) {
+            if (removed.remove(operation.path("method").asString()+" "+operation.path("path").asString())) continue;
             String path=operation.path("path").asString().replaceAll("\\{[^}]+}","123");
             String method=operation.path("method").asString();
             var response=request(method,"/api"+path);
@@ -97,6 +102,18 @@ class GatewayRoutingTest {
             assertFalse(payload.path("requestId").asString().isBlank());
             assertEquals("127.0.0.1",payload.path("clientAddress").asString());
             assertTrue(payload.path("validAddressProof").asBoolean(),method+" "+path);
+        }
+        assertEquals(0,removed.size());
+        var additions=JSON.readTree(Files.readString(Path.of("../docs/baseline/storage-wechat-operations.json")));
+        assertEquals(17,additions.size());
+        for (var row:additions) {
+            var response=request(row.path("method").asString(),"/api"+row.path("path").asString());
+            assertEquals(200,response.statusCode());
+            assertEquals(row.path("owner").asString(),JSON.readTree(response.body()).path("owner").asString());
+        }
+        for (var row:retired) {
+            var response=request(row.path("method").asString(),"/api"+row.path("path").asString());
+            assertEquals(404,response.statusCode());
         }
     }
     @Test void internalPathsAndNonContractOperationsNeverReachAnUpstream() throws Exception {
@@ -195,7 +212,7 @@ class GatewayRoutingTest {
         assertFalse(matches(route,"GET","/v1/voice/ws",false));
         assertFalse(matches(route,"POST","/v1/voice/ws",true));
         var ops=JSON.readTree(Files.readString(Path.of("../docs/baseline/voice-operations.json")));
-        assertEquals(23,ops.size());
+        assertEquals(26,ops.size());
         for (var op:ops) {
             String path=op.path("path").asString().replaceAll("\\{[^}]+}","123");
             var response=request(op.path("method").asString(),"/api"+path);
@@ -206,13 +223,14 @@ class GatewayRoutingTest {
 
     @Test void aiOperationsBelongOnlyToPlatform() throws Exception {
         var ops=JSON.readTree(Files.readString(Path.of("../docs/baseline/ai-admin-operations.json")));
-        assertEquals(16,ops.size());
+        assertEquals(22,ops.size());
         for (var op:ops) {
             String path=op.path("path").asString().replace("{id}","123").replace("{key}","test-1234");
             var response=request(op.path("method").asString(),"/api"+path);
             assertEquals(200,response.statusCode(),path);
             assertEquals("platform",JSON.readTree(response.body()).path("owner").asString());
         }
+        assertEquals(404, request("POST","/api/internal/v1/ai/evaluation").statusCode());
         assertEquals(404, request("POST","/api/internal/v1/ai/sync").statusCode());
     }
 

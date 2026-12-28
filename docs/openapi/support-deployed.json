@@ -2518,6 +2518,32 @@
         ]
       }
     },
+    "/v1/admin/storage/attachments": {
+      "get": {
+        "tags": [
+          "support-storage-controller"
+        ],
+        "summary": "客服附件与回收状态",
+        "operationId": "storageAttachments",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultListMapStringObject"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
     "/v1/admin/customer-service/tickets": {
       "get": {
         "tags": [
@@ -3904,6 +3930,25 @@
           },
           "data": {
             "$ref": "#/components/schemas/CustomerServiceMessagePageVO"
+          }
+        }
+      },
+      "ResultListMapStringObject": {
+        "type": "object",
+        "description": "统一成功响应",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": {}
+            }
           }
         }
       },

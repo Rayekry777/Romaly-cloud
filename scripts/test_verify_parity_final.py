@@ -1,4 +1,4 @@
-"""Offline contract tests for the final 214-operation parity verifier."""
+"""Offline contract tests for the active routes and reviewed extensions."""
 from pathlib import Path
 import sys
 import unittest
@@ -19,10 +19,10 @@ class ParityFinalContractTest(unittest.TestCase):
             for name in names:
                 self.assertTrue((ROOT / "docs/verification" / name).is_file(), name)
 
-    def test_all_214_operations_accept_a_monolith_operation_id(self):
+    def test_all_active_baseline_operations_accept_a_monolith_operation_id(self):
         matrix, _ = inventory.build_inventory()
         operations = matrix["operations"]
-        self.assertEqual(214, len(operations))
+        self.assertEqual(206, len(operations))
         self.assertTrue(all(
             row["operationIdMatchesRuntime"] or row["operationIdMatchesAnnotation"]
             for row in operations))

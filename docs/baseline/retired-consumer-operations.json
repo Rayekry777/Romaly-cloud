@@ -1,0 +1,50 @@
+[
+  {
+    "method": "POST",
+    "path": "/v1/auth/password-sessions",
+    "operationId": "AuthController_passwordLogin",
+    "owner": "identity"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/auth/registrations",
+    "operationId": "AuthController_register",
+    "owner": "identity"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/auth/sessions",
+    "operationId": "AuthController_login",
+    "owner": "identity"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/auth/sms-codes",
+    "operationId": "AuthController_sendCode",
+    "owner": "identity"
+  },
+  {
+    "method": "PUT",
+    "path": "/v1/users/me/password",
+    "operationId": "UserController_changePassword",
+    "owner": "identity"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/users/me/password-change/sms-codes",
+    "operationId": "UserController_sendPasswordChangeCode",
+    "owner": "identity"
+  },
+  {
+    "method": "PUT",
+    "path": "/v1/users/me/phone",
+    "operationId": "UserController_changePhone",
+    "owner": "identity"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/users/me/phone-change/sms-codes",
+    "operationId": "UserController_sendPhoneChangeCode",
+    "owner": "identity"
+  }
+]

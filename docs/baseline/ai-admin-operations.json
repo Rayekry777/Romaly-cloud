@@ -94,5 +94,41 @@
     "path": "/v1/admin/ai/ops/alerts/{id}/ack",
     "operationId": "ackOpsAlert",
     "owner": "platform"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/ai/evaluations/preview",
+    "operationId": "previewAiEvaluation",
+    "owner": "platform"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/ai/evaluations",
+    "operationId": "startAiEvaluation",
+    "owner": "platform"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/ai/evaluations/{id}",
+    "operationId": "getAiEvaluation",
+    "owner": "platform"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/admin/ai/evaluations/{id}/cancel",
+    "operationId": "cancelAiEvaluation",
+    "owner": "platform"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/ai/evaluations",
+    "operationId": "listAiEvaluations",
+    "owner": "platform"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/admin/ai/diagnostics",
+    "operationId": "getAiDiagnostics",
+    "owner": "platform"
   }
 ]
