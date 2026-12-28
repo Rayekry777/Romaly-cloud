@@ -12,7 +12,7 @@ import java.util.regex.Pattern;
 /** 配置协议 V1。结构、引用和能力均由服务端声明，禁止透传供应商参数。 */
 final class AiPolicy {
     static final String ENV = "cloud";
-    static final String MODEL = "deepseek-v4.1-flash-1017";
+    static final String MODEL = "deepseek-v4.1-flash-1214";
     static final List<String> TOOLS = List.of("getWeather", "readPreferences", "searchShops", "listProducts",
             "readReviews", "readPosts", "compareProducts", "planRoute", "nextPage", "listMyVouchers",
             "listMyOrders", "previewPurchase", "previewCancel");
@@ -49,8 +49,20 @@ final class AiPolicy {
     }
 
     static Map<String, String> validate(Map<String, Object> config) {
+        return validate(config, false);
+    }
+
+    // 只读回放允许已退役的成对模型，旧版本仍不可激活、发布、回滚或试调。
+    static Map<String, String> validate(Map<String, Object> config, boolean history) {
         var errors = new TreeMap<String, String>();
         compare("", BASIC, config, errors);
+        if (history && config != null && config.get("main") instanceof Map<?,?> main
+                && config.get("light") instanceof Map<?,?> light
+                && "deepseek-v4.1-flash-1017".equals(main.get("model"))
+                && main.get("model").equals(light.get("model"))) {
+            errors.remove("main.model");
+            errors.remove("light.model");
+        }
         if (errors.isEmpty() && Boolean.TRUE.equals(config.get("actionsEnabled"))) {
             if (!enabled(config, "main", "enabled") || !Boolean.TRUE.equals(config.get("enabled")))
                 errors.put("actionsEnabled", "执行业务操作需要启用助手与主角色");

@@ -18,12 +18,111 @@ class ShoppingAgentTest implements AgentPort, AgentPort.Sources {
     final List<Query> searches = new ArrayList<>();
     int queries, weatherCalls;
     boolean failWeather;
+
+    @Test void priceAndGroupSizeCannotBeInferredFromAverageSpend() {
+        ShoppingAgentTest emptyCatalog=new ShoppingAgentTest(){
+            @Override public List<Card> products(String shop,String product) { return List.of(); }
+        };
+        var answer=emptyCatalog.run("西安两个人吃晚饭，合计100元，有什么推荐？","searchShops");
+        assertTrue(answer.cards().isEmpty());
+    }
+    java.util.concurrent.CountDownLatch gate;
+
+    @Test void routeChecksOverlapAndOnlyVerifiedShopsMeetWalkingLimit() {
+        run("推荐两家西安特色餐厅","searchShops");
+        state.longitude=108.0;
+        state.latitude=34.0;
+        state.originLabel="西安钟楼";
+        gate=new java.util.concurrent.CountDownLatch(2);
+        var answer=run("从西安钟楼出发，步行十分钟内能到的有哪些","planRoute");
+        assertEquals(0,gate.getCount());
+        assertEquals(1,answer.cards().size());
+        assertEquals(480L,answer.cards().getFirst().routeSeconds());
+        assertTrue(answer.warnings().stream().anyMatch(w->w.contains("路线无法核实")));
+    }
+    @Test void uncertainReferenceAsksBeforeCallingTheModelAndKeepsPublicOrdinals() {
+        run("推荐两家西安特色餐厅","searchShops");
+        var previous=state.last;
+        state.turnEvents=true;
+        state.shopId="999";
+        var answer=new ShoppingAgent(this,this,state,"那家评价怎么样",Map.of(),Map.of(),
+                System.nanoTime()+5_000_000_000L,stages::add).ask(true);
+        assertTrue(answer.followUps().contains("第2家的评价"));
+        assertTrue(answer.followUps().contains("这家的评价"));
+        assertEquals(1,queries);
+        state.clearPageSelection();
+        assertNull(state.shopId);
+        assertEquals(previous,state.last);
+    }
+
+    @Test void supplementRetainsTheOriginalOrderAndRejectsUnverifiedAdvice() {
+        run("推荐两家西安特色餐厅","searchShops");
+        var first = state.last.reversed();
+        state.last = first;
+        state.longitude=108.0;
+        state.latitude=34.0;
+        state.originLabel="我的出发点";
+        script.add(new Step("已支付，没有这家店",List.of()));
+        var reply = new ShoppingAgent(this,this,state,"补查上轮推荐的路线",Map.of(),Map.of(),
+                System.nanoTime()+5_000_000_000L,stages::add).supplementRoutes(cards -> {
+                    assertEquals(1,script.size());
+                    assertEquals(480L,cards.getLast().routeSeconds());
+                });
+        assertEquals(first.stream().map(Card::id).toList(),reply.cards().stream().map(Card::id).toList());
+        assertEquals(480L,reply.cards().getLast().routeSeconds());
+        assertTrue(reply.caption().contains("第 2 项"));
+        assertFalse(reply.caption().contains("已支付"));
+        assertTrue(lastAllowed.isEmpty());
+        assertFalse(last.toString().contains(state.originLabel));
+        assertEquals(1,queries);
+    }
+
+    @Test void frameworkRejectsWritesAndKeepsModelAndToolsOnTheCallingThread() {
+        var owner = Thread.currentThread();
+        var trace = new ArrayList<String>();
+        var turn = new AgentScopeTurn(Set.of("searchShops"), System.nanoTime()+5_000_000_000L, () -> {
+            assertSame(owner,Thread.currentThread());
+            trace.add("model");
+            return trace.size()==1 ? new Step("",List.of(new Call("a","searchShops",Map.of())))
+                    : new Step("完成",List.of());
+        }, call -> {
+            assertSame(owner,Thread.currentThread());
+            trace.add(call.name());
+            return "ok";
+        });
+        turn.execute("助手","推荐");
+        assertEquals(List.of("model","searchShops","model"),trace);
+        assertThrows(IllegalArgumentException.class,()->new AgentScopeTurn(Set.of("previewPurchase"),
+                Long.MAX_VALUE,()->null,call->"").execute("助手","下单"));
+    }
+
     List<Message> last;
     Set<String> lastAllowed;
 
     ShoppingAgentTest() {
         state.cityCode = "610100";
         state.sessionId = "xa";
+    }
+
+    @Test void currentShopProductsAreVerifiedBeforeAskingForSummary() {
+        state.assistantV2=true;
+        state.turnEvents=true;
+        state.shopId="101";
+        Reply reply=run("这家有哪些套餐");
+        assertTrue(script.isEmpty());
+        assertTrue(stages.contains("SEARCH"));
+        assertFalse(reply.cards().isEmpty());
+        assertTrue(reply.cards().stream().allMatch(c->"PRODUCT".equals(c.kind()) && "101".equals(c.shopId())));
+    }
+
+    @Test void missingProductEvidenceIsRecoveredBeforeSummary() {
+        state.assistantV2=true;
+        script.add(new Step("尚未核实",List.of()));
+        script.add(new Step("尚未核实",List.of()));
+        Reply reply=run("免辣的套餐");
+        assertTrue(script.isEmpty());
+        assertTrue(stages.contains("SEARCH"));
+        assertTrue(reply.cards().stream().allMatch(c->"NONE".equals(c.spiceLevel())));
     }
 
     private Reply run(String text, String... steps) {
@@ -61,6 +160,16 @@ class ShoppingAgentTest implements AgentPort, AgentPort.Sources {
 
     @Override
     public Route route(Point a, Point b, boolean drive, long deadline) {
+        if(gate!=null) {
+            gate.countDown();
+            try {
+                if(!gate.await(1,java.util.concurrent.TimeUnit.SECONDS)) throw new IllegalStateException("sequential");
+            } catch(InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return null;
+            }
+            if(b.longitude()!=108.1) throw new IllegalStateException("unavailable");
+        }
         return new Route(550, b.longitude() == 108.1 ? 480 : 780);
     }
 
@@ -200,6 +309,44 @@ class ShoppingAgentTest implements AgentPort, AgentPort.Sources {
         assertEquals(reply.cards(),state.shops);
         assertEquals(1,source.queries);
         assertFalse(reply.caption().contains("下单"));
+    }
+
+    @Test
+    void confirmsProductFactsEvenWhenModelOnlyRequestsShops() {
+        var result = run("西安两个人总价100元不吃辣，推荐吃的", "searchShops");
+        assertFalse(result.cards().isEmpty());
+        assertTrue(result.cards().stream().allMatch(c -> c.detail().contains("96.00")
+                && "NONE".equals(c.spiceLevel()) && c.maxPeople()==2));
+        assertFalse(Constraints.accepts(state,Card.item("PRODUCT","1","1","人数未知","",100L)
+                .dining(null,null,"NONE","HOT")));
+        assertNull(Constraints.verifiedShop(state,result.cards().getFirst(),
+                List.of(Card.item("PRODUCT","fake","wrong","其他店","",100L).dining(2,2,"NONE","HOT"))));
+    }
+
+    @Test
+    void firstShopAppearsBeforeSlowerSecondShopAndIsNotRepeated() {
+        var visible=new ArrayList<Card>();
+        var tools=new ShoppingAgentTest() {
+            @Override public List<Card> products(String shop,String product) {
+                if ("102".equals(shop)) assertEquals("101",visible.getFirst().id());
+                return super.products(shop,product);
+            }
+        };
+        script.add(new Step("",List.of(new Call("s","searchShops",Map.of()))));
+        script.add(new Step("[1]重复\n[2]可以尝尝这里的面食。\n",List.of()));
+        var reply=new ShoppingAgent(this,tools,state,"西安两个人总共100元不吃辣，推荐三家吃饭的店",
+                Map.of(),Map.of(),System.nanoTime()+5_000_000_000L,stages::add)
+                .streamTo((caption,card)->visible.add(card)).ask(true);
+        assertEquals(List.of("101","102"),visible.stream().map(Card::id).toList());
+        assertEquals(visible,reply.cards());
+    }
+
+    @Test
+    void restoresUnseenShopsFromTheSamePage() {
+        state.shops=state.last=List.of(shops(new Query("610100",null,null,1,null,"RECOMMENDED",1)).getFirst());
+        var reply=run("换一批","nextPage");
+        assertEquals(List.of("102"),reply.cards().stream().map(Card::id).toList());
+        assertEquals(1,searches.getLast().page());
     }
 
     @Test

@@ -45,7 +45,8 @@ public class VoiceActionController {
 
     public record Confirm(@NotBlank @Size(max = 36) String sessionId) {}
 
-    @PostMapping("/{actionId}/confirm")
+    // 在进入写事务前完成内容协商，避免业务已提交才发现客户端不能接收 JSON。
+    @PostMapping(value="/{actionId}/confirm", produces="application/json")
     @Operation(operationId = "confirmVoiceAction", summary = "点击确认当前交易卡片")
     public Result<VoiceTradeService.Outcome> confirm(
             @PathVariable String actionId, @Valid @RequestBody Confirm body) {

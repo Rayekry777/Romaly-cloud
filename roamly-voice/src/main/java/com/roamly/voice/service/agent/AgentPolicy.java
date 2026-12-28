@@ -7,7 +7,7 @@ import java.util.*;
 
 /** 一次发布产生的一份只读策略。凭据引用固定，快照中不包含密钥。 */
 public record AgentPolicy(long revision, long epoch, String checksum, Config config) {
-    public static final String MODEL = "deepseek-v4.1-flash-1017";
+    public static final String MODEL = "deepseek-v4.1-flash-1214";
     public record Role(boolean enabled, String model) {}
     public record Inference(double temperature, int maxTokens, boolean enableThinking, int timeoutMs) {}
     public record Prompts(String persona, String recommendation, String followUp) {}

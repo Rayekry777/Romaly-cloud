@@ -14,6 +14,29 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 /** 只使用固定样例和网络替身，不依赖供应商、账号或外网。 */
 class DevWeatherTest {
+    @Test void weatherDeadlineUsesOneRealSocketThenBacksOff() throws Exception {
+        var count = new java.util.concurrent.atomic.AtomicInteger();
+        try (var server = new java.net.ServerSocket(0,1,java.net.InetAddress.getByName("127.0.0.1"))) {
+            var http = java.net.http.HttpClient.newHttpClient();
+            var weather = new DevWeather(java.time.Clock.systemUTC(), request -> {
+                count.incrementAndGet();
+                var endpoint=java.net.URI.create("http://127.0.0.1:"+server.getLocalPort()+"/slow");
+                return http.send(java.net.http.HttpRequest.newBuilder(endpoint)
+                        .timeout(request.timeout().orElseThrow()).build(),
+                        java.net.http.HttpResponse.BodyHandlers.ofString());
+            });
+            long start=System.nanoTime();
+            org.junit.jupiter.api.Assertions.assertThrows(RuntimeException.class,
+                    () -> weather.get("610100",false,start+500_000_000L));
+            long elapsed=System.nanoTime()-start;
+            org.junit.jupiter.api.Assertions.assertTrue(elapsed>250_000_000L && elapsed<3_000_000_000L);
+            org.junit.jupiter.api.Assertions.assertThrows(RuntimeException.class,
+                    () -> weather.get("610100",false,System.nanoTime()+800_000_000L));
+            org.junit.jupiter.api.Assertions.assertEquals(1,count.get());
+            org.junit.jupiter.api.Assertions.assertTrue(weather.cachedDescription("610100").isEmpty());
+        }
+    }
+
     private static final String FLAG = "VOICE_DEV_OPEN_METEO_ENABLED";
     private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-11-12T03:10:00Z"), ZoneOffset.UTC);
     private static final String SAMPLE = """

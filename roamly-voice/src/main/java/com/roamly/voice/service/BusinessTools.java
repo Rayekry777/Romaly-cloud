@@ -153,8 +153,8 @@ public class BusinessTools implements com.roamly.voice.service.agent.AgentPort.S
                         ? products.list(shop, requestId(), trace()).data()
                         : List.of(products.get(product, requestId(), trace()).data().product());
         return list.stream()
-                .filter(p -> p.status() == null || "ON_SALE".equals(p.status()))
-                .filter(p -> p.stock() == null || p.stock() > 0)
+                .filter(p -> "ON_SALE".equals(p.status()))
+                .filter(p -> p.stock() != null && p.stock() > 0)
                 .limit(20)
                 .map(
                         p -> {

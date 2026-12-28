@@ -118,4 +118,35 @@ public class AiConfigRepository {
                         + "VALUES (?,?,?,'AI_CONFIG',?,?,?)", actor == null ? "SYSTEM" : "ADMIN", actor, "AI_" + action,
                 Long.toString(id), ok ? "SUCCEEDED" : "FAILED", ENV + " " + summary);
     }
+
+    /** 仅保存去除问题、凭据和配置全文的展示报告。 */
+    public void createReport(long actor,String id,long now,String gate,String payload) {
+        jdbc.update("INSERT INTO ai_evaluation_report(env_code,job_id,actor_id,started_ms,expires_ms,gate_key,verdict,payload) VALUES(?,?,?,?,?,?,?,?)",
+                ENV,id,actor,now,now+java.time.Duration.ofDays(30).toMillis(),gate,"QUEUED",payload);
+    }
+
+    /** 终态不可被迟到的执行器覆盖。 */
+    public boolean saveReport(String id,String status,String payload) {
+        return jdbc.update("UPDATE ai_evaluation_report SET verdict=?,payload=? WHERE env_code=? AND job_id=? AND verdict IN ('QUEUED','RUNNING')",
+                status,payload,ENV,id)==1;
+    }
+
+    /** 所有查询限制环境、管理员及保留期。 */
+    public List<String> reports(long actor,String id) {
+        var sql="SELECT payload FROM ai_evaluation_report WHERE env_code=? AND actor_id=? AND expires_ms>? ";
+        long now=System.currentTimeMillis();
+        return id==null ? jdbc.queryForList(sql+"ORDER BY started_ms DESC,job_id DESC LIMIT 30",String.class,ENV,actor,now)
+                : jdbc.queryForList(sql+"AND job_id=?",String.class,ENV,actor,now,id);
+    }
+
+    /** 发布只读取同一草稿、版本和规则的最后一次强制检查。 */
+    public boolean passed(String gate) {
+        return jdbc.queryForList("SELECT verdict FROM ai_evaluation_report WHERE env_code=? AND gate_key=? AND expires_ms>? AND started_ms>? ORDER BY started_ms DESC,job_id DESC LIMIT 1",
+                String.class,ENV,gate,System.currentTimeMillis(),System.currentTimeMillis()-86400000L).equals(List.of("PASS"));
+    }
+
+    /** 限量清理本环境的到期报告。 */
+    public void purgeReports() {
+        jdbc.update("DELETE FROM ai_evaluation_report WHERE env_code=? AND expires_ms<=? LIMIT 500",ENV,System.currentTimeMillis());
+    }
 }

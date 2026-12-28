@@ -23,6 +23,7 @@ import org.springframework.cloud.openfeign.EnableFeignClients;
         type = SecuritySchemeType.HTTP,
         scheme = "bearer",
         bearerFormat = "opaque")
+@org.springframework.scheduling.annotation.EnableScheduling
 @SpringBootApplication
 @EnableFeignClients(
         clients = {

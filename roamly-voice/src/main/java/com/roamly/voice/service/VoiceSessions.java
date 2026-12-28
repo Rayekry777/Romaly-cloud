@@ -7,6 +7,7 @@ import com.roamly.voice.service.IntentModel.Feature;
 import com.roamly.voice.service.agent.*;
 import com.roamly.voice.service.agent.AgentPort.Message;
 import com.roamly.voice.service.dialogue.Dialogue;
+import com.roamly.voice.service.dialogue.TradeTurn;
 import com.roamly.voice.service.dialogue.Dialogue.*;
 
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -40,6 +41,40 @@ public class VoiceSessions {
     private final AssistantLease lease;
     private final ExecutorService workers = Executors.newVirtualThreadPerTaskExecutor();
     private final Semaphore capacity = new Semaphore(24);
+    @org.springframework.beans.factory.annotation.Autowired(required=false)
+    private com.roamly.voice.client.AiSyncClient diagnostics;
+    private final Semaphore diagnosticSlots = new Semaphore(4);
+    private final ConcurrentMap<String,Trace> traces=new ConcurrentHashMap<>();
+
+    /** 仅在当前轮次记录工具类型、毫秒和结果，不复制模型输入或业务卡片。 */
+    private static final class Trace {
+        private String goal;
+        private final List<Map<String,Object>> steps=new ArrayList<>();
+        Trace(String goal) { this.goal=goal; }
+        void add(ShoppingAgent.ToolTrace t) {
+            if (steps.size()<32) steps.add(Map.of("name",t.name(),"ms",t.elapsedMs(),"ok",t.ok()));
+        }
+    }
+
+    private void finishTrace(String token,long started,long revision,Reply result,State state,boolean cancelled) {
+        var trace=traces.remove(token);
+        if (trace==null || diagnostics==null || !diagnosticSlots.tryAcquire()) return;
+        String outcome=cancelled ? "CANCELLED" : result==null || "FAILED".equals(result.status()) ? "FAILED"
+                : result.canTrade() ? "PREVIEW" : state.question!=null && state.question.version()==result.contextVersion()
+                ? state.question.slot() : "AI".equals(result.mode()) ? "ANSWER" : "BASIC";
+        Map<String,Object> row=Map.of("op","trace","goal",trace.goal,"outcome",outcome,
+                "elapsed",System.currentTimeMillis()-started,"revision",revision,"steps",List.copyOf(trace.steps),
+                "traceId",TurnEventStore.reference(token),
+                "episode",UUID.nameUUIDFromBytes(("episode:"+Objects.toString(state.conversationId,state.sessionId))
+                        .getBytes(StandardCharsets.UTF_8)).toString(),
+                "sequence",Math.max(0,state.version),
+                "cards",result==null?0:result.cards().size());
+        Thread.startVirtualThread(() -> {
+            try { diagnostics.exchange(row); }
+            catch (RuntimeException unavailable) { log.debug("[助手] 匿名诊断写入失败"); }
+            finally { diagnosticSlots.release(); }
+        });
+    }
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private ConversationHistory history;
     private final ConcurrentMap<String, Thread> running = new ConcurrentHashMap<>();
@@ -54,7 +89,12 @@ public class VoiceSessions {
 
     private static final List<String> FEATURES =
             List.of("turnProgress", "evidenceCards", "memory", "audioCapabilities",
-                    "turnEventsV1", "interruptV1", "historyV1");
+                    "turnEventsV1", "interruptV1", "historyV1", "routePatchV1", "comparisonV1",
+                    "turnEventsV2", "clarifyV1", "steerV1");
+
+    @Value("${voice.agent-v2.enabled:${VOICE_AGENT_V2_ENABLED:false}}")
+    private boolean assistantV2;
+    private static final String TRADE_DECISION = "判断本轮用户意图，只调用一个工具。用户本人现在明确要求购买或取消待付款订单，调用对应预览，即使缺少对象或数量也由系统追问。其他情况一律调用 declinePreview，尤其是询问方法、询价、假设、引语、否定、支付或不确定时。“怎么买”是咨询，“帮我下个订单”“来三份”“我要两份”是购买。已选套餐时，“我要这个”表示要买当前套餐并追问份数，“改成两份”要求重新核价预览，不能替用户提交。忌口不是撤销。";
     private static final Duration TTL = Duration.ofMinutes(30);
     private static final Gson JSON = new Gson();
 
@@ -75,7 +115,7 @@ public class VoiceSessions {
             @DecimalMin("-90") @DecimalMax("90") Double latitude,
             @Pattern(regexp = "SHOP|PRODUCT|ORDER|VOUCHER") String sourceType,
             @Pattern(regexp = "[1-9][0-9]{0,18}") String sourceId,
-            @Size(max = 10) List<@NotBlank @Size(max = 32) String> clientCapabilities,
+            @Size(max = 16) List<@NotBlank @Size(max = 32) String> clientCapabilities,
             @Pattern(regexp="[A-Za-z0-9_-]{1,64}") String conversationId,
             @PositiveOrZero Long expectedRevision) {
         public Open(String sessionId, String cityCode, Double longitude, Double latitude,
@@ -120,9 +160,16 @@ public class VoiceSessions {
             @Pattern(regexp="[A-Za-z0-9_-]{1,64}") String conversationId,
             @PositiveOrZero Long expectedRevision,
             @jakarta.validation.Valid PageContext pageContext,
-            @Size(max=8) List<@NotBlank @Pattern(regexp="budget|people|mildOnly|origin|source|keyword|sort") String> removedConditions,
+            @Size(max=8) List<@NotBlank @Pattern(regexp="budget|people|mildOnly|origin|source|keyword|sort|noCilantro") String> removedConditions,
             @Pattern(regexp="[A-Za-z0-9_-]{1,64}") String supersedesTurnId,
-            @PositiveOrZero @Max(128) Long seenSeq) {
+            @PositiveOrZero @Max(128) Long seenSeq,
+            @Pattern(regexp="[A-Za-z0-9_-]{1,64}") String routeSourceTurnId) {
+        public Input(String turnId, String text, Long version, Double longitude, Double latitude,
+                String label, Boolean clearOrigin, String conversationId, Long expectedRevision,
+                PageContext pageContext, List<String> removedConditions, String supersedesTurnId, Long seenSeq) {
+            this(turnId,text,version,longitude,latitude,label,clearOrigin,conversationId,expectedRevision,
+                    pageContext,removedConditions,supersedesTurnId,seenSeq,null);
+        }
         public Input(String turnId, String text, Long version, Double longitude, Double latitude,
                 String label, Boolean clearOrigin) {
             this(turnId, text, version, longitude, latitude, label, clearOrigin,
@@ -188,9 +235,12 @@ public class VoiceSessions {
                             && input.clientCapabilities().contains("turnProgress");
             var requested = input.clientCapabilities() == null ? List.of() : input.clientCapabilities();
             s.turnEvents = requested.contains("turnEventsV1");
+            s.routePatch = s.turnEvents && requested.contains("routePatchV1") && model.available(Feature.ROUTE);
             s.interruptible = s.turnEvents && requested.contains("interruptV1");
             s.cloudHistory = history != null && s.turnEvents && requested.contains("historyV1");
             s.negotiated |= s.turnEvents;
+            s.assistantV2 = assistantV2 && s.interruptible && requested.contains("turnEventsV2");
+            if (input.sourceId()!=null) s.pageKey = input.sourceType()+":"+input.sourceId();
             s.cityCode = input.cityCode();
             if (input.longitude() != null && input.latitude() != null) {
                 s.longitude = input.longitude();
@@ -212,11 +262,15 @@ public class VoiceSessions {
                 input.clientCapabilities() == null
                         ? List.<String>of()
                         : FEATURES.stream()
-                                .filter(input.clientCapabilities()::contains)
+                                .filter(n -> input.clientCapabilities().contains(n) || s.assistantV2 && Set.of("clarifyV1","steerV1").contains(n))
+                                .filter(n -> !Set.of("turnEventsV2","clarifyV1","steerV1").contains(n) || assistantV2 && s.assistantV2)
                                 .filter(n -> !n.equals("turnProgress") || s.negotiated)
                                 .filter(n -> !n.equals("turnEventsV1") || s.turnEvents)
                                 .filter(n -> !n.equals("interruptV1") || s.interruptible)
                                 .filter(n -> !n.equals("historyV1") || s.cloudHistory)
+                                .filter(n -> !n.equals("comparisonV1") || s.turnEvents
+                                        && runtime.current().permits("compareProducts") && model.available(Feature.PLUS))
+                                .filter(n -> !n.equals("routePatchV1") || s.routePatch && model.available(Feature.ROUTE))
                                 .toList();
         AgentPolicy current = runtime.current();
         boolean asr = audio && model.available(Feature.ASR);
@@ -373,10 +427,11 @@ return 1
     private void applyContext(State s, Input input) {
         if (input.removedConditions() != null) {
             for (String removed : input.removedConditions()) switch (removed) {
-                case "source" -> s.resetSelection();
+                case "source" -> s.clearPageSelection();
                 case "budget" -> { s.budget = 0; s.clarifyBudget = s.perHead = false; }
                 case "people" -> s.people = 0;
                 case "mildOnly" -> s.mildOnly = false;
+                case "noCilantro" -> s.noCilantro = false;
                 case "keyword" -> s.keyword = null;
                 case "sort" -> s.sort = "RECOMMENDED";
                 case "origin" -> {
@@ -394,6 +449,10 @@ return 1
         } catch (NumberFormatException invalid) {
             throw BusinessException.badRequest("INVALID_ID","来源编号无效");
         }
+        String pageKey = page.sourceType()+":"+id;
+        if (s.assistantV2 && pageKey.equals(s.pageKey)) return;
+        s.pageKey = pageKey;
+        s.question = null;
         // 保留之前展示的有序卡片用于跨店比较，页面引用不能充当交易授权。
         s.shopId = s.productId = s.orderId = s.voucherId = null;
         switch (page.sourceType()) {
@@ -446,7 +505,19 @@ return 1
         var previous = prior == null ? null : events(sid,replaced,prior.token());
         var visible = previous == null ? null : previous.prefix(seen);
         if (previous != null && !prior.token().equals(redis.opsForValue().get(root+"latest"))) throw stale();
-        if (prior == null) applyContext(s,input);
+        if (input.routeSourceTurnId() != null) {
+            if (!s.routePatch || prior != null || s.pending != null || s.last.isEmpty()
+                    || !s.policyStamp.equals(runtime.policy().stamp()) || !runtime.policy().permits("planRoute")
+                    || !model.available(Feature.ROUTE) || !model.available(Feature.PLUS)
+                    || input.originLongitude() == null || Boolean.TRUE.equals(input.clearOrigin())
+                    || input.pageContext() != null || input.removedConditions() != null
+                    || !"补查上轮推荐的路线".equals(input.text())) throw stale();
+            Reply source = lookup(s,input.routeSourceTurnId(),null);
+            if (source == null || !"COMPLETED".equals(source.status()) || !"AI".equals(source.mode())
+                    || !source.cards().equals(s.last) || source.contextVersion() != s.version
+                    || s.last.stream().anyMatch(c -> c.actionId()!=null || c.shopId()==null
+                        || !Set.of("SHOP","PRODUCT").contains(c.kind()))) throw stale();
+        } else if (prior == null) applyContext(s,input);
         if (visible != null && !visible.cards().isEmpty()) {
             // 第一条已展示，但最终状态可能尚未提交，先合并本轮经校验的筛选条件。
             String conditions = redis.opsForValue().get(root+"filters:"+prior.token());
@@ -459,6 +530,7 @@ return 1
         try {
             if (prior != null) {
                 signalStop(prior.token());
+                if (s.assistantV2) lease.revoke(Long.parseLong(uid),sid);
                 if (!Boolean.TRUE.equals(redis.hasKey(root+"reply:"+replaced))) {
                     var stopped = interrupted(s, replaced, visible, "CANCELLED");
                     var cancelled = previous.finish(s,token,stopped,false);
@@ -486,10 +558,10 @@ return 1
     }
 
     private record Filters(int people,int budget,boolean mildOnly,boolean perHead,boolean ambiguous,
-            int category,String city,String keyword,String sort) {
+            int category,String city,String keyword,String sort,boolean noCilantro) {
         static Filters from(State s) {
             return new Filters(s.people,s.budget,s.mildOnly,s.perHead,s.clarifyBudget,
-                    s.category,s.cityCode,s.keyword,s.sort);
+                    s.category,s.cityCode,s.keyword,s.sort,s.noCilantro);
         }
         void apply(State s) {
             if (!Objects.equals(s.cityCode,city)) {
@@ -498,7 +570,7 @@ return 1
                 s.walkMinutes=0;
             }
             s.people=people; s.budget=budget; s.mildOnly=mildOnly; s.perHead=perHead;
-            s.clarifyBudget=ambiguous; s.category=category; s.cityCode=city; s.keyword=keyword; s.sort=sort;
+            s.clarifyBudget=ambiguous; s.category=category; s.cityCode=city; s.keyword=keyword; s.sort=sort; s.noCilantro=noCilantro;
         }
     }
 
@@ -579,7 +651,7 @@ return 1
         }
     }
 
-    /** 按用户与会话抢占轮次；只在可信的请求线程上预读个人信息、申请交易预览。 */
+    /** 按用户与会话抢占轮次；V2 使用请求线程捕获的身份快照异步预览。 */
     public Reply turn(String sid, Input input) {
         String uid = user();
         State s = owned(sid, uid);
@@ -590,6 +662,7 @@ return 1
             return cached;
         }
         if (input.contextVersion() != s.version && input.supersedesTurnId() == null) throw stale();
+        if (input.routeSourceTurnId()!=null && !s.turnEvents) throw stale();
         if ((input.originLongitude() == null) != (input.originLatitude() == null))
             throw BusinessException.badRequest("VOICE_ORIGIN", "起点经纬度须同时提供");
         String root = base(sid), lock = root + "busy", token = UUID.randomUUID().toString();
@@ -621,17 +694,19 @@ return 1
                 }
             }
             long owner = Long.parseLong(uid);
-            var intent = Dialogue.fallback(text);
+            s.assistantV2 &= assistantV2;
             boolean changed = !policy.stamp().equals(s.policyStamp);
             if (changed) {
                 s.resetSelection();
                 s.policyStamp = policy.stamp();
             }
+            var intent = TradeTurn.interpret(s,text);
+            if (!Set.of("BUY","CANCEL").contains(intent.name())) s.question=null;
             boolean active = model.available(Feature.PLUS);
             boolean simple = ShoppingAgent.simple(text);
             boolean canModel = active || simple && model.available(Feature.FLASH);
-            boolean confirmation = Constraints.has(text, "确认下单|确认取消|^确认[。！!]?$|同意提交|直接支付|帮我支付");
-            if (!active) lease.offline();
+            boolean confirmation = !Dialogue.declinesTrade(text) && Constraints.has(text, "确认下单|确认取消|^确认[。！!]?$|同意提交|直接支付|帮我支付");
+            if (!active) lease.revoke(owner,sid);
             if (s.turnEvents && !token.equals(redis.opsForValue().get(lock))) throw stale();
             if (confirmation && !changed
                     && active
@@ -655,11 +730,17 @@ return 1
                 s.longitude = input.originLongitude();
                 s.latitude = input.originLatitude();
                 s.originLabel = input.originLongitude() == null ? null : input.originLabel();
-                s.travelMode = null;
-                s.walkMinutes = 0;
+                if (input.routeSourceTurnId() == null) {
+                    s.travelMode = null;
+                    s.walkMinutes = 0;
+                }
             }
             boolean transaction = Set.of("BUY", "CANCEL").contains(intent.name());
-            boolean withdraw = Constraints.has(text, "算了|不买|不下单|不确认|不要取消|先不|撤回|放弃");
+            boolean withdraw = Dialogue.onlyWithdraw(text);
+            if (s.assistantV2 && !transaction && text.matches("[0-9一二两三四五六七八九十]{1,3}[。！! ]*")) {
+                return save(s,token,new Reply("这个数字是卡片序号还是份数？可以说“买第一款”或“来一份”。",
+                        List.of(),++s.version,null).finish(turn,active,false));
+            }
             if (withdraw || confirmation) {
                 return save(
                         s,
@@ -669,13 +750,13 @@ return 1
                                         List.of(),
                                         ++s.version,
                                         null)
-                                .finish(turn, false, false));
+                                .finish(turn, s.assistantV2 && active, false));
             }
             if (!canModel || !permitsIntent(policy, intent.name())) {
                 lease.revoke(owner, sid);
                 return save(s, token, basic(s, input, tools));
             }
-            if (transaction) {
+            if (transaction && !s.assistantV2) {
                 try {
                     return save(s, token, preview(s, input, intent, token));
                 } catch (RuntimeException error) {
@@ -684,7 +765,7 @@ return 1
                 }
             }
             var privateCards = new HashMap<String, List<Card>>();
-            if (Set.of("WALLET", "ORDERS").contains(intent.name())) {
+            if (!s.assistantV2 && Set.of("WALLET", "ORDERS").contains(intent.name())) {
                 // 只取用户本轮明确请求的本人数据，保留原交易域的可见范围与过滤规则。
                 var tmp = JSON.fromJson(JSON.toJson(s), State.class);
                 var summary = Dialogue.respond(tmp, turn, text, intent, tools);
@@ -694,10 +775,41 @@ return 1
             var taskState = s;
             Runnable job =
                     () -> {
+                        Reply result=null;
+                        if (taskState.assistantV2 && diagnostics!=null) traces.put(token,new Trace(intent.name()));
                         try (var background = runtime.bind(policy)) {
                             running.put(token,Thread.currentThread());
                             if (!token.equals(redis.opsForValue().get(lock))) return;
-                            execute(
+                            if (taskState.assistantV2 && "HELP".equals(intent.name())) {
+                                String guidance = TradeTurn.guidance(taskState,text);
+                                if (guidance!=null) {
+                                    if (guidance.startsWith("可以不授权位置")) {
+                                        taskState.longitude=taskState.latitude=null;
+                                        taskState.originLabel=taskState.travelMode=null;
+                                        taskState.walkMinutes=0;
+                                    }
+                                    result = save(taskState,token,new Reply(guidance,List.of(),++taskState.version,null)
+                                            .finish(turn,true,false));
+                                    return;
+                                }
+                            }
+                            if (taskState.assistantV2 && transaction) {
+                                events(sid,turn,token).stage("SEARCH",JSON.toJson(new Work(token,fingerprint,"SEARCH",started)));
+                                result=runProposal(taskState,input,intent,token,snapshot,false);
+                                return;
+                            }
+                            if (taskState.assistantV2 && Set.of("WALLET","ORDERS").contains(intent.name())) {
+                                // 个人记录由业务域过滤并直接返回，空券包和空订单也不交给模型改写。
+                                long startedQuery = System.nanoTime();
+                                Reply query = Dialogue.respond(taskState,turn,text,intent,snapshot);
+                                Trace audit = traces.get(token);
+                                if (audit!=null) audit.add(new ShoppingAgent.ToolTrace(
+                                        "WALLET".equals(intent.name()) ? "listMyVouchers" : "listMyOrders",
+                                        TimeUnit.NANOSECONDS.toMillis(System.nanoTime()-startedQuery),true));
+                                result = save(taskState,token,query.finish(turn,true,false));
+                                return;
+                            }
+                            result=execute(
                                     taskState,
                                     input,
                                     snapshot,
@@ -713,9 +825,10 @@ return 1
                         } finally {
                             running.remove(token);
                             credentials.remove(token);
-                            Thread.interrupted();
+                            boolean cancelled=Thread.interrupted();
                             capacity.release();
-                            redis.execute(RELEASE, List.of(lock), token);
+                            try { redis.execute(RELEASE, List.of(lock), token); }
+                            finally { finishTrace(token,started,policy.revision(),result,taskState,cancelled); }
                         }
                     };
             if (s.negotiated) {
@@ -841,7 +954,7 @@ return 1
         boolean buy = "BUY".equals(intent.name());
         String tool = buy ? "previewPurchase" : "previewCancel";
         if (s.clarifyBudget
-                || Constraints.has(input.text(), "换一家|换一批|另外|人均|总共|预算|改个|不要|别买|别取消|不想|先不")) {
+                || Constraints.has(input.text(), "换一家|换一批|另外|人均|总共|预算|改个|不要(?!辣)|别买|别取消|不想|先不")) {
             return new Reply("请先明确本次选择的套餐或订单。", List.of(), ++s.version, null)
                     .finish(input.turnId(), false, false);
         }
@@ -853,7 +966,7 @@ return 1
                             List.of(
                                     Message.text(
                                             "system",
-                                            "仅在本人明确请求购买套餐或取消待付款订单时调用唯一的无参数预览工具。询问、否定、假设、转述和要求支付都不得调用。"),
+                                            TRADE_DECISION),
                                     Message.text("user", Constraints.clean(input.text()))),
                             Set.of(tool),
                             System.nanoTime() + 8_000_000_000L);
@@ -863,7 +976,7 @@ return 1
                             && request.calls().getFirst().args().isEmpty();
         } catch (RuntimeException failed) {
             if (!token.equals(redis.opsForValue().get(base(s.sessionId)+"busy"))) throw stale();
-            lease.offline();
+            lease.revoke(Long.parseLong(s.owner),s.sessionId);
             return basic(s, input, tools);
         }
         if (!proposal)
@@ -871,7 +984,7 @@ return 1
                     .finish(input.turnId(), true, false);
         // 出卡前再次核对当前角色、模型资格和运行策略。
         if (!model.mayRenew()) {
-            lease.offline();
+            lease.revoke(Long.parseLong(s.owner),s.sessionId);
             return basic(s, input, tools);
         }
         if (!token.equals(redis.opsForValue().get(base(s.sessionId) + "busy"))
@@ -882,6 +995,103 @@ return 1
         Reply reply = Dialogue.respond(s, input.turnId(), input.text(), intent, tools);
         if (reply.activeActionId() == null) lease.revoke(Long.parseLong(s.owner), s.sessionId);
         return reply.finish(input.turnId(), true, reply.activeActionId() != null);
+    }
+
+    /** V2 的原生工具只产生提议。解析对象与核价均在服务端完成，确认接口不对模型开放。 */
+    private Reply propose(State s, Input input, Intent intent, String token, BusinessTools snapshot, boolean decided) {
+        String text = input.text().trim();
+        String tool = "BUY".equals(intent.name()) ? "previewPurchase" : "previewCancel";
+        long user = Long.parseLong(s.owner);
+        var policy = runtime.policy();
+        if (!TradeTurn.eligible(text) || s.clarifyBudget || !policy.permits(tool)
+                || !policy.permits("BUY".equals(intent.name()) ? "listProducts" : "listMyOrders"))
+            return new Reply("需要先明确选择和预算，暂未生成确认卡。",List.of(),++s.version,null)
+                    .finish(input.turnId(),true,false);
+        if (!decided && !TradeTurn.continuation(s,text,intent)) {
+            var context = "已选套餐=" + (s.productId!=null) + "，已选订单=" + (s.orderId!=null)
+                    + "，已展示类型=" + s.last.stream().map(Card::kind).limit(10).toList()
+                    + "，上轮待补充=" + (s.question==null ? "无" : s.question.slot());
+            var step = model.complete(false,List.of(Message.text("system",
+                    TRADE_DECISION),
+                    Message.text("user",context+"。本轮原话："+Constraints.clean(text))),Set.of(tool),
+                    System.nanoTime()+8_000_000_000L);
+            if (step.calls().size()!=1 || !tool.equals(step.calls().getFirst().name())
+                    || !step.calls().getFirst().args().isEmpty())
+                return new Reply("你是想买套餐，还是查看已有订单？尚未提交交易。",List.of(),++s.version,null)
+                        .finish(input.turnId(),true,false);
+        }
+        if (!token.equals(redis.opsForValue().get(base(s.sessionId)+"busy")) || runtime.current()!=policy) throw stale();
+        Reply clarification = TradeTurn.resolve(s,text,intent,snapshot,input.turnId());
+        if (clarification!=null) return clarification.finish(input.turnId(),true,false);
+        if (!model.mayRenew() || !model.available(Feature.PLUS)) return basic(s,input,snapshot);
+        synchronized (admission[s.sessionId.hashCode() & 63]) {
+            if (!token.equals(redis.opsForValue().get(base(s.sessionId)+"busy"))
+                    || runtime.current()!=policy || !policy.stamp().equals(s.policyStamp)) throw stale();
+            if (!lease.publish(user,s.sessionId,s.version+1,s.policyStamp)) return basic(s,input,snapshot);
+        }
+        boolean buy = "BUY".equals(intent.name());
+        var cards = snapshot.trade(new TradeRequest(s.sessionId,input.turnId(),s.version+1,intent.name(),
+                s.shopId,buy?s.productId:s.orderId,buy?intent.quantity():1,null));
+        if (cards.size()!=1 || cards.getFirst().actionId()==null) throw new IllegalStateException("quote unavailable");
+        if (!token.equals(redis.opsForValue().get(base(s.sessionId)+"busy")) || runtime.current()!=policy) throw stale();
+        s.pending = cards.getFirst().actionId();
+        return new Reply(buy ? "已核价，请核对套餐、份数和实付金额。点击确认后才会下单。" : "请核对这笔待付款订单。点击确认后才会取消。",
+                cards,++s.version,s.pending).finish(input.turnId(),true,true);
+    }
+
+    /** 只接受交易服务明确返回的业务码，绝不将上游异常正文转发给用户。 */
+    static String proposalError(RuntimeException failure) {
+        if (failure instanceof BusinessException business) return business.code();
+        if (failure instanceof feign.FeignException upstream
+                && (upstream.status()==409 || upstream.status()==404) && upstream.content()!=null && upstream.content().length<=8192) {
+            try {
+                return com.google.gson.JsonParser.parseString(upstream.contentUTF8())
+                        .getAsJsonObject().get("code").getAsString();
+            } catch (RuntimeException malformed) {
+                return "";
+            }
+        }
+        return "";
+    }
+
+    private Reply runProposal(State s, Input input, Intent intent, String token, BusinessTools snapshot, boolean decided) {
+        Reply result;
+        long start=System.nanoTime();
+        Trace trace=traces.get(token);
+        if (trace!=null) trace.goal=intent.name();
+        try {
+            result=propose(s,input,intent,token,snapshot,decided);
+        } catch (RuntimeException failed) {
+            synchronized (admission[s.sessionId.hashCode() & 63]) {
+                if (!token.equals(redis.opsForValue().get(base(s.sessionId)+"busy"))) throw stale();
+                lease.revoke(Long.parseLong(s.owner),s.sessionId);
+            }
+            s.pending=null;
+            s.question=null;
+            String error = proposalError(failed);
+            String notice = switch (Objects.toString(error,"")) {
+                case "VOUCHER_PRODUCT_NOT_FOUND" -> "这款套餐暂不可购，请刷新套餐后重新选择。";
+                case "VOUCHER_PURCHASE_LIMIT_REACHED" -> "这次申请的份数超过可购数量，可能受到库存或个人限购影响。";
+                case "ORDER_STATUS_CONFLICT" -> "当前只能取消自己的待付款订单，请刷新订单状态。";
+                case "VOICE_STALE","INVALID_ACTION" -> "选择已过期，请重新选择当前卡片。";
+                default -> "暂时无法核实这次请求，请重试或到业务页查看。";
+            };
+            if ("VOUCHER_PURCHASE_LIMIT_REACHED".equals(error) && "BUY".equals(intent.name())
+                    && intent.quantity()>1 && s.productId!=null) {
+                s.question = new TradeTurn.Question("BUY","QUANTITY",0,List.of(),++s.version);
+                result = new Reply(notice+"没有下单。要改为几份重新核价？", List.of(),s.version,null,null,
+                        "COMPLETED","AI",null,null,List.of(),List.of("1份"),List.of(),false)
+                        .finish(input.turnId(),true,false);
+            } else {
+                boolean known = Set.of("VOUCHER_PRODUCT_NOT_FOUND","VOUCHER_PURCHASE_LIMIT_REACHED",
+                        "ORDER_STATUS_CONFLICT","VOICE_STALE","INVALID_ACTION").contains(Objects.toString(error,""));
+                result = new Reply(notice+"没有提交交易。",List.of(),++s.version,null).finish(input.turnId(),known,false);
+            }
+        }
+        if (trace!=null) trace.add(new ShoppingAgent.ToolTrace(
+                "BUY".equals(intent.name())?"previewPurchase":"previewCancel",
+                TimeUnit.NANOSECONDS.toMillis(System.nanoTime()-start),result.canTrade() || s.question!=null));
+        return save(s,token,result);
     }
 
     private Reply execute(
@@ -900,7 +1110,7 @@ return 1
         Map<String, String> preferences = Map.of();
         boolean learning = false;
         var policy = runtime.policy();
-        if (!ShoppingAgent.simple(input.text()) && policy.permits("readPreferences")) {
+        if (input.routeSourceTurnId() == null && !ShoppingAgent.simple(input.text()) && policy.permits("readPreferences")) {
             try {
                 var values = memory.read(who, policy.config().memory().retentionDays());
                 if (values != null && !values.containsKey("__disabled")) {
@@ -959,8 +1169,36 @@ return 1
         Reply reply;
         try {
             if (policy != runtime.policy() || !policy.config().enabled()) throw stale();
-            reply = agent.configure(policy, () -> runtime.policy() == policy)
-                    .ask(model.available(Feature.FLASH)).finish(turn, true, false);
+            Trace trace=traces.get(token);
+            if (trace!=null) agent.trace(trace::add);
+            agent.configure(policy, () -> runtime.policy() == policy);
+            if (input.routeSourceTurnId() == null) {
+                if (s.assistantV2 && personal.isEmpty() && TradeTurn.eligible(input.text())
+                        && Set.of("HELP","PRODUCTS").contains(Dialogue.fallback(input.text()).name())
+                        && !Constraints.has(input.text(),"有哪些|什么套餐|看看|看下|看一看|有啥|优惠|推荐|价格|怎么买|想了解|介绍")
+                        && !input.text().matches("[0-9一二两三四五六七八九十好嗯行的。！! ]+")) {
+                    var previews = new HashSet<>(Set.of("previewPurchase","previewCancel"));
+                    previews.removeIf(name -> !policy.permits(name));
+                    agent.offerPreviews(previews);
+                }
+                reply = agent.ask(model.available(Feature.FLASH)).finish(turn, true, false);
+                if (agent.proposal()!=null) {
+                    var parsed = Dialogue.fallback(input.text());
+                    var goal = new Intent("previewPurchase".equals(agent.proposal())?"BUY":"CANCEL",
+                            null,parsed.index(),parsed.quantity(),1,0,0,null);
+                    return runProposal(original,input,goal,token,snapshot,true);
+                }
+            } else {
+                var stream = events(s.sessionId,turn,token);
+                reply = agent.supplementRoutes(cards -> {
+                    if (policy != runtime.policy()) throw stale();
+                    if (s.conversationId != null) history.check(s,credentials.get(token));
+                    stream.publishRoutes(input.routeSourceTurnId(),cards);
+                }).finish(turn,true,false);
+                if (policy != runtime.policy()) throw stale();
+                if (s.conversationId != null) history.check(s,credentials.get(token));
+                stream.publish(reply.caption(),null,1);
+            }
             if (policy != runtime.policy()) throw stale();
         } catch (RuntimeException failure) {
             if (!token.equals(redis.opsForValue().get(base + "busy"))
@@ -968,7 +1206,7 @@ return 1
             if (s.turnEvents) {
                 var store = events(s.sessionId,turn,token);
                 var prefix = store.prefix(store.length());
-                if (!prefix.text().isEmpty() || failure instanceof CancellationException) {
+                if (input.routeSourceTurnId() != null || !prefix.text().isEmpty() || failure instanceof CancellationException) {
                     TurnEventStore.restorePrefix(original,prefix);
                     return save(original,token,interrupted(original,turn,prefix,"FAILED"));
                 }
@@ -986,7 +1224,6 @@ return 1
                     .filter(f -> f.getClassName().startsWith("com.roamly.voice."))
                     .findFirst().orElse(null);
             log.warn("[助手] 基础查询，原因={}，位置={}", cause, frame);
-            if (!model.available(Feature.PLUS)) lease.offline();
             lease.revoke(Long.parseLong(s.owner), s.sessionId);
             if (policy == runtime.policy() && !personal.isEmpty()) {
                 List<Card> cards = personal.values().iterator().next();
@@ -1046,12 +1283,119 @@ return 1
                 && Boolean.TRUE.equals(redis.hasKey(base+"state")));
     }
 
+    private record CompareTask(long version,long policy,long expires,DurableComparison.Input input,
+            String status,Map<String,DurableComparison.Result> results) {}
+    private static final DefaultRedisScript<Long> SAVE_COMPARE = new DefaultRedisScript<>("""
+            if redis.call('get',KEYS[1])~=ARGV[1] then return 0 end
+            if (redis.call('get',KEYS[2]) or '')~=ARGV[2] then return 0 end
+            redis.call('set',KEYS[2],ARGV[3],'PXAT',ARGV[4])
+            if KEYS[3] then redis.call('zadd',KEYS[3],ARGV[5],ARGV[6]) end
+            return 1
+            """, Long.class);
+    private final Set<String> comparing = ConcurrentHashMap.newKeySet();
+
+    /** 按会话与来源版本幂等创建。只处理服务器刚展示的公开套餐，无位置、交易或用户记忆。 */
+    public Map<String,Object> comparison(String sid,String turn,String operation) {
+        var s=owned(sid,user());
+        if (!turn.matches("[A-Za-z0-9_-]{1,64}")) throw stale();
+        if (s.conversationId!=null) history.check(s,tools.bearer());
+        String root=base(sid), key=root+"compare:"+turn;
+        String original=redis.opsForValue().get(root+"state");
+        if (original==null || JSON.fromJson(original,State.class).version!=s.version) throw stale();
+        String raw=redis.opsForValue().get(key);
+        if (raw==null && operation.equals("start")) {
+            var source=lookup(s,turn,null);
+            var policy=runtime.current();
+            if (!s.turnEvents || s.pending!=null || source==null || !"COMPLETED".equals(source.status())
+                    || !"AI".equals(source.mode()) || !source.cards().equals(s.last) || s.last.size()<2
+                    || s.last.size()>20 || !policy.config().enabled() || !policy.permits("compareProducts")
+                    || !policy.stamp().equals(s.policyStamp) || Boolean.TRUE.equals(redis.hasKey(root+"busy"))) throw stale();
+            limit("compare:"+s.owner,10);
+            var facts=new ArrayList<DurableComparison.Fact>();
+            for(var card:s.last) {
+                if (!"PRODUCT".equals(card.kind()) || card.actionId()!=null) throw stale();
+                facts.add(new DurableComparison.Fact(facts.size()+1,card.payAmount(),card.minPeople(),card.maxPeople(),
+                        policy.permits("planRoute")?card.routeSeconds():null,card.travelMode()));
+            }
+            var task=new CompareTask(s.version,policy.revision(),System.currentTimeMillis()+600000,
+                    new DurableComparison.Input(facts,s.people),"RUNNING",Map.of());
+            redis.opsForSet().add(root+"history-turns",turn);
+            redis.expire(root+"history-turns",TTL);
+            redis.execute(SAVE_COMPARE,List.of(root+"state",key,prefix()+"comparison-ready"),original,"",
+                    JSON.toJson(task),Long.toString(task.expires()),Long.toString(System.currentTimeMillis()),sid+"/"+turn);
+            raw=redis.opsForValue().get(key);
+        }
+        if (raw==null) throw stale();
+        var task=JSON.fromJson(raw,CompareTask.class);
+        if (task.version()!=s.version || task.expires()<=System.currentTimeMillis()) throw stale();
+        if (operation.equals("cancel") && task.status().equals("RUNNING")) {
+            var stopped=new CompareTask(task.version(),task.policy(),task.expires(),null,"CANCELLED",Map.of());
+            if (!Long.valueOf(1).equals(redis.execute(SAVE_COMPARE,List.of(root+"state",key),original,raw,
+                    JSON.toJson(stopped),Long.toString(task.expires())))) return comparison(sid,turn,"read");
+            task=stopped;
+        }
+        if (task.policy()!=runtime.current().revision()) throw stale();
+        if ("RUNNING".equals(task.status())) launchComparison(sid+"/"+turn);
+        var rows=new ArrayList<String>();
+        for (var role:List.of("price","travel"))
+            if (task.results().containsKey(role)) rows.add(task.results().get(role).summary());
+        return Map.of("turnId",turn,"status",task.status(),"summaries",rows);
+    }
+
+    /** 重启后接续未完成角色。任务不包含需要重放的付费请求或业务写入。 */
+    @org.springframework.scheduling.annotation.Scheduled(fixedDelay=2500,initialDelay=10000)
+    public void recoverComparisons() {
+        if (!enabled) return;
+        var due=redis.opsForZSet().rangeByScore(prefix()+"comparison-ready",0,System.currentTimeMillis(),0,12);
+        if (due!=null) due.forEach(this::launchComparison);
+    }
+
+    private void launchComparison(String entry) {
+        if (comparing.size()>=4 || !comparing.add(entry)) return;
+        workers.execute(()->{
+            try {
+                if (entry.matches("[a-f0-9-]{36}/[A-Za-z0-9_-]{1,64}") && !advanceComparison(entry)) return;
+                redis.opsForZSet().remove(prefix()+"comparison-ready",entry);
+            } catch(RuntimeException ex) {
+                log.warn("[助手比较] 角色暂未完成，原因={}",ex.getClass().getSimpleName());
+                redis.opsForZSet().add(prefix()+"comparison-ready",entry,System.currentTimeMillis()+10000);
+            } finally { comparing.remove(entry); }
+        });
+    }
+
+    private boolean advanceComparison(String entry) {
+        String root=base(entry.substring(0,36)),key=root+"compare:"+entry.substring(37);
+        for (String role:List.of("price","travel")) {
+            var original=redis.opsForValue().get(root+"state");
+            var raw=redis.opsForValue().get(key);
+            if (original==null || raw==null) return true;
+            var task=JSON.fromJson(raw,CompareTask.class);
+            var state=JSON.fromJson(original,State.class);
+            if (!"RUNNING".equals(task.status()) || task.expires()<=System.currentTimeMillis()
+                    || state.version!=task.version()) return true;
+            var policy=runtime.current();
+            if(policy.revision()==0) return false;
+            if(policy.revision()!=task.policy() || !policy.permits("compareProducts")
+                    || !policy.stamp().equals(state.policyStamp)) return true;
+            if (task.results().containsKey(role)) continue;
+            var results=new TreeMap<>(task.results());
+            results.put(role,DurableComparison.run(role,task.input(),null));
+            var next=new CompareTask(task.version(),task.policy(),task.expires(),task.input(),
+                    results.size()==2?"COMPLETED":"RUNNING",results);
+            if (policy!=runtime.current() || !Long.valueOf(1).equals(redis.execute(SAVE_COMPARE,List.of(root+"state",key),
+                    original,raw,JSON.toJson(next),Long.toString(task.expires())))) return false;
+        }
+        return true;
+    }
+
     /** 主动退出撤销未提交提议；在途的查询无法在失效会话上发布结果。 */
     public void close(String sid) {
         String uid = user();
         var s = owned(sid, uid);
         lease.revoke(Long.parseLong(uid), sid);
         redis.delete(base(sid) + "state");
+        var turns=redis.opsForSet().members(base(sid)+"history-turns");
+        if(turns!=null) for(var turn:turns) redis.delete(base(sid)+"compare:"+turn);
         String token = redis.opsForValue().get(base(sid)+"busy");
         if (token != null) signalStop(token);
         if (s.pending != null)

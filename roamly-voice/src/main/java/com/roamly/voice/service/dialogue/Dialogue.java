@@ -1,5 +1,6 @@
 package com.roamly.voice.service.dialogue;
 
+import com.roamly.voice.service.agent.Constraints;
 import java.math.BigDecimal;
 import java.util.*;
 import java.util.regex.Pattern;
@@ -205,13 +206,16 @@ public final class Dialogue {
     public static final class State {
         public String conversationId;
         public long historyRevision, historyGeneration;
-        public boolean turnEvents, interruptible, cloudHistory;
+        public boolean assistantV2;
+        public TradeTurn.Question question;
+        public String pageKey;
+        public boolean turnEvents, interruptible, cloudHistory, routePatch;
         public String sessionId, owner, cityCode, shopId, productId, orderId, voucherId, pending;
         public Double longitude, latitude;
         public long version;
         public String policyStamp;
         public int page, category = 1, budget, people;
-        public boolean clarifyBudget, perHead, mildOnly, negotiated, memoryEnabled;
+        public boolean clarifyBudget, perHead, mildOnly, noCilantro, negotiated, memoryEnabled;
         public String originLabel, travelMode;
         public int walkMinutes;
         public List<Card> remaining = List.of();
@@ -223,7 +227,17 @@ public final class Dialogue {
 
         public void resetSelection() {
             last = shops = products = orders = remaining = List.of();
+            clearPageSelection();
+        }
+
+        /** 取消页面标签不改变公开候选的展示顺序。私有订单与券必须重新获取。 */
+        public void clearPageSelection() {
+            pageKey = null;
+            question = null;
             shopId = productId = orderId = voucherId = null;
+            orders = List.of();
+            last = last.stream().filter(card -> java.util.Set.of("SHOP", "PRODUCT", "POST", "REVIEW")
+                    .contains(card.kind())).toList();
         }
 
         public String keyword, sort = "RECOMMENDED";
@@ -256,7 +270,7 @@ public final class Dialogue {
         return BigDecimal.valueOf(cents, 2).toPlainString() + "元";
     }
 
-    private static int number(String text, String pattern) {
+    static int number(String text, String pattern) {
         var matcher = Pattern.compile(pattern).matcher(text);
         if (!matcher.find()) return 0;
         String value = matcher.group(1).replace('两', '二');
@@ -269,26 +283,47 @@ public final class Dialogue {
         return Pattern.compile(pattern).matcher(s).find();
     }
 
+    /** 否定交易与新的查询可以出现在同一句。绝不能将“别下单”解释为购买。 */
+    public static boolean declinesTrade(String text) {
+        return has(text, "算了|撤回|放弃|先不[，。！! ]*$|(?:不要|不用|不想|不必|不能|不可|暂不|不|别|禁止|无需)"
+                + "(?:再|直接|自动|替我|帮我|给我|为我|立即|现在|确认|去){0,4}(?:购买|买|下(?:一?个|一笔)?(?:订)?单|订购|确认|取消|支付|提交|退订)");
+    }
+
+    public static boolean onlyWithdraw(String text) {
+        return declinesTrade(text) && !has(text,"推荐|查询|看看|看下|看一看|查查|帮我找|比较|对比|哪家|哪个好|吃什么|怎么走|有哪些|多少钱|换一批");
+    }
+
     /** 未配置模型或模型超时时，明确指令仍可使用。 */
     public static Intent fallback(String s) {
         String name;
-        if (has(s, "取消.*单|退订|取消第[一二两三四五六七八九十0-9]+个")) name = "CANCEL";
+        if (declinesTrade(s)) {
+            if (onlyWithdraw(s)) name="HELP";
+            else if (has(s,"订单|待支付|待付款")) name="ORDERS";
+            else if (has(s,"对比|比较|哪个好")) name="COMPARE";
+            else if (has(s,"评价|点评|口碑")) name="REVIEWS";
+            else name="SHOPS";
+        }
+        else if (TradeTurn.inquiry(s) && has(s,"订单|买过|下单记录|下单时间")) name = "ORDERS";
+        else if (TradeTurn.inquiry(s) && has(s,"买|下单|取消|退订")) name = "HELP";
+        else if (!TradeTurn.eligible(s) && has(s,"帮我下个单|没说要买|他让我|她让我|帮我下单|取消第")) name = "HELP";
+        else if (has(s, "取消.*单|退订|取消第[一二两三四五六七八九十0-9]+个")) name = "CANCEL";
+        else if (has(s,"下(?:一?个|一笔)?(?:订)?单|订购|帮我订(?:一|两)|(?:来|要|改成|改为|换成|整)[一二两三四五六七八九十0-9]+[份张件套]") && !has(s,"不是.*[份张件]|查.*单|看.*单|已下|刚下")) name = "BUY";
         else if (has(s, "订单|待付款|待支付|买过")) name = "ORDERS";
         else if (has(s, "券包|我的.*券|快过期|到期|我有.*券|未使用|可用.*券")) name = "WALLET";
         else if (has(s, "评价|点评|差评|口碑")) name = "REVIEWS";
         else if (has(s, "笔记|探店|动态")) name = "POSTS";
-        else if (has(s, "下单|买|(?:改成|来)[一二两三四五六七八九十0-9]+[份张]")) name = "BUY";
+        else if (has(s, "买") && TradeTurn.eligible(s)) name = "BUY";
         else if (has(s, "对比|比较|哪个好")) name = "COMPARE";
         else if (has(s, "套餐|优惠券|团购|有什么券|双人券|这张券|商品")) name = "PRODUCTS";
         else if (has(s, "换一批|换一家|下一页")) name = "MORE";
         else if (has(s, "附近|找|推荐|吃|玩|餐厅|火锅|咖啡|烧烤|美食|店铺|好店")) name = "SHOPS";
         else name = "HELP";
-        var k = Pattern.compile("火锅|咖啡|烧烤|烤肉|川菜|披萨|奶茶|日料|烤鱼|小吃|按摩|桌游|密室|电影|KTV").matcher(s);
+        var k = Pattern.compile("火锅|咖啡|甜品|烧烤|烤肉|川菜|披萨|奶茶|日料|烤鱼|小吃|按摩|桌游|密室|电影|KTV").matcher(s);
         return new Intent(
                 name,
                 k.find() ? k.group() : null,
                 number(s, "第([一二两三四五六七八九十]|[0-9]{1,3})"),
-                number(s, "(?<![第0-9])([一二两三四五六七八九十]|[0-9]{1,3})[份张]"),
+                number(s, "(?<!不是)(?<![第0-9])([一二两三四五六七八九十]|[0-9]{1,3})[份张件套]"),
                 has(s, "玩|休闲|娱乐|按摩|KTV|桌游|密室|电影") ? 2 : 1,
                 number(s, "(?:预算|人均|合计|总共|不超过|最多)\\s*([0-9]{1,6})"),
                 number(s, "([一二两三四五六七八九十]|[0-9]{1,2})个?人"),
@@ -300,13 +335,13 @@ public final class Dialogue {
     /** 先固定指代，再调用受限工具，最后更新实际显示的顺序。 */
     public static Reply respond(State s, String turn, String text, Intent i, Tools tools) {
         s.version++;
-        if (has(text, "确认下单|确认取消|^确认[。！!]?$|同意提交|直接支付|帮我支付") && !text.contains("不"))
+        if (has(text, "确认下单|确认取消|^确认[。！!]?$|同意提交|直接支付|帮我支付") && !text.contains("不") && !declinesTrade(text))
             return s.say("交易只能点击有效的确认卡提交，支付请在订单页手动完成。");
         if (s.pending != null) {
             tools.trade(s.req(turn, "DISMISS", null, 0, null));
             s.pending = null;
         }
-        if (has(text, "算了|不买|不下单|不要确认|不确认|不要取消|不用取消|先不|撤回|放弃")) return s.say("已撤回本次提议，已有订单没有改变。");
+        if (onlyWithdraw(text)) return s.say("已撤回本次提议，已有订单没有改变。");
         String op = Objects.toString(i.name(), "HELP");
         if (s.clarifyBudget && has(text, "合计|总共|总计|总预算|人均")) op = "SHOPS";
         // 交易对象和数量只允许来自明确的输入及服务器已展示列表。
@@ -394,24 +429,25 @@ public final class Dialogue {
                                                 s.keyword,
                                                 s.sort,
                                                 s.page));
-                long cap = s.totalBudgetCents() / Math.max(1, s.people);
-                list =
-                        results.stream()
-                                .filter(
-                                        c ->
-                                                s.budget <= 0
-                                                        || (c.payAmount() != null
-                                                                && c.payAmount() <= cap))
-                                .toList();
+                if (has(text,"不吃辣|不辣|不要辣|吃不了辣|免辣|不能吃辣")) s.mildOnly=true;
+                if (has(text,"可以吃辣|辣也行|辣度不限")) s.mildOnly=false;
+                boolean verify=Constraints.needsProducts(s);
+                if (verify) {
+                    var checked=new ArrayList<Card>();
+                    for (var item:results.stream().limit(10).toList()) {
+                        var shop=Constraints.verifiedShop(s,item,tools.products(item.id(),null));
+                        if (shop!=null) checked.add(shop);
+                    }
+                    list=checked;
+                } else list=results;
                 s.remaining = list.stream().skip(6).toList();
                 list = list.stream().limit(6).toList();
                 s.shops = list;
                 if (list.size() == 1) s.selectShop(list.getFirst().id());
-                caption =
-                        (s.budget > 0 ? "本页匹配结果。" : "")
-                                + (s.longitude == null ? "按所选城市查询。" : "")
-                                + (s.budget > 0 ? "按人均不超过" + money(cap) + "估算。" : "")
-                                + "可以继续问店铺评价或套餐。";
+                caption = (s.longitude == null ? "按所选城市查询。" : "")
+                        + (verify ? "已核对在售套餐。" : "")
+                        + (Constraints.routing(text) ? "路线时间尚未核实。" : "")
+                        + "可以继续问店铺评价或套餐。";
             }
             case "REVIEWS", "POSTS" -> {
                 if (s.shopId == null) return s.say("想看哪家店？请告诉我是第几家。");
@@ -428,7 +464,8 @@ public final class Dialogue {
             }
             case "PRODUCTS", "COMPARE" -> {
                 if (s.shopId == null && s.productId == null) return s.say("先选一家店，我再帮你找套餐。");
-                list = tools.products(s.shopId, s.shopId == null ? s.productId : null);
+                list = tools.products(s.shopId, s.shopId == null ? s.productId : null).stream()
+                        .filter(card -> Constraints.accepts(s,card)).toList();
                 if ("COMPARE".equals(op))
                     list =
                             list.stream()
@@ -465,7 +502,7 @@ public final class Dialogue {
                                         ? "PENDING"
                                         : has(text, "买过|已支付")
                                                 ? "PAID"
-                                                : has(text, "昨天") ? "YESTERDAY" : "ALL";
+                                                : has(text, "昨天|昨日") ? "YESTERDAY" : "ALL";
                 String target = "WALLET".equals(op) ? s.voucherId : s.orderId;
                 boolean scoped = has(text, "这家|该店|本店|那家") || has(text, "第[一二三四五六七八九十0-9]+家");
                 if (scoped && s.shopId == null) return s.say("想查哪家店？请先选择门店。");
@@ -485,10 +522,20 @@ public final class Dialogue {
                     s.orders = list;
                     s.orderId = list.size() == 1 ? list.getFirst().id() : null;
                 }
+                if (list.isEmpty()) {
+                    s.last = List.of();
+                    return s.say(switch(filter) {
+                        case "EXPIRING" -> "券包里暂时没有即将到期的券。";
+                        case "YESTERDAY" -> "昨天没有符合条件的订单。";
+                        case "PAID" -> "还未查到已付款的订单。";
+                        case "PENDING" -> "当前没有待付款订单。";
+                        default -> "ORDERS".equals(op) ? "当前没有符合条件的订单。" : "券包里暂时没有符合条件的券。";
+                    });
+                }
                 caption = "ORDERS".equals(op) ? "这是查询到的订单。" : "这是你的券包摘要，券码请在券包中查看。";
             }
             case "BUY", "CANCEL" -> {
-                if (has(text, "不要|不想|别买|别取消|不用|不要下单|不需要")) return s.say("没有提交任何交易。");
+                if (declinesTrade(text) || has(text, "不要(?!辣)|不想|别买|别取消|不用|不需要")) return s.say("没有提交任何交易。");
                 boolean buy = "BUY".equals(op);
                 String target = buy ? s.productId : s.orderId;
                 if (buy

@@ -69,6 +69,11 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(404).body(ErrorResult.of("RESOURCE_NOT_FOUND", "资源不存在"));
     }
 
+    @ExceptionHandler(org.springframework.web.HttpMediaTypeNotAcceptableException.class)
+    public ResponseEntity<Void> notAcceptable() {
+        return ResponseEntity.status(406).build();
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResult> unexpected(Exception exception) {
         log.error("[交易服务] 请求处理失败", exception);

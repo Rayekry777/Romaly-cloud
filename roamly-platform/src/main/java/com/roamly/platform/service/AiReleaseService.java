@@ -23,6 +23,7 @@ import static com.roamly.platform.service.AiPolicy.*;
 @Service
 @RequiredArgsConstructor
 public class AiReleaseService {
+    private final AiEvaluationService evaluations;
     private final AiConfigRepository store;
     private final AiRuntimeRegistry registry;
     private final TransactionTemplate transaction;
@@ -71,8 +72,12 @@ public class AiReleaseService {
     }
 
     private static Map<String, Object> checked(Revision revision) {
+        return checked(revision, false);
+    }
+
+    private static Map<String, Object> checked(Revision revision, boolean history) {
         var config = decode(revision.json());
-        if (!hash(revision.json()).equals(revision.checksum()) || !validate(config).isEmpty())
+        if (!hash(revision.json()).equals(revision.checksum()) || !validate(config, history).isEmpty())
             throw BusinessException.conflict("AI_INVALID_SNAPSHOT", "配置摘要或兼容性校验未通过");
         return config;
     }
@@ -206,6 +211,7 @@ public class AiReleaseService {
         var head = store.head(false);
         var source = target(head, command);
         preflight(source);
+        evaluations.requirePassing(source);
         var report = checkedImpact(head.active(), source);
         var result = registry.confirm(digest, binding(actor, command, source));
         var response = new LinkedHashMap<String, Object>();
@@ -239,6 +245,7 @@ public class AiReleaseService {
                 return replay;
             }
             var source = target(h, command);
+            evaluations.requirePassing(source);
             registry.verify(command.confirmationId(), binding(actor, command, source));
             var next = new Revision(h.version() + 1, action.equals("PUBLISH") ? "RELEASE" : "ROLLBACK",
                     h.active(), source.id(), source.json(), source.checksum(), actor, command.reason(),
@@ -272,7 +279,7 @@ public class AiReleaseService {
     public Map<String, Object> status(String revision) { return status(store.revision(id(revision))); }
 
     private Map<String, Object> view(Revision r) {
-        var config = checked(r);
+        var config = checked(r, true);
         var data = new LinkedHashMap<String, Object>();
         data.put("id", Long.toString(r.id()));
         data.put("kind", r.kind());
@@ -283,7 +290,7 @@ public class AiReleaseService {
         data.put("baseRevision", Long.toString(r.base()));
         data.put("sourceRevision", r.source() == null ? null : r.source().toString());
         data.put("config", config);
-        data.put("diff", diff(config(r.base()), config));
+        data.put("diff", diff(r.base() == 0 ? BASIC : checked(store.revision(r.base()), true), config));
         return data;
     }
 
@@ -322,7 +329,8 @@ public class AiReleaseService {
         String json = r == null ? encode(BASIC) : r.json();
         return Map.of("revision", h.active(), "policyEpoch", h.epoch(), "configJson", json,
                 "checksum", hash(json), "command", registry.heartbeat(heartbeat, h.active()),
-                "usageAck", registry.ingest(heartbeat));
+                "usageAck", registry.ingest(heartbeat),
+                "evaluationPending", evaluations.pending());
     }
 
     /** 即使管理员关闭页面，也独立审计发布最终结果。 */

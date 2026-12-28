@@ -7,6 +7,7 @@ import com.roamly.voice.service.dialogue.Dialogue;
 import com.roamly.voice.service.dialogue.Dialogue.*;
 
 import java.util.*;
+import java.util.concurrent.*;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
 
@@ -60,9 +61,20 @@ public final class ShoppingAgent {
     private List<Card> previousShops = List.of();
     private boolean sawWeather, sawRoute, lookedUp, tooFew, missingPeople;
     private int toolCount;
+    public record ToolTrace(String name, long elapsedMs, boolean ok) {}
+    private Consumer<ToolTrace> trace = ignored -> {};
+
+    /** 诊断仅发出白名单工具名称，不包含用户参数或私有数据。 */
+    public ShoppingAgent trace(Consumer<ToolTrace> observer) {
+        trace = Objects.requireNonNull(observer);
+        return this;
+    }
     private final Set<String> completed = new HashSet<>();
     private String weatherReport = "";
     private boolean currentReference;
+    private boolean earlyShop;
+    private String firstCaption;
+    private final Set<String> excludeShops = new HashSet<>();
     private java.util.function.BiConsumer<String, Card> publish;
 
     /** 仅发布已校验的独立答复记录。普通文本的第二个参数为空。 */
@@ -94,7 +106,63 @@ public final class ShoppingAgent {
         return t.matches("(你好|您好|嗨|谢谢|多谢|帮助|你是谁|你能做什么|你会什么|怎么用)[啊呀呢吗！!？?。 ]*");
     }
 
+    /** 对含糊指代只给出只读追问，明确的页面用语和序号仍走原来的选择逻辑。 */
+    private Reply clarifyReference() {
+        if (!state.turnEvents || state.last.isEmpty() || Dialogue.fallback(text).index() != 0
+                || !has(text,"那个|那家|那款|它的|刚才的|上一个|之前的")
+                || has(text,"这家|这款|本店|当前页|换一家|换一批|重新推荐|对比|比较")
+                || state.last.stream().anyMatch(c -> !Set.of("SHOP","PRODUCT").contains(c.kind()))) return null;
+        boolean product = "PRODUCT".equals(state.last.getFirst().kind());
+        boolean page = state.shopId != null || state.productId != null;
+        var first = state.last.getFirst();
+        if (state.last.size()==1 && (state.productId == null || product && state.productId.equals(first.id()))
+                && (state.shopId == null || state.shopId.equals(first.shopId()))) return null;
+        String suffix = has(text,"评价|口碑|点评") ? "的评价" : has(text,"笔记|探店") ? "的探店笔记" : "有哪些套餐";
+        var options = new ArrayList<String>();
+        if (page) options.add((state.productId == null ? "这家" : "这款") + suffix);
+        for (int i=1;i<=Math.min(state.last.size(),page?2:3);i++)
+            options.add("第"+i+(product?"款":"家")+suffix);
+        return new Reply(page?"你想了解当前页面，还是上次推荐里的某一项？":"你指的是上次推荐的第几项？",
+                List.of(),++state.version,null,null,"COMPLETED","AI",null,null,List.of(),options,List.of(),false);
+    }
+
+    private Set<String> previews = Set.of();
+    private String proposal;
+
+    /** 仅第一步暴露无副作用的意图工具。框架执行器不注册任何交易工具。 */
+    public void offerPreviews(Set<String> names) {
+        if (!Set.of("previewPurchase","previewCancel").containsAll(names)) throw new IllegalArgumentException();
+        previews = Set.copyOf(names);
+    }
+
+    public String proposal() { return proposal; }
+
     public Reply ask(boolean flashAvailable) {
+        if (state.assistantV2 && text.matches("(?:对比|比较)(?:一下)?前[两二2]家[。？！!?]?")
+                && state.last.size()>=2 && state.last.subList(0,2).stream().allMatch(c -> "SHOP".equals(c.kind()))
+                && policy!=null && policy.permits("searchShops")) {
+            var pair=List.copyOf(state.last.subList(0,2));
+            state.shops=state.last=pair;
+            String summary=pair.stream().map(c -> c.title()+(c.payAmount()==null?" · 暂无人均数据":" · 人均"+Dialogue.money(c.payAmount())))
+                    .collect(java.util.stream.Collectors.joining("，"));
+            return new Reply(summary+"。想继续对比套餐还是口碑？",pair,++state.version,null);
+        }
+        if (state.assistantV2 && state.productId!=null && has(text,"这款|这个套餐")
+                && has(text,"适合|够吃") && Dialogue.fallback(text).people()>0) {
+            require("listProducts");
+            int people=Dialogue.fallback(text).people();
+            state.people=people;
+            var products=sources.products(null,state.productId).stream()
+                    .filter(c -> "PRODUCT".equals(c.kind()) && state.productId.equals(c.id())).toList();
+            state.last=state.products=products;
+            if (products.size()!=1 || products.getFirst().minPeople()==null || products.getFirst().maxPeople()==null)
+                return new Reply("这款套餐还没有可核实的适用人数，建议先向门店确认。",List.of(),++state.version,null);
+            var p=products.getFirst();
+            String answer=people>=p.minPeople() && people<=p.maxPeople() ? "人数合适" : "人数不在建议范围内";
+            return new Reply(answer+"。这款套餐标注适合 "+p.minPeople()+" 至 "+p.maxPeople()+" 人。",products,++state.version,null);
+        }
+        var clarification = clarifyReference();
+        if (clarification != null) return clarification;
         boolean flash = simple(text);
         String shop = state.shopId, product = state.productId, city = state.cityCode;
         int category = state.category;
@@ -138,13 +206,44 @@ public final class ShoppingAgent {
                                         : state.shopId != null ? "门店" : "列表")
                                 + "。本轮问题："
                                 + clean(text)));
-        String prose = "";
+        var turn = new AgentScopeTurn(allowed, deadline,
+                () -> decide(flash, flashAvailable, allowed), this::dispatch);
+        turn.execute(messages.getFirst().text(), messages.getLast().text());
+        checkTime();
+        if (proposal != null) return new Reply("正在核对选择",List.of(),state.version,null);
+        if (streamed != null) return streamed;
+        if (missingTools() && !flash) throw new IllegalStateException("missing requested evidence");
+        if (!lookedUp) candidates = List.of();
+        return answer(prose, flash);
+    }
+
+    private int rounds;
+    private String prose = "";
+    private Reply streamed;
+
+    /** 每次框架请求推理时重新检查证据、策略和总预算。缺少必要事实最多在预算内要求模型纠正。 */
+    private Step decide(boolean flash, boolean flashAvailable, Set<String> allowed) {
         int toolLimit = policy == null ? 8 : policy.config().tools().maxCalls();
         boolean summarize = false;
-        for (int i = 0; i < 4; i++) {
+        while (rounds < 4) {
+            int i = rounds++;
             checkTime();
             progress.accept(i == 0 ? "PLANNING" : "ANSWER");
             boolean finalStep = i == 3 || summarize || toolCount >= toolLimit || selectionComplete();
+            // 明确指向当前门店时直接取该店的在售套餐，避免规划器重复检索到达工具上限。
+            // 其他套餐查询仅在最后一次机会补查。两条路径仍通过相同的工具权限和预算校验。
+            boolean currentShop = i==0 && currentReference && state.shopId!=null
+                    && state.productId==null && !has(text,"对比|比较|哪家|换一批");
+            if (state.assistantV2 && (currentShop || i==2) && !flash && !finalStep && toolCount<toolLimit
+                    && "listProducts".equals(required()) && allowed.contains("listProducts")
+                    && Dialogue.fallback(text).index()==0 && previousShops.isEmpty()) {
+                var call=new Call(UUID.randomUUID().toString(),"listProducts",Map.of());
+                validate(call);
+                Step recovery=new Step("",List.of(call));
+                earlyShop=false;
+                messages.add(new Message("assistant","",recovery.calls(),null));
+                return recovery;
+            }
             if (finalStep && !flash && missingTools())
                 throw new IllegalStateException("missing requested evidence");
             boolean recommendations = lookedUp && (is("SHOP") || is("PRODUCT"))
@@ -152,26 +251,41 @@ public final class ShoppingAgent {
             if (publish != null && (flash || recommendations && !missingTools()
                     && (finalStep || is("PRODUCT") || "SHOPS".equals(Dialogue.fallback(text).name())
                         || state.budget == 0 && state.people == 0 && !state.mildOnly))) {
-                return summarize(flash, flashAvailable);
+                streamed = summarize(flash, flashAvailable);
+                return new Step(streamed.caption(), List.of());
             }
             if (finalStep && lookedUp && !summarize) {
                 messages.add(Message.text("user", "事实查询已经结束，不再调用工具。仅依据已返回资料按要求选出候选，"
                         + "第一行用方括号写候选序号，第二行用简短中文说明具体理由。"
                         + "不要重复数值、链接或天气来源，不要输出工具名称、标签或代码。"));
             }
+            var choices = new TreeSet<>(allowed);
+            if (!flash && !finalStep && i==0 && !previews.isEmpty()) {
+                choices.addAll(previews);
+                messages.add(Message.text("system","当且仅当用户本人现在明确要求购买或取消待付款订单，单独调用相应 preview 工具请求核价。不可自行填参或声称提交。咨询、含糊、假设、转述、否定、评价和历史单查询不得调用。"));
+            }
             Step step =
                     port.complete(
                             flash && flashAvailable,
                             List.copyOf(messages),
-                            finalStep ? Set.of() : allowed,
+                            finalStep ? Set.of() : choices,
                             deadline);
+            if (step.calls().stream().anyMatch(c -> c.name().startsWith("preview"))) {
+                var call = step.calls().getFirst();
+                if (step.calls().size()!=1 || i!=0 || !choices.contains(call.name())
+                        || !previews.contains(call.name()) || !call.args().isEmpty())
+                    throw new IllegalArgumentException("invalid preview");
+                checkTime();
+                proposal = call.name();
+                return new Step("正在核对选择", List.of());
+            }
             if (step.calls().isEmpty()) {
                 if (!flash && i < 3 && missingTools()) {
                     messages.add(Message.text("user", "请先完成缺少的事实查询，不要猜测。" + required()));
                     continue;
                 }
                 prose = step.text();
-                break;
+                return step;
             }
             if (finalStep || flash)
                 throw new IllegalStateException("tool budget");
@@ -186,41 +300,57 @@ public final class ShoppingAgent {
                 summarize = true;
                 continue;
             }
-            messages.add(new Message("assistant", step.text(), step.calls(), null));
             for (Call call : step.calls()) {
-                checkTime();
-                if (!allowed.contains(call.name()))
-                    throw new IllegalArgumentException("unknown tool");
+                if (!allowed.contains(call.name())) throw new IllegalArgumentException("unknown tool");
                 validate(call);
-                toolCount++;
-                String key =
-                        call.name()
-                                + new TreeMap<>(call.args())
-                                + (Set.of(
-                                                        "listProducts",
-                                                        "readReviews",
-                                                        "readPosts",
-                                                        "planRoute",
-                                                        "compareProducts")
-                                                .contains(call.name())
-                                        ? candidates.stream().map(Card::id).toList().toString()
-                                        : "");
-                // 门店按实际 Query 复用结果，避免模型换一个泛词重查，或取到上一次关键词的候选。
-                boolean shopSearch = call.name().equals("searchShops");
-                String value = shopSearch ? null : results.get(key);
-                if (value == null) {
-                    value = invoke(call);
-                    if (!shopSearch) results.put(key, value);
-                }
-                messages.add(new Message("tool", value, List.of(), call.id()));
             }
+            earlyShop = publish != null && step.calls().size()==1 && !flash
+                    && "searchShops".equals(step.calls().getFirst().name()) && needsProducts(state)
+                    && "SHOPS".equals(Dialogue.fallback(text).name()) && !state.clarifyBudget
+                    && !weather(text) && state.travelMode==null && personal.isEmpty()
+                    && !has(text, "最近|附近|对比|比较|第|最便宜|只要|一家|两家|1家|2家|下单|购买");
+            messages.add(new Message("assistant", step.text(), step.calls(), null));
+            return step;
         }
-        checkTime();
-        if (missingTools() && !flash) {
-            throw new IllegalStateException("missing requested evidence");
+        throw new IllegalStateException("model budget");
+    }
+
+    private String dispatch(Call call) {
+        long started = System.nanoTime();
+        boolean completed = false;
+        try {
+            require(call.name());
+            String output = runTool(call);
+            completed = true;
+            return output;
+        } finally {
+            trace.accept(new ToolTrace(call.name(),TimeUnit.NANOSECONDS.toMillis(System.nanoTime()-started),completed));
         }
-        if (!lookedUp) candidates = List.of();
-        return answer(prose, flash);
+    }
+
+    private String runTool(Call call) {
+        toolCount++;
+        String key =
+                call.name()
+                        + new TreeMap<>(call.args())
+                        + (Set.of(
+                                                "listProducts",
+                                                "readReviews",
+                                                "readPosts",
+                                                "planRoute",
+                                                "compareProducts")
+                                        .contains(call.name())
+                                ? candidates.stream().map(Card::id).toList().toString()
+                                : "");
+        // 门店按实际 Query 复用结果，避免模型换一个泛词重查，或取到上一次关键词的候选。
+        boolean shopSearch = call.name().equals("searchShops");
+        String value = shopSearch ? null : results.get(key);
+        if (value == null) {
+            value = invoke(call);
+            if (!shopSearch) results.put(key, value);
+        }
+        messages.add(new Message("tool", value, List.of(), call.id()));
+        return value;
     }
 
     private static final Pattern GROUP =
@@ -236,6 +366,10 @@ public final class ShoppingAgent {
     private Reply summarize(boolean flash, boolean flashAvailable) {
         var records = new ArrayList<Integer>();
         var captions = new ArrayList<String>();
+        if (firstCaption != null) {
+            records.add(1);
+            captions.add(firstCaption);
+        }
         StringBuilder pending = new StringBuilder();
         boolean ordered = !"RECOMMENDED".equals(state.sort) || state.travelMode != null;
         if (!flash) {
@@ -243,6 +377,7 @@ public final class ShoppingAgent {
                     + "每行结尾换行，最多三行。用户指定数量时，符合要求的候选充足就按指定数量选，"
                     + "不足时只列符合要求的，不为凑数放宽条件。每行使用不同的最新候选序号。"
                     + "理由不重复店名，不含数字、价格、链接、序号、气象、路程或操作承诺。"
+                    + (firstCaption==null ? "" : "已展示候选一，仅补充其余符合条件的候选，最多两行。")
                     + (ordered ? "须按候选原序输出。" : "") + "候选为：" + facts(candidates)));
         }
         Consumer<String> record = line -> {
@@ -279,6 +414,7 @@ public final class ShoppingAgent {
                 }
             }
             String display = captions.isEmpty() && !weatherReport.isEmpty() ? weatherReport + "。" + reason : reason;
+            checkTime();
             publish.accept(display, card);
             if (card != null) records.add(ref);
             captions.add(reason);
@@ -414,6 +550,12 @@ public final class ShoppingAgent {
             case "nextPage" -> {
                 require("searchShops");
                 candidates = filter(state.remaining);
+                // 从历史恢复时没有未展示的缓存。重查同一页并排除已见门店，不跳过余项。
+                if (candidates.isEmpty() && state.page==0 && !state.shops.isEmpty()) {
+                    state.shops.forEach(c -> excludeShops.add(c.id()));
+                    state.page=1;
+                    candidates=search();
+                }
                 if (candidates.isEmpty() && !state.shops.isEmpty()) {
                     state.page = Math.max(1, state.page) + 1;
                     candidates = search();
@@ -424,14 +566,16 @@ public final class ShoppingAgent {
                 if (ref > 0 && shop == null && !(currentReference && state.productId != null))
                     return "门店序号不在当前结果中，请用户重新选择";
                 var gathered = new ArrayList<Card>();
-                if (shop != null) gathered.addAll(sources.products(shop, null));
+                if (shop != null) gathered.addAll(productsFor(shop));
                 else if (state.productId != null)
                     gathered.addAll(sources.products(null, state.productId));
                 else {
                     List<Card> shops = is("SHOP") ? candidates : search(false);
-                    for (Card c : shops.stream().limit(5).toList()) {
+                    var shortlist = shops.stream().limit(5).toList();
+                    for (Card c : shortlist) {
                         checkTime();
-                        gathered.addAll(sources.products(c.id(), null));
+                        prefetch(shortlist,c);
+                        gathered.addAll(productsFor(c.id()));
                     }
                 }
                 candidates = filter(gathered);
@@ -519,21 +663,110 @@ public final class ShoppingAgent {
         var query = new Query(state.cityCode, state.longitude, state.latitude, state.category,
                 state.keyword, sort, Math.max(1, state.page));
         var shops = shopResults.computeIfAbsent(query, sources::shops);
+        if (!excludeShops.isEmpty())
+            shops=shops.stream().filter(c -> !excludeShops.contains(c.id())).toList();
         if ("RECOMMENDED".equals(sort) && !preferences.isEmpty()) {
             shops =
                     shops.stream()
                             .sorted(Comparator.comparingInt(this::preferenceScore).reversed())
                             .toList();
         }
-        if (!estimate || state.budget <= 0 || state.clarifyBudget) return shops;
-        return shops.stream()
-                .filter(
-                        c ->
-                                c.payAmount() != null
-                                        && c.payAmount()
-                                                <= state.totalBudgetCents()
-                                                        / Math.max(1, state.people))
-                .toList();
+        if (estimate && state.perHead && state.people==0 && state.budget>0 && !state.mildOnly) {
+            warnings.add("仅按门店人均估算，请补充人数以核实套餐实付");
+            return shops.stream().filter(c -> c.payAmount()!=null && c.payAmount()<=state.totalBudgetCents()).toList();
+        }
+        return estimate ? verifyShops(shops) : shops;
+    }
+
+    private final Map<String,List<Card>> productCache = new HashMap<>();
+    private int productRequests;
+
+    private static final java.util.concurrent.Semaphore READS = new java.util.concurrent.Semaphore(12);
+
+    /** 每次只并发读取相邻两家，按展示顺序合并。子线程只触及公开目录，主线程持有缓存和预算。 */
+    private void prefetch(List<Card> shops,Card current) {
+        if (!state.assistantV2 || productRequests>8 || productCache.containsKey(current.id())) return;
+        int index=shops.indexOf(current);
+        if (index<0 || index+1>=shops.size()) return;
+        String next=shops.get(index+1).id();
+        if (next.equals(current.id()) || productCache.containsKey(next) || !READS.tryAcquire()) return;
+        var read=new java.util.concurrent.FutureTask<>(() -> List.copyOf(sources.products(next,null)));
+        productRequests++;
+        Thread.startVirtualThread(() -> {
+            try { read.run(); } finally { READS.release(); }
+        });
+        try {
+            productsFor(current.id());
+            var values=read.get(Math.max(1,deadline-System.nanoTime()),java.util.concurrent.TimeUnit.NANOSECONDS);
+            checkTime();
+            productCache.put(next,values);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new java.util.concurrent.CancellationException();
+        } catch (java.util.concurrent.ExecutionException | java.util.concurrent.TimeoutException failed) {
+            checkTime();
+            Throwable cause=failed.getCause();
+            while (cause!=null && cause.getCause()!=null && cause.getCause()!=cause) cause=cause.getCause();
+            if (cause instanceof java.net.SocketTimeoutException || cause instanceof java.net.http.HttpTimeoutException
+                    || cause instanceof java.util.concurrent.TimeoutException) retryOnly.add(next);
+            else {
+                productCache.put(next,List.of());
+                if (!warnings.contains("部分套餐未能核实，已跳过")) warnings.add("部分套餐未能核实，已跳过");
+            }
+        } finally { if (!read.isDone()) read.cancel(true); }
+    }
+    private final Set<String> retryOnly=new HashSet<>();
+
+    /** 轮内共用候选证据，超时只补查一次，业务错误不自动重试。 */
+    private List<Card> productsFor(String id) {
+        checkTime();
+        if (productCache.containsKey(id)) return productCache.get(id);
+        for (int attempt=retryOnly.remove(id)?1:0; attempt<2 && productRequests<10; attempt++) {
+            checkTime();
+            productRequests++;
+            try {
+                var products=List.copyOf(sources.products(id,null));
+                checkTime();
+                productCache.put(id,products);
+                return products;
+            } catch (RuntimeException failure) {
+                checkTime();
+                Throwable cause=failure;
+                while (cause.getCause()!=null && cause.getCause()!=cause) cause=cause.getCause();
+                if (attempt==0 && (cause instanceof java.net.SocketTimeoutException
+                        || cause instanceof java.net.http.HttpTimeoutException
+                        || cause instanceof java.util.concurrent.TimeoutException)) continue;
+                break;
+            }
+        }
+        checkTime();
+        if (!warnings.contains("部分套餐未能核实，已跳过")) warnings.add("部分套餐未能核实，已跳过");
+        productCache.put(id,List.of());
+        return List.of();
+    }
+
+    private List<Card> verifyShops(List<Card> shops) {
+        if (!needsProducts(state) || shops.isEmpty()) return shops;
+        require("listProducts");
+        progress.accept("SEARCH");
+        var verified = new ArrayList<Card>();
+        for (var shop: shops) {
+            if (productRequests>=10 && !productCache.containsKey(shop.id()) || verified.size()>=6) break;
+            prefetch(shops,shop);
+            if (!"SHOP".equals(shop.kind())) continue;
+            var result=verifiedShop(state,shop,productsFor(shop.id()));
+            if (result==null) continue;
+            verified.add(result);
+            if (earlyShop && verified.size()==1) {
+                checkTime();
+                firstCaption = state.mildOnly ? "这家有明确标注不辣的在售套餐，价格和内容见卡片。"
+                        : "已按你的条件核对这家的在售套餐，实付价见卡片。";
+                publish.accept(firstCaption,result);
+            }
+        }
+        if (!verified.isEmpty()) evidence.add("逐店核对在售套餐，套餐价与门店人均分开显示");
+        tooFew=verified.isEmpty();
+        return List.copyOf(verified);
     }
 
     private int preferenceScore(Card card) {
@@ -571,6 +804,51 @@ public final class ShoppingAgent {
         return list;
     }
 
+    /** 补查仅以当前已展示的候选为依据，不允许模型选择新的目标或改变序号。 */
+    public Reply supplementRoutes(Consumer<List<Card>> onRoutes) {
+        progress.accept("ROUTE");
+        var original = state.last;
+        if (original.isEmpty() || state.pending != null || state.longitude == null || state.latitude == null
+                || original.stream().anyMatch(c -> !Set.of("SHOP","PRODUCT").contains(c.kind())
+                    || c.shopId() == null || c.actionId() != null)) throw new IllegalArgumentException("route source");
+        var verified = routes(original).stream().filter(c -> c.routeSeconds() != null && c.routeSeconds()>0).toList();
+        var cards = original.stream().map(c -> verified.stream()
+                .filter(v -> v.kind().equals(c.kind()) && c.id().equals(v.id())).findFirst()
+                .orElseGet(() -> c.location(c.longitude(),c.latitude(),null,null,null,null))).toList();
+        state.last = cards;
+        if ("SHOP".equals(cards.getFirst().kind())) state.shops = cards;
+        else state.products = cards;
+        onRoutes.accept(cards);
+        String caption = "暂无可核实的路线，未按距离调整推荐。";
+        if (!verified.isEmpty()) {
+            var nearest = verified.getFirst();
+            int index = cards.indexOf(nearest)+1;
+            String mode = "DRIVE".equals(nearest.travelMode()) ? "驾车" : "步行";
+            caption = "已补充 " + verified.size() + " 张卡片的路线。已核实的结果中，第 " + index + " 项"
+                    + mode + "约 " + ((nearest.routeSeconds()+59)/60) + " 分钟，用时最短。";
+            // 只传相对用时，不将坐标和起点名称发送给语言模型。建议限于核实过的选项。
+            progress.accept("ANSWER");
+            try {
+                var times = verified.stream().map(c -> Long.toString(c.routeSeconds())).toList();
+                var suggestion = port.complete(false, List.of(
+                        Message.text("system","根据按升序排列的路线秒数，选择一个后续建议。只返回 NEAR、COMPARE 或 MORE。只有多条路线才允许 COMPARE。"),
+                        Message.text("user",mode + " " + times)), Set.of(),deadline);
+                caption += switch (suggestion.text().strip()) {
+                    case "COMPARE" -> verified.size()>1 ? "要对比这些选项吗？" : "";
+                    case "NEAR" -> "要了解用时最短的这一项吗？";
+                    case "MORE" -> "要再看看其他选择吗？";
+                    default -> "";
+                };
+            } catch (RuntimeException unavailable) {
+                checkTime();
+                warnings.add("补充建议暂不可用，已保留核实的路线");
+            }
+        }
+        checkTime();
+        return new Reply(caption,cards,++state.version,null,null,"COMPLETED","AI",null,null,
+                List.copyOf(warnings),List.of(),List.copyOf(evidence),false);
+    }
+
     private List<Card> routes(List<Card> input) {
         require("planRoute");
         sawRoute = true;
@@ -579,7 +857,7 @@ public final class ShoppingAgent {
                         .map(c -> c.location(c.longitude(), c.latitude(), null, null, null, null))
                         .toList();
         if (state.longitude == null || state.latitude == null || !matchesOrigin(state, text)) {
-            warnings.add("请在小程序选择出发点，暂时无法估算路线");
+            warnings.add("路线未核实。请选择出发点，或回复“只看同城”忽略路程限制");
             return state.walkMinutes > 0 ? List.of() : input;
         }
         var origin =
@@ -589,40 +867,54 @@ public final class ShoppingAgent {
                         Objects.toString(state.originLabel, "当前位置"));
         boolean drive = "DRIVE".equals(state.travelMode);
         var out = new ArrayList<Card>();
-        Map<String, Card> checked = new HashMap<>();
-        for (Card item : input) {
-            if (!Set.of("SHOP", "PRODUCT").contains(item.kind()) || item.shopId() == null) continue;
-            if (checked.size() >= 3 && !checked.containsKey(item.shopId())) break;
-            checkTime();
-            try {
-                var c = checked.get(item.shopId());
-                if (!checked.containsKey(item.shopId())) {
-                    checked.put(item.shopId(), null);
-                    Point end = sources.destination(item.shopId());
-                    var route = port.route(origin, end, drive, deadline);
-                    c =
-                            item.location(
-                                    end.longitude(),
-                                    end.latitude(),
-                                    route.meters(),
-                                    route.seconds(),
-                                    drive ? "DRIVE" : "WALK",
-                                    origin.label());
-                    checked.put(item.shopId(), c);
-                }
-                if (c != null
-                        && (state.walkMinutes == 0 || c.routeSeconds() <= state.walkMinutes * 60L))
-                    out.add(
-                            item.location(
-                                    c.longitude(),
-                                    c.latitude(),
-                                    c.routeMeters(),
-                                    c.routeSeconds(),
-                                    c.travelMode(),
-                                    origin.label()));
-            } catch (RuntimeException unavailable) {
-                if (!warnings.contains("部分门店路线无法核实")) warnings.add("部分门店路线无法核实");
+        // 每店仅查一次。只在发起线程合并事实，超时或被打断的任务不能修改对话。
+        var targets=new LinkedHashMap<String,Card>();
+        for(var item:input) {
+            if(item.shopId()!=null && Set.of("SHOP","PRODUCT").contains(item.kind()))
+                targets.putIfAbsent(item.shopId(),item);
+            if(targets.size()==3) break;
+        }
+        Map<String,Card> checked=new HashMap<>();
+        long until=Math.min(deadline-TimeUnit.MILLISECONDS.toNanos(150),System.nanoTime()+TimeUnit.SECONDS.toNanos(3));
+        ExecutorService pool=Executors.newVirtualThreadPerTaskExecutor();
+        var completed=new ExecutorCompletionService<Card>(pool);
+        try {
+            for(var item:targets.values()) {
+                checkTime();
+                completed.submit(()->{
+                    if(System.nanoTime()>=until) return null;
+                    Point end=sources.destination(item.shopId());
+                    checkTime();
+                    if(end==null || System.nanoTime()>=until) return null;
+                    var route=port.route(origin,end,drive,until);
+                    if(route==null || route.seconds()<=0 || route.meters()<0 || System.nanoTime()>=until) return null;
+                    return item.location(end.longitude(),end.latitude(),route.meters(),route.seconds(),
+                            drive?"DRIVE":"WALK",origin.label());
+                });
             }
+            for(int i=0;i<targets.size();i++) {
+                var next=completed.poll(Math.max(0,until-System.nanoTime()),TimeUnit.NANOSECONDS);
+                if(next==null) break;
+                try {
+                    var c=next.get();
+                    if(c!=null) checked.put(c.shopId(),c);
+                } catch(ExecutionException failure) {
+                    checkTime();
+                }
+            }
+        } catch(InterruptedException stop) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("turn interrupted");
+        } finally {
+            pool.shutdownNow();
+        }
+        checkTime();
+        if(checked.size()<targets.size()) warnings.add("部分门店路线无法核实");
+        for(var item:input) {
+            var c=checked.get(item.shopId());
+            if(c!=null && (state.walkMinutes==0 || c.routeSeconds()<=state.walkMinutes*60L))
+                out.add(item.location(c.longitude(),c.latitude(),c.routeMeters(),c.routeSeconds(),
+                        c.travelMode(),origin.label()));
         }
         if (!out.isEmpty()) evidence.add((drive ? "驾车" : "步行") + "路线 · 门店坐标可能为参考点，请核对实际入口");
         if (out.isEmpty() && state.walkMinutes == 0) return input;
@@ -711,7 +1003,7 @@ public final class ShoppingAgent {
         if (is("SHOP") || is("PRODUCT")) state.goal = state.category == 2 ? "休闲娱乐" : "餐饮";
         if (missingPeople && is("PRODUCT")) warnings.add("部分套餐适用人数未核实");
         String advice = clean(raw);
-        if (is("SHOP") && state.mildOnly) warnings.add("门店不代表套餐辣度，请先核对套餐");
+        if (is("SHOP") && state.mildOnly) warnings.add("不辣条件仅适用于已核对的套餐");
         if (has(
                         advice,
                         "已支付|已(为你|帮你)?(购买|确认|取消|下单)|支付成功|已扣款|已提交|验证码|二维码|免单|抵扣|下单成功|取消成功|已退款|已核销|保证有位|保证到达|已隐藏|[0-9]+ *[元度℃分]|¥|￥")
@@ -724,7 +1016,7 @@ public final class ShoppingAgent {
             advice = is("ORDER") ? "订单状态以卡片为准。" : "以下是已购券，到店使用前请确认有效期和剩余次数。";
         if (sawRoute && evidence.stream().noneMatch(e -> e.contains("路线"))) advice = "";
         if (lookedUp && cards.isEmpty())
-            advice = tooFew ? "没有找到符合全部条件的套餐，是否调整条件？" : "暂时没有可核实的匹配项，请换个条件。";
+            advice = tooFew ? "已核验的范围内没有符合全部条件的套餐，是否调整条件？" : "暂时没有可核实的匹配项，请换个条件。";
         if (advice.isBlank()) advice = cards.isEmpty() ? "目前没有足够资料给出建议。" : "已根据查询结果筛选，价格和使用条件请看卡片。";
         if (!weatherReport.isEmpty()) advice = weatherReport + "。" + advice;
         List<String> followUps = List.of();
@@ -738,6 +1030,16 @@ public final class ShoppingAgent {
                 followUps = List.of("两个人", "四个人", "换一批");
             } else followUps = List.of("换一批", is("SHOP") ? "第一家的评价" : "对比套餐");
         }
+        if (lookedUp && cards.isEmpty() && needsProducts(state)) {
+            if (state.walkMinutes>0 && (state.longitude==null || state.latitude==null)) {
+                advice="尚未选择出发点，不能确认路程。可以选点后重查，或先看同城套餐。";
+                followUps=List.of("只看同城，按原条件推荐");
+            } else if (state.budget>0 && !state.clarifyBudget) {
+                advice="已核验的范围内没有满足全部条件的套餐。要保留人数和口味，放宽预算再查吗？";
+                followUps=List.of("不限预算，重新找吃的","换一批");
+            }
+        }
+        if (state.noCilantro) warnings.add("套餐未标明是否含香菜，请先向门店确认能否去掉");
         if (!warnings.isEmpty()) advice += " " + String.join("。", warnings) + "。";
         return new Reply(
                 advice,

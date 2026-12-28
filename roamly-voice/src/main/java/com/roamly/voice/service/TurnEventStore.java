@@ -87,10 +87,25 @@ public final class TurnEventStore {
             throw new CancellationException("inactive turn");
     }
 
+    static String reference(String generation) {
+        return UUID.nameUUIDFromBytes(generation.getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString().substring(0,13);
+    }
+
     void stage(String stage, String work) {
         long seq = length();
         append(seq, work, List.of(line(seq+1, "stage", Map.of("stage", stage))));
     }
+
+    /** 路线事件不含价格、交易字段、起点坐标，客户端必须同时匹配来源和卡片。 */
+    void publishRoutes(String sourceTurnId, List<Card> cards) {
+        long seq = length();
+        var patches = cards.stream().map(c -> new RouteFields(c.kind(), c.id(), c.shopId(),
+                c.longitude(), c.latitude(), c.routeMeters(), c.routeSeconds(), c.travelMode(), c.originLabel())).toList();
+        append(seq,"",List.of(line(seq+1,"routePatch",Map.of("sourceTurnId",sourceTurnId,"patches",patches))));
+    }
+
+    private record RouteFields(String kind, String id, String shopId, Double longitude, Double latitude,
+            Long routeMeters, Long routeSeconds, String travelMode, String originLabel) {}
 
     void publish(String text, Card card, int ordinal) {
         long seq = length();
@@ -165,6 +180,19 @@ public final class TurnEventStore {
         var meta = new LinkedHashMap<String,Object>();
         meta.put("contextVersion",reply.contextVersion());
         meta.put("mode",reply.mode());
+        if (state.assistantV2) {
+            Map<String,String> filters=new LinkedHashMap<>();
+            if (state.people>0) filters.put("people",state.people+"人");
+            if (state.budget>0) filters.put("budget",(state.perHead?"人均":state.clarifyBudget?"预算":"合计")+state.budget+"元");
+            if (state.mildOnly) filters.put("mildOnly","不辣");
+            if (state.noCilantro) filters.put("noCilantro","不要香菜");
+            if (state.keyword!=null && state.keyword.matches("咖啡|甜品|烧烤|烤肉|火锅|川菜|披萨|奶茶|日料|烤鱼|小吃|按摩|桌游|密室|电影|KTV"))
+                filters.put("keyword",state.keyword);
+            meta.put("filters",filters);
+            meta.put("traceId",reference(generation));
+            if (state.question!=null && state.question.version()==state.version)
+                meta.put("question",state.question.slot());
+        }
         meta.put("status",reply.status());
         if (state.conversationId != null) {
             meta.put("conversationId",state.conversationId);

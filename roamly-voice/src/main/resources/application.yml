@@ -48,3 +48,7 @@ voice:
     enabled: ${VOICE_AUDIO_ENABLED:false}
   api-key: ${DASHSCOPE_API_KEY:}
   origin: ${VOICE_ORIGIN:https://servicewechat.com}
+
+logging:
+  level:
+    io.agentscope: WARN

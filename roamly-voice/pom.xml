@@ -9,6 +9,16 @@
   </parent>
   <artifactId>roamly-voice</artifactId>
   <dependencies>
+    <dependency>
+      <groupId>io.agentscope</groupId>
+      <artifactId>agentscope-durable-runtime</artifactId>
+      <version>${agentscope.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>io.agentscope</groupId>
+      <artifactId>agentscope-core</artifactId>
+      <version>${agentscope.version}</version>
+    </dependency>
     <dependency><groupId>com.roamly</groupId><artifactId>roamly-api</artifactId><version>${project.version}</version></dependency>
     <dependency><groupId>com.roamly</groupId><artifactId>roamly-infrastructure</artifactId><version>${project.version}</version></dependency>
     <dependency><groupId>org.springframework.cloud</groupId><artifactId>spring-cloud-starter-openfeign</artifactId></dependency>

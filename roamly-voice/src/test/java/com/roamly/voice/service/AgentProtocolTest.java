@@ -82,6 +82,7 @@ class AgentProtocolTest {
         StringRedisTemplate redis = mock(StringRedisTemplate.class);
         ValueOperations<String, String> values = mock(ValueOperations.class);
         when(redis.opsForValue()).thenReturn(values);
+        when(redis.opsForSet()).thenReturn(mock(SetOperations.class));
         ListOperations<String,String> lists=mock(ListOperations.class);
         when(redis.opsForList()).thenReturn(lists);
         when(lists.size(anyString())).thenAnswer(i -> (long)events(i.getArgument(0)).size());
@@ -329,7 +330,8 @@ class AgentProtocolTest {
             });
             var sid = sessions.open(new VoiceSessions.Open(null,"610100",null,null,null,null,
                     List.of("turnEventsV1","interruptV1"))).sessionId();
-            var pending = sessions.turn(sid,ask("西安两个人吃晚饭，合计100元，有什么推荐？"));
+            // 此用例只提供门店，验证模型流顺序。预算与人数由套餐事实用例单独验证。
+            var pending = sessions.turn(sid,ask("西安吃晚饭，有什么推荐？"));
             assertEquals("RUNNING",pending.status());
             assertTrue(waiting.await(2,TimeUnit.SECONDS));
             var streaming = sessions.stream(sid,"t1",0);
@@ -376,6 +378,57 @@ class AgentProtocolTest {
         }
     }
 
+    private Reply awaitCompletion(String sid, String turn) throws Exception {
+        for (int i=0;i<300;i++) {
+            var result=sessions.progress(sid,turn);
+            if (!"RUNNING".equals(result.status()) && store.keySet().stream().noneMatch(k->k.endsWith(":busy"))) {
+                assertEquals("COMPLETED",result.status());
+                return result;
+            }
+            Thread.sleep(10);
+        }
+        throw new AssertionError("turn did not finish");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void routeSupplementBindsVersionAndReplaysOnlyThePatchAndSummary() throws Exception {
+        when(model.available(Feature.PLUS)).thenReturn(true);
+        when(model.available(Feature.ROUTE)).thenReturn(true);
+        when(model.complete(eq(false),anyList(),anySet(),anyLong()))
+                .thenReturn(new Step("",List.of(new Call("a","searchShops",Map.of()))))
+                .thenReturn(new Step("NEAR",List.of()));
+        when(model.summarize(eq(false),anyList(),anyLong(),any())).thenAnswer(i -> {
+            ((java.util.function.Consumer<String>)i.getArgument(3)).accept("[1]适合尝试本地面食。\n");
+            return new Step("",List.of());
+        });
+        when(tools.destination("1")).thenReturn(new Point(108.1,34,"面馆"));
+        when(model.route(any(),any(),eq(false),anyLong())).thenReturn(new Route(550,480));
+        var session=sessions.open(new VoiceSessions.Open(null,"610100",null,null,null,null,
+                List.of("turnEventsV1","routePatchV1")));
+        assertTrue(session.capabilities().contains("routePatchV1"));
+        String sid=session.sessionId();
+        sessions.turn(sid,ask("西安吃什么"));
+        Reply source=awaitCompletion(sid,"t1");
+        assertFalse(source.cards().isEmpty());
+        assertThrows(RuntimeException.class,()->sessions.turn(sid,new VoiceSessions.Input(
+                "bad","补查上轮推荐的路线",source.contextVersion(),108.0,34.0,"钟楼",false,null,null,null,null,null,null,"notMine")));
+        var request=new VoiceSessions.Input("t2","补查上轮推荐的路线",source.contextVersion(),108.0,34.0,
+                "钟楼",false,null,null,null,null,null,null,"t1");
+        sessions.turn(sid,request);
+        Reply updated=awaitCompletion(sid,"t2");
+        assertEquals(480L,updated.cards().getFirst().routeSeconds());
+        assertEquals(updated,sessions.turn(sid,request));
+        verify(tools,times(1)).shops(any());
+        verify(model,times(1)).route(any(),any(),eq(false),anyLong());
+        var rows=streams.values().stream().filter(list -> list.stream().anyMatch(row->row.contains("routePatch")))
+                .findFirst().orElseThrow();
+        var types=rows.stream().map(row->JsonParser.parseString(row).getAsJsonObject().get("type").getAsString()).toList();
+        assertTrue(types.indexOf("routePatch")<types.indexOf("text"));
+        assertFalse(types.contains("card"));
+        assertFalse(rows.get(types.indexOf("routePatch")).contains("payAmount"));
+    }
+
     @Test
     void asyncUsesOneInvocationPerStepAndPollsAreReadOnly() throws Exception {
         when(model.available(Feature.PLUS)).thenReturn(true);
@@ -396,6 +449,84 @@ class AgentProtocolTest {
         assertEquals(reply, sessions.turn(sid, ask("西安吃什么")));
         verify(model, times(2)).complete(anyBoolean(), anyList(), anySet(), anyLong());
         verify(tools, times(1)).shops(any());
+    }
+
+    private Reply awaitResult(String sid,String id) throws InterruptedException {
+        for(int i=0;i<300;i++){
+            var result=sessions.progress(sid,id);
+            if ("COMPLETED".equals(result.status()) || "FAILED".equals(result.status())) return result;
+            Thread.sleep(10);
+        }
+        throw new AssertionError("unfinished turn");
+    }
+
+    @Test void naturalProposalReturnsThroughAgentScope() throws Exception {
+        ReflectionTestUtils.setField(sessions,"assistantV2",true);
+        when(model.available(Feature.PLUS)).thenReturn(true);
+        when(model.mayRenew()).thenReturn(true);
+        when(model.complete(eq(false),anyList(),anySet(),anyLong())).thenAnswer(call -> {
+            Set<String> allowed=call.getArgument(2);
+            assertTrue(allowed.contains("previewPurchase"));
+            return new Step("",List.of(new Call("native","previewPurchase",Map.of())));
+        });
+        String sid=sessions.open(new VoiceSessions.Open(null,"610100",null,null,"PRODUCT","5",
+                List.of("turnEventsV1","interruptV1","turnEventsV2"))).sessionId();
+        when(lease.publish(7,sid,1,ACTIVE.stamp())).thenReturn(true);
+        when(tools.trade(any())).thenReturn(List.of(new Card("ORDER_PREVIEW","5","1","套餐","",9600L,"key",null)));
+        sessions.turn(sid,ask("就这款，给我安排两份"));
+        var result=awaitResult(sid,"t1");
+        assertTrue(result.canTrade(),result.caption());
+        verify(tools).trade(argThat(q -> "5".equals(q.targetId()) && q.quantity()==2));
+        verify(model,times(1)).complete(anyBoolean(),anyList(),anySet(),anyLong());
+    }
+
+    @Test void negativeDecisionIsNotABusinessTool() {
+        var no=new Call("decline","declinePreview",Map.of());
+        var yes=new Call("yes","previewPurchase",Map.of());
+        var scope=Set.of("previewPurchase");
+        String body=IntentModel.payload(List.of(Message.text("user","这款怎么买")),scope,ACTIVE.config().inference());
+        assertTrue(body.contains("declinePreview"));
+        assertTrue(IntentModel.normalizeDecision(new Step("",List.of(no)),scope).calls().isEmpty());
+        assertEquals(2,IntentModel.normalizeDecision(new Step("",List.of(no,yes)),scope).calls().size());
+        assertFalse(IntentModel.payload(List.of(Message.text("user","推荐套餐")),Set.of("listProducts"),
+                ACTIVE.config().inference()).contains("declinePreview"));
+    }
+
+    @Test void mixedOrInjectedToolArgumentsCannotPreview() throws Exception {
+        ReflectionTestUtils.setField(sessions,"assistantV2",true);
+        when(model.available(Feature.PLUS)).thenReturn(true);
+        when(model.complete(eq(false),anyList(),anySet(),anyLong()))
+                .thenReturn(new Step("",List.of(new Call("native","previewPurchase",Map.of("productId","70")))));
+        String sid=sessions.open(new VoiceSessions.Open(null,"610100",null,null,"PRODUCT","5",
+                List.of("turnEventsV1","interruptV1","turnEventsV2"))).sessionId();
+        sessions.turn(sid,ask("买一份"));
+        assertFalse(awaitResult(sid,"t1").canTrade());
+        verify(tools,never()).trade(any());
+        verify(lease,never()).offline();
+    }
+
+    @Test void acceptedBeforeModelThenQuantityUsesSameProduct() throws Exception {
+        ReflectionTestUtils.setField(sessions,"assistantV2",true);
+        when(model.available(Feature.PLUS)).thenReturn(true);
+        when(model.mayRenew()).thenReturn(true);
+        when(model.complete(eq(false),anyList(),anySet(),anyLong()))
+                .thenReturn(new Step("",List.of(new Call("buy","previewPurchase",Map.of()))));
+        var opened=sessions.open(new VoiceSessions.Open(null,"610100",null,null,"PRODUCT","5",
+                List.of("turnEventsV1","interruptV1","turnEventsV2")));
+        String sid=opened.sessionId();
+        when(lease.publish(7,sid,2,ACTIVE.stamp())).thenReturn(true);
+        when(tools.trade(any())).thenReturn(List.of(new Card("ORDER_PREVIEW","5","1","双人餐","",9600L,"secret-action",null)));
+        assertNotNull(sessions.turn(sid,ask("帮我下个订单")).generation());
+        var question=awaitResult(sid,"t1");
+        assertTrue(question.caption().contains("几份"),question.caption());
+        verify(tools,never()).trade(any());
+        sessions.turn(sid,new VoiceSessions.Input("t2","2",1L,null,null,null,null));
+        var result=awaitResult(sid,"t2");
+        assertTrue(result.canTrade(),result.caption());
+        verify(tools).trade(argThat(q -> "BUY".equals(q.op()) && "5".equals(q.targetId()) && q.quantity()==2));
+        verify(model,times(1)).complete(anyBoolean(),anyList(),anySet(),anyLong());
+        assertFalse(streams.toString().contains("secret-action"));
+        verify(lease,never()).offline();
     }
 
     @Test

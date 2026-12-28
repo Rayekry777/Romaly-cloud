@@ -19,6 +19,8 @@ import java.util.*;
 @Hidden
 @RestController
 public class AiSyncController {
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.roamly.platform.service.AiEvaluationService evaluations;
     private final AiReleaseService service;
     private final InternalRequestNonceRepository nonces;
     private final Map<String, PublicKey> trusted;
@@ -49,10 +51,11 @@ public class AiSyncController {
 
     /** 平台不接受外部会话、查询参数、额外上下文或未签名字段。 */
     @SuppressWarnings("unchecked")
-    @PostMapping("/internal/v1/ai/sync")
+    @PostMapping({"/internal/v1/ai/sync","/internal/v1/ai/evaluation"})
     public Map<String, Object> sync(HttpServletRequest request) throws IOException {
         String path = request.getRequestURI();
-        if (trusted.isEmpty() || !"/internal/v1/ai/sync".equals(path) || request.getQueryString() != null
+        boolean evaluation = "/internal/v1/ai/evaluation".equals(path);
+        if (trusted.isEmpty() || (!evaluation && !"/internal/v1/ai/sync".equals(path)) || request.getQueryString() != null
                 || request.getHeader("Authorization") != null || request.getHeader("TX_XID") != null
                 || request.getHeader("Idempotency-Key") != null) throw denied();
         for (String header : List.of(ServiceRequestProof.TOKEN, ServiceRequestProof.CALLER,
@@ -63,8 +66,9 @@ public class AiSyncController {
         String[] fields = token.split("\\.", -1);
         if (!"roamly-voice".equals(caller) || fields.length != 5 || !trusted.containsKey(fields[1])) throw denied();
         var key = trusted.get(fields[1]);
-        byte[] bytes = request.getInputStream().readNBytes(8193);
-        if (bytes.length > 8192) throw denied();
+        int max = evaluation ? 65536 : 8192;
+        byte[] bytes = request.getInputStream().readNBytes(max + 1);
+        if (bytes.length > max) throw denied();
         var signed = new ServiceRequestProof.Request("roamly-platform", caller, request.getMethod(), path, null,
                 request.getHeader(ServiceRequestProof.REQUEST_ID), request.getHeader("traceparent"),
                 null, null, null, bytes);
@@ -74,6 +78,6 @@ public class AiSyncController {
         try { body = json.readValue(bytes, Map.class); }
         catch (RuntimeException ignored) { throw denied(); }
         if (body == null) throw denied();
-        return service.sync(body);
+        return evaluation ? evaluations.exchange(body) : service.sync(body);
     }
 }

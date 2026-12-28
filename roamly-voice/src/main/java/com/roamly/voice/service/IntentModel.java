@@ -181,7 +181,9 @@ public class IntentModel implements AgentPort, ModelProbe {
     }
 
     static Map<String, Object> function(String name) {
-        String description = Objects.requireNonNull(DESCRIPTIONS.get(name));
+        String description = "declinePreview".equals(name)
+                ? "仅回复咨询或澄清。用户询问怎么买、查询历史、否定、转述、假设或意图不明确时选择。不会生成交易预览。"
+                : Objects.requireNonNull(DESCRIPTIONS.get(name));
         Map<String, Object> properties = new LinkedHashMap<>();
         if (name.equals("searchShops"))
             properties.put("keyword", Map.of("type", "string", "maxLength", 30));
@@ -284,7 +286,13 @@ public class IntentModel implements AgentPort, ModelProbe {
         } else blocked.merge(feature, until, Math::max);
     }
 
-    private AgentPolicy policy() { return runtime == null ? AgentPolicy.BASIC : runtime.policy(); }
+    private AgentPolicy policy() {
+        var current = runtime == null ? AgentPolicy.BASIC : runtime.policy();
+        var evaluation = trial.get();
+        if (evaluation!=null && current==evaluation.active && current.revision()==0)
+            return evaluation.draft;
+        return current;
+    }
 
     private boolean credential() { return modelKey != null && !modelKey.isBlank(); }
 
@@ -312,6 +320,28 @@ public class IntentModel implements AgentPort, ModelProbe {
 
     private record Invocation(Step step, long tokens) {}
 
+    /** 首发评测仅在线程内绑定候选。始终核验环境、凭据、额度与签名任务授权。 */
+    static final class Trial {
+        final AgentPolicy active, draft;
+        final java.util.function.BooleanSupplier authorized;
+        int sent;
+        long tokens;
+        boolean unknown;
+        Trial(AgentPolicy active, AgentPolicy draft, java.util.function.BooleanSupplier authorized) {
+            this.active = active;
+            this.draft = draft;
+            this.authorized = authorized;
+        }
+    }
+
+    private final ThreadLocal<Trial> trial = new ThreadLocal<>();
+
+    <T> T trial(Trial request, java.util.function.Supplier<T> operation) {
+        trial.set(request);
+        try { return operation.get(); }
+        finally { trial.remove(); }
+    }
+
     private Invocation invoke(boolean light, List<Message> messages, Set<String> tools, long deadline, String id) {
         return invoke(light, messages, tools, deadline, id, null);
     }
@@ -328,7 +358,14 @@ public class IntentModel implements AgentPort, ModelProbe {
         var selected = policy();
         if (!available(feature) || light && !tools.isEmpty() || !tools.stream().allMatch(selected::permits))
             throw new IllegalStateException("model disabled");
-        var params = selected.config().inference();
+        var evaluation = trial.get();
+        if (evaluation != null && (runtime.policy() != evaluation.active || evaluation.sent >= 4
+                || !evaluation.draft.config().enabled() || !evaluation.draft.config().quota().textEnabled()
+                || !(light ? evaluation.draft.config().light() : evaluation.draft.config().main()).enabled()
+                || !tools.stream().allMatch(evaluation.draft::permits)
+                || !evaluation.authorized.getAsBoolean()))
+            throw new CancellationException("evaluation stopped");
+        var params = (evaluation == null ? selected : evaluation.draft).config().inference();
         String body = payload(messages, tools, params);
         if (delta != null) {
             var streaming = JsonParser.parseString(body).getAsJsonObject();
@@ -351,6 +388,7 @@ public class IntentModel implements AgentPort, ModelProbe {
                     .header("Content-Type", "application/json")
                     .POST(HttpRequest.BodyPublishers.ofString(body));
             sent = true;
+            if (evaluation != null) evaluation.sent++;
             var json = delta == null ? send(feature, request, finish)
                     : stream(feature, request, finish, part -> {
                         if (selected != policy()) throw new CancellationException("configuration changed");
@@ -359,7 +397,7 @@ public class IntentModel implements AgentPort, ModelProbe {
             actual = actualTokens(json);
             if (actual > 0) runtime.metrics.counter("roamly.voice.tokens", "role", feature.name()).increment(actual);
             if (selected != policy()) throw new IllegalStateException("configuration changed");
-            var result = parse(json);
+            var result = normalizeDecision(parse(json),tools);
             if (result.calls().stream().anyMatch(call -> !tools.contains(call.name())))
                 throw new IllegalArgumentException("tool not allowed");
             runtime.metrics.counter("roamly.voice.requests", "role", feature.name(), "result", "ok").increment();
@@ -377,6 +415,10 @@ public class IntentModel implements AgentPort, ModelProbe {
             runtime.metrics.counter("roamly.voice.requests", "role", feature.name(), "result", "failed").increment();
             throw failure;
         } finally {
+            if (evaluation != null && sent) {
+                if (actual < 0) evaluation.unknown = true;
+                else evaluation.tokens += actual;
+            }
             if (sent) quota.record(id, feature.name(), selected.revision(), startedAt,
                     (System.nanoTime() - start) / 1_000_000L, actual,
                     Thread.currentThread().isInterrupted() ? "CANCELLED" : status);
@@ -445,6 +487,20 @@ public class IntentModel implements AgentPort, ModelProbe {
         return -1;
     }
 
+    private static boolean previewDecision(Set<String> tools) {
+        return tools.equals(Set.of("previewPurchase")) || tools.equals(Set.of("previewCancel"));
+    }
+
+    /** 拒绝提议只是分类结果，不进入业务工具注册表。混合调用和自带参数仍按非法协议拦截。 */
+    static Step normalizeDecision(Step step, Set<String> tools) {
+        if (previewDecision(tools) && step.calls().size()==1) {
+            var call=step.calls().getFirst();
+            if ("declinePreview".equals(call.name()) && call.args().isEmpty())
+                return new Step("",List.of());
+        }
+        return step;
+    }
+
     static String payload(List<Message> messages, Set<String> tools, AgentPolicy.Inference params) {
         var payload = new LinkedHashMap<String, Object>();
         payload.put("model", AgentPolicy.MODEL);
@@ -453,7 +509,9 @@ public class IntentModel implements AgentPort, ModelProbe {
         payload.put("max_tokens", params.maxTokens());
         payload.put("enable_thinking", false);
         if (!tools.isEmpty()) {
-            payload.put("tools", tools.stream().map(IntentModel::function).toList());
+            var names=new ArrayList<>(tools);
+            if (previewDecision(tools)) names.add("declinePreview");
+            payload.put("tools", names.stream().map(IntentModel::function).toList());
             payload.put("tool_choice", "auto");
         } else {
             // 有工具历史的总结请求需保留原工具定义并明确禁用调用，否则模型可能输出原始协议文本。

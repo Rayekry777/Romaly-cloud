@@ -108,4 +108,22 @@ public class VoiceController {
         sessions.close(sessionId);
         return Result.ok(true);
     }
+
+    @PostMapping("/{sessionId}/comparisons/{turnId}")
+    @Operation(operationId="startVoiceComparison",summary="创建本人套餐核验任务")
+    public Result<java.util.Map<String,Object>> startVoiceComparison(@PathVariable String sessionId,@PathVariable String turnId) {
+        return Result.ok(sessions.comparison(sessionId,turnId,"start"));
+    }
+
+    @GetMapping("/{sessionId}/comparisons/{turnId}")
+    @Operation(operationId="readVoiceComparison",summary="读取本人套餐核验任务")
+    public Result<java.util.Map<String,Object>> readVoiceComparison(@PathVariable String sessionId,@PathVariable String turnId) {
+        return Result.ok(sessions.comparison(sessionId,turnId,"read"));
+    }
+
+    @DeleteMapping("/{sessionId}/comparisons/{turnId}")
+    @Operation(operationId="cancelVoiceComparison",summary="取消本人套餐核验任务")
+    public Result<java.util.Map<String,Object>> cancelVoiceComparison(@PathVariable String sessionId,@PathVariable String turnId) {
+        return Result.ok(sessions.comparison(sessionId,turnId,"cancel"));
+    }
 }

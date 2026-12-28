@@ -27,6 +27,11 @@ class AdminAiConfigControllerTest {
         assertThrows(BusinessException.class, () -> controller.putAdminAiDraft("save-test", null));
         assertThrows(BusinessException.class, () -> controller.postAdminAiReleases("publish-test", null));
         assertThrows(BusinessException.class, () -> controller.postAdminAiRollbacks("rollback-test", null));
+        var live = new com.roamly.platform.service.AiEvaluationService.Input(
+                "610100","BOTH","LIVE","1","2",2L,List.of("找美食"));
+        assertThrows(BusinessException.class, () -> controller.previewAiEvaluation(live));
+        assertThrows(BusinessException.class, () -> controller.startAiEvaluation("eval-001",
+                new com.roamly.platform.service.AiEvaluationService.Start("trial","digest",true)));
         verifyNoInteractions(service);
         when(service.current()).thenReturn(Map.of());
         assertNotNull(controller.getAdminAiConfig());

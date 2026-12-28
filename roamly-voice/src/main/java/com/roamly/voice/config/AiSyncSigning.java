@@ -26,7 +26,7 @@ public class AiSyncSigning {
     public RequestInterceptor signer(@Value("${RAY_INTERNAL_AI_KEY_ID:}") String keyId,
                                      @Value("${RAY_INTERNAL_AI_PRIVATE_KEY:}") String key) {
         return request -> {
-            if (!"POST".equals(request.method()) || !"/internal/v1/ai/sync".equals(request.url())
+            if (!"POST".equals(request.method()) || !java.util.Set.of("/internal/v1/ai/sync", "/internal/v1/ai/evaluation").contains(request.url())
                     || request.body() == null || request.headers().containsKey("Authorization"))
                 throw new IllegalArgumentException("Invalid AI sync");
             String id = UUID.randomUUID().toString();

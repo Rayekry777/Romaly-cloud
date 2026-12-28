@@ -21,6 +21,7 @@ class AgentHistoryServiceTest {
     private JdbcTemplate db;
     private StringRedisTemplate redis;
     private String id;
+    private final EpisodeRedis episodes = mock(EpisodeRedis.class, RETURNS_DEEP_STUBS);
 
     @BeforeEach
     void open() throws Exception {
@@ -31,7 +32,7 @@ class AgentHistoryServiceTest {
                 .replaceAll(" ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='[^']*'", "");
         for (String statement : ddl.split(";")) if (!statement.isBlank()) db.execute(statement);
         redis = mock(StringRedisTemplate.class, RETURNS_DEEP_STUBS);
-        service = new AgentHistoryService(new AgentHistoryRepository(db), redis, 30);
+        service = new AgentHistoryService(new AgentHistoryRepository(db), redis, episodes, 30);
         id = service.create(11, new Create("initial", "610100")).conversationId();
     }
 
@@ -85,6 +86,9 @@ class AgentHistoryServiceTest {
         String session = UUID.randomUUID().toString();
         when(redis.opsForSet().members("roamly-cloud:voice:history:11:" + id)).thenReturn(Set.of(session));
         service.delete(11,id,2);
+        String episode = UUID.nameUUIDFromBytes(("episode:" + id).getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString();
+        verify(episodes.template()).execute(any(org.springframework.data.redis.core.script.RedisScript.class),
+                eq(List.of("ai:cloud:eval:{episodes}:recent","ai:cloud:eval:{episodes}:deleted:"+episode)),eq(episode));
         verify(redis).delete("roamly-cloud:voice:{assistant-lease}:11:" + session);
         verify(redis).delete("roamly-cloud:voice:{" + session + "}:state");
         assertThrows(BusinessException.class,() -> service.save(11,output("t2",2,5,"DONE","迟到")));

@@ -28,13 +28,15 @@ public class AgentHistoryService {
     private final AgentHistoryRepository repository;
     private final StringRedisTemplate redis;
     private final long retention;
+    private final EpisodeRedis episodes;
 
     /** 保留窗口与长期偏好分开配置。 */
-    public AgentHistoryService(AgentHistoryRepository repository, StringRedisTemplate redis,
+    public AgentHistoryService(AgentHistoryRepository repository, StringRedisTemplate redis, EpisodeRedis episodes,
             @Value("${ray.agent.history-retention-days:30}") int days) {
         if (days < 1 || days > 365) throw new IllegalArgumentException("history-retention-days");
         this.repository = repository;
         this.redis = redis;
+        this.episodes = episodes;
         this.retention = Duration.ofDays(days).toMillis();
     }
 
@@ -118,7 +120,21 @@ public class AgentHistoryService {
         erase(h, System.currentTimeMillis());
     }
 
+    /** 删除同时阻断迟到的诊断写入，避免已删除会话在回放中重新出现。 */
+    private static final org.springframework.data.redis.core.script.DefaultRedisScript<Long> ERASE_TRACE =
+        new org.springframework.data.redis.core.script.DefaultRedisScript<>("""
+            redis.call('set',KEYS[2],'1','EX',86400)
+            local rows=redis.call('lrange',KEYS[1],0,99)
+            for _,row in ipairs(rows) do
+              if string.find(row,ARGV[1],1,true) then redis.call('lrem',KEYS[1],0,row) end
+            end
+            return 1
+            """,Long.class);
+
     private void erase(Header h, long now) {
+        String root="ai:cloud:eval:{episodes}:";
+        String episode=java.util.UUID.nameUUIDFromBytes(("episode:"+h.id()).getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString();
+        episodes.template().execute(ERASE_TRACE,java.util.List.of(root+"recent",root+"deleted:"+episode),episode);
         String index = PREFIX + "history:" + h.user() + ":" + h.id();
         Set<String> sessions = redis.opsForSet().members(index);
         if (sessions != null) {
@@ -133,7 +149,7 @@ public class AgentHistoryService {
                 if (turns != null) for (String turn : turns) {
                     if (turn.matches("[A-Za-z0-9_-]{1,64}"))
                         redis.delete(List.of(base + "work:" + turn, base + "reply:" + turn,
-                                base + "stop:" + turn, base + "events:" + turn));
+                                base + "stop:" + turn, base + "events:" + turn, base + "compare:" + turn));
                 }
                 redis.delete(base + "history-turns");
             }

@@ -141,4 +141,52 @@ public class AdminAiConfigController {
         require("AI_READ");
         return Result.ok(service.usage());
     }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.roamly.platform.service.AiEvaluationService evaluations;
+
+    /** 真实试调须有发布权限。 */
+    @PostMapping("/evaluations/preview")
+    @Operation(operationId="previewAiEvaluation",summary="预览评测版本和调用预算")
+    public Result<Map<String,Object>> previewAiEvaluation(@Valid @RequestBody com.roamly.platform.service.AiEvaluationService.Input input) {
+        return Result.ok(evaluations.preview(require("LIVE".equals(input.mode()) ? "AI_PUBLISH" : "AI_EDIT"), input));
+    }
+
+    /** 校验预览摘要，同键重试只读取已受理任务。 */
+    @PostMapping("/evaluations")
+    @Operation(operationId="startAiEvaluation",summary="确认启动隔离评测")
+    public Result<Map<String,Object>> startAiEvaluation(@RequestHeader("Idempotency-Key") String key,
+            @Valid @RequestBody com.roamly.platform.service.AiEvaluationService.Start input) {
+        return Result.ok(evaluations.start(require(input.confirmLive() ? "AI_PUBLISH" : "AI_EDIT"), key, input));
+    }
+
+    /** 审计读取当前环境匿名执行记录。 */
+    @GetMapping("/diagnostics")
+    @Operation(operationId="getAiDiagnostics",summary="审计查看匿名执行轨迹和当前草稿验收")
+    public Result<Map<String,Object>> getAiDiagnostics() {
+        return Result.ok(evaluations.diagnostics(require("AI_PUBLISH")));
+    }
+
+    /** 查询本人历史评测。 */
+    @GetMapping("/evaluations")
+    @Operation(operationId="listAiEvaluations",summary="查询本人的历史评测报告")
+    public Result<java.util.List<Map<String,Object>>> listAiEvaluations() {
+        return Result.ok(evaluations.recent(require("AI_READ")));
+    }
+
+    /** 仅返回当前操作者的报告。 */
+    @GetMapping("/evaluations/{id}")
+    @Operation(operationId="getAiEvaluation",summary="读取本环境评测进度和逐项结果")
+    public Result<Map<String,Object>> getAiEvaluation(@PathVariable String id) {
+        return Result.ok(evaluations.report(require("AI_READ"), id));
+    }
+
+    /** 撤销该任务尚未发起的外呼。 */
+    @PostMapping("/evaluations/{id}/cancel")
+    @Operation(operationId="cancelAiEvaluation",summary="取消未完成的评测")
+    public Result<Map<String,Object>> cancelAiEvaluation(@PathVariable String id,
+            @org.springframework.web.bind.annotation.RequestParam(required=false) String side) {
+        long actor = require("AI_READ");
+        return Result.ok(side == null ? evaluations.cancel(actor,id) : evaluations.cancelSide(actor,id,side));
+    }
 }

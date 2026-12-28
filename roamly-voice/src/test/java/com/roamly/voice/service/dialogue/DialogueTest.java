@@ -13,6 +13,17 @@ class DialogueTest implements Tools {
     final State state = new State();
     final List<TradeRequest> calls = new ArrayList<>();
 
+    @Test void negatedTransactionNeverCreatesAnActionOrSwallowsAQuery() {
+        String ask="西安两个人吃饭，总共100元，不吃辣，按在售套餐推荐，别下单";
+        assertEquals("SHOPS",Dialogue.fallback(ask).name());
+        assertFalse(Dialogue.onlyWithdraw(ask));
+        for(String msg:List.of("别下单","别帮我取消订单","不要确认下单","不用买第一张","先不购买")) {
+            assertTrue(Dialogue.onlyWithdraw(msg));
+            assertFalse(Set.of("BUY","CANCEL").contains(Dialogue.fallback(msg).name()));
+        }
+        assertEquals("BUY",Dialogue.fallback("买第一份不辣的套餐").name());
+    }
+
     DialogueTest() {
         state.cityCode = "330100";
         state.sessionId = "session";
@@ -26,8 +37,8 @@ class DialogueTest implements Tools {
 
     public List<Card> products(String shop, String id) {
         return List.of(
-                Card.item("PRODUCT", "11", shop, "双人套餐", "", 12800L),
-                Card.item("PRODUCT", "12", shop, "周末双人券", "", 11000L));
+                Card.item("PRODUCT", "11", shop, "双人套餐", "", 12800L).dining(2,2,"NONE","HOT"),
+                Card.item("PRODUCT", "12", shop, "周末双人券", "", 11000L).dining(2,2,"NONE","HOT"));
     }
 
     public List<Card> content(String op, String shop) {
@@ -83,7 +94,9 @@ class DialogueTest implements Tools {
         assertEquals("128.00元", Dialogue.money(12800));
         assertTrue(say("两个人预算200元吃火锅").caption().contains("合计"));
         assertEquals("1", say("合计").cards().getFirst().id());
-        assertEquals(1, state.shops.size());
+        // 第二家人均虽高，实付双人套餐也在总预算内。
+        assertEquals(2, state.shops.size());
+        assertTrue(state.shops.stream().allMatch(shop -> shop.detail().contains("110.00")));
     }
 
     @Test

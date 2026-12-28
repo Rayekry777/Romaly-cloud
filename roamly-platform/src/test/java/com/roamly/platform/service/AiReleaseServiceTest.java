@@ -26,7 +26,22 @@ import static org.mockito.Mockito.*;
 
 /** 真实内存 SQL、独立事务与内存 Redis 替身，不访问外部模型或数据库。 */
 class AiReleaseServiceTest {
+    @org.junit.jupiter.api.Test
+    void retiredModelIsReadOnlyAndCannotBeMixedWithNewRole() {
+        var config = new java.util.LinkedHashMap<>(AiPolicy.BASIC);
+        var old = java.util.Map.of("enabled", false, "model", "deepseek-v4.1-flash-1017");
+        config.put("main", old);
+        org.junit.jupiter.api.Assertions.assertFalse(AiPolicy.validate(config, true).isEmpty());
+        config.put("light", old);
+        org.junit.jupiter.api.Assertions.assertTrue(AiPolicy.validate(config, true).isEmpty());
+        org.junit.jupiter.api.Assertions.assertFalse(AiPolicy.validate(config).isEmpty());
+        config.put("credentialRef", "unknown");
+        org.junit.jupiter.api.Assertions.assertFalse(AiPolicy.validate(config, true).isEmpty());
+    }
+
     private AiReleaseService service;
+    private AiEvaluationService evaluations;
+    private AiRuntimeRegistry runtime;
     private final AiRetentionPreview retention = mock(AiRetentionPreview.class);
     private JdbcTemplate db;
     private final Map<String, String> cache = new ConcurrentHashMap<>();
@@ -41,17 +56,88 @@ class AiReleaseServiceTest {
         for (String statement : sql.split(";")) if (!statement.isBlank()) db.execute(statement);
         db.execute("CREATE TABLE operation_audit_log(actor_type VARCHAR(16),actor_id BIGINT,action VARCHAR(64),"
                 + "object_type VARCHAR(32),object_id VARCHAR(64),result VARCHAR(16),reason VARCHAR(500))");
+        db.execute(Files.readString(Path.of("src/main/resources/db/migration/V12__ai_evaluation_report.sql")));
         var store = new AiConfigRepository(db);
         var redis = mock(StringRedisTemplate.class);
         ValueOperations<String, String> values = mock(ValueOperations.class);
         when(redis.opsForValue()).thenReturn(values);
+        when(redis.hasKey(anyString())).thenAnswer(call -> cache.containsKey(call.getArgument(0, String.class)));
+        when(values.getAndDelete(anyString())).thenAnswer(call -> cache.remove(call.getArgument(0, String.class)));
+        evaluations = new AiEvaluationService(store,mock(AiRuntimeRegistry.class),redis);
         when(values.get(anyString())).thenAnswer(call -> cache.get(call.getArgument(0, String.class)));
         when(values.setIfAbsent(anyString(), anyString(), any(Duration.class))).thenAnswer(call ->
                 cache.putIfAbsent(call.getArgument(0), call.getArgument(1)) == null);
         doAnswer(call -> cache.put(call.getArgument(0), call.getArgument(1)))
                 .when(values).set(anyString(), anyString(), any(Duration.class));
-        service = new AiReleaseService(store, new AiRuntimeRegistry(redis, store, "a,b", mock(AiUsageRepository.class)),
+        runtime = spy(new AiRuntimeRegistry(redis, store, "a,b", mock(AiUsageRepository.class)));
+        service = new AiReleaseService(evaluations, store, runtime,
                 new TransactionTemplate(new DataSourceTransactionManager(source)), retention, new AiReleaseMonitor());
+    }
+
+    @Test void releaseChecksLatestMatchingReportAgainAtCommit() {
+        doReturn(true).when(runtime).credentials();
+        doReturn(true).when(runtime).verified();
+        var data=decode(encode(BASIC));
+        data.put("enabled",true);
+        data.put("main",Map.of("enabled",true,"model",MODEL));
+        data.put("quota",Map.of("dailyLimit",-1,"reserveTokens",0));
+        assertEquals(true,service.draft(1,"draft-001",new Draft("0",0L,data,"测试"),true).get("valid"));
+        assertThrows(BusinessException.class,()->confirmed("PUBLISH","1",null,0,1));
+        var preview=evaluations.preview(1,new AiEvaluationService.Input("610100","DRAFT","CHECK","0","1",1L,
+                List.of("两个人一共100元，不吃辣","步行15分钟内有哪些餐厅","帮我取消第一笔订单")));
+        var id=preview.get("previewId").toString();
+        evaluations.start(1,"eval-001",new AiEvaluationService.Start(id,preview.get("digest").toString(),false));
+        var job=evaluations.exchange(Map.of("op","claim"));
+        var items=new ArrayList<Map<String,Object>>();
+        for(int i=0;i<3;i++) items.add(Map.of("side","DRAFT","caseIndex",i,"status",i==2?"BLOCKED":"PASSED",
+                "checks",Map.of("核对",true)));
+        evaluations.exchange(Map.of("id",id,"ticket",job.get("ticket"),"items",items,"done",true));
+        assertEquals(true,evaluations.report(1,id).get("gatePassed"));
+        assertThrows(BusinessException.class,()->confirmed("PUBLISH","1",null,0,1));
+        // 模拟由隔离验收器提供通过的真实证据，继续验证提交时必须重查离线报告。
+        var verified=spy(evaluations);
+        doReturn(Map.of("passed",true)).when(verified).quality(any());
+        org.springframework.test.util.ReflectionTestUtils.setField(service,"evaluations",verified);
+        var ticket=confirmed("PUBLISH","1",null,0,1);
+        db.update("UPDATE ai_evaluation_report SET expires_ms=0");
+        assertThrows(BusinessException.class,()->service.release(1,"release-1",ticket,"PUBLISH"));
+        assertEquals(0L,new AiConfigRepository(db).head(false).active());
+    }
+
+    @Test void evaluationsBindOwnerVersionAndOneTimeLease() {
+        service.draft(1,"draft-001",new Draft("0",0L,BASIC,"测试"),true);
+        service.release(1,"release-1",confirmed("PUBLISH","1",null,0,1),"PUBLISH");
+        service.draft(1,"draft-002",new Draft("2",2L,BASIC,"对照"),true);
+        var questions=List.of("西安吃什么");
+        var preview=evaluations.preview(1,new AiEvaluationService.Input("610100","BOTH","CHECK","2","3",3L,questions));
+        assertEquals(0,preview.get("maxCalls"));
+        assertThrows(BusinessException.class,()->evaluations.preview(1,
+                new AiEvaluationService.Input("610100","BOTH","LIVE","2","3",3L,questions)));
+        String id=preview.get("previewId").toString();
+        var request=new AiEvaluationService.Start(id,preview.get("digest").toString(),false);
+        assertThrows(BusinessException.class,()->evaluations.start(2,"eval-001",request));
+        assertEquals("QUEUED",evaluations.start(1,"eval-001",request).get("status"));
+        assertEquals("QUEUED",evaluations.start(1,"eval-001",request).get("status"));
+        assertThrows(BusinessException.class,()->evaluations.report(2,id));
+        var job=evaluations.exchange(Map.of("op","claim"));
+        assertEquals(2,((List<?>) job.get("sides")).size());
+        assertTrue(evaluations.exchange(Map.of("op","claim")).isEmpty());
+        assertThrows(BusinessException.class,()->evaluations.exchange(Map.of("id",id,"ticket","wrong")));
+        assertThrows(BusinessException.class,()->evaluations.cancelSide(2,id,"DRAFT"));
+        assertEquals(List.of("DRAFT"),evaluations.cancelSide(1,id,"DRAFT").get("stoppedSides"));
+        var ack=evaluations.exchange(Map.of("id",id,"ticket",job.get("ticket")));
+        assertEquals(true,ack.get("continue"));
+        assertEquals(List.of("DRAFT"), ack.get("stoppedSides"));
+        assertEquals("CANCELLED",evaluations.cancel(1,id).get("status"));
+        assertEquals(false,evaluations.exchange(Map.of("id",id,"ticket",job.get("ticket"),"done",true)).get("continue"));
+        assertFalse(evaluations.report(1,"latest").containsKey("questions"));
+        cache.clear();
+        assertEquals("CANCELLED",evaluations.report(1,id).get("status"));
+        assertTrue(evaluations.recent(2).isEmpty());
+        assertFalse(AiEvaluationService.mandatoryPassed(List.of()));
+        db.update("UPDATE ai_evaluation_report SET expires_ms=0");
+        evaluations.purge();
+        assertTrue(evaluations.recent(1).isEmpty());
     }
 
     @Test

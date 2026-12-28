@@ -43,6 +43,29 @@ public final class Constraints {
         return s.originLabel.contains(name) || name.contains(s.originLabel);
     }
 
+    /** 只在明确金额单位前识别中文整数，防止把人数、份数或小数尾数当成预算。 */
+    static int spokenBudget(String text) {
+        var m = Pattern.compile("(?<![.点负零〇一二两三四五六七八九十百千万亿0-9])([一二两三四五六七八九十百千零〇]{1,7})(?:元|块)(?![一二三四五六七八九0-9毛角分])").matcher(text);
+        if (!m.find()) return 0;
+        String value = m.group(1).replace('两','二').replace('〇','零');
+        int sum=0, digit=0, previous=10000;
+        for (int j=0;j<value.length();j++) {
+            char ch=value.charAt(j);
+            int unit=switch(ch){case '千' -> 1000; case '百' -> 100; case '十' -> 10; default -> 0;};
+            if (unit==0) {
+                if (digit!=0) return 0;
+                digit="零一二三四五六七八九".indexOf(ch);
+            } else {
+                if (unit>=previous || digit==0 && !(j==0 && unit==10)) return 0;
+                sum+=Math.max(digit,1)*unit;
+                previous=unit;
+                digit=0;
+            }
+        }
+        if (digit>0 && previous>=100 && previous<10000 && !value.contains("零")) return 0;
+        return sum+digit;
+    }
+
     public static void update(State s, String text) {
         updateForRead(s, text);
     }
@@ -65,7 +88,7 @@ public final class Constraints {
                         : has(text, "吃|美食|餐厅|火锅|咖啡|烧烤|面馆|餐饮") ? 1 : s.category;
         if (category != s.category || has(text, "重新开始|重新推荐|换个需求")) {
             s.category = category;
-            s.mildOnly = s.perHead = s.clarifyBudget = false;
+            s.noCilantro = s.mildOnly = s.perHead = s.clarifyBudget = false;
             s.people = s.budget = s.walkMinutes = 0;
             s.keyword = s.travelMode = null;
             s.sort = "RECOMMENDED";
@@ -78,6 +101,12 @@ public final class Constraints {
         }
         var amount = Pattern.compile("(?<![0-9])([0-9]{1,6})\\s*(?:元|块)").matcher(text);
         int money = amount.find() ? Integer.parseInt(amount.group(1)) : f.budgetYuan();
+        if (money == 0) money = spokenBudget(text);
+        var correction = Pattern.compile("(?:不是|改成|改为|改到|换成|更正为)\\s*(?:[0-9]{1,6}(?:元|块)?[，, ]*(?:而?是|改成|改为))?\\s*([0-9]{1,6})(?![0-9人份张件])").matcher(text);
+        while (correction.find()) {
+            if (!correction.group().matches("不是\\s*[0-9]+") && has(text,"预算|元|块|人均|总价|合计|总共"))
+                money = Integer.parseInt(correction.group(1));
+        }
         if (money == 0) {
             var total = Pattern.compile("(?:总价|总额)\\s*(?:为|不超过|最多)?\\s*([0-9]{1,6})(?![0-9])")
                     .matcher(text);
@@ -95,15 +124,29 @@ public final class Constraints {
             s.clarifyBudget = false;
             change = true;
         }
-        if (has(text, "不吃辣|不辣|不要辣|吃不了辣|免辣|不能吃辣")) {
+        if (has(text, "不吃辣|不辣|不要辣|吃不了辣|免辣|不能吃辣|不可以吃辣|不可以辣")) {
             s.mildOnly = true;
             change = true;
         }
-        if (has(text, "可以吃辣|辣也行|辣度不限")) {
+        if (has(text,"不要香菜|不吃香菜|去掉香菜|不加香菜")) {
+            s.noCilantro=true;
+            change=true;
+        } else if (has(text,"可以加香菜|可以吃香菜|香菜不限")) {
+            s.noCilantro=false;
+            change=true;
+        }
+        if (has(text, "可以吃辣|可以辣|辣也行|辣度不限") && !has(text,"不可以吃辣|不可以辣")) {
             s.mildOnly = false;
             change = true;
         }
-        if (routing(text)) {
+        if (has(text,"只看同城|不限路程|不限制距离|不用路线")) {
+            s.travelMode = null;
+            s.walkMinutes = 0;
+            s.longitude = s.latitude = null;
+            s.originLabel = null;
+            s.sort = "RECOMMENDED";
+            change = true;
+        } else if (routing(text)) {
             String mode = has(text, "开车|驾车") ? "DRIVE" : "WALK";
             if (!mode.equals(s.travelMode)) s.walkMinutes = 0;
             s.travelMode = mode;
@@ -147,14 +190,32 @@ public final class Constraints {
         return List.of();
     }
 
+    public static boolean needsProducts(State s) {
+        return s.mildOnly || s.people > 0 || s.budget > 0 && !s.perHead && !s.clarifyBudget;
+    }
+
+    /** 按实付核验套餐，门店人均不作为套餐报价。 */
+    public static Card verifiedShop(State state, Card shop, List<Card> products) {
+        return products.stream()
+                .filter(p -> "PRODUCT".equals(p.kind()) && shop.id().equals(p.shopId())
+                        && p.payAmount() != null && p.payAmount() >= 0 && accepts(state, p))
+                .min(Comparator.comparing(Card::payAmount))
+                .map(p -> new Card("SHOP", shop.id(), shop.shopId(), shop.title(),
+                        "已核对：" + p.title() + " · ¥" + java.math.BigDecimal.valueOf(p.payAmount(), 2)
+                        + (state.mildOnly ? " · 不辣" : "") + "。 " + Objects.toString(shop.detail(), ""),
+                        shop.payAmount(), null, null, shop.longitude(), shop.latitude(), shop.routeMeters(),
+                        shop.routeSeconds(), shop.travelMode(), shop.originLabel(), p.minPeople(),
+                        p.maxPeople(), p.spiceLevel(), p.servingTemperature()))
+                .orElse(null);
+    }
+
     public static boolean accepts(State s, Card c) {
         if (!"PRODUCT".equals(c.kind())) return true;
-        if (s.budget > 0
+        if (s.budget > 0 && (!s.perHead || s.people>0)
                 && !s.clarifyBudget
                 && (c.payAmount() == null || c.payAmount() > s.totalBudgetCents())) return false;
-        if (s.people > 0
-                && (c.minPeople() != null && c.minPeople() > s.people
-                        || c.maxPeople() != null && c.maxPeople() < s.people)) return false;
+        if (s.people > 0 && (c.minPeople() == null || c.maxPeople() == null
+                || c.minPeople() > s.people || c.maxPeople() < s.people)) return false;
         return !s.mildOnly || "NONE".equals(c.spiceLevel());
     }
 
@@ -184,6 +245,7 @@ public final class Constraints {
                 + (s.clarifyBudget ? "待澄清" : s.perHead ? "人均" : "总额")
                 + "，要求不辣="
                 + s.mildOnly
+                + (s.noCilantro ? "，用户不要香菜，未核实食材，需向商家确认" : "")
                 + "，方式="
                 + Objects.toString(s.travelMode, "未知")
                 + "，时间上限分钟="

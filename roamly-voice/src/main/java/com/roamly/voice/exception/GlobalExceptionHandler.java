@@ -27,7 +27,7 @@ import java.util.Objects;
 public class GlobalExceptionHandler {
     @ExceptionHandler(BusinessException.class)
     public ResponseEntity<ErrorResult> business(BusinessException exception) {
-        return ResponseEntity.status(exception.status())
+        return ResponseEntity.status(exception.status()).contentType(org.springframework.http.MediaType.APPLICATION_JSON)
                 .body(ErrorResult.of(exception.code(), exception.getMessage()));
     }
 
@@ -115,6 +115,17 @@ public class GlobalExceptionHandler {
                     ResponseEntity.status(503)
                             .body(ErrorResult.of("VOICE_UNAVAILABLE", "业务暂不可用，请稍后再试"));
         };
+    }
+
+    /** 流已被客户端关闭时不能再写第二个响应体。 */
+    @ExceptionHandler(org.springframework.web.context.request.async.AsyncRequestNotUsableException.class)
+    public void clientDisconnected(org.springframework.web.context.request.async.AsyncRequestNotUsableException ignored) {
+        // 后台任务仍可由同一用户按代次续读。
+    }
+
+    @ExceptionHandler(org.springframework.web.HttpMediaTypeNotAcceptableException.class)
+    public ResponseEntity<Void> notAcceptable() {
+        return ResponseEntity.status(406).build();
     }
 
     @ExceptionHandler(Exception.class)
