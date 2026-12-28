@@ -1,6 +1,6 @@
 # Roamly Cloud
 
-**统一管理端与 AI 配置中心**　微服务已提供受信换票、草稿校验、二次确认、热加载、版本回滚与审计。两个角色共享 `deepseek-v4.1-flash-1017` 的免费预算，未核验时仅提供基础查询。复用现有 Prometheus、Alertmanager、Grafana、Loki、Tempo 和 Alloy。 接入步骤见[后端开发契约](BACKEND_DEVELOPMENT.md#统一管理端与智能助手发布开发中)、[语音助手](docs/VOICE_ASSISTANT.md)和[数据库迁移](DATABASE_SCHEMA.md)。
+**独立管理与 AI 配置**　使用本环境管理员账号。文本模型由百炼控制免费额度，本地只记录调用与返回的 Token。微服务复用 Prometheus、Alertmanager、Grafana、Loki、Tempo 与 Alloy。参见[开发契约](BACKEND_DEVELOPMENT.md)、[助手部署](docs/VOICE_ASSISTANT.md)和[数据库迁移](DATABASE_SCHEMA.md)。
 
 Roamly Cloud 是面向本地生活场景的 Java 微服务后端，连接消费者、商户与平台管理端。消费者可以发现门店、购买团购券、发布社区内容并发起售后；商户管理门店、员工、商品和核销；平台管理入驻审核、商品审核、资金结算与客服。
 
@@ -16,7 +16,7 @@ Roamly Cloud 是面向本地生活场景的 Java 微服务后端，连接消费�
 
 主角色可用且交易权限开启时，明确购买或取消请求先生成有效期 120 秒的预览。用户点击当前确认卡后，`roamly-trade` 重新核验身份、报价和助手授权版本。说“算了”可撤回提议，支付仍在订单页手动发起。
 
-[启动与接口协议](docs/VOICE_ASSISTANT.md) · [配置清单](docs/CONFIGURATION.md#roamly-voice) · [开发机验收](docs/DEV_VM_129.md) · [独立额度服务](https://github.com/Rayekry777/Roamly-control/tree/main/quota-server)
+[启动与接口协议](docs/VOICE_ASSISTANT.md) · [配置清单](docs/CONFIGURATION.md#roamly-voice) · [开发机验收](docs/DEV_VM_129.md)
 
 ## 功能概览
 
@@ -75,7 +75,7 @@ flowchart TB
 
 | 模块 | 职责与数据边界 |
 |---|---|
-| roamly-gateway | 214 项基线、14 项别名、23 项助手 HTTP 操作、13 项 AI 管理操作及独立的 WebSocket 升级路由，负责请求头清理、限流和测试文档聚合 |
+| roamly-gateway | 214 项基线、14 项别名、23 项助手 HTTP 操作、13 项 AI 管理操作、3 项告警操作及独立的 WebSocket 升级路由，负责请求头清理、限流和测试文档聚合 |
 | roamly-identity | 消费者、资料、助手记忆与收藏、本人会话历史、管理员 |
 | roamly-merchant | 商户身份、入驻、员工、门店、地域、分类与点评 |
 | roamly-platform | 媒体元数据、对象访问、操作审计和实时连接 |
@@ -142,7 +142,7 @@ roamly-trade/
 | 运行观测 | Boot OpenTelemetry；Prometheus 3.14.0；Grafana 13.2.2 | 指标、面板与统一追踪 |
 | 日志与告警 | Loki 3.7.8；Alloy 1.20.1；Tempo 3.1.0；Alertmanager 0.34.1 | 集中日志、OTLP、Trace 查询和内网告警路由 |
 
-AI 助手使用 Java HTTP Client 对接百炼兼容接口。主角色负责多步工具调用，轻量角色处理简单问答和偏好提取。两者使用 `deepseek-v4.1-flash-1017`，共享额度。DashScope Java SDK 2.22.4 提供 `paraformer-realtime-v2` 识别和 `cosyvoice-v2` 播报。高德天气、路线与音频均可独立关闭。
+AI 助手使用 Java HTTP Client 对接百炼兼容接口。主角色负责多步工具调用，轻量角色处理简单问答和偏好提取。两者使用 `deepseek-v4.1-flash-1017`，按本环境统计用量。DashScope Java SDK 2.22.4 提供 `paraformer-realtime-v2` 识别和 `cosyvoice-v2` 播报。高德天气、路线与音频均可独立关闭。
 
 ## 核心问题与解决方案
 
@@ -185,6 +185,6 @@ Windows 使用上面的虚拟环境路径；Linux/macOS 改为 `.venv/bin/python
 
 ## 验证范围
 
-[原验证数据](docs/README.md#验证数据)记录了冻结的 214 项公开操作与早期九库清单，适用于当时的单机 Mock 环境。新增的 23 项助手 HTTP 操作、13 项 AI 管理操作和 WebSocket 升级路由单独维护，记忆、历史会话（identity V5）、套餐属性与交易授权字段按[助手迁移与验收说明](docs/VOICE_ASSISTANT.md)核对。
+[原验证数据](docs/README.md#验证数据)记录了冻结的 214 项公开操作与早期九库清单，适用于当时的单机 Mock 环境。新增的 23 项助手 HTTP 操作、13 项 AI 管理操作、3 项告警操作和 WebSocket 升级路由单独维护，记忆、历史会话（identity V5）、套餐属性与交易授权字段按[助手迁移与验收说明](docs/VOICE_ASSISTANT.md)核对。
 
 生产化后续包括 TLS/mTLS、多实例与多 Broker、异机加密灾备、真实金融渠道，以及生产数据库在线迁移和切换。

@@ -36,11 +36,11 @@
 
 [百炼公告](https://help.aliyun.com/zh/model-studio/removed-free-quotas)记载该快照于 2026 年 11 月 15 日停止向新人发放额度，已领取的额度在有效期内仍可使用。上线前逐项核对主账号、北京地域、工作空间、精确模型、实际余量、过期时刻与[用完即停](https://help.aliyun.com/zh/model-studio/new-free-quota)生效状态。只有日期时把该日北京时间零点作为保守停止时刻。无法核实时保留基础查询。
 
-每次实际推理前以独立请求号向内部额度服务预留，按 UTF-8 字节数、模板开销与最大输出估算上限。收到有效 `usage.total_tokens` 后结算。超时、缺少用量或结算不明时保留预留。控制端的记录无法反映其他应用消耗。用量页面及本地诊断不会触发真实模型试调。
+**文本推理与费用**　主、轻角色均使用百炼的 `deepseek-v4.1-flash-1017`。必须先在百炼核对这把 Key 所属账号的免费额度、有效期和用完即停。将 `ROAMLY_DEEPSEEK_FREE_ONLY` 设为精确模型名，`ROAMLY_DEEPSEEK_VERIFIED_UNTIL` 设为 UTC 截止时间。应用校验部署声明，无法读取百炼余额。模型资格过期、密钥缺失、供应商拒绝时回到基础查询并禁用交易。音频和地图仍有各自的资格与请求数限制。
 
-**每日请求次数与免费预算**　助手配置中的 `quota.dailyLimit=-1` 代表不设日次数限制，`0` 继续停用文本推理，正整数允许 1 至 100000。共享池独立管理，只有显式设置 `daily_unlimited=TRUE` 才取消共享日上限，此时 `remainingCalls=-1`。任意一层仍设置正数时，仍执行该层限制。两个角色共用同一模型账户的账本。修改次数限制不会清空用量或续期，仍须核实仅免费调用、有效期、Token 总预算和 `reserveTokens` 安全余量。音频、地图与其他接口的独立限流保持原样。
+**兼容与停用**　不改写历史快照。`quota.dailyLimit` 为 0 时关闭文本，-1 和原有效正数表示启用，`reserveTokens` 仅用于兼容。管理端只写 0 或 -1。文本停用无需文本凭据，仍启用的音频要独立检查。发布、回滚要求有相应权限的平台管理员核对差异并二次确认。
 
-升级时先部署共享额度服务及增量迁移，再更新发布端和语音实例，最后通过管理端发布并核对实例回执。回退到只接受非负数的旧服务前，先恢复兼容配置及共享池原日上限。
+**用量口径**　`GET /v1/admin/ai/usage` 返回本环境累计和北京时间今日统计。每次外发调用一条，实际 Token 缺失存 NULL，失败与取消单列。旧预留记录不导入。进程内队列最多 4096 条，经策略心跳每批最多 16 条，平台用环境和调用 ID 去重，成功确认后移出队列。统计故障不阻止推理。异常退出可能丢失未同步的记录，统计不能用来对账。`complete` 反映当前实例上报及已入库记录的完整程度。
 
 只改提示词或推理参数时，新轮次使用新值，进行中的轮次保留原快照。变更角色、工具、音频、记忆、交易权限或额度，以及执行回滚时，进行中的任务复查授权，旧音频票据和旧确认卡失效。确认时交易域检查 Redis 服务心跳、策略代次、本人和会话，在订单事务内再核验库存、金额和状态。成功结果可重复查询。管理端禁用学习或用户本人暂停后，禁止写入助手提取的偏好。缩短偏好保留时间只缩小偏好读取范围，聊天历史按独立规则清理。
 
@@ -93,7 +93,7 @@
 
 | 所属服务 | 数据迁移及用途 |
 |---|---|
-| platform | [V8](../roamly-platform/src/main/resources/db/migration/V8__ai_config.sql) 建立助手配置版本、发布与回执记录 |
+| platform | [V8](../roamly-platform/src/main/resources/db/migration/V8__ai_config.sql) 建立助手配置版本、发布与回执记录，[V9](../roamly-platform/src/main/resources/db/migration/V9__ai_usage_event.sql) 记录调用用量，[V10](../roamly-platform/src/main/resources/db/migration/V10__ops_alert.sql) 保存告警和已读记录 |
 | identity | [V4](../roamly-identity/src/main/resources/db/migration/V4__private_agent_memory.sql) 建立本人设置、记忆、学习信号和门店收藏 |
 | identity | [V5](../roamly-identity/src/main/resources/db/migration/V5__agent_conversation_history.sql) 新增本人会话和消息表。voice 只存临时状态，不直接读写 identity 库 |
 | product | [V3](../roamly-product/src/main/resources/db/migration/V3__product_dining_fact.sql) 建立套餐属性表。仅三城演示库在原种子导入后可选用 [agent-product-demo.sql](agent-product-demo.sql)，只在 product 库执行 |
@@ -119,7 +119,7 @@
 ### 从文字查询开始
 
 1. 在 `roamly-voice` 设置 `VOICE_ENABLED=true`，保持 `VOICE_AUDIO_ENABLED=false`，暂不注入模型密钥。在 `roamly-trade` 保持 `VOICE_ACTIONS_ENABLED=false`。即使仅做查询，也要按上文配置内部身份。
-2. 小程序开发版使用 `http://192.168.126.129:18080/api`，媒体根地址为 `http://192.168.126.129:18080`。登录消费者账号，在西安首页问“附近有什么好吃的”。检查门店卡，进入套餐页再问“这个套餐多少钱”。
+2. 在小程序开发版「我的 → 开发调试中心」选择微服务并重新登录。API 使用 `http://192.168.126.129:18080/api`，媒体根地址为 `http://192.168.126.129:18080`。登录消费者账号，在西安首页问“附近有什么好吃的”。检查门店卡，进入套餐页再问“这个套餐多少钱”。
 3. 此时输入“买第一个”应得到只读提示。仅在隔离环境用健康的测试替身或已核实免费且可用的主角色，开启 trade 交易开关后再测预览、撤回与点击。预览和撤回不改变库存。
 
 ## 配置和启用顺序
@@ -139,7 +139,6 @@
 | `DASHSCOPE_API_KEY` | 服务端百炼凭据，适用于主角色、轻量角色、识别及合成。只有凭据不能启用外部调用 |
 | `ROAMLY_DEEPSEEK_FREE_ONLY` | 默认空，人工核验后须精确填写 `deepseek-v4.1-flash-1017`。旧文本模型变量不再决定模型选择 |
 | `ROAMLY_DEEPSEEK_VERIFIED_UNTIL` | 默认空，UTC 核验有效截止时刻，距到期不足 60 秒即拒绝 |
-| `ROAMLY_CONTROL_URL`、`ROAMLY_QUOTA_TOKEN` | 独立控制服务根地址与本环境专属凭据，仅服务端可信通道使用 |
 | `VOICE_MODEL_ENDPOINT` | 默认空。推荐使用 `https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/chat/completions`。北京公共兼容和试用入口的手工设置见下方 |
 | `AMAP_WEB_KEY` | 高德 Web 服务凭据，天气与步行、驾车路线分别由 `WEATHER`、`ROUTE` 授权 |
 | `VOICE_DEV_OPEN_METEO_ENABLED` | 默认关闭。仅在个人非商业开发环境显式设为 `true` 时启用[三城天气估算](#个人开发环境的三城天气估算)，不改变路线、模型及其他外呼开关 |
@@ -147,7 +146,7 @@
 | 后台音频参数 | 当前通过白名单的组合为 `paraformer-realtime-v2`、`cosyvoice-v2`、`longwan_v2`。启停和超时由已发布版本控制 |
 | `VOICE_ACTIONS_ENABLED` | 默认 `false`。控制交易预览及确认，不能替代模型可用性、本人权限和动态授权校验 |
 
-每项外呼须同时满足能力已登记、当天尚有可用请求数、免费期限有效、对应凭据存在等条件。语音还依赖音频开关。多个环境共用一个供应商账号时，分别部署的本地计数不能反映共享余额。默认只读配置下，缺失或未核实的能力保持关闭。
+地图与音频外呼仍需核对能力登记、独立日限、免费期限与凭据。两个环境的用量不合并，实际免费余额以百炼为准。
 
 ### 个人开发环境的三城天气估算
 
@@ -161,7 +160,7 @@
 
 尚未启用业务空间专属域名时，可以将 `VOICE_MODEL_ENDPOINT` 手工设为 `https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions`。若需单独验证试用入口，可改为 `https://trial.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/chat/completions`。两者均须精确匹配完整地址，包括大小写，不得添加端口、查询参数、片段或末尾斜杠。修改环境变量后重新加载进程。程序只调用配置的地址，失败不会换域名重试。
 
-[百炼地域说明](https://help.aliyun.com/zh/model-studio/regions)将公共域名列为存量兼容入口，自 2026 年 9 月 30 日起不再支持新特性。使用前逐一核对该入口的快照访问权限、免费余额、有效期及用完即停。允许使用域名不会开启助手、发布模型策略或跳过配额预留。未授权的试调只检查本地配置。
+[百炼地域说明](https://help.aliyun.com/zh/model-studio/regions)将公共域名列为存量兼容入口，自 2026 年 9 月 30 日起不再支持新特性。使用前逐一核对该入口的快照访问权限、免费余额、有效期及用完即停。允许使用域名不会开启助手、发布模型策略或跳过免费资格核验。未授权的试调只检查本地配置。
 
 ## 对话和交易如何衔接
 

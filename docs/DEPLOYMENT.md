@@ -116,7 +116,7 @@ Nacos与观测组件的Compose模型当前位于对应deploy_*.py中：按其服
 | 8 | 任务注册与观测 | 启用20个已有处理器，串行有界；Prometheus抓取、Grafana数据源和日志Trace可见 |
 | 9 | 管理员与演示链路 | 登录、商户审核、商品、Mock交易可按公开API完成 |
 
-**助手发布顺序**　先登记内部签名范围，依次升级 platform V8、identity V5、product V3 和 trade V8。trade V7 创建确认卡，V8 新增助手授权版本。保持 `VOICE_ACTIONS_ENABLED=false`。再发布 voice 和网关，确认 `/api/v1/voice/sessions` 可用且内部提议接口未对外开放。启用真实推理前核验共享账本及实例回执。用逐店推荐检查首卡在结束事件前到达，详见[开发机联调](DEV_VM_129.md#2026-12-27-真实模型流式联调)。音频需额外验证 WSS 升级和票据。交易开关最后在 trade 上启用，使用测试账号核对卡片的 120 秒有效期和撤回。配置或回退见[助手指南](VOICE_ASSISTANT.md)。
+**助手发布顺序**　先登记内部签名范围，依次升级 platform V10、identity V5、product V3 和 trade V8。trade V7 创建确认卡，V8 新增助手授权版本。保持 `VOICE_ACTIONS_ENABLED=false`。再发布 voice 和网关，确认 `/api/v1/voice/sessions` 可用且内部提议接口未对外开放。启用真实推理前核验百炼免费资格、用完即停和实例回执。平台 V9 记录本环境调用用量，V10 保存告警与已读状态。用逐店推荐检查首卡在结束事件前到达，详见[开发机联调](DEV_VM_129.md#2026-12-27-真实模型流式联调)。音频需额外验证 WSS 升级和票据。交易开关最后在 trade 上启用，使用测试账号核对卡片的 120 秒有效期和撤回。配置或回退见[助手指南](VOICE_ASSISTANT.md)。
 
 应用可从不同发布Compose启动，但须使用同项目同网络、唯一服务名。数据库结构由各自应用Flyway执行，不能把单体schema-init.sql灌入各库。先关闭尚未配置好的任务与消费者，连通依赖后显式启用；启用XXL后保持本地调度互斥。
 

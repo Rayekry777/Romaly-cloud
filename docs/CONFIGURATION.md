@@ -524,13 +524,16 @@
 | `VOICE_FREE_DAILY_REQUESTS` | `0` | 地图和音频各自的每日请求上限，按 UTC+8 分日计数。非正值禁用 |
 | `VOICE_FREE_UNTIL` | 空 | 地图和音频的免费期截止时间，ISO 8601 UTC，末尾用 `Z`。不足 60 秒时停止启用 |
 | `ROAMLY_DEEPSEEK_FREE_ONLY`、`ROAMLY_DEEPSEEK_VERIFIED_UNTIL` | 空 | 核对北京业务空间、用完即停与赠额后填写 `deepseek-v4.1-flash-1017` 及 UTC 截止时刻，两角色共用额度 |
-| `ROAMLY_CONTROL_URL`、`ROAMLY_QUOTA_TOKEN` | 空 | 内部额度服务地址与本环境授权。只有校验通过且成功预留才会发起模型请求 |
 | `VOICE_MODEL_ENDPOINT` | 空 | 推荐北京业务空间专属 `https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/chat/completions`。联调可手工指定 `https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions` 或 `https://trial.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/chat/completions`。仅精确地址生效，禁止自动切换，详见[临时使用北京兼容入口](VOICE_ASSISTANT.md#临时使用北京兼容入口) |
 | `VOICE_ORIGIN` | `https://servicewechat.com` | 允许的音频 WebSocket 来源 |
 | `VOICE_DOCS_ENABLED` | `false` | 语音服务 OpenAPI。网关聚合还需启用 `GATEWAY_DOCS_ENABLED` |
 | `VOICE_ACTIONS_ENABLED` | `false` | voice 配置也声明了此变量，实际出卡与确认权限由交易进程校验 |
 
-**文本模型次数限制**　应用版本的 `quota.dailyLimit=-1` 和独立[额度服务](https://github.com/Rayekry777/Roamly-control/tree/main/quota-server)的 `daily_unlimited=TRUE` 分别解除环境和共享池的次数上限。前者为 `0` 时停用文本模型。次数开关不改变 Token 预留、免费期或地图与音频额度。
+**文本推理与费用**　主、轻角色均使用百炼的 `deepseek-v4.1-flash-1017`。必须先在百炼核对这把 Key 所属账号的免费额度、有效期和用完即停。将 `ROAMLY_DEEPSEEK_FREE_ONLY` 设为精确模型名，`ROAMLY_DEEPSEEK_VERIFIED_UNTIL` 设为 UTC 截止时间。应用校验部署声明，无法读取百炼余额。模型资格过期、密钥缺失、供应商拒绝时回到基础查询并禁用交易。音频和地图仍有各自的资格与请求数限制。
+
+**兼容与停用**　不改写历史快照。`quota.dailyLimit` 为 0 时关闭文本，-1 和原有效正数表示启用，`reserveTokens` 仅用于兼容。管理端只写 0 或 -1。文本停用无需文本凭据，仍启用的音频要独立检查。发布、回滚要求有相应权限的平台管理员核对差异并二次确认。
+
+**用量口径**　`GET /v1/admin/ai/usage` 返回本环境累计和北京时间今日统计。每次外发调用一条，实际 Token 缺失存 NULL，失败与取消单列。旧预留记录不导入。进程内队列最多 4096 条，经策略心跳每批最多 16 条，平台用环境和调用 ID 去重，成功确认后移出队列。统计故障不阻止推理。异常退出可能丢失未同步的记录，统计不能用来对账。`complete` 反映当前实例上报及已入库记录的完整程度。
 
 **配置迁移**　旧 `VOICE_MODEL`、`VOICE_FLASH_MODEL`、`VOICE_ASR_MODEL`、`VOICE_TTS_MODEL`、`VOICE_SPEAKER` 不再参与选择。迁移后通过后台发布[语音助手配置](VOICE_ASSISTANT.md#双角色运行时与发布)，音频支持 `paraformer-realtime-v2` 识别及 `cosyvoice-v2` 的 `longwan_v2` 音色。未发布时保留基础查询。
 

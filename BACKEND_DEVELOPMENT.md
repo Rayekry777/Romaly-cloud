@@ -8,7 +8,7 @@ implementationStatus: 已实现
 
 ## 模块与数据边界
 
-Gateway、无独立业务库的 roamly-voice 和九个有库服务共同组成当前源码。identity、merchant、platform、content、product、trade、finance、support、discovery 分别使用独立库与账号。计入 identity V5 后有 61 张业务事实表、36 张通用技术表、7 张服务专用技术表和 3 张发现投影，共 107 张非 Flyway 表。已部署基线另计。
+Gateway、无独立业务库的 roamly-voice 和九个有库服务共同组成当前源码。identity、merchant、platform、content、product、trade、finance、support、discovery 分别使用独立库与账号。计入 identity V5、platform V10 后有 64 张业务事实表、36 张通用技术表、7 张服务专用技术表和 3 张发现投影，共 110 张非 Flyway 表。已部署基线另计。
 
 每表只有一个服务可写，禁止跨库SQL、共享Entity/Mapper、业务模块互相Maven依赖。跨域使用最小DTO、签名内部HTTP与已提交事件，共享模块仅提供协议、客户端和基础设施。静态边界门禁与真实账号隔离共同验证。
 
@@ -98,7 +98,7 @@ README介绍项目；本契约维护开发规则；数据库文档描述当前�
 
 ## 消费者 AI 语音助手（已实现）
 
-roamly-voice 负责身份校验、首页精选、对话、事件流和语音处理，由 identity 持久化本人会话。trade 持有确认卡和操作确认接口，voice 仅能通过签名内部接口读取本人摘要、试算和撤回提议。网关在 214 项冻结基线和 14 项别名外提供 23 项助手 HTTP 操作、13 项 AI 管理操作和独立音频 WebSocket。
+roamly-voice 负责身份校验、首页精选、对话、事件流和语音处理，由 identity 持久化本人会话。trade 持有确认卡和操作确认接口，voice 仅能通过签名内部接口读取本人摘要、试算和撤回提议。网关在 214 项冻结基线和 14 项别名外提供 23 项助手 HTTP 操作、13 项 AI 管理操作、3 项告警操作和独立音频 WebSocket。
 
 语音和文字共用 HTTP 轮次，WebSocket 只转写与合成。语音识别、合成沿用 DashScope SDK，文本推理使用配置允许的百炼 HTTPS 兼容入口。Java 限制工具、参数与候选引用。Redis 保存临时上下文，确认卡点击才允许建待支付订单或取消本人待支付订单。支付由原订单页处理。
 
@@ -125,11 +125,19 @@ python scripts/curated_snapshot.py --source $source --batch curated57
 identity V4 管理记忆和收藏，V5 管理历史会话和消息，product V3 管理套餐事实，trade V8 为确认卡补充授权版本。内部调用分别校验记忆读写、历史读写及有效消费记录范围。先升级接收方并同步信任配置，再升级 voice 和 gateway。
 本仓独立维护 `docs/voice-core.json` 2.2.2。修改 `agent`、`dialogue`、共同用例或提示词后双端复测并比对清单。运行配置、实测范围及回退步骤见[助手指南](docs/VOICE_ASSISTANT.md)。真实供应商、部署和真机验收需单独记录。
 
-## 统一管理端与智能助手发布（开发中）
-独立认证、环境隔离、配置版本、额度与运行监测使用独立权限和审计。双端保留各自会话，初次开启必须显式绑定。数据库变更仅走增量迁移，外部能力与通知默认关闭。
+## 独立管理与智能助手发布
 
-`roamly-identity` 的 `POST /control-bridge/admin/exchange` 仅在 `ROAMLY_CONTROL_BRIDGE_ENABLED=true` 时注册。配置 `ROAMLY_CONTROL_URL` 及独立 `ROAMLY_BRIDGE_TOKEN`，通过服务端回调原子消费本环境的短期票据。保留强制改密和账号状态校验。仅允许独立管理服务通过受信网络访问换票，禁止从公共路由直接调用。管理业务流量经网关，换票私网入口直达 identity。
+本环境验证管理员身份。切换前撤销当前登录并终止旧请求和 SSE，再用目标环境的账号登录。保留策略版本、草稿、差异预览、发布确认、热加载、回滚以及操作审计。启用平台环境变量 `ROAMLY_MONITOR_CLOUD=true` 后从 Docker 内网的 alertmanager:9093 拉取活动指纹。配置、告警和用量归 platform，语音通过已签名心跳上报。
 
-`roamly-platform` 的 `/v1/admin/ai` 下提供 13 项管理操作。确认发布与回滚前重新检查超级管理员、环境、版本及短期确认凭据。`ROAMLY_AI_EXPECTED_INSTANCES` 与实际的 `ROAMLY_AI_INSTANCE_ID` 必须相符。`roamly.voice.release.unconfirmed` 暴露收敛状态。参见[增量迁移](DATABASE_SCHEMA.md)、[助手运行说明](docs/VOICE_ASSISTANT.md)。
+每 30 秒采样 JVM 堆、磁盘和 Redis。`GET /v1/admin/ai/ops/alerts` 展示本环境告警，`POST /v1/admin/ai/ops/alerts/{id}/read` 标记本人已读，`POST /v1/admin/ai/ops/alerts/{id}/ack` 需要告警确认权限及原因。告警已恢复或已确认会返回冲突。健康检查不能替代实际业务连通性测试。
 
-2026-12-27 本地定向测试覆盖换票、权限、配置版本、发布回执和保留期。开发机已验证独立额度进程、配置 v6 回执、真实模型逐店输出与打断续问。完整统一认证和外部通知仍待联调。见[开发机记录](docs/DEV_VM_129.md#2026-12-27-真实模型流式联调)。
+**文本推理与费用**　主、轻角色均使用百炼的 `deepseek-v4.1-flash-1017`。必须先在百炼核对这把 Key 所属账号的免费额度、有效期和用完即停。将 `ROAMLY_DEEPSEEK_FREE_ONLY` 设为精确模型名，`ROAMLY_DEEPSEEK_VERIFIED_UNTIL` 设为 UTC 截止时间。应用校验部署声明，无法读取百炼余额。模型资格过期、密钥缺失、供应商拒绝时回到基础查询并禁用交易。音频和地图仍有各自的资格与请求数限制。
+
+**兼容与停用**　不改写历史快照。`quota.dailyLimit` 为 0 时关闭文本，-1 和原有效正数表示启用，`reserveTokens` 仅用于兼容。管理端只写 0 或 -1。文本停用无需文本凭据，仍启用的音频要独立检查。发布、回滚要求有相应权限的平台管理员核对差异并二次确认。
+
+**用量口径**　`GET /v1/admin/ai/usage` 返回本环境累计和北京时间今日统计。每次外发调用一条，实际 Token 缺失存 NULL，失败与取消单列。旧预留记录不导入。进程内队列最多 4096 条，经策略心跳每批最多 16 条，平台用环境和调用 ID 去重，成功确认后移出队列。统计故障不阻止推理。异常退出可能丢失未同步的记录，统计不能用来对账。`complete` 反映当前实例上报及已入库记录的完整程度。
+
+
+### 管理端环境隔离与授权（2026-12-28）
+
+已实现。管理员在目标环境独立登录。旧换票接口与告警渠道管理权限已废弃。监控读取、诊断和站内告警确认分别授权，确认时记录操作原因。
