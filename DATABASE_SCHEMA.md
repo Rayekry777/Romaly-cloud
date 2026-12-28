@@ -2,15 +2,15 @@
 
 ## 结构真源与数量
 
-各服务 `src/main/resources/db/migration` 下的有序 Flyway SQL 是结构真源。当前数量按源码迁移统计。identity V5、platform V8、product V3 和 trade V8 为源码版本，既有环境的实际执行状态另行核对。基线与结构机器数据位于 [数据入口](docs/README.md#验证数据)。
+各服务 `src/main/resources/db/migration` 下的有序 Flyway SQL 是结构真源。当前数量按源码迁移统计。identity V5、platform V10、product V3 和 trade V8 为源码版本，既有环境的实际执行状态另行核对。基线与结构机器数据位于 [数据入口](docs/README.md#验证数据)。
 
-九库合计 61 张业务事实表、36 张通用技术表、7 张服务专用技术表和 3 张展示投影，共 107 张非 Flyway 表。每个库另有自己的 `flyway_schema_history`。本文明确区分业务事实和可恢复技术状态，Discovery投影不属于原51张业务表。
+九库合计 64 张业务事实表、36 张通用技术表、7 张服务专用技术表和 3 张展示投影，共 110 张非 Flyway 表。每个库另有自己的 `flyway_schema_history`。本文明确区分业务事实和可恢复技术状态，Discovery投影不属于原51张业务表。
 
 | 服务数据库 | 当前迁移 | 业务事实表 | 技术/投影表 | 非Flyway合计 |
 |---|---|---:|---:|---:|
 | roamly_identity | V5 | 9 | 5 | 14 |
 | roamly_merchant | V6 | 9 | 4 | 13 |
-| roamly_platform | V8 | 5 | 8 | 13 |
+| roamly_platform | V10 | 8 | 8 | 16 |
 | roamly_content | V3 | 8 | 4 | 12 |
 | roamly_product | V3 | 8 | 4 | 12 |
 | roamly_trade | V8 | 5 | 5 | 10 |
@@ -1344,3 +1344,8 @@ Seata AT回滚；技术状态；隔离范围为所属服务数据库。账号/�
 商户库新增 V6__curated_city_catalog.sql。新增西安 610100、碑林 610103、莲湖 610104、雁塔 610113 和西宁城西 630104。无新增业务字段。测试业务数据不进入 Flyway。
 
 开发验收使用 [curated_snapshot.py](scripts/curated_snapshot.py) 创建 identity、merchant、product、content、platform、trade、finance、support 和 discovery 九个独立库。全量基线应有 57 家门店、108 个在售商品、60 条动态、240 条点评和 52 笔订单。对比商户、商品、媒体归属、内容正文、订单金额与附近页两份投影。运行中实例仍需独立核查事件消费和引导任务。
+
+
+## 环境独立迁移（2026-12-28）
+
+按顺序部署 platform Flyway V9、V10，再升级 voice 与网关。ai_usage_event 以环境和调用 ID 去重。ops_alert 以环境、来源和活动指纹去重，恢复后再次发生将生成新记录。ops_alert_read 以告警和管理员区分已读。应用回退保留新增表与历史记录。

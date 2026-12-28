@@ -1,7 +1,7 @@
 {
   "identity": ["user", "user_profile", "user_agent_settings", "user_agent_preference", "user_agent_signal", "user_shop_favorite", "agent_conversation", "agent_conversation_message", "admin_user"],
   "merchant": ["merchant_account", "merchant_application", "merchant_staff_invitation", "city", "district", "shop", "shop_type", "shop_review", "shop_review_media"],
-  "platform": ["media_asset", "business_media_asset", "operation_audit_log", "ai_config_head", "ai_config_revision"],
+  "platform": ["media_asset", "business_media_asset", "operation_audit_log", "ai_config_head", "ai_config_revision", "ai_usage_event", "ops_alert", "ops_alert_read"],
   "content": ["content_section", "section_follow", "post", "post_media", "post_like", "post_comment", "post_comment_like", "follow"],
   "product": ["voucher_product", "product_dining_fact", "voucher_package_item", "voucher_product_detail", "voucher_product_tag", "voucher_product_cash_rule", "voucher_product_discount_rule", "voucher_product_multi_use_rule"],
   "trade": ["voice_trade_action", "voucher_order", "user_voucher", "user_voucher_qr_code", "voucher_redemption"],
