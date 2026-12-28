@@ -105,7 +105,9 @@ public class InternalServiceFilter extends OncePerRequestFilter {
     }
 
     @Override protected boolean shouldNotFilter(HttpServletRequest request) {
-        return !request.getRequestURI().startsWith("/internal");
+        // 独立只读端点由 SubscriptionProof 验签并原子去重。
+        return !request.getRequestURI().startsWith("/internal")
+                || request.getRequestURI().matches("/internal/v1/subscriptions/(PAY|ORDER|VOUCHER)/[1-9][0-9]*/[1-9][0-9]*");
     }
 
     @Override protected void doFilterInternal(HttpServletRequest request,
